@@ -1070,6 +1070,67 @@ quarter of a container beside a taller one, which needs the layered placement it
 to use the room (section 13 step 2); spacing as grouping, continuity along traced
 paths, and the search's grid sensitivity, as in section 14.
 
+## 16. The main path and the sub-flows (2026-12-02)
+
+Section 14 left "spacing as grouping" and "continuity along traced paths" open. Looked
+at by eye after the compaction, every flowchart fixture shared one defect the measures
+had not named: the main path staggered across the page, half a node per decision,
+because the straightening centres each decision between its next step and its reject;
+and a step of a side branch stood as close to the main path across the flow (36 px) as
+the path's own steps stand along it (52 px and more), so the eye grouped rows where the
+author meant columns. Both are placement, in `sugiyama::straighten_layers`, and both
+apply to a flow (flowchart, state, architecture); a class or ER schema has no path a
+reader traces and keeps the plain placement (on it the spine cost 44 percent of arrow
+length and a third more bends on booking, and the gaps 11 percent of length on
+library).
+
+**The spine.** The heaviest chain of forward arrows from a source to a sink, an
+error-styled arrow counting a third of a plain one, ties to the arrow declared first,
+and a fan arrow ending it (its members are one group centred under the trunk). Every
+node on it is held to one line across the flow: in each sweep the node asks for the
+line at ten times a branch node's weight, and the rank is then slid so it sits on the
+line exactly, the rank's gaps holding (an isotonic weight alone left it 14 px off in a
+rank with one reject beside it). The branches arrange themselves around it as before.
+
+**Sub-flow gaps.** The gap between two neighbours of one rank is the plain node spacing
+only when they are siblings of one fan-out with a leaf among them (a decision's next
+step beside its reject, which is no sub-flow) or members of one fan arrow; otherwise
+it is one and a half rank gaps (78 px at the defaults, `RDG_TUNE_SUBFLOW_RATIO`), the
+ratio at which a gap reads as a boundary between groups (Kubovy and van den Berg,
+Psychological Review 2008). Two chains that fork at a decision then stand as two
+columns, further apart than their own steps.
+
+**Measured over the 49 fixtures** (against the compacted baseline): bends 964 to 940,
+crossings 226 to 227 (one on ci_pipeline, where the give-up arrow now crosses the
+retry), floating labels 5 to 4, arrow length up 0.7 percent, canvas sides up 0.6
+percent; the 18 fixtures that take the compound path and the 12 schemas are unchanged
+to the byte. The flow fixtures:
+
+| fixture | bends | arrow length | canvas side | what changed to the eye |
+|---|---|---|---|---|
+| loan_approval_flow | 17 to 10 | 2517 to 2251 | 1071 to 1033 | the thirteen-step path one straight column; rejects to the right |
+| incident_triage_flow | 22 to 14 | 4274 to 4459 | 1002 to 1097 | the SEV-1 path straight; SEV-2 and SEV-3 two columns to its right |
+| ci_pipeline_retries | 16 to 8 | 3901 to 3883 | 975 to 1139 | no longer folds; the retry loop a column to the right |
+| order_state_machine | 11 to 9 | 3470 to 3799 | 854 to 813 | the happy path one column |
+| tcp_connection_states | 10 to 12 | 3218 to 3823 | 733 to 734 | CLOSED to TIME_WAIT one column, SYN_SENT and CLOSING beside it |
+| document_approval_states | 12 | 3165 to 3961 | 783 to 838 | the eight states one column, Withdrawn and Changes requested beside it |
+| swiggy_order_flow | 1 | 567 to 642 | 677 to 716 | the failure branch a column of its own |
+
+The state machines pay in arrow length (their loops run further) for a path that
+reads top to bottom; a reader traces the path first (Ware 2002), so the trade is taken
+without a judge, as placement.
+
+**Tried and dropped.** The spine and the gaps on every diagram type: on the schemas
+crossings rose (hospital 4 to 9, warehouse 8 to 11) and booking's arrows grew 44
+percent, since a schema has no main path and its "sub-flows" are relationships. The
+spine through a fan arrow's member: fan_arrows grew 49 percent in arrow length with the
+fan off-centre under its trunk. Fan members as sub-flows: the same fixture's rungs
+spread; the author grouped them under one arrow, so they stay at the plain spacing.
+
+**Still open.** The same sub-flow gaps inside containers (the compound path keeps the
+plain spacing between the nodes of a tier); continuity scored along the spine's route
+(its bends count no more than any other's today); the search's grid sensitivity.
+
 ## Sources
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
