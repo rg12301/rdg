@@ -1857,6 +1857,9 @@ fn ideal_waypoints_for_faces(
 
 /// Check whether a polyline p1 → waypoints → p2 passes through any obstacle.
 /// Returns the index of the first clipping waypoint-segment, or None.
+/// How close to a node box a route segment may run before it reads as cutting through it.
+pub(crate) const CLIP_MARGIN: f64 = 6.0;
+
 pub(crate) fn first_clipping_segment(
     p1: (f64, f64),
     waypoints: &[(f64, f64)],
@@ -1872,7 +1875,7 @@ pub(crate) fn first_clipping_segment(
         let (ax, ay) = w[0];
         let (bx, by) = w[1];
         for obs in obstacles {
-            if obs.clips_segment(ax, ay, bx, by, 6.0) {
+            if obs.clips_segment(ax, ay, bx, by, CLIP_MARGIN) {
                 return Some(i);
             }
         }

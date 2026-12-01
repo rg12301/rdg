@@ -19,6 +19,8 @@ pub enum Topic {
     Bundle,
     /// The channel router and the final router choice.
     Channels,
+    /// The compaction of the routed drawing.
+    Compact,
     /// Pass-through corridors reserved for long arrows.
     Corridors,
     /// Per-candidate label costs.
@@ -53,6 +55,7 @@ impl Topic {
             Topic::Badges => "RDG_DEBUG_BADGES",
             Topic::Bundle => "RDG_DEBUG_BUNDLE",
             Topic::Channels => "RDG_DEBUG_CHANNELS",
+            Topic::Compact => "RDG_DEBUG_COMPACT",
             Topic::Corridors => "RDG_DEBUG_CORRIDORS",
             Topic::Cost => "RDG_DEBUG_COST",
             Topic::Groups => "RDG_DEBUG_GROUPS",
@@ -122,6 +125,11 @@ pub fn no_quality_retry() -> bool {
 /// `RDG_NO_COMPACT=1`: no tighter-spacing try of a clean layout.
 pub fn no_compaction() -> bool {
     set("RDG_NO_COMPACT")
+}
+
+/// `RDG_NO_COMPACT_PASS=1`: no compaction of the routed drawing (`render_core::compact`).
+pub fn no_compact_pass() -> bool {
+    set("RDG_NO_COMPACT_PASS")
 }
 
 /// `RDG_TITLES=tight|wide`: settle the tight-group-titles bet by hand.

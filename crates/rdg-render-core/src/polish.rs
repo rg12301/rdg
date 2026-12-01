@@ -926,6 +926,10 @@ pub fn snap_to_pixels(
         nl.width = (x1 - x0).max(1.0);
         nl.height = (y1 - y0).max(1.0);
     }
+    for r in layout.fixed_group_rects.iter_mut().flatten().flatten() {
+        let (x0, y0, x1, y1) = (r.0.round(), r.1.round(), (r.0 + r.2).round(), (r.1 + r.3).round());
+        *r = (x0, y0, x1 - x0, y1 - y0);
+    }
     let obstacles = node_obstacles(layout);
     let titles = compute_group_title_zones(compiled, layout, tokens);
 

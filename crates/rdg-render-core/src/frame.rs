@@ -277,6 +277,10 @@ pub fn place_frame(
         nl.x += dx;
         nl.y += dy;
     }
+    for r in layout.fixed_group_rects.iter_mut().flatten().flatten() {
+        r.0 += dx;
+        r.1 += dy;
+    }
     for plan in plans.values_mut() {
         for p in plan.waypoints.iter_mut().chain(plan.junction.iter_mut()).chain(plan.start.iter_mut()) {
             p.0 += dx;

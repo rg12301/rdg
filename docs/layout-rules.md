@@ -982,6 +982,94 @@ continuity scored along traced paths rather than as a bend count; the search's
 sensitivity to where its grid lines fall (a track model, section 13 step 2). Each is a
 judged candidate in the same loop, measured the same way.
 
+## 15. Compacting the routed drawing (2026-12-01)
+
+Section 14 ended with the one form of compaction that can take the empty space out of
+nested containers without costing routes: a topology-preserving one-dimensional
+compaction of the *routed* drawing, after ELK's post-layout compaction (Rueegg et al.,
+Kiel report 1601). It is `render_core::compact`, the last of the whole-layout choices
+in the review: it runs on the layout the bets have settled on, before polish, and is
+kept when `badness` judges the compacted drawing better (`RDG_NO_COMPACT_PASS=1` turns
+it off, `RDG_DEBUG_COMPACT=1` prints each pass and the measures before and after).
+
+**How it works.** Four passes, each along one axis in one direction: along the flow
+toward its start, then toward its end (so a tier nothing precedes does not hold the gap
+above it open), then across the flow both ways. In a pass, everything that lies across
+the axis is a rectangle: node boxes (widened by the 6 px a route must keep off a box),
+each group's two border lines and its title box, label boxes with their ownership band
+(a lane past the gap to their own line, what other arrows keep out of), badges, and the
+route segments across the axis; segments along the axis stretch between the rectangles
+they join. A scanline over the axis finds every pair of rectangles that overlap across
+it and orders them along it; the separation kept is the smaller of the gap they have and
+the spacing their kinds want: node to node the layout's own minimum rank gap along the
+flow and its node spacing across it, edge to edge a lane (the channel pitch), node to
+edge a stub, border to border the group gap, border to edge the band the review counts
+as a hug. Every spacing sits half a pixel over its whole-pixel ceiling, because the
+snap to whole pixels after the pass otherwise rounds a leg pulled to exactly 22.5 px
+from a border to 22 and the review reads a hug. Rectangles that overlap in both
+directions move as one block (a label on its line, a trunk and the arrows that join it,
+a stub and the node it leaves), as do the nodes of a row (each box's centre line within
+the other's extent, which is how marks line up) along the flow, and a diagonal's two
+ends. A group's content keeps its padding from the border lines by explicit
+constraints, its top (left) border is pulled down to whatever follows it allows once
+everything else has settled, and across the flow a group keeps the width its title
+and its tier need; the pass writes the boxes it placed into
+`LayoutResult::fixed_group_rects`, which `groups::group_rects` returns as they are,
+so the padding is what was kept and not one recomputed from the smaller content.
+Placement is longest path by relaxation rather than a topological order: a rigid
+column of nodes bounds a label's band from both sides, which is consistent but a ring,
+and a ring nothing precedes keeps its place as one. Waypoints move with the rectangle
+that owns them (the segment across the axis at either end, else the node, else a point
+of their own that is ordered like any rectangle), so no crossing, bend, port or junction
+changes.
+
+**Proof over the 49 fixtures.** With the debug topic on, the measures of the chosen
+layout before and after the pass (before polish) were compared on every fixture:
+crossings, crossings at bends, bends, micro-jogs, foreign crossings and broken ladders
+are identical on all 49 (one micro-jog on fintech disappears, since a leg between two
+tracks only ever grows when something else holds one of them), and border hugs and close
+pairs move by one on a few, because a leg that stretches along the axis can run beside a
+border or another leg for longer or shorter than before. The final rendered quality
+objects over the set: crossings 227 to 226, bends 964, crossings at bends 4, foreign
+crossings 10, zigzags 38, detours 1, micro-jogs 2 to 1, border hugs 25 to 20, close
+pairs 16 to 17, floating labels 6 to 5 (one label took a cheaper spot of annotate's own
+choosing on clickstream, one stopped floating on iot); total arrow length 307,875 to
+286,801 px (7 percent), the canvases' widths 50,256 to 49,524 (1.5 percent) and
+heights 55,671 to 52,953 (5 percent). The pass costs nothing measurable (the 49
+fixtures render in 9.9 s either way). The nested-group fixtures the round was about,
+final output:
+
+| fixture | crossings | bends | hugs | foreign | close | arrow length | canvas |
+|---|---|---|---|---|---|---|---|
+| k8s_deployment | 3 to 2 | 16 | 1 | 0 | 0 | 5762 to 5243 | 1046x1698 to 1046x1544 |
+| ride_hailing_platform | 47 | 89 | 4 to 2 | 2 | 1 | 42085 to 40318 | 1973x2608 to 1978x2461 |
+| fintech_core_banking | 21 | 64 | 2 to 1 | 2 | 3 | 25134 to 22290 | 2553x2244 to 2553x1983 |
+| marketplace_platform | 22 | 57 | 2 | 0 | 1 to 2 | 22686 to 21689 | 1727x2490 to 1641x2346 |
+
+The judge rejects the compacted drawing on six fixtures: hybrid_cloud (arrow length up
+9 percent for 10 px of height, since a column that nothing above it holds stays while
+the column beside it moves and the arrows between them stretch, which no one-dimensional
+pass can close), social_graph, notification and payment (the aspect term, as a drawing
+already wider than tall gets wider still), custom_style and swiggy (nothing to gain).
+
+**Tried and dropped, with the numbers.** Rows as every pair of nodes whose extents
+overlap: a tall card touching the next tier's top tied two tiers and the across pass
+cycled on 16 fixtures. Columns rigid across the flow (nodes whose extents overlap in
+x): chained through 2 px overlaps into one block per drawing. A border pulled to
+exactly its padding from the content: no fixpoint exists when a track runs in the
+padding band (it needs a lane from the border and a stub from the node, more than the
+padding), so the border is pulled as far as its own successors allow instead. The
+label's band as a rectangle that unites with whatever it overlaps: rigid blocks across
+the drawing, and the same cycles; a band holds other arrows off and unites with nothing.
+Judging the compaction inside each title bet (tight and wide compacted and compared):
+the judge then traded two foreign crossings for page size on youtube, so the pass runs
+once, on the settled layout, and the quality counts stay those of the uncompacted one.
+
+**Still open.** Slack between columns that only arrows join (hybrid_cloud); the empty
+quarter of a container beside a taller one, which needs the layered placement itself
+to use the room (section 13 step 2); spacing as grouping, continuity along traced
+paths, and the search's grid sensitivity, as in section 14.
+
 ## Sources
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;

@@ -675,7 +675,7 @@ fn detect_extreme_aspect_ratio(canvas_w: f64, canvas_h: f64, out: &mut Vec<Anoma
 
 /// Estimates final canvas bounds from a computed layout — good enough for the aspect-ratio
 /// check, doesn't need to match a renderer's own margin/padding math exactly.
-fn estimate_canvas_bounds(layout: &LayoutResult) -> (f64, f64) {
+pub(crate) fn estimate_canvas_bounds(layout: &LayoutResult) -> (f64, f64) {
     let mut max_x = 0.0_f64;
     let mut max_y = 0.0_f64;
     for nl in layout.positions.values() {
@@ -771,6 +771,11 @@ fn rect_gap(a: &NodeLayout, b: &NodeLayout) -> f64 {
     let dx = (a.x - (b.x + b.width)).max(b.x - (a.x + a.width)).max(0.0);
     let dy = (a.y - (b.y + b.height)).max(b.y - (a.y + a.height)).max(0.0);
     dx.hypot(dy)
+}
+
+/// How close to a group border a leg counts as hugging it.
+pub(crate) fn hug_band(tokens: &DesignTokens) -> f64 {
+    tokens.channel_pitch() * 1.25
 }
 
 /// Measures the whitespace of a laid-out, routed diagram. Sequence diagrams (lifeline
@@ -887,7 +892,7 @@ pub fn spacing_metrics(
                         continue;
                     }
                     let (c, s0, s1) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
-                    if (c - at).abs() < tokens.channel_pitch() * 1.25 && s1.min(hi) - s0.max(lo) > 24.0 {
+                    if (c - at).abs() < hug_band(tokens) && s1.min(hi) - s0.max(lo) > 24.0 {
                         m.border_hugs += 1;
                         if switches::debug(Topic::Metrics) {
                             let (es, ed) = compiled.graph.edge_endpoints(*pe).map_or(("?", "?"), |(x, y)| (compiled.graph[x].id.as_str(), compiled.graph[y].id.as_str()));
@@ -1025,19 +1030,73 @@ pub fn compute_reviewed_layout(
     // anomalies left, plus a charge per px of room left under titles.
     let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
-    if !try_wide {
-        return Ok(tight);
-    }
-    let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
-    let judge = |r: &ReviewedLayout| {
-        let room: f64 = r.layout.group_title_shift.values().sum();
-        badness(compiled, &r.layout, &r.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
+    let chosen = if try_wide {
+        let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
+        let judge = |r: &Routed| {
+            let f = finish(compiled, r.clone(), decision);
+            let room: f64 = f.layout.group_title_shift.values().sum();
+            badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
+        };
+        let (bt, bw) = (judge(&tight), judge(&wide));
+        if switches::debug(Topic::Groups) {
+            eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
+        }
+        if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight }
+    } else {
+        tight
     };
-    let (bt, bw) = (judge(&tight), judge(&wide));
-    if switches::debug(Topic::Groups) {
-        eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
+    Ok(finish(compiled, compacted(compiled, chosen), decision))
+}
+
+/// A laid-out, routed diagram the review has settled on, before the finishing passes.
+#[derive(Clone)]
+struct Routed {
+    layout: LayoutResult,
+    edge_plans: HashMap<EdgeIndex, EdgeRoutingPlan>,
+    passes: Vec<PassReport>,
+    config: LayoutConfig,
+}
+
+/// The routed drawing compacted along the flow and across it (every gap that holds
+/// nothing closes to its spacing; the routes keep their shape), kept when the whole
+/// judges better. Last of the whole-layout choices, so it only ever shrinks the drawing
+/// the bets above settled on.
+fn compacted(compiled: &CompiledGraph, routed: Routed) -> Routed {
+    if switches::no_compact_pass() {
+        return routed;
     }
-    Ok(if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight })
+    let Some((layout, edge_plans)) = crate::compact::compact(compiled, &routed.layout, &routed.edge_plans, &routed.config) else {
+        return routed;
+    };
+    let tokens = &routed.config.tokens;
+    let (now, then) = (badness(compiled, &routed.layout, &routed.edge_plans, tokens), badness(compiled, &layout, &edge_plans, tokens));
+    if switches::debug(Topic::Compact) || switches::debug(Topic::Anomalies) {
+        // The measures the pass must keep, before and after, and every anomaly of each.
+        eprintln!("  compaction of the routed drawing: {then:.0} against {now:.0}");
+        for (name, l, p) in [("before", &routed.layout, &routed.edge_plans), ("after", &layout, &edge_plans)] {
+            let m = spacing_metrics(compiled, l, p, tokens);
+            let (w, h) = estimate_canvas_bounds(l);
+            eprintln!("    {name}: crossings={} near_bend={} bends={} hugs={} close={} jogs={} foreign={} ladders={} len={:.0} canvas={w:.0}x{h:.0}", m.crossings, m.crossings_near_bend, m.bends, m.border_hugs, m.close_parallels, m.micro_jogs, m.foreign_crossings, m.broken_ladders, m.total_len);
+            for a in detect_anomalies(compiled, l, p, w, h, tokens) {
+                eprintln!("    {name}: [{:?}] {}", a.kind, a.description);
+            }
+        }
+    }
+    if then < now { Routed { layout, edge_plans, ..routed } } else { routed }
+}
+
+/// Final polish (small guarded port/waypoint adjustments), whole-pixel geometry, and
+/// the canvas margin. Polish runs before `finalize_canvas` (which shifts everything onto
+/// the margin) so any geometry it touches is covered by that translation, and before
+/// anomalies are re-checked so `--strict` judges the polished result; the snap comes
+/// before the canvas shift, which is itself rounded to whole pixels, so the shift can't
+/// undo it.
+fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> ReviewedLayout {
+    let Routed { mut layout, mut edge_plans, passes, config } = routed;
+    let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
+    crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
+    crate::canvas::finalize_canvas(compiled, &mut layout, &mut edge_plans, config.margin_x, config.margin_y, &config.tokens);
+    ReviewedLayout { layout, edge_plans, passes, polish }
 }
 
 fn compute_reviewed_layout_with(
@@ -1045,7 +1104,7 @@ fn compute_reviewed_layout_with(
     base_config: &LayoutConfig,
     max_passes: u32,
     decision: &AlgorithmDecision,
-) -> Result<ReviewedLayout> {
+) -> Result<Routed> {
     let mut config = base_config.clone();
     let mut passes = Vec::new();
     let mut best: Option<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, usize)> = None;
@@ -1224,28 +1283,7 @@ fn compute_reviewed_layout_with(
             config = cfg;
         }
     }
-    // Final polish: small guarded port/waypoint adjustments on the chosen attempt. Runs
-    // before `finalize_canvas` (which shifts everything onto the margin) so any geometry it
-    // touches is covered by that translation, and before anomalies are re-checked so
-    // `--strict` judges the polished result.
-    let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
-    // Whole-pixel geometry, *before* the canvas shift; that shift is itself rounded to whole
-    // pixels (see `finalize_canvas`), so it can't undo the snapping.
-    crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
-    crate::canvas::finalize_canvas(
-        compiled,
-        &mut layout,
-        &mut edge_plans,
-        config.margin_x,
-        config.margin_y,
-        &config.tokens,
-    );
-    Ok(ReviewedLayout {
-        layout,
-        edge_plans,
-        passes,
-        polish,
-    })
+    Ok(Routed { layout, edge_plans, passes, config })
 }
 
 #[cfg(test)]

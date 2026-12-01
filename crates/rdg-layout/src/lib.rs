@@ -177,6 +177,12 @@ pub struct LayoutResult {
     pub lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
     /// The strip was folded into columns (see `fold`).
     pub folded: bool,
+    /// Every group's drawn box as the compaction pass placed it (indexed like
+    /// `compiled.groups`), once that pass has run: `groups::group_rects` returns these
+    /// instead of deriving boxes from the node positions, so the stand-off between a
+    /// border and its content is what the compaction kept, not a padding recomputed
+    /// from the smaller content.
+    pub fixed_group_rects: Option<Vec<Option<groups::Rect>>>,
 }
 
 // ---------------------------------------------------------------------------
