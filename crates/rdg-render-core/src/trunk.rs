@@ -17,6 +17,7 @@
 //! from the source to the group's border, and the other arrows branch off it just
 //! outside the border, each starting at its own junction dot.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -173,7 +174,7 @@ struct Room<'a> {
 /// and other arrows and the leg beyond it still reaches past the new line. Returns
 /// whether the path changed.
 fn extend_trunk(path: &mut [Pt], k: usize, cross: Pt, side: Side, needed: f64, room: &Room<'_>) -> bool {
-    let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+    let debug = switches::debug(Topic::Bundle);
     if k + 1 >= path.len() {
         return false;
     }
@@ -231,7 +232,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let rect = (nl.x - 1.0, nl.y - 1.0, nl.x + nl.width + 1.0, nl.y + nl.height + 1.0);
     let clearance = tokens.stub_clearance();
     let lane = tokens.channel_pitch().max(10.0);
-    let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+    let debug = switches::debug(Topic::Bundle);
     let name = |n: NodeIndex| compiled.graph[n].id.clone();
     let mut ids: Vec<EdgeIndex> = plans.keys().copied().collect();
     ids.sort_by_key(|e| e.index());
@@ -465,7 +466,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 exits.push((e, path, k, cross, side));
             }
         }
-        let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+        let debug = switches::debug(Topic::Bundle);
         let name = |n: NodeIndex| compiled.graph[n].id.clone();
         if exits.len() < if explicit { 2 } else { MIN_BUNDLE } {
             if debug {
@@ -580,7 +581,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             if explicit {
                 done.insert(key.1.1);
             }
-            if std::env::var_os("RDG_DEBUG_BUNDLE").is_some() {
+            if switches::debug(Topic::Bundle) {
                 let name = |n: NodeIndex| compiled.graph[n].id.clone();
                 let (s, t) = compiled.graph.edge_endpoints(e).expect("edge");
                 let (ts, _) = compiled.graph.edge_endpoints(trunk_e).expect("edge");

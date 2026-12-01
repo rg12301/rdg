@@ -27,6 +27,7 @@
 //! render backends) already consumes. Edges it can't route (self-loops, a node boxed in
 //! completely) are left to the caller's fallback.
 
+use rdg_layout::switches::{self, Topic};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -50,13 +51,8 @@ type FacePins = HashMap<(NodeIndex, Side), Vec<(f64, Pt, Pt)>>;
 const W_BEND: f64 = 75.0;
 const W_CROSS: f64 = 100.0;
 
-/// A router weight, overridable for tuning runs with `RDG_TUNE_<NAME>=<value>` (e.g.
-/// `RDG_TUNE_W_BEND=40`); the constants above are the shipped values.
-fn tune(name: &str, default: f64) -> f64 {
-    std::env::var(format!("RDG_TUNE_{name}")).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
-}
-
-/// The weights one search uses (see [`tune`]).
+/// The weights one search uses; the constants above are the shipped values, each
+/// overridable for a tuning run (see [`switches::tune`]).
 #[derive(Clone, Copy)]
 struct Weights {
     bend: f64,
@@ -68,19 +64,22 @@ struct Weights {
     along_border: f64,
     along_node: f64,
     off_centre: f64,
+    /// Per px a hinted edge's long leg runs off the lane the layout left for it.
+    off_lane: f64,
 }
 
 impl Weights {
     fn load() -> Self {
         Weights {
-            bend: tune("W_BEND", W_BEND),
-            cross: tune("W_CROSS", W_CROSS),
-            share: tune("W_SHARE", W_SHARE),
-            foreign: tune("W_FOREIGN", W_FOREIGN_BORDER),
-            crowd: tune("W_CROWD", W_CROWD),
-            along_border: tune("W_ALONG_BORDER", W_ALONG_BORDER),
-            along_node: tune("W_ALONG_NODE", W_ALONG_NODE),
-            off_centre: tune("W_OFF_CENTRE", W_OFF_CENTRE),
+            bend: switches::tune("W_BEND", W_BEND),
+            cross: switches::tune("W_CROSS", W_CROSS),
+            share: switches::tune("W_SHARE", W_SHARE),
+            foreign: switches::tune("W_FOREIGN", W_FOREIGN_BORDER),
+            crowd: switches::tune("W_CROWD", W_CROWD),
+            along_border: switches::tune("W_ALONG_BORDER", W_ALONG_BORDER),
+            along_node: switches::tune("W_ALONG_NODE", W_ALONG_NODE),
+            off_centre: switches::tune("W_OFF_CENTRE", W_OFF_CENTRE),
+            off_lane: switches::tune("W_OFF_LANE", W_OFF_LANE),
         }
     }
 }
@@ -390,6 +389,21 @@ impl PartialOrd for Open {
     }
 }
 
+/// What one route must respect besides the grid: the other routes' occupancy, the
+/// groups its ends are in (`src_groups` the source's alone), its own two end boxes (a
+/// route leaving a face naturally runs beside its own node for a moment, which is not
+/// hugging it), the flow-axis direction leading away from its target, and a lane the
+/// layout reserved for it.
+#[derive(Clone, Copy)]
+struct Constraints<'a> {
+    occ: &'a Occupancy,
+    own_groups: u64,
+    src_groups: u64,
+    own: &'a [Rect],
+    away: Option<Dir>,
+    lane: Option<f64>,
+}
+
 struct Router<'a> {
     grid: Grid,
     tokens: &'a DesignTokens,
@@ -459,14 +473,15 @@ impl Router<'_> {
         false
     }
 
-    /// Cost of one grid move from `(i, j)` heading `d` to `(ni, nj)` heading `nd`, split
+    /// Cost of one grid move from `from` heading `d` to `to` heading `nd`, split
     /// into the terms the search weighs: the length itself, a bend, sharing or crowding
     /// other routes' lanes, crossing them (worse at a bend), crossing group borders
     /// (far worse for a group neither end is in), and running along a border or a
     /// node's face. `beside_own` says whether a point sits beside one of the route's
     /// own end nodes, where running along the face is just leaving it.
-    #[allow(clippy::too_many_arguments)]
-    fn step_cost(&self, i: usize, j: usize, ni: usize, nj: usize, d: Dir, nd: Dir, occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, lane: Option<f64>) -> StepCost {
+    fn step_cost(&self, from: (usize, usize), to: (usize, usize), d: Dir, nd: Dir, c: &Constraints) -> StepCost {
+        let ((i, j), (ni, nj)) = (from, to);
+        let Constraints { occ, own_groups, src_groups, own, away, lane } = *c;
         let g = &self.grid;
         let beside_own = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -533,7 +548,7 @@ impl Router<'_> {
         // A hinted edge runs its long leg where the layout left room for it.
         if let Some(x) = lane {
             if !nd.horizontal() && (g.xs[i] - x).abs() > self.tokens.channel_pitch().max(10.0) {
-                c.along_node += W_OFF_LANE * len;
+                c.along_node += self.w.off_lane * len;
             }
         }
         c
@@ -541,30 +556,28 @@ impl Router<'_> {
 
     /// The cost terms of a whole route, for `RDG_DEBUG_ORTHO=costs`: the pins' own
     /// costs plus every move's breakdown, summed.
-    #[allow(clippy::too_many_arguments)]
-    fn explain(&self, r: &Route, occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, lane: Option<f64>) -> (StepCost, usize) {
+    fn explain(&self, r: &Route, c: &Constraints) -> (StepCost, usize) {
         let mut total = StepCost::default();
         let mut d = Dir::out_of(r.src.side);
         let mut bends = 0;
         for w in r.cells.windows(2) {
             let ((i, j), (ni, nj)) = (w[0], w[1]);
             let nd = if ni != i { if ni > i { Dir::Right } else { Dir::Left } } else if nj > j { Dir::Down } else { Dir::Up };
-            let c = self.step_cost(i, j, ni, nj, d, nd, occ, own_groups, src_groups, own, away, lane);
+            let step = self.step_cost((i, j), (ni, nj), d, nd, c);
             if nd != d {
                 bends += 1;
             }
-            total.add(&c);
+            total.add(&step);
             d = nd;
         }
         (total, bends)
     }
 
-    /// A* from any `srcs` pin to any `dsts` pin. `None` when unreachable. `own` holds the
-    /// two end nodes' boxes: a route leaving a face naturally runs beside its own node
-    /// for a moment, which is not hugging it. `strict`: containers neither end is in are
-    /// obstacles except along their public corridors (`Grid::foreign_v` / `foreign_h`).
-    #[allow(clippy::too_many_arguments)]
-    fn search(&self, srcs: &[Pin], dsts: &[Pin], occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, strict: bool, lane: Option<f64>) -> Option<Route> {
+    /// A* from any `srcs` pin to any `dsts` pin. `None` when unreachable. `strict`:
+    /// containers neither end is in are obstacles except along their public corridors
+    /// (`Grid::foreign_v` / `foreign_h`).
+    fn search(&self, srcs: &[Pin], dsts: &[Pin], c: &Constraints, strict: bool) -> Option<Route> {
+        let Constraints { occ, own_groups, .. } = *c;
         let g = &self.grid;
         let (nx, ny) = (g.xs.len(), g.ys.len());
         let n_states = nx * ny * 4;
@@ -586,7 +599,7 @@ impl Router<'_> {
         };
         let state = |i: usize, j: usize, d: Dir| (g.id(i, j)) * 4 + d as usize;
 
-        if std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "pins") {
+        if switches::debug_is(Topic::Ortho, "pins") {
             eprintln!("search node {} -> {}", srcs.first().map_or(0, |p| p.node.index()), dsts.first().map_or(0, |p| p.node.index()));
             for p in srcs {
                 eprintln!("  src pin {:?} port=({:.0},{:.0}) cost={:.1} taken={}", p.side, p.port.0, p.port.1, p.cost, occ.ports_near(p, self.pitch));
@@ -666,9 +679,8 @@ impl Router<'_> {
                         continue;
                     }
                 }
-                let c = self.step_cost(i, j, ni, nj, d, nd, occ, own_groups, src_groups, own, away, lane).total();
                 let ns = state(ni, nj, nd);
-                let ng = gc + c;
+                let ng = gc + self.step_cost((i, j), (ni, nj), d, nd, c).total();
                 if ng < best[ns] - 1e-9 {
                     best[ns] = ng;
                     parent[ns] = s as u32;
@@ -882,7 +894,7 @@ pub fn route_orthogonal_with(
                 };
                 // A pin inside some other obstacle (a neighbour too close) is unusable.
                 if let Some(o) = obstacles.iter().find(|o| o.strictly_contains(gp)) {
-                    if std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "pins") {
+                    if switches::debug_is(Topic::Ortho, "pins") {
                         eprintln!("drop pin {} {side:?} f={f:.2} gp=({:.0},{:.0}) inside ({:.0},{:.0})-({:.0},{:.0})", compiled.graph[n].id, gp.0, gp.1, o.x0, o.y0, o.x1, o.y1);
                     }
                     continue;
@@ -964,7 +976,9 @@ pub fn route_orthogonal_with(
     }
     let (min_x, max_x) = xs.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
     let (min_y, max_y) = ys.iter().fold((f64::MAX, f64::MIN), |(a, b), &y| (a.min(y), b.max(y)));
-    let outer = tokens.px(2.0);
+    // The outermost lines keep a stub clearance and a lane from every face, so a route
+    // taking one round the drawing enters its node with a full stub, not a hook.
+    let outer = tokens.stub_clearance() + tokens.channel_pitch();
     xs.extend([min_x - outer, max_x + outer]);
     ys.extend([min_y - outer, max_y + outer]);
     // Pin coordinates must survive exactly (they are where arrows attach).
@@ -1021,7 +1035,7 @@ pub fn route_orthogonal_with(
     let mut foreign_h = vec![0u64; nx * ny];
     let mut reserved_v = vec![false; nx * ny];
     let mut reserved_h = vec![false; nx * ny];
-    let border_lane = tokens.channel_pitch().max(10.0) * tune("BORDER_LANES", 1.25);
+    let border_lane = tokens.channel_pitch().max(10.0) * switches::tune("BORDER_LANES", 1.25);
     // Public corridors: a container an edge has no end in is an obstacle, except along
     // a grid line that runs clear through it — a lane's width inside its borders and
     // clear of every member box (plus clearance) and every inner container (plus a
@@ -1051,7 +1065,7 @@ pub fn route_orthogonal_with(
         .map(|tz| Rect { x0: tz.min_x, y0: tz.min_y, x1: tz.max_x, y1: tz.max_y + tokens.channel_pitch() * 0.75 })
         .collect();
 
-    let node_zone = clearance + tokens.channel_pitch() * tune("NODE_ZONE", 0.5);
+    let node_zone = clearance + tokens.channel_pitch() * switches::tune("NODE_ZONE", 0.5);
     let node_rects: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n])).collect();
     for j in 0..ny {
         for i in 0..nx {
@@ -1245,15 +1259,16 @@ pub fn route_orthogonal_with(
             // Foreign containers are obstacles first; only an edge that cannot be routed
             // at all without entering one gets the search that merely charges for it.
             let lane = layout.lane_hints.get(&e).copied();
-            let found = router.search(&src_pins, &dst_pins, &occ, own_groups, src_groups, &own, away, true, lane).or_else(|| {
-                if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
+            let c = Constraints { occ: &occ, own_groups, src_groups, own: &own, away, lane };
+            let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
+                if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
                 }
-                router.search(&src_pins, &dst_pins, &occ, own_groups, src_groups, &own, away, false, lane)
+                router.search(&src_pins, &dst_pins, &c, false)
             });
             if let Some(r) = found {
-                if round == REROUTE_ROUNDS && std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "costs") {
-                    let (c, bends) = router.explain(&r, &occ, own_groups, src_groups, &own, away, lane);
+                if round == REROUTE_ROUNDS && switches::debug_is(Topic::Ortho, "costs") {
+                    let (c, bends) = router.explain(&r, &c);
                     let pts: Vec<String> = r.cells.iter().map(|&(i, j)| { let (x, y) = router.grid.pt(i, j); format!("({x:.0},{y:.0})") }).collect();
                     eprintln!(
                         "cost {} -> {}: pins {:.0}+{:.0} len {:.0} bends {bends}={:.0} share {:.0} crowd {:.0} cross {:.0} border {:.0} along_border {:.0} along_node {:.0} | {}",
@@ -1272,7 +1287,7 @@ pub fn route_orthogonal_with(
     let mut paths: Vec<(EdgeIndex, Vec<Pt>, Pin, Pin)> = Vec::new();
     for &(e, s, d) in &todo {
         let Some(r) = routes.get(&e) else {
-            if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
+            if switches::debug(Topic::Ortho) {
                 eprintln!("ortho {} -> {}: no route (fallback router)", compiled.graph[s].id, compiled.graph[d].id);
             }
             continue;
@@ -1292,7 +1307,7 @@ pub fn route_orthogonal_with(
         node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(lane_margin)).collect();
     nudge_obstacles.extend_from_slice(&obstacles[node_ids.len()..]);
     remove_jogs(&mut paths, &nudge_obstacles, layout, tokens.polish_min_jog(), pitch);
-    let debug = std::env::var_os("RDG_DEBUG_ORTHO").is_some();
+    let debug = switches::debug(Topic::Ortho);
     let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     let borders: Vec<(Pt, Pt)> = groups
         .iter()
@@ -1596,7 +1611,7 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 best = Some((b, c, len, cand));
             }
         }
-        if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
+        if switches::debug(Topic::Ortho) {
             eprintln!("simplify: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len]={rejected:?}, kept={}", best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
         }
         if let Some((_, _, _, cand)) = best {

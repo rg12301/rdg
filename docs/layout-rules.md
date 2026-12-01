@@ -871,6 +871,99 @@ a bend's reach of a port. Removed too. Step 1 proper needs the router built arou
 fixed ports with a track model (step 2 first), not a plan bolted on in front of this
 search; until then the search's face choice stands, arrow 4 included.
 
+## 14. Judging whole layouts (2026-12-01)
+
+The user's brief for this round: the output still reads as machine-made (arrows not the
+routes a person would draw, spacing and alignment off), and the tool should be smart,
+dynamic and willing to revise at every scale. Three findings by eye and by measure over
+the 49 fixtures, then what changed, each change measured.
+
+**What the reader saw that the score did not.** (1) Sprawl: canvases 0.3 to 0.5 as wide
+as tall (document_approval 0.34, hld 0.30, kubernetes 0.48), 50 to 140 thousand px per
+node, rank gaps of 150 to 250 px between 60 px states. Nothing in `plan_score` measures
+the page: a 1000 px detour cost one crossing (len 0.1/px), area and shape cost nothing.
+(2) Strips that never folded: the fold refused any cut where more than three arrows
+crossed the column boundary and only ever tried the even split (document_approval has
+four there, two one tier earlier), and a continuation that did not land on the next
+column's first tier got no gutter hint, so it looped round the outside (incident
+triage's `attach -> close`, 1249 px). (3) Gaps sized for arrows that pass straight
+through: the ungrouped layered layout sized every rank gap for every arrow spanning it
+(`gaps_for_spans`), so a state machine with long back edges got a track's room in every
+gap the back edge passed; the compound layout already counted only the turns
+(`gaps_for_tracks_with`).
+
+**What the literature adds** (sources in `Sources`). Readers pay most for crossings on
+the path they trace and for lost continuity (Ware 2002); crossing angles under 70
+degrees cost two to four times the reading time, which orthogonal routing avoids by
+construction (Huang 2008); proximity grouping is unambiguous only when the gap between
+groups is at least 1.5 times the gap inside them (Kubovy, in Wagemans 2012); edge
+density predicts perceived clutter better than any texture measure (Chu 2025); a
+horizontal or snaked strip reads faster than a tall one (Luebke 2021). Production
+engines iterate by scoring whole candidates and keeping the best (dot keeps the best of
+24 orderings, ELK restarts crossing minimisation and post-compacts, TALA runs three
+seeds), and ELK wraps tall layerings at edge-aware cuts with the wrapped edges run in
+the gutter between chunks (Rueegg 2018). None runs a closed loop from routing back into
+layering.
+
+**Changed.**
+
+- *The judge reads the page.* `review::badness` (one function for every whole-layout
+  choice: side columns, pass-through, fold, titles, the spacing tries) is the plan score
+  plus 500 per anomaly plus `W_AREA` (0.6) per px of the canvas's side (sqrt of its
+  area) plus `W_ASPECT` (600) times the log overshoot of the aspect outside 0.6 to 2.0.
+  Router candidates still compare by `plan_score` alone (they share one layout).
+  `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown (plan, anomalies, page,
+  shape, canvas).
+- *A tighter try.* A clean result gets one try at 0.8 of the spacing, kept when it
+  judges better (`RDG_NO_COMPACT=1` turns it off); the wider try over the crossing
+  ceiling stays. Measured: small, because rank gaps floor at the tracks they hold and
+  group padding dominates nested groups.
+- *The fold is a bet.* `fold::columns` cuts the strip within two tiers of the even split
+  where the fewest arrows cross, gives every arrow crossing a boundary the gutter lane
+  (not only those landing on the first tier), sizes the gutter for them (a lane each, up
+  to six) and the review judges the folded layout against the unfolded one on the routed
+  result (`LayoutConfig::fold`, `RDG_FOLD=on|off`).
+- *Rank gaps by turns.* `sugiyama::restack_for_tracks` re-stacks the ungrouped layered
+  layout after ordering, each gap sized for the turns that pile up in it; a fan arrow
+  takes its gap as a block (every member's rung across the fan's whole width, plus the
+  trunk), measured on fan_arrows, whose second fan-in stopped bundling until it did.
+  Totals over the fixtures: arrow length 338 k to 308 k px, canvas side 50.9 k to 49.1 k,
+  crossings 246 to 227 (hospital 9 to 4, warehouse 11 to 8, order_state 2 to 0).
+- *Measured, now.* `broken_ladders` (a fan member drawn on its own while its siblings
+  joined the trunk) is a spacing metric, 150 in `plan_score` and on the spacing line
+  as `ladders_broken=`; a stub into a captioned node's bottom face is measured to the
+  box, since the drawn line stops a caption's air short of it by design; the search
+  grid's outermost lines keep a stub and a lane from every face (16 px before, so a
+  route round the drawing hooked into its node: crossings 235 to 228 on its own).
+- *Reported.* The `quality` object and the text note carry `width`, `height` and
+  `aspect`, and `exceeded` names `aspect` outside 0.5 to 2.5, so an agent can turn or
+  split a diagram the review could not reshape.
+
+**Tried and dropped, with the numbers.** Crossing weight 150 or 200 in `plan_score`:
+total crossings 246 to 231 or 229, but foreign crossings 6 to 10 and crossings near
+bends 6 to 9; kept at 100. `W_OFF_LANE` 2.0 (a stronger pull of continuations into the
+gutter): document_approval unfolded instead, order_state 2 to 4 crossings. Fold threshold
+1.6 instead of 2.2: no strip's fold won the judgement and video_conferencing lost three
+crossings to the extra candidate. Back arrows of a folded column hinted to its outer
+margin: identical metrics on every forced fold, so removed. Moving every captioned
+node's bottom pin 6 px lower (so the stub is measured from the drawn end) re-routed
+most of the fixtures (crossings 228 to 212 but close pairs 16 to 28, crossings at bends
+4 to 12, detours 1 to 5): the search grid is that sensitive to where its lines fall,
+which is section 13's gap 2 in one number; measured to the box instead. Over the whole
+round the totals went crossings 242 to 227, bends 1021 to 964, close pairs 18 to 16,
+foreign 14 to 10, crossings at bends 7 to 4, floating labels 10 to 6, border hugs 26 to
+25, length down 11 percent, canvas side down 4 percent.
+
+**Still open, in order of reader impact.** The empty regions inside nested containers
+(ride_hailing's Core platform services, k8s's namespaces): a one-dimensional compaction
+pass over the routed layout (ELK's `postCompaction`) or re-layering children once the
+parent's row height is known; long arrows to a bottom tier of stores routed round the
+outside: the grid has no lines through empty interior space and a public corridor must
+run border to border, so a parent's empty quarter is unusable; spacing as grouping
+(sub-flows without a container set apart by at least 1.5 times their own spacing);
+continuity scored along traced paths rather than as a bend count. Each is a judged
+candidate in the same loop, measured the same way.
+
 ## Sources
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;

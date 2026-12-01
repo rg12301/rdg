@@ -7,4 +7,5 @@ rust-version.workspace = true
 description = "Built-in flat vector icons for languages, database engines, and actors, used by rdg's render backends."
 
 [dependencies]
+anyhow = { workspace = true }
 base64 = { workspace = true }

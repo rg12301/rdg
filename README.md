@@ -28,6 +28,26 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — the review judges the page**:
+  - *Page shape and size count*: every whole-layout choice (side columns, pass-through
+    lanes, tight titles, the strip fold, wider and tighter spacing) is judged on the
+    routed result with the canvas's size and aspect in the score, and
+    `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown.
+  - *Tighter when it reads as well*: a clean layout gets one try at 0.8 of the spacing
+    (`RDG_NO_COMPACT=1` turns it off).
+  - *Strips*: a long chain of states or steps folds at the column boundary the fewest
+    arrows cross, every continuation runs up the gutter, and the fold is kept only when
+    it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped
+    layout are sized for the arrows that turn in them, not every arrow passing through,
+    so state machines and flowcharts are about a tenth shorter in arrow length.
+  - *Reported*: the `quality` object carries `width`, `height` and `aspect`, and names
+    `aspect` among the exceeded ceilings when the drawing is a strip or a ribbon; the
+    spacing line counts fan members left out of their trunk (`ladders_broken=`).
+  - *Measured on the 49 bundled fixtures*: crossings 242 to 227, bends 1021 to 964,
+    arrow length down 11 percent, canvas side down 4 percent.
+  - *Rules doc*: section 14 of [`docs/layout-rules.md`](docs/layout-rules.md) records the
+    round with its measurements, what was tried and dropped, and what is still open.
+
 - **v1.6.0 — tracks**:
   - *Tracks*: arrows crossing a gap between rows or columns run on shared lines, a
     lane apart, ordered so their turns cross least (the structural router's rule,
@@ -637,24 +657,23 @@ rdg --input docs/lld.yaml --output docs/lld.svg    --rank-spacing 90 --node-spac
 
 ## Project structure
 
+A Cargo workspace of nine crates under `crates/`, dependencies pointing inward:
+
 ```
-rdg/
-├── Cargo.toml
-├── README.md
-├── docs/
-│   ├── hld.yaml        # HLD input (edit to update diagram)
-│   ├── hld.drawio      # Generated HLD — draw.io format
-│   ├── hld.svg         # Generated HLD — SVG
-│   ├── lld.yaml        # LLD input
-│   ├── lld.drawio      # Generated LLD — draw.io format
-│   └── lld.svg         # Generated LLD — SVG
-└── src/
-    ├── main.rs         # CLI entry point (clap)
-    ├── lib.rs          # Module root
-    ├── schema.rs       # YAML input structs (serde)
-    ├── graph.rs        # Graph construction + FAS cycle breaking (petgraph)
-    ├── layout.rs       # Spatial layout (layout-rs / topo-sort fallback)
-    └── render.rs       # draw.io XML + SVG serialisation (quick-xml)
+crates/
+├── rdg-schema          # YAML payload types and parsing (serde)
+├── rdg-graph           # petgraph construction, Feedback Arc Set cycle breaking
+├── rdg-dispatch        # picks a layout and router from the graph's shape
+├── rdg-layout          # Sugiyama layers, compound group placement, sequence layout,
+│                       #   design tokens; `switches.rs` lists every `RDG_*` env switch
+├── rdg-icons           # built-in and custom SVG icons
+├── rdg-render-core     # what both backends share: themes, typography, edge routing,
+│                       #   frames, labels, the review that scores a plan
+├── rdg-render-drawio   # draw.io (mxfile) XML backend
+├── rdg-render-svg      # SVG backend
+└── rdg-cli             # the `rdg` binary (clap), validation, guides
+docs/                   # hld/lld/architecture inputs and their rendered outputs
+examples/<name>/        # one YAML plus its .drawio and .svg per example
 ```
 
 ---
@@ -662,9 +681,12 @@ rdg/
 ## Running tests
 
 ```bash
-cargo test
-# 19 tests — schema, graph, layout, render
+cargo test --workspace
+# or, faster: cargo nextest run --workspace
 ```
+
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---
 

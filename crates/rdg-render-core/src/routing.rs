@@ -3,6 +3,7 @@
 //! Produces waypoint coordinates and attachment faces/ports; each backend encodes those
 //! into its own output (draw.io `mxPoint`s vs an SVG path `d` attribute).
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -210,7 +211,7 @@ pub(crate) fn route_edge(
         })
     };
     let corner_route = || {
-        compute_edge_waypoints_with_obstacles_and_clearance(
+        compute_edge_waypoints(
             (x1, y1),
             src_side,
             (x2, y2),
@@ -586,7 +587,7 @@ pub fn choose_edge_sides(
             //
             // This is deliberately a cheap analytic proxy, not a real obstacle-aware
             // routing trial: an earlier version of this function actually called
-            // `compute_edge_waypoints_with_obstacles` per candidate and scored by the
+            // `compute_edge_waypoints` per candidate and scored by the
             // real path's length/bend count, which sounds strictly more accurate but
             // isn't — it evaluates face-*center* points, not the real ports a
             // sibling-crowded face will get once Step 2/3 assign them, and it has no
@@ -681,7 +682,7 @@ pub fn plan_all_edge_routes(
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
     let mut plans = plan_all_edge_routes_unbundled(compiled, layout, algorithm, tokens);
     // Last: the arrows of a collector (one meaning, one group, one node) join a trunk.
-    if std::env::var_os("RDG_NO_BUNDLE").is_none() {
+    if !switches::no_bundle() {
         crate::trunk::bundle_collectors(compiled, layout, &mut plans, tokens);
     }
     plans
@@ -698,7 +699,7 @@ fn plan_all_edge_routes_unbundled(
     // boxed in completely, an oversize grid). `RDG_LEGACY_ROUTER=1` skips the new router,
     // for A/B comparison.
     let plans = plan_all_edge_routes_legacy(compiled, layout, algorithm, tokens);
-    if std::env::var_os("RDG_LEGACY_ROUTER").is_some() {
+    if switches::legacy_router() {
         return plans;
     }
     // Two routers plan every edge they can: the channel router (structural, for
@@ -707,12 +708,12 @@ fn plan_all_edge_routes_unbundled(
     // border hugs, jogs and length, the weights the search itself uses — is kept.
     // `RDG_ROUTER=channels|ortho` forces one.
     let searched = crate::ortho::route_orthogonal(compiled, layout, tokens);
-    let forced = std::env::var("RDG_ROUTER").ok();
+    let forced = switches::forced_router();
     let mut with_search = plans.clone();
     with_search.extend(searched);
     // Either way, legs of different arrows end up a lane apart.
     let spread = |p: HashMap<EdgeIndex, EdgeRoutingPlan>| {
-        if std::env::var_os("RDG_NO_SPREAD").is_some() {
+        if switches::no_spread() {
             return p;
         }
         let finish = |mut p: HashMap<EdgeIndex, EdgeRoutingPlan>, tracks: bool| {
@@ -726,7 +727,7 @@ fn plan_all_edge_routes_unbundled(
             p
         };
         // `RDG_TRACKS=off` leaves the gaps to the spread pass alone.
-        finish(p, !std::env::var("RDG_TRACKS").is_ok_and(|v| v == "off"))
+        finish(p, !switches::tracks_off())
     };
     if forced.as_deref() == Some("ortho") {
         return spread(with_search);
@@ -777,7 +778,7 @@ fn plan_all_edge_routes_unbundled(
         }
     }
     let (name, _, plans) = best.expect("at least the search plan");
-    if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+    if switches::debug(Topic::Channels) {
         eprintln!("router choice: {} -> {name}", shown.join(" "));
     }
     plans
@@ -1879,26 +1880,6 @@ pub(crate) fn first_clipping_segment(
     None
 }
 
-/// Compute collision-free, isolated orthogonal waypoints between start point and end point.
-///
-/// Algorithm:
-/// 1. Generate ideal waypoints for the face-pair (with guaranteed STUB_CLEARANCE stubs).
-/// 2. Check each segment of the ideal path against the obstacle list.
-/// 3. If any segment clips an obstacle, add bypass legs that route the offending segment
-///    around the obstacle via open whitespace (choosing the less-blocked side).
-/// 4. Repeat up to 3 times to handle cascading obstacles.
-pub fn compute_edge_waypoints(
-    p1: (f64, f64),
-    src_side: Side,
-    p2: (f64, f64),
-    dst_side: Side,
-    channel_y: f64,
-    corridor_x: f64,
-    tokens: &DesignTokens,
-) -> Vec<(f64, f64)> {
-    compute_edge_waypoints_with_obstacles(p1, src_side, p2, dst_side, channel_y, corridor_x, &[], tokens)
-}
-
 /// Simplifies an orthogonal polyline by removing consecutive duplicate points
 /// and merging collinear consecutive segments into single straight segments.
 pub fn simplify_orthogonal_polyline(pts: &mut Vec<(f64, f64)>) {
@@ -1992,7 +1973,14 @@ fn compute_bypass(
     }
 }
 
-/// Full obstacle-aware variant of `compute_edge_waypoints`.
+/// Compute collision-free orthogonal waypoints between start point and end point.
+///
+/// Algorithm:
+/// 1. Generate ideal waypoints for the face-pair (with guaranteed STUB_CLEARANCE stubs).
+/// 2. Check each segment of the ideal path against the obstacle list.
+/// 3. If any segment clips an obstacle, add bypass legs that route the offending segment
+///    around the obstacle via open whitespace (choosing the less-blocked side).
+/// 4. Repeat up to 3 times to handle cascading obstacles.
 ///
 /// `src_rect`/`dst_rect`, when given, are the source/destination node's own
 /// boxes — *not* included in `obstacles` (an edge always starts/ends flush
@@ -2008,27 +1996,7 @@ fn compute_bypass(
 /// node left a long vertical run only a few px from the source node's own
 /// edge, reading as a thin hairpin hugging its own box.
 #[allow(clippy::too_many_arguments)]
-pub fn compute_edge_waypoints_with_obstacles(
-    p1: (f64, f64),
-    src_side: Side,
-    p2: (f64, f64),
-    dst_side: Side,
-    channel_y: f64,
-    corridor_x: f64,
-    obstacles: &[ObstacleRect],
-    tokens: &DesignTokens,
-) -> Vec<(f64, f64)> {
-    compute_edge_waypoints_with_obstacles_and_clearance(
-        p1, src_side, p2, dst_side, channel_y, corridor_x, obstacles, None, None, tokens,
-    )
-}
-
-/// See [`compute_edge_waypoints_with_obstacles`] — this is the full version
-/// with the phase-3 own-node clearance pass; the public function above just
-/// calls this with `src_rect`/`dst_rect` set to `None` for callers (tests,
-/// the no-plan SVG fallback) that don't have the node layouts on hand.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn compute_edge_waypoints_with_obstacles_and_clearance(
+pub fn compute_edge_waypoints(
     p1: (f64, f64),
     src_side: Side,
     p2: (f64, f64),
@@ -2562,6 +2530,9 @@ mod tests {
             Side::Top,
             0.0,
             0.0,
+            &[],
+            None,
+            None,
             &DesignTokens::default(),
         );
         assert!(wps.is_empty());
@@ -2575,7 +2546,7 @@ mod tests {
             w: 20.0,
             h: 20.0,
         }];
-        let wps = compute_edge_waypoints_with_obstacles(
+        let wps = compute_edge_waypoints(
             (50.0, 10.0),
             Side::Bottom,
             (50.0, 100.0),
@@ -2583,6 +2554,8 @@ mod tests {
             50.0,
             0.0,
             &obstacles,
+            None,
+            None,
             &DesignTokens::default(),
         );
         assert!(first_clipping_segment((50.0, 10.0), &wps, (50.0, 100.0), &obstacles).is_none());
@@ -2607,7 +2580,7 @@ mod tests {
                 h: 15.0,
             },
         ];
-        let wps = compute_edge_waypoints_with_obstacles(
+        let wps = compute_edge_waypoints(
             (50.0, 10.0),
             Side::Bottom,
             (50.0, 100.0),
@@ -2615,6 +2588,8 @@ mod tests {
             50.0,
             0.0,
             &obstacles,
+            None,
+            None,
             &DesignTokens::default(),
         );
         assert!(

@@ -8,6 +8,7 @@ mod guide;
 mod report;
 mod validate;
 
+use rdg_layout::switches::{self, Topic};
 use std::fs;
 use std::io::Read;
 use std::path::Path;
@@ -390,7 +391,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     for a in &remaining_anomalies {
         report.anomaly(&format!("{:?}", a.kind), &a.description);
     }
-    if std::env::var("RDG_DEBUG_ANOMALIES").is_ok() {
+    if switches::debug(Topic::Anomalies) {
         for a in &remaining_anomalies {
             eprintln!("  [{:?}] {}", a.kind, a.description);
         }
@@ -400,6 +401,8 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     let m = rdg_render_core::review::spacing_metrics(&compiled, layout_result, edge_plans, &layout_config.tokens);
     let ann = rdg_render_core::annotate::place_edge_annotations(&compiled, layout_result, edge_plans, &layout_config.tokens);
     if layout_result.sequence_info.is_none() {
+        let (width, height) = rdg_render_core::canvas::content_bounds(&compiled, layout_result, edge_plans, &layout_config.tokens)
+            .map_or((0.0, 0.0), |b| rdg_render_core::canvas::canvas_size(&b));
         report.quality(report::Quality {
             edges: compiled.graph.edge_count(),
             crossings: m.crossings,
@@ -410,12 +413,14 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             crossings_near_bend: m.crossings_near_bend,
             detours: m.detours,
             floating_labels: ann.floating.len(),
+            width,
+            height,
         });
     }
-    if std::env::var("RDG_DEBUG_SPACING").is_ok() {
+    if switches::debug(Topic::Spacing) {
         let fmt = |v: Option<f64>| v.map_or("-".to_string(), |v| format!("{v:.1}"));
         eprintln!(
-            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} len={:.0} off_centre={} foreign={} close={} zigzags={} detours={} max_bends={} siblings={}/{}  [arrow: {}; pitch: {}]",
+            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} len={:.0} off_centre={} foreign={} close={} zigzags={} detours={} max_bends={} siblings={}/{} ladders_broken={}  [arrow: {}; pitch: {}]",
             fmt(m.min_arrow_len),
             fmt(m.min_node_gap),
             fmt(m.min_port_pitch),
@@ -433,6 +438,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             m.max_bends,
             m.unaligned_siblings,
             m.sibling_pairs,
+            m.broken_ladders,
             m.min_arrow_edge.as_deref().unwrap_or("-"),
             m.min_pitch_face.as_deref().unwrap_or("-")
         );
@@ -503,7 +509,7 @@ fn load_custom_icons(payload: &DiagramPayload, base_dir: Option<&std::path::Path
             let path = base_dir.map_or_else(|| std::path::PathBuf::from(v), |d| d.join(v));
             fs::read_to_string(&path).with_context(|| format!("icon `{key}`: cannot read '{}'", path.display()))?
         };
-        rdg_icons::register_icon(key, &svg).map_err(anyhow::Error::msg)
+        rdg_icons::register_icon(key, &svg)
     };
     for (key, value) in &payload.icons {
         load(key, value)?;

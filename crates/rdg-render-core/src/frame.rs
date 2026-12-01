@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use petgraph::stable_graph::EdgeIndex;
 
 use rdg_graph::CompiledGraph;
-use rdg_layout::{DesignTokens, LayoutResult, wrap_label};
+use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, wrap_label};
 
 use crate::look::{LegendItem, legend_enabled, legend_items, legend_size};
 use crate::routing::EdgeRoutingPlan;
@@ -96,6 +96,44 @@ impl Frame {
     pub fn canvas_size(&self) -> (f64, f64) {
         (self.max_x + self.min_x.max(0.0), self.max_y + self.min_y.max(0.0))
     }
+}
+
+/// The frame of a sequence diagram: the canvas size, the legend's place (beside the title
+/// when one row of it fits in the header, else under the lifelines) and the rule under the
+/// header. Computed once so the two backends cannot drift apart on it.
+#[derive(Debug, Clone)]
+pub struct SequenceFrame {
+    pub canvas_w: f64,
+    pub canvas_h: f64,
+    pub legend: Option<LegendBlock>,
+    /// The rule under the header band: `(x0, x1, y)`.
+    pub rule: Option<(f64, f64, f64)>,
+}
+
+pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &SequenceLayoutInfo, theme: &Theme, tokens: &DesignTokens) -> SequenceFrame {
+    let f = &theme.font;
+    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
+    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
+    let mut canvas_w = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
+    let mut canvas_h = seq.lifeline_bottom_y + tokens.px(3.0);
+    let items = legend_enabled(theme, compiled).then(|| legend_items(theme, compiled)).filter(|v| !v.is_empty());
+    let legend = items.map(|items| {
+        let (row_w, row_h) = legend_size(&items, theme, f64::INFINITY);
+        if title_w.max(desc_w) + tokens.px(4.0) + row_w + tokens.px(3.0) <= canvas_w {
+            LegendBlock { x: canvas_w - tokens.px(3.0) - row_w, y: 12.0, w: row_w, h: row_h, align: Align::Right, max_w: f64::INFINITY, items }
+        } else {
+            let max_w = (seq.max_x - seq.min_x).max(tokens.px(40.0));
+            let (w, h) = legend_size(&items, theme, max_w);
+            canvas_h += h + tokens.px(1.0);
+            canvas_w = canvas_w.max(seq.min_x + w + tokens.px(3.0));
+            LegendBlock { x: seq.min_x, y: seq.lifeline_bottom_y + tokens.px(2.0), w, h, align: Align::Left, max_w, items }
+        }
+    });
+    // The rule under the header: just above the first thing drawn.
+    let content_top = seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min);
+    let rule_y = (content_top - tokens.px(1.5)).round();
+    let rule = (content_top.is_finite() && rule_y > 20.0).then_some((24.0, canvas_w - 24.0, rule_y));
+    SequenceFrame { canvas_w, canvas_h, legend, rule }
 }
 
 /// Minimum clear space between a block and anything drawn.

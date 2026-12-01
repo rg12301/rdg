@@ -18,6 +18,7 @@
 //! so one implementation serves both directions: left-to-right is the same layout
 //! transposed (a group's title row stays on top either way, see [`Frame::pad`]).
 
+use crate::switches::{self, Topic};
 use anyhow::Result;
 use petgraph::stable_graph::NodeIndex;
 use petgraph::visit::{EdgeRef, IntoEdgeReferences};
@@ -44,7 +45,7 @@ const SIBLING_LINK_MAX: usize = 2;
 const GRID_FROM: usize = 5;
 /// Placement sweeps (units, then items within groups) — enough for positions to settle.
 const SWEEPS: usize = 4;
-use crate::fold::{FOLD_ASPECT, FOLD_MAX_CONTINUATIONS, FOLD_MIN_TIERS};
+use crate::fold::{FOLD_ASPECT, FOLD_MIN_TIERS};
 /// A gap widened for crossing edge labels grows to at most this many group gaps.
 const MAX_LABEL_GAP_FACTOR: f64 = 5.0;
 /// A unit wired to units on at least this many tiers, that only answers its feeders
@@ -538,7 +539,7 @@ impl Compound<'_> {
                 gutters_for_through(&spans, &bordered, &through, &base, &self.config.tokens)
             })
             .collect();
-        if std::env::var_os("RDG_DEBUG_GUTTERS").is_some() {
+        if switches::debug(Topic::Gutters) {
             let depths: Vec<f64> = layers.iter().map(|l| l.iter().map(|&it| self.size(it).1).fold(0.0, f64::max)).collect();
             eprintln!("group {} layers={} depths={depths:?} gaps={gaps:?}", self.compiled.groups[g].id, layers.len());
         }
@@ -619,7 +620,7 @@ impl Compound<'_> {
                 size0 = min_w;
             }
         }
-        if std::env::var_os("RDG_DEBUG_GUTTERS").is_some() {
+        if switches::debug(Topic::Gutters) {
             eprintln!("tighten {}: items {lo:.0}..{hi:.0} content {:.0} -> {:.0} inset {:.0} -> {inset0:.0} shift {title_shift:.0} size {:.0} -> {size0:.0}", group.id, block.content.0, content.0, block.inset.0, block.size.0);
         }
         // Items stay put on the canvas: the corner absorbs the trim and the new inset.
@@ -832,7 +833,7 @@ impl Compound<'_> {
             }
             let (y0, y1) = (origin.1, origin.1 + self.block(g).content.1);
             lines.push((start + width / 2.0, y0 - group_gap, y1 + group_gap));
-            if std::env::var_os("RDG_DEBUG_CORRIDORS").is_some() {
+            if switches::debug(Topic::Corridors) {
                 eprintln!("pass-through {}: wanted {x:.0}, band {:.0}..{:.0}, shifts {:?}", self.compiled.groups[g].id, start, start + width, shifts.iter().map(|s| s.round()).collect::<Vec<_>>());
             }
         }
@@ -872,7 +873,7 @@ fn gutters_for_through(spans: &[(f64, f64)], bordered: &[bool], through: &[f64],
     }
     let lane = tokens.channel_pitch();
     let side = |b: bool| if b { lane * 1.25 } else { tokens.stub_clearance() };
-    if std::env::var_os("RDG_DEBUG_GUTTERS").is_some() {
+    if switches::debug(Topic::Gutters) {
         eprintln!("gutters: spans={spans:?} through={through:?} demand={demand:?}");
     }
     (0..n - 1)
@@ -1188,7 +1189,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
             c.portrait.insert(g);
             c.layout_group(g);
         }
-        if std::env::var_os("RDG_DEBUG_SIDE").is_some() {
+        if switches::debug(Topic::Side) {
             eprintln!("side column: {}", match units[u] { Item::Node(n) => compiled.graph[n].id.clone(), Item::Group(g) => format!("[{}]", compiled.groups[g].id) });
         }
     }
@@ -1411,7 +1412,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
                     }
                 }
             }
-            if std::env::var_os("RDG_DEBUG_GUTTERS").is_some() {
+            if switches::debug(Topic::Gutters) {
                 let names: Vec<String> = row.iter().map(|&u| match units[u] { Item::Node(n) => compiled.graph[n].id.clone(), Item::Group(g) => format!("[{}]", compiled.groups[g].id) }).collect();
                 eprintln!("row {ri} sweep {sweep}: {names:?}");
             }
@@ -1462,7 +1463,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
                     }
                 }
                 top_corridors[ri][k].through = via;
-                if std::env::var_os("RDG_DEBUG_CORRIDORS").is_some() {
+                if switches::debug(Topic::Corridors) {
                     let name = |n: NodeIndex| compiled.graph[n].id.clone();
                     let row_desc: Vec<String> = row.iter().zip(&spans).map(|(&u, &(x0, x1))| format!("{}:{x0:.0}..{x1:.0}", match units[u] { Item::Node(n) => name(n), Item::Group(g) => format!("[{}]", compiled.groups[g].id) })).collect();
                     eprintln!("corridor sweep {sweep} row {ri}: {} -> {} key {} via {:?} before {} | {}", name(a), name(b), if n > 0.0 { format!("{:.0}", sum / n) } else { "-".into() }, via.map(|g| compiled.groups[g].id.clone()), top_corridors[ri][k].before, row_desc.join(" "));
@@ -1634,7 +1635,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
         }
         placed_sides.push((right, x, x + w, y0, y1));
         c.top_pos.insert(units[u], (x, y));
-        if std::env::var_os("RDG_DEBUG_SIDE").is_some() {
+        if switches::debug(Topic::Side) {
             eprintln!("side column {} at ({x:.0},{y:.0}) {}", u, if right { "right" } else { "left" });
         }
     }
@@ -1647,34 +1648,26 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     // and so is a drawing with side columns (they already square it).
     let mut entry_hints: HashMap<petgraph::stable_graph::EdgeIndex, String> = HashMap::new();
     let mut lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64> = HashMap::new();
-    if !frame.lr && placed_sides.is_empty() && rows.len() >= FOLD_MIN_TIERS && main_len > FOLD_ASPECT * cross_w {
+    let mut folded = false;
+    if config.fold && !frame.lr && placed_sides.is_empty() && rows.len() >= FOLD_MIN_TIERS && main_len > FOLD_ASPECT * cross_w {
         let cols = ((main_len / cross_w).sqrt().round() as usize).clamp(2, 3);
-        let per = rows.len().div_ceil(cols);
-        // The arrows continuing across each column boundary; too many and the strip
-        // stays a strip (see `fold::FOLD_MAX_CONTINUATIONS`).
-        let mut continuations: Vec<Vec<petgraph::stable_graph::EdgeIndex>> = vec![Vec::new(); cols];
-        for e in compiled.graph.edge_references() {
-            let (ra, rb) = (row_of[unit_of[&e.source()]], row_of[unit_of[&e.target()]]);
-            if ra == usize::MAX || rb == usize::MAX {
-                continue;
-            }
-            if rb > ra && rb % per == 0 && rb / per == ra / per + 1 {
-                continuations[ra / per].push(e.id());
-            }
+        let edges: Vec<(usize, usize, petgraph::stable_graph::EdgeIndex)> = compiled
+            .graph
+            .edge_references()
+            .map(|e| (row_of[unit_of[&e.source()]], row_of[unit_of[&e.target()]], e.id()))
+            .filter(|&(ra, rb, _)| ra != usize::MAX && rb != usize::MAX)
+            .collect();
+        // Too many arrows across a boundary and the strip stays a strip (see
+        // `fold::FOLD_MAX_CONTINUATIONS`).
+        let columns = crate::fold::columns(rows.len(), cols, &edges);
+        for &e in columns.iter().flat_map(|c| &c.entry) {
+            entry_hints.insert(e, "top".to_string());
         }
-        let foldable = continuations.iter().all(|c| c.len() <= FOLD_MAX_CONTINUATIONS);
-        for c in continuations.iter().filter(|_| foldable) {
-            for &e in c {
-                entry_hints.insert(e, "top".to_string());
-            }
-        }
-        let fold_gap = gap_cross * 2.0 + 4.0 * config.tokens.channel_pitch();
+        folded = columns.is_some();
         let mut x_start = 0.0;
-        for col in (0..cols).filter(|_| foldable) {
-            let span = col * per..((col + 1) * per).min(rows.len());
-            if span.is_empty() {
-                break;
-            }
+        for (col, columns) in (0..cols).filter_map(|col| columns.as_ref().map(|c| (col, c))) {
+            let fold_gap = columns.gutter(col, config);
+            let span = columns.bounds[col]..columns.bounds[col + 1];
             let (lo, hi) = span.clone().map(|ri| row_span(&c, ri)).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), (l, h)| (a.min(l), b.max(h)));
             let y0 = row_y[span.start];
             // Left to right the bands snake back and forth, each starting under the
@@ -1689,7 +1682,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
                     p.1 = if mirror { main_len - (p.1 - y0) - main } else { p.1 - y0 };
                 }
             }
-            for &e in &continuations[col] {
+            for &e in &columns.continuations[col] {
                 lane_hints.insert(e, x_start + (hi - lo) + fold_gap / 2.0);
             }
             x_start += (hi - lo) + fold_gap;
@@ -1718,7 +1711,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     }
     let group_widths = c.blocks.iter().enumerate().filter_map(|(g, b)| Some((g, frame.swap(b.as_ref()?.size).0))).collect();
     let group_title_shift = c.blocks.iter().enumerate().filter_map(|(g, b)| b.as_ref().filter(|b| b.title_shift > 0.0).map(|b| (g, b.title_shift))).collect();
-    Ok(LayoutResult { positions, group_widths, group_title_shift, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, ..Default::default() })
+    Ok(LayoutResult { positions, group_widths, group_title_shift, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, ..Default::default() })
 }
 
 #[cfg(test)]

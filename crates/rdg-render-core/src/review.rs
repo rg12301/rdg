@@ -7,6 +7,7 @@
 //! geometry linter with an auto-fix loop, in the same spirit as the FAS cycle-breaker: a
 //! mechanical safety net under the layout algorithm, not a second opinion from a model.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -122,6 +123,45 @@ pub const DETOUR_MIN_EXCESS: f64 = 160.0;
 /// the wide layout kept 3256 px of room for 242 crossings, at 2 it is 2619 px for 246,
 /// at 3 1599 px for 252 with seven more close pairs.
 const W_TITLE_ROOM: f64 = 2.0;
+/// Per px of the canvas's side (the square root of its area), in the choice between
+/// whole layouts: a drawing a reader must shrink or scroll costs, so a layout that routes
+/// as well on a smaller page wins, and one that needs the page to beat a crossing (100)
+/// must save about 170 px of side.
+const W_AREA: f64 = 0.6;
+/// Per unit of [`aspect_penalty`]: a strip twice too tall (ln 2) costs about four crossings.
+const W_ASPECT: f64 = 600.0;
+/// Canvas aspect ratios (width / height) that read as a page or a screen; outside them
+/// the drawing is a strip or a ribbon.
+const ASPECT_LOW: f64 = 0.6;
+const ASPECT_HIGH: f64 = 2.0;
+
+/// How far a canvas is from page-shaped: zero within `ASPECT_LOW..=ASPECT_HIGH`, else
+/// the log of the overshoot, so the charge grows with the ratio, not the pixels.
+fn aspect_penalty(w: f64, h: f64) -> f64 {
+    let r = w / h.max(1.0);
+    (ASPECT_LOW / r).ln().max((r / ASPECT_HIGH).ln()).max(0.0)
+}
+
+/// What a wider retry can fix: a lopsided canvas only gets more lopsided, and an
+/// advisory names a layout problem spacing does not touch.
+fn retryable(a: &Anomaly) -> bool {
+    !matches!(a.kind, AnomalyKind::ExtremeAspectRatio) && !a.kind.is_advisory()
+}
+
+/// What a reader pays for a routed layout, in the choice between whole layouts: the plan
+/// score, a steep charge per anomaly a retry could fix, and the page itself (its size and
+/// how far its shape is from a page). Router candidates are compared by [`plan_score`]
+/// alone, since they share one layout.
+fn badness(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> f64 {
+    let (w, h) = estimate_canvas_bounds(layout);
+    let anomalies = detect_anomalies(compiled, layout, plans, w, h, tokens).iter().filter(|a| retryable(a)).count();
+    let plan = plan_score(&spacing_metrics(compiled, layout, plans, tokens), tokens);
+    let (page, shape) = (switches::tune("W_AREA", W_AREA) * (w * h).sqrt(), switches::tune("W_ASPECT", W_ASPECT) * aspect_penalty(w, h));
+    if switches::debug(Topic::Anomalies) {
+        eprintln!("  badness {:.0}: plan {plan:.0} anomalies {anomalies} page {page:.0} shape {shape:.0} ({w:.0}x{h:.0})", plan + 500.0 * anomalies as f64 + page + shape);
+    }
+    plan + 500.0 * anomalies as f64 + page + shape
+}
 /// A searched route with more bends than this is wrong as a layout, not as a route.
 pub const MAX_ROUTE_BENDS: usize = 5;
 
@@ -689,6 +729,9 @@ pub struct SpacingMetrics {
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
     pub unaligned_siblings: usize,
+    /// Members of a fan arrow drawn on their own while the rest of the fan joined its
+    /// trunk: a ladder the gap had no room for, so one arrow reads as several.
+    pub broken_ladders: usize,
 }
 
 /// How badly a routed diagram reads, as one number: crossings first (worse at a
@@ -707,6 +750,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 160.0 * m.foreign_crossings as f64
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
+        + 150.0 * m.broken_ladders as f64
         + 0.1 * m.total_len
         + if cramped { 1000.0 } else { 0.0 }
 }
@@ -732,6 +776,14 @@ pub fn spacing_metrics(
     let mut m = SpacingMetrics::default();
     if layout.sequence_info.is_some() {
         return m;
+    }
+    for (k, set) in compiled.sets.iter().enumerate() {
+        let plans: Vec<&EdgeRoutingPlan> = compiled.graph.edge_indices().filter(|&e| compiled.graph[e].set == Some(k)).filter_map(|e| edge_plans.get(&e)).collect();
+        // The trunk member carries neither a junction nor a start; the others join it.
+        let joined = plans.iter().filter(|p| p.junction.is_some() || p.start.is_some()).count();
+        if joined > 0 {
+            m.broken_ladders += set.members.len().saturating_sub(joined + 1);
+        }
     }
 
     let mut ids: Vec<&NodeIndex> = layout.positions.keys().collect();
@@ -814,7 +866,7 @@ pub fn spacing_metrics(
                 m.foreign_crossings += usize::from(a != b) + 2 * usize::from(through);
             }
         }
-        if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+        if switches::debug(Topic::Metrics) {
             eprintln!("group {gi} {:?} rect=({gx:.0},{gy:.0})-({:.0},{:.0})", compiled.groups.get(gi).map(|g| g.id.as_str()).unwrap_or("?"), gx + gw, gy + gh);
         }
         let lines = [(true, gy, gx, gx + gw), (true, gy + gh, gx, gx + gw), (false, gx, gy, gy + gh), (false, gx + gw, gy, gy + gh)];
@@ -829,7 +881,7 @@ pub fn spacing_metrics(
                     let (c, s0, s1) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
                     if (c - at).abs() < tokens.channel_pitch() * 1.25 && s1.min(hi) - s0.max(lo) > 24.0 {
                         m.border_hugs += 1;
-                        if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+                        if switches::debug(Topic::Metrics) {
                             let (es, ed) = compiled.graph.edge_endpoints(*pe).map_or(("?", "?"), |(x, y)| (compiled.graph[x].id.as_str(), compiled.graph[y].id.as_str()));
                             eprintln!("hug: {es} -> {ed} segment ({:.0},{:.0})-({:.0},{:.0}) along border at {at:.0} ({}) by {:.0}px", a.0, a.1, b.0, b.1, if horiz { "y" } else { "x" }, (c - at).abs());
                         }
@@ -847,12 +899,14 @@ pub fn spacing_metrics(
         }
         if let Some(mut pts) = edge_full_path(compiled, layout, edge_idx, plan) {
             // The arrow as drawn: into the outline (a round shape, a logo's halo), not
-            // just to the bounding box.
+            // just to the bounding box. The stub is measured to the box, the router's
+            // promise: under a caption the drawn line stops a caption's air short of it.
+            let stub = pts.as_slice().windows(2).last().map_or(0.0, |w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1));
             if let (Some(last), Some(nl)) = (pts.last_mut(), layout.positions.get(&d_idx)) {
                 *last = crate::routing::node_attach_point(compiled, d_idx, nl, plan.dst_side, plan.entry_port, tokens);
             }
             if let [.., a, b] = pts.as_slice() {
-                let len = (b.0 - a.0).hypot(b.1 - a.1);
+                let len = (b.0 - a.0).hypot(b.1 - a.1).max(stub.min(tokens.stub_clearance()));
                 if m.min_arrow_len.is_none_or(|c| len < c) {
                     let path: Vec<String> = pts.iter().map(|p| format!("({:.0},{:.0})", p.0, p.1)).collect();
                     m.min_arrow_edge = Some(format!(
@@ -894,7 +948,7 @@ pub fn spacing_metrics(
         let nearest = fracs.iter().map(|f| (f - mid).abs() * face_len).fold(f64::INFINITY, f64::min);
         if nearest > tokens.min_port_pitch() + 0.5 {
             m.off_centre_faces += 1;
-            if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+            if switches::debug(Topic::Metrics) {
                 eprintln!("offc: {}.{side:?} outline={outline:?} range=({lo:.2},{hi:.2}) ports={fracs:?} nearest={nearest:.0}px face={face_len:.0}", compiled.graph[node].id);
             }
         }
@@ -961,19 +1015,18 @@ pub fn compute_reviewed_layout(
     // the first pass can turn a tighter layout into more crossings): the same run
     // with wide titles, and the one that reads better wins — its plan score plus the
     // anomalies left, plus a charge per px of room left under titles.
-    let forced = std::env::var("RDG_TITLES").ok();
+    let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
     if !try_wide {
         return Ok(tight);
     }
     let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
-    let badness = |r: &ReviewedLayout| {
-        let anomalies = r.remaining_anomalies(compiled, &base_config.tokens).iter().filter(|a| !a.kind.is_advisory()).count();
+    let judge = |r: &ReviewedLayout| {
         let room: f64 = r.layout.group_title_shift.values().sum();
-        plan_score(&spacing_metrics(compiled, &r.layout, &r.edge_plans, &base_config.tokens), &base_config.tokens) + 500.0 * anomalies as f64 + W_TITLE_ROOM * room
+        badness(compiled, &r.layout, &r.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
     };
-    let (bt, bw) = (badness(&tight), badness(&wide));
-    if std::env::var_os("RDG_DEBUG_GROUPS").is_some() {
+    let (bt, bw) = (judge(&tight), judge(&wide));
+    if switches::debug(Topic::Groups) {
         eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
     }
     Ok(if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight })
@@ -989,9 +1042,6 @@ fn compute_reviewed_layout_with(
     let mut passes = Vec::new();
     let mut best: Option<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, usize)> = None;
 
-    // What a wider retry can fix: a lopsided canvas only gets more lopsided, and an
-    // advisory names a layout problem spacing does not touch.
-    let retryable = |a: &Anomaly| !matches!(a.kind, AnomalyKind::ExtremeAspectRatio) && !a.kind.is_advisory();
     let lay = |cfg: &LayoutConfig| -> Result<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
         let layout = if compiled.diagram_type == "sequence" {
             compute_sequence_layout(compiled, cfg)?
@@ -1009,37 +1059,35 @@ fn compute_reviewed_layout_with(
         };
         Ok((layout, edge_plans))
     };
-    // A routed layout's badness: its plan score plus a steep charge per anomaly.
-    let judge = |layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens| -> f64 {
-        let (w, h) = estimate_canvas_bounds(layout);
-        let anomalies = detect_anomalies(compiled, layout, plans, w, h, tokens).iter().filter(|a| retryable(a)).count();
-        plan_score(&spacing_metrics(compiled, layout, plans, tokens), tokens) + 500.0 * anomalies as f64
-    };
 
     for attempt in 1..=max_passes.max(1) {
         // Side columns and pass-through lanes are bets (short arrows against crossings
         // through what they run across): each is settled on the routed result, the
         // layout without it tried whenever the layout used it. `RDG_SIDE=on|off` and
         // `RDG_PASS=on|off` force either way.
-        let forced = |name: &str| std::env::var(name).ok();
         if attempt == 1 {
-            if forced("RDG_SIDE").as_deref() == Some("off") {
+            if switches::forced_side_columns().as_deref() == Some("off") {
                 config.side_columns = false;
             }
-            if forced("RDG_PASS").as_deref() == Some("off") {
+            if switches::forced_pass_through().as_deref() == Some("off") {
                 config.pass_through = false;
+            }
+            if switches::forced_fold().as_deref() == Some("off") {
+                config.fold = false;
             }
         }
         let (layout, edge_plans) = lay(&config)?;
         // The bets are settled on the first pass; the wider retries keep the choice.
-        let used_side = attempt == 1 && layout.side_columns > 0 && forced("RDG_SIDE").as_deref() != Some("on");
-        let used_pass = attempt == 1 && !layout.corridors.is_empty() && forced("RDG_PASS").as_deref() != Some("on");
-        let mut pick = (judge(&layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", (false, false));
-        let variants: Vec<(bool, bool, &str)> = [(true, false, "no side columns"), (false, true, "no pass-through"), (true, true, "neither")]
-            .into_iter()
-            .filter(|&(s, p, _)| (!s || used_side) && (!p || used_pass))
-            .collect();
-        for (no_side, no_pass, name) in variants {
+        let used_side = attempt == 1 && layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
+        let used_pass = attempt == 1 && !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
+        let used_fold = attempt == 1 && layout.folded && switches::forced_fold().as_deref() != Some("on");
+        let mut pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", (false, false, false));
+        let variants: Vec<(bool, bool, bool, &str)> =
+            [(true, false, false, "no side columns"), (false, true, false, "no pass-through"), (true, true, false, "neither"), (false, false, true, "no fold")]
+                .into_iter()
+                .filter(|&(s, p, f, _)| (!s || used_side) && (!p || used_pass) && (!f || used_fold))
+                .collect();
+        for (no_side, no_pass, no_fold, name) in variants {
             let mut cfg = config.clone();
             if no_side {
                 cfg.side_columns = false;
@@ -1047,26 +1095,32 @@ fn compute_reviewed_layout_with(
             if no_pass {
                 cfg.pass_through = false;
             }
+            if no_fold {
+                cfg.fold = false;
+            }
             let (l, p) = lay(&cfg)?;
-            let s = judge(&l, &p, &cfg.tokens);
-            if std::env::var_os("RDG_DEBUG_SIDE").is_some() || std::env::var_os("RDG_DEBUG_CORRIDORS").is_some() {
+            let s = badness(compiled, &l, &p, &cfg.tokens);
+            if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
                 eprintln!("layout variant {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
             }
             if s < pick.0 {
-                pick = (s, l, p, name, (no_side, no_pass));
+                pick = (s, l, p, name, (no_side, no_pass, no_fold));
             }
         }
-        let (_, layout, edge_plans, _, (no_side, no_pass)) = pick;
+        let (_, layout, edge_plans, _, (no_side, no_pass, no_fold)) = pick;
         if no_side {
             config.side_columns = false;
         }
         if no_pass {
             config.pass_through = false;
         }
+        if no_fold {
+            config.fold = false;
+        }
         let (canvas_w, canvas_h) = estimate_canvas_bounds(&layout);
         let anomalies = detect_anomalies(compiled, &layout, &edge_plans, canvas_w, canvas_h, &config.tokens);
         let count = anomalies.iter().filter(|a| retryable(a)).count();
-        if std::env::var("RDG_DEBUG_ANOMALIES").is_ok() {
+        if switches::debug(Topic::Anomalies) {
             for a in &anomalies {
                 eprintln!("  pass {attempt}: [{:?}] {}", a.kind, a.description);
             }
@@ -1133,30 +1187,35 @@ fn compute_reviewed_layout_with(
         config.node_spacing = ((config.node_spacing as f64) * factor).round() as u32;
     }
 
-    let (mut layout, mut edge_plans, _) = best.expect("the loop always runs at least one pass");
-    // A pass that came back clean but over its crossing ceiling (more than half the
-    // edge count) gets one wider try, kept when it judges better: the retries above
-    // widen on anomalies only, and a wider spacing often routes with fewer crossings
-    // when the tight one merely managed to avoid an overlap.
+    let (mut layout, mut edge_plans, count) = best.expect("the loop always runs at least one pass");
+    // The retries above widen on anomalies only. The result gets up to two more tries,
+    // each kept when the whole routed layout judges better: wider, when it is clean but
+    // over its crossing ceiling (more than half the edge count), since a wider spacing
+    // often routes with fewer crossings when the tight one merely avoided an overlap;
+    // and tighter, when it is clean, since the same routes on a smaller page read better.
     let crossings = spacing_metrics(compiled, &layout, &edge_plans, &config.tokens).crossings;
-    if (passes.len() as u32) < max_passes.max(1) && crossings * 2 > compiled.graph.edge_count() && std::env::var_os("RDG_NO_QUALITY_RETRY").is_none() {
-        let factor = config.tokens.retry_spacing_factor;
-        let mut wider = config.clone();
-        wider.rank_spacing = ((wider.rank_spacing as f64) * factor).round() as u32;
-        wider.node_spacing = ((wider.node_spacing as f64) * factor).round() as u32;
-        if let Ok((l2, p2)) = lay(&wider) {
-            let (now, then) = (judge(&layout, &edge_plans, &config.tokens), judge(&l2, &p2, &wider.tokens));
-            if std::env::var_os("RDG_DEBUG_ANOMALIES").is_some() {
-                eprintln!("  quality retry: {then:.0} against {now:.0} (rank_spacing={}, node_spacing={})", wider.rank_spacing, wider.node_spacing);
-            }
-            if then < now {
-                let (w, h) = estimate_canvas_bounds(&l2);
-                let count = detect_anomalies(compiled, &l2, &p2, w, h, &wider.tokens).iter().filter(|a| retryable(a)).count();
-                passes.push(PassReport { attempt: passes.len() as u32 + 1, anomaly_count: count, rank_spacing: wider.rank_spacing, node_spacing: wider.node_spacing });
-                layout = l2;
-                edge_plans = p2;
-                config = wider;
-            }
+    let factor = config.tokens.retry_spacing_factor;
+    let wider = (passes.len() as u32) < max_passes.max(1) && crossings * 2 > compiled.graph.edge_count() && !switches::no_quality_retry();
+    let tighter = count == 0 && !switches::no_compaction();
+    for (scale, why) in [(factor, "quality retry"), (1.0 / factor, "compaction")] {
+        if (scale > 1.0 && !wider) || (scale < 1.0 && !tighter) {
+            continue;
+        }
+        let mut cfg = config.clone();
+        cfg.rank_spacing = ((cfg.rank_spacing as f64) * scale).round() as u32;
+        cfg.node_spacing = ((cfg.node_spacing as f64) * scale).round() as u32;
+        let Ok((l2, p2)) = lay(&cfg) else { continue };
+        let (now, then) = (badness(compiled, &layout, &edge_plans, &config.tokens), badness(compiled, &l2, &p2, &cfg.tokens));
+        if switches::debug(Topic::Anomalies) {
+            eprintln!("  {why}: {then:.0} against {now:.0} (rank_spacing={}, node_spacing={})", cfg.rank_spacing, cfg.node_spacing);
+        }
+        if then < now {
+            let (w, h) = estimate_canvas_bounds(&l2);
+            let count = detect_anomalies(compiled, &l2, &p2, w, h, &cfg.tokens).iter().filter(|a| retryable(a)).count();
+            passes.push(PassReport { attempt: passes.len() as u32 + 1, anomaly_count: count, rank_spacing: cfg.rank_spacing, node_spacing: cfg.node_spacing });
+            layout = l2;
+            edge_plans = p2;
+            config = cfg;
         }
     }
     // Final polish: small guarded port/waypoint adjustments on the chosen attempt. Runs
@@ -1186,6 +1245,17 @@ fn compute_reviewed_layout_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn aspect_penalty_is_zero_on_a_page_and_grows_with_the_ratio() {
+        assert_eq!(aspect_penalty(800.0, 1000.0), 0.0);
+        assert_eq!(aspect_penalty(1600.0, 1000.0), 0.0);
+        let strip = aspect_penalty(300.0, 1000.0);
+        let ribbon = aspect_penalty(4000.0, 1000.0);
+        assert!(strip > 0.0 && ribbon > 0.0);
+        // Twice as tall again costs the same again (the log of the ratio).
+        assert!((aspect_penalty(150.0, 1000.0) - 2.0 * strip).abs() < 1e-9);
+    }
     use rdg_graph::build_graph;
     use rdg_layout::NodeLayout as NL;
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
@@ -1228,10 +1298,13 @@ mod tests {
             compute_reviewed_layout(&compiled, &LayoutConfig::default(), LayoutConfig::default().tokens.max_review_passes, &decision)
                 .unwrap();
         assert!(reviewed.remaining_anomalies(&compiled, &LayoutConfig::default().tokens).is_empty());
-        assert_eq!(
-            reviewed.passes.len(),
-            1,
-            "a clean first pass shouldn't retry"
+        // A clean first pass never retries wider; the one pass it may add is the
+        // tighter try, kept when it reads as well.
+        let first = reviewed.passes[0].rank_spacing;
+        assert!(
+            reviewed.passes.len() <= 2 && reviewed.passes.iter().all(|p| p.anomaly_count == 0 && p.rank_spacing <= first),
+            "a clean first pass shouldn't retry: {:?}",
+            reviewed.passes
         );
     }
 

@@ -11,6 +11,7 @@
 //! spaced a pitch apart about the gap's middle. Column gutters get the same treatment
 //! for vertical legs. Runs before spreading, which then has only the leftovers.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::EdgeIndex;
@@ -75,7 +76,7 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
     let (mut paths, path_edge, _ends) = crate::spread::collect_paths(compiled, layout, plans, tokens);
     let pitch = tokens.channel_pitch().max(10.0);
     let clearance = tokens.stub_clearance();
-    let debug = std::env::var_os("RDG_DEBUG_TRACKS").is_some();
+    let debug = switches::debug(Topic::Tracks);
     let mut moved = 0;
     for vertical in [false, true] {
         // Rows (for horizontal legs) or columns (for vertical ones), and the gaps between.

@@ -13,6 +13,7 @@ mod hillclimb;
 mod physics;
 mod sequence;
 mod sugiyama;
+pub mod switches;
 mod tokens;
 mod wrap;
 
@@ -113,6 +114,9 @@ pub struct LayoutConfig {
     /// leaves more room left of the content under a long title but never costs the
     /// routers anything; the review judges both.
     pub tight_titles: bool,
+    /// Fold a long strip of tiers into columns (see `fold`); the review judges the
+    /// folded and the unfolded layout.
+    pub fold: bool,
 }
 
 impl Default for LayoutConfig {
@@ -132,6 +136,7 @@ impl Default for LayoutConfig {
             side_columns: true,
             pass_through: true,
             tight_titles: true,
+            fold: true,
         }
     }
 }
@@ -170,6 +175,8 @@ pub struct LayoutResult {
     /// the strip in the next column. A router charges such an edge for running
     /// elsewhere.
     pub lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
+    /// The strip was folded into columns (see `fold`).
+    pub folded: bool,
 }
 
 // ---------------------------------------------------------------------------
