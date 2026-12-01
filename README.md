@@ -35,6 +35,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown.
   - *Tighter when it reads as well*: a clean layout gets one try at 0.8 of the spacing
     (`RDG_NO_COMPACT=1` turns it off).
+  - *The routed drawing is compacted*: after routing, every node, container border,
+    label and route segment is a rectangle in a one-dimensional compaction along the
+    flow and then across it (ELK's post-layout compaction): a gap that holds nothing
+    closes to its spacing, a gap with tracks in it keeps them a lane apart, rows stay
+    rows, borders follow their content, and no crossing, bend, port or junction
+    changes. Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
+    `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
   - *Strips*: a long chain of states or steps folds at the column boundary the fewest
     arrows cross, every continuation runs up the gutter, and the fold is kept only when
     it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped

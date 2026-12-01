@@ -95,6 +95,9 @@ pub fn group_title_rect(group: &GroupDef, rect: Rect, tokens: &DesignTokens) -> 
 /// [`group_padding`] and widened evenly — content stays centred — to the larger of
 /// [`group_min_width`] and the width the layout gave it (`layout.group_widths`).
 pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<Rect>> {
+    if let Some(fixed) = &layout.fixed_group_rects {
+        return fixed.clone();
+    }
     let mut rects: Vec<Option<Rect>> = vec![None; compiled.groups.len()];
     for g in compiled.group_tree.outer_first().into_iter().rev() {
         let mut ext: Option<(f64, f64, f64, f64)> = None;
