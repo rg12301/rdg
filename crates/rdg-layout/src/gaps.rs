@@ -69,9 +69,13 @@ pub(crate) fn gaps_for_tracks_with(n_ranks: usize, edges: impl IntoIterator<Item
             continue;
         }
         // The turn happens once, in the first gap it crosses (the routers turn as early
-        // as they can); the other gaps it drops through.
-        if let Some(t) = turns.get_mut(lo) {
-            t.push((xa.min(xb), xa.max(xb)));
+        // as they can); the other gaps it drops through. A fan arrow's member turns onto
+        // its rung next to the shared end, which may be either end: room in both gaps.
+        let gaps = if turns_anyway && hi > lo + 1 { vec![lo, hi - 1] } else { vec![lo] };
+        for g in gaps {
+            if let Some(t) = turns.get_mut(g) {
+                t.push((xa.min(xb), xa.max(xb)));
+            }
         }
     }
     turns.into_iter().map(|t| gap_for(max_overlap(&t), config)).collect()

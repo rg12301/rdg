@@ -464,7 +464,7 @@ fn compile_steps(
     let node = |id: &str| node_map.get(id).copied().ok_or_else(|| anyhow::anyhow!("sequence step references unknown participant '{id}'"));
     let mut out = Vec::with_capacity(steps.len());
     for step in steps {
-        match step.kind().map_err(|e| anyhow::anyhow!(e))? {
+        match step.kind()? {
             SeqStepKind::Message { from, to } => {
                 let (src, dst) = (node(from)?, node(to)?);
                 *counter += 1;

@@ -236,10 +236,10 @@ static CUSTOM: LazyLock<RwLock<HashMap<String, String>>> = LazyLock::new(|| RwLo
 ///
 /// # Errors
 /// When `svg` holds no `<svg` element.
-pub fn register_icon(key: &str, svg: &str) -> Result<(), String> {
+pub fn register_icon(key: &str, svg: &str) -> anyhow::Result<()> {
     let doc = strip_prolog(svg.trim());
     if !doc.starts_with("<svg") || !doc.contains("</svg>") {
-        return Err(format!("icon `{key}`: not an SVG document (expected `<svg …>…</svg>`)"));
+        anyhow::bail!("icon `{key}`: not an SVG document (expected `<svg …>…</svg>`)");
     }
     let mut doc = doc.to_string();
     // A document without a viewBox scales by width/height; give it one so the renderers
@@ -249,7 +249,7 @@ pub fn register_icon(key: &str, svg: &str) -> Result<(), String> {
         let (w, h) = (dim("width").unwrap_or(24.0), dim("height").unwrap_or(24.0));
         doc = doc.replacen("<svg", &format!("<svg viewBox=\"0 0 {w} {h}\""), 1);
     }
-    CUSTOM.write().map_err(|e| e.to_string())?.insert(key.trim().to_ascii_lowercase(), doc);
+    CUSTOM.write().map_err(|e| anyhow::anyhow!("{e}"))?.insert(key.trim().to_ascii_lowercase(), doc);
     Ok(())
 }
 

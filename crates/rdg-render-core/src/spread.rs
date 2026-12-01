@@ -13,6 +13,7 @@
 //! full lane apart, each moved by as little as possible and never into a node, a
 //! title, a group border's band, or a new crossing.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -393,7 +394,7 @@ pub fn spread_parallels(
         borders.push((false, y, x, x + w));
         borders.push((false, y + h, x, x + w));
     }
-    let debug = std::env::var_os("RDG_DEBUG_SPREAD").is_some();
+    let debug = switches::debug(Topic::Spread);
     let mut moved_any = false;
     let mut paths_out: Option<Vec<Vec<Pt>>> = None;
 

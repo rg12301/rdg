@@ -292,20 +292,20 @@ impl SeqStep {
     }
 
     /// Classify the step, or explain why it's ambiguous or empty.
-    pub fn kind(&self) -> std::result::Result<SeqStepKind<'_>, String> {
+    pub fn kind(&self) -> anyhow::Result<SeqStepKind<'_>> {
         let frags = self.fragment_keys();
         let is_msg = self.from.is_some() || self.to.is_some();
         let kinds = usize::from(is_msg) + usize::from(self.note.is_some()) + usize::from(!frags.is_empty()) + usize::from(self.divider.is_some());
         if kinds == 0 {
-            return Err("empty step: give `from`+`to` (message), `note`, a fragment (`alt`, `opt`, `loop`, `par`, `critical`, `break`, `region`) or `divider`".into());
+            return Err(anyhow::anyhow!("empty step: give `from`+`to` (message), `note`, a fragment (`alt`, `opt`, `loop`, `par`, `critical`, `break`, `region`) or `divider`"));
         }
         if kinds > 1 || frags.len() > 1 {
-            return Err("a step must be exactly one of: message (`from`+`to`), `note`, one fragment keyword, or `divider`".into());
+            return Err(anyhow::anyhow!("a step must be exactly one of: message (`from`+`to`), `note`, one fragment keyword, or `divider`"));
         }
         if is_msg {
             return match (self.from.as_deref(), self.to.as_deref()) {
                 (Some(f), Some(t)) => Ok(SeqStepKind::Message { from: f, to: t }),
-                _ => Err("a message needs both `from` and `to`".into()),
+                _ => Err(anyhow::anyhow!("a message needs both `from` and `to`")),
             };
         }
         if self.note.is_some() {

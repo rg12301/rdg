@@ -14,6 +14,7 @@
 //! so draw.io and SVG can't disagree about where a label goes, and canvas bounds use it
 //! too so a label moved to a path's far end still fits on the canvas.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -366,7 +367,7 @@ impl Scene {
         for &(a, b) in &self.borders {
             c += W_BORDER * clip_len(a, b, padded);
         }
-        if std::env::var_os("RDG_DEBUG_COST").is_some() && c > 0.0 {
+        if switches::debug(Topic::Cost) && c > 0.0 {
             let nodes: f64 = self.nodes.iter().map(|&n| W_AREA * overlap_area(padded, n)).sum();
             let titles: f64 = self.titles.iter().map(|&t| W_AREA * overlap_area(padded, t)).sum();
             let placed: f64 = self.placed.iter().map(|&(_, _, p)| W_AREA * overlap_area(inflate(r, 3.0), p)).sum();
@@ -504,7 +505,7 @@ pub fn place_edge_annotations(
         .filter_map(|(i, (e, _))| compiled.graph[*e].step.as_deref().map(|s| (step_order(s), i)))
         .collect();
     numbered.sort();
-    let debug = std::env::var_os("RDG_DEBUG_BADGES").is_some();
+    let debug = switches::debug(Topic::Badges);
     for ((_, step), i) in numbered {
         let (edge_idx, path) = scene.paths[i].clone();
         let total = path_len(&path);
@@ -792,7 +793,7 @@ pub fn place_edge_annotations(
                 }
             }
         }
-        if std::env::var_os("RDG_DEBUG_ANNOTATE").is_some() {
+        if switches::debug(Topic::Annotate) {
             if let Some((c, s)) = &best {
                 eprintln!("label {:?} cost={c:.1} rect={:?} path={:?}", text, s.rect(), path);
             }
@@ -837,7 +838,7 @@ pub fn place_edge_annotations(
             out.floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
         }
     }
-    if std::env::var_os("RDG_DEBUG_ANNOTATE").is_some() {
+    if switches::debug(Topic::Annotate) {
         for f in &out.floating {
             eprintln!("floating label {f}");
         }

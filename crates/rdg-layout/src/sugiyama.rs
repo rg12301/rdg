@@ -1,9 +1,10 @@
 //! Pure-Rust layered layout: topological sort + longest-path ranking + barycentric
 //! crossing reduction + chain straightening.
 
+use crate::switches::{self, Topic};
 use anyhow::Result;
 use petgraph::stable_graph::NodeIndex;
-use petgraph::visit::EdgeRef;
+use petgraph::visit::{EdgeRef, IntoEdgeReferences};
 use std::collections::HashMap;
 
 use rdg_graph::CompiledGraph;
@@ -193,9 +194,57 @@ pub(crate) fn layout_topological(
         config.node_spacing as f64,
         axis,
     );
+    restack_for_tracks(&mut positions, &layer_buckets, &layer, compiled, config);
 
     let fold = crate::fold::fold_strip(&mut positions, &layer_buckets, compiled, config);
-    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, ..Default::default() })
+    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, folded: fold.folded, ..Default::default() })
+}
+
+/// Re-stacks the ranks along the flow with each gap sized for the arrows that turn in
+/// it. The first placement sized every gap for every arrow spanning it, which a long
+/// arrow dropping straight through does not need (see `gaps::gaps_for_tracks_with`);
+/// now that the positions across the flow are known, a gap holds only the turns that
+/// pile up in it, and a strip of states stops being three times taller than it reads.
+fn restack_for_tracks(
+    positions: &mut HashMap<NodeIndex, NodeLayout>,
+    layer_buckets: &[Vec<NodeIndex>],
+    layer: &HashMap<NodeIndex, usize>,
+    compiled: &CompiledGraph,
+    config: &LayoutConfig,
+) {
+    let tb = config.direction == LayoutDirection::TopToBottom;
+    let across = |n: NodeIndex| positions.get(&n).map_or(0.0, |p| if tb { p.x + p.width / 2.0 } else { p.y + p.height / 2.0 });
+    // A member of a fan arrow turns onto a ladder rung whatever its ends line up, and
+    // the rungs run the whole fan's width (every member and the shared node), one lane
+    // each plus the trunk's own leg beyond them: the fan takes that much room as a block.
+    let span_of = |nodes: &[NodeIndex]| nodes.iter().map(|&n| across(n)).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| (lo.min(x), hi.max(x)));
+    let set_span: Vec<(f64, f64)> = compiled.sets.iter().map(|s| span_of(&[s.members.as_slice(), &[s.shared]].concat())).collect();
+    let edges = compiled.graph.edge_references().filter_map(|e| {
+        let (a, b) = (*layer.get(&e.source())?, *layer.get(&e.target())?);
+        let span = e.weight().set.map_or((across(e.source()), across(e.target())), |k| set_span[k]);
+        Some(((a, b), span, e.weight().set.is_some()))
+    });
+    let trunks = compiled.sets.iter().zip(&set_span).filter_map(|(s, &span)| {
+        let m = *s.members.first()?;
+        Some(((*layer.get(&s.shared)?, *layer.get(&m)?), span, true))
+    });
+    let gaps = crate::gaps::gaps_for_tracks_with(layer_buckets.len(), edges.chain(trunks), config);
+    let mut next = 0.0_f64;
+    for (r, bucket) in layer_buckets.iter().enumerate() {
+        let (lo, hi) = bucket.iter().filter_map(|n| positions.get(n)).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| {
+            if tb { (lo.min(p.y), hi.max(p.y + p.height)) } else { (lo.min(p.x), hi.max(p.x + p.width)) }
+        });
+        if !lo.is_finite() {
+            continue;
+        }
+        let shift = next - lo;
+        for n in bucket {
+            if let Some(p) = positions.get_mut(n) {
+                if tb { p.y += shift } else { p.x += shift }
+            }
+        }
+        next = hi + shift + gaps.get(r).copied().unwrap_or(config.rank_spacing as f64);
+    }
 }
 
 /// 3-pass median crossing minimisation over the compiled graph's nodes.
@@ -427,7 +476,7 @@ fn straighten_layers(
             sweep_layer(positions, layer, compiled, None, cross_spacing, axis);
         }
     }
-    if std::env::var_os("RDG_DEBUG_STRAIGHTEN").is_some() {
+    if switches::debug(Topic::Straighten) {
         for (i, layer) in layer_buckets.iter().enumerate() {
             let row: Vec<String> = layer.iter().map(|n| format!("{}@{:.0}", compiled.graph[*n].id, cross_pos(&positions[n], axis) + cross_size(&positions[n], axis) / 2.0)).collect();
             eprintln!("straighten rank {i}: {}", row.join("  "));
@@ -502,6 +551,25 @@ fn sweep_layer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restack_sizes_a_gap_for_the_turns_in_it_not_the_arrows_over_it() {
+        // a -> b -> c straight down, plus a long arrow a -> d that drops straight
+        // through: no gap holds a turn, so every gap is the plain rank spacing.
+        let mut payload = rdg_schema::DiagramPayload::default();
+        for id in ["a", "b", "c", "d"] {
+            payload.nodes.push(rdg_schema::NodeDef { id: id.into(), ..Default::default() });
+        }
+        for (f, t) in [("a", "b"), ("b", "c"), ("c", "d"), ("a", "d")] {
+            payload.edges.push(rdg_schema::EdgeDef { from: f.into(), to: t.into(), ..Default::default() });
+        }
+        let compiled = rdg_graph::build_graph(&payload).expect("compiles");
+        let config = LayoutConfig::default();
+        let layout = layout_topological(&compiled, &config).expect("lays out");
+        let node = |id: &str| compiled.graph.node_indices().find(|&n| compiled.graph[n].id == id).map(|n| layout.positions[&n].clone()).expect("placed");
+        let (a, b) = (node("a"), node("b"));
+        assert!((b.y - (a.y + a.height) - f64::from(config.rank_spacing)).abs() < 1e-9, "gap {}", b.y - (a.y + a.height));
+    }
     use crate::{LayoutConfig, compute_layout};
     use rdg_graph::build_graph;
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
