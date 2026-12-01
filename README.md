@@ -42,6 +42,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     rows, borders follow their content, and no crossing, bend, port or junction
     changes. Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
     `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
+  - *The main path runs straight and the branches stand apart*: in a flowchart or
+    state machine the heaviest chain of arrows is held to one line and the branches
+    hang off it; two neighbours of a rank that belong to different sub-flows stand one
+    and a half rank gaps apart, so a side branch reads as a column of its own
+    (`RDG_TUNE_SUBFLOW_RATIO`). Class and ER schemas keep the plain placement.
   - *Strips*: a long chain of states or steps folds at the column boundary the fewest
     arrows cross, every continuation runs up the gutter, and the fold is kept only when
     it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped
