@@ -1145,10 +1145,22 @@ foreign crossings 10 to 16 and floating labels 4 to 10, which the judge weighs l
 or not at all (labels are placed after it). `RDG_TIERS=plain` reproduces the previous
 commit's container layouts to the byte.
 
-**Still open.** The judge's blind spots the container bet exposed: floating labels are
-decided after it and foreign crossings cost it little; continuity scored along the
-spine's route (its bends count no more than any other's today); the search's grid
-sensitivity.
+**The floating labels were the measure's.** Seven of the ten labels the container
+bet left "floating" sat 4 px from their own line with the nearest other arrow 19 to
+22 px off, and the test (rule A1) asked for the own gap plus a lane, 22 px: a 1 px
+shortfall, read as a label a reader would attach to the wrong arrow, which nobody
+would. The test now asks for a lane and twice the label's own gap (`attached_from`,
+the proximity ratio again), and the placement cost keeps the wider band, so labels
+still take room where there is room: floating labels 10 to 3 over the fixtures, every
+other count unchanged, and the three left are real (another arrow 9 to 14 px off).
+Charging the judge per floating label (placing the labels inside `badness`, 120 each)
+was tried first: it moved one label on one fixture and cost 27 percent of the run time
+(12.6 s against 9.9 s for the 49 fixtures), so it was dropped. A foreign crossing
+already costs the judge 160 against 100 for a plain one; the container bet's extra
+foreign crossings are what it traded for close pairs and hugs, not a blind spot.
+
+**Still open.** Continuity scored along the spine's route (its bends count no more
+than any other's today); the search's grid sensitivity.
 
 ## Sources
 

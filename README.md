@@ -48,6 +48,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     and a half rank gaps apart, so a side branch reads as a column of its own
     (`RDG_TUNE_SUBFLOW_RATIO`). Inside containers the review judges the wide and the
     plain tiers (`RDG_TIERS=wide|plain`). Class and ER schemas keep the plain placement.
+  - *A label floats by proximity*: the quality report counts a label as floating when
+    another arrow is nearer than a lane or than twice the label's distance to its own
+    line, instead of the old lane-plus-gap band that read a 1 px shortfall as a fault.
   - *Strips*: a long chain of states or steps folds at the column boundary the fewest
     arrows cross, every continuation runs up the gutter, and the fold is kept only when
     it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped

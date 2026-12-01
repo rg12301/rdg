@@ -321,6 +321,16 @@ impl Scene {
         if gap >= LEADER_FROM { self.lane } else { gap.max(0.0) + self.lane }
     }
 
+    /// How far the nearest foreign line must be for the label to read as its own
+    /// line's: a lane, and twice its distance to its own line (grouping by proximity
+    /// holds from a ratio of about one and a half; Kubovy and van den Berg 2008). The
+    /// placement cost works with the wider [`Self::band`] and takes room where there
+    /// is room; this is the test of what is left, and a label 4 px from its line with
+    /// another arrow 21 px off is attached, not floating.
+    fn attached_from(&self, gap: f64) -> f64 {
+        self.lane.max(2.0 * gap.max(0.0))
+    }
+
     /// `on_own_line`: the box deliberately sits on its own line (its background masks
     /// the stroke), so only other lines count against it.
     ///
@@ -832,7 +842,7 @@ pub fn place_edge_annotations(
             continue;
         }
         let (foreign, own_d) = scene.ownership(spot.rect(), *e);
-        let band = scene.band(own_d);
+        let band = scene.attached_from(own_d);
         if foreign < band {
             let name = compiled.graph.edge_endpoints(*e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
             out.floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
