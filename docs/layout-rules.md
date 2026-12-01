@@ -954,15 +954,33 @@ round the totals went crossings 242 to 227, bends 1021 to 964, close pairs 18 to
 foreign 14 to 10, crossings at bends 7 to 4, floating labels 10 to 6, border hugs 26 to
 25, length down 11 percent, canvas side down 4 percent.
 
-**Still open, in order of reader impact.** The empty regions inside nested containers
-(ride_hailing's Core platform services, k8s's namespaces): a one-dimensional compaction
-pass over the routed layout (ELK's `postCompaction`) or re-layering children once the
-parent's row height is known; long arrows to a bottom tier of stores routed round the
-outside: the grid has no lines through empty interior space and a public corridor must
-run border to border, so a parent's empty quarter is unusable; spacing as grouping
+**Compaction and interior lines, measured and dropped (the same day).** Four tries at
+the empty space inside nested containers and the routes round the outside, each as a
+candidate the review judges or as a probe switch, each measured on the 49 fixtures
+against the committed state (crossings 227, canvas side 49.1 k, foreign 10):
+scaling the container gap with the tighter and wider spacing tries moved the canvas
+side by one px and cost two foreign crossings (the tighter layouts lose on routing in
+every nested-group fixture: k8s 3089 against 2672, ride_hailing 17925 against 15992,
+plan score, not page); a container gap of 48 px instead of 64 made the canvas side
+larger (49.3 k), foreign crossings 10 to 22 and border hugs 25 to 28, because the
+retries widened again on anomalies; routing a detour through the foreign containers it
+loops round, kept when the search's own cost is lower, never fired (no fixture's
+outside route is a detour by the 2.5x rule, ride_hailing's included); grid lines at the
+thirds of wide gaps, so a route could use a container's empty quarter, cost six
+crossings and 3 k px of length. Where the room is: a tier gap between two containers
+is the inner padding of each (32 px), the title band of each nested level (52 px) and
+the 64 px container gap, all design tokens, and the empty quarter of a container is a
+tier narrower than the one below it, which a layered layout cannot fill. What remains
+is a topology-preserving one-dimensional compaction of the routed drawing (nodes and
+route segments as rectangles, scanline constraint graph, longest-path placement), the
+only form that shrinks a gap where nothing runs while keeping the room where tracks
+do; it is a few days, and the measure for it is already here.
+
+**Still open, in order of reader impact.** That compaction; spacing as grouping
 (sub-flows without a container set apart by at least 1.5 times their own spacing);
-continuity scored along traced paths rather than as a bend count. Each is a judged
-candidate in the same loop, measured the same way.
+continuity scored along traced paths rather than as a bend count; the search's
+sensitivity to where its grid lines fall (a track model, section 13 step 2). Each is a
+judged candidate in the same loop, measured the same way.
 
 ## Sources
 

@@ -142,6 +142,14 @@ fn aspect_penalty(w: f64, h: f64) -> f64 {
     (ASPECT_LOW / r).ln().max((r / ASPECT_HIGH).ln()).max(0.0)
 }
 
+/// Scales the rank and node spacing a try or a retry reads. The gap between containers
+/// is left alone: scaling it too was measured on the fixtures as a wash (canvas side
+/// unchanged, two more foreign crossings), since the tighter layouts lose on routing.
+fn scale_spacing(config: &mut LayoutConfig, scale: f64) {
+    config.rank_spacing = ((config.rank_spacing as f64) * scale).round() as u32;
+    config.node_spacing = ((config.node_spacing as f64) * scale).round() as u32;
+}
+
 /// What a wider retry can fix: a lopsided canvas only gets more lopsided, and an
 /// advisory names a layout problem spacing does not touch.
 fn retryable(a: &Anomaly) -> bool {
@@ -1183,8 +1191,7 @@ fn compute_reviewed_layout_with(
         }
 
         let factor = config.tokens.retry_spacing_factor;
-        config.rank_spacing = ((config.rank_spacing as f64) * factor).round() as u32;
-        config.node_spacing = ((config.node_spacing as f64) * factor).round() as u32;
+        scale_spacing(&mut config, factor);
     }
 
     let (mut layout, mut edge_plans, count) = best.expect("the loop always runs at least one pass");
@@ -1202,8 +1209,7 @@ fn compute_reviewed_layout_with(
             continue;
         }
         let mut cfg = config.clone();
-        cfg.rank_spacing = ((cfg.rank_spacing as f64) * scale).round() as u32;
-        cfg.node_spacing = ((cfg.node_spacing as f64) * scale).round() as u32;
+        scale_spacing(&mut cfg, scale);
         let Ok((l2, p2)) = lay(&cfg) else { continue };
         let (now, then) = (badness(compiled, &layout, &edge_plans, &config.tokens), badness(compiled, &l2, &p2, &cfg.tokens));
         if switches::debug(Topic::Anomalies) {
