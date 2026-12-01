@@ -117,6 +117,10 @@ pub struct LayoutConfig {
     /// Fold a long strip of tiers into columns (see `fold`); the review judges the
     /// folded and the unfolded layout.
     pub fold: bool,
+    /// Set two neighbours of a rank that belong to different sub-flows one and a half
+    /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
+    /// diagram with containers the review judges the plain tiers too.
+    pub sub_flow_gaps: bool,
 }
 
 impl Default for LayoutConfig {
@@ -137,6 +141,7 @@ impl Default for LayoutConfig {
             pass_through: true,
             tight_titles: true,
             fold: true,
+            sub_flow_gaps: true,
         }
     }
 }

@@ -1127,9 +1127,28 @@ spine through a fan arrow's member: fan_arrows grew 49 percent in arrow length w
 fan off-centre under its trunk. Fan members as sub-flows: the same fixture's rungs
 spread; the author grouped them under one arrow, so they stay at the plain spacing.
 
-**Still open.** The same sub-flow gaps inside containers (the compound path keeps the
-plain spacing between the nodes of a tier); continuity scored along the spine's route
-(its bends count no more than any other's today); the search's grid sensitivity.
+**Inside containers: a bet, not placement.** The same gap rule between two nodes of
+a tier in the compound path (`Compound::tier_gaps`; a group beside a node keeps the
+node spacing, its border has its own gutter) measured both ways as placement: over the
+18 container fixtures close pairs 17 to 9, border hugs 20 to 15, crossings at bends 4
+to 0 and foreign crossings 10 to 8, but crossings 227 to 231 (ride_hailing 47 to 56,
+iot 10 to 14), floating labels 4 to 10, arrow length up 0.4 percent; at twice the rank
+gap crossings fell to 211 and foreign crossings to 6 while iot's whole tier order
+flipped and length rose 2.8 percent. A rule that helps one drawing and hurts the next
+is a whole-layout choice, so it joined the review's bets (`LayoutConfig::sub_flow_gaps`,
+the "plain tiers" variant, `RDG_TIERS=wide|plain`): the judge keeps the wide tiers on
+youtube (badness 5121 against 7070) and the plain ones on ride_hailing's first pass
+(16719 against 16761). Judged, over the 49 fixtures against the previous commit:
+crossings 227 to 226, bends 940 to 930, close pairs 17 to 10, crossings at bends 4 to
+0, border hugs 20 to 13, arrow length down 0.4 percent, canvas sides up 1.3 percent;
+foreign crossings 10 to 16 and floating labels 4 to 10, which the judge weighs lightly
+or not at all (labels are placed after it). `RDG_TIERS=plain` reproduces the previous
+commit's container layouts to the byte.
+
+**Still open.** The judge's blind spots the container bet exposed: floating labels are
+decided after it and foreign crossings cost it little; continuity scored along the
+spine's route (its bends count no more than any other's today); the search's grid
+sensitivity.
 
 ## Sources
 

@@ -187,15 +187,10 @@ pub(crate) fn layout_topological(
         }
     }
 
-    // A schema (class, er) has no path a reader traces and no sub-flows: its ranks keep
-    // the plain placement. A flow has its main path held straight and its branches set
-    // apart.
-    let flow = !matches!(compiled.diagram_type.as_str(), "class" | "er");
-    let spine: HashSet<NodeIndex> = if flow { spine(compiled, &topo_order).into_iter().collect() } else { HashSet::new() };
-    let gaps_across: Vec<Vec<f64>> = layer_buckets
-        .iter()
-        .map(|b| if flow { sub_flow_gaps(b, compiled, config) } else { vec![f64::from(config.node_spacing); b.len().saturating_sub(1)] })
-        .collect();
+    // A schema (class, er) has no path a reader traces: its ranks keep the plain
+    // placement. A flow has its main path held straight and its branches set apart.
+    let spine: HashSet<NodeIndex> = if is_schema(compiled) { HashSet::new() } else { spine(compiled, &topo_order).into_iter().collect() };
+    let gaps_across: Vec<Vec<f64>> = layer_buckets.iter().map(|b| b.windows(2).map(|w| sub_flow_gap(w[0], w[1], compiled, config)).collect()).collect();
     straighten_layers(&mut positions, &layer_buckets, compiled, &gaps_across, &spine, axis);
     restack_for_tracks(&mut positions, &layer_buckets, &layer, compiled, config);
 
@@ -243,29 +238,33 @@ fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> Vec<NodeIndex> {
     path
 }
 
-/// The gaps between the neighbours of one rank. Two steps of different sub-flows
+/// A class or ER diagram: relationships, not a flow with sub-flows.
+fn is_schema(compiled: &CompiledGraph) -> bool {
+    matches!(compiled.diagram_type.as_str(), "class" | "er")
+}
+
+/// The gap between two neighbours of one rank. Two steps of different sub-flows
 /// stand further apart than the steps of one sub-flow do along the flow, by the
 /// ratio at which a gap reads as a boundary (Kubovy and van den Berg 2008: one and a
 /// half times the spacing within), so the branches read as columns and not as rows.
 /// Siblings of one fan-out with a leaf among them (a decision's next step beside its
 /// reject) keep the plain node spacing: the leaf is no sub-flow to set apart. So do
-/// the members of one fan arrow, which the author grouped under it.
-fn sub_flow_gaps(bucket: &[NodeIndex], compiled: &CompiledGraph, config: &LayoutConfig) -> Vec<f64> {
+/// the members of one fan arrow, which the author grouped under it, and every pair
+/// of a schema or of a layout with `sub_flow_gaps` off.
+pub(crate) fn sub_flow_gap(a: NodeIndex, b: NodeIndex, compiled: &CompiledGraph, config: &LayoutConfig) -> f64 {
     let plain = f64::from(config.node_spacing);
+    if is_schema(compiled) || !config.sub_flow_gaps {
+        return plain;
+    }
     let wide = plain.max(switches::tune("SUBFLOW_RATIO", 1.5) * f64::from(config.rank_spacing));
     let set_of = |n: NodeIndex| compiled.sets.iter().position(|s| s.members.contains(&n));
     let parents = |n: NodeIndex| -> HashSet<NodeIndex> {
         compiled.graph.edges_directed(n, petgraph::Direction::Incoming).filter(|e| !e.weight().reversed).map(|e| e.source()).collect()
     };
     let leaf = |n: NodeIndex| compiled.graph.edges_directed(n, petgraph::Direction::Outgoing).all(|e| e.weight().reversed);
-    bucket
-        .windows(2)
-        .map(|w| {
-            let siblings = !parents(w[0]).is_disjoint(&parents(w[1]));
-            let one_fan = set_of(w[0]).is_some_and(|k| set_of(w[1]) == Some(k));
-            if one_fan || (siblings && (leaf(w[0]) || leaf(w[1]))) { plain } else { wide }
-        })
-        .collect()
+    let siblings = !parents(a).is_disjoint(&parents(b));
+    let one_fan = set_of(a).is_some_and(|k| set_of(b) == Some(k));
+    if one_fan || (siblings && (leaf(a) || leaf(b))) { plain } else { wide }
 }
 
 /// Re-stacks the ranks along the flow with each gap sized for the arrows that turn in

@@ -46,7 +46,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     state machine the heaviest chain of arrows is held to one line and the branches
     hang off it; two neighbours of a rank that belong to different sub-flows stand one
     and a half rank gaps apart, so a side branch reads as a column of its own
-    (`RDG_TUNE_SUBFLOW_RATIO`). Class and ER schemas keep the plain placement.
+    (`RDG_TUNE_SUBFLOW_RATIO`). Inside containers the review judges the wide and the
+    plain tiers (`RDG_TIERS=wide|plain`). Class and ER schemas keep the plain placement.
   - *Strips*: a long chain of states or steps folds at the column boundary the fewest
     arrows cross, every continuation runs up the gutter, and the fold is kept only when
     it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped
