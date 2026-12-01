@@ -527,12 +527,12 @@ impl Compound<'_> {
             .iter()
             .enumerate()
             .map(|(r, layer)| {
-                let base = vec![spacing; layer.len().saturating_sub(1)];
+                let base = self.tier_gaps(layer);
                 let mut spans = Vec::with_capacity(layer.len());
                 let mut x = 0.0;
-                for &it in layer {
+                for (i, &it) in layer.iter().enumerate() {
                     spans.push((x, x + self.size(it).0));
-                    x += self.size(it).0 + spacing;
+                    x += self.size(it).0 + base.get(i).copied().unwrap_or(0.0);
                 }
                 let through: Vec<f64> = corridors[r].iter().map(|c| corridor_x(&spans, c.before)).collect();
                 let bordered: Vec<bool> = layer.iter().map(|it| matches!(it, Item::Group(_))).collect();
@@ -672,10 +672,21 @@ impl Compound<'_> {
         if n > 0.0 { sum / n } else { self.corridor_at(g, li, c) }
     }
 
+    /// The gaps between a tier's neighbours: the sub-flow rule between two nodes, the
+    /// node spacing beside a group (its border takes its own gutter).
+    fn tier_gaps(&self, items: &[Item]) -> Vec<f64> {
+        items
+            .windows(2)
+            .map(|w| match (w[0], w[1]) {
+                (Item::Node(a), Item::Node(b)) => crate::sugiyama::sub_flow_gap(a, b, self.compiled, self.config),
+                _ => f64::from(self.config.node_spacing),
+            })
+            .collect()
+    }
+
     fn settle_group(&mut self, g: usize) {
         let origin = self.origin(g).0;
         let (content_cross, layer_count) = (self.block(g).content.0, self.block(g).layers.len());
-        let gap = self.config.node_spacing as f64;
         let requests = self.pass_requests.get(&g).cloned().unwrap_or_default();
         for li in 0..layer_count {
             let layer = self.block(g).layers[li].clone();
@@ -765,18 +776,19 @@ impl Compound<'_> {
                     through.push((self.center(a).0 + self.center(b).0) / 2.0 - origin);
                 }
             }
+            let base = self.tier_gaps(&sorted);
             let mut spans = Vec::with_capacity(sorted.len());
             let mut x = 0.0;
-            for &w in &widths {
+            for (i, &w) in widths.iter().enumerate() {
                 spans.push((x, x + w));
-                x += w + gap;
+                x += w + base.get(i).copied().unwrap_or(0.0);
             }
             let start = sorted.first().map_or(0.0, |it| self.block(g).pos[it].0);
             let spans: Vec<(f64, f64)> = spans.iter().map(|&(a, b)| (a + start, b + start)).collect();
             // The group's own long edges take the gutter their corridor sits in.
             through.extend(corridors.iter().map(|c| corridor_x(&spans, c.before)));
             let bordered: Vec<bool> = sorted.iter().map(|it| matches!(it, Item::Group(_))).collect();
-            let gaps = gutters_for_through(&spans, &bordered, &through, &vec![gap; widths.len().saturating_sub(1)], &self.config.tokens);
+            let gaps = gutters_for_through(&spans, &bordered, &through, &base, &self.config.tokens);
             let used = widths.iter().sum::<f64>() + gaps.iter().sum::<f64>();
             let xs = place_in_order(&widths, &want, &wts, &gaps, Some((0.0, (content_cross - used).max(0.0))));
             let block = self.blocks[g].as_mut().expect("settled group has a block");

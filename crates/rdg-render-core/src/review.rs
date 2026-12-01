@@ -1142,48 +1142,45 @@ fn compute_reviewed_layout_with(
             if switches::forced_fold().as_deref() == Some("off") {
                 config.fold = false;
             }
+            if switches::forced_tiers().as_deref() == Some("plain") {
+                config.sub_flow_gaps = false;
+            }
         }
         let (layout, edge_plans) = lay(&config)?;
         // The bets are settled on the first pass; the wider retries keep the choice.
         let used_side = attempt == 1 && layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
         let used_pass = attempt == 1 && !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
         let used_fold = attempt == 1 && layout.folded && switches::forced_fold().as_deref() != Some("on");
-        let mut pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", (false, false, false));
-        let variants: Vec<(bool, bool, bool, &str)> =
-            [(true, false, false, "no side columns"), (false, true, false, "no pass-through"), (true, true, false, "neither"), (false, false, true, "no fold")]
-                .into_iter()
-                .filter(|&(s, p, f, _)| (!s || used_side) && (!p || used_pass) && (!f || used_fold))
-                .collect();
-        for (no_side, no_pass, no_fold, name) in variants {
+        // Sub-flow gaps inside containers: placement in a flowchart, a bet here, since
+        // a tier of services set apart routes better on some drawings and worse on
+        // others (measured both ways over the fixtures).
+        let used_tiers = attempt == 1 && config.sub_flow_gaps && !compiled.groups.is_empty() && switches::forced_tiers().as_deref() != Some("wide");
+        // (badness, layout, plans, the variant's name, its config).
+        type Pick = (f64, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, &'static str, LayoutConfig);
+        let mut pick: Pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", config.clone());
+        // (what the variant turns off, its name, whether the bet was in play).
+        type Variant = (fn(&mut LayoutConfig), &'static str, bool);
+        let variants: [Variant; 5] = [
+            (|c| c.side_columns = false, "no side columns", used_side),
+            (|c| c.pass_through = false, "no pass-through", used_pass),
+            (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
+            (|c| c.fold = false, "no fold", used_fold),
+            (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
+        ];
+        for (off, name, _) in variants.into_iter().filter(|v| v.2) {
             let mut cfg = config.clone();
-            if no_side {
-                cfg.side_columns = false;
-            }
-            if no_pass {
-                cfg.pass_through = false;
-            }
-            if no_fold {
-                cfg.fold = false;
-            }
+            off(&mut cfg);
             let (l, p) = lay(&cfg)?;
             let s = badness(compiled, &l, &p, &cfg.tokens);
             if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
                 eprintln!("layout variant {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
             }
             if s < pick.0 {
-                pick = (s, l, p, name, (no_side, no_pass, no_fold));
+                pick = (s, l, p, name, cfg);
             }
         }
-        let (_, layout, edge_plans, _, (no_side, no_pass, no_fold)) = pick;
-        if no_side {
-            config.side_columns = false;
-        }
-        if no_pass {
-            config.pass_through = false;
-        }
-        if no_fold {
-            config.fold = false;
-        }
+        let (_, layout, edge_plans, _, chosen) = pick;
+        config = chosen;
         let (canvas_w, canvas_h) = estimate_canvas_bounds(&layout);
         let anomalies = detect_anomalies(compiled, &layout, &edge_plans, canvas_w, canvas_h, &config.tokens);
         let count = anomalies.iter().filter(|a| retryable(a)).count();

@@ -147,6 +147,11 @@ pub fn forced_fold() -> Option<String> {
     value("RDG_FOLD")
 }
 
+/// `RDG_TIERS=wide|plain`: settle the sub-flow-gaps-in-containers bet by hand.
+pub fn forced_tiers() -> Option<String> {
+    value("RDG_TIERS")
+}
+
 /// `RDG_PASS=on|off`: settle the pass-through-lanes bet by hand.
 pub fn forced_pass_through() -> Option<String> {
     value("RDG_PASS")
