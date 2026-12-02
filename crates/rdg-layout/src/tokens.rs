@@ -94,7 +94,8 @@ pub struct DesignTokens {
     pub edge_label_wrap_chars: usize,
     /// A group title longer than this (in characters) is split onto two balanced
     /// lines: one long line would widen a narrow box, or push its content right of
-    /// the title, for nothing but whitespace.
+    /// the title, for nothing but whitespace. 27: a 28-character title over a group
+    /// of two icons pushed its content 150 px right (docs section 21).
     pub group_title_wrap_chars: usize,
 
     // -- Sequence diagrams (set from the theme's `sequence:` section) ------------------
@@ -303,7 +304,7 @@ impl Default for DesignTokens {
             tile_badge_size: 18.0,
             icon_halo_circle: true,
             edge_label_wrap_chars: 22,
-            group_title_wrap_chars: 32,
+            group_title_wrap_chars: 27,
             seq_participant_gap: 32.0,
             seq_message_gap: 20.0,
             seq_activation_width: 10.0,

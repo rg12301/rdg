@@ -1693,3 +1693,35 @@ rows, two narrow groups side by side, a single node) have no chain to lay across
 them the room is the price of the tier, unless the feeder is drawn beside its
 consumers as a side column, which the side-column rule (`SIDE_MIN_RANKS`) reserves for
 units wired to three or more tiers. Title placement remains as listed.
+
+## 21. Titles: the room they push content into, measured; wrapping a character earlier (2026-12-03)
+
+**The instrument.** `spacing_metrics` reports `title_room`, the sum of
+`LayoutResult::group_title_shift` (how far a container's content is pushed right of
+its title so an arrow from above clears the text; `RDG_DEBUG_METRICS=1` names each
+container). Over the 49 fixtures at 91d48fa: 2,076 px on 15 fixtures; k8s 310 (two
+28-character deployment titles over two and three icons, 149 and 157 px each), fintech
+239 (External rails 117, a 14-character title over a fed 44 px icon), hybrid_cloud 193
+(On-premises 73), youtube 184. Against the fixtures' widths (49,907 px) the room is
+0.4 percent; what a reader sees is a lopsided box, the first node 150 px in from the
+border under a title.
+
+**A title at the right end**, measured and dropped: the layout put the title at the
+right when every fed top node cleared it there with no shift (a new set on the
+result, the title rectangle taking the side, the routing zones, the compaction and
+both renderers following). It fires on 2 of the 15 (youtube's Data Stores, marketplace's
+Data stores; elsewhere a fed node sits under the right end too), saves 128 px of the
+2,076, re-decides those two fixtures' routing (youtube length +8 percent, marketplace
+two foreign crossings), and a right-hand title is an unusual convention for a reader.
+
+**Wrapping a character earlier**, kept: the title wraps onto two lines past 27
+characters instead of 32 (`group_title_wrap_chars`). Swept at 24 (four fixtures move:
+youtube re-routes, length +12 percent) and 27 (k8s and a 15 px change on lld): k8s
+width 1,009 to 911 px, title room 310 to 138, bends 17 to 15, the two deployment boxes
+flush with their content; set totals bends 912 to 910, everything else identical. One
+test pins the width.
+
+**Open.** The principled form wraps only when the title would push the content
+(fintech's External rails and hybrid_cloud's On-premises would then wrap at 14 and 11
+characters, which needs the decision stored per group and read by every caller of
+`group_title_lines`); it would reach about 1,300 of the remaining 1,900 px.
