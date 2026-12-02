@@ -3,7 +3,7 @@
 
 use crate::switches::{self, Topic};
 use anyhow::Result;
-use petgraph::stable_graph::NodeIndex;
+use petgraph::stable_graph::{EdgeIndex, NodeIndex};
 use petgraph::visit::{EdgeRef, IntoEdgeReferences};
 use std::collections::{HashMap, HashSet};
 
@@ -189,13 +189,14 @@ pub(crate) fn layout_topological(
 
     // A schema (class, er) has no path a reader traces: its ranks keep the plain
     // placement. A flow has its main path held straight and its branches set apart.
-    let spine: HashSet<NodeIndex> = if is_schema(compiled) { HashSet::new() } else { spine(compiled, &topo_order).into_iter().collect() };
+    let (spine, spine_edges) = if is_schema(compiled) { (Vec::new(), Vec::new()) } else { spine(compiled, &topo_order) };
+    let spine: HashSet<NodeIndex> = spine.into_iter().collect();
     let gaps_across: Vec<Vec<f64>> = layer_buckets.iter().map(|b| b.windows(2).map(|w| sub_flow_gap(w[0], w[1], compiled, config)).collect()).collect();
     straighten_layers(&mut positions, &layer_buckets, compiled, &gaps_across, &spine, axis);
     restack_for_tracks(&mut positions, &layer_buckets, &layer, compiled, config);
 
     let fold = crate::fold::fold_strip(&mut positions, &layer_buckets, compiled, config);
-    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, folded: fold.folded, ..Default::default() })
+    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, folded: fold.folded, spine: spine_edges, ..Default::default() })
 }
 
 /// The flow's main path: the heaviest chain of forward arrows from a source to a sink,
@@ -204,10 +205,10 @@ pub(crate) fn layout_topological(
 /// one line and hangs the branches off it, instead of centring every decision between
 /// its next step and its reject and letting the path stagger across the page. A fan
 /// arrow ends it: its members are one group centred under the trunk, not a path.
-fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> Vec<NodeIndex> {
-    use petgraph::stable_graph::EdgeIndex;
+/// Returns the path's nodes and its arrows, in flow order.
+fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> (Vec<NodeIndex>, Vec<EdgeIndex>) {
     let declared: HashMap<EdgeIndex, usize> = compiled.edge_order.iter().enumerate().map(|(i, &e)| (e, i)).collect();
-    let mut best: HashMap<NodeIndex, (f64, Option<NodeIndex>)> = HashMap::with_capacity(topo_order.len());
+    let mut best: HashMap<NodeIndex, (f64, Option<(NodeIndex, EdgeIndex)>)> = HashMap::with_capacity(topo_order.len());
     for &n in topo_order {
         let mut top = (0.0_f64, None, usize::MAX);
         for e in compiled.graph.edges_directed(n, petgraph::Direction::Incoming) {
@@ -219,7 +220,7 @@ fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> Vec<NodeIndex> {
             let score = best.get(&e.source()).map_or(0.0, |b| b.0) + step;
             let order = declared.get(&e.id()).copied().unwrap_or(usize::MAX);
             if score > top.0 + 1e-9 || ((score - top.0).abs() <= 1e-9 && order < top.2) {
-                top = (score, Some(e.source()), order);
+                top = (score, Some((e.source(), e.id())), order);
             }
         }
         best.insert(n, (top.0, top.1));
@@ -230,12 +231,14 @@ fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> Vec<NodeIndex> {
             end = n;
         }
     }
-    let mut path = vec![end];
-    while let Some(prev) = best[path.last().unwrap()].1 {
+    let (mut path, mut arrows) = (vec![end], Vec::new());
+    while let Some((prev, arrow)) = best[path.last().unwrap()].1 {
         path.push(prev);
+        arrows.push(arrow);
     }
     path.reverse();
-    path
+    arrows.reverse();
+    (path, arrows)
 }
 
 /// A class or ER diagram: relationships, not a flow with sub-flows.
@@ -423,13 +426,17 @@ fn transpose<T: Copy + Eq + std::hash::Hash>(layers: &mut [Vec<T>], preds: &Hash
 /// Applies the author's layout hints to longest-path ranks: a node's `rank:` pins it
 /// (nothing pushes it; what it feeds still moves below it), and every `same_rank`
 /// list is levelled to its deepest member — then successors are pushed down again
-/// until nothing moves.
+/// until nothing moves. A list whose members feed one another cannot be levelled
+/// (the edge pushes the fed member down again, to the cap: a pair once sat nine
+/// empty ranks under its parent, with a leaf sibling on the main path's line between
+/// them), so it is ignored, as the compound layout ignores it and `--check` warns.
 fn apply_rank_hints(compiled: &CompiledGraph, layer: &mut HashMap<NodeIndex, usize>, order: &[NodeIndex]) {
+    let reaches = |a: NodeIndex, b: NodeIndex| petgraph::algo::has_path_connecting(&compiled.graph, a, b, None);
     let sets: Vec<Vec<NodeIndex>> = compiled
         .same_rank
         .iter()
         .map(|ids| ids.iter().filter_map(|id| compiled.node_map.get(id).copied()).collect::<Vec<_>>())
-        .filter(|s| s.len() > 1)
+        .filter(|s| s.len() > 1 && !s.iter().any(|&a| s.iter().any(|&b| a != b && reaches(a, b))))
         .collect();
     let pinned: HashMap<NodeIndex, usize> = order.iter().filter_map(|&n| compiled.graph[n].rank.map(|r| (n, r as usize))).collect();
     if sets.is_empty() && pinned.is_empty() {
@@ -700,6 +707,32 @@ mod tests {
         for id in ["check1", "step", "check2", "done"] {
             assert!((centre(&result, &compiled, id) - line).abs() < 0.5, "{id} at {} off the line at {line}", centre(&result, &compiled, id));
         }
+    }
+
+    #[test]
+    fn the_layout_names_the_main_path_arrows_in_order() {
+        let payload = flow(
+            &["start", "check1", "reject1", "step", "check2", "reject2", "done"],
+            &[("start", "check1", ""), ("check1", "reject1", "error"), ("check1", "step", ""), ("step", "check2", ""), ("check2", "reject2", "error"), ("check2", "done", "")],
+        );
+        let compiled = build_graph(&payload).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let steps: Vec<(&str, &str)> = result.spine.iter().map(|&e| compiled.graph.edge_endpoints(e).unwrap()).map(|(s, t)| (compiled.graph[s].id.as_str(), compiled.graph[t].id.as_str())).collect();
+        assert_eq!(steps, [("start", "check1"), ("check1", "step"), ("step", "check2"), ("check2", "done")]);
+    }
+
+    #[test]
+    fn a_same_rank_pair_joined_by_an_arrow_keeps_its_rank() {
+        // primary and replica are asked to share a rank but primary feeds replica, so
+        // the hint is dropped: primary stays on the rank after app, beside the cache,
+        // and the main path app -> primary runs straight past it.
+        let mut payload = flow(&["app", "cache", "primary", "replica"], &[("app", "cache", ""), ("app", "primary", ""), ("primary", "replica", "")]);
+        payload.same_rank = vec![vec!["primary".into(), "replica".into()]];
+        let compiled = build_graph(&payload).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let y = |id: &str| result.positions[&compiled.node_map[id]].y;
+        assert!((y("primary") - y("cache")).abs() < 1e-9, "primary at {} and cache at {}", y("primary"), y("cache"));
+        assert!((centre(&result, &compiled, "primary") - centre(&result, &compiled, "app")).abs() < 0.5);
     }
 
     #[test]

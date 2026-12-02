@@ -711,6 +711,11 @@ pub struct SpacingMetrics {
     pub border_hugs: usize,
     /// Bends over all routed edges.
     pub bends: usize,
+    /// Bends on the arrows of the flow's main path (`LayoutResult::spine`), which a
+    /// reader traces first and expects to run as one line. Counted, not charged: the
+    /// straightening holds the path on every fixture but a mesh, and charging it
+    /// changed no pick (docs section 16).
+    pub spine_bends: usize,
     /// Total routed length, px.
     pub total_len: f64,
     /// Node faces whose nearest port sits more than a port pitch from the face's
@@ -827,6 +832,9 @@ pub fn spacing_metrics(
     for (i, pa) in paths.iter().enumerate() {
         m.bends += pa.len().saturating_sub(2);
         m.max_bends = m.max_bends.max(pa.len().saturating_sub(2));
+        if layout.spine.contains(&path_edges[i]) {
+            m.spine_bends += pa.len().saturating_sub(2);
+        }
         if pa.len() >= 6 {
             m.zigzags += 1;
         }
@@ -1076,7 +1084,7 @@ fn compacted(compiled: &CompiledGraph, routed: Routed) -> Routed {
         for (name, l, p) in [("before", &routed.layout, &routed.edge_plans), ("after", &layout, &edge_plans)] {
             let m = spacing_metrics(compiled, l, p, tokens);
             let (w, h) = estimate_canvas_bounds(l);
-            eprintln!("    {name}: crossings={} near_bend={} bends={} hugs={} close={} jogs={} foreign={} ladders={} len={:.0} canvas={w:.0}x{h:.0}", m.crossings, m.crossings_near_bend, m.bends, m.border_hugs, m.close_parallels, m.micro_jogs, m.foreign_crossings, m.broken_ladders, m.total_len);
+            eprintln!("    {name}: crossings={} near_bend={} bends={} spine_bends={} hugs={} close={} jogs={} foreign={} ladders={} len={:.0} canvas={w:.0}x{h:.0}", m.crossings, m.crossings_near_bend, m.bends, m.spine_bends, m.border_hugs, m.close_parallels, m.micro_jogs, m.foreign_crossings, m.broken_ladders, m.total_len);
             for a in detect_anomalies(compiled, l, p, w, h, tokens) {
                 eprintln!("    {name}: [{:?}] {}", a.kind, a.description);
             }
@@ -1408,6 +1416,37 @@ mod tests {
                 .iter()
                 .any(|a| a.kind == AnomalyKind::LabelOverflow)
         );
+    }
+
+    #[test]
+    fn a_bend_on_the_main_path_is_counted() {
+        // a over b, b set to the right, the route stepping across between them: two
+        // bends, which count as spine bends only when the arrow is on the spine.
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (idx_a, idx_b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let mut positions = Map::new();
+        positions.insert(idx_a, NL { x: 0.0, y: 0.0, width: 60.0, height: 40.0 });
+        positions.insert(idx_b, NL { x: 200.0, y: 100.0, width: 60.0, height: 40.0 });
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: crate::routing::Side::Bottom,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(30.0, 70.0), (230.0, 70.0)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let plans: Map<_, _> = [(edge, plan)].into_iter().collect();
+        let tokens = DesignTokens::default();
+        let plain = spacing_metrics(&compiled, &LayoutResult { positions: positions.clone(), ..Default::default() }, &plans, &tokens);
+        let on_spine = spacing_metrics(&compiled, &LayoutResult { positions, spine: vec![edge], ..Default::default() }, &plans, &tokens);
+        assert_eq!((plain.bends, plain.spine_bends), (2, 0));
+        assert_eq!((on_spine.bends, on_spine.spine_bends), (2, 2));
     }
 
     #[test]

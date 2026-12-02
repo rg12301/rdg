@@ -58,7 +58,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     so state machines and flowcharts are about a tenth shorter in arrow length.
   - *Reported*: the `quality` object carries `width`, `height` and `aspect`, and names
     `aspect` among the exceeded ceilings when the drawing is a strip or a ribbon; the
-    spacing line counts fan members left out of their trunk (`ladders_broken=`).
+    spacing line counts fan members left out of their trunk (`ladders_broken=`) and
+    the bends on the flow's main path (`spine_bends=`).
+  - *A `same_rank` list whose members feed one another is ignored in a plain layout
+    too*, as `--check` warns and the container layout already did, instead of being
+    levelled rank by rank to the iteration cap with the main path looping round the
+    leaf left between.
   - *Measured on the 49 bundled fixtures*: crossings 242 to 227, bends 1021 to 964,
     arrow length down 11 percent, canvas side down 4 percent.
   - *Rules doc*: section 14 of [`docs/layout-rules.md`](docs/layout-rules.md) records the
