@@ -16,9 +16,14 @@
 //! block can bound another from both sides.
 //!
 //! Four passes: along the flow toward its start, then toward its end (so a tier nothing
-//! precedes does not hold the gap above it open), then across it both ways. The review
-//! judges the result against the uncompacted drawing with `badness` and keeps the
-//! better. `RDG_NO_COMPACT_PASS=1` turns it off, `RDG_DEBUG_COMPACT=1` prints what moved.
+//! precedes does not hold the gap above it open), then across it both ways. The second
+//! pass along an axis also closes what the first opened: a route segment or a node that
+//! the first pass took as far as the ordering allowed, away from what it is joined to,
+//! comes back to it, since in the second pass every route leg holds its ahead end to
+//! moving no further than its behind end, unless the block has more legs ahead of it
+//! than behind (`follow_constraints`). The review judges the result against the
+//! uncompacted drawing with `badness` and keeps the better. `RDG_NO_COMPACT_PASS=1`
+//! turns it off, `RDG_DEBUG_COMPACT=1` prints what moved.
 
 use std::collections::HashMap;
 
@@ -190,14 +195,13 @@ fn anchors(items: &[Item], root: &[usize]) -> HashMap<usize, f64> {
 /// bound another from both sides (a column of nodes either side of a label's band);
 /// such a ring is consistent, and a ring nothing precedes keeps its place as one.
 /// `None` when the constraints cannot all hold (a ring that only ever grows).
-fn place(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constraints: &[Constraint], floors: &HashMap<usize, f64>) -> Option<HashMap<usize, f64>> {
+fn place(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constraints: &[Constraint], follow: &[Constraint], floors: &HashMap<usize, f64>) -> Option<HashMap<usize, f64>> {
     // Between blocks, a constraint is a least distance between anchors.
-    let edges: Vec<(usize, usize, f64)> = constraints
-        .iter()
-        .map(|c| (root[c.a], root[c.b], (items[c.a].y1 - anchor[&root[c.a]]) + c.sep - (items[c.b].y0 - anchor[&root[c.b]])))
-        .filter(|(a, b, _)| a != b)
-        .collect();
-    let preceded: std::collections::HashSet<usize> = edges.iter().map(|&(_, b, _)| b).collect();
+    let edge = |c: &Constraint| (root[c.a], root[c.b], (items[c.a].y1 - anchor[&root[c.a]]) + c.sep - (items[c.b].y0 - anchor[&root[c.b]]));
+    let ordering: Vec<(usize, usize, f64)> = constraints.iter().map(edge).filter(|(a, b, _)| a != b).collect();
+    // What nothing is ordered before keeps its place; a leg it follows can only hold it.
+    let preceded: std::collections::HashSet<usize> = ordering.iter().map(|&(_, b, _)| b).collect();
+    let edges: Vec<(usize, usize, f64)> = ordering.into_iter().chain(follow.iter().map(edge).filter(|(a, b, _)| a != b)).collect();
     let floor = |r: usize| floors.get(&r).copied().unwrap_or(f64::NEG_INFINITY);
     let mut pos: HashMap<usize, f64> = anchor.iter().map(|(&r, &a)| (r, if preceded.contains(&r) { floor(r) } else { a.max(floor(r)) })).collect();
     loop {
@@ -233,10 +237,10 @@ fn place(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constrain
 /// it allows (its content's padding, or a track running in the padding band) and
 /// places again, until no border moves. `None` when the constraints cannot all hold or
 /// the borders do not settle.
-fn settle(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constraints: &[Constraint], borders: &[Border]) -> Option<HashMap<usize, f64>> {
+fn settle(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constraints: &[Constraint], follow: &[Constraint], borders: &[Border]) -> Option<HashMap<usize, f64>> {
     let mut floors: HashMap<usize, f64> = HashMap::new();
     for _ in 0..MAX_ROUNDS {
-        let pos = place(items, root, anchor, constraints, &floors)?;
+        let pos = place(items, root, anchor, constraints, follow, &floors)?;
         let at = |i: usize| -> f64 { pos[&root[i]] + (items[i].y0 - anchor[&root[i]]) };
         let mut moved = false;
         for b in borders {
@@ -374,7 +378,10 @@ impl<'a> Builder<'a> {
             let top = self.push(Item { y1: it.y0, ..it });
             let bottom = self.push(Item { y0: it.y1, ..it });
             let title = self.push(self.frame.item(groups::group_title_rect(&self.compiled.groups[g], r, self.tokens), Kind::Group, Some(g)));
-            self.unions.push((top, title));
+            // The title sits on the group's leading border in real coordinates: the
+            // frame-top line, or the frame-bottom one when the frame is flipped.
+            let on = if self.frame.flip { bottom } else { top };
+            self.unions.push((on, title));
             self.extra.push(Constraint { a: top, b: bottom, sep: min_extent(g) });
             let mut content = Vec::new();
             for n in &self.compiled.group_nodes[g] {
@@ -549,6 +556,39 @@ fn dist_to_segment(p: Pt, a: Pt, b: Pt) -> f64 {
     (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
 }
 
+/// The legs that keep a block from moving away from what it is joined to, for the
+/// second pass along an axis: a route leg between two blocks holds its ahead end
+/// (the one further along the pass) to moving no further than its behind end, with the
+/// gap it has now as the separation, so a leg shrinks in the pass but never grows. A
+/// block with more legs ahead of it than behind is held by none of them: moving it as
+/// far as the ordering allows shortens more than it lengthens (Rueegg's edge-aware
+/// lock, turned round). The first pass runs without these, since there a chain held at
+/// its far end would then hold every tier before it.
+fn follow_constraints(items: &[Item], root: &[usize], routes: &[Route]) -> Vec<Constraint> {
+    // Each block's legs to other blocks: ahead of it, behind it.
+    let mut pull: HashMap<usize, (usize, usize)> = HashMap::new();
+    let legs: Vec<(usize, usize)> = routes
+        .iter()
+        .flat_map(|route| {
+            route.pts.windows(2).enumerate().filter_map(|(j, w)| {
+                let (a, b) = (route.owner[j], route.owner[j + 1]);
+                (root[a] != root[b] && (w[0].1 - w[1].1).abs() >= TOL).then(|| if w[0].1 > w[1].1 { (a, b) } else { (b, a) })
+            })
+        })
+        .collect();
+    for &(behind, ahead) in &legs {
+        pull.entry(root[behind]).or_default().0 += 1;
+        pull.entry(root[ahead]).or_default().1 += 1;
+    }
+    legs.into_iter()
+        .filter(|&(_, ahead)| {
+            let (ahead_legs, behind_legs) = pull[&root[ahead]];
+            ahead_legs <= behind_legs
+        })
+        .map(|(behind, ahead)| Constraint { a: behind, b: ahead, sep: items[ahead].y0 - items[behind].y1 })
+        .collect()
+}
+
 /// One pass along one axis (`frame`). `None` leaves the drawing as it is.
 fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: &LayoutConfig, spacing: &Spacing, frame: Frame) -> Option<(LayoutResult, Plans)> {
     let tokens = &config.tokens;
@@ -589,8 +629,9 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
     let root = blocks.roots();
     let mut constraints = scanline_constraints(&items, &root, &between);
     constraints.extend(extra);
+    let follow = if frame.flip { follow_constraints(&items, &root, &routes) } else { Vec::new() };
     let anchor = anchors(&items, &root);
-    let Some(pos) = settle(&items, &root, &anchor, &constraints, &borders) else {
+    let Some(pos) = settle(&items, &root, &anchor, &constraints, &follow, &borders) else {
         if switches::debug(Topic::Compact) {
             eprintln!("compact {}: the constraints cannot all hold, nothing moved", frame.name());
         }
@@ -633,8 +674,9 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
 }
 
 /// Compacts the routed drawing along the flow axis (toward its start, then toward its
-/// end, so a tier nothing precedes does not hold the gap above it open), then across
-/// it the same way; `None` when nothing could be done (a sequence diagram, no routes).
+/// end, so a tier nothing precedes does not hold the gap above it open and what the
+/// first pass pulled away from its neighbours comes back to them), then across it the
+/// same way; `None` when nothing could be done (a sequence diagram, no routes).
 pub fn compact(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: &LayoutConfig) -> Option<(LayoutResult, Plans)> {
     if layout.sequence_info.is_some() || plans.is_empty() {
         return None;
@@ -714,7 +756,7 @@ mod tests {
         let root = Blocks((0..items.len()).collect()).roots();
         let c = scanline_constraints(&items, &root, &between);
         let anchor = anchors(&items, &root);
-        let pos = place(&items, &root, &anchor, &c, &HashMap::new()).expect("no cycle");
+        let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
         // The segment comes to a node-edge spacing under the first node, the second
         // node to a node-edge spacing under the segment (its node-node spacing from
         // the first node, 40, is slacker than that chain, 48).
@@ -735,9 +777,9 @@ mod tests {
         let root = blocks.roots();
         let c = scanline_constraints(&items, &root, &between);
         let anchor = anchors(&items, &root);
-        let pos = place(&items, &root, &anchor, &c, &HashMap::new()).expect("no cycle");
+        let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
         assert_eq!(pos[&1], 90.0, "the node comes to the node-node spacing");
-        let floored = place(&items, &root, &anchor, &c, &HashMap::from([(1, 150.0)])).expect("no cycle");
+        let floored = place(&items, &root, &anchor, &c, &[], &HashMap::from([(1, 150.0)])).expect("no cycle");
         assert_eq!(floored[&1], 150.0);
     }
 
@@ -755,14 +797,14 @@ mod tests {
         let root = blocks.roots();
         let c = vec![Constraint { a: 0, b: 2, sep: 0.0 }, Constraint { a: 2, b: 1, sep: 0.0 }];
         let anchor = anchors(&items, &root);
-        let pos = place(&items, &root, &anchor, &c, &HashMap::new()).expect("consistent");
+        let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("consistent");
         assert_eq!((pos[&0], pos[&2]), (0.0, 90.0));
         // Each of two blocks demanded under the other: no placement holds.
         let items = vec![item(0.0, 100.0, 0.0, 50.0, Kind::Node), item(0.0, 100.0, 100.0, 150.0, Kind::Node)];
         let root = Blocks((0..items.len()).collect()).roots();
         let c = vec![Constraint { a: 0, b: 1, sep: 0.0 }, Constraint { a: 1, b: 0, sep: 0.0 }];
         let anchor = anchors(&items, &root);
-        assert!(place(&items, &root, &anchor, &c, &HashMap::new()).is_none());
+        assert!(place(&items, &root, &anchor, &c, &[], &HashMap::new()).is_none());
     }
 
     #[test]
@@ -789,7 +831,7 @@ mod tests {
         c.push(Constraint { a: 1, b: 2, sep: 50.0 });
         let borders = vec![Border { group: 0, top: 0, bottom: 2 }];
         let anchor = anchors(&items, &root);
-        let pos = settle(&items, &root, &anchor, &c, &borders).expect("settles");
+        let pos = settle(&items, &root, &anchor, &c, &[], &borders).expect("settles");
         let at = |i: usize| pos[&root[i]] + items[i].y0 - anchor[&root[i]];
         // The rock comes to 90 under the wall and holds the node at 190; the top border
         // follows the node down to its padding instead of staying at 0; the bottom
@@ -797,6 +839,72 @@ mod tests {
         assert_eq!((at(3), at(4), at(1)), (0.0, 90.0, 190.0));
         assert_eq!(at(0), 150.0);
         assert_eq!(at(2), 290.0);
+    }
+
+    #[test]
+    fn a_loop_pulled_away_from_its_row_in_the_first_pass_comes_back_to_it_in_the_second() {
+        // A wall (a group's top border) over a row of three nodes; an arrow from the
+        // first to the second loops over them (its segment across the axis is above
+        // the row); a third node of the row has its own column above it that the wall
+        // does not span, holding the row where it is.
+        let mut items = vec![
+            item(0.0, 310.0, 0.0, 0.0, Kind::Group),
+            item(50.0, 250.0, 150.0, 150.0, Kind::Edge),
+            item(0.0, 100.0, 300.0, 350.0, Kind::Node),
+            item(200.0, 300.0, 300.0, 350.0, Kind::Node),
+            item(320.0, 400.0, 300.0, 350.0, Kind::Node),
+            item(320.0, 400.0, 220.0, 270.0, Kind::Node),
+        ];
+        items[1].edge = Some(EdgeIndex::new(0));
+        let mut blocks = Blocks((0..items.len()).collect());
+        blocks.union(2, 3);
+        blocks.union(3, 4);
+        let root = blocks.roots();
+        let route = Route { edge: EdgeIndex::new(0), owner: vec![2, 1, 1, 3], dedup: Vec::new(), pts: vec![(50.0, 300.0), (50.0, 150.0), (250.0, 150.0), (250.0, 300.0)], segs: Vec::new() };
+        // The first pass, toward the top: the wall holds the loop a band off itself,
+        // the column holds the row where it is, and the loop's legs grow from 150 to 278.
+        let c = scanline_constraints(&items, &root, &between);
+        let anchor = anchors(&items, &root);
+        let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
+        assert_eq!((pos[&1], pos[&2]), (22.0, 300.0));
+        // The second pass, toward the bottom, in its own frame: the loop follows the
+        // row it is joined to down to the node-edge spacing, and the row stays.
+        let flipped: Vec<Item> = items.iter().map(|it| Item { y0: -it.y1, y1: -it.y0, ..*it }).collect();
+        let route = Route { pts: route.pts.iter().map(|p| (p.0, -p.1)).collect(), ..route };
+        let c = scanline_constraints(&flipped, &root, &between);
+        let follow = follow_constraints(&flipped, &root, &[route]);
+        assert_eq!(follow.len(), 2, "{follow:?}");
+        let anchor = anchors(&flipped, &root);
+        let pos = place(&flipped, &root, &anchor, &c, &follow, &HashMap::new()).expect("no cycle");
+        assert_eq!((pos[&1], pos[&2]), (-276.0, -350.0));
+    }
+
+    #[test]
+    fn a_node_with_room_under_it_does_not_leave_the_node_it_hangs_from_in_the_second_pass() {
+        // In the frame of the pass toward the bottom (y negated): a row of two nodes,
+        // the second held at its spacing over a node of its own column; under the
+        // first hangs a node by one arrow, with a group's bottom border far below it.
+        let items = vec![
+            item(0.0, 100.0, -50.0, 0.0, Kind::Node),
+            item(150.0, 250.0, -50.0, 0.0, Kind::Node),
+            item(150.0, 250.0, -140.0, -90.0, Kind::Node),
+            item(0.0, 100.0, -150.0, -100.0, Kind::Node),
+            item(0.0, 100.0, -400.0, -400.0, Kind::Group),
+        ];
+        let mut blocks = Blocks((0..items.len()).collect());
+        blocks.union(0, 1);
+        let root = blocks.roots();
+        let route = Route { edge: EdgeIndex::new(0), owner: vec![0, 3], dedup: Vec::new(), pts: vec![(50.0, -50.0), (50.0, -100.0)], segs: Vec::new() };
+        let c = scanline_constraints(&items, &root, &between);
+        let anchor = anchors(&items, &root);
+        // The ordering alone takes the hanging node down to the border and stretches
+        // the arrow from 50 to 236; its leg holds it where the row stays.
+        let without = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
+        assert_eq!((without[&3], without[&0]), (-336.0, -50.0));
+        let follow = follow_constraints(&items, &root, &[route]);
+        assert_eq!(follow, vec![Constraint { a: 0, b: 3, sep: -150.0 }]);
+        let pos = place(&items, &root, &anchor, &c, &follow, &HashMap::new()).expect("no cycle");
+        assert_eq!((pos[&3], pos[&0]), (-150.0, -50.0));
     }
 
     /// Two nested containers of services over a row of stores, with labels and a
