@@ -601,8 +601,10 @@ fn detect_edges_through_nodes(
         else {
             continue;
         };
-        let p1 = port_point(src_nl, plan.src_side, plan.exit_port);
-        let p2 = port_point(dst_nl, plan.dst_side, plan.entry_port);
+        // The path as drawn: a trunk member starts at its branch point or ends at its
+        // junction, and the trunk carries the rest.
+        let p1 = plan.start.unwrap_or_else(|| port_point(src_nl, plan.src_side, plan.exit_port));
+        let p2 = plan.junction.unwrap_or_else(|| port_point(dst_nl, plan.dst_side, plan.entry_port));
 
         for (&other_idx, other_nl) in &layout.positions {
             if other_idx == s_idx || other_idx == d_idx {
@@ -1480,9 +1482,8 @@ mod tests {
         assert!(anomalies.is_empty());
     }
 
-    #[test]
-    fn test_edge_through_unrelated_node_detected() {
-        // a -> c routed straight through b, which sits directly between them.
+    /// Three nodes in one column, a over b over c, and one edge a -> c.
+    fn column_of_three() -> (CompiledGraph, LayoutResult) {
         let payload = DiagramPayload {
             nodes: vec![
                 NodeDef {
@@ -1544,6 +1545,13 @@ mod tests {
             positions,
             ..Default::default()
         };
+        (compiled, layout)
+    }
+
+    #[test]
+    fn test_edge_through_unrelated_node_detected() {
+        // a -> c routed straight through b, which sits directly between them.
+        let (compiled, layout) = column_of_three();
         let edge_idx = compiled.edge_order[0];
         let mut edge_plans = Map::new();
         edge_plans.insert(
@@ -1568,6 +1576,31 @@ mod tests {
                 .iter()
                 .any(|a| a.kind == AnomalyKind::EdgeThroughNode)
         );
+    }
+
+    #[test]
+    fn a_trunk_member_is_judged_as_drawn_to_its_junction() {
+        // The same column, but a -> c is a trunk member that ends at its junction just
+        // under a, so the drawn path never reaches b; the leg from the junction to c's
+        // port is the trunk's, not this edge's.
+        let (compiled, layout) = column_of_three();
+        let edge_idx = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: crate::routing::Side::Bottom,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![],
+            corridor_bucket_size: 1,
+            searched: false,
+            junction: Some((30.0, 48.0)),
+            start: None,
+        };
+        let edge_plans: Map<_, _> = [(edge_idx, plan)].into_iter().collect();
+        let anomalies = detect_anomalies(&compiled, &layout, &edge_plans, 60.0, 160.0, &DesignTokens::default());
+        assert!(!anomalies.iter().any(|a| a.kind == AnomalyKind::EdgeThroughNode), "{anomalies:?}");
     }
 
     /// A dense, near-mesh graph (same shape as the `social_graph_dense` sample that

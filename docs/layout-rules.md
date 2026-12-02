@@ -1141,20 +1141,36 @@ ride_hailing, youtube, k8s and fintech the same drawings to the eye; fan_arrows 
 incident_triage the base drawings.
 
 **Tried and dropped.** Locks per block (above). Follow legs in the first pass (above).
-The judge's through-node check made junction-aware (the path as `edge_full_path` draws
-it): right, and fan_arrows keeps its compaction (2,176 to 2,054 px), but it re-decides
-five fixtures' bets since false anomalies had been steering them: ride_hailing goes
-from 50 to 41 crossings with 83 to 91 bends and 4 to 8 zigzags, and k8s from 5,243 to
-5,474 px with the kafka arrow run around the outside of the cluster and the scrape
-label under the web group, worse by eye; that is a judge round of its own, not this
-one. Of the forms proposed for this round, (a) a node following its moved neighbour by
+The judge's through-node check made junction-aware was first set aside here as a
+judge round of its own, then landed the same day (next heading). Of the forms proposed for this round, (a) a node following its moved neighbour by
 min(d, room) is what the legs do inside one placement (the longest path moves a block
 exactly as far as the block it hangs from), and (c) the pass per connected component
 would not have separated anything: the stretch was inside one component, a loop and
 its own row.
 
-**Still open.** The junction-aware through-node check (above); the empty quarter of a
-container beside a taller one (section 13 step 2); the rest as in section 14.
+**Still open.** The empty quarter of a container beside a taller one (section 13 step
+2); the rest as in section 14.
+
+### 2026-12-02, later: the through-node check follows the trunk
+
+The check now judges the path as drawn (`p1` from the plan's start, `p2` from its
+junction, as `edge_full_path` builds it). Measured against 6538c4f over the 49
+fixtures: crossings 219 to 209, foreign crossings 16 to 14, border hugs 13 to 12,
+floating labels 4 to 3, off-centre ports 228 to 224, bends 920 to 930, zigzags 34 to
+38, arrow length 278,281 to 278,338 px, widths 50,656 to 50,357, heights 53,026 to
+52,980; the judge keeps the compacted drawing on 44 of 49 (fan_arrows back, 2,382 to
+2,054 px). Five fixtures re-decide their bets, since a false anomaly (500 each) had
+been steering them: fan_arrows, marketplace (crossings 26 to 25), hybrid_cloud (width
+1744 to 1716, bends 23 to 24), k8s and ride_hailing. On k8s the judge now takes the
+tighter spacing (plan 1,808 against 1,916, nearly all of it five fewer off-centre
+ports; length 5,115 to 5,270 px, bends 16 to 17) whose kafka arrow runs round the
+outside of ns:shop; the former drawing ran its postgres arrow round the same way, so
+the two are equal by eye and the tighter one stands. On ride_hailing the judge takes
+the candidate it had refused for a phantom leg of web to WAF through CDN: crossings
+50 to 41 and foreign 4 to 2 against bends 83 to 91 and zigzags 4 to 8, which is P2
+over P3 in section 1's order, so no weight moves. The judge's plan score has no
+zigzag term; at a hug's weight it would not have changed this choice (14,403 + 320
+against 15,087 + 160).
 
 ## 16. The main path and the sub-flows (2026-12-02)
 
