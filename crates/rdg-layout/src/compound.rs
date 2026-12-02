@@ -31,7 +31,7 @@ use std::collections::{HashMap, HashSet};
 
 use rdg_graph::CompiledGraph;
 
-use crate::groups::{Padding, group_min_width, group_padding, title_clear_x};
+use crate::groups::{Padding, group_min_width, group_padding, group_title_lines, title_clear_x};
 use crate::sugiyama::order_layers;
 use crate::{LayoutConfig, LayoutDirection, LayoutResult, NodeLayout};
 
@@ -219,6 +219,8 @@ struct Compound<'a> {
     /// Groups laid out as one layer across the flow: a chain in a tier far narrower
     /// than the widest tier of its container (see `layout_group`).
     flat: HashSet<usize>,
+    /// Groups whose title is split on demand (see `layout_group`).
+    wrapped: HashSet<usize>,
 }
 
 impl Compound<'_> {
@@ -387,26 +389,40 @@ impl Compound<'_> {
         }
         let (w, h) = self.frame.swap(content);
         let group = &self.compiled.groups[g];
-        let pad = self.frame.pad(group_padding(&self.config.tokens, group, w, h));
-        let mut inset = (pad[0], pad[2]);
-        let mut size = (content.0 + pad[0] + pad[1], content.1 + pad[2] + pad[3]);
+        let tokens = &self.config.tokens;
         // Top-to-bottom, an arrow dropping in from above onto a node in the top layer
         // must not cross the title: the content is shifted right until every such
         // node has an entry port past the title's end (real width is the cross axis
         // top-to-bottom; left-to-right arrows arrive from the side, under the title).
+        // The shift for a title on one line or split onto two (the left padding is
+        // the same either way); a split that saves at least a stub is taken.
         let mut title_shift = 0.0_f64;
         if !self.frame.lr {
-            let clear = title_clear_x(group, &self.config.tokens);
+            let left = self.frame.pad(group_padding(tokens, group, w, h, false))[0];
             let fed = layers.first().map_or(Vec::new(), |top| self.fed_items(g, top));
-            for it in fed {
-                title_shift = title_shift.max(clear - (inset.0 + pos[&it].0 + self.size(it).0 / 2.0 + self.title_reach(it)));
+            let shift_for = |wrapped: bool| {
+                let clear = title_clear_x(group, tokens, wrapped);
+                fed.iter().map(|&it| clear - (left + pos[&it].0 + self.size(it).0 / 2.0 + self.title_reach(it))).fold(0.0, f64::max).round()
+            };
+            title_shift = shift_for(false);
+            if title_shift > 0.0 && !self.wrapped.contains(&g) && group.label.trim().chars().count() >= 20 && group_title_lines(group, tokens, true).len() == 2 {
+                let split = shift_for(true);
+                if split + tokens.stub_clearance() <= title_shift {
+                    self.wrapped.insert(g);
+                    title_shift = split;
+                }
             }
-            title_shift = title_shift.max(0.0).round();
+        }
+        let wrapped = self.wrapped.contains(&g);
+        let pad = self.frame.pad(group_padding(tokens, group, w, h, wrapped));
+        let mut inset = (pad[0], pad[2]);
+        let mut size = (content.0 + pad[0] + pad[1], content.1 + pad[2] + pad[3]);
+        if !self.frame.lr {
             inset.0 += title_shift;
             size.0 += title_shift;
         }
         // At least as wide as the title, widened evenly so the content stays centred.
-        let min_w = group_min_width(group, &self.config.tokens);
+        let min_w = group_min_width(group, tokens, wrapped);
         let (width, start) = if self.frame.lr { (&mut size.1, &mut inset.1) } else { (&mut size.0, &mut inset.0) };
         if *width < min_w {
             *start += (min_w - *width) / 2.0;
@@ -647,12 +663,13 @@ impl Compound<'_> {
         }
         let content = (hi - lo, block.content.1);
         let (w, h) = frame.swap(content);
-        let pad = frame.pad(group_padding(tokens, group, w, h));
+        let wrapped = self.wrapped.contains(&g);
+        let pad = frame.pad(group_padding(tokens, group, w, h, wrapped));
         let mut inset0 = pad[0];
         let mut size0 = content.0 + pad[0] + pad[1];
         let mut title_shift = 0.0_f64;
         if !frame.lr {
-            let clear = title_clear_x(group, tokens);
+            let clear = title_clear_x(group, tokens, wrapped);
             let fed = block.layers.first().map_or(Vec::new(), |top| self.fed_items(g, top));
             for it in fed {
                 title_shift = title_shift.max(clear - (inset0 + block.pos[&it].0 - lo + self.size(it).0 / 2.0 + self.title_reach(it)));
@@ -662,7 +679,7 @@ impl Compound<'_> {
             size0 += title_shift;
         }
         if !frame.lr {
-            let min_w = group_min_width(group, tokens);
+            let min_w = group_min_width(group, tokens, wrapped);
             if size0 < min_w {
                 inset0 += (min_w - size0) / 2.0;
                 size0 = min_w;
@@ -864,7 +881,7 @@ impl Compound<'_> {
         let group_gap = self.config.tokens.group_gap();
         let width = 2.0 * clearance + 2.0 * lane;
         let origin = self.origin(g);
-        let title_end = if self.frame.lr { f64::NEG_INFINITY } else { self.corner(Item::Group(g)).0 + title_clear_x(&self.compiled.groups[g], &self.config.tokens) };
+        let title_end = if self.frame.lr { f64::NEG_INFINITY } else { self.corner(Item::Group(g)).0 + title_clear_x(&self.compiled.groups[g], &self.config.tokens, self.wrapped.contains(&g)) };
         let mut lines = Vec::new();
         for &(_, _, x) in requests {
             let layer_count = self.block(g).layers.len();
@@ -1190,7 +1207,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let frame = Frame { lr: config.direction == LayoutDirection::LeftToRight };
     let node_size = compiled.graph.node_indices().map(|n| (n, frame.swap(crate::layout_node_size(compiled, n, config)))).collect();
     let node_group = (0..compiled.groups.len()).flat_map(|g| compiled.group_nodes[g].iter().map(move |&n| (n, g))).collect();
-    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new() };
+    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new(), wrapped: HashSet::new() };
     let outer_first = compiled.group_tree.outer_first();
     for &g in outer_first.iter().rev() {
         c.layout_group(g);
@@ -1780,7 +1797,8 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     }
     let group_widths = c.blocks.iter().enumerate().filter_map(|(g, b)| Some((g, frame.swap(b.as_ref()?.size).0))).collect();
     let group_title_shift = c.blocks.iter().enumerate().filter_map(|(g, b)| b.as_ref().filter(|b| b.title_shift > 0.0).map(|b| (g, b.title_shift))).collect();
-    Ok(LayoutResult { positions, group_widths, group_title_shift, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, ..Default::default() })
+    let group_title_wrapped = c.wrapped.clone();
+    Ok(LayoutResult { positions, group_widths, group_title_shift, group_title_wrapped, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, ..Default::default() })
 }
 
 #[cfg(test)]

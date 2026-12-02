@@ -377,7 +377,7 @@ impl<'a> Builder<'a> {
             let it = self.frame.item(r, Kind::Group, Some(g));
             let top = self.push(Item { y1: it.y0, ..it });
             let bottom = self.push(Item { y0: it.y1, ..it });
-            let title = self.push(self.frame.item(groups::group_title_rect(&self.compiled.groups[g], r, self.tokens), Kind::Group, Some(g)));
+            let title = self.push(self.frame.item(groups::group_title_rect(&self.compiled.groups[g], r, self.tokens, self.layout.group_title_wrapped.contains(&g)), Kind::Group, Some(g)));
             // The title sits on the group's leading border in real coordinates: the
             // frame-top line, or the frame-bottom one when the frame is flipped.
             let on = if self.frame.flip { bottom } else { top };
@@ -597,7 +597,7 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
     let mut b = Builder { frame, items: Vec::new(), unions: Vec::new(), extra: Vec::new(), borders: Vec::new(), node_item: HashMap::new(), routes: Vec::new(), compiled, layout, tokens };
     b.nodes(swap == (layout.layered == Some(LayoutDirection::LeftToRight)));
     // Across the flow a group keeps the width its title and tier need; along it, nothing.
-    let min_extent = |g: usize| if swap { groups::group_min_width(&compiled.groups[g], tokens).max(layout.group_widths.get(&g).copied().unwrap_or(0.0)) } else { 0.0 };
+    let min_extent = |g: usize| if swap { groups::group_min_width(&compiled.groups[g], tokens, layout.group_title_wrapped.contains(&g)).max(layout.group_widths.get(&g).copied().unwrap_or(0.0)) } else { 0.0 };
     b.groups(&rects, &min_extent);
     b.routes(plans);
     b.annotations(plans, spacing.edge_edge);

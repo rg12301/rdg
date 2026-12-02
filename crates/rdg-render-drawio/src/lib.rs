@@ -159,7 +159,7 @@ pub fn render_drawio(
         let look = group_look(theme, group);
         let style_owned = group_style(theme, &look);
         // The title as the layout measured it: split onto two lines when long.
-        let title = rdg_layout::groups::group_title_lines(group, tokens)
+        let title = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
             .into_iter()
             .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
             .collect::<Vec<_>>()

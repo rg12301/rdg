@@ -1737,3 +1737,19 @@ placement's sliding toward partners already takes the rest. An alignment nudge b
 the compaction's re-route would remove at most those 32 bends, and every placement
 change so far has re-decided bets on a dozen fixtures (sections 18 to 20), so none is
 tried; the count stands guard.
+
+### 2026-12-03, later: a title split on the layout's demand
+
+The principled form from section 21's open list: in `layout_group`, when a title on
+one line would push the content right (a fed node under it) and the title has twenty
+or more characters with a space, the shift is computed again with the title split
+onto two lines; a split that saves at least a stub is taken and recorded on the result
+(`LayoutResult::group_title_wrapped`), which the title helpers, the routing's title
+zones, the compaction and both renderers read. At a twelve-character floor the split
+reached short titles ("Third parties", "External rails") that read worse on two lines,
+and the bets re-decided twelve fixtures (close pairs 8 to 12, fintech crossings 13 to
+20); at twenty, four fixtures change: title room 1,904 to 1,474 px, crossings 195 to
+191, close pairs 8 to 7, jogs 6 to 5, hugs 19 to 21, zigzags 36 to 38, widths -0.3
+percent; hybrid_cloud's On-premises data centre and youtube's Video Processing
+Pipeline split, youtube re-routes with two crossings instead of five. Two layout tests
+pin it (a long title over a fed node splits; one that cannot split still shifts).

@@ -1036,7 +1036,7 @@ pub fn spacing_metrics(
     if switches::debug(Topic::Metrics) {
         for (g, shift) in &layout.group_title_shift {
             if *shift > 0.0 {
-                eprintln!("title: group {} shifts its content {shift:.0}px", compiled.groups[*g].id);
+                eprintln!("title: group {} shifts its content {shift:.0}px{}", compiled.groups[*g].id, if layout.group_title_wrapped.contains(g) { " (title on two lines)" } else { "" });
             }
         }
     }

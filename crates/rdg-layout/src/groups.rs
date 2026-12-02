@@ -24,19 +24,20 @@ pub struct Padding {
 
 /// Padding for `group` when its content (nodes and inner groups) spans `content_w` ×
 /// `content_h`: content-aware sides and bottom, and the title's lines on top.
-pub fn group_padding(tokens: &DesignTokens, group: &GroupDef, content_w: f64, content_h: f64) -> Padding {
+pub fn group_padding(tokens: &DesignTokens, group: &GroupDef, content_w: f64, content_h: f64, wrapped: bool) -> Padding {
     let side = tokens.group_pad_for(content_w, content_h);
-    let extra_lines = group_title_lines(group, tokens).len().saturating_sub(1) as f64;
+    let extra_lines = group_title_lines(group, tokens, wrapped).len().saturating_sub(1) as f64;
     let top = tokens.group_pad_top_for(content_w, content_h) + extra_lines * tokens.line_height(tokens.group_title_font_size);
     Padding { left: side, right: side, top: top.round(), bottom: side }
 }
 
 /// The title as drawn: one line, or two balanced lines when it is longer than
-/// [`DesignTokens::group_title_wrap_chars`] and has a space to break at.
-pub fn group_title_lines(group: &GroupDef, tokens: &DesignTokens) -> Vec<String> {
+/// [`DesignTokens::group_title_wrap_chars`] (or the layout asked for the split,
+/// `LayoutResult::group_title_wrapped`) and has a space to break at.
+pub fn group_title_lines(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> Vec<String> {
     let label = group.label.trim();
     let n = label.chars().count();
-    if n <= tokens.group_title_wrap_chars || !label.contains(' ') {
+    if (n <= tokens.group_title_wrap_chars && !wrapped) || !label.contains(' ') {
         return vec![label.to_string()];
     }
     // The space nearest the middle gives the most even split.
@@ -58,34 +59,34 @@ pub fn group_icon_size(tokens: &DesignTokens) -> (f64, f64) {
 }
 
 /// Width of the title text plus its icon.
-fn title_text_width(group: &GroupDef, tokens: &DesignTokens) -> f64 {
+fn title_text_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
     let font = tokens.group_title_font_size;
     let (icon, gap) = group_icon_size(tokens);
     let icon_w = if group.resolved_icon().is_some() { icon + gap } else { 0.0 };
-    let longest = group_title_lines(group, tokens).iter().map(|l| l.chars().count()).max().unwrap_or(0);
+    let longest = group_title_lines(group, tokens, wrapped).iter().map(|l| l.chars().count()).max().unwrap_or(0);
     longest as f64 * tokens.char_width(font) + icon_w
 }
 
 /// The narrowest a group's box may be: its title, inset on both sides.
-pub fn group_min_width(group: &GroupDef, tokens: &DesignTokens) -> f64 {
-    (title_text_width(group, tokens) + 2.0 * group_title_inset(tokens).0).ceil()
+pub fn group_min_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
+    (title_text_width(group, tokens, wrapped) + 2.0 * group_title_inset(tokens).0).ceil()
 }
 
 /// Distance from a group's left edge to just past the end of its title (by a stub): a
 /// node whose centre lies right of this can be entered from above without the arrow
 /// crossing the title text. The layout shifts a group's content right to put every node
 /// fed from above past it (see `LayoutResult::group_title_shift`).
-pub fn title_clear_x(group: &GroupDef, tokens: &DesignTokens) -> f64 {
-    (group_title_inset(tokens).0 + title_text_width(group, tokens) + tokens.stub_clearance()).ceil()
+pub fn title_clear_x(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
+    (group_title_inset(tokens).0 + title_text_width(group, tokens, wrapped) + tokens.stub_clearance()).ceil()
 }
 
 /// The title's own box inside a group drawn at `rect` — what arrows and edge labels
 /// must stay off. Just the text plus a little air: anything bigger would wall off the
 /// top faces of the nodes under it.
-pub fn group_title_rect(group: &GroupDef, rect: Rect, tokens: &DesignTokens) -> Rect {
+pub fn group_title_rect(group: &GroupDef, rect: Rect, tokens: &DesignTokens, wrapped: bool) -> Rect {
     let font = tokens.group_title_font_size;
-    let w = title_text_width(group, tokens) + tokens.px(2.5);
-    let h = tokens.px(1.0) + group_title_lines(group, tokens).len() as f64 * tokens.line_height(font) + tokens.px(1.25);
+    let w = title_text_width(group, tokens, wrapped) + tokens.px(2.5);
+    let h = tokens.px(1.0) + group_title_lines(group, tokens, wrapped).len() as f64 * tokens.line_height(font) + tokens.px(1.25);
     (rect.0, rect.1, w.min(rect.2), h)
 }
 
@@ -117,12 +118,13 @@ pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &Des
         }
         let Some((x0, y0, x1, y1)) = ext else { continue };
         let (cw, ch) = (x1 - x0, y1 - y0);
-        let pad = group_padding(tokens, &compiled.groups[g], cw, ch);
+        let wrapped = layout.group_title_wrapped.contains(&g);
+        let pad = group_padding(tokens, &compiled.groups[g], cw, ch, wrapped);
         // Extra room on the left so nodes fed from above sit past the title (the layout's
         // call); any further widening to the minimum width is shared evenly.
         let shift = layout.group_title_shift.get(&g).copied().unwrap_or(0.0);
         let w = cw + pad.left + pad.right + shift;
-        let min_w = group_min_width(&compiled.groups[g], tokens).max(layout.group_widths.get(&g).copied().unwrap_or(0.0));
+        let min_w = group_min_width(&compiled.groups[g], tokens, wrapped).max(layout.group_widths.get(&g).copied().unwrap_or(0.0));
         let extra = (min_w - w).max(0.0);
         if switches::debug(Topic::Groups) {
             eprintln!("group {}: content {cw:.0}x{ch:.0} pad l={:.0} r={:.0} shift={shift:.0} extra={extra:.0} -> left {:.0} right {:.0}", compiled.groups[g].id, pad.left, pad.right, pad.left + shift + extra / 2.0, pad.right + extra / 2.0);
@@ -141,7 +143,10 @@ mod tests {
         let tokens = DesignTokens::default();
         let title = |label: &str| GroupDef { id: "g".into(), label: label.into(), ..Default::default() };
         // 28 characters: two lines; 27: one.
-        assert_eq!(group_title_lines(&title("Deployment: web (3 replicas)"), &tokens), vec!["Deployment: web", "(3 replicas)"]);
-        assert_eq!(group_title_lines(&title("Deployment: api (2 replica)"), &tokens).len(), 1);
+        assert_eq!(group_title_lines(&title("Deployment: web (3 replicas)"), &tokens, false), vec!["Deployment: web", "(3 replicas)"]);
+        assert_eq!(group_title_lines(&title("Deployment: api (2 replica)"), &tokens, false).len(), 1);
+        // Wrapped on the layout's demand, a shorter title splits too; one word cannot.
+        assert_eq!(group_title_lines(&title("External rails"), &tokens, true), vec!["External", "rails"]);
+        assert_eq!(group_title_lines(&title("Storage"), &tokens, true).len(), 1);
     }
 }
