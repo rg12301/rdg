@@ -1640,3 +1640,25 @@ two beside can still sit at the far end from the two (the ALB case would have re
 had the subnets stayed side by side); a tier-aware weight is the next placement
 candidate, with the contact sheet as its guard. Container sizing beside a taller
 sibling (section 15) and title placement remain as listed.
+
+### 2026-12-02, round 6: a tier-aware barycentre, measured and dropped
+
+The candidate from section 19's open list: a partner beside an item (its extent along
+the flow overlapping the item's, in another group) weighs more than one above or below
+in the order key, both inside groups (`settle_group`) and at the top level (a unit in
+the same row). Swept at weights 2, 3 and 5 against e8bd617 (crossings 195, bends 911,
+hugs 18, foreign 12, close 8, zigzags 36, overbent 89):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | overbent |
+|---|---|---|---|---|---|---|---|
+| both sites, 2 | 211 | 891 | 10 | 14 | 11 | 35 | 80 |
+| both sites, 3 | 224 | 906 | 12 | 16 | 9 | 34 | 96 |
+| both sites, 5 | 224 | 884 | 14 | 18 | 7 | 32 | 88 |
+| inside groups only, 2 | 222 | 880 | 8 | 12 | 16 | 30 | 77 |
+| top level only, 2 | 206 | 905 | 16 | 13 | 19 | 37 | 85 |
+
+Fourteen fixtures re-order under every form; bends, zigzags and the overbent count
+fall, crossings rise by 11 to 29 (adtech 6 to 15 at every weight) and close pairs
+double. Pulling items toward the partners beside them puts their other arrows across
+each other, and P2 outranks P3: dropped, code reverted. The remaining placement items
+are container sizing beside a taller sibling (section 15) and title placement.
