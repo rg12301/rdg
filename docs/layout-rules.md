@@ -1433,3 +1433,76 @@ the track grid above tried and lost on other grounds.
   labels); C4 model notation and review checklist (Brown).
 - Imhof, "Positioning names on maps", 1975; Yoeli, "The logic of automated map lettering",
   1972.
+
+
+## 18. Simple routes untaken: the instrument, and routing the compacted drawing again (2026-12-02)
+
+The reader's complaint after the rounds above: a drawing improves in one place and a
+place that read well degrades, and arrows take a complicated path where a simple one is
+there to see. Two instruments first, then the forms tried.
+
+**The instrument.** `spacing_metrics` now counts, per whole arrow (a trunk member's
+drawn piece excluded), the fewest bends of an orthogonal route its two boxes allow:
+a straight line between facing attachable spans (the mark of a captioned node, a
+cylinder's body, via `ortho::port_range`), an L round one corner, or a Z through the
+gap between them, each leg clear of every other node by the 6 px a route keeps off a
+box and of every container neither end is in, and never ending under a caption; an
+arrow with more bends than that is *overbent*, and the bends over it are its *excess*
+(`overbent=`/`excess=` on the spacing line, `RDG_DEBUG_METRICS=1` names each). Over the
+49 fixtures at b923fdf: 104 overbent arrows carrying 141 excess bends of 930, 15
+percent of all bends; the worst fixtures multiplayer 11, adtech 9, ride_hailing 8,
+fintech 7. Checked by eye on youtube: every one named is an arrow a person would
+redraw (Mobile App sits over API Gateway and its arrow leaves to the right with three
+bends; Metadata Service to its cache takes three where one would do). All 104 are
+routes of the grid search; 9 fixtures take the channel router's set and 3 the
+composite, and none of their routes is overbent. Without the compaction pass the
+count is 94: the pass creates a tenth of them, since it moves nodes with their routes
+and keeps the routes' shapes, so a straight chance it makes stays unused.
+
+The second instrument is a contact sheet: `render_all.sh` and `sheet.py` in the shared
+notes folder render every fixture under two binaries side by side into one page, so a
+round is judged on all 49 pictures and not on a total.
+
+**Why the search leaves the simple route.** The search already chooses faces (the
+faces fall out of the A* from every pin of every face), so the question is its costs
+and its order. Read on youtube's Mobile App arrow with `RDG_DEBUG_ORTHO=costs`: the
+straight route needs the port under the gateway's centre, 7 px from the port the
+shorter Mobile-to-CDN arrow took first, inside the port pitch, so it pays the
+taken-port penalty (400) and loses to a three-bend tour (about 715 against 760). The
+rip-up rounds re-route one edge at a time, and neither arrow can move while the other
+holds its place. Elsewhere two extra bends (150) are cheaper than one crossing near a
+bend (100 + 180), which is P2 over P3 and intended.
+
+**Forms, measured on all 49 against b923fdf** (crossings 219, bends 920, near-bend 2,
+hugs 13, foreign 16, close 11, zigzags 34, floating 4, length 278,281 px, 17.5 s):
+
+| form | crossings | bends | foreign | close | hugs | zigzags | overbent / excess | length | time |
+|---|---|---|---|---|---|---|---|---|---|
+| A: search order by simplest free route first | 221 | 928 | 12 | 10 | 11 | 31 | 101 / 136 | +1.8 % | 17.6 s |
+| B: pair rip-up (an overbent edge lifted with the edges sharing its ends, routed first, kept when the summed cost falls) | 204 | 917 | 18 | 14 | 13 | 36 | 100 / 137 | -0.6 % | 25.0 s |
+| C: the compacted drawing routed again, kept when it judges better (kept) | 200 | 913 | 12 | 8 | 18 | 37 | 103 / 136 | +0.8 % | 18.9 s |
+
+A changes little and costs crossings (the order was not the lever). B straightens the
+arrows it lifts on youtube and kubernetes_cluster, but most lifts come back at the
+identical cost (the search prefers those bends on its own terms), the bets re-decide
+layouts around the changed routes and pick up four foreign crossings, and it costs 43
+percent more time inside every bet; dropped. C is a dozen lines in `review::compacted`:
+after the compaction, the compacted layout is routed afresh and the judge keeps the
+fresh routes when `badness` falls; it does on 12 fixtures (adtech, clickstream,
+fintech, incident_triage, lakehouse, learning, ml_training, notification, tcp,
+video_conferencing, youtube, lld). Crossings 219 to 200 and foreign 16 to 12 (fintech
+19 to 13 crossings, adtech 8 to 6), close pairs 11 to 8, bends 920 to 913, the worst
+routes 131 to 126 bends in all; hugs 13 to 18, since a fresh route on the tightened
+layout runs in the padding band where the moved one had been held a band off the
+border, zigzags 34 to 37, one detour advisory on lakehouse (Airflow to dbt already ran
+round Spark jobs and now passes the 2.5 ratio: 729 px for 245), length +0.8 percent,
+run time +8 percent. Pictures: youtube's Mobile App arrow drops straight into the
+gateway and its Metadata to cache route is clean, fintech's core reads with fewer
+crossings, adtech, lakehouse and kubernetes_cluster comparable, none worse.
+
+**What the instrument leaves for the next round.** 103 overbent arrows remain, all the
+search's, and their causes are its costs: the port pitch on a 44 px mark (two arrows a
+face at most, the first one taking the centre), two bends priced under one crossing
+near a bend, and the one-at-a-time rip-up. The count is the target for round 3
+(repricing the search against the simplest route for the pair) and the contact sheet
+its guard.

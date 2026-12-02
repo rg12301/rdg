@@ -45,6 +45,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     loop over a row of nodes sits close to them instead of at the container's edge.
     Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
     `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
+  - *The compacted drawing is routed again*: after the compaction, the arrows are
+    planned afresh on the tightened layout and kept when the whole judges better, so
+    a node the pass lined up under its partner gets the straight arrow instead of the
+    one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
+    and `excess`: arrows with more bends than the straight line, L or Z their two boxes
+    allow clear of other nodes and foreign containers, and the bends over that.
   - *A fan member is judged as drawn*: the check for an arrow cutting through a node
     follows a bundled arrow to its junction on the trunk (and from its branch point)
     instead of a straight leg to its port, so a bundle no longer carries a false
