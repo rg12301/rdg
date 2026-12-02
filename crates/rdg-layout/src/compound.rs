@@ -65,6 +65,9 @@ struct RankHints {
     pinned: Vec<Option<usize>>,
     /// Lists of item indices that share a rank.
     same: Vec<Vec<usize>>,
+    /// Per item, whether something outside the scope feeds it that nothing in the
+    /// scope feeds back: the member a reader arrives at first. Empty = none.
+    upstream: Vec<bool>,
 }
 
 /// Something placed inside a group, or at the top level: a node, or an inner group's box.
@@ -280,7 +283,7 @@ impl Compound<'_> {
             })
             .filter(|s| s.len() > 1)
             .collect();
-        RankHints { pinned, same }
+        RankHints { pinned, same, upstream: Vec::new() }
     }
 
     fn corner(&self, it: Item) -> (f64, f64) {
@@ -460,7 +463,17 @@ impl Compound<'_> {
             }
         }
         let is_group: Vec<bool> = items.iter().map(|it| matches!(it, Item::Group(_))).collect();
-        let hints = self.hints(Some(g), items, &index);
+        let mut hints = self.hints(Some(g), items, &index);
+        hints.upstream = items
+            .iter()
+            .map(|&it| {
+                self.compiled.graph.edge_references().any(|e| {
+                    self.item_in(Some(g), e.target()) == Some(it)
+                        && self.item_in(Some(g), e.source()).is_none()
+                        && !self.compiled.graph.edge_references().any(|r| r.target() == e.source() && self.item_in(Some(g), r.source()).is_some())
+                })
+            })
+            .collect();
         let mut rank = unit_ranks(items.len(), &rank_edges.iter().map(|(a, b)| (index[a], index[b])).collect::<Vec<_>>(), &is_group, &hints);
         let mut n_ranks = rank.iter().copied().max().map_or(0, |m| m + 1);
         // Unwired items (a tier of stores, a box of replicas): a landscape grid — or,
@@ -959,7 +972,9 @@ pub(crate) fn place_in_order(widths: &[f64], desired: &[f64], weights: &[f64], g
 ///
 /// Two units wired both ways follow the majority: the direction with more edges ranks
 /// them (a pipeline stage that writes four stores and reads one back sits *above* the
-/// stores); only a tie keeps them side by side on one tier.
+/// stores); a tie keeps them side by side on one tier, unless one of them is where a
+/// reader arrives first (`RankHints::upstream`: a public subnet the WAF feeds, beside
+/// the private one it feeds and is called back from), which then goes above.
 ///
 /// Two *groups* fed by the same unit (sibling regions under one router, say) stay side
 /// by side when only a light link (at most [`SIBLING_LINK_MAX`] edges) runs from one to
@@ -972,10 +987,15 @@ fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &Ran
     for &(a, b) in edges {
         *count.entry((a, b)).or_default() += 1;
     }
+    // On a tie the pair sits side by side, unless one member is where a reader
+    // arrives first (fed from outside the scope by something the scope does not
+    // feed back): then it goes above, and the edges up to it lose the tie.
+    let upstream = |u: usize| hints.upstream.get(u).copied().unwrap_or(false);
+    let keeps_tie = |a: usize, b: usize| !(upstream(b) && !upstream(a));
     let edges: Vec<(usize, usize)> = edges
         .iter()
         .copied()
-        .filter(|&(a, b)| count.get(&(b, a)).is_none_or(|&back| back <= count[&(a, b)]))
+        .filter(|&(a, b)| count.get(&(b, a)).is_none_or(|&back| back < count[&(a, b)] || (back == count[&(a, b)] && keeps_tie(a, b))))
         .collect();
     let feeders = |u: usize| edges.iter().filter(move |&&(p, q)| q == u && p != u).map(|&(p, _)| p);
     let siblings = |a: usize, b: usize| feeders(a).any(|p| p != b && feeders(b).any(|q| q == p));
@@ -1021,7 +1041,9 @@ fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &Ran
                 // of its own would sit across the main flow dropping into that tier.
                 let mutual = sccs[c].iter().any(|v| {
                     let u = v.index();
-                    is_group[u] && succs[c].iter().any(|&sc| sccs[sc].iter().any(|w| count.contains_key(&(w.index(), u))))
+                    // A back edge that was a tie and lost it no longer makes the pair mutual.
+                    let back = |w: usize| if count.get(&(w, u)) == count.get(&(u, w)) { edges.contains(&(w, u)) } else { count.contains_key(&(w, u)) };
+                    is_group[u] && succs[c].iter().any(|&sc| sccs[sc].iter().any(|w| back(w.index())))
                 });
                 rank[c] = if mutual { m } else { m.saturating_sub(1) };
             }
@@ -1750,6 +1772,12 @@ mod tests {
         assert_eq!(r, vec![0, 1]);
         // A tie keeps them side by side.
         let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default());
+        assert_eq!(r, vec![0, 0]);
+        // Tied both ways, but the first is fed from outside the scope: it goes above.
+        let arrived = RankHints { upstream: vec![true, false], ..RankHints::default() };
+        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[true; 2], &arrived);
+        assert_eq!(r, vec![0, 1]);
+        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default());
         assert_eq!(r[0], r[1]);
     }
 
@@ -1765,12 +1793,12 @@ mod tests {
     #[test]
     fn hints_pin_and_level_units() {
         // 0 feeds 1 and 3; 1 feeds 2. Units 1 and 3 level; 2 is pinned at the top.
-        let hints = RankHints { pinned: vec![None, None, Some(0), None], same: vec![vec![1, 3]] };
+        let hints = RankHints { pinned: vec![None, None, Some(0), None], same: vec![vec![1, 3]], upstream: Vec::new() };
         let r = unit_ranks(4, &[(0, 1), (1, 2), (0, 3)], &[false; 4], &hints);
         assert_eq!(r[1], r[3], "same_rank levels 1 and 3");
         assert_eq!(r[2], 0, "pinned despite being fed");
         // A list whose members feed one another is ignored: 1 stays below 0.
-        let hints = RankHints { pinned: vec![None, None, None], same: vec![vec![0, 1]] };
+        let hints = RankHints { pinned: vec![None, None, None], same: vec![vec![0, 1]], upstream: Vec::new() };
         let r = unit_ranks(3, &[(0, 1), (1, 2)], &[false; 3], &hints);
         assert_eq!(r[1], r[0] + 1, "a contradictory list changes nothing");
     }

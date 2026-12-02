@@ -51,6 +51,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *A tied pair of containers stacks under the one a reader reaches first*: two
+    groups that call each other both ways with equal counts sat side by side; now the
+    one fed from outside their container (a public subnet the WAF feeds) goes above
+    the other, so the arrows between them run straight down instead of round the end.
   - *A fan member is judged as drawn*: the check for an arrow cutting through a node
     follows a bundled arrow to its junction on the trunk (and from its branch point)
     instead of a straight leg to its port, so a bundle no longer carries a false

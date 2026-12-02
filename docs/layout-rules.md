@@ -1599,3 +1599,44 @@ subnet from the apps it feeds; iot_fleet's storage on the wrong side of its
 producers). The next round is generation: order nodes and child groups inside a
 container by their outside partners and put them on the facing side, measured by the
 instrument and the contact sheet, with the judge as it is.
+
+## 19. Placement by arrival: a tied pair stacks under the member a reader reaches first (2026-12-02)
+
+Rounds 3 and 4 (section 18) ended on generation: hybrid_cloud's ALB sits at the far
+end of its subnet from the apps it feeds. Read in `compound::unit_ranks`, the cause is
+one tier up. Inside the VPC the public and private subnets call each other both ways
+with equal counts (ALB to the two apps; the worker to the NAT and an app to the VPN
+gateway), and the tier rule keeps a tie side by side; a second rule then keeps a group
+nothing above feeds *beside* the tier it feeds whenever any edge comes back from that
+tier, reading the counts before the majority settled them. Side by side, the ALB can
+only be ordered by the mean of its partners (the WAF far above right, the apps left),
+and every arrow between the subnets runs round the private subnet's end.
+
+Two forms of a tie-break, each behind a probe and measured on the 49 fixtures against
+0710170 (crossings 200, bends 913, hugs 18, foreign 12, close 8, zigzags 37):
+
+- *Declaration order* (the member listed first goes above, for group pairs or for every
+  pair: the same result, since only groups tie on these fixtures): hybrid_cloud
+  crossings 7 to 2, length 7,958 to 5,950 px, width 1716 to 1224, the public subnet
+  over the private over the data subnet with the ALB dropping straight onto the apps;
+  but fintech's Batch & reporting, listed before the Data stores it exchanges one edge
+  each way with, is lifted into the Core domains' row (crossings 13 to 18, bends 59 to
+  72, hugs 2 to 6). The listing is not where a reader arrives.
+- *Arrival* (kept): of a tied pair, the member fed from outside the scope by something
+  the scope does not feed back goes above; both or neither, side by side as before.
+  Public is fed by the WAF; neither Batch nor the Data stores is fed from outside the
+  top level, so they stay beside each other. Only hybrid_cloud changes, as above; over
+  the set crossings 200 to 195, bends 913 to 911, zigzags 37 to 36, one more jog,
+  everything else identical. The beside-the-tier rule now reads the settled direction
+  for a pair that tied, so the lifted member is not pulled back down beside the other.
+
+One unit test on `unit_ranks` pins the rule: a pair wired once each way ranks `[0, 0]`
+with no arrival and `[0, 1]` when the first member is arrived at.
+
+**Still open on the generation side.** The arrival rule only acts on ties; a group fed
+from outside that *loses* the majority still goes below. The barycentre inside a tier
+weighs a partner above the same as one beside, so a node with one partner above and
+two beside can still sit at the far end from the two (the ALB case would have remained
+had the subnets stayed side by side); a tier-aware weight is the next placement
+candidate, with the contact sheet as its guard. Container sizing beside a taller
+sibling (section 15) and title placement remain as listed.
