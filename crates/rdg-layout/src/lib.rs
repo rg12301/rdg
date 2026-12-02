@@ -936,13 +936,14 @@ edges:
             let a = layout.positions[&compiled.node_map["a"]].clone();
             (r, a, compiled, config)
         };
-        let group = "groups: [{id: g, label: A very long group title indeed, nodes: [a]}]\n";
+        // 27 characters: one line (longer titles wrap, see `group_title_wrap_chars`).
+        let group = "groups: [{id: g, label: A very long group title now, nodes: [a]}]\n";
         // Fed from above: the content is shifted right so an arrow dropping onto the
         // node has an entry port past the title (the far port of a card, 0.38 of its
         // width right of the centre) — no wider than that needs (not widened evenly).
         let (r, a, compiled, config) = rect_and_node(&format!("nodes: [{{id: up, label: Up}}, {{id: a, label: A}}]\n{group}edges: [{{from: up, to: a}}]\n"));
         let t = &config.tokens;
-        let title_end = r.0 + groups::group_title_inset(t).0 + 31.0 * t.char_width(t.group_title_font_size);
+        let title_end = r.0 + groups::group_title_inset(t).0 + 27.0 * t.char_width(t.group_title_font_size);
         let far_port = a.x + a.width / 2.0 + a.width * 0.38;
         assert!(far_port > title_end, "an entry past the title: port {far_port}, title ends {title_end}");
         let clear = r.0 + groups::title_clear_x(&compiled.groups[0], t);

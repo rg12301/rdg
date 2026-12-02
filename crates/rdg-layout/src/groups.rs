@@ -131,3 +131,17 @@ pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &Des
     }
     rects
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_title_past_the_wrap_width_splits_at_the_space_nearest_its_middle() {
+        let tokens = DesignTokens::default();
+        let title = |label: &str| GroupDef { id: "g".into(), label: label.into(), ..Default::default() };
+        // 28 characters: two lines; 27: one.
+        assert_eq!(group_title_lines(&title("Deployment: web (3 replicas)"), &tokens), vec!["Deployment: web", "(3 replicas)"]);
+        assert_eq!(group_title_lines(&title("Deployment: api (2 replica)"), &tokens).len(), 1);
+    }
+}

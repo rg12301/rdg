@@ -851,6 +851,9 @@ pub struct SpacingMetrics {
     /// thousands of px². The empty quarter beside a narrower tier, measured (docs
     /// section 20).
     pub box_slack: f64,
+    /// Room a container's content is pushed right of its title so an arrow from above
+    /// clears the text (`LayoutResult::group_title_shift`), summed over the groups, px.
+    pub title_room: f64,
     /// Pairs of sibling arrows on one face turning opposite ways, and how many of them
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
@@ -1001,6 +1004,14 @@ pub fn spacing_metrics(
             m.excess_bends += bends - free;
             if switches::debug(Topic::Metrics) {
                 eprintln!("overbent: {} -> {} has {bends} bends, {free} would do{}", compiled.graph[es].id, compiled.graph[ed].id, if plan.searched { " (searched)" } else { "" });
+            }
+        }
+    }
+    m.title_room = layout.group_title_shift.values().sum();
+    if switches::debug(Topic::Metrics) {
+        for (g, shift) in &layout.group_title_shift {
+            if *shift > 0.0 {
+                eprintln!("title: group {} shifts its content {shift:.0}px", compiled.groups[*g].id);
             }
         }
     }
