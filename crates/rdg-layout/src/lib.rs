@@ -13,6 +13,7 @@ mod hillclimb;
 mod physics;
 mod sequence;
 mod sugiyama;
+pub mod switches;
 mod tokens;
 mod wrap;
 
@@ -113,6 +114,13 @@ pub struct LayoutConfig {
     /// leaves more room left of the content under a long title but never costs the
     /// routers anything; the review judges both.
     pub tight_titles: bool,
+    /// Fold a long strip of tiers into columns (see `fold`); the review judges the
+    /// folded and the unfolded layout.
+    pub fold: bool,
+    /// Set two neighbours of a rank that belong to different sub-flows one and a half
+    /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
+    /// diagram with containers the review judges the plain tiers too.
+    pub sub_flow_gaps: bool,
 }
 
 impl Default for LayoutConfig {
@@ -132,6 +140,8 @@ impl Default for LayoutConfig {
             side_columns: true,
             pass_through: true,
             tight_titles: true,
+            fold: true,
+            sub_flow_gaps: true,
         }
     }
 }
@@ -170,6 +180,18 @@ pub struct LayoutResult {
     /// the strip in the next column. A router charges such an edge for running
     /// elsewhere.
     pub lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
+    /// The strip was folded into columns (see `fold`).
+    pub folded: bool,
+    /// Every group's drawn box as the compaction pass placed it (indexed like
+    /// `compiled.groups`), once that pass has run: `groups::group_rects` returns these
+    /// instead of deriving boxes from the node positions, so the stand-off between a
+    /// border and its content is what the compaction kept, not a padding recomputed
+    /// from the smaller content.
+    pub fixed_group_rects: Option<Vec<Option<groups::Rect>>>,
+    /// The arrows of the flow's main path in flow order (see `sugiyama::spine`), the
+    /// line a reader traces first, so the quality report counts its bends apart.
+    /// Empty for a schema, a compound, force-directed or sequence layout.
+    pub spine: Vec<petgraph::stable_graph::EdgeIndex>,
 }
 
 // ---------------------------------------------------------------------------

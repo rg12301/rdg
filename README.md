@@ -28,6 +28,55 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — the review judges the page**:
+  - *Page shape and size count*: every whole-layout choice (side columns, pass-through
+    lanes, tight titles, the strip fold, wider and tighter spacing) is judged on the
+    routed result with the canvas's size and aspect in the score, and
+    `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown.
+  - *Tighter when it reads as well*: a clean layout gets one try at 0.8 of the spacing
+    (`RDG_NO_COMPACT=1` turns it off).
+  - *The routed drawing is compacted*: after routing, every node, container border,
+    label and route segment is a rectangle in a one-dimensional compaction along the
+    flow and then across it (ELK's post-layout compaction): a gap that holds nothing
+    closes to its spacing, a gap with tracks in it keeps them a lane apart, rows stay
+    rows, borders follow their content, and no crossing, bend, port or junction
+    changes. Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
+    `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
+  - *The main path runs straight and the branches stand apart*: in a flowchart or
+    state machine the heaviest chain of arrows is held to one line and the branches
+    hang off it; two neighbours of a rank that belong to different sub-flows stand one
+    and a half rank gaps apart, so a side branch reads as a column of its own
+    (`RDG_TUNE_SUBFLOW_RATIO`). Inside containers the review judges the wide and the
+    plain tiers (`RDG_TIERS=wide|plain`). Class and ER schemas keep the plain placement.
+  - *A label floats by proximity*: the quality report counts a label as floating when
+    another arrow is nearer than a lane or than twice the label's distance to its own
+    line, instead of the old lane-plus-gap band that read a 1 px shortfall as a fault.
+  - *Strips*: a long chain of states or steps folds at the column boundary the fewest
+    arrows cross, every continuation runs up the gutter, and the fold is kept only when
+    it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped
+    layout are sized for the arrows that turn in them, not every arrow passing through,
+    so state machines and flowcharts are about a tenth shorter in arrow length.
+  - *Reported*: the `quality` object carries `width`, `height` and `aspect`, and names
+    `aspect` among the exceeded ceilings when the drawing is a strip or a ribbon; the
+    spacing line counts fan members left out of their trunk (`ladders_broken=`) and
+    the bends on the flow's main path (`spine_bends=`).
+  - *The search's grid is judged a pixel either way*: the grid search's lines fall
+    where ports and outlines happen to lie, and a pixel's shift moves a twentieth of
+    the crossings over the fixtures, so the review routes its chosen layout on the
+    grids two px either way as well and keeps the routed whole that judges best
+    (crossings 226 to 219, bends 929 to 920 over the fixtures, for 42 percent more
+    run time); `RDG_REGRID=off` keeps the one grid. Section 17 of the rules doc has
+    the sensitivity measurement, and the grid built from tracks instead of ports that
+    was tried against it and measured worse in three forms.
+  - *A `same_rank` list whose members feed one another is ignored in a plain layout
+    too*, as `--check` warns and the container layout already did, instead of being
+    levelled rank by rank to the iteration cap with the main path looping round the
+    leaf left between.
+  - *Measured on the 49 bundled fixtures*: crossings 242 to 227, bends 1021 to 964,
+    arrow length down 11 percent, canvas side down 4 percent.
+  - *Rules doc*: section 14 of [`docs/layout-rules.md`](docs/layout-rules.md) records the
+    round with its measurements, what was tried and dropped, and what is still open.
+
 - **v1.6.0 — tracks**:
   - *Tracks*: arrows crossing a gap between rows or columns run on shared lines, a
     lane apart, ordered so their turns cross least (the structural router's rule,
@@ -637,24 +686,23 @@ rdg --input docs/lld.yaml --output docs/lld.svg    --rank-spacing 90 --node-spac
 
 ## Project structure
 
+A Cargo workspace of nine crates under `crates/`, dependencies pointing inward:
+
 ```
-rdg/
-├── Cargo.toml
-├── README.md
-├── docs/
-│   ├── hld.yaml        # HLD input (edit to update diagram)
-│   ├── hld.drawio      # Generated HLD — draw.io format
-│   ├── hld.svg         # Generated HLD — SVG
-│   ├── lld.yaml        # LLD input
-│   ├── lld.drawio      # Generated LLD — draw.io format
-│   └── lld.svg         # Generated LLD — SVG
-└── src/
-    ├── main.rs         # CLI entry point (clap)
-    ├── lib.rs          # Module root
-    ├── schema.rs       # YAML input structs (serde)
-    ├── graph.rs        # Graph construction + FAS cycle breaking (petgraph)
-    ├── layout.rs       # Spatial layout (layout-rs / topo-sort fallback)
-    └── render.rs       # draw.io XML + SVG serialisation (quick-xml)
+crates/
+├── rdg-schema          # YAML payload types and parsing (serde)
+├── rdg-graph           # petgraph construction, Feedback Arc Set cycle breaking
+├── rdg-dispatch        # picks a layout and router from the graph's shape
+├── rdg-layout          # Sugiyama layers, compound group placement, sequence layout,
+│                       #   design tokens; `switches.rs` lists every `RDG_*` env switch
+├── rdg-icons           # built-in and custom SVG icons
+├── rdg-render-core     # what both backends share: themes, typography, edge routing,
+│                       #   frames, labels, the review that scores a plan
+├── rdg-render-drawio   # draw.io (mxfile) XML backend
+├── rdg-render-svg      # SVG backend
+└── rdg-cli             # the `rdg` binary (clap), validation, guides
+docs/                   # hld/lld/architecture inputs and their rendered outputs
+examples/<name>/        # one YAML plus its .drawio and .svg per example
 ```
 
 ---
@@ -662,9 +710,12 @@ rdg/
 ## Running tests
 
 ```bash
-cargo test
-# 19 tests — schema, graph, layout, render
+cargo test --workspace
+# or, faster: cargo nextest run --workspace
 ```
+
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---
 

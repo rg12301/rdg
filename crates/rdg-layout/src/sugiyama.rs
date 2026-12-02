@@ -1,10 +1,11 @@
 //! Pure-Rust layered layout: topological sort + longest-path ranking + barycentric
 //! crossing reduction + chain straightening.
 
+use crate::switches::{self, Topic};
 use anyhow::Result;
-use petgraph::stable_graph::NodeIndex;
-use petgraph::visit::EdgeRef;
-use std::collections::HashMap;
+use petgraph::stable_graph::{EdgeIndex, NodeIndex};
+use petgraph::visit::{EdgeRef, IntoEdgeReferences};
+use std::collections::{HashMap, HashSet};
 
 use rdg_graph::CompiledGraph;
 
@@ -186,16 +187,134 @@ pub(crate) fn layout_topological(
         }
     }
 
-    straighten_layers(
-        &mut positions,
-        &layer_buckets,
-        compiled,
-        config.node_spacing as f64,
-        axis,
-    );
+    // A schema (class, er) has no path a reader traces: its ranks keep the plain
+    // placement. A flow has its main path held straight and its branches set apart.
+    let (spine, spine_edges) = if is_schema(compiled) { (Vec::new(), Vec::new()) } else { spine(compiled, &topo_order) };
+    let spine: HashSet<NodeIndex> = spine.into_iter().collect();
+    let gaps_across: Vec<Vec<f64>> = layer_buckets.iter().map(|b| b.windows(2).map(|w| sub_flow_gap(w[0], w[1], compiled, config)).collect()).collect();
+    straighten_layers(&mut positions, &layer_buckets, compiled, &gaps_across, &spine, axis);
+    restack_for_tracks(&mut positions, &layer_buckets, &layer, compiled, config);
 
     let fold = crate::fold::fold_strip(&mut positions, &layer_buckets, compiled, config);
-    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, ..Default::default() })
+    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, folded: fold.folded, spine: spine_edges, ..Default::default() })
+}
+
+/// The flow's main path: the heaviest chain of forward arrows from a source to a sink,
+/// an error-styled arrow counting a third of a plain one, ties to the arrow declared
+/// first. A reader traces it before anything else, so the straightening keeps it in
+/// one line and hangs the branches off it, instead of centring every decision between
+/// its next step and its reject and letting the path stagger across the page. A fan
+/// arrow ends it: its members are one group centred under the trunk, not a path.
+/// Returns the path's nodes and its arrows, in flow order.
+fn spine(compiled: &CompiledGraph, topo_order: &[NodeIndex]) -> (Vec<NodeIndex>, Vec<EdgeIndex>) {
+    let declared: HashMap<EdgeIndex, usize> = compiled.edge_order.iter().enumerate().map(|(i, &e)| (e, i)).collect();
+    let mut best: HashMap<NodeIndex, (f64, Option<(NodeIndex, EdgeIndex)>)> = HashMap::with_capacity(topo_order.len());
+    for &n in topo_order {
+        let mut top = (0.0_f64, None, usize::MAX);
+        for e in compiled.graph.edges_directed(n, petgraph::Direction::Incoming) {
+            let w = e.weight();
+            if w.reversed || !w.constraint || w.set.is_some() || e.source() == n {
+                continue;
+            }
+            let step = if w.edge_style.as_deref() == Some("error") { 0.3 } else { 1.0 };
+            let score = best.get(&e.source()).map_or(0.0, |b| b.0) + step;
+            let order = declared.get(&e.id()).copied().unwrap_or(usize::MAX);
+            if score > top.0 + 1e-9 || ((score - top.0).abs() <= 1e-9 && order < top.2) {
+                top = (score, Some((e.source(), e.id())), order);
+            }
+        }
+        best.insert(n, (top.0, top.1));
+    }
+    let mut end = topo_order[0];
+    for &n in topo_order {
+        if best[&n].0 > best[&end].0 + 1e-9 {
+            end = n;
+        }
+    }
+    let (mut path, mut arrows) = (vec![end], Vec::new());
+    while let Some((prev, arrow)) = best[path.last().unwrap()].1 {
+        path.push(prev);
+        arrows.push(arrow);
+    }
+    path.reverse();
+    arrows.reverse();
+    (path, arrows)
+}
+
+/// A class or ER diagram: relationships, not a flow with sub-flows.
+fn is_schema(compiled: &CompiledGraph) -> bool {
+    matches!(compiled.diagram_type.as_str(), "class" | "er")
+}
+
+/// The gap between two neighbours of one rank. Two steps of different sub-flows
+/// stand further apart than the steps of one sub-flow do along the flow, by the
+/// ratio at which a gap reads as a boundary (Kubovy and van den Berg 2008: one and a
+/// half times the spacing within), so the branches read as columns and not as rows.
+/// Siblings of one fan-out with a leaf among them (a decision's next step beside its
+/// reject) keep the plain node spacing: the leaf is no sub-flow to set apart. So do
+/// the members of one fan arrow, which the author grouped under it, and every pair
+/// of a schema or of a layout with `sub_flow_gaps` off.
+pub(crate) fn sub_flow_gap(a: NodeIndex, b: NodeIndex, compiled: &CompiledGraph, config: &LayoutConfig) -> f64 {
+    let plain = f64::from(config.node_spacing);
+    if is_schema(compiled) || !config.sub_flow_gaps {
+        return plain;
+    }
+    let wide = plain.max(switches::tune("SUBFLOW_RATIO", 1.5) * f64::from(config.rank_spacing));
+    let set_of = |n: NodeIndex| compiled.sets.iter().position(|s| s.members.contains(&n));
+    let parents = |n: NodeIndex| -> HashSet<NodeIndex> {
+        compiled.graph.edges_directed(n, petgraph::Direction::Incoming).filter(|e| !e.weight().reversed).map(|e| e.source()).collect()
+    };
+    let leaf = |n: NodeIndex| compiled.graph.edges_directed(n, petgraph::Direction::Outgoing).all(|e| e.weight().reversed);
+    let siblings = !parents(a).is_disjoint(&parents(b));
+    let one_fan = set_of(a).is_some_and(|k| set_of(b) == Some(k));
+    if one_fan || (siblings && (leaf(a) || leaf(b))) { plain } else { wide }
+}
+
+/// Re-stacks the ranks along the flow with each gap sized for the arrows that turn in
+/// it. The first placement sized every gap for every arrow spanning it, which a long
+/// arrow dropping straight through does not need (see `gaps::gaps_for_tracks_with`);
+/// now that the positions across the flow are known, a gap holds only the turns that
+/// pile up in it, and a strip of states stops being three times taller than it reads.
+fn restack_for_tracks(
+    positions: &mut HashMap<NodeIndex, NodeLayout>,
+    layer_buckets: &[Vec<NodeIndex>],
+    layer: &HashMap<NodeIndex, usize>,
+    compiled: &CompiledGraph,
+    config: &LayoutConfig,
+) {
+    let tb = config.direction == LayoutDirection::TopToBottom;
+    let across = |n: NodeIndex| positions.get(&n).map_or(0.0, |p| if tb { p.x + p.width / 2.0 } else { p.y + p.height / 2.0 });
+    // A member of a fan arrow turns onto a ladder rung whatever its ends line up, and
+    // the rungs run the whole fan's width (every member and the shared node), one lane
+    // each plus the trunk's own leg beyond them: the fan takes that much room as a block.
+    let span_of = |nodes: &[NodeIndex]| nodes.iter().map(|&n| across(n)).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| (lo.min(x), hi.max(x)));
+    let set_span: Vec<(f64, f64)> = compiled.sets.iter().map(|s| span_of(&[s.members.as_slice(), &[s.shared]].concat())).collect();
+    let edges = compiled.graph.edge_references().filter_map(|e| {
+        let (a, b) = (*layer.get(&e.source())?, *layer.get(&e.target())?);
+        let span = e.weight().set.map_or((across(e.source()), across(e.target())), |k| set_span[k]);
+        Some(((a, b), span, e.weight().set.is_some()))
+    });
+    let trunks = compiled.sets.iter().zip(&set_span).filter_map(|(s, &span)| {
+        let m = *s.members.first()?;
+        Some(((*layer.get(&s.shared)?, *layer.get(&m)?), span, true))
+    });
+    let gaps = crate::gaps::gaps_for_tracks_with(layer_buckets.len(), edges.chain(trunks), config);
+    let mut next = 0.0_f64;
+    for (r, bucket) in layer_buckets.iter().enumerate() {
+        let (lo, hi) = bucket.iter().filter_map(|n| positions.get(n)).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| {
+            if tb { (lo.min(p.y), hi.max(p.y + p.height)) } else { (lo.min(p.x), hi.max(p.x + p.width)) }
+        });
+        if !lo.is_finite() {
+            continue;
+        }
+        let shift = next - lo;
+        for n in bucket {
+            if let Some(p) = positions.get_mut(n) {
+                if tb { p.y += shift } else { p.x += shift }
+            }
+        }
+        next = hi + shift + gaps.get(r).copied().unwrap_or(config.rank_spacing as f64);
+    }
 }
 
 /// 3-pass median crossing minimisation over the compiled graph's nodes.
@@ -307,13 +426,17 @@ fn transpose<T: Copy + Eq + std::hash::Hash>(layers: &mut [Vec<T>], preds: &Hash
 /// Applies the author's layout hints to longest-path ranks: a node's `rank:` pins it
 /// (nothing pushes it; what it feeds still moves below it), and every `same_rank`
 /// list is levelled to its deepest member — then successors are pushed down again
-/// until nothing moves.
+/// until nothing moves. A list whose members feed one another cannot be levelled
+/// (the edge pushes the fed member down again, to the cap: a pair once sat nine
+/// empty ranks under its parent, with a leaf sibling on the main path's line between
+/// them), so it is ignored, as the compound layout ignores it and `--check` warns.
 fn apply_rank_hints(compiled: &CompiledGraph, layer: &mut HashMap<NodeIndex, usize>, order: &[NodeIndex]) {
+    let reaches = |a: NodeIndex, b: NodeIndex| petgraph::algo::has_path_connecting(&compiled.graph, a, b, None);
     let sets: Vec<Vec<NodeIndex>> = compiled
         .same_rank
         .iter()
         .map(|ids| ids.iter().filter_map(|id| compiled.node_map.get(id).copied()).collect::<Vec<_>>())
-        .filter(|s| s.len() > 1)
+        .filter(|s| s.len() > 1 && !s.iter().any(|&a| s.iter().any(|&b| a != b && reaches(a, b))))
         .collect();
     let pinned: HashMap<NodeIndex, usize> = order.iter().filter_map(|&n| compiled.graph[n].rank.map(|r| (n, r as usize))).collect();
     if sets.is_empty() && pinned.is_empty() {
@@ -402,7 +525,8 @@ fn straighten_layers(
     positions: &mut HashMap<NodeIndex, NodeLayout>,
     layer_buckets: &[Vec<NodeIndex>],
     compiled: &CompiledGraph,
-    cross_spacing: f64,
+    gaps: &[Vec<f64>],
+    spine: &HashSet<NodeIndex>,
     axis: Axis,
 ) {
     use petgraph::Direction;
@@ -410,24 +534,28 @@ fn straighten_layers(
     if layer_buckets.len() < 2 {
         return;
     }
+    // The spine's line: where its nodes stand on average before anything moves.
+    let centre = |n: &NodeIndex| cross_pos(&positions[n], axis) + cross_size(&positions[n], axis) / 2.0;
+    let spine_line = spine.iter().map(centre).sum::<f64>() / spine.len().max(1) as f64;
+    let pin = Pin { spine, line: spine_line };
 
     for _pass in 0..2 {
-        for layer in layer_buckets.iter().skip(1) {
-            sweep_layer(positions, layer, compiled, Some(Direction::Incoming), cross_spacing, axis);
+        for (layer, gaps) in layer_buckets.iter().zip(gaps).skip(1) {
+            sweep_layer(positions, layer, compiled, Some(Direction::Incoming), gaps, &pin, axis);
         }
-        for layer in layer_buckets[..layer_buckets.len() - 1].iter().rev() {
-            sweep_layer(positions, layer, compiled, Some(Direction::Outgoing), cross_spacing, axis);
+        for (layer, gaps) in layer_buckets.iter().zip(gaps).rev().skip(1) {
+            sweep_layer(positions, layer, compiled, Some(Direction::Outgoing), gaps, &pin, axis);
         }
     }
     // Then settle every rank between its neighbours on both sides: a one-way sweep
     // leaves whichever direction ran last winning (a node pulled under its children
     // but off its parent), and a leaf rank aligned only to its parents.
     for _pass in 0..4 {
-        for layer in layer_buckets.iter() {
-            sweep_layer(positions, layer, compiled, None, cross_spacing, axis);
+        for (layer, gaps) in layer_buckets.iter().zip(gaps) {
+            sweep_layer(positions, layer, compiled, None, gaps, &pin, axis);
         }
     }
-    if std::env::var_os("RDG_DEBUG_STRAIGHTEN").is_some() {
+    if switches::debug(Topic::Straighten) {
         for (i, layer) in layer_buckets.iter().enumerate() {
             let row: Vec<String> = layer.iter().map(|n| format!("{}@{:.0}", compiled.graph[*n].id, cross_pos(&positions[n], axis) + cross_size(&positions[n], axis) / 2.0)).collect();
             eprintln!("straighten rank {i}: {}", row.join("  "));
@@ -435,20 +563,28 @@ fn straighten_layers(
     }
 }
 
+/// The main path's nodes and the line across the flow they are held to.
+struct Pin<'a> {
+    spine: &'a HashSet<NodeIndex>,
+    line: f64,
+}
+
 /// `direction`: which neighbours pull — predecessors, successors, or (`None`) both.
+/// `gaps[i]` separates `layer[i]` from `layer[i + 1]`.
 fn sweep_layer(
     positions: &mut HashMap<NodeIndex, NodeLayout>,
     layer: &[NodeIndex],
     compiled: &CompiledGraph,
     direction: Option<petgraph::Direction>,
-    cross_spacing: f64,
+    gaps: &[f64],
+    pin: &Pin<'_>,
     axis: Axis,
 ) {
     // Desired center is computed from a read-only snapshot first — mutating `positions`
     // mid-sweep would make later same-layer lookups see already-shifted neighbors instead
     // of the rank being aligned against.
     let snapshot: &HashMap<NodeIndex, NodeLayout> = positions;
-    let desired: Vec<(NodeIndex, f64, f64, bool)> = layer
+    let desired: Vec<(NodeIndex, f64, f64, f64)> = layer
         .iter()
         .map(|&node| {
             let nl = &snapshot[&node];
@@ -476,12 +612,16 @@ fn sweep_layer(
                 .filter(|&(_, w)| w > 0.0)
                 .collect();
             let total_weight: f64 = neighbor_centers.iter().map(|&(_, w)| w).sum();
-            let target_center = if neighbor_centers.is_empty() {
-                current_center
+            // A node on the spine wants the spine's line, and wants it ten times as
+            // much as a branch wants the mean of its neighbours: the branches give way.
+            let (target_center, weight) = if pin.spine.contains(&node) {
+                (pin.line, 10.0)
+            } else if neighbor_centers.is_empty() {
+                (current_center, 0.05)
             } else {
-                neighbor_centers.iter().map(|&(c, w)| c * w).sum::<f64>() / total_weight
+                (neighbor_centers.iter().map(|&(c, w)| c * w).sum::<f64>() / total_weight, 1.0)
             };
-            (node, target_center, size, !neighbor_centers.is_empty())
+            (node, target_center, size, weight)
         })
         .collect();
 
@@ -491,9 +631,14 @@ fn sweep_layer(
     // let every rank creep right each pass, and the parents follow, without end).
     let widths: Vec<f64> = desired.iter().map(|d| d.2).collect();
     let wants: Vec<f64> = desired.iter().map(|d| d.1 - d.2 / 2.0).collect();
-    let weights: Vec<f64> = desired.iter().map(|d| if d.3 { 1.0 } else { 0.05 }).collect();
-    let gaps = vec![cross_spacing; widths.len().saturating_sub(1)];
-    let xs = crate::compound::place_in_order(&widths, &wants, &weights, &gaps, None);
+    let weights: Vec<f64> = desired.iter().map(|d| d.3).collect();
+    let mut xs = crate::compound::place_in_order(&widths, &wants, &weights, gaps, None);
+    // The spine node lands on its line exactly; the rank's gaps hold, so the rest of
+    // the rank slides with it.
+    if let Some(i) = desired.iter().position(|d| pin.spine.contains(&d.0)) {
+        let shift = pin.line - (xs[i] + widths[i] / 2.0);
+        xs.iter_mut().for_each(|x| *x += shift);
+    }
     for ((node, _, _, _), x) in desired.into_iter().zip(xs) {
         set_cross_pos(positions.get_mut(&node).unwrap(), axis, x);
     }
@@ -502,9 +647,114 @@ fn sweep_layer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restack_sizes_a_gap_for_the_turns_in_it_not_the_arrows_over_it() {
+        // a -> b -> c straight down, plus a long arrow a -> d that drops straight
+        // through: no gap holds a turn, so every gap is the plain rank spacing.
+        let mut payload = rdg_schema::DiagramPayload::default();
+        for id in ["a", "b", "c", "d"] {
+            payload.nodes.push(rdg_schema::NodeDef { id: id.into(), ..Default::default() });
+        }
+        for (f, t) in [("a", "b"), ("b", "c"), ("c", "d"), ("a", "d")] {
+            payload.edges.push(rdg_schema::EdgeDef { from: f.into(), to: t.into(), ..Default::default() });
+        }
+        let compiled = rdg_graph::build_graph(&payload).expect("compiles");
+        let config = LayoutConfig::default();
+        let layout = layout_topological(&compiled, &config).expect("lays out");
+        let node = |id: &str| compiled.graph.node_indices().find(|&n| compiled.graph[n].id == id).map(|n| layout.positions[&n].clone()).expect("placed");
+        let (a, b) = (node("a"), node("b"));
+        assert!((b.y - (a.y + a.height) - f64::from(config.rank_spacing)).abs() < 1e-9, "gap {}", b.y - (a.y + a.height));
+    }
     use crate::{LayoutConfig, compute_layout};
     use rdg_graph::build_graph;
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+
+    fn flow(nodes: &[&str], edges: &[(&str, &str, &str)]) -> DiagramPayload {
+        DiagramPayload {
+            nodes: nodes.iter().map(|id| NodeDef { id: id.to_string(), label: id.to_string(), ..Default::default() }).collect(),
+            edges: edges
+                .iter()
+                .map(|&(f, t, style)| EdgeDef {
+                    from: f.to_string().into(),
+                    to: t.to_string().into(),
+                    edge_style: (!style.is_empty()).then(|| style.to_string()),
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn centre(result: &crate::LayoutResult, compiled: &CompiledGraph, id: &str) -> f64 {
+        let nl = &result.positions[&compiled.node_map[id]];
+        nl.x + nl.width / 2.0
+    }
+
+    #[test]
+    fn the_main_path_runs_straight_past_its_rejects() {
+        // Two checks, each with a reject hanging off it (declared first, as authors
+        // do): the path start, check1, step, check2, done keeps one line; the rejects
+        // sit to the side. Centring each check between its reject and its next step
+        // staggered the path by half a node per check.
+        let payload = flow(
+            &["start", "check1", "reject1", "step", "check2", "reject2", "done"],
+            &[("start", "check1", ""), ("check1", "reject1", "error"), ("check1", "step", ""), ("step", "check2", ""), ("check2", "reject2", "error"), ("check2", "done", "")],
+        );
+        let compiled = build_graph(&payload).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let line = centre(&result, &compiled, "start");
+        for id in ["check1", "step", "check2", "done"] {
+            assert!((centre(&result, &compiled, id) - line).abs() < 0.5, "{id} at {} off the line at {line}", centre(&result, &compiled, id));
+        }
+    }
+
+    #[test]
+    fn the_layout_names_the_main_path_arrows_in_order() {
+        let payload = flow(
+            &["start", "check1", "reject1", "step", "check2", "reject2", "done"],
+            &[("start", "check1", ""), ("check1", "reject1", "error"), ("check1", "step", ""), ("step", "check2", ""), ("check2", "reject2", "error"), ("check2", "done", "")],
+        );
+        let compiled = build_graph(&payload).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let steps: Vec<(&str, &str)> = result.spine.iter().map(|&e| compiled.graph.edge_endpoints(e).unwrap()).map(|(s, t)| (compiled.graph[s].id.as_str(), compiled.graph[t].id.as_str())).collect();
+        assert_eq!(steps, [("start", "check1"), ("check1", "step"), ("step", "check2"), ("check2", "done")]);
+    }
+
+    #[test]
+    fn a_same_rank_pair_joined_by_an_arrow_keeps_its_rank() {
+        // primary and replica are asked to share a rank but primary feeds replica, so
+        // the hint is dropped: primary stays on the rank after app, beside the cache,
+        // and the main path app -> primary runs straight past it.
+        let mut payload = flow(&["app", "cache", "primary", "replica"], &[("app", "cache", ""), ("app", "primary", ""), ("primary", "replica", "")]);
+        payload.same_rank = vec![vec!["primary".into(), "replica".into()]];
+        let compiled = build_graph(&payload).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let y = |id: &str| result.positions[&compiled.node_map[id]].y;
+        assert!((y("primary") - y("cache")).abs() < 1e-9, "primary at {} and cache at {}", y("primary"), y("cache"));
+        assert!((centre(&result, &compiled, "primary") - centre(&result, &compiled, "app")).abs() < 0.5);
+    }
+
+    #[test]
+    fn two_branches_stand_further_apart_than_their_own_steps() {
+        // d forks into two chains of two: the chains' heads are siblings but each
+        // leads on, so they are set apart by one and a half rank gaps, not the node
+        // spacing; the leaf reject beside the next step keeps the node spacing.
+        let payload = flow(
+            &["d", "a1", "b1", "a2", "b2", "e", "next", "reject"],
+            &[("d", "a1", ""), ("d", "b1", ""), ("a1", "a2", ""), ("b1", "b2", ""), ("a2", "e", ""), ("e", "next", ""), ("e", "reject", "error")],
+        );
+        let compiled = build_graph(&payload).unwrap();
+        let config = LayoutConfig::default();
+        let result = compute_layout(&compiled, &config).unwrap();
+        let gap = |a: &str, b: &str| {
+            let (pa, pb) = (&result.positions[&compiled.node_map[a]], &result.positions[&compiled.node_map[b]]);
+            (pb.x.max(pa.x) - pa.x.min(pb.x) - if pa.x < pb.x { pa.width } else { pb.width }).abs()
+        };
+        let wide = 1.5 * f64::from(config.rank_spacing);
+        assert!(gap("a1", "b1") >= wide - 1e-6, "heads {} apart, wanted {wide}", gap("a1", "b1"));
+        assert!((gap("next", "reject") - f64::from(config.node_spacing)).abs() < 1e-6, "step and reject {} apart", gap("next", "reject"));
+    }
 
     fn chain_payload(ids: &[&str]) -> DiagramPayload {
         DiagramPayload {

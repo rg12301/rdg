@@ -14,6 +14,7 @@
 //! so draw.io and SVG can't disagree about where a label goes, and canvas bounds use it
 //! too so a label moved to a path's far end still fits on the canvas.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -320,6 +321,16 @@ impl Scene {
         if gap >= LEADER_FROM { self.lane } else { gap.max(0.0) + self.lane }
     }
 
+    /// How far the nearest foreign line must be for the label to read as its own
+    /// line's: a lane, and twice its distance to its own line (grouping by proximity
+    /// holds from a ratio of about one and a half; Kubovy and van den Berg 2008). The
+    /// placement cost works with the wider [`Self::band`] and takes room where there
+    /// is room; this is the test of what is left, and a label 4 px from its line with
+    /// another arrow 21 px off is attached, not floating.
+    fn attached_from(&self, gap: f64) -> f64 {
+        self.lane.max(2.0 * gap.max(0.0))
+    }
+
     /// `on_own_line`: the box deliberately sits on its own line (its background masks
     /// the stroke), so only other lines count against it.
     ///
@@ -366,7 +377,7 @@ impl Scene {
         for &(a, b) in &self.borders {
             c += W_BORDER * clip_len(a, b, padded);
         }
-        if std::env::var_os("RDG_DEBUG_COST").is_some() && c > 0.0 {
+        if switches::debug(Topic::Cost) && c > 0.0 {
             let nodes: f64 = self.nodes.iter().map(|&n| W_AREA * overlap_area(padded, n)).sum();
             let titles: f64 = self.titles.iter().map(|&t| W_AREA * overlap_area(padded, t)).sum();
             let placed: f64 = self.placed.iter().map(|&(_, _, p)| W_AREA * overlap_area(inflate(r, 3.0), p)).sum();
@@ -504,7 +515,7 @@ pub fn place_edge_annotations(
         .filter_map(|(i, (e, _))| compiled.graph[*e].step.as_deref().map(|s| (step_order(s), i)))
         .collect();
     numbered.sort();
-    let debug = std::env::var_os("RDG_DEBUG_BADGES").is_some();
+    let debug = switches::debug(Topic::Badges);
     for ((_, step), i) in numbered {
         let (edge_idx, path) = scene.paths[i].clone();
         let total = path_len(&path);
@@ -792,7 +803,7 @@ pub fn place_edge_annotations(
                 }
             }
         }
-        if std::env::var_os("RDG_DEBUG_ANNOTATE").is_some() {
+        if switches::debug(Topic::Annotate) {
             if let Some((c, s)) = &best {
                 eprintln!("label {:?} cost={c:.1} rect={:?} path={:?}", text, s.rect(), path);
             }
@@ -831,13 +842,13 @@ pub fn place_edge_annotations(
             continue;
         }
         let (foreign, own_d) = scene.ownership(spot.rect(), *e);
-        let band = scene.band(own_d);
+        let band = scene.attached_from(own_d);
         if foreign < band {
             let name = compiled.graph.edge_endpoints(*e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
             out.floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
         }
     }
-    if std::env::var_os("RDG_DEBUG_ANNOTATE").is_some() {
+    if switches::debug(Topic::Annotate) {
         for f in &out.floating {
             eprintln!("floating label {f}");
         }
@@ -927,6 +938,7 @@ mod tests {
             &layout,
             crate::routing::RoutingAlgorithm::CornerHeuristic,
             &cfg.tokens,
+            0.0,
         );
         (compiled, layout, plans, cfg.tokens)
     }
@@ -945,7 +957,7 @@ mod tests {
         .unwrap();
         let cfg = rdg_layout::LayoutConfig::default();
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
         let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
         let path_of = |e| edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();
         for e in compiled.graph.edge_indices() {
@@ -989,7 +1001,7 @@ mod tests {
         .unwrap();
         let cfg = rdg_layout::LayoutConfig { rank_spacing: END_BADGE_FROM as u32 + 100, ..Default::default() };
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
         let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
         let e = compiled.graph.edge_indices().next().unwrap();
         let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();

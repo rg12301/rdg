@@ -4,6 +4,7 @@
 //! draw the boxes from [`group_rects`], so none of them can disagree about where a
 //! container is.
 
+use crate::switches::{self, Topic};
 use rdg_graph::CompiledGraph;
 use rdg_schema::GroupDef;
 
@@ -94,6 +95,9 @@ pub fn group_title_rect(group: &GroupDef, rect: Rect, tokens: &DesignTokens) -> 
 /// [`group_padding`] and widened evenly — content stays centred — to the larger of
 /// [`group_min_width`] and the width the layout gave it (`layout.group_widths`).
 pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<Rect>> {
+    if let Some(fixed) = &layout.fixed_group_rects {
+        return fixed.clone();
+    }
     let mut rects: Vec<Option<Rect>> = vec![None; compiled.groups.len()];
     for g in compiled.group_tree.outer_first().into_iter().rev() {
         let mut ext: Option<(f64, f64, f64, f64)> = None;
@@ -120,7 +124,7 @@ pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &Des
         let w = cw + pad.left + pad.right + shift;
         let min_w = group_min_width(&compiled.groups[g], tokens).max(layout.group_widths.get(&g).copied().unwrap_or(0.0));
         let extra = (min_w - w).max(0.0);
-        if std::env::var_os("RDG_DEBUG_GROUPS").is_some() {
+        if switches::debug(Topic::Groups) {
             eprintln!("group {}: content {cw:.0}x{ch:.0} pad l={:.0} r={:.0} shift={shift:.0} extra={extra:.0} -> left {:.0} right {:.0}", compiled.groups[g].id, pad.left, pad.right, pad.left + shift + extra / 2.0, pad.right + extra / 2.0);
         }
         rects[g] = Some((x0 - pad.left - shift - extra / 2.0, y0 - pad.top, w + extra, ch + pad.top + pad.bottom));

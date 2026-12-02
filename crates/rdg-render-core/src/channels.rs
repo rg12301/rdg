@@ -26,6 +26,7 @@
 //! diagram is routed transposed. An edge the router cannot place without cutting a node
 //! is left out of the result for the fallback router.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -299,7 +300,7 @@ impl Ctx<'_> {
 }
 
 fn debug_fail(ctx: &Ctx, w: &Work, why: &str) {
-    if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+    if switches::debug(Topic::Channels) {
         eprintln!("channels: {} -> {} ({:?}): {why}", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id, w.kind);
     }
 }
@@ -449,7 +450,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
         }
         b.spans = merged;
     }
-    if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+    if switches::debug(Topic::Channels) {
         for (i, b) in bands.iter().enumerate() {
             let gap = bands.get(i + 1).map_or(String::new(), |n| format!(" gap {:.0}", n.y0 - b.y1));
             eprintln!("channels: band {i} y={:.0}..{:.0}{gap} spans={:?}", b.y0, b.y1, b.spans.iter().map(|s| (s.0.round(), s.1.round())).collect::<Vec<_>>());
@@ -470,7 +471,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
         if data.source_port.is_some() || data.target_port.is_some() || layout.entry_hints.contains_key(&e) {
             // Explicit faces: the search router honours them; mixing routers would
             // overlap, so the whole diagram goes to it.
-            if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+            if switches::debug(Topic::Channels) {
                 eprintln!("channels: {} -> {} names a port: the whole diagram goes to the search router", compiled.graph[s].id, compiled.graph[t].id);
             }
             return (HashMap::new(), 0);
@@ -540,7 +541,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
     for w in work.iter().filter(|w| !w.failed) {
         let pts = polyline(&ctx, w);
         if pts.len() < 2 || !path_clear(&ctx, &pts, w) {
-            if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+            if switches::debug(Topic::Channels) {
                 eprintln!("channels: {} -> {} left to the fallback router ({pts:?})", compiled.graph[w.s].id, compiled.graph[w.t].id);
             }
             if !partial {
@@ -549,7 +550,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             failed += 1;
             continue;
         }
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             let shown: Vec<String> = pts.iter().map(|p| format!("({:.0},{:.0})", p.0, p.1)).collect();
             eprintln!("channels: {} -> {} {:?} {}", compiled.graph[w.s].id, compiled.graph[w.t].id, w.kind, shown.join(""));
         }
@@ -1055,7 +1056,7 @@ fn pack_lanes(ctx: &Ctx, work: &mut [Work]) {
             let (p, q) = (&runs[a], &runs[b]);
             p.x.total_cmp(&q.x).then(p.next.total_cmp(&q.next)).then(p.prev.total_cmp(&q.prev)).then(p.wi.cmp(&q.wi))
         });
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             let desc: Vec<String> = m.iter().map(|&i| format!("{}->{} b{}..{} x={:.0} [{:.0},{:.0}]", ctx.compiled.graph[work[runs[i].wi].s].id, ctx.compiled.graph[work[runs[i].wi].t].id, runs[i].b0, runs[i].b1, runs[i].x, runs[i].lo, runs[i].hi)).collect();
             eprintln!("channels: column {}", desc.join(" | "));
         }
@@ -1137,7 +1138,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             crate::style::Outline::Captioned { mark, .. } => ctx.pitch.min(mark / 3.5).max(8.0),
             _ => ctx.pitch,
         };
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             eprintln!("channels: face {}.{side:?} range {lo:.0}..{hi:.0} wants {:?}", ctx.compiled.graph[n].id, members.iter().map(|m| m.2.round()).collect::<Vec<_>>());
         }
         // Sort by where the arrows head; an exit and an entry heading the same way keep
@@ -1574,7 +1575,7 @@ fn path_clear(ctx: &Ctx, pts: &[Pt], w: &Work) -> bool {
                 a.0 > o.x0 + 1e-6 && a.0 < o.x1 - 1e-6 && o.overlaps_y(a.1.min(b.1), a.1.max(b.1))
             };
             if hit {
-                if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+                if switches::debug(Topic::Channels) {
                     eprintln!("channels: {} -> {} segment ({:.0},{:.0})-({:.0},{:.0}) hits ({:.0},{:.0})-({:.0},{:.0})", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id, a.0, a.1, b.0, b.1, o.x0, o.y0, o.x1, o.y1);
                 }
                 return false;

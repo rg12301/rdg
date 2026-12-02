@@ -18,6 +18,7 @@
 //! are visited in `EdgeIndex` order and candidate fixes are tried in a fixed order, so the
 //! output is byte-identical run to run. Nodes are never moved here.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -311,7 +312,7 @@ pub fn polish(
     let after = p.totals();
     let remaining = p.scan();
     let report = PolishReport { before, after, applied: std::mem::take(&mut p.applied), remaining };
-    if std::env::var("RDG_DEBUG_POLISH").is_ok() {
+    if switches::debug(Topic::Polish) {
         for line in &report.applied {
             eprintln!("  polish fix: {line}");
         }
@@ -788,7 +789,7 @@ impl<'a> Polisher<'a> {
     fn try_fix_crossing(&mut self, a: EdgeIndex, b: EdgeIndex) -> bool {
         let (Some(pa), Some(pb)) = (self.paths.get(&a).cloned(), self.paths.get(&b).cloned()) else { return false };
         let cur = self.score_with(&HashMap::from([(a, pa), (b, pb)]));
-        let debug = std::env::var("RDG_DEBUG_POLISH").is_ok();
+        let debug = switches::debug(Topic::Polish);
         for (changes, desc) in self.crossing_candidates(a, b) {
             let mut overrides: HashMap<EdgeIndex, Vec<Pt>> = HashMap::new();
             let mut ok = true;
@@ -844,7 +845,7 @@ impl<'a> Polisher<'a> {
         };
 
         let cur_score = self.score_with(&HashMap::from([(e, cur_path.clone())]));
-        if std::env::var("RDG_DEBUG_POLISH").is_ok() {
+        if switches::debug(Topic::Polish) {
             eprintln!(
                 "  polish try: {} jog#{jog} of {} pts, sides {:?}->{:?}, path {:?}",
                 self.edge_label(e), sp.len(), old_plan.src_side, old_plan.dst_side,
@@ -852,7 +853,7 @@ impl<'a> Polisher<'a> {
             );
         }
         for cand in self.microjog_candidates(e, &old_plan, jog, &sp) {
-            let debug = std::env::var("RDG_DEBUG_POLISH").is_ok();
+            let debug = switches::debug(Topic::Polish);
             if let Err(why) = self.guard(e, &cand.plan, &old_plan) {
                 if debug {
                     eprintln!("  polish reject: {} — {} ({why})", self.edge_label(e), cand.desc);
@@ -924,6 +925,10 @@ pub fn snap_to_pixels(
         nl.y = y0;
         nl.width = (x1 - x0).max(1.0);
         nl.height = (y1 - y0).max(1.0);
+    }
+    for r in layout.fixed_group_rects.iter_mut().flatten().flatten() {
+        let (x0, y0, x1, y1) = (r.0.round(), r.1.round(), (r.0 + r.2).round(), (r.1 + r.3).round());
+        *r = (x0, y0, x1 - x0, y1 - y0);
     }
     let obstacles = node_obstacles(layout);
     let titles = compute_group_title_zones(compiled, layout, tokens);

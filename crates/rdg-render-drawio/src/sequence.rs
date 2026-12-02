@@ -114,37 +114,12 @@ pub fn render_sequence_drawio(
 
     let st = &theme.sequence;
     let f = &theme.font;
-    let mut legend_in_header = false;
-    let canvas_w: f64;
-    // The canvas, sized like the SVG renderer's, so exports keep the margin.
-    {
-        let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
-        let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
-        let mut cw = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
-        let mut ch = seq.lifeline_bottom_y + tokens.px(3.0);
-        if rdg_render_core::look::legend_enabled(theme, compiled) {
-            let items = rdg_render_core::look::legend_items(theme, compiled);
-            if !items.is_empty() {
-                let row_w = rdg_render_core::look::legend_size(&items, theme, f64::INFINITY).0;
-                legend_in_header = title_w.max(desc_w) + tokens.px(4.0) + row_w + tokens.px(3.0) <= cw;
-                if !legend_in_header {
-                    let (lw, lh) = rdg_render_core::look::legend_size(&items, theme, (seq.max_x - seq.min_x).max(tokens.px(40.0)));
-                    ch += lh + tokens.px(1.0);
-                    cw = cw.max(seq.min_x + lw + tokens.px(3.0));
-                }
-            }
-        }
-        canvas_w = cw;
-        crate::write_canvas_cell(&mut w, cw, ch)?;
-    }
-    // The rule under the header band.
-    {
-        let content_top = seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min);
-        let rule_y = (content_top - tokens.px(1.5)).round();
-        if content_top.is_finite() && rule_y > 20.0 {
-            let style = format!("line;strokeWidth=1;strokeColor={};html=1;connectable=0;", theme.title.rule_color);
-            write_vertex(&mut w, "diagram_header_rule", "", &style, (24.0, rule_y - 1.0, canvas_w - 48.0, 2.0))?;
-        }
+    // The canvas, the legend's place and the header rule: shared with the SVG renderer.
+    let frame = rdg_render_core::frame::sequence_frame(compiled, layout, seq, theme, tokens);
+    crate::write_canvas_cell(&mut w, frame.canvas_w, frame.canvas_h)?;
+    if let Some((x0, x1, y)) = frame.rule {
+        let style = format!("line;strokeWidth=1;strokeColor={};html=1;connectable=0;", theme.title.rule_color);
+        write_vertex(&mut w, "diagram_header_rule", "", &style, (x0, y - 1.0, x1 - x0, 2.0))?;
     }
     let lbl = f.edge_label_size;
     let cw = tokens.char_width(lbl);
@@ -303,19 +278,8 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, &nd.id, &value, &style, (nl.x, nl.y, nl.width, nl.height))?;
     }
 
-    // Legend (same rules as every other diagram type), under the lifelines.
-    if rdg_render_core::look::legend_enabled(theme, compiled) {
-        let items = rdg_render_core::look::legend_items(theme, compiled);
-        if !items.is_empty() {
-            if legend_in_header {
-                let lw = rdg_render_core::look::legend_size(&items, theme, f64::INFINITY).0;
-                write_legend(&mut w, theme, tokens, &items, canvas_w - tokens.px(3.0) - lw, 12.0, f64::INFINITY, lw, rdg_render_core::frame::Align::Right)?;
-            } else {
-                let max_w = (seq.max_x - seq.min_x).max(tokens.px(40.0));
-                let lw = rdg_render_core::look::legend_size(&items, theme, max_w).0;
-                write_legend(&mut w, theme, tokens, &items, seq.min_x, seq.lifeline_bottom_y + tokens.px(2.0), max_w, lw, rdg_render_core::frame::Align::Left)?;
-            }
-        }
+    if let Some(l) = &frame.legend {
+        write_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align)?;
     }
 
     // </root></mxGraphModel></diagram></mxfile>

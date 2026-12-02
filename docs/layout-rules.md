@@ -871,7 +871,431 @@ a bend's reach of a port. Removed too. Step 1 proper needs the router built arou
 fixed ports with a track model (step 2 first), not a plan bolted on in front of this
 search; until then the search's face choice stands, arrow 4 included.
 
-## Sources
+## 14. Judging whole layouts (2026-12-01)
+
+The user's brief for this round: the output still reads as machine-made (arrows not the
+routes a person would draw, spacing and alignment off), and the tool should be smart,
+dynamic and willing to revise at every scale. Three findings by eye and by measure over
+the 49 fixtures, then what changed, each change measured.
+
+**What the reader saw that the score did not.** (1) Sprawl: canvases 0.3 to 0.5 as wide
+as tall (document_approval 0.34, hld 0.30, kubernetes 0.48), 50 to 140 thousand px per
+node, rank gaps of 150 to 250 px between 60 px states. Nothing in `plan_score` measures
+the page: a 1000 px detour cost one crossing (len 0.1/px), area and shape cost nothing.
+(2) Strips that never folded: the fold refused any cut where more than three arrows
+crossed the column boundary and only ever tried the even split (document_approval has
+four there, two one tier earlier), and a continuation that did not land on the next
+column's first tier got no gutter hint, so it looped round the outside (incident
+triage's `attach -> close`, 1249 px). (3) Gaps sized for arrows that pass straight
+through: the ungrouped layered layout sized every rank gap for every arrow spanning it
+(`gaps_for_spans`), so a state machine with long back edges got a track's room in every
+gap the back edge passed; the compound layout already counted only the turns
+(`gaps_for_tracks_with`).
+
+**What the literature adds** (sources in `Sources`). Readers pay most for crossings on
+the path they trace and for lost continuity (Ware 2002); crossing angles under 70
+degrees cost two to four times the reading time, which orthogonal routing avoids by
+construction (Huang 2008); proximity grouping is unambiguous only when the gap between
+groups is at least 1.5 times the gap inside them (Kubovy, in Wagemans 2012); edge
+density predicts perceived clutter better than any texture measure (Chu 2025); a
+horizontal or snaked strip reads faster than a tall one (Luebke 2021). Production
+engines iterate by scoring whole candidates and keeping the best (dot keeps the best of
+24 orderings, ELK restarts crossing minimisation and post-compacts, TALA runs three
+seeds), and ELK wraps tall layerings at edge-aware cuts with the wrapped edges run in
+the gutter between chunks (Rueegg 2018). None runs a closed loop from routing back into
+layering.
+
+**Changed.**
+
+- *The judge reads the page.* `review::badness` (one function for every whole-layout
+  choice: side columns, pass-through, fold, titles, the spacing tries) is the plan score
+  plus 500 per anomaly plus `W_AREA` (0.6) per px of the canvas's side (sqrt of its
+  area) plus `W_ASPECT` (600) times the log overshoot of the aspect outside 0.6 to 2.0.
+  Router candidates still compare by `plan_score` alone (they share one layout).
+  `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown (plan, anomalies, page,
+  shape, canvas).
+- *A tighter try.* A clean result gets one try at 0.8 of the spacing, kept when it
+  judges better (`RDG_NO_COMPACT=1` turns it off); the wider try over the crossing
+  ceiling stays. Measured: small, because rank gaps floor at the tracks they hold and
+  group padding dominates nested groups.
+- *The fold is a bet.* `fold::columns` cuts the strip within two tiers of the even split
+  where the fewest arrows cross, gives every arrow crossing a boundary the gutter lane
+  (not only those landing on the first tier), sizes the gutter for them (a lane each, up
+  to six) and the review judges the folded layout against the unfolded one on the routed
+  result (`LayoutConfig::fold`, `RDG_FOLD=on|off`).
+- *Rank gaps by turns.* `sugiyama::restack_for_tracks` re-stacks the ungrouped layered
+  layout after ordering, each gap sized for the turns that pile up in it; a fan arrow
+  takes its gap as a block (every member's rung across the fan's whole width, plus the
+  trunk), measured on fan_arrows, whose second fan-in stopped bundling until it did.
+  Totals over the fixtures: arrow length 338 k to 308 k px, canvas side 50.9 k to 49.1 k,
+  crossings 246 to 227 (hospital 9 to 4, warehouse 11 to 8, order_state 2 to 0).
+- *Measured, now.* `broken_ladders` (a fan member drawn on its own while its siblings
+  joined the trunk) is a spacing metric, 150 in `plan_score` and on the spacing line
+  as `ladders_broken=`; a stub into a captioned node's bottom face is measured to the
+  box, since the drawn line stops a caption's air short of it by design; the search
+  grid's outermost lines keep a stub and a lane from every face (16 px before, so a
+  route round the drawing hooked into its node: crossings 235 to 228 on its own).
+- *Reported.* The `quality` object and the text note carry `width`, `height` and
+  `aspect`, and `exceeded` names `aspect` outside 0.5 to 2.5, so an agent can turn or
+  split a diagram the review could not reshape.
+
+**Tried and dropped, with the numbers.** Crossing weight 150 or 200 in `plan_score`:
+total crossings 246 to 231 or 229, but foreign crossings 6 to 10 and crossings near
+bends 6 to 9; kept at 100. `W_OFF_LANE` 2.0 (a stronger pull of continuations into the
+gutter): document_approval unfolded instead, order_state 2 to 4 crossings. Fold threshold
+1.6 instead of 2.2: no strip's fold won the judgement and video_conferencing lost three
+crossings to the extra candidate. Back arrows of a folded column hinted to its outer
+margin: identical metrics on every forced fold, so removed. Moving every captioned
+node's bottom pin 6 px lower (so the stub is measured from the drawn end) re-routed
+most of the fixtures (crossings 228 to 212 but close pairs 16 to 28, crossings at bends
+4 to 12, detours 1 to 5): the search grid is that sensitive to where its lines fall,
+which is section 13's gap 2 in one number; measured to the box instead. Over the whole
+round the totals went crossings 242 to 227, bends 1021 to 964, close pairs 18 to 16,
+foreign 14 to 10, crossings at bends 7 to 4, floating labels 10 to 6, border hugs 26 to
+25, length down 11 percent, canvas side down 4 percent.
+
+**Compaction and interior lines, measured and dropped (the same day).** Four tries at
+the empty space inside nested containers and the routes round the outside, each as a
+candidate the review judges or as a probe switch, each measured on the 49 fixtures
+against the committed state (crossings 227, canvas side 49.1 k, foreign 10):
+scaling the container gap with the tighter and wider spacing tries moved the canvas
+side by one px and cost two foreign crossings (the tighter layouts lose on routing in
+every nested-group fixture: k8s 3089 against 2672, ride_hailing 17925 against 15992,
+plan score, not page); a container gap of 48 px instead of 64 made the canvas side
+larger (49.3 k), foreign crossings 10 to 22 and border hugs 25 to 28, because the
+retries widened again on anomalies; routing a detour through the foreign containers it
+loops round, kept when the search's own cost is lower, never fired (no fixture's
+outside route is a detour by the 2.5x rule, ride_hailing's included); grid lines at the
+thirds of wide gaps, so a route could use a container's empty quarter, cost six
+crossings and 3 k px of length. Where the room is: a tier gap between two containers
+is the inner padding of each (32 px), the title band of each nested level (52 px) and
+the 64 px container gap, all design tokens, and the empty quarter of a container is a
+tier narrower than the one below it, which a layered layout cannot fill. What remains
+is a topology-preserving one-dimensional compaction of the routed drawing (nodes and
+route segments as rectangles, scanline constraint graph, longest-path placement), the
+only form that shrinks a gap where nothing runs while keeping the room where tracks
+do; it is a few days, and the measure for it is already here.
+
+**Still open, in order of reader impact.** That compaction; spacing as grouping
+(sub-flows without a container set apart by at least 1.5 times their own spacing);
+continuity scored along traced paths rather than as a bend count; the search's
+sensitivity to where its grid lines fall (a track model, section 13 step 2). Each is a
+judged candidate in the same loop, measured the same way.
+
+## 15. Compacting the routed drawing (2026-12-01)
+
+Section 14 ended with the one form of compaction that can take the empty space out of
+nested containers without costing routes: a topology-preserving one-dimensional
+compaction of the *routed* drawing, after ELK's post-layout compaction (Rueegg et al.,
+Kiel report 1601). It is `render_core::compact`, the last of the whole-layout choices
+in the review: it runs on the layout the bets have settled on, before polish, and is
+kept when `badness` judges the compacted drawing better (`RDG_NO_COMPACT_PASS=1` turns
+it off, `RDG_DEBUG_COMPACT=1` prints each pass and the measures before and after).
+
+**How it works.** Four passes, each along one axis in one direction: along the flow
+toward its start, then toward its end (so a tier nothing precedes does not hold the gap
+above it open), then across the flow both ways. In a pass, everything that lies across
+the axis is a rectangle: node boxes (widened by the 6 px a route must keep off a box),
+each group's two border lines and its title box, label boxes with their ownership band
+(a lane past the gap to their own line, what other arrows keep out of), badges, and the
+route segments across the axis; segments along the axis stretch between the rectangles
+they join. A scanline over the axis finds every pair of rectangles that overlap across
+it and orders them along it; the separation kept is the smaller of the gap they have and
+the spacing their kinds want: node to node the layout's own minimum rank gap along the
+flow and its node spacing across it, edge to edge a lane (the channel pitch), node to
+edge a stub, border to border the group gap, border to edge the band the review counts
+as a hug. Every spacing sits half a pixel over its whole-pixel ceiling, because the
+snap to whole pixels after the pass otherwise rounds a leg pulled to exactly 22.5 px
+from a border to 22 and the review reads a hug. Rectangles that overlap in both
+directions move as one block (a label on its line, a trunk and the arrows that join it,
+a stub and the node it leaves), as do the nodes of a row (each box's centre line within
+the other's extent, which is how marks line up) along the flow, and a diagonal's two
+ends. A group's content keeps its padding from the border lines by explicit
+constraints, its top (left) border is pulled down to whatever follows it allows once
+everything else has settled, and across the flow a group keeps the width its title
+and its tier need; the pass writes the boxes it placed into
+`LayoutResult::fixed_group_rects`, which `groups::group_rects` returns as they are,
+so the padding is what was kept and not one recomputed from the smaller content.
+Placement is longest path by relaxation rather than a topological order: a rigid
+column of nodes bounds a label's band from both sides, which is consistent but a ring,
+and a ring nothing precedes keeps its place as one. Waypoints move with the rectangle
+that owns them (the segment across the axis at either end, else the node, else a point
+of their own that is ordered like any rectangle), so no crossing, bend, port or junction
+changes.
+
+**Proof over the 49 fixtures.** With the debug topic on, the measures of the chosen
+layout before and after the pass (before polish) were compared on every fixture:
+crossings, crossings at bends, bends, micro-jogs, foreign crossings and broken ladders
+are identical on all 49 (one micro-jog on fintech disappears, since a leg between two
+tracks only ever grows when something else holds one of them), and border hugs and close
+pairs move by one on a few, because a leg that stretches along the axis can run beside a
+border or another leg for longer or shorter than before. The final rendered quality
+objects over the set: crossings 227 to 226, bends 964, crossings at bends 4, foreign
+crossings 10, zigzags 38, detours 1, micro-jogs 2 to 1, border hugs 25 to 20, close
+pairs 16 to 17, floating labels 6 to 5 (one label took a cheaper spot of annotate's own
+choosing on clickstream, one stopped floating on iot); total arrow length 307,875 to
+286,801 px (7 percent), the canvases' widths 50,256 to 49,524 (1.5 percent) and
+heights 55,671 to 52,953 (5 percent). The pass costs nothing measurable (the 49
+fixtures render in 9.9 s either way). The nested-group fixtures the round was about,
+final output:
+
+| fixture | crossings | bends | hugs | foreign | close | arrow length | canvas |
+|---|---|---|---|---|---|---|---|
+| k8s_deployment | 3 to 2 | 16 | 1 | 0 | 0 | 5762 to 5243 | 1046x1698 to 1046x1544 |
+| ride_hailing_platform | 47 | 89 | 4 to 2 | 2 | 1 | 42085 to 40318 | 1973x2608 to 1978x2461 |
+| fintech_core_banking | 21 | 64 | 2 to 1 | 2 | 3 | 25134 to 22290 | 2553x2244 to 2553x1983 |
+| marketplace_platform | 22 | 57 | 2 | 0 | 1 to 2 | 22686 to 21689 | 1727x2490 to 1641x2346 |
+
+The judge rejects the compacted drawing on six fixtures: hybrid_cloud (arrow length up
+9 percent for 10 px of height, since a column that nothing above it holds stays while
+the column beside it moves and the arrows between them stretch, which no one-dimensional
+pass can close), social_graph, notification and payment (the aspect term, as a drawing
+already wider than tall gets wider still), custom_style and swiggy (nothing to gain).
+
+**Tried and dropped, with the numbers.** Rows as every pair of nodes whose extents
+overlap: a tall card touching the next tier's top tied two tiers and the across pass
+cycled on 16 fixtures. Columns rigid across the flow (nodes whose extents overlap in
+x): chained through 2 px overlaps into one block per drawing. A border pulled to
+exactly its padding from the content: no fixpoint exists when a track runs in the
+padding band (it needs a lane from the border and a stub from the node, more than the
+padding), so the border is pulled as far as its own successors allow instead. The
+label's band as a rectangle that unites with whatever it overlaps: rigid blocks across
+the drawing, and the same cycles; a band holds other arrows off and unites with nothing.
+Judging the compaction inside each title bet (tight and wide compacted and compared):
+the judge then traded two foreign crossings for page size on youtube, so the pass runs
+once, on the settled layout, and the quality counts stay those of the uncompacted one.
+
+**Still open.** Slack between columns that only arrows join (hybrid_cloud); the empty
+quarter of a container beside a taller one, which needs the layered placement itself
+to use the room (section 13 step 2); spacing as grouping, continuity along traced
+paths, and the search's grid sensitivity, as in section 14.
+
+## 16. The main path and the sub-flows (2026-12-02)
+
+Section 14 left "spacing as grouping" and "continuity along traced paths" open. Looked
+at by eye after the compaction, every flowchart fixture shared one defect the measures
+had not named: the main path staggered across the page, half a node per decision,
+because the straightening centres each decision between its next step and its reject;
+and a step of a side branch stood as close to the main path across the flow (36 px) as
+the path's own steps stand along it (52 px and more), so the eye grouped rows where the
+author meant columns. Both are placement, in `sugiyama::straighten_layers`, and both
+apply to a flow (flowchart, state, architecture); a class or ER schema has no path a
+reader traces and keeps the plain placement (on it the spine cost 44 percent of arrow
+length and a third more bends on booking, and the gaps 11 percent of length on
+library).
+
+**The spine.** The heaviest chain of forward arrows from a source to a sink, an
+error-styled arrow counting a third of a plain one, ties to the arrow declared first,
+and a fan arrow ending it (its members are one group centred under the trunk). Every
+node on it is held to one line across the flow: in each sweep the node asks for the
+line at ten times a branch node's weight, and the rank is then slid so it sits on the
+line exactly, the rank's gaps holding (an isotonic weight alone left it 14 px off in a
+rank with one reject beside it). The branches arrange themselves around it as before.
+
+**Sub-flow gaps.** The gap between two neighbours of one rank is the plain node spacing
+only when they are siblings of one fan-out with a leaf among them (a decision's next
+step beside its reject, which is no sub-flow) or members of one fan arrow; otherwise
+it is one and a half rank gaps (78 px at the defaults, `RDG_TUNE_SUBFLOW_RATIO`), the
+ratio at which a gap reads as a boundary between groups (Kubovy and van den Berg,
+Psychological Review 2008). Two chains that fork at a decision then stand as two
+columns, further apart than their own steps.
+
+**Measured over the 49 fixtures** (against the compacted baseline): bends 964 to 940,
+crossings 226 to 227 (one on ci_pipeline, where the give-up arrow now crosses the
+retry), floating labels 5 to 4, arrow length up 0.7 percent, canvas sides up 0.6
+percent; the 18 fixtures that take the compound path and the 12 schemas are unchanged
+to the byte. The flow fixtures:
+
+| fixture | bends | arrow length | canvas side | what changed to the eye |
+|---|---|---|---|---|
+| loan_approval_flow | 17 to 10 | 2517 to 2251 | 1071 to 1033 | the thirteen-step path one straight column; rejects to the right |
+| incident_triage_flow | 22 to 14 | 4274 to 4459 | 1002 to 1097 | the SEV-1 path straight; SEV-2 and SEV-3 two columns to its right |
+| ci_pipeline_retries | 16 to 8 | 3901 to 3883 | 975 to 1139 | no longer folds; the retry loop a column to the right |
+| order_state_machine | 11 to 9 | 3470 to 3799 | 854 to 813 | the happy path one column |
+| tcp_connection_states | 10 to 12 | 3218 to 3823 | 733 to 734 | CLOSED to TIME_WAIT one column, SYN_SENT and CLOSING beside it |
+| document_approval_states | 12 | 3165 to 3961 | 783 to 838 | the eight states one column, Withdrawn and Changes requested beside it |
+| swiggy_order_flow | 1 | 567 to 642 | 677 to 716 | the failure branch a column of its own |
+
+The state machines pay in arrow length (their loops run further) for a path that
+reads top to bottom; a reader traces the path first (Ware 2002), so the trade is taken
+without a judge, as placement.
+
+**Tried and dropped.** The spine and the gaps on every diagram type: on the schemas
+crossings rose (hospital 4 to 9, warehouse 8 to 11) and booking's arrows grew 44
+percent, since a schema has no main path and its "sub-flows" are relationships. The
+spine through a fan arrow's member: fan_arrows grew 49 percent in arrow length with the
+fan off-centre under its trunk. Fan members as sub-flows: the same fixture's rungs
+spread; the author grouped them under one arrow, so they stay at the plain spacing.
+
+**Inside containers: a bet, not placement.** The same gap rule between two nodes of
+a tier in the compound path (`Compound::tier_gaps`; a group beside a node keeps the
+node spacing, its border has its own gutter) measured both ways as placement: over the
+18 container fixtures close pairs 17 to 9, border hugs 20 to 15, crossings at bends 4
+to 0 and foreign crossings 10 to 8, but crossings 227 to 231 (ride_hailing 47 to 56,
+iot 10 to 14), floating labels 4 to 10, arrow length up 0.4 percent; at twice the rank
+gap crossings fell to 211 and foreign crossings to 6 while iot's whole tier order
+flipped and length rose 2.8 percent. A rule that helps one drawing and hurts the next
+is a whole-layout choice, so it joined the review's bets (`LayoutConfig::sub_flow_gaps`,
+the "plain tiers" variant, `RDG_TIERS=wide|plain`): the judge keeps the wide tiers on
+youtube (badness 5121 against 7070) and the plain ones on ride_hailing's first pass
+(16719 against 16761). Judged, over the 49 fixtures against the previous commit:
+crossings 227 to 226, bends 940 to 930, close pairs 17 to 10, crossings at bends 4 to
+0, border hugs 20 to 13, arrow length down 0.4 percent, canvas sides up 1.3 percent;
+foreign crossings 10 to 16 and floating labels 4 to 10, which the judge weighs lightly
+or not at all (labels are placed after it). `RDG_TIERS=plain` reproduces the previous
+commit's container layouts to the byte.
+
+**The floating labels were the measure's.** Seven of the ten labels the container
+bet left "floating" sat 4 px from their own line with the nearest other arrow 19 to
+22 px off, and the test (rule A1) asked for the own gap plus a lane, 22 px: a 1 px
+shortfall, read as a label a reader would attach to the wrong arrow, which nobody
+would. The test now asks for a lane and twice the label's own gap (`attached_from`,
+the proximity ratio again), and the placement cost keeps the wider band, so labels
+still take room where there is room: floating labels 10 to 3 over the fixtures, every
+other count unchanged, and the three left are real (another arrow 9 to 14 px off).
+Charging the judge per floating label (placing the labels inside `badness`, 120 each)
+was tried first: it moved one label on one fixture and cost 27 percent of the run time
+(12.6 s against 9.9 s for the 49 fixtures), so it was dropped. A foreign crossing
+already costs the judge 160 against 100 for a plain one; the container bet's extra
+foreign crossings are what it traded for close pairs and hugs, not a blind spot.
+
+**Continuity along the spine was already there.** The instrument first: the layout
+names the main path's arrows (`LayoutResult::spine`) and the quality report counts
+their bends apart (`spine_bends=` on the spacing line and in the judge's breakdown).
+Over the 49 fixtures: 12 spine bends, ten of them on social_graph_dense, a mesh with
+no main path to speak of, two on layout_hints; 47 drawings run their main path as one
+line. Charging the judge 55, 110 or 200 per spine bend changed no pick on any fixture:
+the straightening holds the path, and no bet moves it off. The charge was dropped and
+the count kept. The two on layout_hints were a placement fault the count pointed at:
+its `same_rank` pair primary, replica feeds one another, and the plain layered path
+levelled the pair to the iteration cap (nine empty ranks under app, the cache leaf
+centred on the main path's line between app and primary, the path looping round the
+cache, and the compaction then moving primary 110 px off the line without changing a
+bend). The plain path now ignores such a list, as the compound path and `--check`
+already did: bends 5 to 4, spine bends 2 to 0, arrow length 1195 to 887 px on that
+fixture, every other fixture to the byte.
+
+**Still open.** None from this round; the search's grid sensitivity is section 17.
+
+## 17. The search grid's sensitivity, measured (2026-12-02)
+
+Section 14 saw it in one number: moving every captioned node's bottom pin 6 px
+re-routed most of the fixtures. Measured properly, with two probes that move only the
+search's grid and nothing the polish or the layout does: shifting every gap midline
+(`with_midpoints`) by 3 px either way moves crossings 226 to 223 or 225 and bends by
+one to three; shifting the obstacle outlines and the pin points (the `clearance` the
+grid is built from, 24 px) by a pixel moves crossings 226 to 211 (minus one) or 238
+(plus one), bends 929 to 953 or 961, close pairs 10 to 16 at plus one, foreign
+crossings 16 to 8 at plus one, floating labels 3 to 4 or 6; at minus two, 215; at plus
+two, 222 with bends 995. No trend, noise: the swing is a twentieth of the crossings
+per pixel, and it sits on the big container drawings (ride_hailing 54 against 39, 46,
+41, 46 over the five grids; marketplace 26 against 18, 30, 23, 21; video_conferencing
+17 against 18, 22, 13, 13), while 34 fixtures do not move at all. The best of the five
+grids per fixture would be 194 crossings against 226.
+
+Where the lines come from (a census on ride_hailing): 702 raw coordinates per axis, of
+which 412 are candidate ports (each face offers its middle, up to seven evenly spaced
+points and an alignment point per neighbour), the rest obstacle outlines, container
+borders, reserved corridors and the gap midlines; after the 3 px port snap and the 4
+px line collapse, 208 by 148 lines, about one every 10 px. The thresholds are the
+discontinuity: two lines 3.9 px apart are one lane, 4.1 px apart two, and the A* then
+takes a different route through a grid whose costs are near-tied; the pins a bigger
+inflation swallows (a face's point inside a neighbour's box) drop out, and the search
+takes another face.
+
+**Judged regridings.** Until the grid is built from tracks rather than from wherever
+ports fall (section 13 step 2 proper), the noise is harvested the way the review
+harvests every other bet. Three grids on every layout candidate (the search and the
+composite each at minus one, zero and plus one px) took crossings 226 to 221 and
+bends 929 to 918 at 3.9 times the run time (13 s to 50 s over the 49 fixtures), and
+at two px either way 226 to 205 with border hugs 13 to 17; too dear. The chosen
+layout alone, routed again on the grids two px either way after the layout bets are
+settled and judged by `badness` (`RDG_REGRID=off` keeps the one grid): crossings 226
+to 219, bends 929 to 920, detours 1 to 0, border hugs 13 to 12, arrow length down 0.5
+percent, canvas side down 0.2 percent, against close pairs 10 to 13, crossings at
+bends 0 to 2 and floating labels 3 to 4, for 42 percent of the run time (15.7 s to
+22.3 s). ride_hailing 54 to 50 crossings, video_conferencing 17 to 13, hybrid_cloud's
+bends 30 to 23, document_approval's strip a tenth narrower; 34 fixtures unchanged.
+The extra cost is two more runs of the whole dispatcher, channel router included,
+though only the search and the composite read the offset: sharing the channel plans
+across the three would cut the extra to the searches alone.
+
+**The track grid, tried and dropped (2026-12-02).** The grid built from tracks instead
+of ports was tried in three forms, each measured over the 49 fixtures with
+`RDG_REGRID=off` against 226 crossings, 929 bends, 10 close pairs, 16 foreign
+crossings, no crossing near a bend, 12.1 s. In every form the lines are the tracks of
+every gap between two consecutive outline coordinates, a lane pitch (18 px) apart
+about the gap's middle and half a pitch clear of its ends (a gap of 80 px holds three,
+one of 50 one, one under a pitch none), and a face offers the tracks crossing its port
+range as its ports, the middle of the range too unless a track stands within 4 px of
+it; the port-derived lines, the 3 px port snap and the alignment points go. (1) That
+alone: 241 crossings, 1001 bends, 14 close pairs, 8 foreign, 2 near a bend, 51
+zigzags against 36, 17.6 s; ride_hailing's grid 181 by 166 lines against 208 by 148.
+The bends are the alignment points' loss: two nodes whose middles differ by a few px
+no longer meet in a straight arrow. (2) Every face's middle made a line of the grid
+too, so aligned middles meet straight and a face in line with a neighbour's middle
+offers that port: 235 crossings, 995 bends, 13 close, 20 border hugs against 13, 17.7
+s. (3) The outlines taken out of the grid altogether and each pin's grid point put on
+the first track beyond its inflated outline, so the clearance decides nothing but
+which cells are blocked: 304 crossings, 1016 bends, 35 close pairs, 27 hugs, 12 near a
+bend, and in the pictures the stubs are long and a route round a container goes the
+whole way round the page (youtube's origin fetch, its metadata cache); the grid 111
+by 130 and the run 10.9 s, the one gain. The clearance probe (plus and minus one and
+two px) on each: (1) 254, 237, 264, 259; (2) 265 and 257 at one px; (3) 301, 318, 317,
+314 — none of them under today's 211 and 238 by much, and (3), where the probe no
+longer moves a single grid line, still re-routes 17 to 26 fixtures.
+
+The diagnostic that explains it: with grid (2) in place, every track shifted by one px
+(`RDG_TUNE_TRACK_SHIFT=1`, a probe since removed), the grid's structure untouched,
+re-routes 26 fixtures and moves crossings 235 to 251. A pixel decides because the
+search's costs are near-tied, a px of length between two routes of the same shape,
+and the rip-up order and the review's layout choice then amplify the flip; where the
+lines come from does not enter it. So the regriding bet above stands, and the grid
+stays as it was. Found on the way and kept: a node whose pins all fell off the grid
+left the search with no goal, where the heuristic is infinite everywhere and the
+heap's prefer-deeper tie-break turns A* worst-first, re-improving every state for
+hours; `search` now answers `None` to an empty pin list.
+
+**Lane-quantised costs, tried and dropped (2026-12-02).** The open idea above, that
+the ties and not the grid decide, was measured in three forms, each a probe in
+`step_cost` (removed again), over the 49 fixtures with `RDG_REGRID=off` and the
+clearance moved by minus two to plus two px: (a) a step's length rounds to whole lanes
+(18 px) and every per-px term (sharing, crowding, along a border or a node) is charged
+on the rounded length, the raw px entering only as a tie-break at a ten-thousandth
+(under a third of a px over the longest route, so it never outweighs a lane or the
+smallest weight); (b) the same without the px tie-break, so equal routes resolve on
+the heap's state index, which is already the y index, then x, then direction (the
+"index tie-break" of the idea is today's code; a px decides inside f, not after it);
+(c) one lane per grid cell whatever its px, so no px length enters the cost at all.
+Crossings over the five grids, today's costs first: 215, 211, 226, 238, 222 (bends 916,
+953, 929, 961, 995); (a) 215, 222, 212, 223, 211 (bends 944, 934, 926, 952, 962);
+(b) the same to the fixture, bar one off-centre port; (c) 238, 221, 227, 227, 208
+(bends 901, 931, 932, 941, 946). The fixtures re-routed between one grid and the next
+one px over: today 29 to 30, (a) 25 to 34, (c) 25 to 32. The sensitivity does not
+move. At offset zero against the base of 226 crossings, 929 bends, 10 close pairs,
+13 hugs, 16 foreign, 3 floating labels: (a) 212, 926, 13, 19, 18, 7, with four
+crossings near a bend against none, and 33 fixtures re-routed (ride_hailing 54 to 46
+crossings, marketplace 26 to 18, against healthcare 17 to 19 with five close pairs,
+hybrid_cloud 6 to 9, multiplayer 14 to 16); (c) 227, 932, 20, 17, 14, 4, zigzags 36
+to 46 and the off-centre ports doubled, at 15 percent more run time (the heuristic
+overestimates once a step costs a lane, and the search opens more). The pictures of
+(a): youtube's Web Client leaves by two parallel runs round the Edge box and a route
+jogs under the API Gateway, hybrid_cloud and ride_hailing reshuffle without reading
+better; a metric win on crossings with a worse drawing.
+
+Why no cost rule can do it: the probe moves the grid's structure, not only its px.
+A line-count census per fixture (`xs.len()` by `ys.len()` of the first search grid)
+differs from the zero grid on 38 to 40 of the 41 fixtures that have one at every
+offset (ride_hailing 188 by 116, 189 by 116, 191 by 119, 190 by 121, 191 by 120 over
+the five): the 3 px port snap and the 4 px collapse take lines in and out, the pins a
+bigger inflation swallows drop, the midlines that need a gap over twice the clearance
+come and go. Rounding the lengths to lanes only moves the discontinuity to the half
+lane, and with the lines about 10 px apart, half a lane is where most steps sit. So
+the costs stay in px with their px-level preferences, the regriding bet above stands
+(crossings 226 to 219, bends 929 to 920 at 42 percent of the run time, reproduced),
+and the hang guard (`search` answers `None` to an empty pin list) stays. What would
+take the px out is a grid whose lines do not depend on the clearance at all, which
+the track grid above tried and lost on other grounds.
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
   Purchase, Carrington, Allder, JGAA 2002 (UML preferences); Purchase, Pilcher, Plimmer,

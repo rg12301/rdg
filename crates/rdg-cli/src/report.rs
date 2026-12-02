@@ -47,6 +47,9 @@ pub struct Quality {
     pub crossings_near_bend: usize,
     pub detours: usize,
     pub floating_labels: usize,
+    /// The canvas, px.
+    pub width: f64,
+    pub height: f64,
 }
 
 impl Quality {
@@ -77,13 +80,23 @@ impl Quality {
         if self.floating_labels > 0 {
             out.push("floating_labels");
         }
+        if !(0.5..=2.5).contains(&self.aspect()) {
+            out.push("aspect");
+        }
         out
+    }
+
+    /// Width over height: a page reads between about 0.6 and 2, a strip or a ribbon
+    /// outside 0.5 to 2.5 (the review folds or widens what it can; the rest is the
+    /// diagram's own shape, for the author to split or turn).
+    pub fn aspect(&self) -> f64 {
+        self.width / self.height.max(1.0)
     }
 
     fn json(&self) -> String {
         let exceeded: Vec<String> = self.exceeded().iter().map(|e| esc(e)).collect();
         format!(
-            "{{\"edges\":{},\"crossings\":{},\"crossing_ceiling\":{},\"bends\":{},\"bend_ceiling\":{},\"max_bends\":{},\"close_parallels\":{},\"foreign_crossings\":{},\"crossings_near_bend\":{},\"detours\":{},\"floating_labels\":{},\"exceeded\":[{}]}}",
+            "{{\"edges\":{},\"crossings\":{},\"crossing_ceiling\":{},\"bends\":{},\"bend_ceiling\":{},\"max_bends\":{},\"close_parallels\":{},\"foreign_crossings\":{},\"crossings_near_bend\":{},\"detours\":{},\"floating_labels\":{},\"width\":{:.0},\"height\":{:.0},\"aspect\":{:.2},\"exceeded\":[{}]}}",
             self.edges,
             self.crossings,
             self.edges / 2,
@@ -95,6 +108,9 @@ impl Quality {
             self.crossings_near_bend,
             self.detours,
             self.floating_labels,
+            self.width,
+            self.height,
+            self.aspect(),
             exceeded.join(",")
         )
     }
@@ -111,7 +127,7 @@ impl Report {
         let over = q.exceeded();
         if self.format == Format::Text && !over.is_empty() {
             eprintln!(
-                "ℹ  quality: over the ceiling on {} (crossings {}/{}, bends {}/{}, max bends {}, close {}, foreign {}, at ports {}, detours {}, floating labels {})",
+                "ℹ  quality: over the ceiling on {} (crossings {}/{}, bends {}/{}, max bends {}, close {}, foreign {}, at ports {}, detours {}, floating labels {}, canvas {:.0}x{:.0})",
                 over.join(", "),
                 q.crossings,
                 q.edges / 2,
@@ -122,7 +138,9 @@ impl Report {
                 q.foreign_crossings,
                 q.crossings_near_bend,
                 q.detours,
-                q.floating_labels
+                q.floating_labels,
+                q.width,
+                q.height
             );
         }
         self.quality = Some(q);
