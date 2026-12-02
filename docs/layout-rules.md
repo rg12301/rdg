@@ -1725,3 +1725,15 @@ test pins the width.
 (fintech's External rails and hybrid_cloud's On-premises would then wrap at 14 and 11
 characters, which needs the decision stored per group and read by every caller of
 `group_title_lines`); it would reach about 1,300 of the remaining 1,900 px.
+
+## 22. Nearly straight arrows, counted (2026-12-03)
+
+`spacing_metrics` reports `near_straight`: arrows of exactly two bends between two
+nodes whose centres across the flow differ by less than the default node spacing
+(36 px), where a slide of one node would make the arrow straight (`RDG_DEBUG_METRICS=1`
+names them with the offset). Over the 49 fixtures at 330694a: 16 (video_conferencing
+4, marketplace 3, adtech 2, hybrid_cloud 2), under a percent of the 910 bends; the
+placement's sliding toward partners already takes the rest. An alignment nudge before
+the compaction's re-route would remove at most those 32 bends, and every placement
+change so far has re-decided bets on a dozen fixtures (sections 18 to 20), so none is
+tried; the count stands guard.

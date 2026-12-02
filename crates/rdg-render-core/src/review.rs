@@ -854,6 +854,10 @@ pub struct SpacingMetrics {
     /// Room a container's content is pushed right of its title so an arrow from above
     /// clears the text (`LayoutResult::group_title_shift`), summed over the groups, px.
     pub title_room: f64,
+    /// Arrows of exactly two bends (a Z) between two nodes whose centres across the
+    /// flow differ by less than the node spacing: a slide of one node would make them
+    /// straight (docs section 22).
+    pub near_straight: usize,
     /// Pairs of sibling arrows on one face turning opposite ways, and how many of them
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
@@ -984,6 +988,27 @@ pub fn spacing_metrics(
         }
     }
     let group_rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    // Nearly straight: a Z between two nodes whose centres across the flow are less
+    // than the default node spacing (36 px, which the metrics do not carry) apart.
+    let node_spacing = tokens.px(4.5);
+    let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
+    for (pe, p) in path_edges.iter().zip(&paths) {
+        let plan = &edge_plans[pe];
+        if plan.junction.is_some() || plan.start.is_some() || p.len() != 4 {
+            continue;
+        }
+        let Some((es, ed)) = edge_endpoint_ids(compiled, *pe) else { continue };
+        let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
+        let along_first = (p[0].0 - p[1].0).abs() < 0.5;
+        let along_last = (p[2].0 - p[3].0).abs() < 0.5;
+        let off = if lr { (a.y + a.height / 2.0) - (b.y + b.height / 2.0) } else { (a.x + a.width / 2.0) - (b.x + b.width / 2.0) };
+        if along_first == along_last && off.abs() > 0.5 && off.abs() < node_spacing {
+            m.near_straight += 1;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("near_straight: {} -> {} off by {off:.0}px", compiled.graph[es].id, compiled.graph[ed].id);
+            }
+        }
+    }
     // Each whole arrow (a trunk member's drawn path is a piece of one) against the
     // simplest route its boxes allow, clear of other nodes and of foreign containers.
     for (pe, p) in path_edges.iter().zip(&paths) {
@@ -1016,7 +1041,6 @@ pub fn spacing_metrics(
         }
     }
     // Each group's room outside its rows.
-    let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
     for (g, (_, _, gw, gh)) in group_rects.iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
         // Direct items: own nodes and child groups' boxes, as (x, y, w, h).
         let mut items: Vec<(f64, f64, f64, f64)> = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| (nl.x, nl.y, nl.width, nl.height)).collect();
