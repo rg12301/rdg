@@ -1065,10 +1065,96 @@ Judging the compaction inside each title bet (tight and wide compacted and compa
 the judge then traded two foreign crossings for page size on youtube, so the pass runs
 once, on the settled layout, and the quality counts stay those of the uncompacted one.
 
-**Still open.** Slack between columns that only arrows join (hybrid_cloud); the empty
+**Still open (as of 2026-12-01).** Slack between columns that only arrows join
+(hybrid_cloud; settled below, it was a loop and an inert second pass); the empty
 quarter of a container beside a taller one, which needs the layered placement itself
 to use the room (section 13 step 2); spacing as grouping, continuity along traced
 paths, and the search's grid sensitivity, as in section 14.
+
+### 2026-12-02: the second pass follows the arrows
+
+The slack hybrid_cloud kept was not between two columns. With the pass forced
+(`RDG_X_KEEP_COMPACT`, a probe) and every node's and route point's shift printed per
+pass, the +458 px the judge refused was one arrow: ALB to app (az-a) loops over the
+top of Region A, and the pass toward the start took that loop's segment from y 413 to
+132, as far up as the Cloud account's border allows, while the row it joins moved 73
+px (held by the ERP-calls and egress loops above it), so each leg grew 208 px. The pass
+toward the end, which exists to close exactly that, moved nothing: on every fixture
+with nested groups it reported 0 nodes moved, because `groups` united each title box
+with the frame's top border line, which in a flipped frame is the real bottom border;
+the title also touches the real top border after the first pass, so both borders of
+every group became one rigid block and the padding constraints pinned the content.
+The title now unites with the line it sits on (the frame-bottom line when the frame is
+flipped). That alone (form *title*) frees the second pass but gains nothing on
+hybrid_cloud (8,575 to 8,577 px): the loop comes down, and other things move down to
+the bottom of their containers and stretch other arrows.
+
+Forms measured on the 49 fixtures (final quality objects; base is cae72d1: crossings
+219, bends 920, crossings at bends 2, hugs 12, foreign 16, close 13, jogs 4, zigzags
+34, floating 4, arrow length 285,839 px, widths 50,814, heights 53,321; the judge
+rejects the compacted drawing on 8: booking, healthcare, hybrid_cloud, learning,
+notification, payment, social_graph, swiggy):
+
+| form | length | hugs | close | other counts | judge rejects | hybrid_cloud length |
+|---|---|---|---|---|---|---|
+| title fix alone | 285,106 (-0.3 %) | 13 | 12 | detours 1, jogs 2 | 7 | 8,577 |
+| + locks, second passes (Rueegg) | 282,867 (-1.0 %) | 13 | 11 | same | 7 | 7,979 |
+| + locks, every pass | 296,861 (+3.9 %) | 15 | 11 | crossings 220, heights +4.7 % | 6 | 7,843 |
+| + follow legs, second passes | 278,561 (-2.5 %) | 14 | 12 | same | 6 | 7,988 |
+| + follow legs, every pass | 278,357 (-2.6 %) | 15 | 12 | crossings 220, off-centre 230 | 6 | 7,874 |
+| + follow legs with free blocks (kept) | 278,281 (-2.6 %) | 13 | 11 | same | 6 | 7,979 |
+
+*Locks* are ELK's edge-aware locking: a block keeps its place in the second pass when
+its route legs toward the pass's direction are no more than those the other way. They
+take hybrid_cloud but freeze any chain whose every member has an arrow from above:
+fintech's upper part could no longer come down 243 px to its bottom row (length and
+height +12 %), and fan_arrows and custom_style lost their compaction. *Follow legs*
+are the same intent as constraints: every route leg between two blocks holds its ahead
+end to moving no further than its behind end, with the gap it has now as the
+separation (`follow_constraints`), so a leg shrinks in the pass and never grows, and a
+chain moves as one because each member may move as far as the one it hangs from. The
+first attempt moved nothing where it mattered: the placement seeds the blocks nothing
+precedes at their place, and the legs made every block preceded, so the stuck fallback
+put everything at its anchor; the legs now take part in the relaxation but not in the
+choice of sources. In the first pass the legs are wrong (a chain held at its far end
+then holds every tier before it: heights +2.5 %, hugs 15), so they run in the second
+pass of each axis only. The *free blocks* exemption is the lock's rule turned round: a
+block with more legs ahead than behind is held by none of them, since moving it
+shortens more than it lengthens; it gives back the two fixtures the plain legs lost
+(incident_triage 4,459 to 4,630 to 4,458 px: the base's across pass moves two nodes
+230 and 172 px toward a far leg; plugin_system 5,345 to 5,376 to 5,345).
+
+Kept form over the set: arrow length 285,839 to 278,281 px (-2.6 %), close pairs 13 to
+11, border hugs 12 to 13, off-centre ports 229 to 228, widths 50,814 to 50,656,
+heights 53,321 to 53,026; crossings, bends, crossings at bends, foreign crossings,
+jogs, zigzags and floating labels identical; 26 fixtures differ, 23 of them shorter.
+hybrid_cloud is accepted: 8,575 to 7,979 px (-7 %), 1744x2150 to 1744x2141, the loop
+22.5 px over Region A's top border and Region A level with Region B. booking (6,799 to
+5,795 px, height 1,042 to 915) and learning (5,043 to 4,299, 1,456 to 1,286) are
+accepted too. fan_arrows is now rejected, by a blind spot of the judge: the
+edge-through-node check runs the straight leg from a fan member's last waypoint to its
+target, ignoring the junction the drawn path ends at, and with the legs the metrics
+node stays 0.8 px inside that phantom leg's 6 px margin where the base's across pass
+had moved it 3 px away; the drawn arrow is 56 px clear. Run time over the set 17.6 to
+18.3 s (within the run-to-run spread). Hand-checked pictures: hybrid_cloud better;
+ride_hailing, youtube, k8s and fintech the same drawings to the eye; fan_arrows and
+incident_triage the base drawings.
+
+**Tried and dropped.** Locks per block (above). Follow legs in the first pass (above).
+The judge's through-node check made junction-aware (the path as `edge_full_path` draws
+it): right, and fan_arrows keeps its compaction (2,176 to 2,054 px), but it re-decides
+five fixtures' bets since false anomalies had been steering them: ride_hailing goes
+from 50 to 41 crossings with 83 to 91 bends and 4 to 8 zigzags, and k8s from 5,243 to
+5,474 px with the kafka arrow run around the outside of the cluster and the scrape
+label under the web group, worse by eye; that is a judge round of its own, not this
+one. Of the forms proposed for this round, (a) a node following its moved neighbour by
+min(d, room) is what the legs do inside one placement (the longest path moves a block
+exactly as far as the block it hangs from), and (c) the pass per connected component
+would not have separated anything: the stretch was inside one component, a loop and
+its own row.
+
+**Still open.** The junction-aware through-node check (above); the empty quarter of a
+container beside a taller one (section 13 step 2); the rest as in section 14.
 
 ## 16. The main path and the sub-flows (2026-12-02)
 

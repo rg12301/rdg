@@ -40,7 +40,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     flow and then across it (ELK's post-layout compaction): a gap that holds nothing
     closes to its spacing, a gap with tracks in it keeps them a lane apart, rows stay
     rows, borders follow their content, and no crossing, bend, port or junction
-    changes. Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
+    changes; the return pass along each axis brings back what the first pulled away
+    from the arrows it is joined to (an arrow leg shrinks there, never grows), so a
+    loop over a row of nodes sits close to them instead of at the container's edge.
+    Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
     `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
   - *The main path runs straight and the branches stand apart*: in a flowchart or
     state machine the heaviest chain of arrows is held to one line and the branches
