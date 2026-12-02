@@ -297,7 +297,7 @@ pub fn render_svg(
                 tx += icon_size + icon_gap;
             }
         }
-        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens)
+        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
             .into_iter()
             .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
             .collect();

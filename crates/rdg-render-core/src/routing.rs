@@ -400,7 +400,7 @@ pub fn compute_group_title_zones(
         .iter()
         .enumerate()
         .filter_map(|(g, r)| {
-            let (x, y, w, h) = rdg_layout::groups::group_title_rect(&compiled.groups[g], (*r)?, tokens);
+            let (x, y, w, h) = rdg_layout::groups::group_title_rect(&compiled.groups[g], (*r)?, tokens, layout.group_title_wrapped.contains(&g));
             Some(GroupTitleZone {
                 min_x: x,
                 max_x: x + w,
