@@ -1506,3 +1506,60 @@ face at most, the first one taking the centre), two bends priced under one cross
 near a bend, and the one-at-a-time rip-up. The count is the target for round 3
 (repricing the search against the simplest route for the pair) and the contact sheet
 its guard.
+
+### 2026-12-02, round 3: repricing the search, measured and not landed
+
+**The instrument corrected first.** A probe inside the search (a second router over
+the same grid with the bend weight at 100,000 finds each overbent edge's fewest-bend
+route; the normal router prices both against the same occupancy) showed that for 29
+percent of the overbent edges no route with the instrument's bend count exists on the
+grid at all: the instrument kept 6 px off a node where the router keeps the stub
+clearance. It now uses the stub clearance, and the honest count at 0b55589 is 88
+overbent arrows with 113 excess bends (of 913). The forced-search and forced-channel
+sets both carry about a hundred (103 and 110), and no pass after the routers makes
+them (polish off 103, tracks off 99, spread off 100 with close pairs at 37, bundling
+off 110, compaction off 94).
+
+**What holds the search off the straightest route**, over 1,314 probe lines (every
+final routing of every fixture, the search forced; the straightest route priced by the
+normal weights): the dominant extra term is the pin cost on 449 (a captioned node's
+bottom exit is charged a whole bend, 75, against 5 for a side face, so an arrow leaves
+an icon sideways and bends), a crossing on 376 (P2 over P3, intended), running along a
+border on 257 (2 px per px: a 40 px run costs more than a bend), a taken port on 137
+(400 within the pitch), length on 57. Summed over the lines: crossings 251k, along a
+border 134k, taken ports 114k, pins 87k, sharing 40k. On 185 lines the straightest
+route is cheaper than the chosen one by the same weights: the rip-up rounds do not
+converge, since each edge was priced against the occupancy of its moment.
+
+**Forms, against the corrected baseline** (crossings 200, bends 913, near-bend 1,
+hugs 18, foreign 12, close 8, zigzags 37, floating 4, overbent 88, length 280,596 px):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | floating | overbent / excess | length |
+|---|---|---|---|---|---|---|---|---|---|
+| along a border 2 to 0.5 px/px | 207 | 897 | 6 | 33 | 12 | 35 | 4 | 83 / 105 | +0.4 % |
+| captioned bottom exit 75 to 0 | 186 | 904 | 16 | 18 | 9 | 38 | 5 | 81 / 110 | -0.3 % |
+| captioned bottom exit 75 to 20 | 192 | 908 | 18 | 19 | 9 | 38 | 5 | 83 / 107 | -1.1 % |
+| both | 193 | 892 | 10 | 28 | 9 | 37 | 5 | 74 / 96 | -0.5 % |
+| foreign crossing 160 to 500 in the judge | 202 | 928 | 4 | 23 | 8 | 37 | 3 | 82 / 112 | +2.7 % |
+| judge 500 + exit 0 | 205 | 929 | 4 | 19 | 10 | 40 | 6 | 81 / 115 | +1.6 % |
+| judge 500 + exit 0 + border 0.5 | 198 | 899 | 2 | 37 | 9 | 34 | 5 | 73 / 99 | +0.3 % |
+
+Every form buys one priority with another, and the pictures say the same: the
+caption-exit change drops ride_hailing from 41 to 35 crossings and marketplace from 25
+to 17 with the clients' arrows dropping straight, and on youtube sends the CDN's
+arrow straight through the API Layer container (a P1 violation the judge prices at
+160, less than two crossings); the border change runs legs along containers (hugs 18
+to 33); pricing a foreign crossing like an anomaly (500) clears them (12 to 4) by
+re-deciding layouts where iot_fleet's purple arrows loop round the top of the whole
+drawing and video_conferencing grows 21 percent taller with three more crossings.
+Nothing landed; the two weights are tunable now (`RDG_TUNE_W_CAPTION_EXIT`,
+`RDG_TUNE_W_FOREIGN_JUDGE`) and the search's cost line reports the taken ports.
+
+**Diagnosis.** The router's weights are not the lever while the judge sums its terms:
+any repricing moves the routed scores of every candidate, the bets re-decide, and the
+drawing that wins is the one whose sum fell, whatever it traded. The next round is
+the judge's structure, which section 1 already prescribes: P1 (a line through a
+foreign container) as a gate, not a weight, and a per-drawing worst-arrow term beside
+the sums, so a layout cannot buy crossings with one tour round the canvas. With that
+in place the three repricings above can be measured again, each against the
+instrument, which then falls or does not for the right reason.
