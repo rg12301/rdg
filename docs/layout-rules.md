@@ -1220,8 +1220,46 @@ The extra cost is two more runs of the whole dispatcher, channel router included
 though only the search and the composite read the offset: sharing the channel plans
 across the three would cut the extra to the searches alone.
 
-**Still open.** The grid itself: lines in each gap at the lane pitch, ports chosen
-from the lines rather than lines from the ports, so that a pixel decides nothing.
+**The track grid, tried and dropped (2026-12-02).** The grid built from tracks instead
+of ports was tried in three forms, each measured over the 49 fixtures with
+`RDG_REGRID=off` against 226 crossings, 929 bends, 10 close pairs, 16 foreign
+crossings, no crossing near a bend, 12.1 s. In every form the lines are the tracks of
+every gap between two consecutive outline coordinates, a lane pitch (18 px) apart
+about the gap's middle and half a pitch clear of its ends (a gap of 80 px holds three,
+one of 50 one, one under a pitch none), and a face offers the tracks crossing its port
+range as its ports, the middle of the range too unless a track stands within 4 px of
+it; the port-derived lines, the 3 px port snap and the alignment points go. (1) That
+alone: 241 crossings, 1001 bends, 14 close pairs, 8 foreign, 2 near a bend, 51
+zigzags against 36, 17.6 s; ride_hailing's grid 181 by 166 lines against 208 by 148.
+The bends are the alignment points' loss: two nodes whose middles differ by a few px
+no longer meet in a straight arrow. (2) Every face's middle made a line of the grid
+too, so aligned middles meet straight and a face in line with a neighbour's middle
+offers that port: 235 crossings, 995 bends, 13 close, 20 border hugs against 13, 17.7
+s. (3) The outlines taken out of the grid altogether and each pin's grid point put on
+the first track beyond its inflated outline, so the clearance decides nothing but
+which cells are blocked: 304 crossings, 1016 bends, 35 close pairs, 27 hugs, 12 near a
+bend, and in the pictures the stubs are long and a route round a container goes the
+whole way round the page (youtube's origin fetch, its metadata cache); the grid 111
+by 130 and the run 10.9 s, the one gain. The clearance probe (plus and minus one and
+two px) on each: (1) 254, 237, 264, 259; (2) 265 and 257 at one px; (3) 301, 318, 317,
+314 — none of them under today's 211 and 238 by much, and (3), where the probe no
+longer moves a single grid line, still re-routes 17 to 26 fixtures.
+
+The diagnostic that explains it: with grid (2) in place, every track shifted by one px
+(`RDG_TUNE_TRACK_SHIFT=1`, a probe since removed), the grid's structure untouched,
+re-routes 26 fixtures and moves crossings 235 to 251. A pixel decides because the
+search's costs are near-tied, a px of length between two routes of the same shape,
+and the rip-up order and the review's layout choice then amplify the flip; where the
+lines come from does not enter it. So the regriding bet above stands, and the grid
+stays as it was. Found on the way and kept: a node whose pins all fell off the grid
+left the search with no goal, where the heuristic is infinite everywhere and the
+heap's prefer-deeper tie-break turns A* worst-first, re-improving every state for
+hours; `search` now answers `None` to an empty pin list.
+
+**Still open.** Not the grid but the ties: costs quantised to the lane (a route's
+length in lanes, not px, with the px as the last tie-break), or a tie-break that
+depends on the grid's indices rather than its coordinates, would let a px decide
+nothing by construction, at a cost to the px-level preferences the search has now.
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
   Purchase, Carrington, Allder, JGAA 2002 (UML preferences); Purchase, Pilcher, Plimmer,

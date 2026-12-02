@@ -579,6 +579,11 @@ impl Router<'_> {
     fn search(&self, srcs: &[Pin], dsts: &[Pin], c: &Constraints, strict: bool) -> Option<Route> {
         let Constraints { occ, own_groups, .. } = *c;
         let g = &self.grid;
+        // Without a goal the heuristic is infinite everywhere, and the heap's depth
+        // tie-break then pops the worst path first and re-improves every state for hours.
+        if srcs.is_empty() || dsts.is_empty() {
+            return None;
+        }
         let (nx, ny) = (g.xs.len(), g.ys.len());
         let n_states = nx * ny * 4;
         let mut best = vec![f64::INFINITY; n_states];
