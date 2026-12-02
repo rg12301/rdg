@@ -1662,3 +1662,34 @@ fall, crossings rise by 11 to 29 (adtech 6 to 15 at every weight) and close pair
 double. Pulling items toward the partners beside them puts their other arrows across
 each other, and P2 outranks P3: dropped, code reverted. The remaining placement items
 are container sizing beside a taller sibling (section 15) and title placement.
+
+## 20. The room beside a narrow tier, and a chain laid across the flow (2026-12-03)
+
+**The instrument.** `spacing_metrics` now sums, per container, the room beside each
+row of its direct items (items whose extents along the flow overlap form a row; the
+box's extent across the flow less the row's, times the row's extent along it), in
+thousands of px², as `box_slack` on the spacing line (`RDG_DEBUG_METRICS=1` names each
+container with its rows' widest and narrowest). Over the 49 fixtures at e8bd617: 5,327
+k px²; hybrid_cloud 843 k (31 percent of its canvas), ride_hailing 755 k, k8s 436 k,
+marketplace 397 k. Of 89 multi-row containers, 46 have a row under half their widest.
+The four worst containers share one shape, a narrow feeder row over a wide consumer
+row: hybrid_cloud's Global edge column (152 px) over its two regions (1,010), ride_
+hailing's trip domain (466) over marketplace and growth (1,257), k8s's monitoring and
+ingress (422) over ns:shop (843), multi_region's single node (108) over four regions
+(822). A layered layout cannot fill that room: the feeder has to sit in its own tier.
+
+**The remedy that reads as drawn by hand.** When the narrow row is a single child
+group that is a chain (three or more items, one per layer) and the row is narrower
+than a third of the container's widest, the chain is laid out again as one layer
+across the flow and the container arranged again (`Compound::flat`, in
+`layout_group`): DNS, CDN and WAF in a row at the top of the Cloud account instead of
+a column beside empty room. Only hybrid_cloud qualifies among the fixtures: height
+2,219 to 1,979 px, its `box_slack` 843 to 557 k, one more bend, everything else on the
+set identical. The chain keeps the order it was declared in. One layout test pins it:
+a chain of three over two wide groups comes out on one y in chain order.
+
+**What the instrument leaves.** The other three shapes (a narrow group of several
+rows, two narrow groups side by side, a single node) have no chain to lay across; for
+them the room is the price of the tier, unless the feeder is drawn beside its
+consumers as a side column, which the side-column rule (`SIDE_MIN_RANKS`) reserves for
+units wired to three or more tiers. Title placement remains as listed.

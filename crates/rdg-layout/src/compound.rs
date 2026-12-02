@@ -14,6 +14,11 @@
 //! its edges connect to, and inside every group each item slides toward its own
 //! neighbours, so arrows between tiers run short and straight.
 //!
+//! One exception to the inside-out order: a child group that is a chain (three or
+//! more items, one per layer) and sits alone in a layer narrower than a third of its
+//! container's widest layer is laid out again as one layer across the flow, so a
+//! column of three does not leave the room beside it empty (docs section 20).
+//!
 //! Everything is computed in a *flow frame* — `main` along the flow, `cross` across it —
 //! so one implementation serves both directions: left-to-right is the same layout
 //! transposed (a group's title row stays on top either way, see [`Frame::pad`]).
@@ -211,6 +216,9 @@ struct Compound<'a> {
     /// Per group, the lanes opened for those edges: `(cross, main0, main1)` in frame
     /// coordinates (see [`Compound::open_pass_through`]).
     corridor_lines: HashMap<usize, Vec<(f64, f64, f64)>>,
+    /// Groups laid out as one layer across the flow: a chain in a tier far narrower
+    /// than the widest tier of its container (see `layout_group`).
+    flat: HashSet<usize>,
 }
 
 impl Compound<'_> {
@@ -354,7 +362,29 @@ impl Compound<'_> {
         if items.is_empty() {
             return;
         }
-        let (layers, pos, content, corridors) = self.arrange(g, &items);
+        let (mut layers, mut pos, mut content, mut corridors) = self.arrange(g, &items);
+        // A layer that is one chain group (every layer of its own one item, three or
+        // more), narrower across the flow than a third of the group's widest layer,
+        // leaves the room beside it empty: the chain is laid across instead.
+        {
+            let extent = |layer: &[Item]| layer.iter().map(|it| pos[it].0 + self.size(*it).0).fold(f64::NEG_INFINITY, f64::max) - layer.iter().map(|it| pos[it].0).fold(f64::INFINITY, f64::min);
+            let widest = layers.iter().map(|l| extent(l)).fold(0.0, f64::max);
+            let chains: Vec<usize> = layers
+                .iter()
+                .filter(|l| l.len() == 1 && extent(l) * 3.0 < widest)
+                .filter_map(|l| match l[0] {
+                    Item::Group(c) if !self.flat.contains(&c) && self.block(c).layers.len() >= 3 && self.block(c).layers.iter().all(|x| x.len() == 1) => Some(c),
+                    _ => None,
+                })
+                .collect();
+            if !chains.is_empty() {
+                for c in chains {
+                    self.flat.insert(c);
+                    self.layout_group(c);
+                }
+                (layers, pos, content, corridors) = self.arrange(g, &items);
+            }
+        }
         let (w, h) = self.frame.swap(content);
         let group = &self.compiled.groups[g];
         let pad = self.frame.pad(group_padding(&self.config.tokens, group, w, h));
@@ -476,6 +506,11 @@ impl Compound<'_> {
             .collect();
         let mut rank = unit_ranks(items.len(), &rank_edges.iter().map(|(a, b)| (index[a], index[b])).collect::<Vec<_>>(), &is_group, &hints);
         let mut n_ranks = rank.iter().copied().max().map_or(0, |m| m + 1);
+        // A chain laid across the flow: one layer, in the chain's order.
+        if self.flat.contains(&g) {
+            rank = vec![0; items.len()];
+            n_ranks = 1;
+        }
         // Unwired items (a tier of stores, a box of replicas): a landscape grid — or,
         // for a side column, a portrait one (a stack of one or two columns).
         let portrait = self.portrait.contains(&g);
@@ -1155,7 +1190,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let frame = Frame { lr: config.direction == LayoutDirection::LeftToRight };
     let node_size = compiled.graph.node_indices().map(|n| (n, frame.swap(crate::layout_node_size(compiled, n, config)))).collect();
     let node_group = (0..compiled.groups.len()).flat_map(|g| compiled.group_nodes[g].iter().map(move |&n| (n, g))).collect();
-    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new() };
+    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new() };
     let outer_first = compiled.group_tree.outer_first();
     for &g in outer_first.iter().rev() {
         c.layout_group(g);
@@ -1812,4 +1847,34 @@ mod tests {
         assert_eq!(r[3], r[1] + 1);
         assert_eq!(r[4] + 1, r[3]);
     }
+    #[test]
+    fn a_chain_alone_in_a_narrow_tier_is_laid_across_the_flow() {
+        use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let group = |id: &str, nodes: &[&str], parent: Option<&str>| GroupDef { id: id.into(), label: id.into(), nodes: nodes.iter().map(|n| (*n).into()).collect(), parent: parent.map(String::from), ..Default::default() };
+        // A chain of three (edge) over two wide groups of four unwired nodes each.
+        let payload = DiagramPayload {
+            nodes: ["dns", "cdn", "waf", "l1", "l2", "l3", "l4", "r1", "r2", "r3", "r4"].into_iter().map(node).collect(),
+            edges: vec![
+                EdgeDef { from: "dns".into(), to: "cdn".into(), ..Default::default() },
+                EdgeDef { from: "cdn".into(), to: "waf".into(), ..Default::default() },
+                EdgeDef { from: "waf".into(), to: "l1".into(), ..Default::default() },
+                EdgeDef { from: "waf".into(), to: "r1".into(), ..Default::default() },
+            ],
+            groups: vec![
+                group("cloud", &["edge", "left", "right"], None),
+                group("edge", &["dns", "cdn", "waf"], Some("cloud")),
+                group("left", &["l1", "l2", "l3", "l4"], Some("cloud")),
+                group("right", &["r1", "r2", "r3", "r4"], Some("cloud")),
+            ],
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
+        let layout = layout_compound(&compiled, &LayoutConfig::default()).expect("a layout");
+        let y = |id: &str| layout.positions[&compiled.node_map[id]].y;
+        let x = |id: &str| layout.positions[&compiled.node_map[id]].x;
+        assert!((y("dns") - y("cdn")).abs() < 1e-6 && (y("cdn") - y("waf")).abs() < 1e-6, "one layer: {} {} {}", y("dns"), y("cdn"), y("waf"));
+        assert!(x("dns") < x("cdn") && x("cdn") < x("waf"), "in the chain's order");
+    }
+
 }
