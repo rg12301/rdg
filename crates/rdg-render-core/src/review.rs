@@ -21,7 +21,7 @@ use rdg_layout::{
 };
 
 use crate::routing::{
-    CLIP_MARGIN, EdgeRoutingPlan, ObstacleRect, Side, edge_full_path, first_clipping_segment, plan_all_edge_routes, port_point,
+    EdgeRoutingPlan, ObstacleRect, Side, edge_full_path, first_clipping_segment, plan_all_edge_routes, port_point,
 };
 
 
@@ -217,10 +217,11 @@ fn mid(span: (f64, f64)) -> f64 {
 /// `blocked` and attaches where arrows may: `Some(0)` for a straight line between
 /// facing spans, `Some(1)` for an L round one corner, `Some(2)` for a Z through the gap
 /// between them, `None` when none of those is clear (the route needs three bends or
-/// more, which this does not judge). Each leg is tested with the margin a route keeps
-/// off a box.
-fn min_free_bends(a: &NodeLayout, fa: &Faces, b: &NodeLayout, fb: &Faces, blocked: &[ObstacleRect]) -> Option<usize> {
-    let clear = |p: (f64, f64), q: (f64, f64)| !blocked.iter().any(|o| o.clips_segment(p.0, p.1, q.0, q.1, CLIP_MARGIN));
+/// more, which this does not judge). Each leg is tested with `clearance` off every
+/// box in `blocked`: the stub clearance a route keeps off a node (foreign containers
+/// are passed shrunk by the difference, since a leg may run just outside them).
+fn min_free_bends(a: &NodeLayout, fa: &Faces, b: &NodeLayout, fb: &Faces, blocked: &[ObstacleRect], clearance: f64) -> Option<usize> {
+    let clear = |p: (f64, f64), q: (f64, f64)| !blocked.iter().any(|o| o.clips_segment(p.0, p.1, q.0, q.1, clearance));
     let (ax0, ay0, ax1, ay1) = (a.x, a.y, a.x + a.width, a.y + a.height);
     let (bx0, by0, bx1, by1) = (b.x, b.y, b.x + b.width, b.y + b.height);
     let below = ay1 < by0;
@@ -866,7 +867,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 40.0 * m.border_hugs as f64
         + 30.0 * m.micro_jogs as f64
         + 20.0 * m.off_centre_faces as f64
-        + 160.0 * m.foreign_crossings as f64
+        + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
         + 150.0 * m.broken_ladders as f64
@@ -982,10 +983,11 @@ pub fn spacing_metrics(
         let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
         let own = |n: NodeIndex, g: usize| node_groups.get(&n).is_some_and(|v| v.contains(&g));
         let mut blocked: Vec<ObstacleRect> = layout.positions.iter().filter(|(n, _)| **n != es && **n != ed).map(|(_, nl)| ObstacleRect { x: nl.x, y: nl.y, w: nl.width, h: nl.height }).collect();
-        blocked.extend(group_rects.iter().enumerate().filter_map(|(g, r)| r.filter(|_| !own(es, g) && !own(ed, g))).map(|(x, y, w, h)| ObstacleRect { x: x + CLIP_MARGIN, y: y + CLIP_MARGIN, w: w - 2.0 * CLIP_MARGIN, h: h - 2.0 * CLIP_MARGIN }));
+        let clearance = tokens.stub_clearance();
+        blocked.extend(group_rects.iter().enumerate().filter_map(|(g, r)| r.filter(|_| !own(es, g) && !own(ed, g))).map(|(x, y, w, h)| ObstacleRect { x: x + clearance, y: y + clearance, w: w - 2.0 * clearance, h: h - 2.0 * clearance }));
         let bends = p.len().saturating_sub(2);
         let (fa, fb) = (Faces::of(compiled, es, a, tokens), Faces::of(compiled, ed, b, tokens));
-        if let Some(free) = min_free_bends(a, &fa, b, &fb, &blocked).filter(|&f| f < bends) {
+        if let Some(free) = min_free_bends(a, &fa, b, &fb, &blocked, clearance).filter(|&f| f < bends) {
             m.overbent += 1;
             m.excess_bends += bends - free;
             if switches::debug(Topic::Metrics) {
@@ -1725,14 +1727,14 @@ mod tests {
         let block = |x: f64, y: f64| ObstacleRect { x, y, w: 60.0, h: 40.0 };
         // b under a: a straight line; a wall across the whole gap: three bends or more.
         let (a, b) = (plain(0.0, 0.0), plain(0.0, 200.0));
-        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[]), Some(0));
-        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[ObstacleRect { x: -500.0, y: 100.0, w: 1000.0, h: 40.0 }]), None);
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[], 6.0), Some(0));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[ObstacleRect { x: -500.0, y: 100.0, w: 1000.0, h: 40.0 }], 6.0), None);
         // b to the lower right: an L round the corner; both corners blocked: a Z
         // through the gap between them.
         let b = plain(200.0, 200.0);
-        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[]), Some(1));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[], 6.0), Some(1));
         let b = plain(80.0, 200.0);
-        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[block(90.0, 0.0), block(0.0, 160.0)]), Some(2));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[block(90.0, 0.0), block(0.0, 160.0)], 6.0), Some(2));
         // b above a and captioned (an icon under a caption): no straight line up into
         // its bottom, and from a's own column no L or Z reaches another face.
         // The drawn shape is resolved from the theme before layout; here it is set.
@@ -1742,9 +1744,9 @@ mod tests {
         let (a, b) = (plain(0.0, 200.0), NL { x: 0.0, y: 0.0, width: 60.0, height: 70.0 });
         let fb = Faces::of(&captioned, cb, &b, &tokens);
         assert!(!fb.bottom_entry, "{:?}", crate::style::outline_of(&captioned.graph[cb], &tokens));
-        assert_eq!(min_free_bends(&a, &Faces::of(&captioned, ca, &a, &tokens), &b, &fb, &[]), None);
+        assert_eq!(min_free_bends(&a, &Faces::of(&captioned, ca, &a, &tokens), &b, &fb, &[], 6.0), None);
         let plain_b = build_graph(&payload_two_nodes()).unwrap();
-        assert_eq!(min_free_bends(&a, &faces(ia, &a), &plain(0.0, 0.0), &Faces::of(&plain_b, plain_b.node_map["b"], &plain(0.0, 0.0), &tokens), &[]), Some(0));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &plain(0.0, 0.0), &Faces::of(&plain_b, plain_b.node_map["b"], &plain(0.0, 0.0), &tokens), &[], 6.0), Some(0));
     }
 
     #[test]

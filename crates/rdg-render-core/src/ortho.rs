@@ -1167,7 +1167,7 @@ pub fn route_orthogonal_with(
             let under_label = match (side, outline, compiled.graph[n].shape.as_deref()) {
                 (Side::Bottom, crate::style::Outline::Captioned { .. }, Some("icon")) if !exit => W_UNDER_LABEL,
                 (Side::Bottom, crate::style::Outline::Captioned { .. }, Some("tile")) if !exit => 2.0 * W_BEND,
-                (Side::Bottom, crate::style::Outline::Captioned { .. }, _) => W_BEND,
+                (Side::Bottom, crate::style::Outline::Captioned { .. }, _) => switches::tune("W_CAPTION_EXIT", W_BEND),
                 _ => 0.0,
             };
             for &(frac, port, gp) in face_pts.get(&(n, side)).map_or(&[][..], |v| v.as_slice()) {
@@ -1284,9 +1284,11 @@ pub fn route_orthogonal_with(
                 if round == REROUTE_ROUNDS && switches::debug_is(Topic::Ortho, "costs") {
                     let (c, bends) = router.explain(&r, &c);
                     let pts: Vec<String> = r.cells.iter().map(|&(i, j)| { let (x, y) = router.grid.pt(i, j); format!("({x:.0},{y:.0})") }).collect();
+                    // Ports within a pitch of this route's own, the route itself not yet applied.
+                    let taken = (occ.ports_near(&r.src, router.pitch), occ.ports_near(&r.dst, router.pitch));
                     eprintln!(
-                        "cost {} -> {}: pins {:.0}+{:.0} len {:.0} bends {bends}={:.0} share {:.0} crowd {:.0} cross {:.0} border {:.0} along_border {:.0} along_node {:.0} | {}",
-                        compiled.graph[s].id, compiled.graph[d].id, r.src.cost, r.dst.cost, c.len, c.bend, c.share, c.crowd, c.cross, c.border, c.along_border, c.along_node, pts.join("")
+                        "cost {} -> {}: pins {:.0}+{:.0} taken {}+{} len {:.0} bends {bends}={:.0} share {:.0} crowd {:.0} cross {:.0} border {:.0} along_border {:.0} along_node {:.0} | {}",
+                        compiled.graph[s].id, compiled.graph[d].id, r.src.cost, r.dst.cost, taken.0, taken.1, c.len, c.bend, c.share, c.crowd, c.cross, c.border, c.along_border, c.along_node, pts.join("")
                     );
                 }
                 apply(&mut occ, &router.grid, &r, 1);
