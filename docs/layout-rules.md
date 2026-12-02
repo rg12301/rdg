@@ -1563,3 +1563,39 @@ foreign container) as a gate, not a weight, and a per-drawing worst-arrow term b
 the sums, so a layout cannot buy crossings with one tour round the canvas. With that
 in place the three repricings above can be measured again, each against the
 instrument, which then falls or does not for the right reason.
+
+### 2026-12-02, round 4: the judge's structure, measured and not landed
+
+Three terms, each a tunable at zero by default (`RDG_TUNE_W_ZIGZAG` per route of four
+or more bends, `RDG_TUNE_W_WORST` per bend of the worst route past three,
+`RDG_TUNE_W_EXCESS` per excess bend over the simplest route), and the foreign crossing
+at 500 as before, swept against the round 3 baseline (crossings 200, bends 913, hugs
+18, foreign 12, close 8, zigzags 37, overbent 88):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | overbent / excess | length |
+|---|---|---|---|---|---|---|---|---|
+| zigzag 150 | 214 | 900 | 12 | 17 | 4 | 27 | 79 / 101 | +1.1 % |
+| worst 100 | 205 | 900 | 14 | 14 | 9 | 35 | 78 / 103 | +0.2 % |
+| excess 40 | 209 | 902 | 14 | 16 | 3 | 32 | 81 / 99 | +1.1 % |
+| foreign 500 + zigzag 150 | 203 | 925 | 4 | 29 | 6 | 32 | 84 / 114 | +1.1 % |
+| foreign 500 + excess 40 | 206 | 927 | 6 | 22 | 9 | 38 | 78 / 107 | +2.5 % |
+| foreign 500 + zigzag + excess | 224 | 896 | 8 | 16 | 7 | 29 | 73 / 100 | +0.9 % |
+
+Each term lowers what it names and raises crossings, which is what section 1's
+"a detour must cost more than the crossings it avoids" asks for; the pictures refuse
+it anyway: the zigzag charge takes ride_hailing back to its 50-crossing layout with
+six parallel lines down its right side, gives warehouse two loops round its left for
+three more crossings, and moves iot_fleet's storage to where its arrows loop round the
+top; the gate makes video_conferencing taller with jogs. Nothing landed.
+
+**Diagnosis, and where the lever is.** The judge chooses among a handful of candidates
+per bet (title width, side columns, tiers, the fold, two spacings, three grids), and
+on these fixtures every candidate carries defects; a re-weighting picks a different
+defect, it does not remove one. Rounds 3 and 4 together say selection cannot fix what
+generation does not offer: the arrows that loop round a container, the bundles down
+one side and the long detours all come from where the placement puts a node relative
+to its partners across container walls (hybrid_cloud's ALB at the far end of its
+subnet from the apps it feeds; iot_fleet's storage on the wrong side of its
+producers). The next round is generation: order nodes and child groups inside a
+container by their outside partners and put them on the facing side, measured by the
+instrument and the contact sheet, with the judge as it is.
