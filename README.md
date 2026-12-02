@@ -45,6 +45,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     loop over a row of nodes sits close to them instead of at the container's edge.
     Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
     `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
+  - *A fan member is judged as drawn*: the check for an arrow cutting through a node
+    follows a bundled arrow to its junction on the trunk (and from its branch point)
+    instead of a straight leg to its port, so a bundle no longer carries a false
+    anomaly into the choice between layouts.
   - *The main path runs straight and the branches stand apart*: in a flowchart or
     state machine the heaviest chain of arrows is held to one line and the branches
     hang off it; two neighbours of a rank that belong to different sub-flows stand one
