@@ -60,6 +60,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `aspect` among the exceeded ceilings when the drawing is a strip or a ribbon; the
     spacing line counts fan members left out of their trunk (`ladders_broken=`) and
     the bends on the flow's main path (`spine_bends=`).
+  - *The search's grid is judged a pixel either way*: the grid search's lines fall
+    where ports and outlines happen to lie, and a pixel's shift moves a twentieth of
+    the crossings over the fixtures, so the review routes its chosen layout on the
+    grids two px either way as well and keeps the routed whole that judges best
+    (crossings 226 to 219, bends 929 to 920 over the fixtures, for 42 percent more
+    run time); `RDG_REGRID=off` keeps the one grid. Section 17 of the rules doc has
+    the sensitivity measurement.
   - *A `same_rank` list whose members feed one another is ignored in a plain layout
     too*, as `--check` warns and the container layout already did, instead of being
     levelled rank by rank to the iteration cap with the main path looping round the

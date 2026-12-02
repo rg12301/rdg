@@ -823,7 +823,7 @@ mod tests {
         let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
         let config = LayoutConfig::default();
         let layout = rdg_layout::compute_layout(&compiled, &config).expect("a layout");
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, rdg_dispatch::RoutingAlgorithm::VisibilityGraphAStar, &config.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, rdg_dispatch::RoutingAlgorithm::VisibilityGraphAStar, &config.tokens, 0.0);
         (compiled, config, layout, plans)
     }
 

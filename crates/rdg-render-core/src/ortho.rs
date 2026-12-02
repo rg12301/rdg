@@ -775,20 +775,29 @@ pub fn route_orthogonal(
     layout: &LayoutResult,
     tokens: &DesignTokens,
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
-    route_orthogonal_with(compiled, layout, tokens, &HashMap::new())
+    route_orthogonal_with(compiled, layout, tokens, &HashMap::new(), 0.0)
 }
 
 /// Routes every edge not in `fixed` around the `fixed` plans: their lines and ports are
 /// in the search's occupancy from the start, so a searched route crosses them only at
 /// a price and never takes their port — the structural router's plans stand, the few it
 /// could not place are threaded around them.
+///
+/// `grid_offset` (px) moves the grid's lines: the obstacle outlines and the pins stand
+/// that much further from (or nearer to) every node than the stub clearance. The
+/// search is a heuristic whose result swings with where its lines fall (a pixel moves
+/// a twentieth of the crossings over the fixtures, docs section 17), so the dispatcher
+/// routes a pixel either way as well and judges the three. The stubs, the simplify
+/// pass and the nudge keep the real clearance whatever the offset.
 pub fn route_orthogonal_with(
     compiled: &CompiledGraph,
     layout: &LayoutResult,
     tokens: &DesignTokens,
     fixed: &HashMap<EdgeIndex, EdgeRoutingPlan>,
+    grid_offset: f64,
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
     let clearance = tokens.stub_clearance();
+    let grid_clearance = clearance + grid_offset;
     let pitch = tokens.min_port_pitch().max(tokens.px(2.0));
     let tb = !layout.positions.is_empty() && is_top_to_bottom(compiled, layout);
 
@@ -814,7 +823,7 @@ pub fn route_orthogonal_with(
     // --- Obstacles -----------------------------------------------------------------
     let mut node_ids: Vec<NodeIndex> = layout.positions.keys().copied().collect();
     node_ids.sort();
-    let mut obstacles: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(clearance)).collect();
+    let mut obstacles: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(grid_clearance)).collect();
     for tz in crate::routing::compute_group_title_zones(compiled, layout, tokens) {
         obstacles.push(Rect { x0: tz.min_x, y0: tz.min_y, x1: tz.max_x, y1: tz.max_y - tokens.px(0.5) });
     }
@@ -887,10 +896,10 @@ pub fn route_orthogonal_with(
             let mut v = Vec::new();
             for f in fracs {
                 let (port, gp) = match side {
-                    Side::Top => ((r.x0 + nl.width * f, r.y0), (r.x0 + nl.width * f, r.y0 - clearance)),
-                    Side::Bottom => ((r.x0 + nl.width * f, r.y1), (r.x0 + nl.width * f, r.y1 + clearance)),
-                    Side::Left => ((r.x0, r.y0 + nl.height * f), (r.x0 - clearance, r.y0 + nl.height * f)),
-                    Side::Right => ((r.x1, r.y0 + nl.height * f), (r.x1 + clearance, r.y0 + nl.height * f)),
+                    Side::Top => ((r.x0 + nl.width * f, r.y0), (r.x0 + nl.width * f, r.y0 - grid_clearance)),
+                    Side::Bottom => ((r.x0 + nl.width * f, r.y1), (r.x0 + nl.width * f, r.y1 + grid_clearance)),
+                    Side::Left => ((r.x0, r.y0 + nl.height * f), (r.x0 - grid_clearance, r.y0 + nl.height * f)),
+                    Side::Right => ((r.x1, r.y0 + nl.height * f), (r.x1 + grid_clearance, r.y0 + nl.height * f)),
                 };
                 // A pin inside some other obstacle (a neighbour too close) is unusable.
                 if let Some(o) = obstacles.iter().find(|o| o.strictly_contains(gp)) {
@@ -987,7 +996,7 @@ pub fn route_orthogonal_with(
     let with_midpoints = |mut v: Vec<f64>, pins: &[f64]| {
         v.sort_by(f64::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 0.5);
-        let mids: Vec<f64> = v.windows(2).filter(|w| w[1] - w[0] > 2.0 * clearance).map(|w| (w[0] + w[1]) / 2.0).collect();
+        let mids: Vec<f64> = v.windows(2).filter(|w| w[1] - w[0] > 2.0 * grid_clearance).map(|w| (w[0] + w[1]) / 2.0).collect();
         v.extend(mids);
         v.sort_by(f64::total_cmp);
         // Lines a few px apart would let two routes run visibly on top of each other
@@ -1050,7 +1059,7 @@ pub fn route_orthogonal_with(
             let mut blockers: Vec<Rect> = node_ids
                 .iter()
                 .filter(|n| node_groups.get(n).copied().unwrap_or(0) & bit != 0)
-                .map(|n| Rect::of(&layout.positions[n]).inflate(clearance))
+                .map(|n| Rect::of(&layout.positions[n]).inflate(grid_clearance))
                 .collect();
             blockers.extend(group_ids.iter().zip(&groups).filter(|&(&gj, _)| gj != gi && ancestors(gj).any(|a| a == gi)).map(|(_, r)| r.inflate(border_lane)));
             let v = xs.iter().map(|&x| x > g.x0 + border_lane && x < g.x1 - border_lane && !blockers.iter().any(|b| x > b.x0 && x < b.x1)).collect();
@@ -1065,7 +1074,7 @@ pub fn route_orthogonal_with(
         .map(|tz| Rect { x0: tz.min_x, y0: tz.min_y, x1: tz.max_x, y1: tz.max_y + tokens.channel_pitch() * 0.75 })
         .collect();
 
-    let node_zone = clearance + tokens.channel_pitch() * switches::tune("NODE_ZONE", 0.5);
+    let node_zone = grid_clearance + tokens.channel_pitch() * switches::tune("NODE_ZONE", 0.5);
     let node_rects: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n])).collect();
     for j in 0..ny {
         for i in 0..nx {
@@ -2027,6 +2036,20 @@ mod tests {
             let mid = ((w[0].0 + w[1].0) / 2.0, (w[0].1 + w[1].1) / 2.0);
             assert!(!Rect::of(m).strictly_contains(mid), "segment through blocker: {pts:?}");
         }
+    }
+
+    #[test]
+    fn a_grid_offset_inflates_the_obstacles_the_search_keeps_clear_of() {
+        // a and b side by side with a 60 px gap: a pin on a's right face stands the
+        // clearance (24 px) out, 36 px short of b, outside b's inflated box, so the
+        // arrow runs straight across. With the grid 16 px further out the pin sits
+        // inside b's box and is dropped, and the search takes another face.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("b", 280.0, 100.0)], &[("a", "b")]);
+        let tokens = DesignTokens::default();
+        assert!((tokens.stub_clearance() - 24.0).abs() < 1e-9);
+        let side = |offset: f64| route_orthogonal_with(&c, &l, &tokens, &HashMap::new(), offset).values().next().unwrap().src_side;
+        assert_eq!(side(0.0), Side::Right);
+        assert_ne!(side(16.0), Side::Right);
     }
 
     #[test]

@@ -310,7 +310,7 @@ mod tests {
         .unwrap();
         let config = rdg_layout::LayoutConfig::default();
         let layout = rdg_layout::compute_layout(&compiled, &config).unwrap();
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, rdg_dispatch::RoutingAlgorithm::VisibilityGraphAStar, &config.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, rdg_dispatch::RoutingAlgorithm::VisibilityGraphAStar, &config.tokens, 0.0);
         let theme = Theme::builtin("light").unwrap();
         let f = compute_frame(&compiled, &layout, &plans, &theme, &config.tokens).unwrap();
         let t = f.title.as_ref().unwrap();
