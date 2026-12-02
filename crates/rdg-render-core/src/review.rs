@@ -1128,7 +1128,7 @@ fn compute_reviewed_layout_with(
             }
         };
         let edge_plans = if layout.sequence_info.is_none() {
-            plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens)
+            plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens, 0.0)
         } else {
             HashMap::new()
         };
@@ -1189,6 +1189,22 @@ fn compute_reviewed_layout_with(
         }
         let (_, layout, edge_plans, _, chosen) = pick;
         config = chosen;
+        // The search's grid is noisy at the pixel scale (docs section 17): the chosen
+        // layout is routed on the grids two px either way as well, and the routed
+        // whole that judges best stands. `RDG_REGRID=off` keeps the one grid.
+        let edge_plans = if switches::regrid_off() || layout.sequence_info.is_some() {
+            edge_plans
+        } else {
+            let mut best = (badness(compiled, &layout, &edge_plans, &config.tokens), edge_plans);
+            for offset in [-2.0, 2.0] {
+                let plans = plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &config.tokens, offset);
+                let s = badness(compiled, &layout, &plans, &config.tokens);
+                if s < best.0 {
+                    best = (s, plans);
+                }
+            }
+            best.1
+        };
         let (canvas_w, canvas_h) = estimate_canvas_bounds(&layout);
         let anomalies = detect_anomalies(compiled, &layout, &edge_plans, canvas_w, canvas_h, &config.tokens);
         let count = anomalies.iter().filter(|a| retryable(a)).count();
@@ -1223,7 +1239,7 @@ fn compute_reviewed_layout_with(
                 // direction carry over.
                 let nudged_layout = LayoutResult { positions: nudged_positions, ..layout.clone() };
                 let nudged_edge_plans =
-                    plan_all_edge_routes(compiled, &nudged_layout, decision.routing.algorithm, &config.tokens);
+                    plan_all_edge_routes(compiled, &nudged_layout, decision.routing.algorithm, &config.tokens, 0.0);
                 let (nw, nh) = estimate_canvas_bounds(&nudged_layout);
                 let nudged_count =
                     detect_anomalies(compiled, &nudged_layout, &nudged_edge_plans, nw, nh, &config.tokens).iter().filter(|a| retryable(a)).count();
@@ -1594,7 +1610,7 @@ mod tests {
         // `compute_reviewed_layout`'s pass 1 would have reported before this
         // milestone's feedback step.
         let raw_layout = compute_force_layout(&compiled, &config).unwrap();
-        let raw_edge_plans = plan_all_edge_routes(&compiled, &raw_layout, decision.routing.algorithm, &tokens);
+        let raw_edge_plans = plan_all_edge_routes(&compiled, &raw_layout, decision.routing.algorithm, &tokens, 0.0);
         let (raw_w, raw_h) = estimate_canvas_bounds(&raw_layout);
         let raw_count = detect_anomalies(&compiled, &raw_layout, &raw_edge_plans, raw_w, raw_h, &tokens).len();
 

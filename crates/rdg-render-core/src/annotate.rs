@@ -938,6 +938,7 @@ mod tests {
             &layout,
             crate::routing::RoutingAlgorithm::CornerHeuristic,
             &cfg.tokens,
+            0.0,
         );
         (compiled, layout, plans, cfg.tokens)
     }
@@ -956,7 +957,7 @@ mod tests {
         .unwrap();
         let cfg = rdg_layout::LayoutConfig::default();
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
         let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
         let path_of = |e| edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();
         for e in compiled.graph.edge_indices() {
@@ -1000,7 +1001,7 @@ mod tests {
         .unwrap();
         let cfg = rdg_layout::LayoutConfig { rank_spacing: END_BADGE_FROM as u32 + 100, ..Default::default() };
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
-        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens);
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
         let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
         let e = compiled.graph.edge_indices().next().unwrap();
         let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();

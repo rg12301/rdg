@@ -851,6 +851,7 @@ mod tests {
             &layout,
             rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic,
             &tokens,
+            0.0,
         );
         render_svg(&compiled, &layout, &edge_plans, &theme, None, &tokens).unwrap()
     }

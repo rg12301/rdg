@@ -117,6 +117,12 @@ pub fn tracks_off() -> bool {
     value("RDG_TRACKS").as_deref() == Some("off")
 }
 
+/// `RDG_REGRID=off`: the review keeps its chosen layout's routes as searched on the
+/// one grid instead of judging the grids two px either way as well.
+pub fn regrid_off() -> bool {
+    value("RDG_REGRID").as_deref() == Some("off")
+}
+
 /// `RDG_NO_QUALITY_RETRY=1`: no wider retry of a layout that is over its crossing ceiling.
 pub fn no_quality_retry() -> bool {
     set("RDG_NO_QUALITY_RETRY")

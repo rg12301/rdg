@@ -1175,9 +1175,53 @@ bend). The plain path now ignores such a list, as the compound path and `--check
 already did: bends 5 to 4, spine bends 2 to 0, arrow length 1195 to 887 px on that
 fixture, every other fixture to the byte.
 
-**Still open.** The search's grid sensitivity.
+**Still open.** None from this round; the search's grid sensitivity is section 17.
 
-## Sources
+## 17. The search grid's sensitivity, measured (2026-12-02)
+
+Section 14 saw it in one number: moving every captioned node's bottom pin 6 px
+re-routed most of the fixtures. Measured properly, with two probes that move only the
+search's grid and nothing the polish or the layout does: shifting every gap midline
+(`with_midpoints`) by 3 px either way moves crossings 226 to 223 or 225 and bends by
+one to three; shifting the obstacle outlines and the pin points (the `clearance` the
+grid is built from, 24 px) by a pixel moves crossings 226 to 211 (minus one) or 238
+(plus one), bends 929 to 953 or 961, close pairs 10 to 16 at plus one, foreign
+crossings 16 to 8 at plus one, floating labels 3 to 4 or 6; at minus two, 215; at plus
+two, 222 with bends 995. No trend, noise: the swing is a twentieth of the crossings
+per pixel, and it sits on the big container drawings (ride_hailing 54 against 39, 46,
+41, 46 over the five grids; marketplace 26 against 18, 30, 23, 21; video_conferencing
+17 against 18, 22, 13, 13), while 34 fixtures do not move at all. The best of the five
+grids per fixture would be 194 crossings against 226.
+
+Where the lines come from (a census on ride_hailing): 702 raw coordinates per axis, of
+which 412 are candidate ports (each face offers its middle, up to seven evenly spaced
+points and an alignment point per neighbour), the rest obstacle outlines, container
+borders, reserved corridors and the gap midlines; after the 3 px port snap and the 4
+px line collapse, 208 by 148 lines, about one every 10 px. The thresholds are the
+discontinuity: two lines 3.9 px apart are one lane, 4.1 px apart two, and the A* then
+takes a different route through a grid whose costs are near-tied; the pins a bigger
+inflation swallows (a face's point inside a neighbour's box) drop out, and the search
+takes another face.
+
+**Judged regridings.** Until the grid is built from tracks rather than from wherever
+ports fall (section 13 step 2 proper), the noise is harvested the way the review
+harvests every other bet. Three grids on every layout candidate (the search and the
+composite each at minus one, zero and plus one px) took crossings 226 to 221 and
+bends 929 to 918 at 3.9 times the run time (13 s to 50 s over the 49 fixtures), and
+at two px either way 226 to 205 with border hugs 13 to 17; too dear. The chosen
+layout alone, routed again on the grids two px either way after the layout bets are
+settled and judged by `badness` (`RDG_REGRID=off` keeps the one grid): crossings 226
+to 219, bends 929 to 920, detours 1 to 0, border hugs 13 to 12, arrow length down 0.5
+percent, canvas side down 0.2 percent, against close pairs 10 to 13, crossings at
+bends 0 to 2 and floating labels 3 to 4, for 42 percent of the run time (15.7 s to
+22.3 s). ride_hailing 54 to 50 crossings, video_conferencing 17 to 13, hybrid_cloud's
+bends 30 to 23, document_approval's strip a tenth narrower; 34 fixtures unchanged.
+The extra cost is two more runs of the whole dispatcher, channel router included,
+though only the search and the composite read the offset: sharing the channel plans
+across the three would cut the extra to the searches alone.
+
+**Still open.** The grid itself: lines in each gap at the lane pitch, ports chosen
+from the lines rather than lines from the ports, so that a pixel decides nothing.
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
   Purchase, Carrington, Allder, JGAA 2002 (UML preferences); Purchase, Pilcher, Plimmer,
