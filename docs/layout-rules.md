@@ -1159,8 +1159,23 @@ was tried first: it moved one label on one fixture and cost 27 percent of the ru
 already costs the judge 160 against 100 for a plain one; the container bet's extra
 foreign crossings are what it traded for close pairs and hugs, not a blind spot.
 
-**Still open.** Continuity scored along the spine's route (its bends count no more
-than any other's today); the search's grid sensitivity.
+**Continuity along the spine was already there.** The instrument first: the layout
+names the main path's arrows (`LayoutResult::spine`) and the quality report counts
+their bends apart (`spine_bends=` on the spacing line and in the judge's breakdown).
+Over the 49 fixtures: 12 spine bends, ten of them on social_graph_dense, a mesh with
+no main path to speak of, two on layout_hints; 47 drawings run their main path as one
+line. Charging the judge 55, 110 or 200 per spine bend changed no pick on any fixture:
+the straightening holds the path, and no bet moves it off. The charge was dropped and
+the count kept. The two on layout_hints were a placement fault the count pointed at:
+its `same_rank` pair primary, replica feeds one another, and the plain layered path
+levelled the pair to the iteration cap (nine empty ranks under app, the cache leaf
+centred on the main path's line between app and primary, the path looping round the
+cache, and the compaction then moving primary 110 px off the line without changing a
+bend). The plain path now ignores such a list, as the compound path and `--check`
+already did: bends 5 to 4, spine bends 2 to 0, arrow length 1195 to 887 px on that
+fixture, every other fixture to the byte.
+
+**Still open.** The search's grid sensitivity.
 
 ## Sources
 

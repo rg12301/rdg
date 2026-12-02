@@ -188,6 +188,10 @@ pub struct LayoutResult {
     /// border and its content is what the compaction kept, not a padding recomputed
     /// from the smaller content.
     pub fixed_group_rects: Option<Vec<Option<groups::Rect>>>,
+    /// The arrows of the flow's main path in flow order (see `sugiyama::spine`), the
+    /// line a reader traces first, so the quality report counts its bends apart.
+    /// Empty for a schema, a compound, force-directed or sequence layout.
+    pub spine: Vec<petgraph::stable_graph::EdgeIndex>,
 }
 
 // ---------------------------------------------------------------------------
