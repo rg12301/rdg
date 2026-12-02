@@ -66,7 +66,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     grids two px either way as well and keeps the routed whole that judges best
     (crossings 226 to 219, bends 929 to 920 over the fixtures, for 42 percent more
     run time); `RDG_REGRID=off` keeps the one grid. Section 17 of the rules doc has
-    the sensitivity measurement.
+    the sensitivity measurement, and the grid built from tracks instead of ports that
+    was tried against it and measured worse in three forms.
   - *A `same_rank` list whose members feed one another is ignored in a plain layout
     too*, as `--check` warns and the container layout already did, instead of being
     levelled rank by rank to the iteration cap with the main path looping round the
