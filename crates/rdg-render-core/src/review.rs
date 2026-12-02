@@ -871,6 +871,9 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
         + 150.0 * m.broken_ladders as f64
+        + switches::tune("W_ZIGZAG", 0.0) * m.zigzags as f64
+        + switches::tune("W_WORST", 0.0) * m.max_bends.saturating_sub(3) as f64
+        + switches::tune("W_EXCESS", 0.0) * m.excess_bends as f64
         + 0.1 * m.total_len
         + if cramped { 1000.0 } else { 0.0 }
 }
