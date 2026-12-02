@@ -1256,10 +1256,46 @@ left the search with no goal, where the heuristic is infinite everywhere and the
 heap's prefer-deeper tie-break turns A* worst-first, re-improving every state for
 hours; `search` now answers `None` to an empty pin list.
 
-**Still open.** Not the grid but the ties: costs quantised to the lane (a route's
-length in lanes, not px, with the px as the last tie-break), or a tie-break that
-depends on the grid's indices rather than its coordinates, would let a px decide
-nothing by construction, at a cost to the px-level preferences the search has now.
+**Lane-quantised costs, tried and dropped (2026-12-02).** The open idea above, that
+the ties and not the grid decide, was measured in three forms, each a probe in
+`step_cost` (removed again), over the 49 fixtures with `RDG_REGRID=off` and the
+clearance moved by minus two to plus two px: (a) a step's length rounds to whole lanes
+(18 px) and every per-px term (sharing, crowding, along a border or a node) is charged
+on the rounded length, the raw px entering only as a tie-break at a ten-thousandth
+(under a third of a px over the longest route, so it never outweighs a lane or the
+smallest weight); (b) the same without the px tie-break, so equal routes resolve on
+the heap's state index, which is already the y index, then x, then direction (the
+"index tie-break" of the idea is today's code; a px decides inside f, not after it);
+(c) one lane per grid cell whatever its px, so no px length enters the cost at all.
+Crossings over the five grids, today's costs first: 215, 211, 226, 238, 222 (bends 916,
+953, 929, 961, 995); (a) 215, 222, 212, 223, 211 (bends 944, 934, 926, 952, 962);
+(b) the same to the fixture, bar one off-centre port; (c) 238, 221, 227, 227, 208
+(bends 901, 931, 932, 941, 946). The fixtures re-routed between one grid and the next
+one px over: today 29 to 30, (a) 25 to 34, (c) 25 to 32. The sensitivity does not
+move. At offset zero against the base of 226 crossings, 929 bends, 10 close pairs,
+13 hugs, 16 foreign, 3 floating labels: (a) 212, 926, 13, 19, 18, 7, with four
+crossings near a bend against none, and 33 fixtures re-routed (ride_hailing 54 to 46
+crossings, marketplace 26 to 18, against healthcare 17 to 19 with five close pairs,
+hybrid_cloud 6 to 9, multiplayer 14 to 16); (c) 227, 932, 20, 17, 14, 4, zigzags 36
+to 46 and the off-centre ports doubled, at 15 percent more run time (the heuristic
+overestimates once a step costs a lane, and the search opens more). The pictures of
+(a): youtube's Web Client leaves by two parallel runs round the Edge box and a route
+jogs under the API Gateway, hybrid_cloud and ride_hailing reshuffle without reading
+better; a metric win on crossings with a worse drawing.
+
+Why no cost rule can do it: the probe moves the grid's structure, not only its px.
+A line-count census per fixture (`xs.len()` by `ys.len()` of the first search grid)
+differs from the zero grid on 38 to 40 of the 41 fixtures that have one at every
+offset (ride_hailing 188 by 116, 189 by 116, 191 by 119, 190 by 121, 191 by 120 over
+the five): the 3 px port snap and the 4 px collapse take lines in and out, the pins a
+bigger inflation swallows drop, the midlines that need a gap over twice the clearance
+come and go. Rounding the lengths to lanes only moves the discontinuity to the half
+lane, and with the lines about 10 px apart, half a lane is where most steps sit. So
+the costs stay in px with their px-level preferences, the regriding bet above stands
+(crossings 226 to 219, bends 929 to 920 at 42 percent of the run time, reproduced),
+and the hang guard (`search` answers `None` to an empty pin list) stays. What would
+take the px out is a grid whose lines do not depend on the clearance at all, which
+the track grid above tried and lost on other grounds.
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
   Purchase, Carrington, Allder, JGAA 2002 (UML preferences); Purchase, Pilcher, Plimmer,
