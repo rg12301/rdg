@@ -51,6 +51,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *A chain in a narrow tier runs across the flow*: a container's child that is a
+    chain of three or more, alone in a tier narrower than a third of the container's
+    widest, is laid out as a row (DNS, CDN, WAF across the top of a cloud account)
+    instead of a column beside empty room; the spacing line reports the room beside
+    each container's rows as `box_slack`.
   - *A tied pair of containers stacks under the one a reader reaches first*: two
     groups that call each other both ways with equal counts sat side by side; now the
     one fed from outside their container (a public subnet the WAF feeds) goes above

@@ -845,6 +845,12 @@ pub struct SpacingMetrics {
     /// charged: the instrument of docs section 18.
     pub overbent: usize,
     pub excess_bends: usize,
+    /// Container room beside its rows: per group, for each row of its direct items
+    /// (those whose extents along the flow overlap), the box's extent across the flow
+    /// less the row's, times the row's extent along it; summed over the groups, in
+    /// thousands of px². The empty quarter beside a narrower tier, measured (docs
+    /// section 20).
+    pub box_slack: f64,
     /// Pairs of sibling arrows on one face turning opposite ways, and how many of them
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
@@ -996,6 +1002,42 @@ pub fn spacing_metrics(
             if switches::debug(Topic::Metrics) {
                 eprintln!("overbent: {} -> {} has {bends} bends, {free} would do{}", compiled.graph[es].id, compiled.graph[ed].id, if plan.searched { " (searched)" } else { "" });
             }
+        }
+    }
+    // Each group's room outside its rows.
+    let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
+    for (g, (_, _, gw, gh)) in group_rects.iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
+        // Direct items: own nodes and child groups' boxes, as (x, y, w, h).
+        let mut items: Vec<(f64, f64, f64, f64)> = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| (nl.x, nl.y, nl.width, nl.height)).collect();
+        items.extend(compiled.group_tree.children(g).filter_map(|c| group_rects[c]));
+        // Rows: items whose extents along the flow overlap, merged transitively.
+        let along = |it: &(f64, f64, f64, f64)| if lr { (it.0, it.0 + it.2) } else { (it.1, it.1 + it.3) };
+        items.sort_by(|a, b| along(a).0.total_cmp(&along(b).0));
+        let mut rows: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut row_end = f64::NEG_INFINITY;
+        for it in &items {
+            let (a0, a1) = along(it);
+            if a0 < row_end {
+                let r = rows.last_mut().expect("a row is open");
+                let (x1, y1) = ((r.0 + r.2).max(it.0 + it.2), (r.1 + r.3).max(it.1 + it.3));
+                r.0 = r.0.min(it.0);
+                r.1 = r.1.min(it.1);
+                r.2 = x1 - r.0;
+                r.3 = y1 - r.1;
+                row_end = row_end.max(a1);
+            } else {
+                rows.push(*it);
+                row_end = a1;
+            }
+        }
+        // Beside each row: the box's extent across the flow less the row's, times the
+        // row's extent along it.
+        let beside: f64 = rows.iter().map(|r| if lr { (gh - r.3).max(0.0) * r.2 } else { (gw - r.2).max(0.0) * r.3 }).sum();
+        m.box_slack += beside / 1000.0;
+        if switches::debug(Topic::Metrics) {
+            let widest = rows.iter().map(|r| if lr { r.3 } else { r.2 }).fold(0.0, f64::max);
+            let narrowest = rows.iter().map(|r| if lr { r.3 } else { r.2 }).fold(f64::INFINITY, f64::min);
+            eprintln!("slack: group {} box {gw:.0}x{gh:.0} rows {} widest {widest:.0} narrowest {narrowest:.0} beside {:.0}k", compiled.groups[g].id, rows.len(), beside / 1000.0);
         }
     }
     for (gi, (gx, gy, gw, gh)) in group_rects.iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
