@@ -1873,3 +1873,24 @@ router's tracks out of a group only one end of the arrow is in (one fixture chan
 band unchanged), and raising the search's price for a leg inside such a group from
 0.1 to 1 and 3 px (crossings 194 and 183, band_room up). The band was never the
 routers' lanes.
+
+## 28. Chain snap and repeated labels, measured and dropped (2026-12-03)
+
+Section 23's findings G and I. The final drawings carry eleven nearly straight arrows
+(offsets 16 to 34 px: adtech's SSP to gateway, hybrid_cloud's standby ALB to app,
+k8s' ingress to web-1). A nudge before routing that slides the target, else the
+source, onto its partner's line when the row has the room and no other partner already
+lines up with it (`align_near_straight`, tried in `compute_layout`) changed thirty
+fixtures: near_straight 11 to 10, crossings 178 to 210 (ride_hailing 35 to 49, fintech
+14 to 21), close pairs 10 to 15, hooks 69 to 72, against bends 929 to 904 and length
+-1.1 percent. Section 22's prediction held: a placement change re-decides the bets
+everywhere, and the one arrow it straightens is not worth that. Dropped.
+
+Repeated labels: the same text on two arrows leaving (or entering) one node drew
+twice, 20 px apart (kubernetes_cluster's two "scale signal"). Folding at two instead of
+three (`annotate.rs`) removed a label in sixteen fixtures, among them state machines
+where the two arrows are two transitions into one state ("withdraw" from Draft and from
+Submitted, "cancel" into Cancelled) and the one left unlabelled misreads. Dropped; the
+fold stays at three, where the middle arrow of a fan carries the text. The sequence
+notes stretched over 760 px (blue_green, saga) are written `over: [a, b]` and span the
+two participants named: by spec.
