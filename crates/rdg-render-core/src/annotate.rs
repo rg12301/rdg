@@ -151,7 +151,7 @@ pub fn end_badge_size(step: &str, tokens: &DesignTokens) -> (f64, f64) {
 }
 
 /// An arrow at least this long carries a second badge before its arrowhead.
-pub const END_BADGE_FROM: f64 = 600.0;
+pub const END_BADGE_FROM: f64 = 75.0;
 /// The far-end badge's size, relative to the one at the source.
 pub const END_BADGE_SCALE: f64 = 0.8;
 
@@ -228,6 +228,8 @@ struct Scene {
     placed: Vec<(EdgeIndex, bool, Rect)>,
     /// One lane: the room every other arrow keeps from a label's own line.
     lane: f64,
+    /// A label this far or further from its line gets a leader line to it.
+    leader_from: f64,
 }
 
 // Penalty weights. Anything that makes text unreadable or ambiguous (sitting on a box,
@@ -245,31 +247,32 @@ const W_PERIMETER: f64 = 600.0;
 /// A label inside a container neither of its nodes belongs to reads as that
 /// container's.
 const W_FOREIGN_BOX: f64 = 300.0;
+// The distances below are in design units (`DesignTokens::px`), the costs plain numbers.
 /// A branch label (an edge leaving a decision) further than this from the decision
 /// costs [`W_BRANCH_AWAY`] plus a steep drift.
-const BRANCH_REACH: f64 = 40.0;
+const BRANCH_REACH: f64 = 5.0;
 const W_BRANCH_AWAY: f64 = 200.0;
 /// A label's own nodes' box grows by this much on every side before a leg counts
 /// as outside it (room for the stubs and one lane of detour).
-const SPAN_PAD: f64 = 64.0;
+const SPAN_PAD: f64 = 8.0;
 /// A label keeps this far from a bend of its own line.
-const BEND_CLEAR: f64 = 10.0;
+const BEND_CLEAR: f64 = 1.25;
 /// A label this far or further from its line gets a leader line to it.
-const LEADER_FROM: f64 = 16.0;
+const LEADER_FROM: f64 = 2.0;
 /// A badge nearer another arrow's line than its own, by less than this margin, reads
 /// as that arrow's number.
-const BADGE_OWN_MARGIN: f64 = 6.0;
+const BADGE_OWN_MARGIN: f64 = 0.75;
 const W_BADGE_OWN: f64 = 150.0;
 /// Half-side of the zone round another arrow's head or tail a badge keeps out of: a
 /// number beside an arrowhead is read as that arrow's.
-const END_ZONE: f64 = 10.0;
+const END_ZONE: f64 = 1.25;
 /// How far down its arrow a badge may go when the source is crowded (it costs 0.6/px).
-const BADGE_REACH: f64 = 600.0;
+const BADGE_REACH: f64 = 75.0;
 /// A badge on its own line (the plate hides the line under it) costs this: the spot
 /// of last resort when both sides of the arrow are taken for its whole reach.
 const BADGE_ON_LINE: f64 = 45.0;
 /// Air a badge keeps from every node box (beyond the 2 px of any annotation).
-const BADGE_NODE_AIR: f64 = 8.0;
+const BADGE_NODE_AIR: f64 = 1.0;
 /// Badges of arrows leaving one face of one node line up: per px their distances
 /// from the face differ, and per side they disagree on.
 const W_BADGE_FAN: f64 = 0.5;
@@ -318,7 +321,7 @@ impl Scene {
     fn band(&self, gap: f64) -> f64 {
         // A label on a leader is tied to its line by the leader itself: other lines
         // need only keep a lane off the box.
-        if gap >= LEADER_FROM { self.lane } else { gap.max(0.0) + self.lane }
+        if gap >= self.leader_from { self.lane } else { gap.max(0.0) + self.lane }
     }
 
     /// How far the nearest foreign line must be for the label to read as its own
@@ -449,6 +452,7 @@ pub fn place_edge_annotations(
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     tokens: &DesignTokens,
 ) -> EdgeAnnotations {
+    let px = |units: f64| tokens.px(units);
     let mut out = EdgeAnnotations::default();
     if layout.sequence_info.is_some() {
         return out;
@@ -490,7 +494,7 @@ pub fn place_edge_annotations(
         }
     }
     let sources: HashMap<EdgeIndex, NodeIndex> = paths.iter().filter_map(|(e, _)| resolve_edge_layout(compiled, layout, *e).map(|(s, ..)| (*e, s))).collect();
-    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane: tokens.channel_pitch().max(10.0) };
+    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane: tokens.channel_pitch().max(10.0), leader_from: tokens.px(LEADER_FROM) };
 
     // --- Badges ---------------------------------------------------------------
     // A badge sits beside its arrow's first stretch, as near the source as the scene
@@ -524,10 +528,11 @@ pub fn place_edge_annotations(
         let badge_cost = |scene: &Scene, fan_badges: &[((NodeIndex, Side), f64, f64)], r: Rect, d: f64, sign: f64, at_start: bool| -> f64 {
             let mut c = scene.cost(r, edge_idx, false, 0.0);
             let (foreign, own_d) = scene.ownership(r, edge_idx);
-            if foreign < own_d + BADGE_OWN_MARGIN {
+            if foreign < own_d + px(BADGE_OWN_MARGIN) {
                 c += W_BADGE_OWN;
             }
-            let zone = |p: Pt| (p.0 - END_ZONE, p.1 - END_ZONE, 2.0 * END_ZONE, 2.0 * END_ZONE);
+            let end_zone = px(END_ZONE);
+            let zone = |p: Pt| (p.0 - end_zone, p.1 - end_zone, 2.0 * end_zone, 2.0 * end_zone);
             for (e, other) in &scene.paths {
                 if *e == edge_idx || other.len() < 2 {
                     continue;
@@ -535,7 +540,7 @@ pub fn place_edge_annotations(
                 c += W_AREA * (overlap_area(inflate(r, 3.0), zone(other[0])) + overlap_area(inflate(r, 3.0), zone(other[other.len() - 1])));
             }
             for &n in &scene.nodes {
-                c += W_AREA * overlap_area(inflate(r, BADGE_NODE_AIR), n);
+                c += W_AREA * overlap_area(inflate(r, px(BADGE_NODE_AIR)), n);
             }
             if at_start {
                 if let Some(f) = face {
@@ -553,7 +558,7 @@ pub fn place_edge_annotations(
         // near the source unless the source is crowded.
         let (bw, bh) = badge_size(&step, tokens);
         let badge = |c: Pt| (c.0 - bw / 2.0, c.1 - bh / 2.0, bw, bh);
-        let d_max = if total < 140.0 { (total - 16.0).max(16.0) } else { (total * 0.5).clamp(16.0, BADGE_REACH) };
+        let d_max = if total < 140.0 { (total - 16.0).max(16.0) } else { (total * 0.5).clamp(16.0, px(BADGE_REACH)) };
         let mut best: Option<(f64, Pt, f64, f64)> = None;
         let mut d = 16.0;
         while d <= d_max + 1e-9 {
@@ -579,7 +584,7 @@ pub fn place_edge_annotations(
             // On the line itself, when both sides are taken: on a straight stretch only,
             // never over a bend.
             let (_, _, seg) = point_at(&path, d.min(total));
-            let half = bw.max(bh) / 2.0 + BEND_CLEAR;
+            let half = bw.max(bh) / 2.0 + px(BEND_CLEAR);
             let straight = point_at(&path, (d - half).max(0.0)).2 == seg && point_at(&path, (d + half).min(total)).2 == seg;
             if straight {
                 let on = scene.cost(badge(p), edge_idx, true, 0.0) + BADGE_ON_LINE + d * 0.6;
@@ -600,7 +605,7 @@ pub fn place_edge_annotations(
             }
         }
         // The far-end badge of a long arrow: before the arrowhead, same side rule.
-        if total >= END_BADGE_FROM {
+        if total >= px(END_BADGE_FROM) {
             let (ew, eh) = end_badge_size(&step, tokens);
             let ebadge = |c: Pt| (c.0 - ew / 2.0, c.1 - eh / 2.0, ew, eh);
             let mut best: Option<(f64, Pt)> = None;
@@ -701,10 +706,11 @@ pub fn place_edge_annotations(
         // The span of the edge's own nodes: a leg outside it is a detour round the
         // drawing, where nothing tells the reader whose arrow the label belongs to.
         let span = {
-            let x0 = src_nl.x.min(dst_nl.x) - SPAN_PAD;
-            let y0 = src_nl.y.min(dst_nl.y) - SPAN_PAD;
-            let x1 = (src_nl.x + src_nl.width).max(dst_nl.x + dst_nl.width) + SPAN_PAD;
-            let y1 = (src_nl.y + src_nl.height).max(dst_nl.y + dst_nl.height) + SPAN_PAD;
+            let pad = px(SPAN_PAD);
+            let x0 = src_nl.x.min(dst_nl.x) - pad;
+            let y0 = src_nl.y.min(dst_nl.y) - pad;
+            let x1 = (src_nl.x + src_nl.width).max(dst_nl.x + dst_nl.width) + pad;
+            let y1 = (src_nl.y + src_nl.height).max(dst_nl.y + dst_nl.height) + pad;
             (x0, y0, x1, y1)
         };
         let own_groups = node_groups.get(&s_idx).copied().unwrap_or(0) | node_groups.get(&d_idx).copied().unwrap_or(0);
@@ -735,7 +741,8 @@ pub fn place_edge_annotations(
         // stroke. Further out only with a leader line (see `LabelSpot::leader`), and
         // at a price: a label a lane away reads as orphaned without one.
         const ON_LINE: f64 = -1.0;
-        let gaps = [(4.0, 0.0), (ON_LINE, 45.0), (LEADER_FROM, 90.0), (LEADER_FROM + 12.0, 110.0), (LEADER_FROM + 24.0, 130.0)];
+        let leader_from = px(LEADER_FROM);
+        let gaps = [(px(0.5), 0.0), (ON_LINE, 45.0), (leader_from, 90.0), (leader_from + px(1.5), 110.0), (leader_from + px(3.0), 130.0)];
         let mut best: Option<(f64, LabelSpot)> = None;
         let spans = segment_spans(path);
         let longest = spans.iter().map(|(a, b)| b - a).fold(0.0, f64::max);
@@ -746,8 +753,8 @@ pub fn place_edge_annotations(
             }
             // Clear of the bends: a label at a corner reads as belonging to either leg
             // (and mxGraph would attach it to the next segment, swinging the offset).
-            let lo = s0.max(end_clear) + BEND_CLEAR.min(len / 2.0);
-            let hi = s1.min(total - end_clear) - BEND_CLEAR.min(len / 2.0);
+            let lo = s0.max(end_clear) + px(BEND_CLEAR).min(len / 2.0);
+            let hi = s1.min(total - end_clear) - px(BEND_CLEAR).min(len / 2.0);
             if lo > hi {
                 continue;
             }
@@ -759,7 +766,7 @@ pub fn place_edge_annotations(
                 let (p, dir, _) = point_at(path, s);
                 let horizontal = dir.0.abs() >= dir.1.abs();
                 let perimeter = p.0 < span.0 || p.0 > span.2 || p.1 < span.1 || p.1 > span.3;
-                let reach = branch_from + BRANCH_REACH;
+                let reach = branch_from + px(BRANCH_REACH);
                 let branch_pen = if from_decision && s > reach { W_BRANCH_AWAY + 2.0 * (s - reach) } else { 0.0 };
                 for (variant, wrap_pen) in &variants {
                     let (w, h) = edge_label_size(variant, tokens);
@@ -773,7 +780,7 @@ pub fn place_edge_annotations(
                             }
                             // Above a horizontal leg / right of a vertical leg first.
                             let (cx, cy) = if horizontal { (p.0, p.1 - off * sign) } else { (p.0 + off * sign, p.1) };
-                            let spot = LabelSpot { text: variant.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: gap >= LEADER_FROM };
+                            let spot = LabelSpot { text: variant.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: gap >= leader_from };
                             // Where a reader looks for the label: near the source, where
                             // they start following the arrow (a branch label right at
                             // the decision); on a long straight stretch of it; inside
@@ -893,7 +900,7 @@ mod tests {
             groups: vec![],
             paths: vec![(e0, vec![(0.0, 100.0), (300.0, 100.0)]), (e1, vec![(0.0, 118.0), (300.0, 118.0)])],
             placed: vec![],
-            lane: 18.0,
+            lane: 18.0, leader_from: 16.0,
         };
         let (w, h) = (40.0, 12.0);
         let above = (130.0, 118.0 - 4.0 - h, w, h);
@@ -966,9 +973,9 @@ mod tests {
             if data.label.as_deref() != Some("then") {
                 // The two branches may share a stub out of the diamond's corner.
                 let shared = compiled.graph.edge_indices().filter(|&o| o != e && data.label.as_deref() != compiled.graph[o].label.as_deref() && compiled.graph[o].label.as_deref() != Some("then")).map(|o| shared_prefix_len(&path_of(e), &path_of(o))).fold(0.0, f64::max);
-                assert!(spot.along <= shared + BRANCH_REACH + 1e-6, "{:?} sits {:.0}px down its arrow (shared stub {shared:.0}px)", data.label, spot.along);
+                assert!(spot.along <= shared + cfg.tokens.px(BRANCH_REACH) + 1e-6, "{:?} sits {:.0}px down its arrow (shared stub {shared:.0}px)", data.label, spot.along);
             }
-            assert!(spot.along >= BEND_CLEAR - 1e-6);
+            assert!(spot.along >= cfg.tokens.px(BEND_CLEAR) - 1e-6);
         }
         assert!(ann.floating.is_empty(), "{:?}", ann.floating);
     }
@@ -983,7 +990,7 @@ mod tests {
             let (bw, bh) = badge_size(c.graph[e].step.as_deref().unwrap(), &t);
             let br = (b.0 - bw / 2.0, b.1 - bh / 2.0, bw, bh);
             for n in l.positions.values() {
-                assert_eq!(overlap_area(inflate(br, BADGE_NODE_AIR - 0.5), (n.x, n.y, n.width, n.height)), 0.0, "badge {b:?} within {BADGE_NODE_AIR}px of a node");
+                assert_eq!(overlap_area(inflate(br, t.px(BADGE_NODE_AIR) - 0.5), (n.x, n.y, n.width, n.height)), 0.0, "badge {b:?} within {:.0}px of a node", t.px(BADGE_NODE_AIR));
             }
         }
     }
@@ -999,13 +1006,13 @@ mod tests {
             ..Default::default()
         })
         .unwrap();
-        let cfg = rdg_layout::LayoutConfig { rank_spacing: END_BADGE_FROM as u32 + 100, ..Default::default() };
+        let cfg = rdg_layout::LayoutConfig { rank_spacing: rdg_layout::DesignTokens::default().px(END_BADGE_FROM) as u32 + 100, ..Default::default() };
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
         let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
         let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
         let e = compiled.graph.edge_indices().next().unwrap();
         let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();
-        assert!(path_len(&path) >= END_BADGE_FROM, "{}", path_len(&path));
+        assert!(path_len(&path) >= cfg.tokens.px(END_BADGE_FROM), "{}", path_len(&path));
         let head = path[path.len() - 1];
         let start = ann.badges[&e];
         let end = ann.end_badges.get(&e).copied().expect("an end badge");

@@ -2150,3 +2150,31 @@ thresholds do not, and the weights adapt to nothing about the diagram beyond the
 variants the review judges (routers, spacing, fold, side columns, compaction). Making
 the thresholds token multiples is a mechanical change checked byte for byte; making
 the weights answer to the diagram's nature is a design.
+
+## 37. Thresholds are design units (2026-12-03)
+
+The audit in section 36 counted about forty raw pixel thresholds among the constants.
+Those that are distances now come from the tokens' unit (`DesignTokens::px`), so a
+theme with a larger unit scales them with the drawing; the costs stay plain numbers
+and the sub-pixel tolerances (`TOL`, `EPS`, `SNAP`, `SAME_LANE`, a stroke's worth)
+stay pixels, since they are about rendering precision, not the design's scale.
+
+Converted, as unit multiples: the corridor minimum and the near-bend reach of the
+search router (2.5), the detour excess (20), the overlap minimum of the review, the
+polish and the de-overlap pass (1.5), the parallel-run minimum and the long run of the
+spread pass (1.5, 20), the track share gap (3), the stub's air and the clip margin
+(0.5, 0.75), the caption clearance (0.75), the badge air, own margin, end zone and reach
+(1, 0.75, 1.25, 75), the far-end badge threshold (75), the label's bend clearance,
+leader distance, branch reach and span padding (1.25, 2, 5, 8), the legend's item gap
+(2.5), the line-jump radius (0.625) and the cylinder cap, which already was a token but
+was ignored for type-based cylinders. Where a free function had no tokens the value is
+a parameter; `clip_margin`, `caption_clearance`, `min_parallel` and the review's two
+thresholds are functions of the tokens.
+
+Checked byte for byte: every fixture's SVG and draw.io output, 100 files, identical
+before and after at the default unit. The check caught the one mistake on the way: the
+leader threshold's constant changed to units while one comparison still read it as
+pixels, and every label two pixels off its line grew a leader. What is still raw: a
+few inline literals (the 16 px badge start and the 140 px short arrow in the badge
+drift, the legend's 30 px swatch width, the label gap table's 45/90/110/130 costs are
+costs), and the weights, which adapt to nothing about the diagram.

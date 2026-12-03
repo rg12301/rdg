@@ -38,8 +38,6 @@ pub type Pt = (f64, f64);
 
 /// Tolerance for "this segment is axis-aligned" and "these coordinates coincide".
 const TOL: f64 = 0.5;
-/// Two near-parallel interior segments only count as one smeared line past this overlap.
-const MIN_OVERLAP_LEN: f64 = 12.0;
 /// Score length differences below this are noise, not improvement.
 const LEN_EPS: f64 = 0.5;
 /// Off-axis drift still treated as "along the face" when deciding whether a jog can be absorbed
@@ -117,23 +115,23 @@ pub fn crossing_points(a: &[Pt], b: &[Pt]) -> Vec<Pt> {
 /// Whether two paths run on top of each other (collinear within 1.5px) for a real stretch on
 /// *any* segment, stubs included — the same test `review::find_overlapping_edge_pairs` uses,
 /// so polish and review can never disagree about what counts as two edges merged into one line.
-fn merged(a: &[Pt], b: &[Pt]) -> bool {
+fn merged(a: &[Pt], b: &[Pt], min_overlap: f64) -> bool {
     const T: f64 = 1.5;
     a.windows(2).any(|wa| {
         b.windows(2)
-            .any(|wb| parallel_overlap_len(wa[0], wa[1], wb[0], wb[1], T, T) >= MIN_OVERLAP_LEN)
+            .any(|wb| parallel_overlap_len(wa[0], wa[1], wb[0], wb[1], T, T) >= min_overlap)
     })
 }
 
 /// Number of interior-segment pairs (never the stubs, which legitimately sit a port pitch
 /// apart) of two paths that run alongside each other within `lane` for a real stretch.
-fn interior_overlaps(a: &[Pt], b: &[Pt], lane: f64) -> usize {
+fn interior_overlaps(a: &[Pt], b: &[Pt], lane: f64, min_overlap: f64) -> usize {
     let (a, b) = (simplified(a), simplified(b));
     let (na, nb) = (a.len().saturating_sub(1), b.len().saturating_sub(1));
     let mut count = 0;
     for i in 1..na.saturating_sub(1) {
         for j in 1..nb.saturating_sub(1) {
-            if parallel_overlap_len(a[i], a[i + 1], b[j], b[j + 1], TOL, lane) >= MIN_OVERLAP_LEN {
+            if parallel_overlap_len(a[i], a[i + 1], b[j], b[j + 1], TOL, lane) >= min_overlap {
                 count += 1;
             }
         }
@@ -329,6 +327,11 @@ impl<'a> Polisher<'a> {
         self.tokens.px(1.25)
     }
 
+    /// Two near-parallel interior segments only count as one smeared line past this overlap.
+    fn min_overlap(&self) -> f64 {
+        self.tokens.px(1.5)
+    }
+
     fn edge_label(&self, e: EdgeIndex) -> String {
         match self.compiled.graph.edge_endpoints(e) {
             Some((a, b)) => format!("{} -> {}", self.compiled.graph[a].id, self.compiled.graph[b].id),
@@ -346,9 +349,9 @@ impl<'a> Polisher<'a> {
             t.micro_jogs += micro_jog_segments(pa, min_jog).len();
             for &b in &self.ids[k + 1..] {
                 let Some(pb) = self.paths.get(&b) else { continue };
-                t.merged += usize::from(merged(pa, pb));
+                t.merged += usize::from(merged(pa, pb, self.min_overlap()));
                 t.crossings += crossing_points(pa, pb).len();
-                t.near_parallel += interior_overlaps(pa, pb, lane);
+                t.near_parallel += interior_overlaps(pa, pb, lane, self.min_overlap());
             }
         }
         t
@@ -380,7 +383,7 @@ impl<'a> Polisher<'a> {
                         detail: format!("{} x {} at ({:.0},{:.0})", self.edge_label(a), self.edge_label(b), at.0, at.1),
                     });
                 }
-                if interior_overlaps(pa, pb, lane) > 0 {
+                if interior_overlaps(pa, pb, lane, self.min_overlap()) > 0 {
                     out.push(Exception {
                         kind: ExceptionKind::NearParallel,
                         edges: vec![a, b],
@@ -461,9 +464,9 @@ impl<'a> Polisher<'a> {
                         None => continue,
                     },
                 };
-                s.merged += usize::from(merged(pe, po));
+                s.merged += usize::from(merged(pe, po, self.min_overlap()));
                 s.crossings += crossing_points(pe, po).len();
-                s.overlaps += interior_overlaps(pe, po, lane);
+                s.overlaps += interior_overlaps(pe, po, lane, self.min_overlap());
             }
             total.add(&s);
         }
@@ -529,7 +532,7 @@ impl<'a> Polisher<'a> {
             w: t.max_x - t.min_x,
             h: t.max_y - t.min_y,
         }));
-        if first_clipping_segment(p1, &plan.waypoints, p2, &obstacles).is_some() {
+        if first_clipping_segment(p1, &plan.waypoints, p2, &obstacles, crate::routing::clip_margin(self.tokens)).is_some() {
             return Err("clips a node or group title");
         }
         // Leaves/enters its own faces straight, and never crosses its own endpoints.
@@ -1021,7 +1024,7 @@ pub fn snap_to_pixels(
         obs.extend(titles.iter().map(|t| ObstacleRect { x: t.min_x, y: t.min_y, w: t.max_x - t.min_x, h: t.max_y - t.min_y }));
         let src_rect = ObstacleRect { x: src_nl.x, y: src_nl.y, w: src_nl.width, h: src_nl.height };
         let dst_rect = ObstacleRect { x: dst_nl.x, y: dst_nl.y, w: dst_nl.width, h: dst_nl.height };
-        if first_clipping_segment(p1, &np.waypoints, p2, &obs).is_some()
+        if first_clipping_segment(p1, &np.waypoints, p2, &obs, crate::routing::clip_margin(tokens)).is_some()
             || !path_respects_faces(p1, np.src_side, &np.waypoints, p2, np.dst_side, &src_rect, &dst_rect)
         {
             continue;
@@ -1164,9 +1167,9 @@ mod tests {
         // Two edges sharing a vertical run (including a stub) are merged...
         let a = [(50.0, 0.0), (50.0, 100.0)];
         let b = [(50.0, 40.0), (50.0, 140.0)];
-        assert!(merged(&a, &b));
+        assert!(merged(&a, &b, 12.0));
         // ...but stubs one port pitch apart (12px) are separate lines.
         let c = [(62.0, 0.0), (62.0, 100.0)];
-        assert!(!merged(&a, &c));
+        assert!(!merged(&a, &c, 12.0));
     }
 }

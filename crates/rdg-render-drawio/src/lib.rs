@@ -602,8 +602,8 @@ pub(crate) fn write_legend<W: std::io::Write>(
     write_vertex(w, "legend_title", "Legend", &text_style(f.group_title_size, &theme.text.primary, true), (align.line_x(x0, block_w, head_w), y0, head_w, head_h))?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;
-    for (r, row) in rdg_render_core::look::legend_rows(items, theme, max_w).iter().enumerate() {
-        let mut x = align.line_x(x0, block_w, rdg_render_core::look::legend_row_width(row));
+    for (r, row) in rdg_render_core::look::legend_rows(items, theme, tokens, max_w).iter().enumerate() {
+        let mut x = align.line_x(x0, block_w, rdg_render_core::look::legend_row_width(row, tokens));
         for (k, (it, width)) in row.iter().enumerate() {
             let id = format!("legend_{r}_{k}");
             let mid = y + row_h / 2.0;

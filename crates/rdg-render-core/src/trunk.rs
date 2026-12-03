@@ -86,17 +86,17 @@ pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans:
 /// Whether a rung from `a` to `b` would run within a lane of another arrow's parallel
 /// leg, or within a border lane of a group border line (where it would read as part
 /// of the box).
-fn crowded_by(others: &[Vec<Pt>], borders: &[(bool, f64, f64, f64)], lane: f64, a: Pt, b: Pt) -> bool {
+fn crowded_by(others: &[Vec<Pt>], borders: &[(bool, f64, f64, f64)], lane: f64, min_parallel: f64, a: Pt, b: Pt) -> bool {
     let vertical = (a.0 - b.0).abs() < 0.5;
     let (at, lo, hi) = if vertical { (a.0, a.1.min(b.1), a.1.max(b.1)) } else { (a.1, a.0.min(b.0), a.0.max(b.0)) };
     let by_legs = others.iter().any(|p| {
         p.windows(2).any(|w| {
             let same_way = if vertical { (w[0].0 - w[1].0).abs() < 0.5 } else { (w[0].1 - w[1].1).abs() < 0.5 };
             let (wat, wlo, whi) = if vertical { (w[0].0, w[0].1.min(w[1].1), w[0].1.max(w[1].1)) } else { (w[0].1, w[0].0.min(w[1].0), w[0].0.max(w[1].0)) };
-            same_way && (wat - at).abs() < lane && hi.min(whi) - lo.max(wlo) > crate::spread::MIN_PARALLEL
+            same_way && (wat - at).abs() < lane && hi.min(whi) - lo.max(wlo) > min_parallel
         })
     });
-    by_legs || borders.iter().any(|&(v, bat, blo, bhi)| v == vertical && (bat - at).abs() < lane * 1.25 && hi.min(bhi) - lo.max(blo) > crate::spread::MIN_PARALLEL)
+    by_legs || borders.iter().any(|&(v, bat, blo, bhi)| v == vertical && (bat - at).abs() < lane * 1.25 && hi.min(bhi) - lo.max(blo) > min_parallel)
 }
 
 /// The rung line for a member: of the lines within the ladder's room and the member's
@@ -240,6 +240,7 @@ fn extend_trunk(path: &mut [Pt], k: usize, cross: Pt, side: Side, needed: f64, r
 /// as one line and branches a clearance out, one rung per listed node — the fallback
 /// when the listed nodes stand apart or leave their box by different faces.
 fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, k: usize) {
+    let mp = crate::spread::min_parallel(tokens);
     let info = &compiled.sets[k];
     let Some(nl) = layout.positions.get(&info.shared) else { return };
     let rect = (nl.x - 1.0, nl.y - 1.0, nl.x + nl.width + 1.0, nl.y + nl.height + 1.0);
@@ -286,7 +287,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let needed = clearance + (same.len() as f64) * lane;
     let mut outward = outward_of(&trunk_path, trunk_k, trunk_cross, side);
     if outward.1 && outward.0 < needed {
-        let clear = |a: Pt, b: Pt| !crowded_by(&others, &borders, lane, a, b);
+        let clear = |a: Pt, b: Pt| !crowded_by(&others, &borders, lane, mp, a, b);
         if extend_trunk(&mut trunk_path, trunk_k, trunk_cross, side, needed, &Room { obstacles: &obstacles, clear: &clear, margin: tokens.px(0.5), lane }) {
             outward = outward_of(&trunk_path, trunk_k, trunk_cross, side);
             let mut w: Vec<Pt> = trunk_path[1..trunk_path.len() - 1].to_vec();
@@ -309,7 +310,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
     let mut rung = 0usize;
     let mut last: [Option<Pt>; 2] = [None, None];
-    let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, a, b), margin: tokens.px(0.5), lane };
+    let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, mp, a, b), margin: tokens.px(0.5), lane };
     for ex in joiners {
         let (e, kk, cross) = (ex.0, ex.2, ex.3);
         let mut path = ex.1.clone();
@@ -324,7 +325,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
         if own.0 + 0.5 < want && extend_trunk(&mut path, kk, cross, side, want, &room) {
             own = outward_of(&path, kk, cross, side);
         }
-        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, a, b);
+        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, mp, a, b);
         let flank = usize::from(along(cross) < trunk_along);
         let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross }, &others, &crowded);
         let Some((r, drop, junction)) = found else {
@@ -367,6 +368,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
 }
 
 fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan, allowed: &dyn Fn(usize) -> bool) -> std::collections::HashSet<usize> {
+    let mp = crate::spread::min_parallel(tokens);
     let mut done = std::collections::HashSet::new();
     let group_rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     // Every group a node is in, innermost first.
@@ -473,7 +475,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             }
         }
         let borders = border_lines(&group_rects);
-        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, a, b);
+        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, mp, a, b);
         let mut exits: Vec<(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = Vec::new();
         for &e in members {
             let Some(mut path) = edge_full_path(compiled, layout, e, &plans[&e]) else { continue };

@@ -353,7 +353,7 @@ impl<'a> Builder<'a> {
             // `routing::first_clipping_segment`), so a leg that runs just past a
             // node's side stays ordered against it.
             let it = self.frame.item((nl.x, nl.y, nl.width, nl.height), Kind::Node, scope);
-            let i = self.push(Item { x0: it.x0 - crate::routing::CLIP_MARGIN, x1: it.x1 + crate::routing::CLIP_MARGIN, ..it });
+            let i = self.push(Item { x0: it.x0 - crate::routing::clip_margin(self.tokens), x1: it.x1 + crate::routing::clip_margin(self.tokens), ..it });
             self.node_item.insert(n, i);
         }
         if !keep_rows {

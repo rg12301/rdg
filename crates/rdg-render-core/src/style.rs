@@ -45,10 +45,6 @@ pub enum MarkShape {
     Diamond,
 }
 
-/// Default depth of a database cylinder's elliptical cap, px (themes set their own via
-/// `node.cylinder_cap`, carried in `DesignTokens::cylinder_cap`).
-pub const CYLINDER_CAP: f64 = 8.0;
-
 /// Outline of a node as it is drawn: from its theme-resolved `shape` (see
 /// `crate::look::prepare_graph`), else from its type.
 pub fn outline_of(nd: &rdg_graph::NodeData, tokens: &rdg_layout::DesignTokens) -> Outline {
@@ -66,14 +62,15 @@ pub fn outline_of(nd: &rdg_graph::NodeData, tokens: &rdg_layout::DesignTokens) -
         Some("ellipse") => Outline::Ellipse,
         Some("diamond") => Outline::Diamond,
         Some(_) => Outline::Rect,
-        None => outline_for(&nd.node_type),
+        None => outline_for(&nd.node_type, tokens.cylinder_cap),
     }
 }
 
-/// Outline for a node type (mirrors the shapes both backends draw).
-pub fn outline_for(node_type: &str) -> Outline {
+/// Outline for a node type (mirrors the shapes both backends draw); `cylinder_cap` is
+/// the theme's cap depth (`DesignTokens::cylinder_cap`).
+pub fn outline_for(node_type: &str, cylinder_cap: f64) -> Outline {
     match node_type.to_ascii_lowercase().as_str() {
-        "database" | "db" | "storage" | "table" | "entity" | "record" => Outline::Cylinder { cap: CYLINDER_CAP },
+        "database" | "db" | "storage" | "table" | "entity" | "record" => Outline::Cylinder { cap: cylinder_cap },
         "queue" | "broker" | "bus" => Outline::Ellipse,
         "decision" | "condition" => Outline::Diamond,
         _ => Outline::Rect,

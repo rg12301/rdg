@@ -101,19 +101,15 @@ const W_ALONG_BORDER: f64 = 2.0;
 /// Per px on top, when the route runs right on the border line (fading to nothing a
 /// lane away): the arrow and the dashed border become one line (docs section 34).
 const W_TIGHT_BORDER: f64 = 1.0;
-/// A corridor beside a group border narrower than this has no middle worth a grid
-/// line; a wider one gets one, so a route can keep off both of its sides.
-const CORRIDOR_MIN: f64 = 20.0;
 /// Per px of running across the flow inside a group the source is not in (see
 /// `Router::step_cost`): breaks the tie between turning before a border and after it.
 const W_INSIDE_FOREIGN: f64 = 0.1;
 /// Per px of running along a node's face (just outside its clearance): the line reads
 /// as part of the box. A channel midline is the place for it.
 const W_ALONG_NODE: f64 = 0.5;
-/// A crossing within [`NEAR_BEND`] of a bend or port of either route — where a reader
-/// can't tell which line turns and which carries on.
+/// A crossing within `Router::near_bend` of a bend or port of either route — where a
+/// reader can't tell which line turns and which carries on.
 const W_CROSS_NEAR_BEND: f64 = 180.0;
-const NEAR_BEND: f64 = 20.0;
 /// Each time a route crosses a border of a group one of its ends is in (it has to, at
 /// least once).
 const W_BORDER_CROSS: f64 = 12.0;
@@ -468,8 +464,14 @@ impl Router<'_> {
         c
     }
 
-    /// Whether some route bends or ends within [`NEAR_BEND`] of grid point `(i, j)`.
+    /// How close to a bend or port a crossing must be to read as part of it.
+    fn near_bend(&self) -> f64 {
+        self.tokens.px(2.5)
+    }
+
+    /// Whether some route bends or ends within [`Self::near_bend`] of grid point `(i, j)`.
     fn bend_near(&self, i: usize, j: usize, occ: &Occupancy) -> bool {
+        let reach = self.near_bend();
         let g = &self.grid;
         let (x, y) = g.pt(i, j);
         let hit = |ii: usize, jj: usize| occ.bends.get(&g.id(ii, jj)).is_some_and(|&k| k > 0);
@@ -478,14 +480,14 @@ impl Router<'_> {
         }
         for dir in [-1isize, 1] {
             let mut ii = i as isize + dir;
-            while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < NEAR_BEND {
+            while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < reach {
                 if hit(ii as usize, j) {
                     return true;
                 }
                 ii += dir;
             }
             let mut jj = j as isize + dir;
-            while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < NEAR_BEND {
+            while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < reach {
                 if hit(i, jj as usize) {
                     return true;
                 }
@@ -527,7 +529,7 @@ impl Router<'_> {
         if let Some(&k) = perp.filter(|&&k| k > 0) {
             c.cross = self.w.cross * k as f64;
             // …worse when it lands right at a bend or port (theirs), or just after our own bend.
-            if self.bend_near(ni, nj, occ) || (nd != d && len < NEAR_BEND) {
+            if self.bend_near(ni, nj, occ) || (nd != d && len < self.near_bend()) {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
@@ -1026,6 +1028,9 @@ pub fn route_orthogonal_with(
     let pin_xs: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.0)).collect();
     let pin_ys: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.1)).collect();
     // The outermost lines bound a corridor along the drawing's edge the same way.
+    // A corridor beside a group border narrower than this has no middle worth a grid
+    // line; a wider one gets one, so a route can keep off both of its sides.
+    let corridor_min = tokens.px(2.5);
     let border_xs: Vec<f64> = groups.iter().flat_map(|g| [g.x0, g.x1]).chain([min_x - outer, max_x + outer]).collect();
     let border_ys: Vec<f64> = groups.iter().flat_map(|g| [g.y0, g.y1]).chain([min_y - outer, max_y + outer]).collect();
     let with_midpoints = |mut v: Vec<f64>, pins: &[f64], borders: &[f64]| {
@@ -1037,7 +1042,7 @@ pub fn route_orthogonal_with(
         let on_border = |x: f64| borders.iter().any(|b| (b - x).abs() < 0.5);
         let mids: Vec<f64> = v
             .windows(2)
-            .filter(|w| w[1] - w[0] > 2.0 * grid_clearance || (w[1] - w[0] >= CORRIDOR_MIN && on_border(w[0]) && on_border(w[1])))
+            .filter(|w| w[1] - w[0] > 2.0 * grid_clearance || (w[1] - w[0] >= corridor_min && on_border(w[0]) && on_border(w[1])))
             .map(|w| (w[0] + w[1]) / 2.0)
             .collect();
         v.extend(mids);
@@ -1607,7 +1612,7 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             for o in &others {
                 for x in crate::polish::crossing_points(pts, o) {
                     all += 1;
-                    if pts.iter().chain(o.iter()).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < NEAR_BEND) {
+                    if pts.iter().chain(o.iter()).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < router.near_bend()) {
                         near += 1;
                     }
                 }

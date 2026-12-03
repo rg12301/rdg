@@ -67,6 +67,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the arrow from the foot of one column to the head of the next is no longer told
     to come in from above; up the gutter and into the side face is two bends where the
     loop over the top was five.
+  - *Thresholds are design units*: every distance the router, judge, badge and label
+    placer and legend measure by (corridor and jog minimums, detour excess, badge air
+    and reach, the leader distance, the line-jump radius) is a multiple of the token
+    unit, so a theme with a larger unit scales them with the drawing; at the default
+    unit the output is byte for byte what it was.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
