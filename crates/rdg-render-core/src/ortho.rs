@@ -1313,7 +1313,7 @@ pub fn route_orthogonal_with(
             };
             let data = &compiled.graph[e];
             let src_pins = only(pins_for(s, d, true), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().or(layout.entry_hints.get(&e).map(String::as_str)).and_then(Side::parse));
+            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().and_then(Side::parse));
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);

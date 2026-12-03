@@ -1754,7 +1754,6 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     // the next column, the arrow from the bottom of one column to the top of the
     // next looping round. Only strips fold: anything already near square is left,
     // and so is a drawing with side columns (they already square it).
-    let mut entry_hints: HashMap<petgraph::stable_graph::EdgeIndex, String> = HashMap::new();
     let mut lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64> = HashMap::new();
     let mut folded = false;
     if config.fold && !frame.lr && placed_sides.is_empty() && rows.len() >= FOLD_MIN_TIERS && main_len > FOLD_ASPECT * cross_w {
@@ -1768,9 +1767,6 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
         // Too many arrows across a boundary and the strip stays a strip (see
         // `fold::FOLD_MAX_CONTINUATIONS`).
         let columns = crate::fold::columns(rows.len(), cols, &edges);
-        for &e in columns.iter().flat_map(|c| &c.entry) {
-            entry_hints.insert(e, "top".to_string());
-        }
         folded = columns.is_some();
         let mut x_start = 0.0;
         for (col, columns) in (0..cols).filter_map(|col| columns.as_ref().map(|c| (col, c))) {
@@ -1820,7 +1816,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let group_widths = c.blocks.iter().enumerate().filter_map(|(g, b)| Some((g, frame.swap(b.as_ref()?.size).0))).collect();
     let group_title_shift = c.blocks.iter().enumerate().filter_map(|(g, b)| b.as_ref().filter(|b| b.title_shift > 0.0).map(|b| (g, b.title_shift))).collect();
     let group_title_wrapped = c.wrapped.clone();
-    Ok(LayoutResult { positions, group_widths, group_title_shift, group_title_wrapped, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, outside_siblings: c.outside_siblings.get(), ..Default::default() })
+    Ok(LayoutResult { positions, group_widths, group_title_shift, group_title_wrapped, layered: Some(config.direction), lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, outside_siblings: c.outside_siblings.get(), ..Default::default() })
 }
 
 #[cfg(test)]

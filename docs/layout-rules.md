@@ -2092,3 +2092,61 @@ left is placement: Active Directory sits 62 px left of app (az-a), so the arrow 
 once however it is routed; and a 32 px padding never holds a leg a lane off both the
 node and the border, which is why the remaining hugs are the 12–22 px ones in nested
 paddings.
+
+## 36. A fold's continuation enters the next column by whichever face is straighter (2026-12-03)
+
+From the user's second look at the whole set, four defects and an audit:
+
+- *lld: the "acyclic CompiledGraph" arrow loops over the top of the layout column to
+  enter Sugiyama Hierarchy from above, when its left face is right there.* The fold
+  (section on strips) hinted "top" for every continuation landing on the next column's
+  first tier, by analogy with text; the hint also sent the whole diagram to the search
+  router. With the hint gone the router takes the gutter between the columns and the
+  left face: 5 bends to 2, 400 px shorter. Only lld changes over the 50 fixtures. The
+  hint, its `LayoutResult` field and `Columns::entry` are removed; the lanes up the
+  gutter stay.
+- *fintech: API gateway, channel BFF, payment-orchestrator and fraud-detection are
+  15–18 px off one spine.* Within the Payments group each layer is placed by the mean
+  of its partners' targets (`settle_group`); the orchestrator has eight partners,
+  seven of them to the right and below, so the mean is nowhere near the BFF above or
+  the fraud service below, and the single arrows in and out each step sideways. A
+  spine (the longest chain, as the flat layout's `spine` pin does) would need its own
+  priority here; not done this round.
+- *healthcare: the audit-proxy fan looks odd at its joints.* Three of its five members
+  enter their targets by a side face rather than the top: the Clinical domain's title
+  swallows patient-service's left top pins (the title zone is an obstacle inflated by
+  a clearance), the search router paid crossings for the top entries elsewhere, and
+  the bundle keeps each member's tail as routed, so the bus ends in bends into side
+  faces instead of drops. Not changed this round.
+- *hybrid: the S-bends between app (standby) and RDS replica, and into it.* The two
+  subnets are single-item layers of VPC B, each left-packed: the replica's target is
+  the mean of app (standby) above (+34) and RDS primary beside the region (−203),
+  clamped to 0, so the replica sits 48 px left of the app. Every way of lining the two
+  up was measured and lost on the set — see below.
+
+Measured and dropped (all against the committed state, crossings 177):
+
+- *Same-tier partners ignored in a group's within-layer placement:* crossings 224,
+  12 fixtures move; also for the order (ordering kept, position only): 203.
+- *Each partner's target clamped into the layer before averaging, then snapped onto
+  the nearest along-flow partner within a pitch:* near-straight pairs 16 to 7, excess
+  106 to 92, but crossings 196 (ride_hailing 31 to 49 as its whole shape changes,
+  lakehouse 3 to 8), foreign 10 to 18. Clamp alone: 203. Snap alone: crossings 173 but
+  hugs 23, close pairs 16, near-bend crossings 8. Along-flow partners only, lateral
+  ones as a fallback: 206/207. Lateral partners clamped only: 199/209.
+- The lateral pulls these variants weakened keep items near the side an arrow from
+  the neighbouring unit arrives on; losing them costs crossings across the set even
+  where one arrow straightens.
+
+The audit of fixed numbers (`rg` over `const` in the crates): 104 numeric constants.
+About 30 are cost weights of the search router, the judge and the badge placer
+(`W_BEND` 75, `W_CROSS` 100, `W_PORT_TAKEN` 400 …), dimensionless and relative to one
+another; about 40 are raw pixel thresholds (`CORRIDOR_MIN` 20, `NEAR_BEND` 20,
+`SAME_LANE` 4, `DETOUR_MIN_EXCESS` 160, `LONG_RUN` 160, the badge margins, the
+tolerances); the rest are counts and ratios (sweeps, fold tiers, aspect bounds). The
+geometry the drawing is built from (padding, pitch, clearance, lanes, port spacing)
+comes from the design tokens and scales with the unit and the fonts; the raw pixel
+thresholds do not, and the weights adapt to nothing about the diagram beyond the
+variants the review judges (routers, spacing, fold, side columns, compaction). Making
+the thresholds token multiples is a mechanical change checked byte for byte; making
+the weights answer to the diagram's nature is a design.

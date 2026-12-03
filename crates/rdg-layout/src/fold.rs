@@ -30,9 +30,6 @@ pub(crate) struct Columns {
     /// Per column, the arrows that leave it for a later column: they run up the gutter
     /// after it (the last column's list is empty).
     pub continuations: Vec<Vec<petgraph::stable_graph::EdgeIndex>>,
-    /// The continuations that land on the next column's first tier: they enter it from
-    /// above.
-    pub entry: Vec<petgraph::stable_graph::EdgeIndex>,
 }
 
 impl Columns {
@@ -58,25 +55,21 @@ pub(crate) fn columns(n: usize, cols: usize, edges: &[(usize, usize, petgraph::s
     bounds.push(n);
     let column = |t: usize| bounds.windows(2).position(|w| t >= w[0] && t < w[1]);
     let mut continuations = vec![Vec::new(); cols];
-    let mut entry = Vec::new();
     for &(a, b, e) in edges {
         let (Some(ca), Some(cb)) = (column(a), column(b)) else { continue };
         if cb > ca {
             continuations[ca].push(e);
-            if b == bounds[cb] {
-                entry.push(e);
-            }
         }
     }
-    (continuations.iter().all(|c| c.len() <= FOLD_MAX_CONTINUATIONS)).then_some(Columns { bounds, continuations, entry })
+    (continuations.iter().all(|c| c.len() <= FOLD_MAX_CONTINUATIONS)).then_some(Columns { bounds, continuations })
 }
 
-/// What a fold tells the router: the arrows continuing the strip enter the next
-/// column's first node from above (`entry`) and run up the gutter between the
-/// columns (`lanes`: the gutter's centre, across the flow).
+/// What a fold tells the router: the arrows continuing the strip run up the gutter
+/// between the columns (`lanes`: the gutter's centre, across the flow). Which face of
+/// the next column's first node they enter is the router's call: from above like
+/// text, or by the side the gutter is on when that is the straighter line.
 #[derive(Debug, Default)]
 pub(crate) struct FoldHints {
-    pub entry: HashMap<petgraph::stable_graph::EdgeIndex, String>,
     pub lanes: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
     /// Whether the strip was folded at all.
     pub folded: bool,
@@ -121,11 +114,6 @@ pub(crate) fn fold_strip(
     let Some(columns) = columns(tiers.len(), cols, &edges) else {
         return hints;
     };
-    // The arrows that continue the strip in the next column enter its first node
-    // from above.
-    for &e in &columns.entry {
-        hints.entry.insert(e, "top".to_string());
-    }
     hints.folded = true;
     let mut cross_start = c0;
     for (col, conts) in columns.continuations.iter().enumerate() {
@@ -190,8 +178,6 @@ mod tests {
         assert_eq!(c.bounds, vec![0, 5, 11]);
         assert_eq!(c.continuations[0], vec![e(3), e(9)]);
         assert!(c.continuations[1].is_empty());
-        // Only the arrows landing on the next column's first tier enter it from above.
-        assert_eq!(c.entry, vec![e(9)]);
         // More arrows over every candidate cut than the gutter holds: no fold.
         let many: Vec<_> = (0..7).map(|k| (0, 10, e(k))).collect();
         assert!(columns(11, 2, &many).is_none());
@@ -209,7 +195,7 @@ mod tests {
             })
             .collect();
         let hints = fold_strip(&mut positions, &tiers, &empty_graph(), &config);
-        assert!(hints.lanes.is_empty() && hints.entry.is_empty());
+        assert!(hints.lanes.is_empty());
         let max_y = positions.values().map(|p| p.y + p.height).fold(0.0, f64::max);
         let max_x = positions.values().map(|p| p.x + p.width).fold(0.0, f64::max);
         assert!(max_y < 700.0, "folded: {max_y}");
