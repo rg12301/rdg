@@ -1972,3 +1972,18 @@ clickstream's 7, the LR flowchart's 6, 11 and 15: inspection finding I). The far
 badge is now hollow in both backends: the badge colour as a ring and as the number,
 the canvas behind, 0.8 of the size as before. An echo of the badge at the source, not a
 second step. No metric moves; both backends' badge tests check it.
+
+## 33. Wrapper-group voids, looked at, left (2026-12-03)
+
+The last finding of the inspections: a wrapper holding sub-groups a third to a half
+empty (ride_hailing's Core platform services with Trip domain alone in its top row set
+right, kubernetes_cluster's app namespace with the autoscaler alone top right). The
+room beside each row is measured (`box_slack`, section 20): 4,977 k px² over the 50
+fixtures, ride_hailing 760 k, hybrid_cloud 546 k, k8s 391 k. In every case the row
+that leaves the room holds one child placed under its feeder by the barycentre (Trip
+domain under the gateway, the autoscaler beside the frontend) and feeding both
+children of the row below, so it cannot join that row; sliding it to the wrapper's
+edge would trade the room for a slanted feed and a longer drop, which section 22's
+near-straight measure and section 28's chain-snap trial already priced. The one form
+that was a defect, two siblings stacked for a light link under an outside feeder, is
+section 29. Left.

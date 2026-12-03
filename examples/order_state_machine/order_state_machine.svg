@@ -1,128 +1,128 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="836" height="999" viewBox="0 0 836 999" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="539" height="1228" viewBox="0 0 539 1228" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Order lifecycle</text>
-  <path d="M 250.0 149.0 L 250.0 191.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 266.0 241.0 L 266.0 315.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 195.0 387.0 L 195.0 507.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 203.0 515.0 L 241.0 515.0 Q 255.0 515.0 255.0 529.0 L 255.0 661.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 167.0 515.0 L 134.6 515.0 Q 122.0 515.0 122.0 527.6 L 122.0 661.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 89.0 661.0 L 89.0 365.0 Q 89.0 351.0 103.0 351.0 L 169.0 351.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 51.0 711.0 L 51.0 859.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 215.0 711.0 L 215.0 850.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 175.0 900.0 L 175.0 937.0 Q 175.0 951.0 189.0 951.0 L 457.0 951.0 Q 471.0 951.0 471.0 937.0 L 471.0 105.0 Q 471.0 91.0 485.0 91.0 L 600.3 91.0 Q 607.0 91.0 607.0 97.7 L 607.0 115.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 607.0 165.0 L 607.0 257.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 626.0 307.0 L 626.0 399.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 721.0 424.0 L 783.0 424.0 Q 797.0 424.0 797.0 438.0 L 797.0 862.0 Q 797.0 876.0 783.0 876.0 L 728.0 876.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 662.0 449.0 L 662.0 559.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 679.0 609.0 L 679.0 719.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 712.0 769.0 L 712.0 861.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 326.0 216.0 L 351.9 216.0 Q 362.0 216.0 362.0 226.1 L 362.0 839.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 319.0 351.0 L 336.3 351.0 Q 343.0 351.0 343.0 357.7 L 343.0 839.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 294.0 711.0 L 294.0 839.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 381.0 839.0 L 381.0 758.0 Q 381.0 744.0 395.0 744.0 L 466.0 744.0 A 5.0 5.0 0 0 1 476.0 744.0 L 653.0 744.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 395.0 876.0 L 466.0 876.0 A 5.0 5.0 0 0 1 476.0 876.0 L 696.0 876.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="250.0" cy="129.0" r="12.0" fill="#111827"/>
-  <text x="250.0" y="159.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path d="M 254.0 125.0 L 254.0 167.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 217.0 L 254.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 337.0 L 254.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 427.0 L 254.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 236.0 403.0 L 118.0 403.0 Q 104.0 403.0 104.0 417.0 L 104.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 72.0 469.0 L 72.0 315.0 Q 72.0 301.0 86.0 301.0 L 179.0 301.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 104.0 519.0 L 104.0 584.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 519.0 L 254.0 575.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 625.0 L 254.0 678.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 728.0 L 254.0 776.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 826.0 L 254.0 874.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 194.0 899.0 L 167.4 899.0 Q 157.0 899.0 157.0 909.4 L 157.0 1170.0 Q 157.0 1184.0 171.0 1184.0 L 238.0 1184.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 924.0 L 254.0 972.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 1022.0 L 254.0 1070.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 1120.0 L 254.0 1168.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 314.0 192.0 L 454.0 192.0 Q 468.0 192.0 468.0 206.0 L 468.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 329.0 301.0 L 425.0 301.0 Q 439.0 301.0 439.0 315.0 L 439.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 314.0 494.0 L 406.0 494.0 Q 420.0 494.0 420.0 508.0 L 420.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 422.0 636.0 L 422.0 1081.0 Q 422.0 1095.0 408.0 1095.0 L 314.0 1095.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 451.0 636.0 L 451.0 1170.0 Q 451.0 1184.0 437.0 1184.0 L 270.0 1184.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <circle cx="254.0" cy="105.0" r="12.0" fill="#111827"/>
+  <text x="254.0" y="135.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan></tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="206.0" y="191.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="266.0" y="220.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="167.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="196.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Created</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="169.0" y="315.0" width="150.0" height="72.0" rx="28.8"/>
-  <text x="244.0" y="355.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="265.0" width="150.0" height="72.0" rx="28.8"/>
+  <text x="254.0" y="305.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Awaiting payment</tspan>
   </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 185.0 497.0 L 203.0 515.0 L 185.0 533.0 L 167.0 515.0 Z"/>
-  <text x="185.0" y="549.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 254.0 385.0 L 272.0 403.0 L 254.0 421.0 L 236.0 403.0 Z"/>
+  <text x="254.0" y="437.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan></tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="661.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="690.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="469.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Paid</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="661.0" width="130.0" height="50.0" rx="20.0"/>
-  <text x="89.0" y="690.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="469.0" width="130.0" height="50.0" rx="20.0"/>
+  <text x="89.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Payment failed</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="115.0" y="850.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="175.0" y="879.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="575.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Picking</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="547.0" y="115.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="607.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="678.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="707.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Packed</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="566.0" y="257.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="626.0" y="286.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="776.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="805.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Shipped</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="601.0" y="399.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="661.0" y="428.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="874.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="903.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Delivered</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="275.0" y="839.0" width="120.0" height="72.0" rx="28.8"/>
-  <text x="335.0" y="879.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="362.0" y="564.0" width="120.0" height="72.0" rx="28.8"/>
+  <text x="422.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Cancelled</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="604.0" y="559.0" width="150.0" height="50.0" rx="20.0"/>
-  <text x="679.0" y="588.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="972.0" width="150.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="1001.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Return requested</tspan>
   </text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="653.0" y="719.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="713.0" y="748.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="1070.0" width="120.0" height="50.0" rx="20.0"/>
+  <text x="254.0" y="1099.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Refunded</tspan>
   </text>
-  <circle cx="712.0" cy="877.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="712.0" cy="877.0" r="10.0" fill="#111827"/>
-  <text x="712.0" y="909.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <circle cx="254.0" cy="1184.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="254.0" cy="1184.0" r="10.0" fill="#111827"/>
+  <text x="254.0" y="1216.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan></tspan>
   </text>
-  <circle cx="51.0" cy="875.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="51.0" cy="875.0" r="10.0" fill="#111827"/>
-  <text x="51.0" y="907.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <circle cx="104.0" cy="600.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="104.0" cy="600.0" r="10.0" fill="#111827"/>
+  <text x="104.0" y="632.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan></tspan>
   </text>
-  <rect x="270.0" y="257.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="297.0" y="268.5" text-anchor="middle" font-size="10" fill="#8b95a5">checkout</text>
-  <rect x="199.0" y="403.2" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="244.0" y="414.5" text-anchor="middle" font-size="10" fill="#8b95a5">payment result</text>
-  <rect x="173.0" y="535.9" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="212.0" y="547.2" text-anchor="middle" font-size="10" fill="#8b95a5">[authorized]</text>
-  <line x1="143.0" y1="515.0" x2="143.0" y2="487.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="110.0" y="471.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="143.0" y="482.8" text-anchor="middle" font-size="10" fill="#8b95a5">[declined]</text>
-  <rect x="49.0" y="629.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="67.0" y="640.5" text-anchor="middle" font-size="10" fill="#8b95a5">retry</text>
-  <rect x="55.0" y="747.2" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="106.0" y="758.5" text-anchor="middle" font-size="10" fill="#8b95a5">after 3 attempts</text>
-  <rect x="121.0" y="727.2" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="166.0" y="738.5" text-anchor="middle" font-size="10" fill="#8b95a5">allocate stock</text>
-  <rect x="134.0" y="955.0" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="185.0" y="966.2" text-anchor="middle" font-size="10" fill="#8b95a5">all items picked</text>
-  <rect x="611.0" y="181.2" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="656.0" y="192.5" text-anchor="middle" font-size="10" fill="#8b95a5">carrier pickup</text>
-  <rect x="630.0" y="323.2" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="684.0" y="334.5" text-anchor="middle" font-size="10" fill="#8b95a5">proof of delivery</text>
-  <rect x="728.2" y="404.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="770.2" y="415.8" text-anchor="middle" font-size="10" fill="#8b95a5">after 30 days</text>
-  <rect x="666.0" y="465.2" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="717.0" y="476.5" text-anchor="middle" font-size="10" fill="#8b95a5">customer returns</text>
-  <rect x="683.0" y="625.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="725.0" y="636.5" text-anchor="middle" font-size="10" fill="#8b95a5">item received</text>
-  <rect x="329.0" y="196.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="350.0" y="207.8" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
-  <rect x="297.0" y="392.7" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="318.0" y="404.0" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
-  <rect x="258.0" y="800.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="294.0" y="811.2" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
-  <text x="294.0" y="825.8" text-anchor="middle" font-size="10" fill="#8b95a5">before pick</text>
-  <rect x="386.8" y="724.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="410.8" y="735.8" text-anchor="middle" font-size="10" fill="#8b95a5">if paid</text>
-  <rect x="496.1" y="856.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="526.1" y="867.8" text-anchor="middle" font-size="10" fill="#8b95a5">if unpaid</text>
-  <line x1="24.0" y1="67.0" x2="812.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
+  <rect x="258.0" y="228.8" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="285.0" y="240.1" text-anchor="middle" font-size="10" fill="#8b95a5">checkout</text>
+  <rect x="258.0" y="348.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="303.0" y="360.1" text-anchor="middle" font-size="10" fill="#8b95a5">payment result</text>
+  <rect x="258.0" y="437.6" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="297.0" y="448.9" text-anchor="middle" font-size="10" fill="#8b95a5">[authorized]</text>
+  <line x1="202.2" y1="403.0" x2="202.2" y2="375.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
+  <rect x="169.2" y="359.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="202.2" y="370.8" text-anchor="middle" font-size="10" fill="#8b95a5">[declined]</text>
+  <rect x="64.0" y="281.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="82.0" y="292.8" text-anchor="middle" font-size="10" fill="#8b95a5">retry</text>
+  <rect x="108.0" y="534.2" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="159.0" y="545.5" text-anchor="middle" font-size="10" fill="#8b95a5">after 3 attempts</text>
+  <rect x="258.0" y="532.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="303.0" y="543.7" text-anchor="middle" font-size="10" fill="#8b95a5">allocate stock</text>
+  <rect x="258.0" y="637.9" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="309.0" y="649.1" text-anchor="middle" font-size="10" fill="#8b95a5">all items picked</text>
+  <rect x="258.0" y="739.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="303.0" y="751.1" text-anchor="middle" font-size="10" fill="#8b95a5">carrier pickup</text>
+  <rect x="258.0" y="837.9" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="312.0" y="849.1" text-anchor="middle" font-size="10" fill="#8b95a5">proof of delivery</text>
+  <rect x="69.0" y="901.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="111.0" y="912.5" text-anchor="middle" font-size="10" fill="#8b95a5">after 30 days</text>
+  <rect x="258.0" y="935.9" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="309.0" y="947.1" text-anchor="middle" font-size="10" fill="#8b95a5">customer returns</text>
+  <rect x="258.0" y="1033.8" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="300.0" y="1045.1" text-anchor="middle" font-size="10" fill="#8b95a5">item received</text>
+  <rect x="317.0" y="172.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="338.0" y="183.8" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
+  <rect x="332.0" y="281.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="353.0" y="292.8" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
+  <rect x="320.0" y="461.0" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
+  <text x="356.0" y="471.8" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
+  <text x="356.0" y="486.2" text-anchor="middle" font-size="10" fill="#8b95a5">before pick</text>
+  <rect x="370.0" y="652.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="394.0" y="663.5" text-anchor="middle" font-size="10" fill="#8b95a5">if paid</text>
+  <rect x="455.0" y="652.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="485.0" y="663.5" text-anchor="middle" font-size="10" fill="#8b95a5">if unpaid</text>
+  <line x1="24.0" y1="67.0" x2="515.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
