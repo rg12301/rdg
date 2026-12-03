@@ -2032,3 +2032,63 @@ private boxes' right sides, where no line is a lane off anything; crossings 180 
 177, foreign unchanged at 10, close pairs 11 to 13, jogs 4 to 7, length within 0.1 %.
 Render time 20.6 to 21.1 s for the set.
 
+## 35. A side exit's line through the group's padding takes the padding's room (2026-12-03)
+
+The complaint, from a picture: hybrid_cloud's LDAP arrow leaves app (az-a) by its
+left face, runs 75 px down the private subnet's left border at 1 px from it, then
+steps 12 px right under the subnet and drops into Active Directory — three bends where
+one would do, on the border the whole way.
+
+Traced, stage by stage (a temporary probe printing the edge's path after each pass of
+`plan_all_edge_routes`, then of the channel router's phases):
+
+- *The kept plan set is the channel router's.* Its set scores 2138–2489 against the
+  search's 2590–4119 on every variant of this fixture, so the search router's clean
+  one-bend route for this edge (which spread then parts 8 px from the border) is never
+  what the drawing shows. The compaction pass carries the shape it is given.
+- *The channel router's line is the target's box centre.* The line through the band
+  between is picked from the target's centre (154) and the source's; the target's
+  label-wide box is centred 2 px inside the subnet's left border. `side_faces` then
+  carries that line up through the source band for a side exit although nothing in
+  the band's 32 px padding is an allowed lane (a lane there would need the border lane,
+  22.5, plus the lane clearance, 18): the exception for a line within 1.5 clearances of
+  the face lets it through, on the border.
+- *The jog is the title's doing.* The on-premises group's title covers the left end
+  of Active Directory's top face, so the face starts 1 px right of the line; the lone
+  port goes to the face's centre (165.8) and `snap_runs` cannot pull the run over,
+  because the source band allows nothing there. The 12 px step is the difference.
+- *Why a side exit at all:* leaving a captioned node's bottom face costs a bend
+  (`W_CAPTION_EXIT`) and both bottom port slots lie within a pitch of the cache arrow's
+  port (`W_PORT_TAKEN`, 400 each), so the left face is the only sane exit, and the
+  32 px padding cannot hold a leg 24 off the node box and 22.5 off the border.
+
+The rule (`channels::padding_middle`): a side exit's or entry's line that runs through
+the group's padding — between the face and the nearest border of a group the edge is
+in, or within a lane past that border — takes the padding's middle, pushed to a pitch
+off the face when the middle leaves the stub shorter than that, provided that puts it
+farther from the border, every band of the run allows it, and the port at the run's
+far end can sit on it. The lanes move only once the side exit's own checks pass: a
+first version moved them before, and an arrow in docs/architecture whose line lay
+under another node (refused as a side exit, rightly) came out 59 px off its target's
+centre. One unit test: a node at its group's left edge, a target below and to the
+left with a row between, the line a pitch off the face and the target entered on it.
+
+Measured and dropped, both for the same reason — room moves whole layouts:
+
+- *Group side padding of what a leg needs, 47 px (24 clearance + 22.5 hug band),
+  everywhere:* crossings 177 to 192, hugs 20 to 22 (deep_nesting 11 to 2 but iot 1 to
+  4, ride_hailing 2 to 5), width +3 %, length +4 %. At 40 px much the same.
+- *Placing a unit alone in its tier under the one partner its edge could run straight
+  to* (a geometric `drops_straight` — a stub's width of clear air along the flow out
+  of the unit — weighting that edge's pull 1 against 0.05 for an edge that will bend
+  whatever the place): crossings 177 to 188, foreign 10 to 16, loops 23 to 30, 15
+  fixtures move, and hybrid_cloud's own LDAP went round the outside of the cloud: the
+  two units chase each other across the placement sweeps.
+
+Over the 50 fixtures only hybrid_cloud changes: bends 23 to 21, jogs 1 to 0; set
+totals jogs 7 to 6, bends 931 to 929, length −25 px, hugs 20 (the LDAP leg is now
+14 px from the border, inside the judge's 22.5 px band still, clear by eye). What is
+left is placement: Active Directory sits 62 px left of app (az-a), so the arrow bends
+once however it is routed; and a 32 px padding never holds a leg a lane off both the
+node and the border, which is why the remaining hugs are the 12–22 px ones in nested
+paddings.
