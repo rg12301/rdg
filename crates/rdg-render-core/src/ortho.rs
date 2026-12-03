@@ -107,6 +107,10 @@ const NEAR_BEND: f64 = 20.0;
 /// Each time a route crosses a border of a group one of its ends is in (it has to, at
 /// least once).
 const W_BORDER_CROSS: f64 = 12.0;
+/// Per crossing of the border of a group both ends are in, on top of the own-border
+/// price: a route that leaves its own box must come back, a loop round the outside
+/// where an inside lane would do (docs section 30).
+const W_EXCURSION: f64 = 300.0;
 /// Extra for crossing the source's own container border in the direction away from
 /// the target (see `step_cost`).
 const W_BACK_EXIT: f64 = 320.0;
@@ -402,6 +406,9 @@ struct Constraints<'a> {
     occ: &'a Occupancy,
     own_groups: u64,
     src_groups: u64,
+    /// Groups both ends are in: a route that crosses one of their borders must cross
+    /// back, an excursion out of its own box.
+    both_groups: u64,
     own: &'a [Rect],
     away: Option<Dir>,
     lane: Option<f64>,
@@ -484,7 +491,7 @@ impl Router<'_> {
     /// own end nodes, where running along the face is just leaving it.
     fn step_cost(&self, from: (usize, usize), to: (usize, usize), d: Dir, nd: Dir, c: &Constraints) -> StepCost {
         let ((i, j), (ni, nj)) = (from, to);
-        let Constraints { occ, own_groups, src_groups, own, away, lane } = *c;
+        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane } = *c;
         let g = &self.grid;
         let beside_own = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -534,6 +541,11 @@ impl Router<'_> {
             // reader never expects: the arrow should leave toward where it goes.
             if border_groups & src_groups != 0 && away == Some(nd) {
                 c.border += W_BACK_EXIT;
+            }
+            // Out of a box both ends are in: the route must come back through the
+            // same border, a loop round the outside where an inside lane would do.
+            if border_groups & both_groups != 0 {
+                c.border += switches::tune("W_EXCURSION", W_EXCURSION);
             }
         }
         if near_border {
@@ -1281,6 +1293,7 @@ pub fn route_orthogonal_with(
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
+            let both_groups = src_groups & node_groups.get(&d).copied().unwrap_or(0);
             // The flow-axis direction that leads away from the target, if the ends are
             // on different tiers.
             let away = {
@@ -1298,7 +1311,7 @@ pub fn route_orthogonal_with(
             // Foreign containers are obstacles first; only an edge that cannot be routed
             // at all without entering one gets the search that merely charges for it.
             let lane = layout.lane_hints.get(&e).copied();
-            let c = Constraints { occ: &occ, own_groups, src_groups, own: &own, away, lane };
+            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane };
             let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
                 if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
