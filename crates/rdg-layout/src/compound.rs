@@ -771,7 +771,21 @@ impl Compound<'_> {
         let origin = self.origin(g).0;
         let (content_cross, layer_count) = (self.block(g).content.0, self.block(g).layers.len());
         let requests = self.pass_requests.get(&g).cloned().unwrap_or_default();
-        for li in 0..layer_count {
+        // An item alone in its layer over one alone in the next lines up over it when
+        // that one cannot move (it is as wide as the group) or lines up over its own
+        // child in turn: a chain of single items settles on its widest member, each
+        // item above it over its child, each below it under its parent (section 38).
+        let mut over_child = vec![false; layer_count];
+        for li in (0..layer_count.saturating_sub(1)).rev() {
+            let layers = &self.block(g).layers;
+            let ([it], [child]) = (&layers[li][..], &layers[li + 1][..]) else { continue };
+            let linked = self.compiled.graph.edge_references().any(|e| {
+                let (a, b) = (self.item_in(Some(g), e.source()), self.item_in(Some(g), e.target()));
+                (a == Some(*it) && b == Some(*child)) || (a == Some(*child) && b == Some(*it))
+            });
+            over_child[li] = linked && (self.size(*child).0 >= content_cross - 0.5 || over_child[li + 1]);
+        }
+        for (li, &lines_over) in over_child.iter().enumerate() {
             let layer = self.block(g).layers[li].clone();
             let own = self.block(g).corridors.get(li).cloned().unwrap_or_default();
             // An edge passing straight through the group wants the same place in
@@ -783,34 +797,82 @@ impl Compound<'_> {
                 corridors.push(Corridor { a: Item::Node(a), b: Item::Node(b), before: 0 });
                 let _ = x;
             }
-            let mut desired: HashMap<Item, (f64, f64)> = HashMap::new();
+            // The group's tier, found through any node inside it (a group of groups has
+            // no node of its own).
+            let my_row = self
+                .compiled
+                .graph
+                .node_indices()
+                .find(|&n| self.item_in(Some(g), n).is_some())
+                .and_then(|n| self.item_in(None, n))
+                .and_then(|it| self.unit_row.get(&it).copied());
+            let layer_of = |it: &Item| self.block(g).layers.iter().position(|l| l.contains(it));
+            // Per item, each partner outside the layer: the node, where this item's corner
+            // would put its end straight across from it, and whether the partner lies
+            // before the item along the flow (`Some(true)`), after it, or beside it.
+            let mut pulls: HashMap<Item, Vec<(NodeIndex, f64, Option<bool>)>> = HashMap::new();
             let mut order_key: HashMap<Item, f64> = HashMap::new();
             for &it in &layer {
-                let (mut sum, mut cnt, mut centre_sum) = (0.0, 0.0, 0.0);
+                let (mut cnt, mut centre_sum) = (0.0, 0.0);
                 let item_cross = self.corner(it).0;
+                let mut v = Vec::new();
                 for e in self.compiled.graph.edge_references() {
                     for (mine, theirs) in [(e.source(), e.target()), (e.target(), e.source())] {
                         if mine == theirs || self.item_in(Some(g), mine) != Some(it) {
                             continue;
                         }
-                        if self.item_in(Some(g), theirs).is_some_and(|t| layer.contains(&t)) {
+                        let inside = self.item_in(Some(g), theirs);
+                        if inside.is_some_and(|t| layer.contains(&t)) {
                             continue;
                         }
-                        // Where this item's corner would put `mine` straight across from `theirs`.
+                        let before = match inside.and_then(|t| layer_of(&t)) {
+                            Some(l) => Some(l < li),
+                            None => {
+                                let their_row = self.item_in(None, theirs).and_then(|u| self.unit_row.get(&u).copied());
+                                match (my_row, their_row) {
+                                    (Some(m), Some(t)) if t != m => Some(t < m),
+                                    _ => None,
+                                }
+                            }
+                        };
                         let offset = self.center(mine).0 - item_cross;
-                        sum += self.center(theirs).0 - offset - origin;
+                        v.push((theirs, self.center(theirs).0 - offset - origin, before));
                         centre_sum += self.center(theirs).0;
                         cnt += 1.0;
                     }
                 }
                 let cur = self.block(g).pos[&it].0;
-                desired.insert(it, if cnt > 0.0 { (sum / cnt, cnt) } else { (cur, 0.05) });
                 // Ordered by where the neighbours are (ties — siblings fed by one node —
-                // keep their declared order); placed by the offset-aware target.
+                // keep their declared order).
                 order_key.insert(it, if cnt > 0.0 { (centre_sum / cnt * 4.0).round() / 4.0 } else { origin + cur + self.size(it).0 / 2.0 });
+                pulls.insert(it, v);
             }
             let mut sorted = layer;
             sorted.sort_by(|a, b| order_key[a].total_cmp(&order_key[b]).then(a.cmp(b)));
+            // Placed by the offset-aware targets. An item alone in its layer with one
+            // partner before it along the flow sits straight under that partner (the
+            // arrow between them is a line, not a step; section 38); any other item goes
+            // to the mean of all its partners' targets.
+            let mut desired: HashMap<Item, (f64, f64)> = HashMap::new();
+            for &it in &sorted {
+                let v = &pulls[&it];
+                let cur = self.block(g).pos[&it].0;
+                let mut parents: Vec<NodeIndex> = v.iter().filter(|p| p.2 == Some(true)).map(|p| p.0).collect();
+                parents.dedup();
+                let child = self.block(g).layers.get(li + 1).and_then(|l| l.first().copied());
+                let over: Vec<f64> = if lines_over { v.iter().filter(|p| self.item_in(Some(g), p.0) == child).map(|p| p.1).collect() } else { Vec::new() };
+                let d = if !over.is_empty() {
+                    (over.iter().sum::<f64>() / over.len() as f64, v.len() as f64)
+                } else if let ([parent], [_]) = (&parents[..], &sorted[..]) {
+                    let under: Vec<f64> = v.iter().filter(|p| p.0 == *parent).map(|p| p.1).collect();
+                    (under.iter().sum::<f64>() / under.len() as f64, v.len() as f64)
+                } else if !v.is_empty() {
+                    (v.iter().map(|p| p.1).sum::<f64>() / v.len() as f64, v.len() as f64)
+                } else {
+                    (cur, 0.05)
+                };
+                desired.insert(it, d);
+            }
             // The corridors slot in by what they line up with, among the items as
             // sorted (an item's key is where its neighbours are, a corridor's where its
             // edge runs).
@@ -827,16 +889,6 @@ impl Compound<'_> {
             let wts: Vec<f64> = sorted.iter().map(|it| desired[it].1).collect();
             // Edges dropping through this layer — from a layer above to one below, or
             // from outside the group past it — keep a lane each in the gutter they use.
-            let layer_of = |it: &Item| self.block(g).layers.iter().position(|l| l.contains(it));
-            // The group's tier, found through any node inside it (a group of groups has
-            // no node of its own).
-            let my_row = self
-                .compiled
-                .graph
-                .node_indices()
-                .find(|&n| self.item_in(Some(g), n).is_some())
-                .and_then(|n| self.item_in(None, n))
-                .and_then(|it| self.unit_row.get(&it).copied());
             let mut through: Vec<f64> = Vec::new();
             for e in self.compiled.graph.edge_references() {
                 let (a, b) = (e.source(), e.target());
@@ -1920,4 +1972,35 @@ mod tests {
         assert!(x("dns") < x("cdn") && x("cdn") < x("waf"), "in the chain's order");
     }
 
+    #[test]
+    fn a_node_alone_in_its_layer_sits_under_its_one_parent() {
+        use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
+        let node = |id: &str, label: &str| NodeDef { id: id.into(), label: label.into(), ..Default::default() };
+        let edge = |a: &str, b: &str| EdgeDef { from: a.into(), to: b.into(), ..Default::default() };
+        let group = |id: &str, nodes: &[&str], parent: Option<&str>| GroupDef { id: id.into(), label: id.into(), nodes: nodes.iter().map(|n| (*n).into()).collect(), parent: parent.map(String::from), ..Default::default() };
+        // Two regions under one WAF. In region B a load balancer, an app and a wide
+        // replica stand each alone in their subnet; the replica is also fed sideways by
+        // region A's primary, far to the left. The replica sits under the app.
+        let payload = DiagramPayload {
+            nodes: vec![node("waf", "WAF"), node("alb_a", "ALB"), node("primary", "RDS primary"), node("lb", "LB"), node("app", "app"), node("replica", "RDS replica (standby)")],
+            edges: vec![edge("waf", "alb_a"), edge("waf", "lb"), edge("alb_a", "primary"), edge("lb", "app"), edge("app", "replica"), edge("primary", "replica")],
+            groups: vec![
+                group("cloud", &["a", "b"], None),
+                group("a", &["alb_a", "primary"], Some("cloud")),
+                group("b", &["public", "private", "data"], Some("cloud")),
+                group("public", &["lb"], Some("b")),
+                group("private", &["app"], Some("b")),
+                group("data", &["replica"], Some("b")),
+            ],
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
+        let layout = layout_compound(&compiled, &LayoutConfig::default()).expect("a layout");
+        let cx = |id: &str| {
+            let nl = &layout.positions[&compiled.node_map[id]];
+            nl.x + nl.width / 2.0
+        };
+        assert!(cx("primary") < cx("replica"), "region A stands left of region B");
+        assert!((cx("app") - cx("replica")).abs() < 0.5, "the replica under the app: {} against {}", cx("replica"), cx("app"));
+    }
 }

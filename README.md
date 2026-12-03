@@ -72,6 +72,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     and reach, the leader distance, the line-jump radius) is a multiple of the token
     unit, so a theme with a larger unit scales them with the drawing; at the default
     unit the output is byte for byte what it was.
+  - *A chain of single items in a container lines up*: a node alone in its tier
+    with one node feeding it from the tier before stands straight under it, and a
+    chain of such nodes settles on its widest member, so a load balancer, an app and
+    its database each alone in their subnet draw as one vertical line.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
