@@ -1,0 +1,40 @@
+# Four levels of containers, two siblings at each level, arrows between leaves two
+# and three levels apart, and explicit ports on two of them.
+title: "Deep nesting"
+groups:
+  - {id: org, label: "Organisation account", nodes: [eu, us]}
+  - {id: eu, label: "EU region", nodes: [eu_a, eu_b]}
+  - {id: us, label: "US region", nodes: [us_a, us_b]}
+  - {id: eu_a, label: "AZ eu-1a", nodes: [eu_a_pub, eu_a_priv]}
+  - {id: eu_b, label: "AZ eu-1b", nodes: [eu_b_priv]}
+  - {id: us_a, label: "AZ us-1a", nodes: [us_a_pub, us_a_priv]}
+  - {id: us_b, label: "AZ us-1b", nodes: [us_b_priv]}
+  - {id: eu_a_pub, label: "public", nodes: [eu_lb]}
+  - {id: eu_a_priv, label: "private", nodes: [eu_app1, eu_db]}
+  - {id: eu_b_priv, label: "private", nodes: [eu_app2]}
+  - {id: us_a_pub, label: "public", nodes: [us_lb]}
+  - {id: us_a_priv, label: "private", nodes: [us_app1, us_db]}
+  - {id: us_b_priv, label: "private", nodes: [us_app2]}
+nodes:
+  - {id: dns, label: Global DNS, type: proxy}
+  - {id: eu_lb, label: ALB, type: proxy}
+  - {id: eu_app1, label: app, type: service, language: java}
+  - {id: eu_app2, label: app, type: service, language: java}
+  - {id: eu_db, label: primary, type: database, db_type: postgres}
+  - {id: us_lb, label: ALB, type: proxy}
+  - {id: us_app1, label: app, type: service, language: java}
+  - {id: us_app2, label: app, type: service, language: java}
+  - {id: us_db, label: replica, type: database, db_type: postgres}
+edges:
+  - {from: dns, to: eu_lb, label: eu users}
+  - {from: dns, to: us_lb, label: us users}
+  - {from: eu_lb, to: eu_app1}
+  - {from: eu_lb, to: eu_app2}
+  - {from: us_lb, to: us_app1}
+  - {from: us_lb, to: us_app2}
+  - {from: eu_app1, to: eu_db, edge_style: data}
+  - {from: eu_app2, to: eu_db, edge_style: data}
+  - {from: us_app1, to: us_db, edge_style: data}
+  - {from: us_app2, to: us_db, edge_style: data}
+  - {from: eu_db, to: us_db, label: async replication, edge_style: stream, source_port: right, target_port: left}
+  - {from: us_app1, to: eu_db, label: failover writes, line_style: dashed, constraint: false}

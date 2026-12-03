@@ -1482,17 +1482,22 @@ fn compute_reviewed_layout_with(
         // a tier of services set apart routes better on some drawings and worse on
         // others (measured both ways over the fixtures).
         let used_tiers = attempt == 1 && config.sub_flow_gaps && !compiled.groups.is_empty() && switches::forced_tiers().as_deref() != Some("wide");
+        // Two containers fed from outside their scope set side by side: two regions
+        // under one DNS read as a pair, two domains under one gateway may route better
+        // stacked (measured both ways over the fixtures, docs section 29).
+        let used_outside = attempt == 1 && layout.outside_siblings;
         // (badness, layout, plans, the variant's name, its config).
         type Pick = (f64, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, &'static str, LayoutConfig);
         let mut pick: Pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", config.clone());
         // (what the variant turns off, its name, whether the bet was in play).
         type Variant = (fn(&mut LayoutConfig), &'static str, bool);
-        let variants: [Variant; 5] = [
+        let variants: [Variant; 6] = [
             (|c| c.side_columns = false, "no side columns", used_side),
             (|c| c.pass_through = false, "no pass-through", used_pass),
             (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
             (|c| c.fold = false, "no fold", used_fold),
             (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
+            (|c| c.outside_siblings = false, "stacked siblings", used_outside),
         ];
         for (off, name, _) in variants.into_iter().filter(|v| v.2) {
             let mut cfg = config.clone();
@@ -1504,6 +1509,23 @@ fn compute_reviewed_layout_with(
             }
             if s < pick.0 {
                 pick = (s, l, p, name, cfg);
+            }
+        }
+        // Stacking the siblings changes the tiers the other bets are made on: when it
+        // wins, the others are tried again on top of it.
+        if pick.3 == "stacked siblings" {
+            let base = pick.4.clone();
+            for (off, name, _) in variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings") {
+                let mut cfg = base.clone();
+                off(&mut cfg);
+                let (l, p) = lay(&cfg)?;
+                let s = badness(compiled, &l, &p, &cfg.tokens);
+                if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
+                    eprintln!("layout variant stacked siblings + {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
+                }
+                if s < pick.0 {
+                    pick = (s, l, p, name, cfg);
+                }
             }
         }
         let (_, layout, edge_plans, _, chosen) = pick;
