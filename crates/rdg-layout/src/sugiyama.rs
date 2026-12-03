@@ -196,7 +196,7 @@ pub(crate) fn layout_topological(
     restack_for_tracks(&mut positions, &layer_buckets, &layer, compiled, config);
 
     let fold = crate::fold::fold_strip(&mut positions, &layer_buckets, compiled, config);
-    Ok(LayoutResult { positions, layered: Some(config.direction), entry_hints: fold.entry, lane_hints: fold.lanes, folded: fold.folded, spine: spine_edges, ..Default::default() })
+    Ok(LayoutResult { positions, layered: Some(config.direction), lane_hints: fold.lanes, folded: fold.folded, spine: spine_edges, ..Default::default() })
 }
 
 /// The flow's main path: the heaviest chain of forward arrows from a source to a sink,

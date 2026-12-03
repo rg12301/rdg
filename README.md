@@ -63,6 +63,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     router's line through the rows below falls on the target's centre, which can be
     the border itself; a line through the padding beside the node it leaves now takes
     the padding's room, a pitch off the node, and the far port follows it.
+  - *A fold's continuation enters the next column by whichever face is straighter*:
+    the arrow from the foot of one column to the head of the next is no longer told
+    to come in from above; up the gutter and into the side face is two bends where the
+    loop over the top was five.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

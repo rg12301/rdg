@@ -468,7 +468,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             continue;
         }
         let data = &compiled.graph[e];
-        if data.source_port.is_some() || data.target_port.is_some() || layout.entry_hints.contains_key(&e) {
+        if data.source_port.is_some() || data.target_port.is_some() {
             // Explicit faces: the search router honours them; mixing routers would
             // overlap, so the whole diagram goes to it.
             if switches::debug(Topic::Channels) {
