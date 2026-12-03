@@ -73,6 +73,8 @@ struct RankHints {
     /// Per item, whether something outside the scope feeds it that nothing in the
     /// scope feeds back: the member a reader arrives at first. Empty = none.
     upstream: Vec<bool>,
+    /// Per item, those outside feeders: two groups fed by one of them are siblings.
+    fed_by: Vec<Vec<NodeIndex>>,
 }
 
 /// Something placed inside a group, or at the top level: a node, or an inner group's box.
@@ -198,6 +200,9 @@ struct Block {
 struct Compound<'a> {
     compiled: &'a CompiledGraph,
     config: &'a LayoutConfig,
+    /// Two containers fed from outside their scope were set side by side (set while
+    /// arranging, behind a shared borrow).
+    outside_siblings: std::cell::Cell<bool>,
     frame: Frame,
     node_size: HashMap<NodeIndex, (f64, f64)>,
     /// Laid-out groups; `None` for a group with nothing inside.
@@ -293,7 +298,7 @@ impl Compound<'_> {
             })
             .filter(|s| s.len() > 1)
             .collect();
-        RankHints { pinned, same, upstream: Vec::new() }
+        RankHints { pinned, same, upstream: Vec::new(), fed_by: Vec::new() }
     }
 
     fn corner(&self, it: Item) -> (f64, f64) {
@@ -510,17 +515,30 @@ impl Compound<'_> {
         }
         let is_group: Vec<bool> = items.iter().map(|it| matches!(it, Item::Group(_))).collect();
         let mut hints = self.hints(Some(g), items, &index);
-        hints.upstream = items
+        let fed_by: Vec<Vec<NodeIndex>> = items
             .iter()
             .map(|&it| {
-                self.compiled.graph.edge_references().any(|e| {
-                    self.item_in(Some(g), e.target()) == Some(it)
-                        && self.item_in(Some(g), e.source()).is_none()
-                        && !self.compiled.graph.edge_references().any(|r| r.target() == e.source() && self.item_in(Some(g), r.source()).is_some())
-                })
+                self.compiled
+                    .graph
+                    .edge_references()
+                    .filter(|e| {
+                        e.weight().constraint
+                            && self.item_in(Some(g), e.target()) == Some(it)
+                            && self.item_in(Some(g), e.source()).is_none()
+                            && !self.compiled.graph.edge_references().any(|r| r.target() == e.source() && self.item_in(Some(g), r.source()).is_some())
+                    })
+                    .map(|e| e.source())
+                    .collect()
             })
             .collect();
-        let mut rank = unit_ranks(items.len(), &rank_edges.iter().map(|(a, b)| (index[a], index[b])).collect::<Vec<_>>(), &is_group, &hints);
+        hints.upstream = fed_by.iter().map(|f| !f.is_empty()).collect();
+        if self.config.outside_siblings {
+            hints.fed_by = fed_by;
+        }
+        let (mut rank, outside) = unit_ranks(items.len(), &rank_edges.iter().map(|(a, b)| (index[a], index[b])).collect::<Vec<_>>(), &is_group, &hints);
+        if outside {
+            self.outside_siblings.set(true);
+        }
         let mut n_ranks = rank.iter().copied().max().map_or(0, |m| m + 1);
         // A chain laid across the flow: one layer, in the chain's order.
         if self.flat.contains(&g) {
@@ -1028,11 +1046,13 @@ pub(crate) fn place_in_order(widths: &[f64], desired: &[f64], weights: &[f64], g
 /// reader arrives first (`RankHints::upstream`: a public subnet the WAF feeds, beside
 /// the private one it feeds and is called back from), which then goes above.
 ///
-/// Two *groups* fed by the same unit (sibling regions under one router, say) stay side
-/// by side when only a light link (at most [`SIBLING_LINK_MAX`] edges) runs from one to
-/// the other — a replication arrow between regions is drawn across, not as a reason to
-/// stack the second region under the first.
-fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &RankHints) -> Vec<usize> {
+/// Two *groups* fed by the same unit (sibling regions under one router, say), or by
+/// one node outside the scope, stay side by side when only a light link (at most
+/// [`SIBLING_LINK_MAX`] edges) runs from one to the other — a replication arrow
+/// between regions is drawn across, not as a reason to stack the second region under
+/// the first.
+/// Returns the ranks and whether two groups were kept side by side by an outside feeder.
+fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &RankHints) -> (Vec<usize>, bool) {
     use petgraph::algo::tarjan_scc;
     use petgraph::graph::DiGraph;
     let mut count: HashMap<(usize, usize), usize> = HashMap::new();
@@ -1050,12 +1070,14 @@ fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &Ran
         .filter(|&(a, b)| count.get(&(b, a)).is_none_or(|&back| back < count[&(a, b)] || (back == count[&(a, b)] && keeps_tie(a, b))))
         .collect();
     let feeders = |u: usize| edges.iter().filter(move |&&(p, q)| q == u && p != u).map(|&(p, _)| p);
-    let siblings = |a: usize, b: usize| feeders(a).any(|p| p != b && feeders(b).any(|q| q == p));
-    let edges: Vec<(usize, usize)> = edges
-        .iter()
-        .copied()
-        .filter(|&(a, b)| !(is_group[a] && is_group[b] && count[&(a, b)] <= SIBLING_LINK_MAX && siblings(a, b)))
-        .collect();
+    // Fed by one unit of the scope, or by one node outside it (two regions under a
+    // DNS that sits above their account).
+    let fed_by = |u: usize| hints.fed_by.get(u).map_or(&[][..], |v| v.as_slice());
+    let outside = |a: usize, b: usize| fed_by(a).iter().any(|p| fed_by(b).contains(p));
+    let siblings = |a: usize, b: usize| outside(a, b) || feeders(a).any(|p| p != b && feeders(b).any(|q| q == p));
+    let light = |a: usize, b: usize| is_group[a] && is_group[b] && count[&(a, b)] <= SIBLING_LINK_MAX;
+    let by_outside = edges.iter().any(|&(a, b)| light(a, b) && outside(a, b));
+    let edges: Vec<(usize, usize)> = edges.iter().copied().filter(|&(a, b)| !(light(a, b) && siblings(a, b))).collect();
     let edges = &edges[..];
     let mut g: DiGraph<(), ()> = DiGraph::new();
     let idx: Vec<_> = (0..n).map(|_| g.add_node(())).collect();
@@ -1151,7 +1173,7 @@ fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &Ran
             }
         }
     }
-    rank
+    (rank, by_outside)
 }
 
 /// Tiered placement for diagrams with visual groups — see the module docs.
@@ -1207,7 +1229,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let frame = Frame { lr: config.direction == LayoutDirection::LeftToRight };
     let node_size = compiled.graph.node_indices().map(|n| (n, frame.swap(crate::layout_node_size(compiled, n, config)))).collect();
     let node_group = (0..compiled.groups.len()).flat_map(|g| compiled.group_nodes[g].iter().map(move |&n| (n, g))).collect();
-    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new(), wrapped: HashSet::new() };
+    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new(), wrapped: HashSet::new(), outside_siblings: std::cell::Cell::new(false) };
     let outer_first = compiled.group_tree.outer_first();
     for &g in outer_first.iter().rev() {
         c.layout_group(g);
@@ -1250,7 +1272,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     }
     let is_group: Vec<bool> = (0..nu).map(bordered).collect();
     let hints = c.hints(None, &units, &unit_index);
-    let rank = unit_ranks(nu, &unit_edges, &is_group, &hints);
+    let (rank, _) = unit_ranks(nu, &unit_edges, &is_group, &hints);
 
     // --- Side columns: sinks wired to many tiers hang beside them ------------------
     let landscape: Vec<(f64, f64)> = units.iter().map(|&u| c.size(u)).collect();
@@ -1798,7 +1820,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let group_widths = c.blocks.iter().enumerate().filter_map(|(g, b)| Some((g, frame.swap(b.as_ref()?.size).0))).collect();
     let group_title_shift = c.blocks.iter().enumerate().filter_map(|(g, b)| b.as_ref().filter(|b| b.title_shift > 0.0).map(|b| (g, b.title_shift))).collect();
     let group_title_wrapped = c.wrapped.clone();
-    Ok(LayoutResult { positions, group_widths, group_title_shift, group_title_wrapped, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, ..Default::default() })
+    Ok(LayoutResult { positions, group_widths, group_title_shift, group_title_wrapped, layered: Some(config.direction), entry_hints, lane_hints, side_columns: placed_sides.len(), corridors: corridor_segments, folded, outside_siblings: c.outside_siblings.get(), ..Default::default() })
 }
 
 #[cfg(test)]
@@ -1821,45 +1843,52 @@ mod tests {
     #[test]
     fn mutual_units_follow_the_majority_direction() {
         // 0 -> 1 three times, 1 -> 0 once: 1 sits below 0.
-        let r = unit_ranks(2, &[(0, 1), (0, 1), (0, 1), (1, 0)], &[false; 2], &RankHints::default());
+        let r = unit_ranks(2, &[(0, 1), (0, 1), (0, 1), (1, 0)], &[false; 2], &RankHints::default()).0;
+        // Two groups fed by one node outside the scope, linked by one edge: side by
+        // side, and the rule reports itself; with no shared feeder they stack.
+        let dns = NodeIndex::new(7);
+        let paired = RankHints { fed_by: vec![vec![dns], vec![dns]], upstream: vec![true, true], ..RankHints::default() };
+        assert_eq!(unit_ranks(2, &[(0, 1)], &[true; 2], &paired), (vec![0, 0], true));
+        let apart = RankHints { fed_by: vec![vec![dns], vec![NodeIndex::new(8)]], upstream: vec![true, true], ..RankHints::default() };
+        assert_eq!(unit_ranks(2, &[(0, 1)], &[true; 2], &apart), (vec![0, 1], false));
         assert_eq!(r, vec![0, 1]);
         // A tie keeps them side by side.
-        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default());
+        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default()).0;
         assert_eq!(r, vec![0, 0]);
         // Tied both ways, but the first is fed from outside the scope: it goes above.
         let arrived = RankHints { upstream: vec![true, false], ..RankHints::default() };
-        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[true; 2], &arrived);
+        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[true; 2], &arrived).0;
         assert_eq!(r, vec![0, 1]);
-        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default());
+        let r = unit_ranks(2, &[(0, 1), (1, 0)], &[false; 2], &RankHints::default()).0;
         assert_eq!(r[0], r[1]);
     }
 
     #[test]
     fn sibling_groups_with_a_light_link_share_a_tier_but_nodes_do_not() {
         let edges = [(0, 1), (0, 2), (1, 2)];
-        let groups = unit_ranks(3, &edges, &[false, true, true], &RankHints::default());
+        let groups = unit_ranks(3, &edges, &[false, true, true], &RankHints::default()).0;
         assert_eq!(groups[1], groups[2]);
-        let nodes = unit_ranks(3, &edges, &[false; 3], &RankHints::default());
+        let nodes = unit_ranks(3, &edges, &[false; 3], &RankHints::default()).0;
         assert_eq!(nodes[2], nodes[1] + 1);
     }
 
     #[test]
     fn hints_pin_and_level_units() {
         // 0 feeds 1 and 3; 1 feeds 2. Units 1 and 3 level; 2 is pinned at the top.
-        let hints = RankHints { pinned: vec![None, None, Some(0), None], same: vec![vec![1, 3]], upstream: Vec::new() };
-        let r = unit_ranks(4, &[(0, 1), (1, 2), (0, 3)], &[false; 4], &hints);
+        let hints = RankHints { pinned: vec![None, None, Some(0), None], same: vec![vec![1, 3]], upstream: Vec::new(), fed_by: Vec::new() };
+        let r = unit_ranks(4, &[(0, 1), (1, 2), (0, 3)], &[false; 4], &hints).0;
         assert_eq!(r[1], r[3], "same_rank levels 1 and 3");
         assert_eq!(r[2], 0, "pinned despite being fed");
         // A list whose members feed one another is ignored: 1 stays below 0.
-        let hints = RankHints { pinned: vec![None, None, None], same: vec![vec![0, 1]], upstream: Vec::new() };
-        let r = unit_ranks(3, &[(0, 1), (1, 2)], &[false; 3], &hints);
+        let hints = RankHints { pinned: vec![None, None, None], same: vec![vec![0, 1]], upstream: Vec::new(), fed_by: Vec::new() };
+        let r = unit_ranks(3, &[(0, 1), (1, 2)], &[false; 3], &hints).0;
         assert_eq!(r[1], r[0] + 1, "a contradictory list changes nothing");
     }
 
     #[test]
     fn mutually_calling_units_share_a_rank_and_sources_sit_above_targets() {
         // 0 -> 1 <-> 2 -> 3, and a source 4 that only feeds 3.
-        let r = unit_ranks(5, &[(0, 1), (1, 2), (2, 1), (2, 3), (4, 3)], &[false; 5], &RankHints::default());
+        let r = unit_ranks(5, &[(0, 1), (1, 2), (2, 1), (2, 3), (4, 3)], &[false; 5], &RankHints::default()).0;
         assert_eq!(r[1], r[2]);
         assert_eq!(r[0] + 1, r[1]);
         assert_eq!(r[3], r[1] + 1);

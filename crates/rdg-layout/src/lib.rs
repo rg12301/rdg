@@ -121,6 +121,10 @@ pub struct LayoutConfig {
     /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
     /// diagram with containers the review judges the plain tiers too.
     pub sub_flow_gaps: bool,
+    /// Two containers fed by one node outside their scope (two regions under a DNS)
+    /// stand side by side when only a light link runs between them, as two fed by one
+    /// unit inside it do; the review judges the stacked layout too.
+    pub outside_siblings: bool,
 }
 
 impl Default for LayoutConfig {
@@ -142,6 +146,7 @@ impl Default for LayoutConfig {
             tight_titles: true,
             fold: true,
             sub_flow_gaps: true,
+            outside_siblings: true,
         }
     }
 }
@@ -185,6 +190,9 @@ pub struct LayoutResult {
     pub lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
     /// The strip was folded into columns (see `fold`).
     pub folded: bool,
+    /// Two containers fed from outside their scope were set side by side (see
+    /// `LayoutConfig::outside_siblings`).
+    pub outside_siblings: bool,
     /// Every group's drawn box as the compaction pass placed it (indexed like
     /// `compiled.groups`), once that pass has run: `groups::group_rects` returns these
     /// instead of deriving boxes from the node positions, so the stand-off between a
