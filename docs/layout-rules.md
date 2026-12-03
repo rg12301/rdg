@@ -1787,3 +1787,26 @@ ride_hailing and fintech read the same. Measured and not kept: the hook cost at 
 seven fixtures, hooks -2, crossings +3 at 4), and charging hooks or loops in the judge
 (20 and 50 per hook: three and seven fixtures, crossings 179 and 184; 100 and 200 per
 loop: no change, then crossings 188). A unit test pins the hook rule.
+
+## 24. The one slanted arrow (2026-12-03)
+
+architecture's gateway-to-orders arrow was drawn as a straight slanted line among
+orthogonal ones, and nothing counted it: `segment_orientation` returns `None` for a
+diagonal and every caller skips it. The plan behind it was orthogonal in the channel
+router's frame: a left exit on the gateway's caption-wide box edge, no lane between the
+bands, and an entry on the orders node's top that `assign_ports` had moved under the
+exit's x (a port with no lane chases the other port's coordinate), so the stub had
+zero length and the route was one vertical leg down the box's edge. The renderers
+draw a captioned node's arrow from its icon (`attach_point` pushes a side port inward
+to the mark), 56 px to the right, and with no horizontal leg to absorb the move the
+vertical became a diagonal.
+
+Two changes. `assign_ports` leaves both ports where the plan put them when the two
+faces are at right angles with no lane between (a corner route keeps its stub). And
+`spacing_metrics` counts `diagonals`, segments that are neither vertical nor
+horizontal, charged 300 each in `plan_score` so no candidate with one is chosen while
+an orthogonal one exists; a judge test pins both the count and the charge. Over the
+set: diagonals 1 to 0, six fixtures change (architecture bends 7 to 9 for the stub and
+its turn, plugin_system crossings 3 to 2 and hooks 6 to 3, layout_hints' scrape arrow
+enters the primary's side and its shortest arrow grows from 24 to 48 px), totals
+crossings 181 to 180, hooks 70 to 68.
