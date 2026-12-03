@@ -1939,3 +1939,36 @@ Measured first and dropped: a lane nudge that leaves a lone leg where the search
 it instead of centring it (crossings 181 to 194, the centring is what keeps legs off
 each other), and letting the simplifier take an equal-bend alternative that crosses
 fewer borders (hooks 73 to 83, close pairs 10 to 15 on re-decided bets).
+
+## 31. Labels, hugs and self-loops: looked at, left (2026-12-03)
+
+Label anchoring (inspection finding I). The placer already prefers the start of an
+arrow (`0.15` per px along the route in `annotate.rs`), so a label 300 px from the
+target (kubernetes_cluster's "DNS resolve", "svc routing") sits where a reader starts
+following the arrow, by design. The placements that cost most on the final drawings
+(`RDG_DEBUG_ANNOTATE=1`) are youtube's "HTTPS video playback", floating because its
+arrow shares a lane with another the whole way, and deep_nesting's replication and
+failover labels, priced for the perimeter they sit on and placed beside their arrows
+since section 30. Nothing to change in the rule.
+
+Border hugs (finding, sections 18 and 27: 12 at the branch's start, 36 now). On the
+final drawings they are lanes beside nested borders (deep_nesting eight, ride_hailing
+eight) and legs within the 22 px band of a box edge. The search's price for running
+beside a border (`W_ALONG_BORDER`, 2 per px) at 4 and 8 takes hugs to 20 and 12 but
+crossings to 190 and 200 and loops to 28 and 25; a wider border lane (`BORDER_LANES`
+2) takes hugs to 30 for crossings 196 and close pairs 18. A hug is the look of a lane
+beside a box, and every lever that removes it sends the arrow somewhere worse. Left.
+
+Self-loops (the new LR fixture's scheduler "tick"): one arrow in one fixture, drawn
+as a small hook under the icon with its label touching the caption. No fixture in the
+bundled set has one; left as a note.
+
+## 32. The far-end badge is hollow (2026-12-03)
+
+A numbered arrow longer than 600 px carries its step twice, at the source and again
+before the arrowhead (`END_BADGE_FROM`), so the number can be read at either end. Drawn
+alike, the two read as two arrows with one number (ci_pipeline's 4, 8 and 9,
+clickstream's 7, the LR flowchart's 6, 11 and 15: inspection finding I). The far-end
+badge is now hollow in both backends: the badge colour as a ring and as the number,
+the canvas behind, 0.8 of the size as before. An echo of the badge at the source, not a
+second step. No metric moves; both backends' badge tests check it.

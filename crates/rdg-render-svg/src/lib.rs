@@ -406,17 +406,21 @@ pub fn render_svg(
         let Some(step) = compiled.graph[edge_idx].step.as_deref() else { continue };
         // The badge at the source and, on a long arrow, a smaller one before the head.
         // A circle, or a pill for a longer step (`16a`): same height, rounded ends.
+        // The far-end badge is hollow (the badge colour as a ring and the number, the
+        // canvas behind), an echo of the one at the source rather than a second step.
         let spots = [
-            (annotations.badges.get(&edge_idx), rdg_render_core::annotate::badge_size(step, tokens), f.badge_size),
-            (annotations.end_badges.get(&edge_idx), rdg_render_core::annotate::end_badge_size(step, tokens), f.badge_size * rdg_render_core::annotate::END_BADGE_SCALE),
+            (annotations.badges.get(&edge_idx), rdg_render_core::annotate::badge_size(step, tokens), f.badge_size, false),
+            (annotations.end_badges.get(&edge_idx), rdg_render_core::annotate::end_badge_size(step, tokens), f.badge_size * rdg_render_core::annotate::END_BADGE_SCALE, true),
         ];
-        for (spot, (bw, bh), font) in spots {
+        for (spot, (bw, bh), font, hollow) in spots {
             let Some(&(bx, by)) = spot else { continue };
-            el(
-                &mut w,
-                "rect",
-                &[("x", f1(bx - bw / 2.0)), ("y", f1(by - bh / 2.0)), ("width", f1(bw)), ("height", f1(bh)), ("rx", f1(bh / 2.0)), ("fill", theme.badge.fill.clone())],
-            )?;
+            let (fill, text_fill) = if hollow { (theme.canvas.background.clone(), theme.badge.fill.clone()) } else { (theme.badge.fill.clone(), theme.badge.text.clone()) };
+            let mut attrs = vec![("x", f1(bx - bw / 2.0)), ("y", f1(by - bh / 2.0)), ("width", f1(bw)), ("height", f1(bh)), ("rx", f1(bh / 2.0)), ("fill", fill)];
+            if hollow {
+                attrs.push(("stroke", theme.badge.fill.clone()));
+                attrs.push(("stroke-width", "1.5".into()));
+            }
+            el(&mut w, "rect", &attrs)?;
             text_el(
                 &mut w,
                 &[
@@ -425,7 +429,7 @@ pub fn render_svg(
                     ("text-anchor", "middle".into()),
                     ("font-size", format!("{font}")),
                     ("font-weight", "bold".into()),
-                    ("fill", theme.badge.text.clone()),
+                    ("fill", text_fill),
                 ],
                 step,
             )?;
@@ -1085,6 +1089,16 @@ edges:
         .unwrap();
         let xml = render(&payload, "standard");
         assert!(xml.contains(">1</text>"));
+    }
+
+    #[test]
+    fn a_long_numbered_arrow_has_a_hollow_badge_before_its_head() {
+        // The CI pipeline's failure arrows run over 600 px: a second, hollow badge (a
+        // ring, no fill of the badge colour) sits before each arrowhead.
+        let yaml = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ci_pipeline_retries/ci_pipeline_retries.yaml")).unwrap();
+        let xml = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "standard");
+        let rings = xml.matches("stroke-width=\"1.5\"").count();
+        assert!(rings >= 2, "{rings} hollow badges");
     }
 
     #[test]
