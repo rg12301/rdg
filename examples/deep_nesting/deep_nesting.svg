@@ -31,13 +31,13 @@
   <path d="M 338.0 133.0 L 220.0 133.0 Q 206.0 133.0 206.0 147.0 L 206.0 446.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 388.0 133.0 L 506.0 133.0 Q 520.0 133.0 520.0 147.0 L 520.0 446.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 206.0 524.0 L 206.0 646.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 181.0 491.0 L 120.0 491.0 Q 106.0 491.0 106.0 505.0 L 106.0 1065.0 Q 106.0 1079.0 120.0 1079.0 L 179.0 1079.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 181.0 491.0 L 92.0 491.0 Q 78.0 491.0 78.0 505.0 L 78.0 1065.0 Q 78.0 1079.0 92.0 1079.0 L 179.0 1079.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 519.8 524.0 L 519.8 646.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 544.0 491.0 L 605.0 491.0 Q 619.0 491.0 619.0 505.0 L 619.0 1085.0 Q 619.0 1099.0 605.0 1099.0 L 546.0 1099.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 544.0 491.0 L 593.0 491.0 Q 607.0 491.0 607.0 505.0 L 607.0 1085.0 Q 607.0 1099.0 593.0 1099.0 L 546.0 1099.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 203.0 736.0 L 203.0 778.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 229.0 1079.0 L 257.1 1079.0 Q 268.0 1079.0 268.0 1068.1 L 268.0 840.3 Q 268.0 829.0 256.7 829.0 L 227.7 829.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 520.0 736.0 L 520.0 778.1" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
-  <path d="M 546.0 1079.0 L 574.1 1079.0 Q 585.0 1079.0 585.0 1068.1 L 585.0 839.2 Q 585.0 829.0 574.8 829.0 L 548.7 829.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 546.0 1079.0 L 575.5 1079.0 Q 587.0 1079.0 587.0 1067.5 L 587.0 839.7 Q 587.0 829.0 576.3 829.0 L 548.7 829.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 234.0 810.0 L 491.0 810.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 494.0 671.0 L 377.0 671.0 Q 363.0 671.0 363.0 685.0 L 363.0 777.0 Q 363.0 791.0 349.0 791.0 L 227.7 791.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-arrow-0)"/>
   <rect x="341.0" y="108.0" width="44.0" height="44.0" rx="10.0" fill="#0891b2"/><svg class="node-tech-icon" x="350.7" y="117.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1 .25 8.5H7z"/></g></svg><text x="363.0" y="174.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
