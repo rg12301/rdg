@@ -375,14 +375,20 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_airflow_spark" value="schedule" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="airflow" target="spark" parent="1">
-          <mxGeometry x="-0.2296" y="-31.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.2296" y="31.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_airflow_dbt" value="schedule" style="exitX=0.86765;exitY=0.53571;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.86765;entryY=0.06944;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="airflow" target="dbt" parent="1">
-          <mxGeometry x="0.5774" y="-31.0" relative="1" as="geometry">
+          <mxGeometry x="0.8447" y="-23.8" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1053.0" y="246.0"/>
-              <mxPoint x="1053.0" y="477.0"/>
+              <mxPoint x="1116.0" y="246.0"/>
+              <mxPoint x="1116.0" y="477.0"/>
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_airflow_dbt_leader" value="" style="edgeStyle=none;html=1;endArrow=none;startArrow=none;strokeColor=#8b95a5;strokeWidth=0.6;opacity=80;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1052.0" y="477.0" as="sourcePoint"/>
+            <mxPoint x="1052.0" y="461.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_spark_events_clean" value="transforms" style="exitX=0.21591;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.15278;entryY=0.06944;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="spark" target="events_clean" parent="1">

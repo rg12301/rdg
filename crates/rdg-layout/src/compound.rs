@@ -332,6 +332,24 @@ impl Compound<'_> {
         }
     }
 
+    /// How many nodes an item's arrows reach downstream, outside it.
+    fn downstream(&self, it: Item) -> usize {
+        let inside = |n: NodeIndex| match it {
+            Item::Node(m) => n == m,
+            Item::Group(g) => self.compiled.nodes_within(g).contains(&n),
+        };
+        let mut seen: HashSet<NodeIndex> = HashSet::new();
+        let mut todo: Vec<NodeIndex> = self.compiled.graph.node_indices().filter(|&n| inside(n)).collect();
+        while let Some(n) = todo.pop() {
+            for m in self.compiled.graph.neighbors_directed(n, petgraph::Direction::Outgoing) {
+                if !inside(m) && seen.insert(m) {
+                    todo.push(m);
+                }
+            }
+        }
+        seen.len()
+    }
+
     fn center(&self, n: NodeIndex) -> (f64, f64) {
         let (c, s) = (self.corner(Item::Node(n)), self.node_size[&n]);
         (c.0 + s.0 / 2.0, c.1 + s.1 / 2.0)
@@ -771,20 +789,75 @@ impl Compound<'_> {
         let origin = self.origin(g).0;
         let (content_cross, layer_count) = (self.block(g).content.0, self.block(g).layers.len());
         let requests = self.pass_requests.get(&g).cloned().unwrap_or_default();
-        // An item alone in its layer over one alone in the next lines up over it when
-        // that one cannot move (it is as wide as the group) or lines up over its own
-        // child in turn: a chain of single items settles on its widest member, each
-        // item above it over its child, each below it under its parent (section 38).
-        let mut over_child = vec![false; layer_count];
-        for li in (0..layer_count.saturating_sub(1)).rev() {
-            let layers = &self.block(g).layers;
-            let ([it], [child]) = (&layers[li][..], &layers[li + 1][..]) else { continue };
-            let linked = self.compiled.graph.edge_references().any(|e| {
-                let (a, b) = (self.item_in(Some(g), e.source()), self.item_in(Some(g), e.target()));
-                (a == Some(*it) && b == Some(*child)) || (a == Some(*child) && b == Some(*it))
-            });
-            over_child[li] = linked && (self.size(*child).0 >= content_cross - 0.5 || over_child[li + 1]);
-        }
+        // The child that carries an item's chain on: of the next layer's items fed by
+        // it alone, the one heading the most nodes downstream (ties: the first in
+        // order). An item alone in its layer lines up over that child when the child's
+        // row cannot move (it fills the group) or lines up over its own child in turn:
+        // a chain settles on its widest row, each item above it over its child, each
+        // below it under its parent (section 38).
+        let (chain_child, over_child) = {
+            let my_row = self
+                .compiled
+                .graph
+                .node_indices()
+                .find(|&n| self.item_in(Some(g), n).is_some())
+                .and_then(|n| self.item_in(None, n))
+                .and_then(|it| self.unit_row.get(&it).copied());
+            let layer_of = |it: &Item| self.block(g).layers.iter().position(|l| l.contains(it));
+            // An item's partners before it along the flow: in an earlier layer of the
+            // group, or outside it on an earlier tier.
+            let parents_of = |it: Item, li: usize| -> Vec<Item> {
+                let mut v: Vec<Item> = Vec::new();
+                for e in self.compiled.graph.edge_references() {
+                    for (mine, theirs) in [(e.source(), e.target()), (e.target(), e.source())] {
+                        if mine == theirs || self.item_in(Some(g), mine) != Some(it) {
+                            continue;
+                        }
+                        let inside = self.item_in(Some(g), theirs);
+                        let before = match inside.and_then(|t| layer_of(&t)) {
+                            Some(l) => l < li,
+                            None => {
+                                let their_row = self.item_in(None, theirs).and_then(|u| self.unit_row.get(&u).copied());
+                                matches!((my_row, their_row), (Some(m), Some(t)) if t < m)
+                            }
+                        };
+                        if before {
+                            v.push(inside.unwrap_or(Item::Node(theirs)));
+                        }
+                    }
+                }
+                v.sort();
+                v.dedup();
+                v
+            };
+            let mut chain_child: Vec<Option<Item>> = vec![None; layer_count];
+            let mut over_child = vec![false; layer_count];
+            for li in (0..layer_count.saturating_sub(1)).rev() {
+                let layers = &self.block(g).layers;
+                let [it] = layers[li][..] else { continue };
+                let row = layers[li + 1].clone();
+                let child = row.iter().copied().filter(|&c| parents_of(c, li + 1) == [it]).max_by_key(|&c| (self.downstream(c), std::cmp::Reverse(row.iter().position(|x| *x == c))));
+                let Some(child) = child else { continue };
+                // Among siblings the chain must be the main path: the child heads at
+                // least two nodes and twice what the rest of the row heads together
+                // (a near tie, or a one-node chain, is no spine to straighten).
+                if row.len() > 1 {
+                    let (mine, rest) = (self.downstream(child), row.iter().filter(|&&c| c != child).map(|&c| self.downstream(c)).sum::<usize>());
+                    if mine < 2 || mine < 2 * rest {
+                        continue;
+                    }
+                }
+                let used = row.iter().map(|&c| self.size(c).0).sum::<f64>() + self.tier_gaps(&row).iter().sum::<f64>();
+                chain_child[li] = Some(child);
+                over_child[li] = used >= content_cross - 0.5 || over_child[li + 1];
+                if switches::debug(Topic::Groups) {
+                    let nm = |i: Item| match i { Item::Node(n) => self.compiled.graph[n].id.clone(), Item::Group(h) => format!("group {}", self.compiled.groups[h].id) };
+                    let ds: Vec<String> = row.iter().map(|&c| format!("{}={}{}", nm(c), self.downstream(c), if parents_of(c, li + 1) == [it] { "" } else { "*" })).collect();
+                    eprintln!("chain: group {} layer {li} {} over {} (row {:?}, row {:.0} of {:.0}, lines over: {})", self.compiled.groups[g].id, nm(it), nm(child), ds, used, content_cross, over_child[li]);
+                }
+            }
+            (chain_child, over_child)
+        };
         for (li, &lines_over) in over_child.iter().enumerate() {
             let layer = self.block(g).layers[li].clone();
             let own = self.block(g).corridors.get(li).cloned().unwrap_or_default();
@@ -859,8 +932,7 @@ impl Compound<'_> {
                 let cur = self.block(g).pos[&it].0;
                 let mut parents: Vec<NodeIndex> = v.iter().filter(|p| p.2 == Some(true)).map(|p| p.0).collect();
                 parents.dedup();
-                let child = self.block(g).layers.get(li + 1).and_then(|l| l.first().copied());
-                let over: Vec<f64> = if lines_over { v.iter().filter(|p| self.item_in(Some(g), p.0) == child).map(|p| p.1).collect() } else { Vec::new() };
+                let over: Vec<f64> = if lines_over { v.iter().filter(|p| self.item_in(Some(g), p.0) == chain_child[li]).map(|p| p.1).collect() } else { Vec::new() };
                 let d = if !over.is_empty() {
                     (over.iter().sum::<f64>() / over.len() as f64, v.len() as f64)
                 } else if let ([parent], [_]) = (&parents[..], &sorted[..]) {
@@ -1970,6 +2042,29 @@ mod tests {
         let x = |id: &str| layout.positions[&compiled.node_map[id]].x;
         assert!((y("dns") - y("cdn")).abs() < 1e-6 && (y("cdn") - y("waf")).abs() < 1e-6, "one layer: {} {} {}", y("dns"), y("cdn"), y("waf"));
         assert!(x("dns") < x("cdn") && x("cdn") < x("waf"), "in the chain's order");
+    }
+
+    #[test]
+    fn a_lone_parent_lines_up_over_the_child_that_carries_its_chain() {
+        use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.into(), ..Default::default() };
+        let edge = |a: &str, b: &str| EdgeDef { from: a.into(), to: b.into(), ..Default::default() };
+        // A gateway alone in its tier feeds an identity service and a BFF; the BFF
+        // heads three services below the group, the identity service nothing. The two
+        // fill the group's width, so the gateway comes to stand over the BFF.
+        let payload = DiagramPayload {
+            nodes: vec![node("gw"), node("idp"), node("bff"), node("a"), node("b"), node("c")],
+            edges: vec![edge("gw", "idp"), edge("gw", "bff"), edge("bff", "a"), edge("bff", "b"), edge("bff", "c")],
+            groups: vec![GroupDef { id: "edge".into(), label: "Edge".into(), nodes: ["gw", "idp", "bff"].iter().map(|n| (*n).into()).collect(), ..Default::default() }],
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
+        let layout = layout_compound(&compiled, &LayoutConfig::default()).expect("a layout");
+        let cx = |id: &str| {
+            let nl = &layout.positions[&compiled.node_map[id]];
+            nl.x + nl.width / 2.0
+        };
+        assert!((cx("gw") - cx("bff")).abs() < 0.5, "the gateway over the BFF: {} against {}", cx("gw"), cx("bff"));
     }
 
     #[test]

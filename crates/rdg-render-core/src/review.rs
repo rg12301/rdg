@@ -1267,8 +1267,13 @@ pub fn spacing_metrics(
                 m.min_arrow_len = min_opt(m.min_arrow_len, len);
             }
         }
-        face_ports.entry((s_idx, plan.src_side)).or_default().push(plan.exit_port);
-        face_ports.entry((d_idx, plan.dst_side)).or_default().push(plan.entry_port);
+        // An end on a bus (a bundle member's start or junction) holds no port.
+        if plan.start.is_none() {
+            face_ports.entry((s_idx, plan.src_side)).or_default().push(plan.exit_port);
+        }
+        if plan.junction.is_none() {
+            face_ports.entry((d_idx, plan.dst_side)).or_default().push(plan.entry_port);
+        }
     }
     for ((node, side), mut fracs) in face_ports {
         let Some(nl) = layout.positions.get(&node) else { continue };
