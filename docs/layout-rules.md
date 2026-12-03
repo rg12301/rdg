@@ -2178,3 +2178,36 @@ pixels, and every label two pixels off its line grew a leader. What is still raw
 few inline literals (the 16 px badge start and the 140 px short arrow in the badge
 drift, the legend's 30 px swatch width, the label gap table's 45/90/110/130 costs are
 costs), and the weights, which adapt to nothing about the diagram.
+
+## 38. A chain of single items in a group lines up (2026-12-03)
+
+The complaint (section 36): hybrid_cloud's app (standby) and RDS replica, each alone
+in its subnet, stood 48 px apart, so the arrow between them was an S; fintech's BFF
+and payment orchestrator likewise. Inside a group each layer was placed at the mean
+of every partner's target, and the replica's partners were the app above (+34) and
+the primary in the region alongside (−203, clamped to 0): a sideways pull decided a
+vertical arrow's shape.
+
+The rule, in `settle_group`: an item alone in its layer with exactly one partner
+before it along the flow sits straight under that partner; and a chain of single
+items settles on its widest member, which fills the group and cannot move, each item
+above it lining up over its child and each below it under its parent. Partners beside
+the tier (the primary) keep their say in the order and in every other item's mean,
+which is what the earlier variants lost (section 36: crossings 196–224). Measured
+against the state before (177 crossings): crossings 182, bends 928 to 905, excess 105
+to 92, near-straight pairs 16 to 7, jogs 6 to 3, zigzags 46 to 44, length −1.6 %;
+border hugs 20 to 28 (four within 10 px: a line the channel router lays on a port
+beside a subnet border, the next round's subject), close pairs 13 to 16. ride_hailing
+takes a different shape (aspect 0.80 to 1.18, length −25 %, zigzags 8 to 4, crossings
+31 to 32), compact rather than tangled by eye. Region B's four nodes now stand on one
+vertical line; fintech's BFF and orchestrator do too. One unit test: a region whose
+replica is the widest box of its subnets stands under its app.
+
+Measured and dropped: the same rule for an item with siblings (the first in order
+takes the parent, the rest pack after it): crossings 186, near-bend crossings 9, and
+fraud-detection under the orchestrator but the orchestrator still 207 px off the BFF,
+since the Payments group's own place is the mean of eight cross edges. A spine (the
+flat layout's heaviest chain, cut at sideways hops, pulled to one line at ten times
+the weight at both levels): hugs 38, crossings 187, and the chain not even straight —
+one line across side-by-side groups over-constrains them. The sibling case and the
+group's own placement under its one feeder are the open halves of the fintech spine.
