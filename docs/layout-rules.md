@@ -1894,3 +1894,26 @@ Submitted, "cancel" into Cancelled) and the one left unlabelled misreads. Droppe
 fold stays at three, where the middle arrow of a fan carries the text. The sequence
 notes stretched over 760 px (blue_green, saga) are written `over: [a, b]` and span the
 two participants named: by spec.
+
+## 30. A route that leaves its own box must come back (2026-12-03)
+
+Of the loops left after section 23 (lakehouse's Airflow to dbt out of its Compute box
+and back with 65 px of gutter free inside, netflix's CMS to catalog, deep_nesting's
+ALB to the second app round the whole account), the search's cost breakdown
+(`RDG_DEBUG_ORTHO=costs`) showed the cause: an own-border crossing costs 12, so out
+and back costs 24 against a lane inside the box that runs beside a node (`along_node`)
+or a border; and the lane nudge then centred the lone outside leg in the free space
+beyond the box (Airflow's leg slid from x 1162 to 1426). `Constraints::both_groups`
+now names the groups both ends are in, and crossing one of their borders adds
+`W_EXCURSION` (300) per crossing. At 100 the lakehouse loop stayed; 300 and 1,000
+agree: three fixtures change, loops 21 to 19, bends 940 to 933, crossings 181 to 180,
+hugs 29 to 36 (the inside lanes run beside nested borders; deep_nesting takes six of
+the seven). By eye all three read better: Airflow to dbt runs down inside its box and
+the Serving box sits beside Compute; CMS to catalog stays inside Content Operations;
+deep_nesting's second apps are fed inside their regions and the failover label sits
+beside its source.
+
+Measured first and dropped: a lane nudge that leaves a lone leg where the search put
+it instead of centring it (crossings 181 to 194, the centring is what keeps legs off
+each other), and letting the simplifier take an equal-bend alternative that crosses
+fewer borders (hooks 73 to 83, close pairs 10 to 15 on re-decided bets).
