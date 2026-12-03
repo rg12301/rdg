@@ -609,9 +609,17 @@ pub fn spread_parallels(
                 (box_hits, border_hits)
             };
             let (boxes_now, borders_now) = touches(l.at);
+            // A border the leg is already within a lane of may not come nearer than half
+            // a lane, nor nearer than it is when it is closer than that already: the walk
+            // back from a blocked target would otherwise stop on the line itself.
             let ok = |at: f64| -> bool {
                 let (b, r) = touches(at);
-                b.iter().all(|x| boxes_now.contains(x)) && r.iter().all(|x| borders_now.contains(x)) && !too_close(at)
+                b.iter().all(|x| boxes_now.contains(x))
+                    && r.iter().all(|x| {
+                        let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - at).abs());
+                        borders_now.contains(x) && (then >= border_lane / 2.0 || then >= now - 0.5)
+                    })
+                    && !too_close(at)
             };
             // Nearest clear spot to the target, searched a px at a time back toward the
             // leg's present place; nothing clear means it stays.

@@ -1987,3 +1987,48 @@ edge would trade the room for a slanted feed and a longer drop, which section 22
 near-straight measure and section 28's chain-snap trial already priced. The one form
 that was a defect, two siblings stacked for a light link under an outside feeder, is
 section 29. Left.
+
+## 34. An arrow keeps a gap from the border it runs beside (2026-12-03)
+
+The complaint: arrows running parallel to a container border with no gap, or an
+uneven one — in deep_nesting the ALB-to-app arrows lay on the AZ boxes' sides, in
+lakehouse the CRM export ran down the Ingestion box's left edge for 600 px, in lld a
+trunk lay along a crate's top. The judge's `border_hugs` (section 11) counted 36 over
+the 50 fixtures, and the per-hug distance printed under `RDG_DEBUG_METRICS=1` showed
+seven of them within 2 px of the line and sixteen within 10. Four separate causes,
+found by printing the hugs the search router itself leaves (none within 4 px) against
+the final drawing's:
+
+- *The cost model could not tell on from beside.* Running within a lane of a border
+  cost a flat 2 per px, the same on the line as 20 px off it, and every group border
+  is a grid line. The along-border price now grows as the gap shrinks: 2 per px at a
+  lane's distance rising to 3 on the line (`W_TIGHT_BORDER`, 1 per px at zero gap);
+  a title strip counts as zero gap. At 2 and above the search left more borders but
+  crossed more (183, 188 at 4, 188 at 8); an extra price inside the 4 px smear band
+  (8 per px) moved nothing the graded one had not.
+- *The grid had no line in a narrow corridor.* Between a nested box's side and its
+  parent's, 32 px apart, the only lines were the two borders themselves: a midpoint
+  line was added only to gaps over twice the stub clearance. Every gap of 20 px or
+  more between two border lines (the outermost lines included) now gets its middle
+  line. The same rule for gaps beside one border — a border and a node, say — was
+  measured and dropped: it gave iot_fleet a loop and adtech three crossings.
+- *The nudge gave up.* A segment with open space on one side was skipped outright;
+  one with a border under it and a title strip beside it was pinned, since the
+  border counted as lying on the open side. Now a corridor too narrow for a full lane
+  off both sides takes its middle, a border exactly under a segment counts as lying
+  on the side with less room, and a leg with open space on one side backs off the
+  other side's limit by a lane and no further.
+- *The spread pass and the simplifier put legs on borders.* Spread walks a blocked
+  leg back from its target a pixel at a time and took the first spot that touched no
+  *new* border, so a leg already within a lane of one stopped on the line; now a move
+  may not bring a leg nearer than half a lane to a border it is already beside. The
+  simplifier chose fewer-bends candidates on grid lines regardless of borders; a
+  candidate may not run along more borders than the route it replaces.
+
+Over the 50 fixtures: border hugs 36 to 20, of which one within 2 px (hybrid_cloud's
+app-to-directory leg, 95 px long, in a 4 px corridor between two nested left sides)
+and deep_nesting's two app-to-database legs in the 8 px corridor between its two
+private boxes' right sides, where no line is a lane off anything; crossings 180 to
+177, foreign unchanged at 10, close pairs 11 to 13, jogs 4 to 7, length within 0.1 %.
+Render time 20.6 to 21.1 s for the set.
+
