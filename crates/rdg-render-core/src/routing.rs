@@ -60,7 +60,7 @@ pub fn port_point(nl: &NodeLayout, side: Side, port_frac: f64) -> (f64, f64) {
 /// `outline` — the bounding-box point [`port_point`] gives, pushed inward along the face
 /// normal onto the curve for round shapes, so arrows touch an ellipse or a cylinder cap
 /// instead of stopping in the empty corner of its bounding box.
-pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side, port_frac: f64) -> (f64, f64) {
+pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side, port_frac: f64, caption_clearance: f64) -> (f64, f64) {
     use crate::style::{MarkShape, Outline};
     let (x, y) = port_point(nl, side, port_frac);
     let (rx, ry) = (nl.width / 2.0, nl.height / 2.0);
@@ -101,7 +101,7 @@ pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side,
             }
         }
         // Under the caption: stop short of the text, so the line doesn't grow out of it.
-        (Outline::Captioned { .. }, Side::Bottom) => -CAPTION_CLEARANCE,
+        (Outline::Captioned { .. }, Side::Bottom) => -caption_clearance,
     };
     match side {
         Side::Top => (x, y + depth),
@@ -111,8 +111,10 @@ pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side,
     }
 }
 
-/// Air between a captioned node's caption and an arrow leaving or entering under it, px.
-pub const CAPTION_CLEARANCE: f64 = 6.0;
+/// Air between a captioned node's caption and an arrow leaving or entering under it.
+pub fn caption_clearance(tokens: &DesignTokens) -> f64 {
+    tokens.px(0.75)
+}
 
 /// [`attach_point`] for node `idx` of `compiled`.
 pub fn node_attach_point(
@@ -123,7 +125,7 @@ pub fn node_attach_point(
     port_frac: f64,
     tokens: &DesignTokens,
 ) -> (f64, f64) {
-    attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac)
+    attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac, caption_clearance(tokens))
 }
 
 /// How many ports fit on `side` of `nl` while keeping [`DesignTokens::min_port_pitch`]
@@ -200,9 +202,9 @@ pub(crate) fn route_edge(
     // Starting/ending one stub out from each face, then re-attaching the stub, guarantees
     // every edge leaves and enters its face straight for at least `stub_clearance`.
     let astar_route = |obstacles: &[ObstacleRect]| -> Option<Vec<(f64, f64)>> {
-        let sc = tokens.stub_clearance();
-        let s1 = stub_point((x1, y1), src_side, clear_stub_len((x1, y1), src_side, sc, obstacles));
-        let s2 = stub_point((x2, y2), dst_side, clear_stub_len((x2, y2), dst_side, sc, obstacles));
+        let (sc, air) = (tokens.stub_clearance(), tokens.px(0.5));
+        let s1 = stub_point((x1, y1), src_side, clear_stub_len((x1, y1), src_side, sc, air, obstacles));
+        let s2 = stub_point((x2, y2), dst_side, clear_stub_len((x2, y2), dst_side, sc, air, obstacles));
         compute_edge_waypoints_astar(s1, s2, obstacles, tokens).map(|mut inner| {
             inner.insert(0, s1);
             inner.push(s2);
@@ -309,8 +311,7 @@ fn stub_point(port: (f64, f64), side: Side, distance: f64) -> (f64, f64) {
 /// would run into an obstacle (leaving a few px of air) — `sc` when the way is clear,
 /// shorter when a neighbouring box sits closer than one stub, so the stub itself never
 /// pokes into another node.
-fn clear_stub_len(port: (f64, f64), side: Side, sc: f64, obstacles: &[ObstacleRect]) -> f64 {
-    const AIR: f64 = 4.0;
+fn clear_stub_len(port: (f64, f64), side: Side, sc: f64, air: f64, obstacles: &[ObstacleRect]) -> f64 {
     let mut len = sc;
     for o in obstacles {
         let hit = match side {
@@ -321,7 +322,7 @@ fn clear_stub_len(port: (f64, f64), side: Side, sc: f64, obstacles: &[ObstacleRe
             _ => None,
         };
         if let Some(d) = hit {
-            len = len.min((d - AIR).max(0.0));
+            len = len.min((d - air).max(0.0));
         }
     }
     len
@@ -1200,10 +1201,6 @@ fn plan_all_edge_routes_legacy(
 /// design value tied to any particular diagram size.
 const DEOVERLAP_SCAN_MAX_EDGES: usize = 400;
 
-/// Minimum collinear-overlap length, in px, before two edges' segments are nudged
-/// apart — shorter than this isn't worth the risk of a cosmetic shift.
-const DEOVERLAP_MIN_LEN: f64 = 12.0;
-
 fn segment_orientation(a: (f64, f64), b: (f64, f64), tol: f64) -> Option<bool> {
     if (a.0 - b.0).abs() < tol {
         Some(true) // vertical
@@ -1356,7 +1353,7 @@ fn deoverlap_edge_plans(
     // changes at all — the common case for an already-clean diagram.
     for pass in 0..3 {
         let nudge = tokens.px(3.0) * (pass as f64 + 1.0);
-        let changed = deoverlap_pass(plans, compiled, layout, all_obstacles, &idxs, nudge, tokens.stub_clearance(), tokens.px(1.25));
+        let changed = deoverlap_pass(plans, compiled, layout, all_obstacles, &idxs, nudge, tokens);
         if !changed {
             break;
         }
@@ -1380,7 +1377,6 @@ pub(crate) fn has_fold_back(pts: &[(f64, f64)]) -> bool {
 
 /// One sweep of [`deoverlap_edge_plans`]' all-pairs scan; returns whether any edge's
 /// waypoints were changed.
-#[expect(clippy::too_many_arguments, reason = "one sweep over the full routing context; a struct would only rename the arguments")]
 fn deoverlap_pass(
     plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>,
     compiled: &CompiledGraph,
@@ -1388,9 +1384,12 @@ fn deoverlap_pass(
     all_obstacles: &[(NodeIndex, ObstacleRect)],
     idxs: &[EdgeIndex],
     nudge: f64,
-    sc: f64,
-    lane: f64,
+    tokens: &DesignTokens,
 ) -> bool {
+    let (sc, lane) = (tokens.stub_clearance(), tokens.px(1.25));
+    // Minimum collinear-overlap length before two edges' segments are nudged apart —
+    // shorter than this isn't worth the risk of a cosmetic shift.
+    let min_len = tokens.px(1.5);
     let tol = 1.5;
     let mut changed = false;
 
@@ -1421,7 +1420,7 @@ fn deoverlap_pass(
                     }
                 }
             }
-            if worst.0 < DEOVERLAP_MIN_LEN {
+            if worst.0 < min_len {
                 continue;
             }
             let k = worst.1;
@@ -1883,13 +1882,16 @@ fn ideal_waypoints_for_faces(
 /// Check whether a polyline p1 → waypoints → p2 passes through any obstacle.
 /// Returns the index of the first clipping waypoint-segment, or None.
 /// How close to a node box a route segment may run before it reads as cutting through it.
-pub(crate) const CLIP_MARGIN: f64 = 6.0;
+pub(crate) fn clip_margin(tokens: &DesignTokens) -> f64 {
+    tokens.px(0.75)
+}
 
 pub(crate) fn first_clipping_segment(
     p1: (f64, f64),
     waypoints: &[(f64, f64)],
     p2: (f64, f64),
     obstacles: &[ObstacleRect],
+    margin: f64,
 ) -> Option<usize> {
     let mut all_pts = Vec::with_capacity(waypoints.len() + 2);
     all_pts.push(p1);
@@ -1900,7 +1902,7 @@ pub(crate) fn first_clipping_segment(
         let (ax, ay) = w[0];
         let (bx, by) = w[1];
         for obs in obstacles {
-            if obs.clips_segment(ax, ay, bx, by, CLIP_MARGIN) {
+            if obs.clips_segment(ax, ay, bx, by, margin) {
                 return Some(i);
             }
         }
@@ -2054,7 +2056,7 @@ pub fn compute_edge_waypoints(
 
     // Phase 2: iterative obstacle bypass (max 3 passes to avoid infinite loops)
     for _pass in 0..3 {
-        let Some(clip_seg) = first_clipping_segment(p1, &waypoints, p2, obstacles) else {
+        let Some(clip_seg) = first_clipping_segment(p1, &waypoints, p2, obstacles, clip_margin(tokens)) else {
             break; // No more clipping segments — done
         };
 
@@ -2424,7 +2426,7 @@ fn compute_edge_waypoints_astar_with_clearance(
     // it's what lets this function's contract ("what it returns is obstacle-clean")
     // hold even if some future change to the grid logic reintroduces a gap.
     let inner = &waypoints[..];
-    if first_clipping_segment(p1, inner, p2, obstacles).is_some() {
+    if first_clipping_segment(p1, inner, p2, obstacles, clip_margin(tokens)).is_some() {
         return None;
     }
 
@@ -2586,7 +2588,7 @@ mod tests {
             None,
             &DesignTokens::default(),
         );
-        assert!(first_clipping_segment((50.0, 10.0), &wps, (50.0, 100.0), &obstacles).is_none());
+        assert!(first_clipping_segment((50.0, 10.0), &wps, (50.0, 100.0), &obstacles, clip_margin(&DesignTokens::default())).is_none());
     }
 
     #[test]
@@ -2621,7 +2623,7 @@ mod tests {
             &DesignTokens::default(),
         );
         assert!(
-            first_clipping_segment((50.0, 10.0), &wps, (50.0, 100.0), &obstacles).is_none(),
+            first_clipping_segment((50.0, 10.0), &wps, (50.0, 100.0), &obstacles, clip_margin(&DesignTokens::default())).is_none(),
             "route must clear both stacked obstacles: {wps:?}"
         );
     }

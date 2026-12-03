@@ -101,23 +101,28 @@ pub fn detect_anomalies(
     }
 
     detect_node_overlaps(compiled, layout, &mut anomalies);
-    detect_edges_through_nodes(compiled, layout, edge_plans, &mut anomalies);
+    detect_edges_through_nodes(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_label_overflow(compiled, layout, &mut anomalies, tokens);
     detect_extreme_aspect_ratio(canvas_w, canvas_h, &mut anomalies, tokens);
     detect_congested_corridor(compiled, edge_plans, &mut anomalies, tokens);
-    detect_overlapping_edge_paths(compiled, layout, edge_plans, &mut anomalies);
+    detect_overlapping_edge_paths(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_excessive_bend(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_edges_through_own_nodes(compiled, layout, edge_plans, &mut anomalies);
-    detect_detours(compiled, layout, edge_plans, &mut anomalies);
+    detect_detours(compiled, layout, edge_plans, &mut anomalies, tokens);
 
     anomalies
 }
 
 /// A route counts as a detour when it is longer than [`DETOUR_RATIO`] times the Manhattan
-/// distance between its ports and the excess is more than [`DETOUR_MIN_EXCESS`] px: a
+/// distance between its ports and the excess is more than [`detour_min_excess`]: a
 /// short U round a neighbour is not one, a lap of the canvas is.
 pub const DETOUR_RATIO: f64 = 2.5;
-pub const DETOUR_MIN_EXCESS: f64 = 160.0;
+
+/// The least excess over the Manhattan distance of a route's ends that makes it a
+/// detour or a loop: twenty units, a lap round a neighbour and back.
+fn detour_min_excess(tokens: &DesignTokens) -> f64 {
+    tokens.px(20.0)
+}
 /// Per px of room left of a group's content under its title, in the choice between
 /// tight and wide titles: a crossing (100) buys 50 px. Measured on the fixtures: at 1
 /// the wide layout kept 3256 px of room for 242 crossings, at 2 it is 2619 px for 246,
@@ -180,12 +185,12 @@ fn path_len_and_span(p: &[(f64, f64)]) -> (f64, f64) {
     (len, (b.0 - a.0).abs() + (b.1 - a.1).abs())
 }
 
-fn is_detour(len: f64, span: f64) -> bool {
-    len > DETOUR_RATIO * span && len - span > DETOUR_MIN_EXCESS
+fn is_detour(len: f64, span: f64, min_excess: f64) -> bool {
+    len > DETOUR_RATIO * span && len - span > min_excess
 }
 
-fn is_loop(len: f64, span: f64) -> bool {
-    len - span > DETOUR_MIN_EXCESS.max(0.3 * span)
+fn is_loop(len: f64, span: f64, min_excess: f64) -> bool {
+    len - span > min_excess.max(0.3 * span)
 }
 
 /// Whether an arrow end on `side` of a node is a hook, given `(dx, dy)` from that
@@ -312,6 +317,7 @@ fn detect_detours(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
     let mut ids: Vec<&EdgeIndex> = edge_plans.keys().collect();
     ids.sort_by_key(|e| e.index());
@@ -321,7 +327,7 @@ fn detect_detours(
             continue;
         }
         let (len, span) = path_len_and_span(&p);
-        if is_detour(len, span) {
+        if is_detour(len, span, detour_min_excess(tokens)) {
             let (s, d) = edge_endpoint_ids(compiled, e).map_or((String::from("?"), String::from("?")), |(s, d)| (compiled.graph[s].id.clone(), compiled.graph[d].id.clone()));
             out.push(Anomaly { kind: AnomalyKind::Detour, description: format!("edge '{s}' -> '{d}' runs {len:.0}px for ports {span:.0}px apart") });
         }
@@ -366,7 +372,9 @@ fn min_bend_waypoints(plan: &EdgeRoutingPlan, src_nl: &NodeLayout, dst_nl: &Node
 /// segments are treated as "drawn on top of each other" rather than a coincidental
 /// hairline touch — the same order of magnitude as a stub clearance, since anything
 /// shorter isn't going to read as an overlap at normal zoom.
-const OVERLAP_SEGMENT_MIN_LEN: f64 = 12.0;
+fn overlap_segment_min_len(tokens: &DesignTokens) -> f64 {
+    tokens.px(1.5)
+}
 
 /// Above this many edges, the O(E² · segments²) all-pairs scan in
 /// `detect_overlapping_edge_paths` is skipped — a safety valve for very large diagrams,
@@ -410,7 +418,7 @@ fn collinear_overlap_len(a0: (f64, f64), a1: (f64, f64), b0: (f64, f64), b1: (f6
 }
 
 /// Finds every pair of *different* edges whose routed paths run collinear-overlapping
-/// (see [`collinear_overlap_len`]) for at least [`OVERLAP_SEGMENT_MIN_LEN`], returning
+/// (see [`collinear_overlap_len`]) for at least [`overlap_segment_min_len`], returning
 /// `(edge_a, edge_b, worst_overlap_px)` — the gap [`detect_congested_corridor`] leaves
 /// uncaught: that check only sees edges Step 4 deliberately grouped into one shared
 /// corridor bucket (the `CornerHeuristic` router's own bookkeeping), while the
@@ -423,6 +431,7 @@ fn find_overlapping_edge_pairs(
     compiled: &CompiledGraph,
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
+    tokens: &DesignTokens,
 ) -> Vec<(EdgeIndex, EdgeIndex, f64)> {
     if edge_plans.len() > OVERLAP_SCAN_MAX_EDGES {
         return Vec::new();
@@ -451,7 +460,7 @@ fn find_overlapping_edge_pairs(
                     worst = worst.max(collinear_overlap_len(wa[0], wa[1], wb[0], wb[1], tol));
                 }
             }
-            if worst >= OVERLAP_SEGMENT_MIN_LEN {
+            if worst >= overlap_segment_min_len(tokens) {
                 pairs.push((*edge_a, *edge_b, worst));
             }
         }
@@ -467,8 +476,9 @@ fn detect_overlapping_edge_paths(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
-    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans) {
+    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans, tokens) {
         let Some((sa, da)) = edge_endpoint_ids(compiled, edge_a) else { continue };
         let Some((sb, db)) = edge_endpoint_ids(compiled, edge_b) else { continue };
         out.push(Anomaly {
@@ -668,13 +678,13 @@ pub fn collect_routing_bottlenecks(
     // them — approximated here by requesting extra clearance between the two edges'
     // same-role endpoints (source-to-source, destination-to-destination), the pair
     // most likely to be sitting in the same rank/column actually causing it.
-    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans) {
+    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans, tokens) {
         let (Some((sa, da)), Some((sb, db))) =
             (edge_endpoint_ids(compiled, edge_a), edge_endpoint_ids(compiled, edge_b))
         else {
             continue;
         };
-        let extra_gap = tokens.px(2.5) * (worst / OVERLAP_SEGMENT_MIN_LEN).max(1.0);
+        let extra_gap = tokens.px(2.5) * (worst / overlap_segment_min_len(tokens)).max(1.0);
         if sa != sb {
             bottlenecks.push(RoutingBottleneck { node_a: sa, node_b: sb, extra_gap });
         }
@@ -708,6 +718,7 @@ fn detect_edges_through_nodes(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
     for (&edge_idx, plan) in edge_plans {
         let Some((src, dst)) = compiled.graph.edge_endpoints(edge_idx) else {
@@ -739,7 +750,7 @@ fn detect_edges_through_nodes(
                 w: other_nl.width,
                 h: other_nl.height,
             };
-            if first_clipping_segment(p1, &plan.waypoints, p2, std::slice::from_ref(&obstacle))
+            if first_clipping_segment(p1, &plan.waypoints, p2, std::slice::from_ref(&obstacle), crate::routing::clip_margin(tokens))
                 .is_some()
             {
                 let src_id = &compiled.graph[s_idx].id;
@@ -898,7 +909,7 @@ pub struct SpacingMetrics {
     /// normal to absorb the move).
     pub diagonals: usize,
     /// Routes whose length over the Manhattan distance of their ends exceeds that
-    /// distance by 30 % or by [`DETOUR_MIN_EXCESS`] px, whichever is more: a loop round
+    /// distance by 30 % or by [`detour_min_excess`], whichever is more: a loop round
     /// a neighbour or a box where the eye expects a short route (docs section 23);
     /// looser than [`is_detour`], which only names a lap of the canvas.
     pub loops: usize,
@@ -1007,7 +1018,7 @@ pub fn spacing_metrics(
             m.zigzags += 1;
         }
         let (len, span) = path_len_and_span(pa);
-        if is_detour(len, span) {
+        if is_detour(len, span, detour_min_excess(tokens)) {
             m.detours += 1;
             let name = compiled.graph.edge_endpoints(path_edges[i]).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
             m.detour_list.push(format!("{name}: {len:.0}px for {span:.0}px"));
@@ -1086,7 +1097,7 @@ pub fn spacing_metrics(
             }
         }
         let (len, span) = path_len_and_span(p);
-        if is_loop(len, span) {
+        if is_loop(len, span, detour_min_excess(tokens)) {
             m.loops += 1;
             if switches::debug(Topic::Metrics) {
                 eprintln!("loop: {} -> {} runs {len:.0}px for {span:.0}px", compiled.graph[es].id, compiled.graph[ed].id);

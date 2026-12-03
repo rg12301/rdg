@@ -22,10 +22,6 @@ use crate::routing::EdgeRoutingPlan;
 
 type Pt = (f64, f64);
 
-/// Two legs within this of each other along the gap share a track only when their
-/// spans are at least this far apart.
-const SHARE_GAP: f64 = 24.0;
-
 /// One interior leg lying in a gap, on the axis being tracked.
 #[derive(Debug, Clone)]
 struct Leg {
@@ -123,7 +119,10 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
                 continue;
             }
             let spans = |x: f64, l: &Leg| x > l.lo + 0.5 && x < l.hi - 0.5;
-            let overlap = |p: &Leg, q: &Leg| p.hi.min(q.hi) - p.lo.max(q.lo) > -SHARE_GAP;
+            // Two legs within this of each other along the gap share a track only when
+            // their spans are at least this far apart.
+            let share_gap = tokens.px(3.0);
+            let overlap = |p: &Leg, q: &Leg| p.hi.min(q.hi) - p.lo.max(q.lo) > -share_gap;
             // p above q (nearer the row before the gap) crosses: q's rising connectors
             // inside p's span, p's falling connectors inside q's span.
             let cross = |p: &Leg, q: &Leg| -> usize { q.rise.iter().filter(|&&x| spans(x, p)).count() + p.fall.iter().filter(|&&x| spans(x, q)).count() };

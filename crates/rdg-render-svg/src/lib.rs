@@ -329,7 +329,7 @@ pub fn render_svg(
         } else {
             Vec::new()
         };
-        let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps);
+        let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS));
         let mut attrs = vec![
             ("d", d),
             ("fill", "none".into()),
@@ -774,8 +774,8 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
     )?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;
-    for row in legend_rows(items, theme, max_w).iter() {
-        let mut x = align.line_x(x0, block_w, legend_row_width(row));
+    for row in legend_rows(items, theme, tokens, max_w).iter() {
+        let mut x = align.line_x(x0, block_w, legend_row_width(row, tokens));
         for (it, width) in row {
             let mid = y + row_h / 2.0;
             let label = match it {

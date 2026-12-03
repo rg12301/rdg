@@ -17,18 +17,17 @@ pub fn build_orthogonal_svg_path(
     p2: (f64, f64),
     waypoints: &[(f64, f64)],
 ) -> String {
-    build_orthogonal_svg_path_with_jumps(p1, p2, waypoints, &[])
+    build_orthogonal_svg_path_with_jumps(p1, p2, waypoints, &[], 0.0)
 }
 
-/// Radius of a line jump: the horizontal leg hops over a crossing vertical one in a
-/// half circle this big (width twice this).
-pub const JUMP_RADIUS: f64 = 5.0;
+/// Radius of a line jump, in design units: the horizontal leg hops over a crossing
+/// vertical one in a half circle this big (width twice this).
+pub const JUMP_RADIUS: f64 = 0.625;
 
 /// A straight run from `from` to `to`, with a hop over every point of `jumps` that lies
 /// on it (horizontal runs only: the horizontal line always jumps the vertical one, so a
 /// reader never has to work out which line carries on).
-fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[(f64, f64)]) {
-    let r = JUMP_RADIUS;
+fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[(f64, f64)], r: f64) {
     if (from.1 - to.1).abs() < 0.5 && (to.0 - from.0).abs() > 2.0 * r + 2.0 {
         let dir = if to.0 > from.0 { 1.0 } else { -1.0 };
         let (lo, hi) = (from.0.min(to.0) + r + 1.0, from.0.max(to.0) - r - 1.0);
@@ -53,6 +52,7 @@ pub fn build_orthogonal_svg_path_with_jumps(
     p2: (f64, f64),
     waypoints: &[(f64, f64)],
     jumps: &[(f64, f64)],
+    jump_radius: f64,
 ) -> String {
     let mut all_points = Vec::with_capacity(waypoints.len() + 2);
     all_points.push(p1);
@@ -66,7 +66,7 @@ pub fn build_orthogonal_svg_path_with_jumps(
     if n == 2 {
         let (a, b) = (all_points[0], all_points[1]);
         let mut d = format!("M {:.1} {:.1}", a.0, a.1);
-        run_with_jumps(&mut d, a, b, jumps);
+        run_with_jumps(&mut d, a, b, jumps, jump_radius);
         return d;
     }
 
@@ -96,7 +96,7 @@ pub fn build_orthogonal_svg_path_with_jumps(
             .min(len2 / 2.0);
 
         if r < 1.0 || len1 < 1.0 || len2 < 1.0 {
-            run_with_jumps(&mut d, current_pt, corner, jumps);
+            run_with_jumps(&mut d, current_pt, corner, jumps, jump_radius);
             current_pt = corner;
         } else {
             let u1_x = d1_x / len1;
@@ -107,14 +107,14 @@ pub fn build_orthogonal_svg_path_with_jumps(
             let in_pt = (corner.0 - u1_x * r, corner.1 - u1_y * r);
             let out_pt = (corner.0 + u2_x * r, corner.1 + u2_y * r);
 
-            run_with_jumps(&mut d, current_pt, in_pt, jumps);
+            run_with_jumps(&mut d, current_pt, in_pt, jumps, jump_radius);
             d.push_str(&format!(" Q {:.1} {:.1} {:.1} {:.1}", corner.0, corner.1, out_pt.0, out_pt.1));
             current_pt = out_pt;
         }
     }
 
     let last = all_points[n - 1];
-    run_with_jumps(&mut d, current_pt, last, jumps);
+    run_with_jumps(&mut d, current_pt, last, jumps, jump_radius);
 
     d
 }
@@ -125,12 +125,12 @@ mod tests {
 
     #[test]
     fn a_horizontal_leg_hops_over_a_crossing() {
-        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 10.0), &[], &[(50.0, 10.0)]);
+        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 10.0), &[], &[(50.0, 10.0)], 5.0);
         assert_eq!(d, "M 0.0 10.0 L 45.0 10.0 A 5.0 5.0 0 0 1 55.0 10.0 L 100.0 10.0");
         // Right to left sweeps the other way; a vertical leg never hops.
-        let back = build_orthogonal_svg_path_with_jumps((100.0, 10.0), (0.0, 10.0), &[], &[(50.0, 10.0)]);
+        let back = build_orthogonal_svg_path_with_jumps((100.0, 10.0), (0.0, 10.0), &[], &[(50.0, 10.0)], 5.0);
         assert!(back.contains("A 5.0 5.0 0 0 0 45.0 10.0"), "{back}");
-        let vertical = build_orthogonal_svg_path_with_jumps((10.0, 0.0), (10.0, 100.0), &[], &[(10.0, 50.0)]);
+        let vertical = build_orthogonal_svg_path_with_jumps((10.0, 0.0), (10.0, 100.0), &[], &[(10.0, 50.0)], 5.0);
         assert!(!vertical.contains('A'), "{vertical}");
     }
 

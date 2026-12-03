@@ -118,12 +118,12 @@ pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &Seq
     let mut canvas_h = seq.lifeline_bottom_y + tokens.px(3.0);
     let items = legend_enabled(theme, compiled).then(|| legend_items(theme, compiled)).filter(|v| !v.is_empty());
     let legend = items.map(|items| {
-        let (row_w, row_h) = legend_size(&items, theme, f64::INFINITY);
+        let (row_w, row_h) = legend_size(&items, theme, tokens, f64::INFINITY);
         if title_w.max(desc_w) + tokens.px(4.0) + row_w + tokens.px(3.0) <= canvas_w {
             LegendBlock { x: canvas_w - tokens.px(3.0) - row_w, y: 12.0, w: row_w, h: row_h, align: Align::Right, max_w: f64::INFINITY, items }
         } else {
             let max_w = (seq.max_x - seq.min_x).max(tokens.px(40.0));
-            let (w, h) = legend_size(&items, theme, max_w);
+            let (w, h) = legend_size(&items, theme, tokens, max_w);
             canvas_h += h + tokens.px(1.0);
             canvas_w = canvas_w.max(seq.min_x + w + tokens.px(3.0));
             LegendBlock { x: seq.min_x, y: seq.lifeline_bottom_y + tokens.px(2.0), w, h, align: Align::Left, max_w, items }
@@ -211,7 +211,7 @@ pub fn compute_frame(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Ha
     let gap = tokens.px(2.0);
     let title_shape = titles.iter().find(|t| t.w <= width).or(titles.last()).cloned();
     let legend_shape = items.as_ref().map(|items| {
-        let (w, h) = legend_size(items, theme, width);
+        let (w, h) = legend_size(items, theme, tokens, width);
         (width, w, h)
     });
     let title_w = title_shape.as_ref().map_or(0.0, |t| t.w);
