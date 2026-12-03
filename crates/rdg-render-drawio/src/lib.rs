@@ -670,12 +670,15 @@ fn write_step_badge<W: std::io::Write>(
     theme: &Theme,
     tokens: &DesignTokens,
 ) -> Result<()> {
-    // A circle, or a pill for a longer step (`16a`); `scale` < 1 for the far-end badge.
-    let (bw, bh) = if scale < 1.0 { rdg_render_core::annotate::end_badge_size(step, tokens) } else { rdg_render_core::annotate::badge_size(step, tokens) };
+    // A circle, or a pill for a longer step (`16a`); `scale` < 1 for the far-end badge,
+    // which is hollow: an echo of the one at the source, not a second step.
+    let hollow = scale < 1.0;
+    let (bw, bh) = if hollow { rdg_render_core::annotate::end_badge_size(step, tokens) } else { rdg_render_core::annotate::badge_size(step, tokens) };
     let b = &theme.badge;
+    let (fill, stroke, text) = if hollow { (theme.canvas.background.as_str(), b.fill.as_str(), b.fill.as_str()) } else { (b.fill.as_str(), "none", b.text.as_str()) };
     let style = format!(
-        "rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor={};strokeColor=none;fontColor={};fontSize={};fontStyle=1;fontFamily={};spacing=0;",
-        b.fill, b.text, theme.font.badge_size * scale, theme.font.family
+        "rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.5;fontColor={text};fontSize={};fontStyle=1;fontFamily={};spacing=0;",
+        theme.font.badge_size * scale, theme.font.family
     );
 
     let mut cell = BytesStart::new("mxCell");
@@ -1004,6 +1007,17 @@ edges:
         let xml = render(&payload, "standard");
         assert!(xml.contains("value=\"1\""));
         assert!(xml.contains("id=\"step_"));
+    }
+
+    #[test]
+    fn a_long_numbered_arrow_has_a_hollow_badge_before_its_head() {
+        let yaml = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ci_pipeline_retries/ci_pipeline_retries.yaml")).unwrap();
+        let xml = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "standard");
+        // The source badge has no stroke; the far-end one is a ring of the badge colour.
+        assert!(xml.contains("strokeColor=none;strokeWidth=1.5"));
+        let end = xml.split("id=\"step_").filter(|c| c.contains("_end\"")).count();
+        assert!(end >= 2, "{end} end badges");
+        assert!(xml.split("id=\"step_").filter(|c| c.contains("_end\"")).all(|c| !c.contains("strokeColor=none")));
     }
 
     #[test]
