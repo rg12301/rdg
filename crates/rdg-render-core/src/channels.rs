@@ -1109,14 +1109,28 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
         }
         let along = |side: Side, p: Pt| if matches!(side, Side::Top | Side::Bottom) { p.0 } else { p.1 };
         // Where the arrow heads after leaving / before arriving: the first / last lane,
-        // else the other port.
-        let exit_to = match w.exit.0 {
-            Side::Top | Side::Bottom => w.lanes.first().map_or(w.entry.1.0, |l| l.1),
-            _ => w.lanes.first().map_or(w.entry.1.1, |_| along(w.exit.0, w.exit.1)),
+        // else the other port. Not when the two faces are at right angles with no lane
+        // between (a side exit whose stub drops straight onto the target's top): a port
+        // chasing the other's coordinate would put the drop on the other box's edge,
+        // with no stub left, and the arrow drawn from the icon inside that box would
+        // run slanted to it.
+        let horizontal = |side: Side| matches!(side, Side::Top | Side::Bottom);
+        let corner = w.lanes.is_empty() && horizontal(w.exit.0) != horizontal(w.entry.0);
+        let exit_to = if corner {
+            along(w.exit.0, w.exit.1)
+        } else {
+            match w.exit.0 {
+                Side::Top | Side::Bottom => w.lanes.first().map_or(w.entry.1.0, |l| l.1),
+                _ => w.lanes.first().map_or(w.entry.1.1, |_| along(w.exit.0, w.exit.1)),
+            }
         };
-        let entry_from = match w.entry.0 {
-            Side::Top | Side::Bottom => w.lanes.last().map_or(w.exit.1.0, |l| l.1),
-            _ => w.lanes.last().map_or(w.exit.1.1, |_| along(w.entry.0, w.entry.1)),
+        let entry_from = if corner {
+            along(w.entry.0, w.entry.1)
+        } else {
+            match w.entry.0 {
+                Side::Top | Side::Bottom => w.lanes.last().map_or(w.exit.1.0, |l| l.1),
+                _ => w.lanes.last().map_or(w.exit.1.1, |_| along(w.entry.0, w.entry.1)),
+            }
         };
         faces.entry((w.s, w.exit.0)).or_default().push((wi, true, if w.pinned_exit { w.exit.1.0 } else { exit_to }));
         faces.entry((w.t, w.entry.0)).or_default().push((wi, false, if w.pinned_entry { w.entry.1.0 } else { entry_from }));

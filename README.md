@@ -51,6 +51,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *No slanted arrows*: a side exit whose stub had shrunk to nothing kept a
+    straight drop that the renderer, drawing from the icon inside the caption-wide
+    box, turned into a diagonal; corner routes keep their stub, and the review counts
+    any slanted segment (`diagonals` on the spacing line) and rejects the candidate.
   - *An arrow leaves by the face that faces its target*: a side exit of a node whose
     target sits under it (or a top exit of one whose target sits beside it) costs the
     grid search a bend, so the arrow drops out of the bottom with a jog instead of

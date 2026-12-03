@@ -888,6 +888,11 @@ pub struct SpacingMetrics {
     /// node from below in a top-down flow, see [`is_hook`]). Counted, not charged: the
     /// instrument of docs section 23.
     pub hooks: usize,
+    /// Segments that are neither vertical nor horizontal: a slanted stroke among
+    /// orthogonal arrows, which no router means to draw (a plan whose end the renderer
+    /// moves onto the icon inside a caption-wide box, with no leg along the face's
+    /// normal to absorb the move).
+    pub diagonals: usize,
     /// Routes whose length over the Manhattan distance of their ends exceeds that
     /// distance by 30 % or by [`DETOUR_MIN_EXCESS`] px, whichever is more: a loop round
     /// a neighbour or a box where the eye expects a short route (docs section 23);
@@ -903,7 +908,7 @@ pub struct SpacingMetrics {
 }
 
 /// How badly a routed diagram reads, as one number: crossings first (worse at a
-/// bend or port), then detours, bends, border hugs, jogs, off-centre ports, foreign
+/// bend or port), then slanted segments, detours, bends, border hugs, jogs, off-centre ports, foreign
 /// container crossings, close parallels and length; a plan with ports crushed
 /// together or arrows shorter than a stub is marked down outright. Used to choose
 /// between the two routers' plans and between candidate layouts.
@@ -918,6 +923,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
+        + 300.0 * m.diagonals as f64
         + 150.0 * m.broken_ladders as f64
         + switches::tune("W_ZIGZAG", 0.0) * m.zigzags as f64
         + switches::tune("W_WORST", 0.0) * m.max_bends.saturating_sub(3) as f64
@@ -1003,6 +1009,7 @@ pub fn spacing_metrics(
             m.detour_list.push(format!("{name}: {len:.0}px for {span:.0}px"));
         }
         m.total_len += pa.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<f64>();
+        m.diagonals += pa.windows(2).filter(|w| (w[1].0 - w[0].0).abs() > 1.0 && (w[1].1 - w[0].1).abs() > 1.0).count();
         m.micro_jogs += crate::polish::micro_jog_segments(pa, min_jog).len();
         for pb in &paths[i + 1..] {
             let pts = crate::polish::crossing_points(pa, pb);
@@ -1776,6 +1783,38 @@ mod tests {
         let on_spine = spacing_metrics(&compiled, &LayoutResult { positions, spine: vec![edge], ..Default::default() }, &plans, &tokens);
         assert_eq!((plain.bends, plain.spine_bends), (2, 0));
         assert_eq!((on_spine.bends, on_spine.spine_bends), (2, 2));
+    }
+
+    #[test]
+    fn a_slanted_segment_is_counted_and_charged() {
+        // A side exit with no leg along its face's normal, the target straight below:
+        // the drawn stroke is slanted, which the score must see.
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (idx_a, idx_b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let mut positions = Map::new();
+        positions.insert(idx_a, NL { x: 0.0, y: 0.0, width: 60.0, height: 40.0 });
+        positions.insert(idx_b, NL { x: 0.0, y: 200.0, width: 60.0, height: 40.0 });
+        let edge = compiled.edge_order[0];
+        let plan = |src_side, waypoints| EdgeRoutingPlan {
+            src_side,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints,
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let tokens = DesignTokens::default();
+        let layout = LayoutResult { positions, ..Default::default() };
+        let slanted: Map<_, _> = [(edge, plan(crate::routing::Side::Left, vec![]))].into_iter().collect();
+        let straight: Map<_, _> = [(edge, plan(crate::routing::Side::Bottom, vec![]))].into_iter().collect();
+        let (bad, good) = (spacing_metrics(&compiled, &layout, &slanted, &tokens), spacing_metrics(&compiled, &layout, &straight, &tokens));
+        assert_eq!((bad.diagonals, good.diagonals), (1, 0));
+        assert!(plan_score(&bad, &tokens) >= plan_score(&good, &tokens) + 300.0);
     }
 
     #[test]
