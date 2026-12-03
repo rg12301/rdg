@@ -273,14 +273,14 @@ fn neighbour_crosses(b: &Box2, vertical: bool, corner: Pt, from: f64, at: f64) -
 }
 
 /// Right-angle crossings between two paths.
-fn crossings(a: &[Pt], b: &[Pt]) -> usize {
+pub(crate) fn crossings(a: &[Pt], b: &[Pt]) -> usize {
     crate::polish::crossing_points(a, b).len()
 }
 
 /// Port pitch on a face: a lane, or on a small mark (a tile, a logo) what the mark
 /// allows — the rule the channel router assigns ports by. (A pitch from the count of
 /// ports on the face, a full lane when it fits, was measured worse.)
-fn face_pitch(outline: &crate::style::Outline, lane: f64) -> f64 {
+pub(crate) fn face_pitch(outline: &crate::style::Outline, lane: f64) -> f64 {
     match outline {
         crate::style::Outline::Captioned { mark, .. } => lane.min(mark / 3.5).max(8.0),
         _ => lane,

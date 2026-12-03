@@ -16,14 +16,14 @@
   <path d="M 422.0 386.0 L 422.0 477.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 104.0 699.0 L 104.0 747.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 184.0 688.0 L 201.3 688.0 Q 208.0 688.0 208.0 694.7 L 208.0 744.5 Q 208.0 756.0 219.5 756.0 L 249.0 756.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 562.0 654.0 L 533.9 654.0 Q 523.0 654.0 523.0 643.1 L 523.0 614.2 Q 523.0 603.0 511.8 603.0 L 373.0 603.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M 687.0 627.0 L 687.0 609.7 Q 687.0 603.0 680.3 603.0 L 373.0 603.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="373.0" cy="603.0" r="3.2" fill="#8b95a5"/>
   <path d="M 373.0 627.0 L 373.0 545.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 959.0 205.0 L 959.0 254.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 1035.0 205.0 L 1035.0 769.0 Q 1035.0 783.0 1021.0 783.0 L 409.0 783.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 422.0 187.0 L 422.0 272.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 802.0 203.0 L 802.0 254.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 1516.0 511.0 L 1487.2 511.0 Q 1476.0 511.0 1476.0 499.8 L 1476.0 463.9 Q 1476.0 450.0 1462.1 450.0 L 1372.0 450.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 1596.0 484.0 L 1596.0 459.5 Q 1596.0 450.0 1586.5 450.0 L 1372.0 450.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="1372.0" cy="450.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1372.0 475.0 L 1372.0 363.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 1345.0 215.0 L 1345.0 295.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>

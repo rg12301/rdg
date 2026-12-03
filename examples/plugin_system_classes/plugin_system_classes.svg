@@ -17,7 +17,7 @@
   <path d="M 182.0 932.0 L 182.0 982.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 322.0 932.0 L 322.0 980.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
   <path d="M 626.0 719.0 L 626.0 687.3 Q 626.0 675.0 613.7 675.0 L 442.7 675.0 Q 436.0 675.0 436.0 668.3 L 436.0 651.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 218.0 758.0 L 236.0 758.0 Q 243.0 758.0 243.0 751.0 L 243.0 708.0 Q 243.0 694.0 257.0 694.0 L 388.0 694.0 A 5.0 5.0 0 0 1 398.0 694.0 L 560.0 694.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M 187.0 719.0 L 187.0 701.0 Q 187.0 694.0 194.0 694.0 L 388.0 694.0 A 5.0 5.0 0 0 1 398.0 694.0 L 560.0 694.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="560.0" cy="694.0" r="3.2" fill="#8b95a5"/>
   <path d="M 350.0 1127.0 L 625.0 1127.0 Q 639.0 1127.0 639.0 1113.0 L 639.0 835.0 Q 639.0 821.0 625.0 821.0 L 574.0 821.0 Q 560.0 821.0 560.0 807.0 L 560.0 708.0 Q 560.0 694.0 574.0 694.0 L 626.0 694.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="626.0" cy="694.0" r="3.2" fill="#8b95a5"/>

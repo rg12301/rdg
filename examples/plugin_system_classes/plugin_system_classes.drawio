@@ -128,12 +128,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_plugin_native_plugin" value="" style="exitX=1.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.36602;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="native_plugin" parent="1">
+        <mxCell id="e_plugin_native_plugin" value="" style="exitX=0.81765;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.36602;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="native_plugin" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="560.0" y="694.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="243.0" y="758.0"/>
-              <mxPoint x="243.0" y="694.0"/>
+              <mxPoint x="187.0" y="694.0"/>
             </Array>
           </mxGeometry>
         </mxCell>

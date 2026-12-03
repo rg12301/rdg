@@ -21,9 +21,9 @@
   <text x="331.0" y="332.9" font-size="11" font-weight="bold" fill="#94a3b8">ns: monitoring</text>
   <path d="M 631.0 186.0 L 631.0 361.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 617.0 439.0 L 617.0 482.0 Q 617.0 489.0 610.0 489.0 L 597.0 489.0 Q 592.0 489.0 592.0 494.0 L 592.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 592.0 626.0 L 726.0 626.0 Q 740.0 626.0 740.0 640.0 L 740.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 592.0 626.0 L 712.0 626.0 Q 726.0 626.0 726.0 640.0 L 726.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="592.0" cy="626.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 592.0 626.0 L 481.0 626.0 Q 467.0 626.0 467.0 640.0 L 467.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 592.0 626.0 L 486.0 626.0 Q 472.0 626.0 472.0 640.0 L 472.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="592.0" cy="626.0" r="3.2" fill="#8b95a5"/>
   <path d="M 567.0 786.0 L 534.6 786.0 Q 522.0 786.0 522.0 798.6 L 522.0 1006.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 726.0 851.0 L 726.0 1017.0 Q 726.0 1031.0 712.0 1031.0 L 543.0 1031.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
