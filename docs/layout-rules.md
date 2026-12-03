@@ -2211,3 +2211,34 @@ flat layout's heaviest chain, cut at sideways hops, pulled to one line at ten ti
 the weight at both levels): hugs 38, crossings 187, and the chain not even straight —
 one line across side-by-side groups over-constrains them. The sibling case and the
 group's own placement under its one feeder are the open halves of the fintech spine.
+
+## 39. A hug on the line costs twice one with room, and tracks keep off borders (2026-12-03)
+
+Two of the four tight hugs left by section 38 traced to the same two gaps. The
+tracks pass (section 13, step 2) spaced its tracks about a gap's middle with no
+regard for group borders, so a track could fall on a border line; a track now keeps
+the hug band off every border its leg would run beside, moved to the band's edge on
+the side it was on. And the judge charged every hug 40 points whatever its distance,
+so between a variant with a leg on a border line and one with the same leg 20 px off
+it had no preference, and multi_region's ALB-to-app leg lay on the public subnet's
+side (0 px) in the kept variant. A hug now also adds its tightness — 1 on the line,
+fading to 0 at the band's edge — charged another 40 (`W_TIGHT_HUG`), so a hug on
+the line costs twice one with room.
+
+Over the fixtures: hugs 28 to 16, of which two within 10 px (adtech's lake-to-enrich
+leg at 8, ride_hailing's ETA leg at 3); crossings 182 to 183, bends 905 to 909,
+loops 23 to 27, length +0.4 %. deep_nesting's eleven hugs go: its arrows now run
+round the AZ boxes through the region's padding instead of down the 8 px corridors
+between them, four loops and a third more length for lines a reader can tell from the
+boxes. multi_region's drop stands 20 px off the subnet.
+
+Looked at and left, the healthcare fan (section 36): a comb — each bundled member's
+routed tail replaced by a straight drop from the rung into the face that looks at it,
+on a free port slot, when the drop and the rung clip nothing and cross nothing — was
+built and measured. It never fires on the healthcare fan (the orange event arrow runs
+a lane above the bus, so every rung extension is crowded) and fires on the ER
+diagrams' fan-ins, where it costs bends (warehouse 35 to 40). Dropped. The fan's
+side entries remain: the Clinical domain's title keeps patient-service's top out of
+reach of the router, and the others pay crossings for a top entry. A pin penalty for
+a port on a border line was tried too and changed nothing: the port in question sits
+below the subnet, only its approach runs on the border.

@@ -72,6 +72,10 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
     let (mut paths, path_edge, _ends) = crate::spread::collect_paths(compiled, layout, plans, tokens);
     let pitch = tokens.channel_pitch().max(10.0);
     let clearance = tokens.stub_clearance();
+    // A track on a group's border line draws the arrow as part of the box: a track
+    // keeps the hug band off every border it would run beside (section 39).
+    let border_lane = crate::review::hug_band(tokens);
+    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     let debug = switches::debug(Topic::Tracks);
     let mut moved = 0;
     for vertical in [false, true] {
@@ -184,8 +188,20 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
             let before_crossings = total_crossings(&paths);
             let mut gap_moved = 0;
             for b in 0..n {
-                let want = (first + step * track[b] as f64).round();
                 let l = &legs[idx[b]];
+                // The borders the leg would run beside: the lines across the gap of
+                // every group box the leg's span overlaps.
+                let beside: Vec<f64> = rects
+                    .iter()
+                    .flatten()
+                    .filter(|&&(x, y, w, h)| if vertical { y < l.hi && y + h > l.lo } else { x < l.hi && x + w > l.lo })
+                    .flat_map(|&(x, y, w, h)| if vertical { [x, x + w] } else { [y, y + h] })
+                    .collect();
+                let mut want = (first + step * track[b] as f64).round();
+                for _ in 0..4 {
+                    let Some(near) = beside.iter().copied().find(|bd| (bd - want).abs() < border_lane) else { break };
+                    want = if want >= near { near + border_lane } else { near - border_lane }.round();
+                }
                 if (want - l.at).abs() < 0.5 {
                     continue;
                 }
