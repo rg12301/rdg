@@ -184,6 +184,30 @@ fn is_detour(len: f64, span: f64) -> bool {
     len > DETOUR_RATIO * span && len - span > DETOUR_MIN_EXCESS
 }
 
+fn is_loop(len: f64, span: f64) -> bool {
+    len - span > DETOUR_MIN_EXCESS.max(0.3 * span)
+}
+
+/// Whether an arrow end on `side` of a node is a hook, given `(dx, dy)` from that
+/// node's centre to the other end's and the half-sums of the two boxes' sides plus a
+/// stub (`reach`): the face faces away from the other node, or it is a side face while
+/// the boxes are stacked (their columns overlap, so the arrow must come back to the
+/// column), or a top/bottom face while they sit side by side. Two boxes clear of each
+/// other on both axes take an L from either face.
+pub fn is_hook(side: Side, (dx, dy): (f64, f64), reach: (f64, f64)) -> bool {
+    let stacked = dx.abs() < reach.0;
+    let beside = dy.abs() < reach.1;
+    if stacked && beside {
+        return false;
+    }
+    match side {
+        Side::Top => beside || dy > 0.0,
+        Side::Bottom => beside || dy < 0.0,
+        Side::Left => stacked || dx > 0.0,
+        Side::Right => stacked || dx < 0.0,
+    }
+}
+
 /// Where arrows may attach to a node, per face: the span along each face (the mark of
 /// a captioned node, a cylinder's body, see [`crate::ortho::port_range`]) in absolute
 /// coordinates, and whether an arrow may end on the face (not under a caption).
@@ -858,6 +882,17 @@ pub struct SpacingMetrics {
     /// flow differ by less than the node spacing: a slide of one node would make them
     /// straight (docs section 22).
     pub near_straight: usize,
+    /// Arrow ends on the wrong face: an exit or entry on a face whose axis is not the
+    /// one the two nodes are mainly apart on, or whose side faces away from the other
+    /// node (an arrow that leaves a node sideways and turns at once, or comes into a
+    /// node from below in a top-down flow, see [`is_hook`]). Counted, not charged: the
+    /// instrument of docs section 23.
+    pub hooks: usize,
+    /// Routes whose length over the Manhattan distance of their ends exceeds that
+    /// distance by 30 % or by [`DETOUR_MIN_EXCESS`] px, whichever is more: a loop round
+    /// a neighbour or a box where the eye expects a short route (docs section 23);
+    /// looser than [`is_detour`], which only names a lap of the canvas.
+    pub loops: usize,
     /// Pairs of sibling arrows on one face turning opposite ways, and how many of them
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
@@ -1006,6 +1041,44 @@ pub fn spacing_metrics(
             m.near_straight += 1;
             if switches::debug(Topic::Metrics) {
                 eprintln!("near_straight: {} -> {} off by {off:.0}px", compiled.graph[es].id, compiled.graph[ed].id);
+            }
+        }
+    }
+    for (pe, p) in path_edges.iter().zip(&paths) {
+        let plan = &edge_plans[pe];
+        if plan.junction.is_some() || plan.start.is_some() || p.len() < 2 {
+            continue;
+        }
+        let Some((es, ed)) = edge_endpoint_ids(compiled, *pe) else { continue };
+        if es == ed {
+            continue;
+        }
+        let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
+        // Centres and spans of the marks (a captioned node's box is as wide as its
+        // caption; the eye sees the icon), so a column is the icon's column.
+        let (fa, fb) = (Faces::of(compiled, es, a, tokens), Faces::of(compiled, ed, b, tokens));
+        let mid = |f: &Faces| ((f.top.0 + f.top.1) / 2.0, (f.left.0 + f.left.1) / 2.0);
+        let (ca, cb) = (mid(&fa), mid(&fb));
+        let (dx, dy) = (cb.0 - ca.0, cb.1 - ca.1);
+        let reach = ((fa.top.1 - fa.top.0 + fb.top.1 - fb.top.0) / 2.0 + tokens.stub_clearance(), (fa.left.1 - fa.left.0 + fb.left.1 - fb.left.0) / 2.0 + tokens.stub_clearance());
+        // A back edge (against the flow) loops up a side by convention: its side faces
+        // are not hooks.
+        let back = if lr { dx < -reach.0 } else { dy < -reach.1 };
+        let side_ok = |side: Side| back && if lr { matches!(side, Side::Top | Side::Bottom) } else { matches!(side, Side::Left | Side::Right) };
+        for (end, side, hook) in [("exit", plan.src_side, is_hook(plan.src_side, (dx, dy), reach) && !side_ok(plan.src_side)), ("entry", plan.dst_side, is_hook(plan.dst_side, (-dx, -dy), reach) && !side_ok(plan.dst_side))] {
+            if hook {
+                m.hooks += 1;
+                if switches::debug(Topic::Metrics) {
+                    let why = if dx.abs() < reach.0 { "stacked" } else if dy.abs() < reach.1 { "beside" } else { "facing away" };
+                    eprintln!("hook: {} -> {} {end} on {side:?}, {why} ({dx:.0},{dy:.0}){}", compiled.graph[es].id, compiled.graph[ed].id, if plan.searched { " (searched)" } else { "" });
+                }
+            }
+        }
+        let (len, span) = path_len_and_span(p);
+        if is_loop(len, span) {
+            m.loops += 1;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("loop: {} -> {} runs {len:.0}px for {span:.0}px", compiled.graph[es].id, compiled.graph[ed].id);
             }
         }
     }
@@ -1530,6 +1603,25 @@ fn compute_reviewed_layout_with(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_side_face_of_a_stacked_pair_is_a_hook_and_a_back_edge_is_not_judged_here() {
+        use crate::routing::Side;
+        let reach = (60.0, 60.0);
+        // b straight under a, 40 px off its column: side faces hook, the bottom does not.
+        assert!(super::is_hook(Side::Left, (40.0, 300.0), reach));
+        assert!(super::is_hook(Side::Right, (40.0, 300.0), reach));
+        assert!(!super::is_hook(Side::Bottom, (40.0, 300.0), reach));
+        // The top faces away from a target below.
+        assert!(super::is_hook(Side::Top, (40.0, 300.0), reach));
+        // Clear of each other on both axes: either facing face takes an L.
+        assert!(!super::is_hook(Side::Right, (200.0, 300.0), reach));
+        assert!(!super::is_hook(Side::Bottom, (200.0, 300.0), reach));
+        assert!(super::is_hook(Side::Left, (200.0, 300.0), reach));
+        // Side by side: the top and bottom faces hook.
+        assert!(super::is_hook(Side::Bottom, (300.0, 10.0), reach));
+        assert!(!super::is_hook(Side::Right, (300.0, 10.0), reach));
+    }
+
     use super::*;
 
     #[test]

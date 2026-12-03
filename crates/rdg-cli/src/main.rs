@@ -398,6 +398,9 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     }
     let layout_result = &reviewed.layout;
     let edge_plans = &reviewed.edge_plans;
+    if switches::debug(Topic::Metrics) {
+        eprintln!("metrics: final");
+    }
     let m = rdg_render_core::review::spacing_metrics(&compiled, layout_result, edge_plans, &layout_config.tokens);
     let ann = rdg_render_core::annotate::place_edge_annotations(&compiled, layout_result, edge_plans, &layout_config.tokens);
     if layout_result.sequence_info.is_none() {
@@ -420,7 +423,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     if switches::debug(Topic::Spacing) {
         let fmt = |v: Option<f64>| v.map_or("-".to_string(), |v| format!("{v:.1}"));
         eprintln!(
-            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} spine_bends={} len={:.0} off_centre={} foreign={} close={} zigzags={} detours={} max_bends={} overbent={} excess={} box_slack={:.0} title_room={:.0} near_straight={} siblings={}/{} ladders_broken={}  [arrow: {}; pitch: {}]",
+            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} spine_bends={} len={:.0} off_centre={} foreign={} close={} zigzags={} detours={} max_bends={} overbent={} excess={} box_slack={:.0} title_room={:.0} near_straight={} hooks={} loops={} siblings={}/{} ladders_broken={}  [arrow: {}; pitch: {}]",
             fmt(m.min_arrow_len),
             fmt(m.min_node_gap),
             fmt(m.min_port_pitch),
@@ -442,6 +445,8 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             m.box_slack,
             m.title_room,
             m.near_straight,
+            m.hooks,
+            m.loops,
             m.unaligned_siblings,
             m.sibling_pairs,
             m.broken_ladders,
