@@ -80,6 +80,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     tightness to its count, so a variant whose leg lies on a border line loses to one
     with the same leg a lane off it, and the tracks pass keeps its tracks the hug
     band off every border a leg would run beside.
+  - *A bundle's members drop straight from the bus*: each member of a fan whose
+    routed tail went round into a side face now drops from the bus straight into
+    the face that looks at it, on a free port, when the drop and the bus piece to it
+    clip no node or title and the tail crosses no more arrows than it did
+    (`RDG_NO_COMB=1` keeps the routed tails).
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

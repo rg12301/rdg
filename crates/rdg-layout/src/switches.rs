@@ -106,6 +106,12 @@ pub fn no_bundle() -> bool {
     set("RDG_NO_BUNDLE")
 }
 
+/// `RDG_NO_COMB=1`: a bundle's members keep their routed tails instead of dropping
+/// straight from the bus where they can.
+pub fn no_comb() -> bool {
+    set("RDG_NO_COMB")
+}
+
 /// `RDG_NO_SPREAD=1`: skip the passes that part parallel legs, assign tracks and align
 /// sibling turns.
 pub fn no_spread() -> bool {

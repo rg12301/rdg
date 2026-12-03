@@ -708,6 +708,9 @@ pub fn plan_all_edge_routes(
             current = Some(s);
         }
     }
+    if !switches::no_comb() {
+        crate::trunk::comb(compiled, layout, &mut plans, tokens);
+    }
     plans
 }
 

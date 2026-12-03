@@ -142,12 +142,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_policy_flexible" value="" style="exitX=0.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50547;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="flexible" parent="1">
+        <mxCell id="e_policy_flexible" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50547;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="flexible" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="373.0" y="603.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="523.0" y="654.0"/>
-              <mxPoint x="523.0" y="603.0"/>
+              <mxPoint x="687.0" y="603.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -170,12 +169,11 @@
         <mxCell id="e_booking_repo_booking" value="" style="exitX=0.67619;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.27600;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="booking_repo" target="booking" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_event_confirmed_evt" value="" style="exitX=0.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="confirmed_evt" parent="1">
+        <mxCell id="e_event_confirmed_evt" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="confirmed_evt" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1372.0" y="450.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="1476.0" y="511.0"/>
-              <mxPoint x="1476.0" y="450.0"/>
+              <mxPoint x="1596.0" y="450.0"/>
             </Array>
           </mxGeometry>
         </mxCell>

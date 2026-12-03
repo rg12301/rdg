@@ -2242,3 +2242,36 @@ side entries remain: the Clinical domain's title keeps patient-service's top out
 reach of the router, and the others pay crossings for a top entry. A pin penalty for
 a port on a border line was tried too and changed nothing: the port in question sits
 below the subnet, only its approach runs on the border.
+
+## 40. A bundle's members drop straight from the bus (2026-12-04)
+
+The healthcare fan (section 36, the user's second defect): audit-proxy's five arrows
+into the Clinical domain joined one bus, but three members kept the tails the search
+router had given them — a route leaving the proxy's side face and arriving at the
+service's side face, since the per-edge search prices faces by its own far end: for
+patient-service the side-to-side path was shortest and crossed the same orange event
+arrow as the drop, so nothing in the costs told them apart. Forcing a fan's members
+onto the fan's face in the search (a face restriction, then a penalty of one and two
+bends' worth) was measured and lost on the set every time (crossings 183 to 187–233):
+the search cannot see the bus the bundle will draw, and where no bus forms the forced
+face is simply the wrong one.
+
+The bundle step owns the bus, so the tail is re-drawn there. After bundling, each
+member's tail — from its junction on the bus to its own end — becomes a straight drop
+from the bus into the face that looks at it (the top for a bus above the node), on the
+face's middle port or the first free port a pitch out, when the drop and the bus piece
+to it clip no node or title, the drop runs no closer than a lane to a parallel leg, and
+the new tail crosses no more arrows than the old one did. A drop whose bus piece would
+retrace a line already there starts at the drop instead. The round-28 comb demanded a
+tail that crossed nothing and a rung piece clear of every parallel line, so a bus with
+another arrow a lane above it never qualified; this one asks only that nothing get
+worse. Fan-ins mirror it (a member's climb from its bottom face to the bus).
+
+Over the fixtures: crossings 183 to 180, bends 909 to 898, near-bend crossings 8 to 6,
+close parallels 16 to 12, hooks 77 to 75, length −0.7 %. healthcare's patient and
+encounter services are entered by straight drops (results stays a side entry: its
+column is under orders-service's caption); notification's subclass arrows form the
+UML bus with every subclass on a straight line; warehouse's strategy and movement
+fan-ins join by straight climbs; fintech's BFF fan and the game backend's gateway fan
+drop straight. healthcare's bends rise 54 to 58 for a picture with three clean joints
+and no close parallel; nothing else loses.
