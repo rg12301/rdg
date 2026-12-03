@@ -2275,3 +2275,41 @@ UML bus with every subclass on a straight line; warehouse's strategy and movemen
 fan-ins join by straight climbs; fintech's BFF fan and the game backend's gateway fan
 drop straight. healthcare's bends rise 54 to 58 for a picture with three clean joints
 and no close parallel; nothing else loses.
+
+## 41. A leg keeps off the border it is already near (2026-12-04)
+
+The two tight hugs section 39 left, traced stage by stage with a per-stage path probe
+(the route after the search, the tracks, the spread, the siblings, the bundle, each
+compaction pass, the polish). ride_hailing's ETA leg: the search put it 8 px inside
+the trip domain's border, in the only corridor there is between the border and the
+leg's own stub (the padding is 32 px, the stub 24), and the spread pass's lane
+alignment then slid it to 3 px: that step checked only that a move touched no border
+the leg was not already within a lane of, while the apply step beside it also forbids
+coming nearer than half a lane to one. adtech's lake-to-enrich leg: the same slide,
+toward the campaign box's border, on a four-bend route the compaction later folded to
+two. The alignment now keeps the apply step's rule.
+
+With the slide gone the ETA leg still stood 8 px inside the border, where the search's
+nudge had left it: no lane fits between the border and the stub, and the nudge took
+the corridor's middle (section 34). A leg squeezed inside a group between its border
+and its own stub now steps out to the lane outside that border, when the room is there
+and the step enters no other group (a leg in the gutter between two boxes keeps the
+gutter's middle, as before). One unit test for the step; the alignment guard mirrors a
+tested rule.
+
+Over the fixtures the totals are flat (crossings 180 to 181, bends 898 to 896, hugs 16
+to 15, foreign crossings 12 to 10, excess bends 95 to 90): adtech's events line runs
+clear of the campaign box and its route loses two bends, ride_hailing's ETA leg stands
+a lane outside the trip domain; adtech's lake arrow takes a loop 67 px wider for it
+and a 13 px hug appears on its dashboard line, in the band's outer half.
+
+Measured and dropped on the way, the two halves of fintech's spine (section 38): a
+chain child — of the next layer's items fed by a single item alone, the one heading
+the most nodes downstream, which the item lines up over when that row fills the group
+or lines up over its own child in turn — cost 10 crossings alone (180 to 190) and 20
+with its sibling half, which weights that child's pull above its siblings' together so
+it sits under the parent when the row can move: crossings 183, hooks 75 to 86, loops
+26 to 33 alone. In fintech the Payments row fills its box, so lining the orchestrator
+over fraud-detection moved the group off the BFF instead (orchestrator 92 px off it):
+the spine across side-by-side groups over-constrains them, as section 38 found. The
+gateway-to-BFF step (60 px) and the orchestrator-to-fraud step (45 px) stay.

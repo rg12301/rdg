@@ -779,8 +779,14 @@ pub fn spread_parallels(
                     .map(|(i, _)| i)
                     .collect()
             };
+            // A border the leg is already within a lane of may not come nearer than
+            // half a lane, as in the apply step above.
             let borders_now = border_hits(l.at);
-            if !border_hits(want).iter().all(|x| borders_now.contains(x)) {
+            let nearer = |x: &usize| {
+                let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - want).abs());
+                then < border_lane / 2.0 && then < now - 0.5
+            };
+            if !border_hits(want).iter().all(|x| borders_now.contains(x) && !nearer(x)) {
                 continue;
             }
             let before: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&pts, q)).sum();

@@ -1399,7 +1399,7 @@ pub fn route_orthogonal_with(
             [(a, b), (b, c), (d, c), (a, d)]
         })
         .collect();
-    nudge(&mut paths, &nudge_obstacles, &borders, &router, pitch);
+    nudge(&mut paths, &nudge_obstacles, &borders, &groups, &router, pitch);
     simplify_routes(&mut paths, &nudge_obstacles, &borders, &router);
     if debug {
         for ((e, after, _, _), b) in paths.iter().zip(&before) {
@@ -1745,7 +1745,7 @@ struct Seg {
 /// Slides interior segments to the middle of their free corridor, and fans segments that
 /// share a corridor out into evenly spaced lanes. First and last segments (the stubs
 /// into ports) are left alone; only segments whose both ends are bends move.
-fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], router: &Router, pitch: f64) {
+fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], groups: &[Rect], router: &Router, pitch: f64) {
     let lane = router.tokens.channel_pitch().max(8.0);
     let min_leg = router.clearance * 0.6;
     for horizontal in [true, false] {
@@ -1821,6 +1821,7 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                 // Group borders parallel to this segment are lanes to keep off, too —
                 // every one the span overlaps, however far: a segment centred in a wide
                 // free space must not land on a border that was out of sight.
+                let mut beside: Vec<f64> = Vec::new();
                 for &(c, d) in borders {
                     if ((c.1 - d.1).abs() < 0.01) != horizontal {
                         continue;
@@ -1829,6 +1830,7 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                     if fhi < lo + 0.5 || flo > hi - 0.5 {
                         continue;
                     }
+                    beside.push(fat);
                     // A border right under the segment counts as lying on the side with
                     // less room, so the segment backs off into the room.
                     let on_left = if (fat - at).abs() < 0.5 { at - hard_min <= hard_max - at } else { fat < at };
@@ -1850,10 +1852,27 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                     continue;
                 }
                 if min > max {
-                    // No lane clear of both sides: the middle of the corridor, the
-                    // same distance from each, rather than wherever the search left
-                    // it — which was on one of the borders as often as not.
-                    let mid = ((min + max) / 2.0).clamp(hard_min, hard_max);
+                    // No lane clear of both sides. A leg squeezed inside a group
+                    // between its border and the leg's own stub reads as part of the
+                    // box: it steps out to the lane outside that border when the room
+                    // is there and the step enters no other group. Otherwise the
+                    // middle of the corridor, the same distance from each side, rather
+                    // than wherever the search left it — which was on one of the
+                    // borders as often as not.
+                    let mid_pt = |x: f64| if horizontal { ((lo + hi) / 2.0, x) } else { (x, (lo + hi) / 2.0) };
+                    let in_groups = |x: f64| -> Vec<usize> { groups.iter().enumerate().filter(|(_, g)| g.strictly_contains(mid_pt(x))).map(|(i, _)| i).collect() };
+                    let now = in_groups(at);
+                    let far = beside
+                        .iter()
+                        .copied()
+                        .min_by(|a, b| (a - at).abs().total_cmp(&(b - at).abs()))
+                        .map(|fat| if fat < at { fat - lane } else { fat + lane })
+                        .filter(|&x| x >= hard_min && x <= hard_max && !beside.iter().any(|b| (b - x).abs() < lane - 0.5))
+                        .filter(|&x| {
+                            let then = in_groups(x);
+                            then.len() < now.len() && then.iter().all(|g| now.contains(g))
+                        });
+                    let mid = far.unwrap_or_else(|| ((min + max) / 2.0).clamp(hard_min, hard_max));
                     (min, max) = (mid, mid);
                 }
                 segs.push(Seg { path: pi, k, horizontal, at, lo, hi, min, max });
@@ -2173,9 +2192,28 @@ mod tests {
         let mut obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
         obstacles.push(Rect { x0: 56.0, y0: 300.0, x1: 130.0, y1: 320.0 });
         let borders = [((56.0, 300.0), (56.0, 600.0))];
-        nudge(&mut paths, &obstacles, &borders, &bare_router(&tokens), 16.0);
+        nudge(&mut paths, &obstacles, &borders, &[], &bare_router(&tokens), 16.0);
         let lane = tokens.channel_pitch();
         assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (56.0 - lane, 56.0 - lane), "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_leg_squeezed_between_a_groups_border_and_its_stub_steps_outside() {
+        // a -> c leaves `a`'s left face inside a group whose left border (x = 70) is
+        // 30px from the face: no lane fits between the stub and the border, so the
+        // leg takes the lane outside the border instead of the corridor's middle.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (74.0, 121.0), (74.0, 480.0), (100.0, 480.0)], src, dst)];
+        let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        let group = Rect { x0: 70.0, y0: 50.0, x1: 400.0, y1: 600.0 };
+        let borders = [((70.0, 50.0), (70.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &[group], &bare_router(&tokens), 16.0);
+        let lane = tokens.channel_pitch();
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (70.0 - lane, 70.0 - lane), "{:?}", paths[0].1);
     }
 
     #[test]
@@ -2190,7 +2228,7 @@ mod tests {
         let mut paths = vec![(e, vec![(100.0, 121.0), (60.0, 121.0), (60.0, 480.0), (100.0, 480.0)], src, dst)];
         let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
         let borders = [((52.0, 0.0), (52.0, 600.0)), ((76.0, 0.0), (76.0, 600.0))];
-        nudge(&mut paths, &obstacles, &borders, &bare_router(&tokens), 16.0);
+        nudge(&mut paths, &obstacles, &borders, &[], &bare_router(&tokens), 16.0);
         assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (64.0, 64.0), "{:?}", paths[0].1);
     }
 
