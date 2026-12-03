@@ -67,15 +67,17 @@ enum Fan {
 
 /// Joins each collector's member arrows to its trunk, fan-ins and fan-outs alike (see
 /// the module docs).
-pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+/// `allowed` says which of `compiled.sets` to bundle; the collectors found among the
+/// groups bundle regardless.
+pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, allowed: &dyn Fn(usize) -> bool) {
     if layout.sequence_info.is_some() {
         return;
     }
-    let mut done = bundle(compiled, layout, plans, tokens, Fan::In);
-    done.extend(bundle(compiled, layout, plans, tokens, Fan::Out));
+    let mut done = bundle(compiled, layout, plans, tokens, Fan::In, allowed);
+    done.extend(bundle(compiled, layout, plans, tokens, Fan::Out, allowed));
     // A set that found no ladder at its listed nodes ladders at the other end.
     for k in 0..compiled.sets.len() {
-        if !done.contains(&k) {
+        if !done.contains(&k) && allowed(k) {
             fan_at_shared(compiled, layout, plans, tokens, k);
         }
     }
@@ -348,7 +350,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     }
 }
 
-fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan) -> std::collections::HashSet<usize> {
+fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan, allowed: &dyn Fn(usize) -> bool) -> std::collections::HashSet<usize> {
     let mut done = std::collections::HashSet::new();
     let group_rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     // Every group a node is in, innermost first.
@@ -380,7 +382,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         }
         if let Some(k) = d.set {
             let info = &compiled.sets[k];
-            if (fan == Fan::In) == info.fan_in {
+            if (fan == Fan::In) == info.fan_in && allowed(k) {
                 sets.entry((info.shared, (true, k), String::new())).or_default().push(e);
             }
             continue;

@@ -120,8 +120,9 @@ pub struct EdgeData {
     pub set: Option<usize>,
 }
 
-/// An arrow written with several nodes at one end: its member edges are drawn as one
-/// trunk with a branch per listed node, its label and badge once.
+/// An arrow written with several nodes at one end, or the generalisation arrows of one
+/// parent's children: its member edges are drawn as one trunk with a branch per
+/// listed node, its label and badge once.
 #[derive(Debug, Clone)]
 pub struct EdgeSet {
     /// The listed nodes, in order.
@@ -130,6 +131,9 @@ pub struct EdgeSet {
     pub shared: NodeIndex,
     /// `true` when the listed nodes are the sources (`from: [..]`).
     pub fan_in: bool,
+    /// Not written by the author but read from the edges (a parent's generalisation
+    /// arrows): drawn as a trunk only where that reads better than the arrows apart.
+    pub implied: bool,
 }
 
 /// The fully-validated, cycle-free compiled graph.
@@ -363,7 +367,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
             let fan_in = froms.len() > 1;
             let (members, shared, ids) = if fan_in { (froms.clone(), tos[0], &edge_def.from) } else { (tos.clone(), froms[0], &edge_def.to) };
             same_rank.push(ids.ids().to_vec());
-            sets.push(EdgeSet { members, shared, fan_in });
+            sets.push(EdgeSet { members, shared, fan_in, implied: false });
             sets.len() - 1
         });
         // UML draws the generalisation arrow from the child up to its parent: the edge
@@ -399,6 +403,35 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
                 );
                 edge_order.push(e_idx);
             }
+        }
+    }
+
+    // --- 2a. Generalisation fans --------------------------------------------------
+    // UML draws the subclasses of one parent into one arrowhead: the arrows join a
+    // short bus and one trunk meets the parent. Two or more inheritance or realization
+    // arrows into one parent (stored parent -> child, see above) make a set like an
+    // arrow written with several sources, unless one is numbered or names a port.
+    if !is_sequence {
+        let mut fans: Vec<(NodeIndex, String, Vec<EdgeIndex>)> = Vec::new();
+        for &e in &edge_order {
+            let d = &graph[e];
+            if !d.reversed || d.set.is_some() || d.step.is_some() || d.source_port.is_some() || d.target_port.is_some() {
+                continue;
+            }
+            let (parent, _) = graph.edge_endpoints(e).expect("an edge of the graph has ends");
+            let style = d.edge_style.clone().unwrap_or_default();
+            match fans.iter_mut().find(|(p, st, _)| *p == parent && *st == style) {
+                Some((_, _, es)) => es.push(e),
+                None => fans.push((parent, style, vec![e])),
+            }
+        }
+        for (parent, _, es) in fans.into_iter().filter(|(_, _, es)| es.len() >= 2) {
+            let k = sets.len();
+            let members = es.iter().map(|&e| graph.edge_endpoints(e).expect("an edge of the graph has ends").1).collect();
+            for e in es {
+                graph[e].set = Some(k);
+            }
+            sets.push(EdgeSet { members, shared: parent, fan_in: true, implied: true });
         }
     }
 
@@ -682,6 +715,19 @@ mod tests {
             .collect();
         // Stored test -> flaky (so the layout ranks flaky below test) and drawn flaky -> test.
         assert_eq!(reversed, vec![("test".to_string(), "flaky".to_string())]);
+    }
+
+    #[test]
+    fn two_subclasses_of_one_parent_make_a_fan_and_one_does_not() {
+        let yaml = "nodes: [{id: a, type: class}, {id: b, type: class}, {id: base, type: class}, {id: other, type: class}]\nedges: [{from: a, to: base, edge_style: inheritance}, {from: b, to: base, edge_style: inheritance}, {from: a, to: other, edge_style: inheritance}]\n";
+        let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        assert_eq!(compiled.sets.len(), 1);
+        let set = &compiled.sets[0];
+        assert!(set.fan_in && set.implied && set.shared == compiled.node_map["base"]);
+        assert_eq!(set.members, vec![compiled.node_map["a"], compiled.node_map["b"]]);
+        let with_set = compiled.graph.edge_references().filter(|e| e.weight().set == Some(0)).count();
+        assert_eq!(with_set, 2);
+        assert!(compiled.same_rank.is_empty(), "no rank constraint from a generalisation fan");
     }
 
     #[test]
