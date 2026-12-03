@@ -245,9 +245,13 @@ fn settle(items: &[Item], root: &[usize], anchor: &HashMap<usize, f64>, constrai
         let mut moved = false;
         for b in borders {
             let r = root[b.top];
+            // Slack to the content (nodes and inner borders) only: a label or a route
+            // point that slid up its leg to just under the border follows it back down
+            // when the floor moves, the nodes it belongs to do not.
+            let content = |i: usize| matches!(items[i].kind, Kind::Node | Kind::Group);
             let slack = constraints
                 .iter()
-                .filter(|c| root[c.a] == r && root[c.b] != r)
+                .filter(|c| root[c.a] == r && root[c.b] != r && content(c.b))
                 .map(|c| at(c.b) - (at(c.a) + items[c.a].y1 - items[c.a].y0) - c.sep)
                 .fold(f64::INFINITY, f64::min);
             if slack.is_finite() && slack > 1e-6 {
@@ -839,6 +843,41 @@ mod tests {
         assert_eq!((at(3), at(4), at(1)), (0.0, 90.0, 190.0));
         assert_eq!(at(0), 150.0);
         assert_eq!(at(2), 290.0);
+    }
+
+    #[test]
+    fn a_label_under_the_border_does_not_hold_it_up() {
+        // As above, with an arrow's label inside the group above its node: the label
+        // slid up to the border in the placement; the border still follows the node,
+        // and the label comes back down with it.
+        let mut items = vec![
+            item(0.0, 300.0, 0.0, 0.0, Kind::Group),
+            item(100.0, 200.0, 200.0, 250.0, Kind::Node),
+            item(0.0, 300.0, 300.0, 300.0, Kind::Group),
+            item(400.0, 500.0, 0.0, 50.0, Kind::Node),
+            item(400.0, 500.0, 100.0, 150.0, Kind::Node),
+            item(120.0, 180.0, 60.0, 75.0, Kind::Edge),
+        ];
+        for (i, scope) in [(0, 0), (1, 0), (2, 0)] {
+            items[i].scope = Some(scope);
+        }
+        let mut blocks = Blocks((0..items.len()).collect());
+        blocks.union(1, 4);
+        let root = blocks.roots();
+        let c = vec![
+            Constraint { a: 3, b: 4, sep: 40.0 },
+            Constraint { a: 0, b: 1, sep: 40.0 },
+            Constraint { a: 0, b: 5, sep: 20.0 },
+            Constraint { a: 5, b: 1, sep: 5.0 },
+            Constraint { a: 1, b: 2, sep: 50.0 },
+        ];
+        let borders = vec![Border { group: 0, top: 0, bottom: 2 }];
+        let anchor = anchors(&items, &root);
+        let pos = settle(&items, &root, &anchor, &c, &[], &borders).expect("settles");
+        let at = |i: usize| pos[&root[i]] + items[i].y0 - anchor[&root[i]];
+        assert_eq!(at(1), 190.0);
+        assert_eq!(at(0), 150.0, "the border follows the node, not the label");
+        assert_eq!(at(5), 170.0, "the label follows the border down");
     }
 
     #[test]

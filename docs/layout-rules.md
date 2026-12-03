@@ -1852,3 +1852,24 @@ bets, both read the same. Not pursued from the same finding: a hub icon's one fa
 taking three or four arrows 15 px apart (SFU, video_blobs, admissions). An icon's top
 face holds three or four ports, the sources sit above, and spreading the rest to the
 side faces is what the ports already do; the pitch is the look of a busy node.
+
+## 27. The band above a container's first row (2026-12-03)
+
+Section 23's finding F named containers whose first row sat far below the box top:
+multiplayer's Telemetry 412 px, lakehouse's Serving 272 px, ride_hailing's Growth 93
+px (`band_room` on the spacing line, 968 px over the set, measured against the title's
+padding). Without the compaction pass there is no band, so the pass made it: its
+`settle` floors a top border down by the least slack to the items it precedes, and
+among those was an arrow's label that had slid up its own leg to just under the border
+in the placement (the Serving box: "write back" above reverse ETL, slack 0, while the
+nodes had 272). The slack is now taken over the content alone, nodes and inner
+borders; the floor then pushes the label back down its leg through the ordinary
+constraints. Over the set: band_room 968 to 135, eleven fixtures change, length -0.6
+percent, overbent 82 to 79, crossings 180 to 178, hugs 21 to 26 (ride_hailing's bets
+re-decided, 3 to 8; it reads the same). A compaction test pins it.
+
+Measured and dropped on the way, before the cause was found: keeping the channel
+router's tracks out of a group only one end of the arrow is in (one fixture changed,
+band unchanged), and raising the search's price for a leg inside such a group from
+0.1 to 1 and 3 px (crossings 194 and 183, band_room up). The band was never the
+routers' lanes.
