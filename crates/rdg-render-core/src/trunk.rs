@@ -103,6 +103,7 @@ fn crowded_by(others: &[Vec<Pt>], borders: &[(bool, f64, f64, f64)], lane: f64, 
 /// own leg, the first not crowded by other arrows or borders that crosses the fewest
 /// other arrows with its drop and rung; `None` when no line is left. Returns the
 /// rung index and its drop and junction points.
+#[derive(Clone, Copy)]
 struct Ladder {
     clearance: f64,
     lane: f64,
@@ -142,6 +143,16 @@ fn best_rung(from_rung: usize, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(
         }
     }
     best.map(|(_, r, d, j)| (r, d, j))
+}
+
+/// The rung for a member whose flank of the trunk another member (`prev`, its drop)
+/// already joined from at the current rung: a tee into that member's rung, so the
+/// members share one bus with a dot per member, not a ladder of rungs a lane apart; a
+/// deeper rung of its own only when that line is taken.
+fn shared_rung(rung: usize, prev: Option<Pt>, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(Pt, Pt) -> bool) -> Option<(usize, Pt, Pt)> {
+    let Some(p) = prev else { return best_rung(rung, l, others, crowded) };
+    let tee = Ladder { trunk_cross: p, ..*l };
+    best_rung(rung, &tee, others, crowded).filter(|(r, _, _)| *r == rung).or_else(|| best_rung(rung + 1, l, others, crowded))
 }
 
 /// Group border lines as `(vertical?, at, lo, hi)`.
@@ -297,6 +308,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
     joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
     let mut rung = 0usize;
+    let mut last: [Option<Pt>; 2] = [None, None];
     let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, a, b), margin: tokens.px(0.5), lane };
     for ex in joiners {
         let (e, kk, cross) = (ex.0, ex.2, ex.3);
@@ -313,13 +325,17 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
             own = outward_of(&path, kk, cross, side);
         }
         let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, a, b);
-        let ladder = Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross };
-        let Some((r, drop, junction)) = best_rung(rung, &ladder, &others, &crowded) else {
+        let flank = usize::from(along(cross) < trunk_along);
+        let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross }, &others, &crowded);
+        let Some((r, drop, junction)) = found else {
             if debug {
                 eprintln!("fan at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {:.0})", name(info.shared), outward.0, own.0);
             }
             break;
         };
+        if r != rung {
+            last = [None, None];
+        }
         rung = r;
         let m = tokens.px(0.5);
         if obstacles.iter().filter(|(n, _)| *n != info.shared).any(|(_, o)| o.clips_segment(drop.0, drop.1, junction.0, junction.1, m)) {
@@ -342,7 +358,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
             plan.waypoints = w;
             plan.start = Some(junction);
         }
-        rung += 1;
+        last[flank] = Some(drop);
         if debug {
             let (s, t) = compiled.graph.edge_endpoints(e).expect("edge");
             eprintln!("fan {} -> {}: branches at {}'s face at ({:.0},{:.0}) rung {rung}", name(s), name(t), name(info.shared), junction.0, junction.1);
@@ -524,6 +540,9 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
         joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
         let mut rung = 0usize;
+        // The last joiner's drop on either flank of the trunk: the next on that flank
+        // tees into its rung, so the members share one bus instead of a ladder.
+        let mut last: [Option<Pt>; 2] = [None, None];
         for ex in joiners {
             let (e, path, k, cross, _) = (ex.0, &ex.1, ex.2, ex.3, ex.4);
             // The member must leave straight across the border too.
@@ -544,13 +563,17 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             if own_leg + 0.5 < want && extend_trunk(&mut path, k, cross, side, want, &room) {
                 own_leg = outward_of(&path, k, cross, side).0;
             }
-            let ladder = Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross };
-            let Some((r, drop, junction)) = best_rung(rung, &ladder, &others, &crowded) else {
+            let flank = usize::from(along(cross) < trunk_along);
+            let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &crowded);
+            let Some((r, drop, junction)) = found else {
                 if debug {
                     eprintln!("bundle at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {own_leg:.0})", name(key.0), outward.0);
                 }
                 break;
             };
+            if r != rung {
+                last = [None, None];
+            }
             rung = r;
             // The rung must clip no node — other than the set's own members, which it
             // runs a clearance from by design (their obstacle boxes carry that clearance).
@@ -579,7 +602,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                     plan.start = Some(junction);
                 }
             }
-            rung += 1;
+            last[flank] = Some(drop);
             if explicit {
                 done.insert(key.1.1);
             }
@@ -597,6 +620,16 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_member_tees_into_the_previous_members_rung_on_its_flank() {
+        let l = Ladder { clearance: 20.0, lane: 10.0, room: 100.0, own_leg: 100.0, side: Side::Bottom, cross: (100.0, 0.0), trunk_cross: (300.0, 0.0) };
+        let clear = |_: Pt, _: Pt| false;
+        // First on its flank: a rung to the trunk's line.
+        assert_eq!(shared_rung(0, None, &l, &[], &clear), Some((0, (100.0, 20.0), (300.0, 20.0))));
+        // After another member dropped at x=200 on the same rung: a tee into its drop.
+        assert_eq!(shared_rung(0, Some((200.0, 20.0)), &l, &[], &clear), Some((0, (100.0, 20.0), (200.0, 20.0))));
+    }
 
     #[test]
     fn exit_of_finds_the_border_crossing_of_a_vertical_leg() {
