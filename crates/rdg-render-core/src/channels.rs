@@ -651,11 +651,23 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
         let band = &ctx.bands[w.bs];
+        let allowed = contains(&ctx.allowed(w.bs, w.groups), first_x);
+        // A line with no lane of its own beside the box runs through the group's
+        // padding, between the face and the border: in the middle of that room rather
+        // than wherever the line through the bands below happened to fall (on the
+        // border, as often as not), when the rest of the run and the port can follow.
+        let moved = if w.lanes.is_empty() || allowed { None } else { padding_middle(ctx, w, side, fx, first_x, false) };
+        let first_x = moved.as_ref().map_or(first_x, |m| m.0);
         let ok = (first_x - fx).abs() >= ctx.pitch
             && ctx.horizontal_clear(y, fx, first_x)
             && ctx.vertical_clear(first_x, y, band.y1 + 1.0)
-            && (w.lanes.is_empty() || contains(&ctx.allowed(w.bs, w.groups), first_x) || (first_x - fx).abs() <= ctx.clearance * 1.5);
+            && (w.lanes.is_empty() || allowed || (first_x - fx).abs() <= ctx.clearance * 1.5);
         if ok {
+            if let Some((x, run)) = moved {
+                for i in run {
+                    w.lanes[i].1 = x;
+                }
+            }
             w.exit = (side, (fx, y));
             if !w.lanes.is_empty() {
                 w.lanes.insert(0, (w.bs, first_x));
@@ -685,17 +697,70 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.tr.x1 } else { w.tr.x0 };
         let band = &ctx.bands[w.bt];
+        let allowed = contains(&ctx.allowed(w.bt, w.groups), last_x);
+        let moved = if w.lanes.is_empty() || allowed { None } else { padding_middle(ctx, w, side, fx, last_x, true) };
+        let last_x = moved.as_ref().map_or(last_x, |m| m.0);
         let ok = (last_x - fx).abs() >= ctx.clearance
             && ctx.horizontal_clear(y, fx, last_x)
             && ctx.vertical_clear(last_x, band.y0 - 1.0, y)
-            && (w.lanes.is_empty() || contains(&ctx.allowed(w.bt, w.groups), last_x) || (last_x - fx).abs() <= ctx.clearance * 1.5);
+            && (w.lanes.is_empty() || allowed || (last_x - fx).abs() <= ctx.clearance * 1.5);
         if ok {
+            if let Some((x, run)) = moved {
+                for i in run {
+                    w.lanes[i].1 = x;
+                }
+            }
             w.entry = (side, (fx, y));
             if !w.lanes.is_empty() {
                 w.lanes.push((w.bt, last_x));
             }
         }
     }
+}
+
+/// The middle of the padding between a box's face at `fx` (on `side`) and the nearest
+/// border of a group the edge is in, for a side exit (`at_end` false) or entry whose
+/// line `x` runs through that padding, with the lanes of the run on `x` that move
+/// there with it. `None` when the line is neither in the padding nor within a lane past
+/// its border, the move gains nothing, a band of the run does not allow it, or the port
+/// at the run's other end cannot sit on it.
+fn padding_middle(ctx: &Ctx, w: &Work, side: Side, fx: f64, x: f64, at_end: bool) -> Option<(f64, Vec<usize>)> {
+    let band = &ctx.bands[if at_end { w.bt } else { w.bs }];
+    let between = |p: f64, a: f64, b: f64| (p - a) * (b - a) > 0.0 && (p - b) * (a - b) > 0.0;
+    let border = ctx
+        .groups
+        .iter()
+        .filter(|&&(g, r)| w.groups & group_bit(g) != 0 && r.overlaps_y(band.y0, band.y1))
+        .filter_map(|&(_, r)| if side == Side::Right { (r.x1 > fx).then_some(r.x1) } else { (r.x0 < fx).then_some(r.x0) })
+        .min_by(|a, b| (a - fx).abs().total_cmp(&(b - fx).abs()))
+        // The line lies in the padding, or just past its border, within a lane of it.
+        .filter(|&b| between(x, fx, b) || ((x - b) * (b - fx) >= 0.0 && (x - b).abs() < ctx.border_lane))?;
+    // The middle, or a pitch off the face when the middle leaves the stub shorter than
+    // that; worth it only when it puts the line farther off the border.
+    let mut mid = (fx + border) / 2.0;
+    if (mid - fx).abs() < ctx.pitch {
+        mid = if side == Side::Right { fx + ctx.pitch } else { fx - ctx.pitch };
+    }
+    if !between(mid, fx, border) || (mid - border).abs() <= (x - border).abs() + 0.5 {
+        return None;
+    }
+    let n = w.lanes.len();
+    let idx: Vec<usize> = if at_end { (0..n).rev().collect() } else { (0..n).collect() };
+    let run: Vec<usize> = idx.iter().copied().take_while(|&i| (w.lanes[i].1 - x).abs() < 0.5).collect();
+    if !run.iter().all(|&i| contains(&ctx.allowed(w.lanes[i].0, w.groups), mid)) {
+        return None;
+    }
+    // The whole run moves: the port at its far end must take the new line.
+    if run.len() == n {
+        let (port_side, node) = if at_end { (w.exit.0, w.s) } else { (w.entry.0, w.t) };
+        if matches!(port_side, Side::Top | Side::Bottom) {
+            let (lo, hi) = ctx.face_range(node, port_side);
+            if mid < lo || mid > hi {
+                return None;
+            }
+        }
+    }
+    Some((mid, run))
 }
 
 /// The gutter beside box `r` in band `b` on the side nearer `toward`, as the nearest
@@ -1603,12 +1668,17 @@ fn path_clear(ctx: &Ctx, pts: &[Pt], w: &Work) -> bool {
 mod tests {
     use super::*;
     use rdg_layout::LayoutDirection;
-    use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+    use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
 
     fn layout_of(nodes: &[(&str, f64, f64)], edges: &[(&str, &str)]) -> (CompiledGraph, LayoutResult) {
+        grouped_layout_of(nodes, edges, &[])
+    }
+
+    fn grouped_layout_of(nodes: &[(&str, f64, f64)], edges: &[(&str, &str)], groups: &[(&str, &[&str])]) -> (CompiledGraph, LayoutResult) {
         let compiled = rdg_graph::build_graph(&DiagramPayload {
             nodes: nodes.iter().map(|(id, _, _)| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
             edges: edges.iter().map(|(a, b)| EdgeDef { from: (*a).into(), to: (*b).into(), ..Default::default() }).collect(),
+            groups: groups.iter().map(|(id, members)| GroupDef { id: (*id).into(), label: (*id).into(), nodes: members.iter().map(|n| (*n).into()).collect(), ..Default::default() }).collect(),
             ..Default::default()
         })
         .unwrap();
@@ -1660,6 +1730,24 @@ mod tests {
         assert!((p.waypoints[0].1 - 30.0).abs() < 1e-6, "leaves at the face's middle: {:?}", p.waypoints);
         let straight = plan(&compiled, &plans, "a", "b");
         assert!(straight.waypoints.is_empty(), "{straight:?}");
+    }
+
+    #[test]
+    fn a_side_exit_line_through_the_groups_padding_runs_a_pitch_off_the_face() {
+        // `a` sits at the left edge of its group; `c` is below and to the left, with
+        // `m`'s row between. The line through that row lies left of `a`, so the arrow
+        // leaves `a`'s left face and drops through the group's padding, where no lane is
+        // allowed: it takes the padding's room (a pitch off the face, 14 px off the
+        // border) rather than the border's edge the line into `c` would have put it on.
+        let (compiled, layout) = grouped_layout_of(&[("a", 0.0, 0.0), ("d", 200.0, 0.0), ("m", 300.0, 200.0), ("c", -100.0, 400.0)], &[("a", "c"), ("d", "m")], &[("g", &["a", "d"])]);
+        let tokens = DesignTokens::default();
+        let plans = route_channels(&compiled, &layout, &tokens);
+        let p = plan(&compiled, &plans, "a", "c");
+        assert_eq!((p.src_side, p.dst_side), (Side::Left, Side::Top), "{p:?}");
+        assert_eq!(p.waypoints.len(), 1, "one bend: {:?}", p.waypoints);
+        let x = p.waypoints[0].0;
+        assert!((x + tokens.channel_pitch()).abs() < 1e-6, "a pitch off the face, not beside the border: {x}");
+        assert!((p.entry_port * 120.0 - 100.0 - x).abs() < 1e-6, "enters `c` on the same line: {p:?}");
     }
 
     #[test]

@@ -59,6 +59,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     between a nested box and its parent's side has a lane down its middle, and the
     passes that slide legs afterwards (nudge, spread, simplify) keep off border lines
     instead of stopping on them.
+  - *A side exit's line runs down the middle of its group's padding*: the channel
+    router's line through the rows below falls on the target's centre, which can be
+    the border itself; a line through the padding beside the node it leaves now takes
+    the padding's room, a pitch off the node, and the far port follows it.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
