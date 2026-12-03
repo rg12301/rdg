@@ -76,6 +76,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     with one node feeding it from the tier before stands straight under it, and a
     chain of such nodes settles on its widest member, so a load balancer, an app and
     its database each alone in their subnet draw as one vertical line.
+  - *A hug on the line costs twice one with room*: the judge adds each border hug's
+    tightness to its count, so a variant whose leg lies on a border line loses to one
+    with the same leg a lane off it, and the tracks pass keeps its tracks the hug
+    band off every border a leg would run beside.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

@@ -845,6 +845,9 @@ pub struct SpacingMetrics {
     pub crossings_near_bend: usize,
     /// Edge segments running parallel within a lane of a group border for over 24px.
     pub border_hugs: usize,
+    /// How tightly those segments hug, summed: 1 for one on the border line itself,
+    /// fading to 0 at the band's edge, so a hug on the line counts twice one with room.
+    pub hug_tightness: f64,
     /// Bends over all routed edges.
     pub bends: usize,
     /// Bends on the arrows of the flow's main path (`LayoutResult::spine`), which a
@@ -933,6 +936,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 70.0 * m.crossings_near_bend as f64
         + 55.0 * m.bends as f64
         + 40.0 * m.border_hugs as f64
+        + switches::tune("W_TIGHT_HUG", 40.0) * m.hug_tightness
         + 30.0 * m.micro_jogs as f64
         + 20.0 * m.off_centre_faces as f64
         + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
@@ -1220,8 +1224,9 @@ pub fn spacing_metrics(
                         continue;
                     }
                     let (c, s0, s1) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
-                    if (c - at).abs() < hug_band(tokens) && s1.min(hi) - s0.max(lo) > 24.0 {
+                    if (c - at).abs() < hug_band(tokens) && s1.min(hi) - s0.max(lo) > tokens.px(3.0) {
                         m.border_hugs += 1;
+                        m.hug_tightness += 1.0 - (c - at).abs() / hug_band(tokens);
                         if switches::debug(Topic::Metrics) {
                             let (es, ed) = compiled.graph.edge_endpoints(*pe).map_or(("?", "?"), |(x, y)| (compiled.graph[x].id.as_str(), compiled.graph[y].id.as_str()));
                             eprintln!("hug: {es} -> {ed} segment ({:.0},{:.0})-({:.0},{:.0}) along border at {at:.0} ({}) by {:.0}px", a.0, a.1, b.0, b.1, if horiz { "y" } else { "x" }, (c - at).abs());
