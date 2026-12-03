@@ -2313,3 +2313,52 @@ it sits under the parent when the row can move: crossings 183, hooks 75 to 86, l
 over fraud-detection moved the group off the BFF instead (orchestrator 92 px off it):
 the spine across side-by-side groups over-constrains them, as section 38 found. The
 gateway-to-BFF step (60 px) and the orchestrator-to-fraud step (45 px) stay.
+
+## 42. A chain runs on through the child that carries it (2026-12-04)
+
+Fintech's spine, second attempt. Section 41 dropped a chain-child rule that lined a
+lone item over whichever child it fed alone headed the most nodes: it cost ride_hailing
+12 crossings, where trip-service lined up over matching-service (4 nodes downstream)
+instead of eta-service (3), a near tie, and marketplace 3, where the chosen child
+headed one node. Where the rule won — fintech (BFF 21 against the identity service's
+1), iot (MQTT 14 against 0, the anomaly detector 7 against 2), healthcare (audit-proxy
+13 against 0) — the child was dominant by a wide margin. The rule now asks for that: the
+chain child heads at least two nodes and at least twice what the rest of its row heads
+together; otherwise the row is a fan and the parent keeps its mean. A single child
+still lines up as section 38 had it. Over the fixtures: crossings 181 to 176, bends 896
+to 878, zigzags 47 to 41; fintech's API gateway, channel BFF and payment orchestrator
+stand on one vertical line, iot's crossings 7 to 3, healthcare's bends 58 to 48.
+
+The new layouts exposed two routing gaps, both the same shape: a stage that
+straightens a route compared border hugs by count. The route simplification (section
+17) swapped a five-bend route for a three-bend one whose last leg ran 135 px along the
+Clients box in the game backend, 6 px off its border, because the old route already
+brushed that border's end for 26 px and one hug is no more than one. The jog removal
+before the nudge never looked at borders at all. Both now compare the length run along
+borders, and jog removal refuses a move that hugs a border the old leg did not.
+Hugs 17 to 7 over the set, foreign crossings 10 to 6, crossings 176 to 172, at a cost
+of 16 bends, mostly ride_hailing's (86 to 94), whose purple store arrows now take
+wider loops; adtech's and the game backend's lines stand clear of their boxes.
+
+The fourth node of the spine, fraud-detection, stays 43 px off the orchestrator. Its
+row (fraud, sanctions, fx: three leaves) has no dominant child, and the two ways to
+line it up both lost: letting a chain run on through the first leaf when the siblings
+head nothing (the orchestrator moved over fraud-detection, and the Payments group,
+placed by the mean of its eight cross edges, did not follow: the orchestrator 135 px
+off the BFF, fintech 14 to 21 crossings), and a weight that pulls the chain child under
+its parent when the row can move (nothing in fintech, where the row fills its box;
+video_conferencing traded 2 crossings for 3 loops elsewhere). The orchestrator's
+first leaf is the first in declared order and nothing in the graph makes it the
+spine's continuation; a parent centred over a fan of leaves is the shape a reader
+expects, and that the orchestrator cannot have either while it stands under the BFF.
+Measured and dropped (sweeps r31leaf, r31leaf2, r31leaf3, r31stuck, r31sib).
+
+One more thing the new layouts turned up: the judge's port pitch counted a bundle
+member's end on the bus as a port on the shared node's face (its stale port fraction),
+so a comb drop at the face's middle read as two ports 0 px apart and the review's
+cramped check vetoed the variant. An end on a bus holds no port; the judge now skips
+it. ride_hailing settles on a different variant for it (crossings 31 to 34, three
+hugs of 15 to 20 px).
+
+Whole turn: crossings 181 to 175, bends 896 to 899, hugs 15 to 9, foreign 10 unchanged,
+zigzags 47 to 46, near-straight pairs 8 to 13, excess bends 90 to 108, length −2.0 %.

@@ -1389,9 +1389,6 @@ pub fn route_orthogonal_with(
     let mut nudge_obstacles: Vec<Rect> =
         node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(lane_margin)).collect();
     nudge_obstacles.extend_from_slice(&obstacles[node_ids.len()..]);
-    remove_jogs(&mut paths, &nudge_obstacles, layout, tokens.polish_min_jog(), pitch);
-    let debug = switches::debug(Topic::Ortho);
-    let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     let borders: Vec<(Pt, Pt)> = groups
         .iter()
         .flat_map(|g| {
@@ -1399,6 +1396,9 @@ pub fn route_orthogonal_with(
             [(a, b), (b, c), (d, c), (a, d)]
         })
         .collect();
+    remove_jogs(&mut paths, &nudge_obstacles, &borders, layout, tokens.polish_min_jog(), pitch, router.grid.border_lane);
+    let debug = switches::debug(Topic::Ortho);
+    let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     nudge(&mut paths, &nudge_obstacles, &borders, &groups, &router, pitch);
     simplify_routes(&mut paths, &nudge_obstacles, &borders, &router);
     if debug {
@@ -1542,10 +1542,11 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         }
         n
     };
-    // Legs running along a border within a lane of it (the grid has a line on every
-    // border, so a fewer-bends candidate may lie right on one).
-    let border_hugs = |pts: &[Pt]| -> usize {
-        let mut n = 0;
+    // How far the legs run along borders within a lane of them (the grid has a line
+    // on every border, so a fewer-bends candidate may lie right on one): the length,
+    // not the count, so a brush with a border's end cannot become a run along it.
+    let border_hugs = |pts: &[Pt]| -> f64 {
+        let mut n = 0.0;
         for w in pts.windows(2) {
             let horiz = (w[0].1 - w[1].1).abs() < 0.01;
             let (at, lo, hi) = if horiz { (w[0].1, w[0].0.min(w[1].0), w[0].0.max(w[1].0)) } else { (w[0].0, w[0].1.min(w[1].1), w[0].1.max(w[1].1)) };
@@ -1554,8 +1555,8 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                     continue;
                 }
                 let (bat, blo, bhi) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
-                if (bat - at).abs() < router.grid.border_lane && hi.min(bhi) - lo.max(blo) > 24.0 {
-                    n += 1;
+                if (bat - at).abs() < router.grid.border_lane {
+                    n += (hi.min(bhi) - lo.max(blo)).max(0.0);
                 }
             }
         }
@@ -1709,7 +1710,7 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 rejected[6] += 1;
                 continue;
             }
-            if border_hugs(&cand) > cur_hugs {
+            if border_hugs(&cand) > cur_hugs + 0.5 {
                 rejected[7] += 1;
                 continue;
             }
@@ -2017,9 +2018,11 @@ fn face_frac(nl: &NodeLayout, side: Side, p: Pt) -> f64 {
 
 /// Removes jogs — interior segments shorter than `min_jog`, i.e. two parallel legs a few
 /// pixels apart joined by a stub — by moving one leg onto the other's line: an interior
-/// leg only where the new line is clear of obstacles, a port leg only by sliding its port
-/// along the face (kept inside it and `pitch` clear of the face's other ports).
-fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], layout: &LayoutResult, min_jog: f64, pitch: f64) {
+/// leg only where the new line is clear of obstacles and hugs no group border the old
+/// one did not (within `border_lane`), a port leg only by sliding its port along the
+/// face (kept inside it and `pitch` clear of the face's other ports).
+#[allow(clippy::too_many_arguments)]
+fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], layout: &LayoutResult, min_jog: f64, pitch: f64, border_lane: f64) {
     let clear = |a: Pt, b: Pt| {
         let n = 8;
         (0..=n).all(|k| {
@@ -2027,6 +2030,19 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
             let p = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
             !obstacles.iter().any(|o| o.strictly_contains(p))
         })
+    };
+    // Borders a leg runs along within the lane.
+    let hugs = |a: Pt, b: Pt| -> usize {
+        let horiz = (a.1 - b.1).abs() < 0.01;
+        let (at, lo, hi) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
+        borders
+            .iter()
+            .filter(|(c, d)| ((c.1 - d.1).abs() < 0.01) == horiz)
+            .filter(|(c, d)| {
+                let (bat, blo, bhi) = if horiz { (c.1, c.0.min(d.0), c.0.max(d.0)) } else { (c.0, c.1.min(d.1), c.1.max(d.1)) };
+                (bat - at).abs() < border_lane && hi.min(bhi) - lo.max(blo) > 0.5
+            })
+            .count()
     };
     for pi in 0..paths.len() {
         for _ in 0..8 {
@@ -2068,7 +2084,7 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
                     if taken {
                         continue;
                     }
-                } else if !clear(cand[leg_start], cand[leg_start + 1]) {
+                } else if !clear(cand[leg_start], cand[leg_start + 1]) || hugs(cand[leg_start], cand[leg_start + 1]) > hugs(pts[leg_start], pts[leg_start + 1]) {
                     continue;
                 }
                 paths[pi].1 = simplify(cand);
@@ -2195,6 +2211,21 @@ mod tests {
         nudge(&mut paths, &obstacles, &borders, &[], &bare_router(&tokens), 16.0);
         let lane = tokens.channel_pitch();
         assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (56.0 - lane, 56.0 - lane), "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_jog_is_not_removed_onto_a_border() {
+        // An 8px jog between two interior legs at x=90 and x=98, a border at x=70:
+        // the later leg moved onto 90 would run 20px from the border, so the earlier
+        // leg moves onto 98 instead.
+        let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", 150.0, 200.0)], &[("a", "c")]);
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 0.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (150.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(50.0, 0.0), (50.0, 60.0), (90.0, 60.0), (90.0, 100.0), (98.0, 100.0), (98.0, 200.0), (150.0, 200.0)], src, dst)];
+        let borders = [((70.0, 0.0), (70.0, 300.0))];
+        remove_jogs(&mut paths, &[], &borders, &l, 12.0, 16.0, 22.5);
+        assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
     }
 
     #[test]

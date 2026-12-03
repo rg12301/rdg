@@ -89,6 +89,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     alignment no longer slides a leg that is within a lane of a group border closer
     to it, and a leg the search squeezed inside a group between its border and the
     leg's own stub steps out to the lane outside the border when the room is there.
+  - *A chain runs on through the child that carries it*: a node alone in its tier
+    of a container lines up over the child that heads the main path below (at least
+    two nodes, twice what its siblings head together) when that row fills the
+    container, the way a single child already did; fintech's gateway, BFF and
+    orchestrator stand on one line. The route simplification and jog removal no
+    longer straighten a line onto a container border: they compare the length run
+    along borders, not the count. The review's port pitch no longer counts a bundle
+    member's end on the bus as a port.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
