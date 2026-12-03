@@ -62,6 +62,9 @@ struct Weights {
     foreign: f64,
     crowd: f64,
     along_border: f64,
+    /// On top of `along_border`, scaled by how much of the lane is missing: at the
+    /// border line itself the full amount, at a lane's distance nothing.
+    tight_border: f64,
     along_node: f64,
     off_centre: f64,
     /// Per px a hinted edge's long leg runs off the lane the layout left for it.
@@ -77,6 +80,7 @@ impl Weights {
             foreign: switches::tune("W_FOREIGN", W_FOREIGN_BORDER),
             crowd: switches::tune("W_CROWD", W_CROWD),
             along_border: switches::tune("W_ALONG_BORDER", W_ALONG_BORDER),
+            tight_border: switches::tune("W_TIGHT_BORDER", W_TIGHT_BORDER),
             along_node: switches::tune("W_ALONG_NODE", W_ALONG_NODE),
             off_centre: switches::tune("W_OFF_CENTRE", W_OFF_CENTRE),
             off_lane: switches::tune("W_OFF_LANE", W_OFF_LANE),
@@ -94,6 +98,12 @@ const W_CROWD: f64 = 0.15;
 const SAME_LANE: f64 = 4.0;
 /// Per px of running along a group's dashed border.
 const W_ALONG_BORDER: f64 = 2.0;
+/// Per px on top, when the route runs right on the border line (fading to nothing a
+/// lane away): the arrow and the dashed border become one line (docs section 34).
+const W_TIGHT_BORDER: f64 = 1.0;
+/// A corridor beside a group border narrower than this has no middle worth a grid
+/// line; a wider one gets one, so a route can keep off both of its sides.
+const CORRIDOR_MIN: f64 = 20.0;
 /// Per px of running across the flow inside a group the source is not in (see
 /// `Router::step_cost`): breaks the tie between turning before a border and after it.
 const W_INSIDE_FOREIGN: f64 = 0.1;
@@ -260,10 +270,12 @@ struct Grid {
     /// index; groups past 63 share the last bit).
     vborder_groups: Vec<u64>,
     hborder_groups: Vec<u64>,
-    /// Point lies within a lane's width of a group's vertical / horizontal border line
-    /// (on it included) — running parallel there reads as tracing the container.
-    near_vborder: Vec<bool>,
-    near_hborder: Vec<bool>,
+    /// Distance from the point to the nearest group vertical / horizontal border line
+    /// it lies alongside, when within `border_lane` (infinite otherwise) — running
+    /// parallel there reads as tracing the container, the more so the closer.
+    vborder_gap: Vec<f64>,
+    hborder_gap: Vec<f64>,
+    border_lane: f64,
     /// Point lies alongside a node's vertical / horizontal face, within the clearance
     /// band plus a lane — running parallel there hugs the box.
     near_vnode: Vec<bool>,
@@ -526,10 +538,10 @@ impl Router<'_> {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
-        let (on_border, border_groups, near_border, near_node) = if nd.horizontal() {
-            (g.on_vborder[nid], g.vborder_groups[nid], g.near_hborder[nid] && g.near_hborder[here], g.near_hnode[nid] && g.near_hnode[here])
+        let (on_border, border_groups, border_gap, near_node) = if nd.horizontal() {
+            (g.on_vborder[nid], g.vborder_groups[nid], g.hborder_gap[nid].max(g.hborder_gap[here]), g.near_hnode[nid] && g.near_hnode[here])
         } else {
-            (g.on_hborder[nid], g.hborder_groups[nid], g.near_vborder[nid] && g.near_vborder[here], g.near_vnode[nid] && g.near_vnode[here])
+            (g.on_hborder[nid], g.hborder_groups[nid], g.vborder_gap[nid].max(g.vborder_gap[here]), g.near_vnode[nid] && g.near_vnode[here])
         };
         if on_border {
             // Crossing a foreign border along a lane the layout reserved for exactly
@@ -548,8 +560,8 @@ impl Router<'_> {
                 c.border += switches::tune("W_EXCURSION", W_EXCURSION);
             }
         }
-        if near_border {
-            c.along_border = self.w.along_border * len;
+        if border_gap < g.border_lane {
+            c.along_border = (self.w.along_border + self.w.tight_border * (1.0 - border_gap / g.border_lane)) * len;
         }
         // Running across the flow inside a group the source is not in: an arrow into a
         // group should do its sideways travel before the border and drop in straight,
@@ -1013,10 +1025,21 @@ pub fn route_orthogonal_with(
     // Pin coordinates must survive exactly (they are where arrows attach).
     let pin_xs: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.0)).collect();
     let pin_ys: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.1)).collect();
-    let with_midpoints = |mut v: Vec<f64>, pins: &[f64]| {
+    // The outermost lines bound a corridor along the drawing's edge the same way.
+    let border_xs: Vec<f64> = groups.iter().flat_map(|g| [g.x0, g.x1]).chain([min_x - outer, max_x + outer]).collect();
+    let border_ys: Vec<f64> = groups.iter().flat_map(|g| [g.y0, g.y1]).chain([min_y - outer, max_y + outer]).collect();
+    let with_midpoints = |mut v: Vec<f64>, pins: &[f64], borders: &[f64]| {
         v.sort_by(f64::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 0.5);
-        let mids: Vec<f64> = v.windows(2).filter(|w| w[1] - w[0] > 2.0 * grid_clearance).map(|w| (w[0] + w[1]) / 2.0).collect();
+        // A wide gap gets its middle line; so does the corridor between two borders (a
+        // nested box and its parent's side), however narrow, if it has room for a line
+        // off both of them at all.
+        let on_border = |x: f64| borders.iter().any(|b| (b - x).abs() < 0.5);
+        let mids: Vec<f64> = v
+            .windows(2)
+            .filter(|w| w[1] - w[0] > 2.0 * grid_clearance || (w[1] - w[0] >= CORRIDOR_MIN && on_border(w[0]) && on_border(w[1])))
+            .map(|w| (w[0] + w[1]) / 2.0)
+            .collect();
         v.extend(mids);
         v.sort_by(f64::total_cmp);
         // Lines a few px apart would let two routes run visibly on top of each other
@@ -1041,8 +1064,8 @@ pub fn route_orthogonal_with(
         out.dedup_by(|a, b| (*a - *b).abs() < 0.25);
         out
     };
-    let xs = with_midpoints(xs, &pin_xs);
-    let ys = with_midpoints(ys, &pin_ys);
+    let xs = with_midpoints(xs, &pin_xs, &border_xs);
+    let ys = with_midpoints(ys, &pin_ys, &border_ys);
     if xs.len() * ys.len() > MAX_GRID_POINTS {
         return HashMap::new();
     }
@@ -1053,8 +1076,8 @@ pub fn route_orthogonal_with(
     let mut vblock = vec![false; nx * ny];
     let mut on_vborder = vec![false; nx * ny];
     let mut on_hborder = vec![false; nx * ny];
-    let mut near_vborder = vec![false; nx * ny];
-    let mut near_hborder = vec![false; nx * ny];
+    let mut vborder_gap = vec![f64::INFINITY; nx * ny];
+    let mut hborder_gap = vec![f64::INFINITY; nx * ny];
     let mut vborder_groups = vec![0u64; nx * ny];
     let mut hborder_groups = vec![0u64; nx * ny];
     let mut near_vnode = vec![false; nx * ny];
@@ -1145,15 +1168,16 @@ pub fn route_orthogonal_with(
             near_hnode[id] = node_rects.iter().any(|r| {
                 ((p.1 < r.y0 && p.1 >= r.y0 - node_zone) || (p.1 > r.y1 && p.1 <= r.y1 + node_zone)) && p.0 >= r.x0 && p.0 <= r.x1
             });
-            near_vborder[id] = groups.iter().any(|g| {
-                ((p.0 - g.x0).abs() < border_lane || (p.0 - g.x1).abs() < border_lane) && p.1 >= g.y0 && p.1 <= g.y1
-            });
-            near_hborder[id] = groups.iter().any(|g| {
-                ((p.1 - g.y0).abs() < border_lane || (p.1 - g.y1).abs() < border_lane) && p.0 >= g.x0 && p.0 <= g.x1
-            }) || title_strips.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1);
+            let gap = |d: f64| if d < border_lane { d } else { f64::INFINITY };
+            vborder_gap[id] = groups.iter().filter(|g| p.1 >= g.y0 && p.1 <= g.y1).map(|g| gap((p.0 - g.x0).abs().min((p.0 - g.x1).abs()))).fold(f64::INFINITY, f64::min);
+            hborder_gap[id] = groups.iter().filter(|g| p.0 >= g.x0 && p.0 <= g.x1).map(|g| gap((p.1 - g.y0).abs().min((p.1 - g.y1).abs()))).fold(f64::INFINITY, f64::min);
+            // Under a title the line runs through text: as bad as on the border.
+            if title_strips.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1) {
+                hborder_gap[id] = 0.0;
+            }
         }
     }
-    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, near_vborder, near_hborder, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
+    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, vborder_gap, hborder_gap, border_lane, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
     let router = Router { grid, tokens, clearance, pitch, node_zone, w: Weights::load() };
 
     // The icon's span on each face (the box of a captioned node is as wide as its
@@ -1513,6 +1537,25 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         }
         n
     };
+    // Legs running along a border within a lane of it (the grid has a line on every
+    // border, so a fewer-bends candidate may lie right on one).
+    let border_hugs = |pts: &[Pt]| -> usize {
+        let mut n = 0;
+        for w in pts.windows(2) {
+            let horiz = (w[0].1 - w[1].1).abs() < 0.01;
+            let (at, lo, hi) = if horiz { (w[0].1, w[0].0.min(w[1].0), w[0].0.max(w[1].0)) } else { (w[0].0, w[0].1.min(w[1].1), w[0].1.max(w[1].1)) };
+            for &(a, b) in borders {
+                if ((a.1 - b.1).abs() < 0.01) != horiz {
+                    continue;
+                }
+                let (bat, blo, bhi) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
+                if (bat - at).abs() < router.grid.border_lane && hi.min(bhi) - lo.max(blo) > 24.0 {
+                    n += 1;
+                }
+            }
+        }
+        n
+    };
     // Two collinear legs closer than a lane, overlapping along their length.
     let shares_lane = |pts: &[Pt], others: &[&Vec<Pt>]| -> bool {
         for w in pts.windows(2) {
@@ -1573,6 +1616,7 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         };
         let (cur_cross, cur_near) = crossings_with(&paths[pi].1);
         let cur_border = border_crossings(&paths[pi].1);
+        let cur_hugs = border_hugs(&paths[pi].1);
         let cur_len: f64 = paths[pi].1.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
 
         let mut candidates: Vec<Vec<Pt>> = Vec::new();
@@ -1618,8 +1662,8 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             }
         }
         let mut best: Option<(usize, usize, f64, Vec<Pt>)> = None;
-        // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length.
-        let mut rejected = [0usize; 7];
+        // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
+        let mut rejected = [0usize; 8];
         let n_cand = candidates.len();
         for cand in candidates {
             let cand = simplify(cand);
@@ -1660,13 +1704,17 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 rejected[6] += 1;
                 continue;
             }
+            if border_hugs(&cand) > cur_hugs {
+                rejected[7] += 1;
+                continue;
+            }
             let key = (b, c, len);
             if best.as_ref().is_none_or(|(bb, bc, bl, _)| (key.0, key.1) < (*bb, *bc) || ((key.0, key.1) == (*bb, *bc) && key.2 < *bl - 1e-6)) {
                 best = Some((b, c, len, cand));
             }
         }
         if switches::debug(Topic::Ortho) {
-            eprintln!("simplify: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len]={rejected:?}, kept={}", best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
+            eprintln!("simplify: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len,hugs]={rejected:?}, kept={}", best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
         }
         if let Some((_, _, _, cand)) = best {
             paths[pi].1 = cand;
@@ -1734,6 +1782,12 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                         max = max.min(f - leg);
                     }
                 }
+                if min > max {
+                    continue;
+                }
+                // Obstacles and legs are hard limits; stubs and borders below are lanes
+                // to keep off, which a narrow corridor may not have room for.
+                let (hard_min, hard_max) = (min, max);
                 // Other paths' fixed segments (port stubs) on this axis are lanes too.
                 for (qi, (_, qpts, _, _)) in paths.iter().enumerate() {
                     if qi == pi || qpts.len() < 2 {
@@ -1770,14 +1824,32 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                     if fhi < lo + 0.5 || flo > hi - 0.5 {
                         continue;
                     }
-                    if fat <= at {
+                    // A border right under the segment counts as lying on the side with
+                    // less room, so the segment backs off into the room.
+                    let on_left = if (fat - at).abs() < 0.5 { at - hard_min <= hard_max - at } else { fat < at };
+                    if on_left {
                         min = min.max(fat + lane);
                     } else {
                         max = max.min(fat - lane);
                     }
                 }
-                if !min.is_finite() || !max.is_finite() || min > max {
+                // Open space on one side: a leg within a lane of the other side's limit
+                // backs off to it, and no further.
+                if !min.is_finite() && max.is_finite() && at > max {
+                    min = max;
+                }
+                if !max.is_finite() && min.is_finite() && at < min {
+                    max = min;
+                }
+                if !min.is_finite() || !max.is_finite() {
                     continue;
+                }
+                if min > max {
+                    // No lane clear of both sides: the middle of the corridor, the
+                    // same distance from each, rather than wherever the search left
+                    // it — which was on one of the borders as often as not.
+                    let mid = ((min + max) / 2.0).clamp(hard_min, hard_max);
+                    (min, max) = (mid, mid);
                 }
                 segs.push(Seg { path: pi, k, horizontal, at, lo, hi, min, max });
             }
@@ -2039,8 +2111,9 @@ mod tests {
             on_hborder: vec![false; 18],
             vborder_groups: vec![0; 18],
             hborder_groups: vec![0; 18],
-            near_vborder: vec![false; 18],
-            near_hborder: vec![false; 18],
+            vborder_gap: vec![f64::INFINITY; 18],
+            hborder_gap: vec![f64::INFINITY; 18],
+            border_lane: 20.0,
             near_vnode: vec![false; 18],
             near_hnode: vec![false; 18],
             inside_groups: vec![0; 18],
@@ -2052,6 +2125,68 @@ mod tests {
         let router = Router { grid, tokens: &tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() };
         simplify_routes(&mut paths, &obstacles, &[], &router);
         assert_eq!(paths[0].1, vec![(160.0, 160.0), (160.0, 500.0)], "{:?}", paths[0].1);
+    }
+
+    /// A grid with nothing on it, for passes that only read the router's tokens.
+    fn bare_router(tokens: &DesignTokens) -> Router<'_> {
+        let n = 4;
+        let grid = Grid {
+            xs: vec![0.0, 100.0],
+            ys: vec![0.0, 600.0],
+            blocked: vec![false; n],
+            hblock: vec![false; n],
+            vblock: vec![false; n],
+            on_vborder: vec![false; n],
+            on_hborder: vec![false; n],
+            vborder_groups: vec![0; n],
+            hborder_groups: vec![0; n],
+            vborder_gap: vec![f64::INFINITY; n],
+            hborder_gap: vec![f64::INFINITY; n],
+            border_lane: 20.0,
+            near_vnode: vec![false; n],
+            near_hnode: vec![false; n],
+            inside_groups: vec![0; n],
+            foreign_v: vec![0; n],
+            foreign_h: vec![0; n],
+            reserved_v: vec![false; n],
+            reserved_h: vec![false; n],
+        };
+        Router { grid, tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() }
+    }
+
+    #[test]
+    fn a_leg_on_a_border_with_a_title_beside_it_backs_off_into_the_open() {
+        // a -> c leaves and enters by the left faces; its long leg lies on a group's
+        // left border (x = 56) with the group's title strip right behind it and nothing
+        // to its left. It moves a lane out, not onto the title.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (56.0, 121.0), (56.0, 480.0), (100.0, 480.0)], src, dst)];
+        let mut obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        obstacles.push(Rect { x0: 56.0, y0: 300.0, x1: 130.0, y1: 320.0 });
+        let borders = [((56.0, 300.0), (56.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &bare_router(&tokens), 16.0);
+        let lane = tokens.channel_pitch();
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (56.0 - lane, 56.0 - lane), "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_leg_in_a_corridor_too_narrow_for_lanes_sits_in_its_middle() {
+        // Two borders 24px apart, the leg 8px from one of them: no spot is a full lane
+        // off both, so it takes the middle, 12px off each.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (60.0, 121.0), (60.0, 480.0), (100.0, 480.0)], src, dst)];
+        let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        let borders = [((52.0, 0.0), (52.0, 600.0)), ((76.0, 0.0), (76.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &bare_router(&tokens), 16.0);
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (64.0, 64.0), "{:?}", paths[0].1);
     }
 
     #[test]

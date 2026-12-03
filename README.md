@@ -54,6 +54,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *The far-end badge is hollow*: the second badge a long numbered arrow carries
     before its head is drawn as a ring with the number, an echo of the one at the
     source rather than a second step.
+  - *An arrow keeps a gap from the border it runs beside*: running along a
+    container border costs the grid search more the closer it is, the corridor
+    between a nested box and its parent's side has a lane down its middle, and the
+    passes that slide legs afterwards (nudge, spread, simplify) keep off border lines
+    instead of stopping on them.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
