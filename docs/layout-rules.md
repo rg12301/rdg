@@ -1810,3 +1810,28 @@ set: diagonals 1 to 0, six fixtures change (architecture bends 7 to 9 for the st
 its turn, plugin_system crossings 3 to 2 and hooks 6 to 3, layout_hints' scrape arrow
 enters the primary's side and its shortest arrow grows from 24 to 48 px), totals
 crossings 181 to 180, hooks 70 to 68.
+
+## 25. A parent's subclasses share one arrowhead (2026-12-03)
+
+UML draws the generalisation arrows of one parent's children into one trunk: a short
+bus beside the siblings, one line to the parent. rdg routed each one on its own, one
+straight into the parent's bottom and the rest hooking into its left and right faces
+(section 23's inspection, finding C). The trunk machinery for arrows written with
+several ends (`trunk.rs`, a ladder outside the members' box, or at the shared node)
+does the drawing; what was missing was the set. `build_graph` now forms an `EdgeSet`
+from two or more inheritance or realization arrows into one parent (one style, no
+step, no named port), flagged `implied`, with no rank constraint added.
+
+An implied set is a bet, not a rule: in `plan_all_edge_routes` each one is bundled on a
+copy of the plans and kept when `plan_score` is no worse. Bundling every fan as written
+sets would have taken compiler_pipeline from one crossing to nine (AstNode's children
+Module, Item and Expr sit on three ranks across the page, and the bus to reach them ran
+across the Driver and Parser arrows) and broken two ladders in warehouse. Judged: six
+fixtures change, crossings 180 unchanged, bends 940 to 935, overbent 88 to 81, length
++0.2 percent; kept are BaseNotifier's three notifiers (notification), Plugin's four
+realizations and Loader's two (plugin_system), Movement's four subclasses (warehouse),
+CancellationPolicy's and DomainEvent's pairs (booking) and Visitor's implementors
+(compiler); dropped are AstNode's and Expr's (compiler), AggregateRoot's (booking),
+PaymentMethod's (payment) and PickingStrategy's (warehouse) on some candidates.
+`RDG_DEBUG_BUNDLE=1` prints each fan's score against the plans without it. A graph test
+pins the set (two subclasses make one, a lone one does not, no rank constraint).

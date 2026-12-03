@@ -682,9 +682,30 @@ pub fn plan_all_edge_routes(
     grid_offset: f64,
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
     let mut plans = plan_all_edge_routes_unbundled(compiled, layout, algorithm, tokens, grid_offset);
-    // Last: the arrows of a collector (one meaning, one group, one node) join a trunk.
-    if !switches::no_bundle() {
-        crate::trunk::bundle_collectors(compiled, layout, &mut plans, tokens);
+    if switches::no_bundle() {
+        return plans;
+    }
+    // Last: the arrows of a collector (one meaning, one group, one node) join a trunk,
+    // and so does every arrow written with several ends.
+    let implied: Vec<usize> = compiled.sets.iter().enumerate().filter(|(_, s)| s.implied).map(|(k, _)| k).collect();
+    crate::trunk::bundle_collectors(compiled, layout, &mut plans, tokens, &|k| !implied.contains(&k));
+    // A fan the graph implied (a parent's subclasses) bundles where the drawing judges
+    // no worse for it: a bus above a row of siblings reads as UML, a bus dragged across
+    // half the page to reach them does not.
+    let score = |p: &HashMap<EdgeIndex, EdgeRoutingPlan>| crate::review::plan_score(&crate::review::spacing_metrics(compiled, layout, p, tokens), tokens);
+    let mut current = implied.first().map(|_| score(&plans));
+    for k in implied {
+        let mut trial = plans.clone();
+        crate::trunk::bundle_collectors(compiled, layout, &mut trial, tokens, &|j| j == k);
+        let s = score(&trial);
+        let kept = current.is_some_and(|c| s <= c);
+        if switches::debug(Topic::Bundle) {
+            eprintln!("bundle: implied fan into {} scores {s:.0} against {:.0}: {}", compiled.graph[compiled.sets[k].shared].id, current.unwrap_or(0.0), if kept { "kept" } else { "dropped" });
+        }
+        if kept {
+            plans = trial;
+            current = Some(s);
+        }
     }
     plans
 }

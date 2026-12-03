@@ -51,6 +51,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *Subclasses share one arrowhead*: two or more inheritance or realization arrows
+    into one parent are drawn as one trunk with a short bus to the siblings, the way
+    UML draws them, wherever that judges no worse than the arrows apart
+    (`RDG_DEBUG_BUNDLE=1` prints the verdict per parent).
   - *No slanted arrows*: a side exit whose stub had shrunk to nothing kept a
     straight drop that the renderer, drawing from the icon inside the caption-wide
     box, turned into a diagonal; corner routes keep their stub, and the review counts
