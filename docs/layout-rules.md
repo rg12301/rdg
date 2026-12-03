@@ -1835,3 +1835,20 @@ CancellationPolicy's and DomainEvent's pairs (booking) and Visitor's implementor
 PaymentMethod's (payment) and PickingStrategy's (warehouse) on some candidates.
 `RDG_DEBUG_BUNDLE=1` prints each fan's score against the plans without it. A graph test
 pins the set (two subclasses make one, a lone one does not, no rank constraint).
+
+## 26. One bus, not a ladder (2026-12-03)
+
+A bundle's members each joined the trunk on a rung of their own, a lane deeper than
+the last ("so no ladder rung crosses another's drop"), which drew three to five
+junction dots stacked 15 px apart on the trunk (healthcare's audit-proxy, multiplayer's
+gateway, fan_arrows, k8s' ingress: section 23's finding D). A member now tees into the
+rung of the member before it on its flank of the trunk, at that member's drop, so the
+members share one line with a dot per member; a deeper rung only when that line is
+taken (`trunk::shared_rung`, in both the ladder at the members and the one at the
+shared node). Over the set: thirteen fixtures change, length 280,100 to 273,903 px
+(-2.2 percent), healthcare crossings 17 to 12, hugs 24 to 21, jogs 5 to 3, zigzags 45
+to 43; ride_hailing 36 to 38 crossings and video conferencing 11 to 13 on re-decided
+bets, both read the same. Not pursued from the same finding: a hub icon's one face
+taking three or four arrows 15 px apart (SFU, video_blobs, admissions). An icon's top
+face holds three or four ports, the sources sit above, and spreading the rest to the
+side faces is what the ports already do; the pitch is the look of a busy node.
