@@ -85,6 +85,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the face that looks at it, on a free port, when the drop and the bus piece to it
     clip no node or title and the tail crosses no more arrows than it did
     (`RDG_NO_COMB=1` keeps the routed tails).
+  - *A leg keeps off the border it is already near*: the spread pass's lane
+    alignment no longer slides a leg that is within a lane of a group border closer
+    to it, and a leg the search squeezed inside a group between its border and the
+    leg's own stub steps out to the lane outside the border when the room is there.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
