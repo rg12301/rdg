@@ -51,6 +51,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *An arrow leaves by the face that faces its target*: a side exit of a node whose
+    target sits under it (or a top exit of one whose target sits beside it) costs the
+    grid search a bend, so the arrow drops out of the bottom with a jog instead of
+    hooking out of the side; the spacing line reports such ends as `hooks` and routes
+    that run 30 percent longer than the way between their ends as `loops`.
   - *Titles wrap when they would push the content*: a container title past 27
     characters goes onto two lines (was 32), and one of twenty or more splits whenever
     one line would push the nodes under it right of the border by more than a stub;

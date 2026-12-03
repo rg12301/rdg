@@ -1753,3 +1753,37 @@ and the bets re-decided twelve fixtures (close pairs 8 to 12, fintech crossings 
 percent; hybrid_cloud's On-premises data centre and youtube's Video Processing
 Pipeline split, youtube re-routes with two crossings instead of five. Two layout tests
 pin it (a long title over a fed node splits; one that cannot split still shifts).
+
+## 23. Hooks and loops: the wrong face, and the long way round (2026-12-03)
+
+A visual inspection of all 49 fixtures (notes and report beside the harness) found the
+two patterns a reader names first: an arrow that leaves a node's side face at node
+height and turns at once, or comes into a side face from above, where the bottom (or
+top) with a small jog would read as one stroke; and a route that goes round a box, a
+margin or the page for a target one or two rows away. Both are now counted.
+
+`hooks` (`review::is_hook`): an arrow end on a face whose axis is not the one the two
+icons are apart on (a side face while the icons' columns overlap within a stub, a top
+or bottom face while they sit side by side), or on the face that faces away. Measured
+from the icons, not the caption-wide boxes, else every captioned node is "stacked"
+with its neighbour; the side faces of a back edge are exempt (a flowchart's loop up
+the side). `loops`: routes whose length exceeds the Manhattan distance of their ends
+by 30 percent or 160 px, whichever is more (the stricter `detours`, 2.5 times, fired
+once on the set). `RDG_DEBUG_METRICS=1` names both, and `metrics: final` marks the
+lines of the drawing that is kept among the candidates'.
+
+Over the set at 75b725d: 101 hooks, 23 loops, every hook on an arrow the grid search
+planned. The search priced a side pin at 5 and a captioned node's bottom exit at a bend
+(75), so a side exit with one bend beat a bottom exit with two on every stacked pair.
+`W_HOOK` (ortho.rs) now adds a bend's worth to a hook pin: hooks 101 to 70, crossings
+191 to 181, foreign 12 to 10, near-straight 15 to 11, against bends 910 to 936, close
+pairs 7 to 13 and zigzags 38 to 44, length +0.2 percent; eighteen fixtures change.
+By eye: youtube's clients drop straight into the gateway and the data stores spread
+under their services; lakehouse's partner files reach the loader straight; video
+conferencing's PSTN carrier is entered from above instead of below; healthcare,
+ride_hailing and fintech read the same. Measured and not kept: the hook cost at 40
+(crossings 194), 100 (212), 150 (208) and 300 (212), a cheaper caption exit beside it
+(foreign 12 to 16), the channel router's side-exit margin at 2 and 4 pitches (six and
+seven fixtures, hooks -2, crossings +3 at 4), and charging hooks or loops in the judge
+(20 and 50 per hook: three and seven fixtures, crossings 179 and 184; 100 and 200 per
+loop: no change, then crossings 188). A unit test pins the hook rule.

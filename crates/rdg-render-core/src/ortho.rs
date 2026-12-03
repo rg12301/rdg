@@ -123,6 +123,9 @@ const W_OFF_CENTRE: f64 = 1.05;
 /// top-to-bottom diagram) — small, so geometry still decides. Entering costs a little
 /// more than leaving: between two one-bend routes, the one whose arrowhead arrives
 /// with the flow (leave the side, drop onto the top) reads better than the reverse.
+/// A pin on a hook face (see `review::is_hook`): a bend's worth, so a side exit that
+/// must come back to the column loses to a straight drop with a jog.
+const W_HOOK: f64 = 75.0;
 const W_SIDE_EXIT: f64 = 5.0;
 const W_SIDE_ENTRY: f64 = 8.0;
 /// Leaving a node *against* the flow (out of the top in a top-to-bottom diagram) or
@@ -1141,10 +1144,32 @@ pub fn route_orthogonal_with(
     let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, near_vborder, near_hborder, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
     let router = Router { grid, tokens, clearance, pitch, node_zone, w: Weights::load() };
 
-    let pins_for = |n: NodeIndex, exit: bool| -> Vec<Pin> {
+    // The icon's span on each face (the box of a captioned node is as wide as its
+    // caption), for the hook test below.
+    let spans = |n: NodeIndex| {
         let nl = &layout.positions[&n];
+        let outline = crate::style::outline_of(&compiled.graph[n], tokens);
+        let (x0, x1) = port_range(&outline, Side::Top, nl);
+        let (y0, y1) = port_range(&outline, Side::Left, nl);
+        ((nl.x + nl.width * x0, nl.x + nl.width * x1), (nl.y + nl.height * y0, nl.y + nl.height * y1))
+    };
+    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool| -> Vec<Pin> {
+        let nl = &layout.positions[&n];
+        let (nx, ny) = spans(n);
+        let (ox, oy) = spans(other);
+        // From this node's icon centre to the other end's, and how close two centres
+        // may be before the boxes count as stacked (or side by side).
+        let (dx, dy) = ((ox.0 + ox.1 - nx.0 - nx.1) / 2.0, (oy.0 + oy.1 - ny.0 - ny.1) / 2.0);
+        let reach = ((nx.1 - nx.0 + ox.1 - ox.0) / 2.0 + clearance, (ny.1 - ny.0 + oy.1 - oy.0) / 2.0 + clearance);
+        // A back edge loops up a side by convention.
+        let back = if tb { if exit { dy < -reach.1 } else { dy > reach.1 } } else if exit { dx < -reach.0 } else { dx > reach.0 };
         let mut out = Vec::new();
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            let lateral = if tb { matches!(side, Side::Left | Side::Right) } else { matches!(side, Side::Top | Side::Bottom) };
+            // A side face of a stacked pair (or a top/bottom face of a pair side by
+            // side): the arrow leaves and must come back to the column, a hook that
+            // reads as a detour even at one bend.
+            let hook = if crate::review::is_hook(side, (dx, dy), reach) && !(back && lateral) { switches::tune("W_HOOK", W_HOOK) } else { 0.0 };
             let face_len = if matches!(side, Side::Top | Side::Bottom) { nl.width } else { nl.height };
             let off_flow = match (tb, side) {
                 (true, Side::Left | Side::Right) | (false, Side::Top | Side::Bottom) => {
@@ -1179,7 +1204,7 @@ pub fn route_orthogonal_with(
                     side,
                     port,
                     grid: (i, j),
-                    cost: clearance + router.w.off_centre * (frac - mid).abs() * face_len + off_flow + under_label,
+                    cost: clearance + router.w.off_centre * (frac - mid).abs() * face_len + off_flow + under_label + hook,
                 });
             }
         }
@@ -1251,8 +1276,8 @@ pub fn route_orthogonal_with(
                 if kept.is_empty() { pins } else { kept }
             };
             let data = &compiled.graph[e];
-            let src_pins = only(pins_for(s, true), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(pins_for(d, false), data.target_port.as_deref().or(layout.entry_hints.get(&e).map(String::as_str)).and_then(Side::parse));
+            let src_pins = only(pins_for(s, d, true), data.source_port.as_deref().and_then(Side::parse));
+            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().or(layout.entry_hints.get(&e).map(String::as_str)).and_then(Side::parse));
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
