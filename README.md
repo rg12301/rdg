@@ -51,6 +51,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *A container hugs its first row*: the compaction no longer lets an arrow label
+    that slid up to the box top hold the border there; the spacing line reports any
+    room left above the first row as `band_room`.
   - *A bundle is one bus*: the arrows that join a trunk tee into one line, a dot
     each, instead of a ladder of rungs a lane apart.
   - *Subclasses share one arrowhead*: two or more inheritance or realization arrows

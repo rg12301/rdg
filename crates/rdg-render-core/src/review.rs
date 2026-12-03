@@ -878,6 +878,10 @@ pub struct SpacingMetrics {
     /// Room a container's content is pushed right of its title so an arrow from above
     /// clears the text (`LayoutResult::group_title_shift`), summed over the groups, px.
     pub title_room: f64,
+    /// Room between a container's top border and its first row beyond the padding,
+    /// summed over the containers, px: a band that holds only routing lanes (docs
+    /// section 27).
+    pub band_room: f64,
     /// Arrows of exactly two bends (a Z) between two nodes whose centres across the
     /// flow differ by less than the node spacing: a slide of one node would make them
     /// straight (docs section 22).
@@ -1113,6 +1117,20 @@ pub fn spacing_metrics(
         }
     }
     m.title_room = layout.group_title_shift.values().sum();
+    for (g, rect) in group_rects.iter().enumerate() {
+        let Some((_, ry, _, _)) = *rect else { continue };
+        let tops = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| nl.y).chain(compiled.group_tree.children(g).filter_map(|c| group_rects[c]).map(|r| r.1));
+        let Some(first) = tops.fold(None, |m: Option<f64>, y| Some(m.map_or(y, |m| m.min(y)))) else { continue };
+        // The padding the title needs; anything more is a band.
+        let pad = rdg_layout::groups::group_padding(tokens, &compiled.groups[g], 0.0, 0.0, layout.group_title_wrapped.contains(&g)).top;
+        let band = first - ry - pad;
+        if band > 1.0 {
+            m.band_room += band;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("band: group {} has {band:.0}px between its top and its first row", compiled.groups[g].id);
+            }
+        }
+    }
     if switches::debug(Topic::Metrics) {
         for (g, shift) in &layout.group_title_shift {
             if *shift > 0.0 {
