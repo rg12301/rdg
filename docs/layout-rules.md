@@ -1895,6 +1895,28 @@ fold stays at three, where the middle arrow of a fan carries the text. The seque
 notes stretched over 760 px (blue_green, saga) are written `over: [a, b]` and span the
 two participants named: by spec.
 
+## 29. Two containers under one outside feeder stand side by side (2026-12-03)
+
+A second inspection with new fixtures (beside the harness: `fixtures/`). A deployment
+nested four deep, two regions under one DNS, came out as a strip 609 by 2,312 px:
+the US region stacked under the EU region because of the one replication arrow
+between their databases, and the failover label sat 450 px from its arrow. The rule
+that keeps two sibling groups side by side across a light link (section 19,
+`SIBLING_LINK_MAX`) asked for a shared feeder *inside* the scope; the DNS sits outside
+the account. `RankHints::fed_by` now carries each item's outside feeders (the ones
+behind `upstream`), and two groups fed by one of them count as siblings too. The
+fixture (now `examples/deep_nesting`) comes out 809 by 1,404 px with the regions side
+by side and no crossing.
+
+It is a bet (`LayoutConfig::outside_siblings`, the "stacked siblings" variant in the
+review's list, `RDG_DEBUG_SIDE=1` prints the verdict): two domains under one gateway
+may route better stacked. Forced on, fintech and ride_hailing changed (crossings 178
+to 187 over the set); judged, ride_hailing keeps its stacked drawing (the variant wins
+alone, but the other bets are tried again on top of it, and no pass-through on the
+stacked tiers wins back) and fintech keeps the pair: its three domains in one row with
+the stores beside them, 2,561 by 1,990 px to 2,195 by 1,683, crossings 14 to 17. Set:
+crossings 178 to 181, length -0.9 percent. A unit test pins the rule and its report.
+
 ## 30. A route that leaves its own box must come back (2026-12-03)
 
 Of the loops left after section 23 (lakehouse's Airflow to dbt out of its Compute box

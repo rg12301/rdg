@@ -51,6 +51,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
     and `excess`: arrows with more bends than the straight line, L or Z their two boxes
     allow clear of other nodes and foreign containers, and the bends over that.
+  - *An arrow stays inside the box both its ends share*: leaving that box costs the
+    grid search a detour's worth per border crossing, so a route takes the lane
+    inside instead of looping round the outside.
+  - *Two containers under one outside feeder stand side by side*: two regions under
+    one DNS, or two domains under one gateway, are laid out as a pair across a light
+    link between them (a replication arrow) instead of one stacked under the other;
+    the review judges the stacked layout too.
   - *A container hugs its first row*: the compaction no longer lets an arrow label
     that slid up to the box top hold the border there; the spacing line reports any
     room left above the first row as `band_room`.
