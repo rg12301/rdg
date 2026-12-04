@@ -2362,3 +2362,29 @@ hugs of 15 to 20 px).
 
 Whole turn: crossings 181 to 175, bends 896 to 899, hugs 15 to 9, foreign 10 unchanged,
 zigzags 47 to 46, near-straight pairs 8 to 13, excess bends 90 to 108, length −2.0 %.
+
+## 43. Two nearly aligned ports become one straight line (2026-12-04)
+
+The S-bends again (the user's fourth defect): thirteen Z routes between nodes whose
+centres stood 3 to 34 px apart across the flow. Traced on fintech's branch-to-gateway
+arrow (11 px): both faces had a pin on a shared column, and the search found the
+straight route at cost 372 when offered only those pins, yet returned a Z at 518 with
+every pin — the WAF's arrow, routed first (shortest first), had taken the gateway's top
+centre and the straight column crossed its approach. More rip-up rounds changed nothing
+(sweeps rr1, rr4). Routing nearly aligned edges first fixed seven of the thirteen and
+lost six crossings, and on fintech it flipped the review's layout bet to the compact
+variant, which cannot hold the spine (the orchestrator 148 px off the BFF): dropped.
+A judge term for a Z into a single-parent node, at 55, 100 and 150 points, never
+brought the spine variant back and cost crossings at every weight: dropped (cs0–cs150).
+
+What stays is a simplification candidate (section 17): where a Z runs between two
+faces that share a column (or row, left-to-right) within both faces' port ranges, the
+straight line on that column with both ports slid to it, the ports' middle first,
+then the range's ends and the columns a pitch off each port the faces already hold,
+the first that is a pitch clear of those ports; it then passes the simplification's
+usual tests (clear of boxes, no new crossing, lane, hugs, length). The chosen ports
+move with the line. Over the fixtures: crossings 175 to 173, bends 899 to 885, foreign
+crossings 10 to 6, excess bends 108 to 101, nearly-straight pairs 13 to 11; marketplace
+and ride_hailing each lose one, fan_arrows two crossings. The seven left are pairs
+whose shared column is taken (fintech's gateway top by the WAF's arrow, 11 px) or whose
+faces share none (34 px). One unit test.

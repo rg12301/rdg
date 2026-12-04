@@ -778,13 +778,8 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_otel_sentry" value="errors" style="exitX=0.50000;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="otel" target="sentry" parent="1">
-          <mxGeometry x="-0.1579" y="-0.0" relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="196.0" y="1614.0"/>
-              <mxPoint x="222.0" y="1614.0"/>
-            </Array>
-          </mxGeometry>
+        <mxCell id="e_otel_sentry" value="errors" style="exitX=0.60833;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30882;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="otel" target="sentry" parent="1">
+          <mxGeometry x="-0.2000" y="25.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_prom_grafana" value="query" style="exitX=0.50000;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="prom" target="grafana" parent="1">
           <mxGeometry x="-0.2000" y="22.0" relative="1" as="geometry"/>
