@@ -101,6 +101,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     two faces that share a column (or row) within both faces' port ranges, the route
     simplification slides both ports to that line and draws it straight, a pitch
     clear of the faces' other ports.
+  - *A cycle is broken at the edge that returns furthest back*: of a cycle's edges the
+    one reversed for the layout is the one from the latest-declared node to the
+    earliest (a warehouse's write-back to the CRM it was loaded from), not whichever
+    edge the search happened to close the cycle on; lakehouse's Sources and Ingestion
+    containers stand in their own tiers again.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
