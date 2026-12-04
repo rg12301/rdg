@@ -1752,13 +1752,24 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
         // offset; those turn in the first gap they cross, and the deepest pile of
         // overlapping turns sets how many tracks the gap must hold.
         let straight = config.tokens.min_port_pitch();
-        let turns: Vec<(f64, f64)> = cross
+        let mut turns: Vec<(f64, f64)> = cross
             .iter()
             .filter(|(a, b)| spans(unit_of[a], unit_of[b]) && row_of[unit_of[a]].min(row_of[unit_of[b]]) == ri - 1)
             .map(|(a, b)| (c.center(*a).0, c.center(*b).0))
             .filter(|(xa, xb)| (xa - xb).abs() > straight)
             .map(|(xa, xb)| (xa.min(xb), xa.max(xb)))
             .collect();
+        // An edge from the row above into a side column runs along this gap to reach
+        // it (the column hangs beside the tiers, so the run can be the whole width).
+        turns.extend(
+            cross_all
+                .iter()
+                .filter(|(a, b)| {
+                    let (ua, ub) = (unit_of[a], unit_of[b]);
+                    is_side[ua] != is_side[ub] && row_of[if is_side[ua] { ub } else { ua }] == ri - 1
+                })
+                .map(|_| (0.0, max_w)),
+        );
         let mut gap = crate::gaps::gap_for(crate::gaps::max_overlap(&turns), config).max(if has_border { gap_main } else { 0.0 });
         for &(a, b, _, along) in &labelled {
             if row_of[a].abs_diff(row_of[b]) == 1 && spans(a, b) {
@@ -2042,6 +2053,35 @@ mod tests {
         let x = |id: &str| layout.positions[&compiled.node_map[id]].x;
         assert!((y("dns") - y("cdn")).abs() < 1e-6 && (y("cdn") - y("waf")).abs() < 1e-6, "one layer: {} {} {}", y("dns"), y("cdn"), y("waf"));
         assert!(x("dns") < x("cdn") && x("cdn") < x("waf"), "in the chain's order");
+    }
+
+    #[test]
+    fn a_tier_gap_holds_the_runs_into_a_side_column() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.into(), ..Default::default() };
+        let edge = |a: &str, b: &str| EdgeDef { from: a.into(), to: b.into(), ..Default::default() };
+        // A root over three services, each with a child below, a chain under one of
+        // them, and a store three tiers write to: the store hangs beside the tiers as a
+        // side column, and the three services' arrows run along the gap under their
+        // tier to reach it.
+        let payload = DiagramPayload {
+            nodes: vec![node("x"), node("a"), node("b"), node("c"), node("d"), node("d2"), node("d3"), node("e"), node("store")],
+            edges: vec![edge("x", "a"), edge("x", "b"), edge("x", "c"), edge("a", "d"), edge("b", "d2"), edge("c", "d3"), edge("d", "e"), edge("a", "store"), edge("b", "store"), edge("c", "store"), edge("d", "store"), edge("e", "store")],
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
+        // The default tier gap is narrower than two runs need, so the room has to be
+        // asked for.
+        let config = LayoutConfig::default();
+        let layout = layout_compound(&compiled, &config).expect("a layout");
+        let at = |id: &str| &layout.positions[&compiled.node_map[id]];
+        // The writers in a's tier, and the gap from that tier to the next one down.
+        let writers = ["a", "b", "c", "d", "e"].iter().filter(|id| (at(id).y - at("a").y).abs() < 0.5).count();
+        assert!(writers >= 2, "a shares its tier with another writer");
+        let bottom = at("a").y + at("a").height;
+        let next = layout.positions.values().map(|nl| nl.y).filter(|&y| y > bottom + 0.5).fold(f64::INFINITY, f64::min);
+        let gap = next - bottom;
+        assert!(gap + 0.5 >= crate::gaps::gap_for(writers, &config), "a gap of {gap} for {writers} runs, needs {}", crate::gaps::gap_for(writers, &config));
     }
 
     #[test]
