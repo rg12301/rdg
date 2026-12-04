@@ -2415,3 +2415,27 @@ tiers (hooks 8 to 2, loops 2 to 0, bends 28 to 26, one crossing more, the page 1
 wider) and ml_training's retrain loop runs the same way with one bend fewer. Totals:
 crossings 173 to 174, bends 885 to 882, hugs 10 to 9. One unit test: a cycle entered
 through its return from a root declared before its head keeps its forward steps.
+
+## 45. A tier gap makes room for the runs into a side column (2026-12-04)
+
+The judge's close-parallel pairs, listed for the first time (a `close:` line per pair
+under `RDG_DEBUG_METRICS`): seventeen over the fixtures, three in fintech, one of them
+two lines 5 px apart for 494 px. Those were the orchestrator's arrow to the payments
+store, the ledger's EntryPosted event and the PaymentMissed return, all running along
+the 74 px gap between the Core domains box and the batch row, with a hug band to keep
+off each border and 29 px left for three lines. The gap is sized for the arrows that
+turn in it, but those are counted among the arrows between tiers, and the stores box
+is a side column — a sink wired to several tiers that hangs beside them — so its
+arrows were in no tier gap's count. Every arrow from a tier into a side column now
+counts as a turn in the gap under that tier, as wide as the tiers (where the run lands
+is the router's choice; the gap above takes it as often, and is then over-provided).
+Only fintech changes: close pairs 3 to 1, bends 63 to 58, loops 4 to 2, zigzags 5 to
+3, the page 79 px taller. One unit test: three first-tier arrows into a side store
+get a gap for three runs.
+
+Measured and dropped this round: weighting a node's pull toward its parents above
+its pull toward its children (0.5, 2 and 3 times: bends +14, hugs +5, or crossings
++15); a snap after the layout that slides a node with one parent under it when within
+two to four units (bends +5 to +15, hugs +3, marketplace and video worse by eye). The
+173 single-port faces whose arrow meets them a pitch off the middle are the same
+misalignments, absorbed by a slid port; neither lever moved them without a cost.

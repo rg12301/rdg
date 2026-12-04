@@ -1011,6 +1011,9 @@ pub fn spacing_metrics(
     for (ea, eb, c) in &close {
         let name = |e: EdgeIndex| compiled.graph.edge_endpoints(e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
         m.close_list.push(format!("{} | {} at {:.0}px for {:.0}px near ({:.0},{:.0})", name(*ea), name(*eb), c.dist, c.overlap, c.at.0, c.at.1));
+        if switches::debug(Topic::Metrics) {
+            eprintln!("close: {}", m.close_list.last().expect("just pushed"));
+        }
     }
     for (i, pa) in paths.iter().enumerate() {
         m.bends += pa.len().saturating_sub(2);
