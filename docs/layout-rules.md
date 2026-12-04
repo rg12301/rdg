@@ -2439,3 +2439,26 @@ its pull toward its children (0.5, 2 and 3 times: bends +14, hugs +5, or crossin
 two to four units (bends +5 to +15, hugs +3, marketplace and video worse by eye). The
 173 single-port faces whose arrow meets them a pitch off the middle are the same
 misalignments, absorbed by a slid port; neither lever moved them without a cost.
+
+## 46. A label that would float takes its line (2026-12-04)
+
+The JSON report's advisories and the quality block over the fixtures: six tangled
+routes (over five bends) and four floating labels — hospital's "attends", library's
+"reserves", ride_hailing's "multiplier", each between its own arrow and another a
+few pixels further. The label pass scores every spot on both sides of every leg,
+on the line itself (the background masking the stroke) and on a leader, and only
+afterwards tests the winner for ownership: the nearest other line must stay a lane
+off, or twice the label's own distance. hospital's "attends" sits on a 68 px straight
+drop between two parallel arrows; its left side is crossed by the schema's bus lines
+(costs of 2,000 to 6,000), its right side was the cheapest spot at 238 and floated,
+and the spot on the line — unambiguous, since the text sits on the arrow — cost more
+for the same neighbour inside its band plus its own 45.
+
+The ownership test is now part of the score: a spot beside the line whose nearest
+other line is inside the attachment band costs `W_FLOATING` (150) more, so the line
+itself or a leader wins where there is one; and a label on its own line is attached
+whatever runs beside it, so the report no longer lists it. hospital's and library's
+labels move onto their lines (floating labels 4 to 2, nothing else changes over the
+set); ride_hailing's "multiplier" keeps its spot, 4 px off its line with the other
+arrow 17 px away, one short of the band, where the line itself would cost more.
+`LabelSpot` carries `on_line` for the renderers and the report.

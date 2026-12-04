@@ -109,6 +109,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *A tier gap makes room for the runs into a side column*: the arrows from a tier
     into a store hanging beside the tiers count as turns in the gap under that tier,
     so three of fintech's data arrows no longer share a 74px gap 5px apart.
+  - *A label that would float takes its line*: a spot beside the arrow that another
+    arrow comes nearer to than the attachment allows now costs more than the line
+    itself or a leader, and a label on its own line counts as attached; the floating
+    labels over the examples go 4 to 2.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

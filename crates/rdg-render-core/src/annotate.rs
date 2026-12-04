@@ -49,6 +49,9 @@ pub struct LabelSpot {
     /// The label stands off its line (no spot beside it could be owned), so a thin
     /// leader from `anchor` to the box says whose it is.
     pub leader: bool,
+    /// The label sits on its own line, its background masking the stroke: its
+    /// ownership is beyond doubt whatever runs beside it.
+    pub on_line: bool,
 }
 
 impl LabelSpot {
@@ -271,6 +274,9 @@ const BADGE_REACH: f64 = 75.0;
 /// A badge on its own line (the plate hides the line under it) costs this: the spot
 /// of last resort when both sides of the arrow are taken for its whole reach.
 const BADGE_ON_LINE: f64 = 45.0;
+/// A label spot beside its line that another line would make float (see
+/// `Scene::attached_from`): dearer than the line itself or a leader.
+const W_FLOATING: f64 = 150.0;
 /// Air a badge keeps from every node box (beyond the 2 px of any annotation).
 const BADGE_NODE_AIR: f64 = 1.0;
 /// Badges of arrows leaving one face of one node line up: per px their distances
@@ -780,7 +786,7 @@ pub fn place_edge_annotations(
                             }
                             // Above a horizontal leg / right of a vertical leg first.
                             let (cx, cy) = if horizontal { (p.0, p.1 - off * sign) } else { (p.0 + off * sign, p.1) };
-                            let spot = LabelSpot { text: variant.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: gap >= leader_from };
+                            let spot = LabelSpot { text: variant.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: gap >= leader_from, on_line };
                             // Where a reader looks for the label: near the source, where
                             // they start following the arrow (a branch label right at
                             // the decision); on a long straight stretch of it; inside
@@ -801,7 +807,16 @@ pub fn place_edge_annotations(
                             if best.as_ref().is_some_and(|(b, _)| soft >= *b) {
                                 continue;
                             }
-                            let cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft;
+                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft;
+                            // A spot beside the line that another line comes nearer
+                            // to than the attachment allows would float: dearer than
+                            // the line itself or a leader.
+                            if !on_line && !spot.leader {
+                                let (foreign, own_d) = scene.ownership(spot.rect(), *edge_idx);
+                                if foreign < scene.attached_from(own_d) {
+                                    cost += switches::tune("W_FLOATING", W_FLOATING);
+                                }
+                            }
                             if best.as_ref().is_none_or(|(b, _)| cost < b - 1e-9) {
                                 best = Some((cost, spot));
                             }
@@ -845,7 +860,7 @@ pub fn place_edge_annotations(
     let mut labelled: Vec<(&EdgeIndex, &LabelSpot)> = out.labels.iter().collect();
     labelled.sort_by_key(|(e, _)| e.index());
     for (e, spot) in labelled {
-        if spot.leader {
+        if spot.leader || spot.on_line {
             continue;
         }
         let (foreign, own_d) = scene.ownership(spot.rect(), *e);
@@ -915,10 +930,10 @@ mod tests {
     #[test]
     fn drawio_geometry_round_trips_perpendicular_offset() {
         // Horizontal rightward leg, label 12px above: mxGraph moves up for positive gy.
-        let s = LabelSpot { text: String::new(), cx: 50.0, cy: -12.0, w: 20.0, h: 10.0, anchor: (50.0, 0.0), dir: (1.0, 0.0), along: 50.0, total: 100.0, leader: false };
+        let s = LabelSpot { text: String::new(), cx: 50.0, cy: -12.0, w: 20.0, h: 10.0, anchor: (50.0, 0.0), dir: (1.0, 0.0), along: 50.0, total: 100.0, leader: false, on_line: false };
         assert_eq!(s.drawio_geometry(), (0.0, 12.0));
         // Downward leg, label 20px to the right: positive gy moves right.
-        let s = LabelSpot { text: String::new(), cx: 20.0, cy: 75.0, w: 20.0, h: 10.0, anchor: (0.0, 75.0), dir: (0.0, 1.0), along: 75.0, total: 100.0, leader: false };
+        let s = LabelSpot { text: String::new(), cx: 20.0, cy: 75.0, w: 20.0, h: 10.0, anchor: (0.0, 75.0), dir: (0.0, 1.0), along: 75.0, total: 100.0, leader: false, on_line: false };
         assert_eq!(s.drawio_geometry(), (0.5, 20.0));
     }
 
@@ -948,6 +963,40 @@ mod tests {
             0.0,
         );
         (compiled, layout, plans, cfg.tokens)
+    }
+
+    #[test]
+    fn a_label_with_another_arrow_close_on_both_sides_takes_its_line() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let edge = |from: &str, to: &str, label: Option<&str>| EdgeDef { from: from.into(), to: to.into(), label: label.map(String::from), ..Default::default() };
+        // Three straight drops 15px apart, the middle one labelled: no spot beside it
+        // is a lane clear of a neighbour, so the label takes the line itself or a
+        // leader, never a spot between the lines.
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a1"), node("a2"), node("a3"), node("b1"), node("b2"), node("b3")],
+            edges: vec![edge("a1", "b1", None), edge("a2", "b2", Some("attends")), edge("a3", "b3", None)],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (i, (top, bottom)) in [("a1", "b1"), ("a2", "b2"), ("a3", "b3")].iter().enumerate() {
+            let x = 100.0 + 15.0 * i as f64;
+            positions.insert(compiled.node_map[*top], rdg_layout::NodeLayout { x, y: 0.0, width: 10.0, height: 20.0 });
+            positions.insert(compiled.node_map[*bottom], rdg_layout::NodeLayout { x, y: 200.0, width: 10.0, height: 20.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled
+            .graph
+            .edge_indices()
+            .map(|e| (e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction: None, start: None }))
+            .collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens);
+        let e = compiled.graph.edge_indices().find(|&e| compiled.graph[e].label.is_some()).unwrap();
+        let spot = &ann.labels[&e];
+        assert!(spot.on_line || spot.leader, "the label on its line or on a leader: {spot:?}");
+        assert!(ann.floating.is_empty(), "{:?}", ann.floating);
     }
 
     #[test]
