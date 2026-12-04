@@ -2388,3 +2388,30 @@ crossings 10 to 6, excess bends 108 to 101, nearly-straight pairs 13 to 11; mark
 and ride_hailing each lose one, fan_arrows two crossings. The seven left are pairs
 whose shared column is taken (fintech's gateway top by the WAF's arrow, 11 px) or whose
 faces share none (34 px). One unit test.
+
+## 44. A cycle is broken at the edge that returns furthest back (2026-12-04)
+
+A survey of all fifty drawings for the next visible defect: lakehouse_pipeline, a
+left-to-right flow, had its Sources container stacked on top of Ingestion in one tier,
+so every source's arrow left by the side, ran down the margin and hooked into the
+loader from the left (eight hooks, two loops). The two containers shared a tier
+because they fed each other: the cycle CRM, batch loader, raw tables, customers, sales
+mart, reverse ETL, CRM had been broken by reversing CRM-to-batch-loader, the forward
+step, instead of the write-back. The breaker ran a depth-first search in declaration
+order and reversed whichever edge closed a cycle; the first root, the app database,
+reached the CRM through the write-back before the search ever started at the CRM, so
+the closing edge was the forward one. (Section 36 of the compiler notes chose the
+search over a degree heuristic for exactly this reason — a retry decision once landed
+at the top of its chart — but the search only honours reading order from the root it
+happens to leave from.)
+
+The breaker now finds one cycle at a time and reverses, of that cycle's edges, the one
+that returns furthest back in reading order: the edge from the latest-declared node to
+the earliest, since authors list a flow in the order it reads and the return is the
+edge that goes back up it (ties, and a cycle with no edge going back, keep the closing
+edge). Then it searches again until no cycle is left. Over the fixtures only two of
+the twelve cyclic ones change: lakehouse's Sources and Ingestion stand in their own
+tiers (hooks 8 to 2, loops 2 to 0, bends 28 to 26, one crossing more, the page 13 %
+wider) and ml_training's retrain loop runs the same way with one bend fewer. Totals:
+crossings 173 to 174, bends 885 to 882, hugs 10 to 9. One unit test: a cycle entered
+through its return from a root declared before its head keeps its forward steps.
