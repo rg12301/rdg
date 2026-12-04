@@ -97,6 +97,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     longer straighten a line onto a container border: they compare the length run
     along borders, not the count. The review's port pitch no longer counts a bundle
     member's end on the bus as a port.
+  - *Two nearly aligned ports become one straight line*: where a Z runs between
+    two faces that share a column (or row) within both faces' port ranges, the route
+    simplification slides both ports to that line and draws it straight, a pitch
+    clear of the faces' other ports.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
