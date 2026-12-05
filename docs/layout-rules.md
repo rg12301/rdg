@@ -2706,3 +2706,27 @@ the driver app dropping beside its ping, compiler_pipeline_classes is 216 px nar
 with four bends fewer for one crossing more, and healthcare, video_conferencing and
 multiplayer move one port each by a pitch.
 
+## 54. A track never stands inside a row's stub clearance (2026-12-05)
+
+ride_hailing's "nearby drivers" arrow left matching-service's bottom face and bent
+after 5 px, hugging the caption's baseline before it ran right. The grid search had
+routed it with a 19 px stub; the track pass (section 13, step 2) then set every
+horizontal leg in the gap between the rows a pitch apart about the gap's middle and a
+stub clearance off both rows — and pushed each track a hug band off any group border
+it would run beside (section 39), with nothing keeping that push out of the clearance
+it had just measured. A border 9 px below the track sent it 22 px up, 10 px off the
+face. The rows the pass measures are also bands over the page's whole width, so a
+leg's own node could stand short of its band's edge and the clearance it was given
+was the band's, not the face's. Two rules:
+
+- A border pushes a track a hug band off it, never into a row's clearance: the track
+  takes the nearest place that is both, on either side of the border, and where no
+  place does both the leg keeps the router's position.
+- A leg joined to a port keeps that port's stub the clearance long, on the side it
+  already leaves by, whatever the band's edge is.
+
+k8s_deployment's dotted bus between the web and api deployments moved with the first
+rule as well: it had stood a hug band off the web box's bottom border, the push's
+first stop, and now stands between the two borders. Over the fifty fixtures the
+counts do not move; the two pictures do.
+
