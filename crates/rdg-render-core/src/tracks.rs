@@ -181,6 +181,9 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
             let step = if n_tracks > 1.0 { pitch.min((free1 - free0).max(0.0) / (n_tracks - 1.0)) } else { 0.0 };
             let mid = (g0 + g1) / 2.0;
             let first = mid - step * (n_tracks - 1.0) / 2.0;
+            // Where a track may stand: the clearance off both rows, or the middle of a gap
+            // too short for that.
+            let (lo, hi) = if free0 <= free1 { (free0, free1) } else { (mid, mid) };
             // The gap's moves stand only when they add no crossing over the whole
             // drawing: the order rule sees the connectors of the gap's own legs, not
             // every line that passes through it.
@@ -197,11 +200,28 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
                     .filter(|&&(x, y, w, h)| if vertical { y < l.hi && y + h > l.lo } else { x < l.hi && x + w > l.lo })
                     .flat_map(|&(x, y, w, h)| if vertical { [x, x + w] } else { [y, y + h] })
                     .collect();
-                let mut want = (first + step * track[b] as f64).round();
-                for _ in 0..4 {
-                    let Some(near) = beside.iter().copied().find(|bd| (bd - want).abs() < border_lane) else { break };
-                    want = if want >= near { near + border_lane } else { near - border_lane }.round();
-                }
+                let want0 = (first + step * track[b] as f64).round();
+                // A border pushes the track a hug band off it, but never into a row's
+                // clearance, where the leg's stub would bend short of its port: with no
+                // place that does both, the leg keeps the router's position (section 54).
+                // A leg joined to a port keeps the stub its clearance long as well: the
+                // rows are bands over the whole width, not the leg's own node.
+                let path = &paths[l.path];
+                let stubs: Vec<f64> = [(l.k == 1).then(|| across(path[0])), (l.k + 3 == path.len()).then(|| across(path[path.len() - 1]))].into_iter().flatten().collect();
+                let fits = |y: f64| {
+                    y >= lo - 0.5
+                        && y <= hi + 0.5
+                        && beside.iter().all(|bd| (bd - y).abs() >= border_lane - 0.5)
+                        && stubs.iter().all(|&port| (y - port).abs() >= clearance - 0.5 && (y - port).signum() == (l.at - port).signum())
+                };
+                let Some(want) = std::iter::once(want0)
+                    .chain(beside.iter().flat_map(|bd| [bd + border_lane, bd - border_lane]))
+                    .map(f64::round)
+                    .filter(|&y| fits(y))
+                    .min_by(|a, b| (a - want0).abs().total_cmp(&(b - want0).abs()))
+                else {
+                    continue;
+                };
                 if (want - l.at).abs() < 0.5 {
                     continue;
                 }
@@ -243,6 +263,53 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::routing::Side;
+
+    /// Two rows 140 apart, `a` and `b` in the first, `c` and `d` in the second, `a -> d`
+    /// and `b -> c` crossing in the gap on legs at `ya` and `yb`, and one group box whose
+    /// bottom border runs through the gap at `border`.
+    fn crossing_pair(ya: f64, yb: f64, border: f64) -> (CompiledGraph, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>) {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.into(), ..Default::default() };
+        let edge = |f: &str, t: &str| EdgeDef { from: f.into(), to: t.into(), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload { nodes: ["a", "b", "c", "d"].map(node).to_vec(), edges: vec![edge("a", "d"), edge("b", "c")], ..Default::default() }).unwrap();
+        let mut positions = HashMap::new();
+        for (id, x, y) in [("a", 0.0, 0.0), ("b", 300.0, 0.0), ("c", 0.0, 140.0), ("d", 300.0, 140.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), fixed_group_rects: Some(vec![Some((-20.0, -20.0, 460.0, border + 20.0))]), ..Default::default() };
+        let mut plans = HashMap::new();
+        for e in compiled.graph.edge_indices() {
+            let (s, _) = compiled.graph.edge_endpoints(e).unwrap();
+            let waypoints = if compiled.graph[s].id == "a" { vec![(60.0, ya), (360.0, ya)] } else { vec![(360.0, yb), (60.0, yb)] };
+            plans.insert(e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 60.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None });
+        }
+        (compiled, layout, plans)
+    }
+
+    #[test]
+    fn a_border_never_pushes_a_track_into_the_rows_clearance() {
+        // Tracks would stand at 91 and 109 (a pitch about the gap's middle); the border at
+        // 100 is within a hug band of both, and the far side of it is inside a row's
+        // clearance either way, so the legs stay where the router put them.
+        let tokens = DesignTokens::default();
+        let (compiled, layout, mut plans) = crossing_pair(88.0, 112.0, 100.0);
+        assert_eq!(assign_tracks(&compiled, &layout, &mut plans, &tokens), 0);
+        let ys: Vec<f64> = plans.values().map(|p| p.waypoints[0].1).collect();
+        assert!(ys.contains(&88.0) && ys.contains(&112.0), "{ys:?}");
+    }
+
+    #[test]
+    fn a_border_with_room_past_it_still_pushes_the_track() {
+        // Tracks would stand at 91 and 109; the border at 70 is within a hug band of 91,
+        // and a hug band below it (93) is still a clearance off the row, so the upper
+        // track moves there and the lower one stands.
+        let (compiled, layout, mut plans) = crossing_pair(88.0, 112.0, 70.0);
+        assert_eq!(assign_tracks(&compiled, &layout, &mut plans, &DesignTokens::default()), 2);
+        let mut ys: Vec<f64> = plans.values().map(|p| p.waypoints[0].1).collect();
+        ys.sort_by(f64::total_cmp);
+        assert_eq!(ys, vec![93.0, 109.0]);
+    }
 
     #[test]
     fn bands_merge_overlapping_spans_in_order() {

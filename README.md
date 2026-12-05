@@ -152,6 +152,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the comb will draw, tees move with a moved drop, and the comb weighs a drop
     against the routed tail by the review's own crossing and bend weights; docs
     section 53.
+  - *A track never stands inside a row's stub clearance*: a group border pushes a
+    track a hug band off it but never into the clearance off the rows, and a leg
+    joined to a port keeps the stub its clearance long (ride_hailing's "nearby
+    drivers" arrow bent 5 px off its face); docs section 54.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
