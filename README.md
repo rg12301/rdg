@@ -123,6 +123,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     sideways step now share a line where that line is clear, so a route that took
     one lane to pass a container's border and another to clear it loses two bends
     (the core banking example's disbursement arrow goes six to four).
+  - *A straight line through either port*: an arrow between two nearly aligned
+    faces now tries the line through each port it already has, not only the ports'
+    middle, a port that stays put is not counted against itself, and the spread pass
+    moves two legs joined by a hairline as one, so a child straight below its
+    parent no longer picks up a five-pixel step.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

@@ -2525,3 +2525,32 @@ Dropped first: a gutter for the flat layout's long arrows, as the compound layou
 has (section 11) — warehouse bundled its lines down one gutter, crossings 3 to 7.
 One unit test in ortho.rs.
 
+## 49. A straight line through either port (2026-12-05)
+
+hybrid_cloud's `alb_a -> app_a2` stood straight below its parent and was drawn with
+a 5 px step halfway down. Three passes each did their part. The channel router had
+packed the ALB's two exits onto a 22 px face, closer than a pitch, and then would not
+snap the route's two ports onto one line because the snapped port would sit "within
+a pitch" of its neighbour — although it already did, and the move took it no nearer.
+The search router's straight-line candidate (section 43) tried only the ports'
+middle, which the same neighbour ruled out, never the line through either port with
+the other end slid to it. And the spread pass, meeting the half-pixel Z the channel
+router left, counted its two legs as separate (its rule joined legs across a jog
+only when the jog was wider than half a pixel) and moved the lower one four pixels
+to clear a lane, which is where the step came from.
+
+Three rules, one idea: a port that stays where it is takes nothing, and a line
+through a port the face already holds is the first line to try. The channel
+router's snap tries the line through either port where the other face can hold it,
+else the ports' middle, always within the stretch both faces share (none shared: no
+snap), and refuses only a move that brings a port nearer to another than it stands;
+a step shorter than a readable jog (`polish_min_jog`) is snapped, not only one
+under a pitch. The search router's candidate list gains the two through-port lines,
+and a port that does not move is not asked whether its spot is free. The spread pass
+joins two legs across any jog under a readable one, hairlines included.
+
+hybrid_cloud: the step is gone, bends 18 to 16. clickstream settles on its channel
+plan (jogs 0 to 1: `batch -> warehouse`, whose faces overlap by nothing, which is the
+layout's to align). Set: bends 847 to 845, overbent routes 74 to 73, near-straight
+legs 16 to 15, hooks 70 to 71. Three unit tests (ortho.rs, spread.rs).
+

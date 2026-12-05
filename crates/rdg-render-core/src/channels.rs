@@ -1336,7 +1336,8 @@ fn snap_runs(ctx: &Ctx, work: &mut [Work]) {
 /// Two ports a few px apart on an arrow with nothing between them would draw as a
 /// jog: move one onto the other's line where its face allows, else both to the middle.
 fn snap_ports(ctx: &Ctx, work: &mut [Work]) {
-    let tol = ctx.pitch;
+    // A step shorter than a readable jog is no step.
+    let tol = ctx.pitch.max(ctx.tokens.polish_min_jog());
     let mut moves: Vec<(usize, f64)> = Vec::new();
     for (wi, w) in work.iter().enumerate() {
         if w.failed || !w.lanes.is_empty() || !matches!(w.exit.0, Side::Top | Side::Bottom) || !matches!(w.entry.0, Side::Top | Side::Bottom) || w.pinned_exit || w.pinned_entry {
@@ -1346,28 +1347,44 @@ fn snap_ports(ctx: &Ctx, work: &mut [Work]) {
         if (ex - en).abs() < 0.25 || (ex - en).abs() > tol {
             continue;
         }
+        // The line through either port where the other face can hold it, else the
+        // ports' middle, within the stretch both faces share.
         let (slo, shi) = ctx.face_range(w.s, w.exit.0);
         let (tlo, thi) = ctx.face_range(w.t, w.entry.0);
-        let x = if en >= slo && en <= shi {
+        let (lo, hi) = (slo.max(tlo), shi.min(thi));
+        if lo > hi {
+            if switches::debug(Topic::Channels) {
+                eprintln!("channels: snap {} -> {} ports {ex:.1}/{en:.1}: faces share nothing ({slo:.0}..{shi:.0}, {tlo:.0}..{thi:.0})", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id);
+            }
+            continue;
+        }
+        let x = if (lo..=hi).contains(&en) {
             en
-        } else if ex >= tlo && ex <= thi {
+        } else if (lo..=hi).contains(&ex) {
             ex
         } else {
-            (ex + en) / 2.0
+            ((ex + en) / 2.0).clamp(lo, hi)
         };
+        if switches::debug(Topic::Channels) {
+            eprintln!("channels: snap {} -> {} ports {ex:.1}/{en:.1} -> {x:.1} within {lo:.0}..{hi:.0}", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id);
+        }
         moves.push((wi, x));
     }
     for (wi, x) in moves {
-        // Only when no other port on either face sits within a pitch of the new line.
+        // Only when neither port comes within a pitch of another port on its face,
+        // unless it already stood that near and the move takes it no nearer (a narrow
+        // face packs its ports closer than a pitch to begin with).
         let w = &work[wi];
         let (s, t, es, en) = (w.s, w.t, w.exit.0, w.entry.0);
+        let (ex, ey) = (w.exit.1.0, w.entry.1.0);
+        let near = |other: f64, now: f64| (other - x).abs() < ctx.pitch - 0.5 && (other - x).abs() < (other - now).abs() - 0.01;
         let clash = work.iter().enumerate().any(|(oi, o)| {
             oi != wi
                 && !o.failed
-                && ((o.s == s && o.exit.0 == es && (o.exit.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.t == s && o.entry.0 == es && (o.entry.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.s == t && o.exit.0 == en && (o.exit.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.t == t && o.entry.0 == en && (o.entry.1.0 - x).abs() < ctx.pitch - 0.5))
+                && ((o.s == s && o.exit.0 == es && near(o.exit.1.0, ex))
+                    || (o.t == s && o.entry.0 == es && near(o.entry.1.0, ex))
+                    || (o.s == t && o.exit.0 == en && near(o.exit.1.0, ey))
+                    || (o.t == t && o.entry.0 == en && near(o.entry.1.0, ey)))
         });
         if !clash {
             work[wi].exit.1.0 = x;

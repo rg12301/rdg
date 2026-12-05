@@ -174,7 +174,7 @@ fn legs(paths: &[Vec<Pt>], ends: Option<&Ends>, vertical: bool, min_len: f64, st
             let a = out[i];
             if let Some(b) = out.get(i + 1).copied() {
                 let jog = (a.at - b.at).abs();
-                if b.path == a.path && b.k == a.k + 2 && jog < min_len && jog > 0.5 && a.movable() && b.movable() {
+                if b.path == a.path && b.k == a.k + 2 && jog < min_len && a.movable() && b.movable() {
                     let at = if a.hi - a.lo >= b.hi - b.lo { a.at } else { b.at };
                     let (lo_r, hi_r) = (a.range.0.max(b.range.0), a.range.1.min(b.range.1));
                     let range = if lo_r > hi_r { (at, at) } else { (lo_r.min(at), hi_r.max(at)) };
@@ -1044,5 +1044,15 @@ mod tests {
         let ls = legs(&paths2, Some(&ends), true, 6.0, 12.0);
         let first = ls.iter().find(|l| l.path == 0 && l.k == 0).unwrap();
         assert_eq!(first.range, (-30.0, 8.0));
+    }
+
+    #[test]
+    fn two_legs_joined_by_a_hairline_jog_are_one_leg() {
+        // A vertical run at x=100 steps 0.3px at y=50 and runs on at x=100.3: one leg
+        // to the pass, so it never moves half of it and leaves a real jog behind.
+        let paths = vec![vec![(0.0, 0.0), (100.0, 0.0), (100.0, 50.0), (100.3, 50.0), (100.3, 100.0), (200.0, 100.0)]];
+        let ls = legs(&paths, None, true, 6.0, 12.0);
+        assert_eq!(ls.len(), 1, "{ls:?}");
+        assert_eq!((ls[0].k, ls[0].k2, ls[0].lo, ls[0].hi), (1, 3, 0.0, 100.0));
     }
 }
