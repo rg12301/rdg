@@ -119,6 +119,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the side being sorted keeps its place instead of going to the end, and ties break
     on the mean of the neighbours; crossings over the examples go 174 to 166 and bends
     877 to 850, and the learning platform's seven-bend route becomes four.
+  - *A stair takes one of its lines*: two legs running the same way joined by a
+    sideways step now share a line where that line is clear, so a route that took
+    one lane to pass a container's border and another to clear it loses two bends
+    (the core banking example's disbursement arrow goes six to four).
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
