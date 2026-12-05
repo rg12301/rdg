@@ -843,6 +843,9 @@ pub struct SpacingMetrics {
     pub min_pitch_face: Option<String>,
     /// Interior segments shorter than `polish_min_jog` (see `polish::micro_jog_segments`).
     pub micro_jogs: usize,
+    /// Arrow ends that turn inside the stub clearance, each counted as the fraction of
+    /// the clearance its first or last leg falls short by (docs section 55).
+    pub short_stubs: f64,
     /// Right-angle crossings between different edges.
     pub crossings: usize,
     /// Crossings within 16px of a bend or an end of either edge — where a reader can't
@@ -946,6 +949,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 40.0 * m.border_hugs as f64
         + switches::tune("W_TIGHT_HUG", 40.0) * m.hug_tightness
         + 30.0 * m.micro_jogs as f64
+        + W_BEND * m.short_stubs
         + 20.0 * m.off_centre_faces as f64
         + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
         + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.dangling_junctions as f64
@@ -1283,8 +1287,20 @@ pub fn spacing_metrics(
             if let (Some(last), Some(nl)) = (pts.last_mut(), layout.positions.get(&d_idx)) {
                 *last = crate::routing::node_attach_point(compiled, d_idx, nl, plan.dst_side, plan.entry_port, tokens);
             }
+            // A leg that turns short of the clearance at either end costs the fraction
+            // of a bend it falls short by: a one-bend route that leaves its node by a
+            // few pixels reads worse than the two-bend route that leaves it properly.
+            if plan.start.is_none() {
+                if let [a, b, _, ..] = pts.as_slice() {
+                    let first = (b.0 - a.0).hypot(b.1 - a.1);
+                    m.short_stubs += (1.0 - first / tokens.stub_clearance()).max(0.0);
+                }
+            }
             if let [.., a, b] = pts.as_slice() {
                 let len = (b.0 - a.0).hypot(b.1 - a.1).max(stub.min(tokens.stub_clearance()));
+                if pts.len() > 2 {
+                    m.short_stubs += (1.0 - len / tokens.stub_clearance()).max(0.0);
+                }
                 if m.min_arrow_len.is_none_or(|c| len < c) {
                     let path: Vec<String> = pts.iter().map(|p| format!("({:.0},{:.0})", p.0, p.1)).collect();
                     m.min_arrow_edge = Some(format!(
@@ -1908,6 +1924,42 @@ mod tests {
         let (bad, good) = (spacing_metrics(&compiled, &layout, &slanted, &tokens), spacing_metrics(&compiled, &layout, &straight, &tokens));
         assert_eq!((bad.diagonals, good.diagonals), (1, 0));
         assert!(plan_score(&bad, &tokens) >= plan_score(&good, &tokens) + 300.0);
+    }
+
+    #[test]
+    fn a_leg_that_turns_inside_the_stub_clearance_costs_its_shortfall() {
+        // The same one-bend route, up from a's top and right into b's left face, with
+        // b's port 10 px above a and then 30 px above it: the longer stub costs a
+        // little length and the shorter one most of a bend (docs section 55).
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (idx_a, idx_b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let edge = compiled.edge_order[0];
+        let tokens = DesignTokens::default();
+        let judge = |b_y: f64| {
+            let mut positions = Map::new();
+            positions.insert(idx_a, NL { x: 0.0, y: 0.0, width: 60.0, height: 40.0 });
+            positions.insert(idx_b, NL { x: 300.0, y: b_y, width: 60.0, height: 40.0 });
+            let plan = EdgeRoutingPlan {
+                src_side: crate::routing::Side::Top,
+                dst_side: crate::routing::Side::Left,
+                exit_port: 0.5,
+                entry_port: 0.5,
+                channel_y: 0.0,
+                corridor_x: 0.0,
+                waypoints: vec![(30.0, b_y + 20.0)],
+                corridor_bucket_size: 1,
+                searched: true,
+                junction: None,
+                start: None,
+            };
+            let plans: Map<_, _> = [(edge, plan)].into_iter().collect();
+            spacing_metrics(&compiled, &LayoutResult { positions, ..Default::default() }, &plans, &tokens)
+        };
+        let (short, long) = (judge(-30.0), judge(-50.0));
+        assert!((short.short_stubs - (1.0 - 10.0 / tokens.stub_clearance())).abs() < 1e-9, "{}", short.short_stubs);
+        assert_eq!(long.short_stubs, 0.0);
+        assert_eq!((short.bends, long.bends), (1, 1));
+        assert!(plan_score(&short, &tokens) > plan_score(&long, &tokens));
     }
 
     #[test]
