@@ -1214,7 +1214,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
         // Ports on a small mark (a tile, a logo) sit closer than a lane's pitch.
         let outline = crate::style::outline_of(&ctx.compiled.graph[n], ctx.tokens);
         let pitch = match outline {
-            crate::style::Outline::Captioned { mark, .. } => ctx.pitch.min(mark / 3.5).max(8.0),
+            crate::style::Outline::Captioned { mark, .. } => ctx.pitch.min(crate::style::mark_pitch(mark)).max(8.0),
             _ => ctx.pitch,
         };
         if switches::debug(Topic::Channels) {

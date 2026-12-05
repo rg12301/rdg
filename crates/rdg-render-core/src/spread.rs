@@ -282,7 +282,7 @@ pub(crate) fn crossings(a: &[Pt], b: &[Pt]) -> usize {
 /// ports on the face, a full lane when it fits, was measured worse.)
 pub(crate) fn face_pitch(outline: &crate::style::Outline, lane: f64) -> f64 {
     match outline {
-        crate::style::Outline::Captioned { mark, .. } => lane.min(mark / 3.5).max(8.0),
+        crate::style::Outline::Captioned { mark, .. } => lane.min(crate::style::mark_pitch(*mark)).max(8.0),
         _ => lane,
     }
 }

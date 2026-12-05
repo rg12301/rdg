@@ -156,6 +156,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     track a hug band off it but never into the clearance off the rows, and a leg
     joined to a port keeps the stub its clearance long (ride_hailing's "nearby
     drivers" arrow bent 5 px off its face); docs section 54.
+  - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
+    fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
+    delivery through cache tiers, and a data mesh with cross-domain products
+    (`examples/observability_platform`, `cicd_environments`, `edge_cdn_delivery`,
+    `data_mesh_domains`); the spacing test and the measurement harness cover them.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

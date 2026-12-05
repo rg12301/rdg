@@ -1,0 +1,39 @@
+title: "Edge delivery"
+description: "Clients at many edges reaching one origin through tiers of caches"
+direction: lr
+groups:
+  - {id: clients, label: "Clients", nodes: [browser, mobile, tv, partner_api]}
+  - {id: edge, label: "Edge PoPs", nodes: [pop_eu, pop_us, pop_apac]}
+  - {id: shield, label: "Origin shield", nodes: [shield_cache, waf]}
+  - {id: origin, label: "Origin", nodes: [lb, app, blob, media]}
+nodes:
+  - {id: browser, label: "Browser", type: client}
+  - {id: mobile, label: "Mobile app", type: client}
+  - {id: tv, label: "Smart TV", type: client}
+  - {id: partner_api, label: "Partner integration", type: external}
+  - {id: pop_eu, title: "pop-eu", subtitle: "Frankfurt", type: cache}
+  - {id: pop_us, title: "pop-us", subtitle: "Virginia", type: cache}
+  - {id: pop_apac, title: "pop-apac", subtitle: "Singapore", type: cache}
+  - {id: shield_cache, title: "shield", subtitle: "tiered cache", type: cache, db_type: redis}
+  - {id: waf, title: "waf", type: proxy, icon: nginx}
+  - {id: lb, title: "load balancer", type: proxy, provider: aws}
+  - {id: app, title: "web-app", type: service, language: typescript}
+  - {id: blob, label: "Static assets", type: storage, provider: aws}
+  - {id: media, label: "Media packager", type: service, language: go}
+  - {id: dns, title: "GeoDNS", type: service, provider: aws}
+edges:
+  - {from: [browser, mobile, tv, partner_api], to: dns, label: "resolve", line_style: dotted}
+  - {from: browser, to: pop_eu, label: "HTTPS"}
+  - {from: mobile, to: pop_us, label: "HTTPS"}
+  - {from: tv, to: pop_apac, label: "HLS"}
+  - {from: partner_api, to: pop_us, label: "REST"}
+  - {from: [pop_eu, pop_us, pop_apac], to: shield_cache, label: "miss"}
+  - {from: shield_cache, to: waf, label: "miss"}
+  - {from: waf, to: lb}
+  - {from: lb, to: app}
+  - {from: app, to: blob, edge_style: data}
+  - {from: app, to: media, label: "manifests"}
+  - {from: media, to: pop_apac, label: "push segments", edge_style: async}
+  - {from: blob, to: shield_cache, label: "prefetch", edge_style: async}
+  - {from: app, to: pop_eu, label: "purge", line_style: dotted}
+  - {from: app, to: pop_us, label: "purge", line_style: dotted}

@@ -1,0 +1,38 @@
+title: "Data mesh"
+description: "Domain teams publishing data products to a shared platform, consumed across domains"
+groups:
+  - {id: sales, label: "Sales domain", nodes: [crm, sales_db, sales_product]}
+  - {id: supply, label: "Supply domain", nodes: [erp, supply_product]}
+  - {id: finance, label: "Finance domain", nodes: [ledger, finance_product, fin_dash]}
+  - {id: platform, label: "Platform", nodes: [catalog, lake, governance]}
+  - {id: lake, label: "Lakehouse", parent: platform, nodes: [bronze, silver, gold]}
+nodes:
+  - {id: crm, title: "crm", type: service, icon: salesforce}
+  - {id: sales_db, label: "sales", type: database, db_type: postgres}
+  - {id: sales_product, label: "Orders product", type: record}
+  - {id: erp, title: "erp", type: external}
+  - {id: supply_product, label: "Inventory product", type: record}
+  - {id: ledger, title: "ledger", type: service, language: java}
+  - {id: finance_product, label: "Revenue product", type: record}
+  - {id: fin_dash, label: "CFO dashboard", type: client}
+  - {id: catalog, title: "data catalog", type: service}
+  - {id: bronze, label: "bronze", type: storage, provider: aws}
+  - {id: silver, label: "silver", type: storage, provider: aws}
+  - {id: gold, label: "gold", type: storage, provider: aws}
+  - {id: governance, title: "policy engine", subtitle: "PII, retention", type: service}
+  - {id: ml_team, label: "ML team", type: user}
+edges:
+  - {from: crm, to: sales_db, edge_style: data}
+  - {from: sales_db, to: sales_product, label: "publish", edge_style: data}
+  - {from: erp, to: supply_product, label: "publish", edge_style: data}
+  - {from: ledger, to: finance_product, label: "publish", edge_style: data}
+  - {from: [sales_product, supply_product, finance_product], to: catalog, label: "register"}
+  - {from: [sales_product, supply_product, finance_product], to: bronze, label: "land", edge_style: data}
+  - {from: bronze, to: silver, label: "clean", edge_style: data}
+  - {from: silver, to: gold, label: "model", edge_style: data}
+  - {from: governance, to: [bronze, silver, gold], label: "enforce", line_style: dotted}
+  - {from: gold, to: fin_dash, label: "serve", edge_style: data}
+  - {from: gold, to: ml_team, label: "features", edge_style: data}
+  - {from: supply_product, to: finance_product, label: "COGS", edge_style: data}
+  - {from: sales_product, to: finance_product, label: "revenue", edge_style: data}
+  - {from: catalog, to: ml_team, label: "discover", line_style: dotted}
