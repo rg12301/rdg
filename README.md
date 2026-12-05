@@ -128,6 +128,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     middle, a port that stays put is not counted against itself, and the spread pass
     moves two legs joined by a hairline as one, so a child straight below its
     parent no longer picks up a five-pixel step.
+  - *A node nearly on its partner's line takes it*: once the tiers have settled, a
+    node or container that packing left less than a node spacing off the line where
+    its wire would run straight slides onto it, its neighbours moving over as the
+    gaps need (never one that stands on a line of its own), so an ingress over the
+    middle of three pods gets a straight stem instead of a 25 px kink.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
