@@ -1,0 +1,36 @@
+title: "Observability platform"
+description: "Telemetry from many services fanning into one pipeline, with alert feedback"
+direction: lr
+groups:
+  - {id: producers, label: "Instrumented services", nodes: [checkout, catalog, search, auth, shipping, recommend]}
+  - {id: collect, label: "Collection", nodes: [otel_agent, otel_gw]}
+  - {id: store, label: "Storage", nodes: [metrics_db, traces_db, logs_db]}
+  - {id: consume, label: "Consumption", nodes: [grafana, alerting, oncall]}
+nodes:
+  - {id: checkout, title: "checkout", type: service, language: go}
+  - {id: catalog, title: "catalog", type: service, language: java}
+  - {id: search, title: "search", type: service, language: rust}
+  - {id: auth, title: "auth", type: service, language: kotlin}
+  - {id: shipping, title: "shipping", type: service, language: python}
+  - {id: recommend, title: "recommend", type: service, language: python}
+  - {id: otel_agent, title: "otel-agent", subtitle: "DaemonSet", type: service, icon: opentelemetry}
+  - {id: otel_gw, title: "otel-gateway", subtitle: "sampling, tail-based", type: service, icon: opentelemetry}
+  - {id: metrics_db, label: "Mimir", type: database, db_type: prometheus}
+  - {id: traces_db, label: "Tempo", type: database}
+  - {id: logs_db, label: "Loki", type: database}
+  - {id: grafana, title: "grafana", type: client, icon: grafana}
+  - {id: alerting, title: "alertmanager", type: service, icon: prometheus}
+  - {id: oncall, label: "On-call engineer", type: user}
+  - {id: feature_flags, title: "feature-flags", subtitle: "kill switches", type: service, language: go}
+edges:
+  - {from: [checkout, catalog, search, auth, shipping, recommend], to: otel_agent, label: "OTLP", edge_style: async}
+  - {from: otel_agent, to: otel_gw, label: "OTLP/gRPC"}
+  - {from: otel_gw, to: metrics_db, label: "remote write", edge_style: data}
+  - {from: otel_gw, to: traces_db, label: "spans", edge_style: data}
+  - {from: otel_gw, to: logs_db, label: "log lines", edge_style: data}
+  - {from: grafana, to: [metrics_db, traces_db, logs_db], label: "query", edge_style: data}
+  - {from: metrics_db, to: alerting, label: "rules"}
+  - {from: alerting, to: oncall, label: "page"}
+  - {from: oncall, to: feature_flags, label: "flip flag", line_style: dotted}
+  - {from: feature_flags, to: [checkout, recommend], label: "poll flags", line_style: dotted}
+  - {from: oncall, to: grafana, label: "investigate", line_style: dotted}

@@ -1,0 +1,42 @@
+title: "CI/CD across environments"
+description: "One pipeline promoting a build through three environments, with rollback and approvals"
+groups:
+  - {id: source, label: "Source", nodes: [repo, pr]}
+  - {id: ci, label: "CI", nodes: [build, unit, lint, image]}
+  - {id: dev_env, label: "dev", nodes: [dev_deploy, dev_smoke]}
+  - {id: staging_env, label: "staging", nodes: [stg_deploy, stg_e2e, stg_perf, approve]}
+  - {id: prod_env, label: "production", nodes: [canary, prod_rollout, rollback]}
+nodes:
+  - {id: repo, title: "git repository", type: storage, icon: github}
+  - {id: pr, label: "Pull request", type: record}
+  - {id: build, title: "build", type: service, language: rust}
+  - {id: unit, title: "unit tests", type: service}
+  - {id: lint, title: "lint + audit", type: service}
+  - {id: image, label: "Container registry", type: storage, icon: docker}
+  - {id: dev_deploy, title: "deploy dev", type: service, icon: kubernetes}
+  - {id: dev_smoke, title: "smoke tests", type: service}
+  - {id: stg_deploy, title: "deploy staging", type: service, icon: kubernetes}
+  - {id: stg_e2e, title: "e2e suite", type: service}
+  - {id: stg_perf, title: "perf gate", type: service}
+  - {id: approve, label: "Release manager", type: user}
+  - {id: canary, title: "canary 5%", type: service, icon: kubernetes}
+  - {id: prod_rollout, title: "rollout 100%", type: service, icon: kubernetes}
+  - {id: rollback, title: "rollback", type: service}
+  - {id: slo, title: "SLO monitor", subtitle: "error budget", type: service, icon: prometheus}
+edges:
+  - {from: repo, to: pr, label: "push"}
+  - {from: pr, to: build, label: "trigger"}
+  - {from: build, to: [unit, lint]}
+  - {from: [unit, lint], to: image, label: "publish"}
+  - {from: image, to: dev_deploy}
+  - {from: dev_deploy, to: dev_smoke}
+  - {from: dev_smoke, to: stg_deploy, label: "promote"}
+  - {from: stg_deploy, to: [stg_e2e, stg_perf]}
+  - {from: [stg_e2e, stg_perf], to: approve, label: "report"}
+  - {from: approve, to: canary, label: "approve"}
+  - {from: canary, to: slo, label: "metrics", edge_style: data}
+  - {from: slo, to: prod_rollout, label: "budget ok"}
+  - {from: slo, to: rollback, label: "budget burnt", color: "#dc2626"}
+  - {from: rollback, to: pr, label: "revert PR", line_style: dotted}
+  - {from: dev_smoke, to: pr, label: "fail: comment", line_style: dotted}
+  - {from: image, to: canary, label: "same digest", line_style: dotted}

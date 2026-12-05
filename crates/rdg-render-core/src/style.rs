@@ -37,6 +37,12 @@ pub enum Outline {
     Captioned { mark: f64, shape: MarkShape },
 }
 
+/// How far apart the ports on a [`Outline::Captioned`] mark's face sit: three across
+/// the mark, one at its middle and one a pitch to either side.
+pub fn mark_pitch(mark: f64) -> f64 {
+    mark / 3.5
+}
+
 /// Shape of a [`Outline::Captioned`] mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkShape {

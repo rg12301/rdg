@@ -919,7 +919,7 @@ pub fn route_orthogonal_with(
             let range = port_range(&outline, side, nl);
             // A small mark (a tile, a logo) still takes three ports across a face.
             let face_pitch = match outline {
-                crate::style::Outline::Captioned { mark, .. } => pitch.min(mark / 3.5),
+                crate::style::Outline::Captioned { mark, .. } => pitch.min(crate::style::mark_pitch(mark)),
                 _ => pitch,
             };
             let fracs = if horizontal_face {
