@@ -1649,10 +1649,12 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                         qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == pin.node && pp.side == pin.side && (along(*qport) - at).abs() < router.pitch)
                     })
                 };
-                // The ports' middle first, then the shared range's ends and a pitch off
-                // each port the two faces already hold, nearest the middle first.
+                // The ports' middle first, then the line through either port (one end
+                // stays where the face's other ports let it), the shared range's ends
+                // and a pitch off each port the two faces already hold, nearest the
+                // middle first.
                 let mid = ((along(p0) + along(pn)) / 2.0).clamp(lo, hi);
-                let mut ats = vec![mid, lo, hi];
+                let mut ats: Vec<f64> = [mid, along(p0), along(pn), lo, hi].into_iter().filter(|x| (lo..=hi).contains(x)).collect();
                 for (qi, (_, q, qs, qd)) in paths.iter().enumerate() {
                     if qi == pi {
                         continue;
@@ -1664,7 +1666,9 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                     }
                 }
                 ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
-                if let Some(at) = ats.into_iter().find(|&at| !taken(&paths[pi].2, at) && !taken(&paths[pi].3, at)) {
+                // A port that stays where it is takes nothing.
+                let stays = |pin: &Pin, at: f64| (along(pin.port) - at).abs() < 0.01;
+                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin, at))) {
                     let (a, b) = if vertical { ((at, p0.1), (at, pn.1)) } else { ((p0.0, at), (pn.0, at)) };
                     candidates.push(vec![a, b]);
                 }
@@ -2289,6 +2293,26 @@ mod tests {
         simplify_routes(&mut paths, &[], &[], &bare_router(&tokens), &c, &l);
         assert_eq!(paths[0].1, vec![(70.0, 60.0), (70.0, 200.0)]);
         assert_eq!((paths[0].2.port, paths[0].3.port), ((70.0, 60.0), (70.0, 200.0)));
+    }
+
+    #[test]
+    fn a_z_whose_middle_is_taken_straightens_through_the_free_port() {
+        // a's bottom already holds another port at x=40, a pitch (16) from the Z's
+        // exit at 56; the ports' middle (50) is within that pitch, but c's top face is
+        // free, so the line runs through a's port and c's slides to it.
+        let (c, l) = layout_of(&[("a", 0.0, 0.0), ("b", 300.0, 0.0), ("c", 0.0, 200.0)], &[("a", "c"), ("a", "b")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (56.0, 60.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (44.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let other = Pin { node: s, side: Side::Bottom, port: (40.0, 60.0), grid: (0, 0), cost: 0.0 };
+        let other_dst = Pin { node: c.node_map["b"], side: Side::Left, port: (300.0, 30.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![
+            (e, vec![(56.0, 60.0), (56.0, 130.0), (44.0, 130.0), (44.0, 200.0)], src, dst),
+            (c.edge_order[1], vec![(40.0, 60.0), (40.0, 90.0), (280.0, 90.0), (280.0, 30.0), (300.0, 30.0)], other, other_dst),
+        ];
+        simplify_routes(&mut paths, &[], &[], &bare_router(&tokens), &c, &l);
+        assert_eq!(paths[0].1, vec![(56.0, 60.0), (56.0, 200.0)], "{:?}", paths[0].1);
     }
 
     #[test]
