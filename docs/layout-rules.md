@@ -2620,3 +2620,38 @@ collector, the results arrow runs up the left margin; bends 56 to 40, overbent 9
 group (hooks 2 to 6, near-straight 0 to 3, loops 0 to 2). One unit test
 (`unit_ranks`, compound.rs).
 
+## 52. A bus member keeps its piece until another line covers it (2026-12-05)
+
+ride_hailing_platform's four client arrows into the WAF tee into one bus: partner
+integrations' arrow is the trunk, web and the rider app join it, the driver app tees
+into the rider app's rung at its drop (section 4's shared rung). Drawn, the rider
+app's drop ended at a dot with the driver app's tail, and nothing ran on to the
+trunk: the comb (the pass that straightens a member's tail into a drop from the bus)
+took "the bus piece is drawn already" to mean the drop point lies on some other
+line, and the driver app's tee ends exactly there. The piece from the drop to the
+trunk was nobody's. The same loose end stood in six of the 50 fixtures (fintech,
+hybrid cloud, marketplace, multiplayer, warehouse, ride) and in variants of two more
+(compiler, fan arrows), where the judge happened to pick a whole drawing.
+
+Three rules, all in the comb:
+
+- A member starts at its drop only when one other line holds the whole piece from
+  its junction to the drop (a member further out along the same bus). A line that
+  merely ends at the drop is a tee into this member, and needs the piece kept.
+- A drop may move out along the bus past a tee, never back before it: a member
+  whose middle port is taken drops from the next free port outward only if that
+  port is no nearer the junction than any tee on its piece (multiplayer's fleet
+  manager: game servers (us) moved its drop to port 0.60 and left game servers
+  (apac)'s tee ten pixels past the end of its piece).
+- A tee stays exactly on the drop. The drop is recomputed from its port fraction and
+  lands a few ten-thousandths of a pixel from the junction the tee stored; the
+  compaction's scanline (section 18) reads the two as separate points, puts them in
+  different blocks, and pulls them 250 px apart (warehouse's Adjustment).
+
+The review counts the loose ends (`dangling`: a junction no other arrow's line runs
+through, in the spacing line) and charges each like a foreign
+crossing, so no variant with one wins; the bundled-fixture test asserts zero. Over
+the set: crossings 163 to 168, bends 834 to 856, length +0.6 %, every change in the
+nine fixtures whose bus was broken or whose judge saw a broken variant (fan arrows'
+publish arrow leaves by the side face, compiler's Module column moved; both read
+whole where the shorter drawings were not).

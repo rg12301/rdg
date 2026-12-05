@@ -381,6 +381,8 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
             if let Some(pitch) = field("port_pitch=") {
                 assert!(pitch >= 8.0, "{}: ports only {pitch}px apart — {line}", file.display());
             }
+            // A bundle junction is a dot on another arrow's line, never a loose end.
+            assert_eq!(field("dangling="), Some(0.0), "{}: a bundle junction with no line through it — {line}", file.display());
             total_jogs += field("jogs=").unwrap_or(0.0);
             total_crossings += field("crossings=").unwrap_or(0.0);
             total_near_bend += field("near_bend=").unwrap_or(0.0);

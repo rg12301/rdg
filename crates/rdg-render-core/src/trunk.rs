@@ -715,17 +715,27 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                     sx1 > x0 && sx0 < x1 && sy1 > y0 && sy0 < y1
                 })
         };
-        let on_a_line = |p: Pt| others.iter().any(|o| o.windows(2).any(|w| {
-            let same = if bus_horizontal { (w[0].1 - w[1].1).abs() < 0.5 && (w[0].1 - p.1).abs() < 0.5 } else { (w[0].0 - w[1].0).abs() < 0.5 && (w[0].0 - p.0).abs() < 0.5 };
-            let (lo, hi) = if bus_horizontal { (w[0].0.min(w[1].0), w[0].0.max(w[1].0)) } else { (w[0].1.min(w[1].1), w[0].1.max(w[1].1)) };
-            same && (if bus_horizontal { p.0 } else { p.1 }) >= lo - 0.5 && (if bus_horizontal { p.0 } else { p.1 }) <= hi + 0.5
-        }));
+        // Where other members tee into this one's bus piece (at its drop, by
+        // `shared_rung`): the drop may move out past a tee, never back before it.
+        let along_of = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
+        let across_of = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
+        let reach = plans
+            .iter()
+            .filter(|(o, _)| **o != e)
+            .filter_map(|(_, p)| p.start.or(p.junction))
+            .filter(|t| (across_of(*t) - across_of(junction)).abs() < 0.5)
+            .map(|t| (along_of(t) - along_j).abs())
+            .filter(|d| *d <= (along_of(next) - along_j).abs() + 0.5)
+            .fold(0.0, f64::max);
         let mut chosen: Option<(f64, Pt, Pt)> = None;
         for f in fracs {
             let port = crate::routing::port_point(nl, face, f);
             let drop = if bus_horizontal { (port.0, junction.1) } else { (junction.0, port.1) };
             let along = if bus_horizontal { port.0 } else { port.1 };
             if (if bus_horizontal { drop.1 - port.1 } else { drop.0 - port.0 }).abs() < clearance {
+                continue;
+            }
+            if (along - along_j).abs() + 0.5 < reach {
                 continue;
             }
             if taken.iter().any(|&t| (t - along).abs() < pitch - 0.5) {
@@ -735,8 +745,9 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 continue;
             }
             // The bus piece to the drop retraces a line already there: the member
-            // starts at the drop instead.
-            let start = if on_a_line(drop) { None } else { Some(junction) };
+            // starts at the drop instead. A line that only ends at the drop (another
+            // member's tee into this one's rung) is not that: it needs the piece kept.
+            let start = if covered(&others, bus_horizontal, junction, drop) { None } else { Some(junction) };
             let new_tail: Vec<Pt> = match start {
                 Some(j) => vec![j, drop, port],
                 None => vec![drop, port],
@@ -752,8 +763,18 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
             break;
         }
         let Some((f, drop, at)) = chosen else { continue };
+        // A tee at the drop stays exactly on it: the drop recomputed from its port
+        // fraction can differ from the junction the tee stored by less than a pixel,
+        // which the compaction's scanline would read as two separate points.
+        let near_next = |p: Pt| (p.0 - next.0).abs() < 0.5 && (p.1 - next.1).abs() < 0.5;
+        if near_next(drop) {
+            for t in plans.values_mut().flat_map(|p| p.start.iter_mut().chain(p.junction.iter_mut())).filter(|t| near_next(**t)) {
+                *t = drop;
+            }
+        }
         let plan = plans.get_mut(&e).expect("member has a plan");
-        let waypoints = if (at.0 - drop.0).abs() < 0.5 && (at.1 - drop.1).abs() < 0.5 { Vec::new() } else { vec![drop] };
+        let from_junction = (at.0 - drop.0).abs() >= 0.5 || (at.1 - drop.1).abs() >= 0.5;
+        let waypoints = if from_junction { vec![drop] } else { Vec::new() };
         if out {
             plan.start = Some(at);
             plan.waypoints = waypoints;
@@ -766,9 +787,23 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
             plan.exit_port = f;
         }
         if debug {
-            eprintln!("comb {} -> {}: drops straight from ({:.0},{:.0}) into {}'s {face:?} at {:.2}", name(s), name(d), drop.0, drop.1, name(end), f);
+            eprintln!("comb {} -> {}: drops straight from ({:.0},{:.0}) into {}'s {face:?} at {:.2}, {}", name(s), name(d), drop.0, drop.1, name(end), f, if from_junction { "with its bus piece" } else { "the bus piece drawn already" });
         }
     }
+}
+
+/// Whether one of `others` has a segment along the bus line (across the flow when
+/// `bus_horizontal`) that holds the whole piece from `a` to `b`.
+fn covered(others: &[Vec<Pt>], bus_horizontal: bool, a: Pt, b: Pt) -> bool {
+    let across = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
+    let along = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
+    others.iter().any(|o| {
+        o.windows(2).any(|w| {
+            let same = (across(w[0]) - across(w[1])).abs() < 0.5 && (across(w[0]) - across(a)).abs() < 0.5;
+            let (lo, hi) = (along(w[0]).min(along(w[1])), along(w[0]).max(along(w[1])));
+            same && along(a).min(along(b)) >= lo - 0.5 && along(a).max(along(b)) <= hi + 0.5
+        })
+    })
 }
 
 #[cfg(test)]
@@ -863,5 +898,15 @@ mod tests {
         let (k, cross, side) = exit_of(&path, r).unwrap();
         assert_eq!((k, cross, side), (1, (50.0, 100.0), Side::Bottom));
         assert!(exit_of(&[(150.0, 50.0), (150.0, 160.0)], r).is_none());
+    }
+
+    #[test]
+    fn a_line_that_only_ends_at_the_drop_does_not_cover_the_bus_piece() {
+        // Another member's tee into this member's rung ends at its drop (200, 20).
+        let tee = vec![vec![(100.0, 20.0), (200.0, 20.0)]];
+        assert!(!covered(&tee, true, (300.0, 20.0), (200.0, 20.0)));
+        // A member further along the bus runs past the drop: the piece is drawn already.
+        let past = vec![vec![(300.0, 20.0), (100.0, 20.0), (100.0, 80.0)]];
+        assert!(covered(&past, true, (300.0, 20.0), (200.0, 20.0)));
     }
 }
