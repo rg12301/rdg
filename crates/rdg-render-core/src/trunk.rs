@@ -566,7 +566,22 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 own_leg = outward_of(&path, k, cross, side).0;
             }
             let flank = usize::from(along(cross) < trunk_along);
-            let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &crowded);
+            // The comb later drops the member straight from its own face: a member
+            // that left by a side face and crosses the border elsewhere needs its
+            // rung line clear along that piece too, from the face's middle port.
+            let own_face = resolve_edge_layout(compiled, layout, e).map(|(ms, mt, msl, mtl)| {
+                let (mn, mnl) = if fan == Fan::In { (ms, msl) } else { (mt, mtl) };
+                let (lo, hi) = crate::ortho::port_range(&crate::style::outline_of(&compiled.graph[mn], tokens), side, mnl);
+                along(crate::routing::port_point(mnl, side, (lo + hi) / 2.0))
+            });
+            let from_own_face = |a: Pt, b: Pt| {
+                crowded(a, b)
+                    || own_face.is_some_and(|c| {
+                        let a2 = if vertical { (c, a.1) } else { (a.0, c) };
+                        (c - along(cross)).abs() > 0.5 && crowded(a2, b)
+                    })
+            };
+            let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &from_own_face);
             let Some((r, drop, junction)) = found else {
                 if debug {
                     eprintln!("bundle at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {own_leg:.0})", name(key.0), outward.0);
@@ -687,7 +702,19 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
             .map(|p| if bus_horizontal { p.0 } else { p.1 })
             .collect();
         let others: Vec<Vec<Pt>> = plans.iter().filter(|(o, _)| **o != e).filter_map(|(o, p)| edge_full_path(compiled, layout, *o, p)).collect();
-        let old_crossings: usize = others.iter().map(|o| crate::spread::crossings(&tail, o)).sum();
+        // Lines of other bundles: the bus piece may share its line with its own bundle's
+        // pieces, which lie on it by design, but not run beside or along theirs.
+        let set = compiled.graph[e].set;
+        let foreign: Vec<Vec<Pt>> = plans.iter().filter(|(o, _)| **o != e && compiled.graph[**o].set != set).filter_map(|(o, p)| edge_full_path(compiled, layout, *o, p)).collect();
+        // A tail is judged as the review judges a drawing: its crossings, bends and
+        // length at the review's weights. A drop that crosses one more arrow than the
+        // routed tail but spares it two bends round a neighbour reads better.
+        let tail_cost = |t: &[Pt]| {
+            let crossings: usize = others.iter().map(|o| crate::spread::crossings(t, o)).sum();
+            let len: f64 = t.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
+            (crossings, crate::review::W_CROSSING * crossings as f64 + crate::review::W_BEND * t.len().saturating_sub(2) as f64 + crate::review::W_LEN * len)
+        };
+        let (old_crossings, old_cost) = tail_cost(&tail);
         // Candidate ports: the face's middle first, then outward a pitch at a time, the
         // side nearer the junction first.
         let mid = (lo + hi) / 2.0;
@@ -708,6 +735,17 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 break;
             }
         }
+        // On a face too narrow for the ladder's second step, a port a pitch beside
+        // one already taken: where the port rule itself puts a second arrow.
+        let face_start = if bus_horizontal { nl.x } else { nl.y };
+        let mut beside: Vec<f64> = taken
+            .iter()
+            .flat_map(|t| [(t + pitch - face_start) / face_len, (t - pitch - face_start) / face_len])
+            .filter(|f| *f >= lo - 1e-9 && *f <= hi + 1e-9 && fracs.iter().all(|g| (g - f).abs() > 1e-6))
+            .collect();
+        beside.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()).then((towards * (b - mid)).total_cmp(&(towards * (a - mid)))));
+        beside.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+        fracs.extend(beside);
         let clips = |a: Pt, b: Pt| {
             obstacles.iter().any(|(n, o)| *n != end && o.clips_segment(a.0, a.1, b.0, b.1, m))
                 || titles.iter().any(|&(x0, y0, x1, y1)| {
@@ -716,32 +754,73 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 })
         };
         // Where other members tee into this one's bus piece (at its drop, by
-        // `shared_rung`): the drop may move out past a tee, never back before it.
+        // `shared_rung`): the drop may move out past a tee, never back before it nor
+        // to the junction's other side. Signed along the piece: positive is outward.
         let along_of = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
         let across_of = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
+        let outward = (along_of(next) - along_j).signum();
         let reach = plans
             .iter()
             .filter(|(o, _)| **o != e)
             .filter_map(|(_, p)| p.start.or(p.junction))
             .filter(|t| (across_of(*t) - across_of(junction)).abs() < 0.5)
-            .map(|t| (along_of(t) - along_j).abs())
-            .filter(|d| *d <= (along_of(next) - along_j).abs() + 0.5)
+            .map(|t| (along_of(t) - along_j) * outward)
+            .filter(|d| *d > 0.5 && *d <= (along_of(next) - along_j).abs() + 0.5)
             .fold(0.0, f64::max);
+        // The tees at the drop move with it (below), so the pieces keep abutting; the
+        // drop then stops short of the teeing members' own drops.
+        let near_next = |p: Pt| (p.0 - next.0).abs() < 0.5 && (p.1 - next.1).abs() < 0.5;
+        let limit = plans
+            .iter()
+            .filter(|(o, _)| **o != e)
+            .filter_map(|(_, p)| {
+                let own_drop = if p.start.is_some_and(near_next) { p.waypoints.first() } else if p.junction.is_some_and(near_next) { p.waypoints.last() } else { None };
+                own_drop.map(|d| (along_of(*d) - along_j) * outward)
+            })
+            .fold(f64::INFINITY, f64::min);
+        // Sibling stubs into the same face keep the face's pitch, the spacing the port
+        // rule gives them; every other line keeps a lane off the drop.
+        let face_lo = if bus_horizontal { nl.x } else { nl.y };
+        let face_at = across_of(crate::routing::port_point(nl, face, mid));
+        let on_face = |p: Pt| (across_of(p) - face_at).abs() < 0.5 && along_of(p) >= face_lo - 0.5 && along_of(p) <= face_lo + face_len + 0.5;
+        let (mut stubs, mut rest): (Vec<Vec<Pt>>, Vec<Vec<Pt>>) = (Vec::new(), Vec::new());
+        for o in &others {
+            match o.as_slice() {
+                [a, b, ..] if on_face(*a) => {
+                    stubs.push(vec![*a, *b]);
+                    rest.push(o[1..].to_vec());
+                }
+                [.., a, b] if on_face(*b) => {
+                    stubs.push(vec![*a, *b]);
+                    rest.push(o[..o.len() - 1].to_vec());
+                }
+                _ => rest.push(o.clone()),
+            }
+        }
         let mut chosen: Option<(f64, Pt, Pt)> = None;
+        let mut why = [0usize; 5];
         for f in fracs {
             let port = crate::routing::port_point(nl, face, f);
             let drop = if bus_horizontal { (port.0, junction.1) } else { (junction.0, port.1) };
             let along = if bus_horizontal { port.0 } else { port.1 };
             if (if bus_horizontal { drop.1 - port.1 } else { drop.0 - port.0 }).abs() < clearance {
+                why[0] += 1;
                 continue;
             }
-            if (along - along_j).abs() + 0.5 < reach {
+            if (reach > 0.0 && (along - along_j) * outward + 0.5 < reach) || (along - along_j) * outward > limit + 0.5 {
+                why[1] += 1;
                 continue;
             }
             if taken.iter().any(|&t| (t - along).abs() < pitch - 0.5) {
+                why[2] += 1;
                 continue;
             }
-            if clips(drop, port) || clips(junction, drop) || crowded_by(&others, &[], lane, mp, drop, port) {
+            if clips(drop, port) || clips(junction, drop) {
+                why[3] += 1;
+                continue;
+            }
+            if crowded_by(&rest, &[], lane, mp, drop, port) || crowded_by(&stubs, &[], pitch - 0.5, mp, drop, port) || crowded_by(&foreign, &[], lane, mp, junction, drop) {
+                why[4] += 1;
                 continue;
             }
             // The bus piece to the drop retraces a line already there: the member
@@ -752,25 +831,28 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 Some(j) => vec![j, drop, port],
                 None => vec![drop, port],
             };
-            let crossings: usize = others.iter().map(|o| crate::spread::crossings(&new_tail, o)).sum();
-            if crossings > old_crossings {
+            let (crossings, cost) = tail_cost(&new_tail);
+            if cost > old_cost + 1e-6 {
                 if debug {
-                    eprintln!("comb {} -> {}: a drop at {:.0} crosses {crossings}, the tail {old_crossings}", name(s), name(d), along);
+                    eprintln!("comb {} -> {}: a drop at {:.0} crosses {crossings} ({cost:.0}), the tail {old_crossings} ({old_cost:.0})", name(s), name(d), along);
                 }
                 continue;
             }
             chosen = Some((f, drop, if start.is_some() { junction } else { drop }));
             break;
         }
-        let Some((f, drop, at)) = chosen else { continue };
-        // A tee at the drop stays exactly on it: the drop recomputed from its port
-        // fraction can differ from the junction the tee stored by less than a pixel,
-        // which the compaction's scanline would read as two separate points.
-        let near_next = |p: Pt| (p.0 - next.0).abs() < 0.5 && (p.1 - next.1).abs() < 0.5;
-        if near_next(drop) {
-            for t in plans.values_mut().flat_map(|p| p.start.iter_mut().chain(p.junction.iter_mut())).filter(|t| near_next(**t)) {
-                *t = drop;
+        let Some((f, drop, at)) = chosen else {
+            if debug {
+                eprintln!("comb {} -> {}: no drop into {}'s {face:?} (too close {}, before a tee {}, port taken {}, clips {}, crowded {})", name(s), name(d), name(end), why[0], why[1], why[2], why[3], why[4]);
             }
+            continue;
+        };
+        // The tees at the old drop sit exactly on the new one: the members' pieces
+        // abut at the drop rather than one running along the other, and a drop
+        // recomputed from its port fraction that differs from the stored junction by
+        // less than a pixel would read as two points to the compaction's scanline.
+        for t in plans.values_mut().flat_map(|p| p.start.iter_mut().chain(p.junction.iter_mut())).filter(|t| near_next(**t)) {
+            *t = drop;
         }
         let plan = plans.get_mut(&e).expect("member has a plan");
         let from_junction = (at.0 - drop.0).abs() >= 0.5 || (at.1 - drop.1).abs() >= 0.5;
@@ -889,6 +971,76 @@ mod tests {
         assert_eq!(shared_rung(0, None, &l, &[], &clear), Some((0, (100.0, 20.0), (300.0, 20.0))));
         // After another member dropped at x=200 on the same rung: a tee into its drop.
         assert_eq!(shared_rung(0, Some((200.0, 20.0)), &l, &[], &clear), Some((0, (100.0, 20.0), (200.0, 20.0))));
+    }
+
+    /// `s` at the top with a trunk straight down to `d`; a horizontal bus at y=100 off
+    /// the trunk at (260,100). `nodes` places the other nodes; `plans` gives each its
+    /// member plan from `s`.
+    fn bus_layout(nodes: &[(&str, f64, f64)], plans: &[(&str, Side, Option<Pt>, Vec<Pt>)]) -> (CompiledGraph, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>) {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let ids: Vec<&str> = ["s", "d"].into_iter().chain(nodes.iter().map(|n| n.0)).collect();
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: ids.iter().map(|id| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
+            edges: ids[1..].iter().map(|t| EdgeDef { from: "s".into(), to: (*t).into(), ..Default::default() }).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+        let mut positions = HashMap::new();
+        for (id, x, y) in [("s", 200.0, 0.0), ("d", 200.0, 400.0)].into_iter().chain(nodes.iter().copied()) {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        let mut out = HashMap::new();
+        for e in compiled.graph.edge_indices() {
+            let (_, t) = compiled.graph.edge_endpoints(e).unwrap();
+            let id = compiled.graph[t].id.as_str();
+            let (dst_side, start, waypoints) = plans.iter().find(|p| p.0 == id).map_or((Side::Top, None, Vec::new()), |p| (p.1, p.2, p.3.clone()));
+            out.insert(e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 260.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start });
+        }
+        (compiled, layout, out)
+    }
+
+    #[test]
+    fn a_drop_never_moves_to_the_junctions_other_side_past_a_tee() {
+        // `c` stands right of the trunk, but its tail went left off the junction and
+        // round into its left face; `a` tees into that tail's drop at (240,100). A
+        // drop into `c`'s top would leave the tee on a piece nobody draws.
+        let (compiled, layout, mut plans) = bus_layout(
+            &[("a", 0.0, 200.0), ("c", 400.0, 200.0)],
+            &[("c", Side::Left, Some((260.0, 100.0)), vec![(240.0, 100.0), (240.0, 230.0)]), ("a", Side::Top, Some((240.0, 100.0)), vec![(60.0, 100.0)])],
+        );
+        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let c = plan_to(&compiled, &plans, "c");
+        assert_eq!((c.dst_side, c.waypoints.clone()), (Side::Left, vec![(240.0, 100.0), (240.0, 230.0)]));
+        assert_eq!(plan_to(&compiled, &plans, "a").start, Some((240.0, 100.0)));
+    }
+
+    #[test]
+    fn the_tees_at_a_drop_move_with_it() {
+        // `a`'s tail went round into its right face, dropping at x=160; `x` further
+        // left tees into that drop. The comb drops `a` straight from the bus at x=60,
+        // and `x`'s tee follows, so the two pieces still abut.
+        let (compiled, layout, mut plans) = bus_layout(
+            &[("a", 0.0, 200.0), ("x", -200.0, 200.0)],
+            &[("a", Side::Right, Some((260.0, 100.0)), vec![(160.0, 100.0), (160.0, 230.0)]), ("x", Side::Top, Some((160.0, 100.0)), vec![(-140.0, 100.0)])],
+        );
+        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let a = plan_to(&compiled, &plans, "a");
+        assert_eq!((a.dst_side, a.start, a.waypoints.clone()), (Side::Top, Some((260.0, 100.0)), vec![(60.0, 100.0)]));
+        assert_eq!(plan_to(&compiled, &plans, "x").start, Some((60.0, 100.0)));
+    }
+
+    #[test]
+    fn a_drop_stops_short_of_a_teeing_members_own_drop() {
+        // As above, but the teeing member `x` drops at x=100, nearer the junction than
+        // any port on `a`'s top: `a` keeps its tail rather than overrun `x`'s drop.
+        let (compiled, layout, mut plans) = bus_layout(
+            &[("a", 0.0, 200.0), ("x", 40.0, 300.0)],
+            &[("a", Side::Right, Some((260.0, 100.0)), vec![(160.0, 100.0), (160.0, 230.0)]), ("x", Side::Top, Some((160.0, 100.0)), vec![(100.0, 100.0)])],
+        );
+        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
+        assert_eq!(plan_to(&compiled, &plans, "a").dst_side, Side::Right);
+        assert_eq!(plan_to(&compiled, &plans, "x").start, Some((160.0, 100.0)));
     }
 
     #[test]

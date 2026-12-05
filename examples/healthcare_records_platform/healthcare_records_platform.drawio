@@ -405,11 +405,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_patient_svc_ehr_db" value="" style="exitX=0.62097;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29130;entryY=0.07273;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="patient_svc" parent="1">
+        <mxCell id="e_patient_svc_ehr_db" value="" style="exitX=0.66129;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29130;entryY=0.07273;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="patient_svc" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="308.0" y="1024.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="192.0" y="1024.0"/>
+              <mxPoint x="197.0" y="1024.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -455,11 +455,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_prescriptions_svc_ehr_db" value="" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.77606;entryY=0.58485;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="prescriptions_svc" parent="1">
+        <mxCell id="e_prescriptions_svc_ehr_db" value="" style="exitX=0.34524;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.77606;entryY=0.58485;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="prescriptions_svc" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="498.0" y="1024.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="622.0" y="1024.0"/>
+              <mxPoint x="596.0" y="1024.0"/>
             </Array>
           </mxGeometry>
         </mxCell>

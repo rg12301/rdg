@@ -2655,3 +2655,54 @@ the set: crossings 163 to 168, bends 834 to 856, length +0.6 %, every change in 
 nine fixtures whose bus was broken or whose judge saw a broken variant (fan arrows'
 publish arrow leaves by the side face, compiler's Module column moved; both read
 whole where the shorter drawings were not).
+
+## 53. A second drop on a small mark sits a face pitch beside the first (2026-12-05)
+
+fan_arrows' three services each carry two fan members out of their bottom face
+(publish and scrape) and ride_hailing's driver app carries its HTTPS member beside
+its location ping. Drawn, one of each pair left by a side face and hooked round into
+the bus: the publish bus took users-service's member from its right face, orders'
+scrape member came off its left face, the driver app's arrow left by its right face.
+The comb had found the middle port taken and every other port "crowded": the port
+rule on a captioned mark (a logo tile) places ports a face pitch apart (the mark's
+width over 3.5, 14 px here, section 4), but the comb's crowding test asked a full
+lane (18 px) from every other line, the sibling's drop included. The tool's two rules
+contradicted each other, so a second drop on a small mark never passed. Four rules
+make the pair of drops the normal drawing:
+
+- Sibling stubs into the same face keep the face's pitch, the spacing the port rule
+  gives them; every other line keeps a lane off the drop. On a face too narrow for
+  the ladder's second step (the driver app: a 26 px port range, one pitch to either
+  side falls outside it) a port a pitch beside a taken one is tried as well, where
+  the port rule itself puts a second arrow.
+- The bus piece from the junction to the drop keeps a lane from the lines of other
+  bundles. Its own bundle's pieces lie on the same line by design; another bundle's
+  rung on that line (both fans had taken rung 0) would run along it, and the
+  anomaly retry then threw the whole pass away for an 84 px overlap.
+- The bundle picks each member's rung with the comb's drop in mind: a member that
+  left by a side face and crosses the border elsewhere needs its rung line clear
+  along the piece from its own face's middle port too, so the publish bus takes
+  rung 1 under the scrape bus instead of sharing its line and leaving the comb no
+  room.
+- The tees at a drop move with it, so the members' pieces abut at the drop instead
+  of one running along the other; a drop stops short of a teeing member's own drop,
+  and never moves to the junction's other side past a tee (section 52's rule read
+  distances without their sign: orders' drop moved 106 px right of its junction
+  while billing's tee sat 20 px left of it, and the tee dangled).
+
+The comb judges a straight drop against the routed tail by the review's own weights
+(a crossing 100, a bend 55, a px 0.1; `review::W_CROSSING`, `W_BEND`, `W_LEN`, the
+same constants `plan_score` sums) rather than refusing any added crossing: a drop
+that crosses one more arrow but spares the tail two bends round a neighbour is
+taken. On the fixtures that rule changed nothing by itself; orders' scrape member in
+fan_arrows still hooks round, because its drop would cross the publish trunk for one
+bend saved. `RDG_DEBUG_BUNDLE=1` now says why no drop was found (too close, before a
+tee, port taken, clips, crowded).
+
+Over the 50 fixtures: crossings 168 to 168, bends 856 to 849, hooks 78 to 76, length
+-0.2 %, six fixtures changed. fan_arrows' publish bus drops from all three bottoms
+(crossings 3 to 2, bends 11 to 9, no off-centre face), ride_hailing's Clients bus has
+the driver app dropping beside its ping, compiler_pipeline_classes is 216 px narrower
+with four bends fewer for one crossing more, and healthcare, video_conferencing and
+multiplayer move one port each by a pitch.
+

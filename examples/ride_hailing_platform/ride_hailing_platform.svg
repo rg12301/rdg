@@ -29,7 +29,7 @@
   <text x="896.0" y="1476.9" font-size="11" font-weight="bold" fill="#94a3b8">Third parties</text>
   <path d="M 1367.0 246.0 L 1367.0 282.0 Q 1367.0 296.0 1381.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="1559.0" cy="296.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1235.0 181.0 L 1266.7 181.0 Q 1279.0 181.0 1279.0 193.3 L 1279.0 282.0 Q 1279.0 296.0 1293.0 296.0 L 1367.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 1211.0 246.0 L 1211.0 282.0 Q 1211.0 296.0 1225.0 296.0 L 1367.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="1367.0" cy="296.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1739.0 201.0 L 1701.0 201.0 Q 1687.0 201.0 1687.0 215.0 L 1687.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1739.0 181.0 L 1675.0 181.0 Q 1661.0 181.0 1661.0 195.0 L 1661.0 282.0 Q 1661.0 296.0 1647.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>

@@ -145,6 +145,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     that ended at a dot, nothing running on to the trunk). The review counts such
     loose ends (`dangling=` in the spacing line) and no variant with one wins; docs
     section 52.
+  - *A second drop on a small mark sits a face pitch beside the first*: two fan
+    members out of one logo tile drop side by side at the face's port pitch (the comb
+    had asked a full lane and sent one round by a side face), a bus piece keeps a
+    lane from other bundles' lines, the bundle picks a rung line clear along the drop
+    the comb will draw, tees move with a moved drop, and the comb weighs a drop
+    against the routed tail by the review's own crossing and bend weights; docs
+    section 53.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
