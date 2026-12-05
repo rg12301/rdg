@@ -163,7 +163,8 @@ labelled edges). Ride-hailing's five `gRPC` round the gateway are now one.
 
 **L1 Where units sit along the flow.**
 - A unit sits one tier below the lowest of its feeders (✅). A pure source sits directly above
-  the first unit it feeds (✅). Two units wired both ways share a tier (✅).
+  the first unit it feeds (✅). Two units wired both ways share a tier (✅); a cycle
+  through three or more drops its lightest link and ranks as a chain (section 51).
 - A **sink unit fed from ≥ 3 tiers** (a stores group fed by every service tier) does not go
   to the bottom tier: it becomes a **side column** spanning its feeders' tiers, placed on the
   side that minimises crossings, so every feeder reaches it by a short horizontal run. The
@@ -2589,3 +2590,33 @@ Set: near-straight 15 to 12, overbent 73 to 71, close 11 to 9, crossings 165 to
 164, bends 845 to 850, hooks 71 to 76. The pass with the snap disabled is
 byte-identical to the previous tip over all 50 fixtures. One unit test
 (`snap_to_lines`, compound.rs).
+
+## 51. A cycle of three groups is a pipeline with a feedback arrow (2026-12-05)
+
+multiplayer_game_backend: matchmaking allocates the game servers (three wires), the
+servers report to telemetry (three), telemetry's results feed the ranking back in
+matchmaking (one). The tier rule for groups that call each other both ways — share a
+tier — was applied to the whole cycle: all three groups sat side by side in one tier,
+the servers and telemetry beside a matchmaking box three layers tall. Every wire
+between them then had to run sideways: the servers' three async arrows climbed over
+their own group to reach the collector's top and left faces, the results arrow ran
+back along the same channel 18 px above them, and the canvas was 2607 px wide for 29
+nodes. That tier held the set's worst overbent count (9) and three of its zigzags.
+
+The rule: two units wired both ways still share a tier (section 4). A cycle through
+three or more units is not a pair calling each other: it is a pipeline with one
+feedback arrow, and a reader expects to see it top-down with the feedback drawn back
+up. The lightest link of such a cycle (fewest wires; a tie drops the link into the
+earliest-declared unit, the one the author put first) is set aside for the ranking,
+the rest ranks as a chain, and the link is drawn like any other back edge. The
+dropping repeats until no cycle of three or more remains, so a tangle of groups
+unwinds one feedback at a time.
+
+Only multiplayer has such a cycle among the 50 fixtures. There: the fleet sits under
+matchmaking, telemetry under the fleet, the three match-events arrows drop into the
+collector, the results arrow runs up the left margin; bends 56 to 40, overbent 9 to
+3, zigzags 3 to 0, foreign crossings 2 to 0, max bends 5 to 3, canvas 2607x1594 to
+1995x1993. The price is the back edge and the relay's drops past the platform
+group (hooks 2 to 6, near-straight 0 to 3, loops 0 to 2). One unit test
+(`unit_ranks`, compound.rs).
+

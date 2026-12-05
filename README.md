@@ -133,6 +133,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its wire would run straight slides onto it, its neighbours moving over as the
     gaps need (never one that stands on a line of its own), so an ingress over the
     middle of three pods gets a straight stem instead of a 25 px kink.
+  - *A cycle of three groups is a pipeline with a feedback arrow*: groups that call
+    each other both ways still share a tier, but a cycle through three or more drops
+    its lightest link and ranks as a chain, the link drawn back up like any back
+    edge (multiplayer: bends 56 to 40, overbent 9 to 3, the canvas square instead of
+    1.6 wide; docs section 51).
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.
