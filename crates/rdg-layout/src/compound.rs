@@ -32,7 +32,7 @@ use std::collections::{HashMap, HashSet};
 use rdg_graph::CompiledGraph;
 
 use crate::groups::{Padding, group_min_width, group_padding, group_title_lines, title_clear_x};
-use crate::sugiyama::order_layers;
+use crate::sugiyama::order_through;
 use crate::{LayoutConfig, LayoutDirection, LayoutResult, NodeLayout};
 
 /// A tier may grow to this multiple of the widest single unit before the next unit
@@ -114,55 +114,6 @@ struct Corridor {
     /// The dummy sits before this many of the layer's items (0 = before the first,
     /// `len` = after the last).
     before: usize,
-}
-
-/// The slot an ordering pass works on: an item, or a long edge's dummy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Slot {
-    Real(Item),
-    Dummy(usize),
-}
-
-/// Threads every edge spanning two or more layers through the layers between as a
-/// chain of dummies, orders the slots by the median rule, and returns the real items
-/// per layer with the dummies' positions among them.
-fn order_with_corridors(layers: &[Vec<Item>], edges: &[(Item, Item)], rank_of: impl Fn(&Item) -> usize) -> (Vec<Vec<Item>>, Vec<Vec<Corridor>>) {
-    let mut slots: Vec<Vec<Slot>> = layers.iter().map(|l| l.iter().map(|&it| Slot::Real(it)).collect()).collect();
-    let mut slot_edges: Vec<(Slot, Slot)> = Vec::new();
-    let mut dummies: Vec<(Item, Item)> = Vec::new();
-    for &(a, b) in edges {
-        let (ra, rb) = (rank_of(&a), rank_of(&b));
-        if ra.abs_diff(rb) < 2 {
-            slot_edges.push((Slot::Real(a), Slot::Real(b)));
-            continue;
-        }
-        let (first, last) = if ra < rb { (a, b) } else { (b, a) };
-        let mut prev = Slot::Real(first);
-        for layer in slots.iter_mut().take(ra.max(rb)).skip(ra.min(rb) + 1) {
-            let d = Slot::Dummy(dummies.len());
-            dummies.push((a, b));
-            layer.push(d);
-            slot_edges.push((prev, d));
-            prev = d;
-        }
-        slot_edges.push((prev, Slot::Real(last)));
-    }
-    order_layers(&mut slots, &slot_edges);
-    let mut out_layers = Vec::with_capacity(slots.len());
-    let mut corridors = Vec::with_capacity(slots.len());
-    for layer in &slots {
-        let mut items = Vec::new();
-        let mut cs = Vec::new();
-        for &sl in layer {
-            match sl {
-                Slot::Real(it) => items.push(it),
-                Slot::Dummy(k) => cs.push(Corridor { a: dummies[k].0, b: dummies[k].1, before: items.len() }),
-            }
-        }
-        out_layers.push(items);
-        corridors.push(cs);
-    }
-    (out_layers, corridors)
 }
 
 /// Where a corridor's gutter lies across the flow, given the layer's boxes in order
@@ -579,7 +530,8 @@ impl Compound<'_> {
         }
         // Long edges thread through the layers between their ends as dummies, so the
         // items are ordered around them and each gets a gutter of its own.
-        let (ordered, mut corridors) = order_with_corridors(&layers, &edges, |it| rank[index[it]]);
+        let (ordered, through) = order_through(&layers, &edges, |it| rank[index[it]], false);
+        let mut corridors: Vec<Vec<Corridor>> = through.into_iter().map(|cs| cs.into_iter().map(|(a, b, before)| Corridor { a, b, before }).collect()).collect();
         let mut layers = ordered;
         // Top-to-bottom the slot under the group's title is best taken by a top-layer
         // item nothing enters from above: a fed item there forces the whole content

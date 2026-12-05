@@ -1,195 +1,197 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1898" height="799" viewBox="0 0 1898 799" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1861" height="775" viewBox="0 0 1861 775" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-uml-triangle-3" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-diamond-2" viewBox="-1 -1 16 9" refX="14" refY="3.5" markerWidth="16" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 3.5 L7 0 L14 3.5 L7 7 Z" fill="none" stroke="#8b95a5" stroke-width="1"/></marker><marker id="marker-diamond-0" viewBox="-1 -1 16 9" refX="14" refY="3.5" markerWidth="16" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 3.5 L7 0 L14 3.5 L7 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1"/></marker><marker id="marker-open-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#8b95a5" stroke-width="1.3" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Compiler front end</text>
-  <path d="M 737.0 211.0 L 737.0 253.0 Q 737.0 267.0 751.0 267.0 L 820.0 267.0 Q 834.0 267.0 834.0 281.0 L 834.0 558.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
-  <path d="M 604.0 211.0 L 604.0 267.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 561.0 172.0 L 436.0 172.0 Q 422.0 172.0 422.0 186.0 L 422.0 420.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 744.0 507.0 L 744.0 598.4 Q 744.0 606.0 751.6 606.0 L 771.0 606.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 680.0 507.0 L 680.0 561.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 647.0 315.0 L 689.0 315.0 Q 703.0 315.0 703.0 329.0 L 703.0 411.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
-  <path d="M 477.0 315.0 L 427.0 315.0 A 5.0 5.0 0 0 0 417.0 315.0 L 288.0 315.0 Q 274.0 315.0 274.0 329.0 L 274.0 432.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 562.0 363.0 L 562.0 420.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 245.0 432.0 L 245.0 123.0 Q 245.0 109.0 259.0 109.0 L 772.0 109.0 Q 786.0 109.0 786.0 123.0 L 786.0 163.9 Q 786.0 172.0 794.1 172.0 L 815.0 172.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 148.0 570.0 L 148.0 105.0 Q 148.0 91.0 162.0 91.0 L 895.2 91.0 Q 905.0 91.0 905.0 100.8 L 905.0 126.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 1357.0 315.0 L 1074.0 315.0 Q 1060.0 315.0 1060.0 301.0 L 1060.0 186.0 Q 1060.0 172.0 1046.0 172.0 L 995.0 172.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 238.0 735.0 L 217.1 735.0 Q 209.0 735.0 209.0 726.9 L 209.0 642.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 104.0 708.0 L 104.0 690.7 Q 104.0 684.0 110.7 684.0 L 209.0 684.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="209.0" cy="684.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1794.0 414.0 L 1794.0 396.7 Q 1794.0 390.0 1787.3 390.0 L 1580.0 390.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="1580.0" cy="390.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1580.0 423.0 L 1580.0 390.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="1580.0" cy="390.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1401.0 432.0 L 1401.0 351.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 266.0 486.0 L 266.0 570.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
-  <path d="M 1152.0 420.0 L 1152.0 402.7 Q 1152.0 396.0 1145.3 396.0 L 938.0 396.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <circle cx="938.0" cy="396.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 938.0 420.0 L 938.0 358.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-3)"/>
-  <path d="M 905.0 218.0 L 905.0 272.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 938.0 498.0 L 938.0 516.0 Q 938.0 523.0 945.0 523.0 L 1073.7 523.0 Q 1086.0 523.0 1086.0 535.3 L 1086.0 567.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 1152.0 498.0 L 1152.0 567.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 451.0 498.0 L 451.0 561.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="561.0" y="133.0" width="200.0" height="78.0" rx="6.0"/>
-  <text x="661.0" y="151.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Driver</text>
-  <line x1="561.0" y1="161.0" x2="761.0" y2="161.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="573.0" y="173.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- options</text>
-  <text x="749.0" y="173.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Options</text>
-  <line x1="561.0" y1="182.0" x2="761.0" y2="182.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="573.0" y="197.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ compile(path: Path): Result</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="771.0" y="558.0" width="210.0" height="96.0" rx="6.0"/>
-  <text x="876.0" y="576.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SourceFile</text>
-  <line x1="771.0" y1="586.0" x2="981.0" y2="586.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="783.0" y="598.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- path</text>
-  <text x="969.0" y="598.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Path</text>
-  <text x="783.0" y="616.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- text</text>
-  <text x="969.0" y="616.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <line x1="771.0" y1="625.0" x2="981.0" y2="625.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="783.0" y="640.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ line_of(offset: usize): Line</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="644.0" y="411.0" width="160.0" height="96.0" rx="6.0"/>
-  <text x="724.0" y="429.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Lexer</text>
-  <line x1="644.0" y1="439.0" x2="804.0" y2="439.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="656.0" y="451.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- src</text>
-  <text x="792.0" y="451.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;SourceFile</text>
-  <text x="656.0" y="469.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- pos</text>
-  <text x="792.0" y="469.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">usize</text>
-  <line x1="644.0" y1="478.0" x2="804.0" y2="478.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="656.0" y="493.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ next(): Token</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="557.0" y="561.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="637.0" y="579.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Token</text>
-  <line x1="557.0" y1="589.0" x2="717.0" y2="589.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="569.0" y="601.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ kind</text>
-  <text x="705.0" y="601.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TokenKind</text>
-  <text x="569.0" y="619.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ span</text>
-  <text x="705.0" y="619.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
-  <text x="569.0" y="637.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ text</text>
-  <text x="705.0" y="637.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;str</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="477.0" y="267.0" width="170.0" height="96.0" rx="6.0"/>
-  <text x="562.0" y="285.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Parser</text>
-  <line x1="477.0" y1="295.0" x2="647.0" y2="295.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="489.0" y="307.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lexer</text>
-  <text x="635.0" y="307.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Lexer</text>
-  <text x="489.0" y="325.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- diags</text>
-  <text x="635.0" y="325.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;Diagnostics</text>
-  <line x1="477.0" y1="334.0" x2="647.0" y2="334.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="489.0" y="349.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ parse(): Module</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="815.0" y="126.0" width="180.0" height="92.0" rx="6.0"/>
-  <text x="905.0" y="137.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="905.0" y="158.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AstNode</text>
-  <line x1="815.0" y1="168.0" x2="995.0" y2="168.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="827.0" y="180.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># span</text>
-  <text x="983.0" y="180.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
-  <line x1="815.0" y1="189.0" x2="995.0" y2="189.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="827.0" y="204.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ accept(v: Visitor): void</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="186.0" y="432.0" width="160.0" height="54.0" rx="6.0"/>
-  <text x="266.0" y="450.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Module</text>
-  <line x1="186.0" y1="460.0" x2="346.0" y2="460.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="198.0" y="472.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- items</text>
-  <text x="334.0" y="472.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Item&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="129.0" y="570.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="209.0" y="581.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="209.0" y="602.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Item</text>
-  <line x1="129.0" y1="612.0" x2="289.0" y2="612.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="141.0" y="624.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># name</text>
-  <text x="277.0" y="624.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Symbol</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="238.0" y="699.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="318.0" y="717.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FunctionDecl</text>
-  <line x1="238.0" y1="727.0" x2="398.0" y2="727.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="250.0" y="739.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- params</text>
-  <text x="386.0" y="739.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Param&gt;</text>
-  <text x="250.0" y="757.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- body</text>
-  <text x="386.0" y="757.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Block</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="708.0" width="160.0" height="54.0" rx="6.0"/>
-  <text x="104.0" y="726.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StructDecl</text>
-  <line x1="24.0" y1="736.0" x2="184.0" y2="736.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="36.0" y="748.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fields</text>
-  <text x="172.0" y="748.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Field&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1357.0" y="279.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="1437.0" y="290.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1437.0" y="311.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Expr</text>
-  <line x1="1357.0" y1="321.0" x2="1517.0" y2="321.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1369.0" y="333.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># ty</text>
-  <text x="1505.0" y="333.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Option&lt;Type&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1714.0" y="414.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="1794.0" y="432.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BinaryExpr</text>
-  <line x1="1714.0" y1="442.0" x2="1874.0" y2="442.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1726.0" y="454.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- op</text>
-  <text x="1862.0" y="454.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Op</text>
-  <text x="1726.0" y="472.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lhs</text>
-  <text x="1862.0" y="472.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
-  <text x="1726.0" y="490.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rhs</text>
-  <text x="1862.0" y="490.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1500.0" y="423.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="1580.0" y="441.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">CallExpr</text>
-  <line x1="1500.0" y1="451.0" x2="1660.0" y2="451.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1512.0" y="463.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- callee</text>
-  <text x="1648.0" y="463.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
-  <text x="1512.0" y="481.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- args</text>
-  <text x="1648.0" y="481.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Expr&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1286.0" y="432.0" width="160.0" height="54.0" rx="6.0"/>
-  <text x="1366.0" y="450.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Literal</text>
-  <line x1="1286.0" y1="460.0" x2="1446.0" y2="460.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1298.0" y="472.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- value</text>
-  <text x="1434.0" y="472.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Value</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="855.0" y="272.0" width="180.0" height="86.0" rx="6.0"/>
-  <text x="945.0" y="283.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
-  <text x="945.0" y="304.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Visitor</text>
-  <line x1="855.0" y1="314.0" x2="1035.0" y2="314.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="867.0" y="326.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_module(m: Module)</text>
-  <text x="867.0" y="344.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1072.0" y="420.0" width="160.0" height="78.0" rx="6.0"/>
-  <text x="1152.0" y="438.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">NameResolver</text>
-  <line x1="1072.0" y1="448.0" x2="1232.0" y2="448.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1084.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- scopes</text>
-  <text x="1220.0" y="460.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">ScopeStack</text>
-  <line x1="1072.0" y1="469.0" x2="1232.0" y2="469.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1084.0" y="484.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="858.0" y="420.0" width="160.0" height="78.0" rx="6.0"/>
-  <text x="938.0" y="438.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">TypeChecker</text>
-  <line x1="858.0" y1="448.0" x2="1018.0" y2="448.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="870.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- table</text>
-  <text x="1006.0" y="460.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">SymbolTable</text>
-  <line x1="858.0" y1="469.0" x2="1018.0" y2="469.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="870.0" y="484.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1035.0" y="567.0" width="210.0" height="78.0" rx="6.0"/>
-  <text x="1140.0" y="585.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SymbolTable</text>
-  <line x1="1035.0" y1="595.0" x2="1245.0" y2="595.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1047.0" y="607.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- symbols</text>
-  <text x="1233.0" y="607.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Map&lt;Symbol, Entry&gt;</text>
-  <line x1="1035.0" y1="616.0" x2="1245.0" y2="616.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1047.0" y="631.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ lookup(s: Symbol): Entry</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="400.0" y="420.0" width="190.0" height="78.0" rx="6.0"/>
-  <text x="495.0" y="438.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Diagnostics</text>
-  <line x1="400.0" y1="448.0" x2="590.0" y2="448.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="412.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- errors</text>
-  <text x="578.0" y="460.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Diagnostic&gt;</text>
-  <line x1="400.0" y1="469.0" x2="590.0" y2="469.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="412.0" y="484.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ report(d: Diagnostic)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="343.0" y="561.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="423.0" y="579.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Diagnostic</text>
-  <line x1="343.0" y1="589.0" x2="503.0" y2="589.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="355.0" y="601.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ level</text>
-  <text x="491.0" y="601.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Level</text>
-  <text x="355.0" y="619.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ span</text>
-  <text x="491.0" y="619.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
-  <text x="355.0" y="637.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ message</text>
-  <text x="491.0" y="637.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <rect x="741.6" y="247.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="756.6" y="258.8" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
-  <rect x="608.0" y="224.4" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="632.0" y="235.7" text-anchor="middle" font-size="10" fill="#8b95a5">creates</text>
-  <rect x="622.0" y="520.0" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="649.0" y="531.3" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
-  <rect x="336.5" y="295.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="363.5" y="306.8" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
-  <rect x="270.0" y="502.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="285.0" y="513.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
-  <rect x="909.0" y="231.1" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="930.0" y="242.3" text-anchor="middle" font-size="10" fill="#8b95a5">accept</text>
-  <rect x="1156.0" y="514.0" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1174.0" y="525.3" text-anchor="middle" font-size="10" fill="#8b95a5">fills</text>
-  <rect x="455.0" y="512.9" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="470.0" y="524.1" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
-  <line x1="24.0" y1="67.0" x2="1874.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
+  <path d="M 1563.0 176.0 L 1563.0 357.3 Q 1563.0 371.0 1549.3 371.0 L 1523.9 371.0 Q 1514.0 371.0 1514.0 380.9 L 1514.0 533.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
+  <path d="M 1517.0 176.0 L 1517.0 231.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 1592.0 176.0 L 1592.0 396.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 1450.0 483.0 L 1450.0 533.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 1341.0 483.0 L 1341.0 536.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 1450.0 327.0 L 1450.0 387.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
+  <path d="M 1366.0 279.0 L 1205.0 279.0 Q 1191.0 279.0 1191.0 293.0 L 1191.0 408.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 1536.0 279.0 L 1558.0 279.0 A 5.0 5.0 0 0 1 1568.0 279.0 L 1587.0 279.0 A 5.0 5.0 0 0 1 1597.0 279.0 L 1619.0 279.0 Q 1633.0 279.0 1633.0 293.0 L 1633.0 396.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 1172.0 408.0 L 1172.0 233.0 Q 1172.0 219.0 1158.0 219.0 L 700.0 219.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="700.0" cy="219.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1065.0 545.0 L 1065.0 219.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="1065.0" cy="219.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 700.0 243.0 L 700.0 183.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
+  <path d="M 1094.0 711.0 L 1073.1 711.0 Q 1065.0 711.0 1065.0 702.9 L 1065.0 617.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
+  <path d="M 960.0 684.0 L 960.0 666.0 Q 960.0 659.0 967.0 659.0 L 1065.0 659.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="1065.0" cy="659.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 960.0 390.0 L 960.0 372.0 Q 960.0 365.0 953.0 365.0 L 746.0 365.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="746.0" cy="365.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 746.0 399.0 L 746.0 315.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-3)"/>
+  <path d="M 532.0 408.0 L 532.0 377.0 Q 532.0 365.0 544.0 365.0 L 746.0 365.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="746.0" cy="365.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1127.0 462.0 L 1127.0 545.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
+  <path d="M 318.0 396.0 L 318.0 326.0 Q 318.0 312.0 332.0 312.0 L 422.0 312.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-3)"/>
+  <path d="M 104.0 396.0 L 104.0 378.0 Q 104.0 371.0 111.0 371.0 L 318.0 371.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <circle cx="318.0" cy="371.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 582.0 183.0 L 582.0 236.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 145.0 474.0 L 145.0 542.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 277.0 474.0 L 277.0 542.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 1703.0 474.0 L 1703.0 536.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-0)"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1445.0" y="98.0" width="200.0" height="78.0" rx="6.0"/>
+  <text x="1545.0" y="116.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Driver</text>
+  <line x1="1445.0" y1="126.0" x2="1645.0" y2="126.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1457.0" y="138.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- options</text>
+  <text x="1633.0" y="138.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Options</text>
+  <line x1="1445.0" y1="147.0" x2="1645.0" y2="147.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1457.0" y="162.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ compile(path: Path): Result</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1413.0" y="533.0" width="210.0" height="96.0" rx="6.0"/>
+  <text x="1518.0" y="551.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SourceFile</text>
+  <line x1="1413.0" y1="561.0" x2="1623.0" y2="561.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1425.0" y="573.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- path</text>
+  <text x="1611.0" y="573.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Path</text>
+  <text x="1425.0" y="591.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- text</text>
+  <text x="1611.0" y="591.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <line x1="1413.0" y1="600.0" x2="1623.0" y2="600.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1425.0" y="615.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ line_of(offset: usize): Line</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1324.0" y="387.0" width="160.0" height="96.0" rx="6.0"/>
+  <text x="1404.0" y="405.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Lexer</text>
+  <line x1="1324.0" y1="415.0" x2="1484.0" y2="415.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1336.0" y="427.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- src</text>
+  <text x="1472.0" y="427.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;SourceFile</text>
+  <text x="1336.0" y="445.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- pos</text>
+  <text x="1472.0" y="445.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">usize</text>
+  <line x1="1324.0" y1="454.0" x2="1484.0" y2="454.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1336.0" y="469.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ next(): Token</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1199.0" y="536.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="1279.0" y="554.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Token</text>
+  <line x1="1199.0" y1="564.0" x2="1359.0" y2="564.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1211.0" y="576.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ kind</text>
+  <text x="1347.0" y="576.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TokenKind</text>
+  <text x="1211.0" y="594.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ span</text>
+  <text x="1347.0" y="594.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
+  <text x="1211.0" y="612.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ text</text>
+  <text x="1347.0" y="612.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;str</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1366.0" y="231.0" width="170.0" height="96.0" rx="6.0"/>
+  <text x="1451.0" y="249.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Parser</text>
+  <line x1="1366.0" y1="259.0" x2="1536.0" y2="259.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1378.0" y="271.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lexer</text>
+  <text x="1524.0" y="271.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Lexer</text>
+  <text x="1378.0" y="289.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- diags</text>
+  <text x="1524.0" y="289.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">&amp;Diagnostics</text>
+  <line x1="1366.0" y1="298.0" x2="1536.0" y2="298.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1378.0" y="313.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ parse(): Module</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="564.0" y="91.0" width="180.0" height="92.0" rx="6.0"/>
+  <text x="654.0" y="102.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="654.0" y="123.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AstNode</text>
+  <line x1="564.0" y1="133.0" x2="744.0" y2="133.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="576.0" y="145.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># span</text>
+  <text x="732.0" y="145.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
+  <line x1="564.0" y1="154.0" x2="744.0" y2="154.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="576.0" y="169.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ accept(v: Visitor): void</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1110.0" y="408.0" width="160.0" height="54.0" rx="6.0"/>
+  <text x="1190.0" y="426.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Module</text>
+  <line x1="1110.0" y1="436.0" x2="1270.0" y2="436.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1122.0" y="448.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- items</text>
+  <text x="1258.0" y="448.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Item&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="985.0" y="545.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="1065.0" y="556.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1065.0" y="577.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Item</text>
+  <line x1="985.0" y1="587.0" x2="1145.0" y2="587.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="997.0" y="599.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># name</text>
+  <text x="1133.0" y="599.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Symbol</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1094.0" y="675.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="1174.0" y="693.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FunctionDecl</text>
+  <line x1="1094.0" y1="703.0" x2="1254.0" y2="703.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1106.0" y="715.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- params</text>
+  <text x="1242.0" y="715.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Param&gt;</text>
+  <text x="1106.0" y="733.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- body</text>
+  <text x="1242.0" y="733.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Block</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="880.0" y="684.0" width="160.0" height="54.0" rx="6.0"/>
+  <text x="960.0" y="702.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StructDecl</text>
+  <line x1="880.0" y1="712.0" x2="1040.0" y2="712.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="892.0" y="724.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fields</text>
+  <text x="1028.0" y="724.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Field&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="656.0" y="243.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="736.0" y="254.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="736.0" y="275.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Expr</text>
+  <line x1="656.0" y1="285.0" x2="816.0" y2="285.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="668.0" y="297.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># ty</text>
+  <text x="804.0" y="297.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Option&lt;Type&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="880.0" y="390.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="960.0" y="408.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BinaryExpr</text>
+  <line x1="880.0" y1="418.0" x2="1040.0" y2="418.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="892.0" y="430.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- op</text>
+  <text x="1028.0" y="430.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Op</text>
+  <text x="892.0" y="448.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lhs</text>
+  <text x="1028.0" y="448.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
+  <text x="892.0" y="466.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rhs</text>
+  <text x="1028.0" y="466.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="666.0" y="399.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="746.0" y="417.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">CallExpr</text>
+  <line x1="666.0" y1="427.0" x2="826.0" y2="427.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="678.0" y="439.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- callee</text>
+  <text x="814.0" y="439.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Expr</text>
+  <text x="678.0" y="457.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- args</text>
+  <text x="814.0" y="457.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Expr&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="452.0" y="408.0" width="160.0" height="54.0" rx="6.0"/>
+  <text x="532.0" y="426.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Literal</text>
+  <line x1="452.0" y1="436.0" x2="612.0" y2="436.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="464.0" y="448.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- value</text>
+  <text x="600.0" y="448.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Value</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="422.0" y="236.0" width="180.0" height="86.0" rx="6.0"/>
+  <text x="512.0" y="247.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
+  <text x="512.0" y="268.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Visitor</text>
+  <line x1="422.0" y1="278.0" x2="602.0" y2="278.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="434.0" y="290.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_module(m: Module)</text>
+  <text x="434.0" y="308.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="238.0" y="396.0" width="160.0" height="78.0" rx="6.0"/>
+  <text x="318.0" y="414.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">NameResolver</text>
+  <line x1="238.0" y1="424.0" x2="398.0" y2="424.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="250.0" y="436.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- scopes</text>
+  <text x="386.0" y="436.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">ScopeStack</text>
+  <line x1="238.0" y1="445.0" x2="398.0" y2="445.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="250.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="396.0" width="160.0" height="78.0" rx="6.0"/>
+  <text x="104.0" y="414.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">TypeChecker</text>
+  <line x1="24.0" y1="424.0" x2="184.0" y2="424.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="36.0" y="436.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- table</text>
+  <text x="172.0" y="436.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">SymbolTable</text>
+  <line x1="24.0" y1="445.0" x2="184.0" y2="445.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="36.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ visit_expr(e: Expr)</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="106.0" y="542.0" width="210.0" height="78.0" rx="6.0"/>
+  <text x="211.0" y="560.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SymbolTable</text>
+  <line x1="106.0" y1="570.0" x2="316.0" y2="570.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="118.0" y="582.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- symbols</text>
+  <text x="304.0" y="582.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Map&lt;Symbol, Entry&gt;</text>
+  <line x1="106.0" y1="591.0" x2="316.0" y2="591.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="118.0" y="606.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ lookup(s: Symbol): Entry</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1538.0" y="396.0" width="190.0" height="78.0" rx="6.0"/>
+  <text x="1633.0" y="414.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Diagnostics</text>
+  <line x1="1538.0" y1="424.0" x2="1728.0" y2="424.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1550.0" y="436.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- errors</text>
+  <text x="1716.0" y="436.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Vec&lt;Diagnostic&gt;</text>
+  <line x1="1538.0" y1="445.0" x2="1728.0" y2="445.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1550.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ report(d: Diagnostic)</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1677.0" y="536.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="1757.0" y="554.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Diagnostic</text>
+  <line x1="1677.0" y1="564.0" x2="1837.0" y2="564.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1689.0" y="576.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ level</text>
+  <text x="1825.0" y="576.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Level</text>
+  <text x="1689.0" y="594.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ span</text>
+  <text x="1825.0" y="594.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Span</text>
+  <text x="1689.0" y="612.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ message</text>
+  <text x="1825.0" y="612.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <rect x="1528.3" y="351.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1543.3" y="362.8" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
+  <rect x="1465.0" y="189.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1489.0" y="200.5" text-anchor="middle" font-size="10" fill="#8b95a5">creates</text>
+  <rect x="1345.0" y="495.9" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1372.0" y="507.1" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
+  <rect x="1305.6" y="259.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1332.6" y="270.8" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
+  <rect x="1131.0" y="478.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1146.0" y="489.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
+  <rect x="586.0" y="195.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="607.0" y="207.1" text-anchor="middle" font-size="10" fill="#8b95a5">accept</text>
+  <rect x="281.0" y="489.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="299.0" y="501.1" text-anchor="middle" font-size="10" fill="#8b95a5">fills</text>
+  <rect x="1707.0" y="488.6" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1722.0" y="499.9" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
+  <line x1="24.0" y1="67.0" x2="1837.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
