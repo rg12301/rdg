@@ -864,6 +864,9 @@ pub struct SpacingMetrics {
     /// Times an edge crosses the border of a group neither of its ends is in — an
     /// arrow cutting through a container it has no business in.
     pub foreign_crossings: usize,
+    /// Junctions (a bundle member's start on a fan-out bus, or its end on a fan-in
+    /// one) that no other arrow's line runs through: a dot with nothing behind it.
+    pub dangling_junctions: usize,
     /// Pairs of legs of different edges running side by side closer than a lane
     /// (see `spread::close_pairs`) — lines a reader can't tell apart.
     pub close_parallels: usize,
@@ -940,6 +943,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 30.0 * m.micro_jogs as f64
         + 20.0 * m.off_centre_faces as f64
         + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
+        + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.dangling_junctions as f64
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
         + 300.0 * m.diagonals as f64
@@ -966,6 +970,26 @@ pub(crate) fn hug_band(tokens: &DesignTokens) -> f64 {
     tokens.channel_pitch() * 1.25
 }
 
+/// Bundle junctions no other arrow's line runs through (`SpacingMetrics::dangling_junctions`).
+fn dangling_junctions(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>) -> usize {
+    let paths: Vec<(EdgeIndex, Vec<(f64, f64)>)> = plans.iter().filter_map(|(e, p)| Some((*e, edge_full_path(compiled, layout, *e, p)?))).collect();
+    plans
+        .iter()
+        .filter_map(|(e, p)| p.start.or(p.junction).map(|j| (*e, j)))
+        .filter(|&(e, j)| {
+            let near = |p: (f64, f64)| (p.0 - j.0).abs() < 0.5 && (p.1 - j.1).abs() < 0.5;
+            !paths.iter().filter(|(o, _)| *o != e).any(|(_, path)| {
+                path.windows(2).enumerate().any(|(k, w)| {
+                    let on = (w[0].0 - w[1].0).abs() < 0.5 && (w[0].0 - j.0).abs() < 0.5 && j.1 >= w[0].1.min(w[1].1) - 0.5 && j.1 <= w[0].1.max(w[1].1) + 0.5
+                        || (w[0].1 - w[1].1).abs() < 0.5 && (w[0].1 - j.1).abs() < 0.5 && j.0 >= w[0].0.min(w[1].0) - 0.5 && j.0 <= w[0].0.max(w[1].0) + 0.5;
+                    // Inside the segment, or at a vertex that is not the path's end.
+                    on && ((!near(w[0]) && !near(w[1])) || (near(w[0]) && k > 0) || (near(w[1]) && k + 2 < path.len()))
+                })
+            })
+        })
+        .count()
+}
+
 /// Measures the whitespace of a laid-out, routed diagram. Sequence diagrams (lifeline
 /// geometry, no routed edges) yield an empty result.
 pub fn spacing_metrics(
@@ -974,7 +998,7 @@ pub fn spacing_metrics(
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     tokens: &DesignTokens,
 ) -> SpacingMetrics {
-    let mut m = SpacingMetrics::default();
+    let mut m = SpacingMetrics { dangling_junctions: dangling_junctions(compiled, layout, edge_plans), ..Default::default() };
     if layout.sequence_info.is_some() {
         return m;
     }

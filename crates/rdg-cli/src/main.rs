@@ -423,7 +423,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     if switches::debug(Topic::Spacing) {
         let fmt = |v: Option<f64>| v.map_or("-".to_string(), |v| format!("{v:.1}"));
         eprintln!(
-            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} spine_bends={} len={:.0} off_centre={} foreign={} close={} zigzags={} detours={} max_bends={} overbent={} excess={} box_slack={:.0} title_room={:.0} near_straight={} hooks={} loops={} diagonals={} band_room={:.0} siblings={}/{} ladders_broken={}  [arrow: {}; pitch: {}]",
+            "spacing: arrow={} node_gap={} port_pitch={} jogs={} crossings={} near_bend={} border_hugs={} bends={} spine_bends={} len={:.0} off_centre={} foreign={} dangling={} close={} zigzags={} detours={} max_bends={} overbent={} excess={} box_slack={:.0} title_room={:.0} near_straight={} hooks={} loops={} diagonals={} band_room={:.0} siblings={}/{} ladders_broken={}  [arrow: {}; pitch: {}]",
             fmt(m.min_arrow_len),
             fmt(m.min_node_gap),
             fmt(m.min_port_pitch),
@@ -436,6 +436,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             m.total_len,
             m.off_centre_faces,
             m.foreign_crossings,
+            m.dangling_junctions,
             m.close_parallels,
             m.zigzags,
             m.detours,

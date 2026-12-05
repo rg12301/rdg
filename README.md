@@ -138,6 +138,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its lightest link and ranks as a chain, the link drawn back up like any back
     edge (multiplayer: bends 56 to 40, overbent 9 to 3, the canvas square instead of
     1.6 wide; docs section 51).
+  - *A bus member keeps its piece until another line covers it*: a fan's member
+    starts at its drop from the bus only when one other arrow's line holds the whole
+    piece from its junction to the drop, a drop never moves back before a member
+    that tees into it, and a tee sits exactly on the drop (six examples drew a bus
+    that ended at a dot, nothing running on to the trunk). The review counts such
+    loose ends (`dangling=` in the spacing line) and no variant with one wins; docs
+    section 52.
   - *An arrow stays inside the box both its ends share*: leaving that box costs the
     grid search a detour's worth per border crossing, so a route takes the lane
     inside instead of looping round the outside.

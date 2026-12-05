@@ -28,8 +28,8 @@
   <circle cx="760.0" cy="296.0" r="3.2" fill="#8b95a5"/>
   <path d="M 514.0 246.0 L 514.0 282.0 Q 514.0 296.0 528.0 296.0 L 626.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="626.0" cy="296.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 626.0 246.0 L 626.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="626.0" cy="296.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 626.0 246.0 L 626.0 282.0 Q 626.0 296.0 640.0 296.0 L 760.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <circle cx="760.0" cy="296.0" r="3.2" fill="#8b95a5"/>
   <path d="M 760.0 234.0 L 760.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 739.0 463.0 L 739.0 505.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 750.0 595.0 L 750.0 645.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
