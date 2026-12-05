@@ -2462,3 +2462,35 @@ labels move onto their lines (floating labels 4 to 2, nothing else changes over 
 set); ride_hailing's "multiplier" keeps its spot, 4 px off its line with the other
 arrow 17 px away, one short of the band, where the line itself would cost more.
 `LabelSpot` carries `on_line` for the renderers and the report.
+
+## 47. A long arrow orders the layers it passes through (2026-12-05)
+
+The advisories over the fixtures: six routes over five bends. learning_platform's
+`enrolments -> quiz_submissions` had seven — the table stood left of `questions`
+under the quizzes although its parents' middle pointed right, so the arrow dropped
+past the row, curled up through a 64 px gap and hooked in from the side. The flat
+layout (a diagram without containers) sorted each tier by its neighbours in the
+tiers next to it only, so an arrow spanning more than one tier had no say in the
+tiers between; the compound layout already threads such arrows through as dummies
+(section 11's corridors). The flat layout now does the same, through the shared
+`order_through`: warehouse's `order -> entity` went 6 bends to 3 and hospital lost
+six bends, but incident_triage's "Create ticket" moved to the far side of its only
+arrow's target and booking gained a crossing.
+
+The trace showed two biases in the median sort. An item with no neighbour on the
+side being sorted was pushed to the end of its tier (incident's "Escalate", whose
+one arrow is reversed), and its parents' medians followed it there past the chains
+beside them; it now keeps its slot. And the upper median ties a node under two
+parents with a chain passing it on one side (incident's "Resolved?" over its two
+ends, against the ticket chain into one of them), which the transpose step cannot
+untangle once two chains converge from both sides; ties now break on the mean of
+the neighbours. Both rules hold for the flat layout only, whose tiers are seeded in
+topological order: on the compound layout's groups they measured worse
+(ride_hailing +6 crossings, marketplace -4, hooks 73 to 84).
+
+Over the set: crossings 174 to 166, bends 877 to 850, zigzags 43 to 37, routes over
+five bends 6 to 4; learning_platform's route 7 bends to 4, warehouse crossings 8 to
+3, hospital 4 to 1, compiler bends 19 to 11; off-centre ports 212 to 216 and
+near-straight legs 12 to 16 are the cost. Dropped on measurement: the mean of the
+two middle neighbours for an even count (crossings 179), the plain barycentre
+(184), either rule on both layouts (171). Three unit tests in sugiyama.rs.

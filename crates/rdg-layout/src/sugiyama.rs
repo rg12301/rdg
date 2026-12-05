@@ -320,38 +320,116 @@ fn restack_for_tracks(
 /// 3-pass median crossing minimisation over the compiled graph's nodes.
 pub(crate) fn minimise_crossings(layer_buckets: &mut [Vec<NodeIndex>], compiled: &CompiledGraph) {
     let edges: Vec<(NodeIndex, NodeIndex)> = compiled.graph.edge_indices().filter_map(|e| compiled.graph.edge_endpoints(e)).collect();
-    order_layers(layer_buckets, &edges);
+    let rank: HashMap<NodeIndex, usize> = layer_buckets.iter().enumerate().flat_map(|(r, l)| l.iter().map(move |&n| (n, r))).collect();
+    let (ordered, _) = order_through(layer_buckets, &edges, |n| rank[n], true);
+    for (bucket, layer) in layer_buckets.iter_mut().zip(ordered) {
+        *bucket = layer;
+    }
+}
+
+/// The real items per layer, and per layer each long edge's ends with how many of
+/// the layer's items its dummy sits before: what [`order_through`] returns.
+pub(crate) type Threaded<T> = (Vec<Vec<T>>, Vec<Vec<(T, T, usize)>>);
+
+/// The slot an ordering pass works on: an item, or a long edge's dummy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Slot<T> {
+    Real(T),
+    Dummy(usize),
+}
+
+/// Threads every edge spanning two or more layers through the layers between as a
+/// chain of dummies, orders the slots by the median rule, and returns the real items
+/// per layer with, per layer, each long edge's ends and how many of the layer's items
+/// its dummy sits before (0 = before the first, `len` = after the last). The dummies
+/// are what keep a layer from being arranged across an arrow that only passes it.
+/// `seeded`: see [`order_layers`].
+pub(crate) fn order_through<T: Copy + Eq + std::hash::Hash>(layers: &[Vec<T>], edges: &[(T, T)], rank_of: impl Fn(&T) -> usize, seeded: bool) -> Threaded<T> {
+    let mut slots: Vec<Vec<Slot<T>>> = layers.iter().map(|l| l.iter().map(|&it| Slot::Real(it)).collect()).collect();
+    let mut slot_edges: Vec<(Slot<T>, Slot<T>)> = Vec::new();
+    let mut dummies: Vec<(T, T)> = Vec::new();
+    for &(a, b) in edges {
+        let (ra, rb) = (rank_of(&a), rank_of(&b));
+        if ra.abs_diff(rb) < 2 {
+            slot_edges.push((Slot::Real(a), Slot::Real(b)));
+            continue;
+        }
+        let (first, last) = if ra < rb { (a, b) } else { (b, a) };
+        let mut prev = Slot::Real(first);
+        for layer in slots.iter_mut().take(ra.max(rb)).skip(ra.min(rb) + 1) {
+            let d = Slot::Dummy(dummies.len());
+            dummies.push((a, b));
+            layer.push(d);
+            slot_edges.push((prev, d));
+            prev = d;
+        }
+        slot_edges.push((prev, Slot::Real(last)));
+    }
+    order_layers(&mut slots, &slot_edges, seeded);
+    let mut out_layers = Vec::with_capacity(slots.len());
+    let mut through = Vec::with_capacity(slots.len());
+    for layer in &slots {
+        let mut items = Vec::new();
+        let mut cs = Vec::new();
+        for &sl in layer {
+            match sl {
+                Slot::Real(it) => items.push(it),
+                Slot::Dummy(k) => cs.push((dummies[k].0, dummies[k].1, items.len())),
+            }
+        }
+        out_layers.push(items);
+        through.push(cs);
+    }
+    (out_layers, through)
 }
 
 /// 3-pass median crossing minimisation: alternately sorts each layer by the median
-/// position of its neighbours in the layer above (forward) and below (backward).
-/// Items with no neighbour there keep their relative order (stable sort) at the end.
-pub(crate) fn order_layers<T: Copy + Eq + std::hash::Hash>(layer_buckets: &mut [Vec<T>], edges: &[(T, T)]) {
+/// position of its neighbours in the layer above (forward) and below (backward), then
+/// transposes. `seeded` says the layers came in a meaningful order (the flat layout
+/// seeds them topologically): an item with no neighbour on the sweep side then keeps
+/// its slot instead of going to the end, where it would drag its neighbours on the
+/// other side after it, and items whose medians tie go by the mean of their
+/// neighbours, which tells a node under two parents from the arrow passing it on one
+/// side. The compound layout's groups measured worse under both rules (ride-hailing
+/// +6 crossings) and keep the plain sort.
+fn order_layers<T: Copy + Eq + std::hash::Hash>(layer_buckets: &mut [Vec<T>], edges: &[(T, T)], seeded: bool) {
     let mut preds: HashMap<T, Vec<T>> = HashMap::new();
     let mut succs: HashMap<T, Vec<T>> = HashMap::new();
     for &(a, b) in edges {
         preds.entry(b).or_default().push(a);
         succs.entry(a).or_default().push(b);
     }
-    let median = |item: T, positions: &HashMap<T, f64>, incoming: bool| -> f64 {
+    // The sort key: the neighbours' median, then (seeded) their mean; `None` without
+    // a neighbour on that side.
+    let key = |item: T, positions: &HashMap<T, f64>, incoming: bool| -> Option<(f64, f64)> {
         let neighbours = if incoming { preds.get(&item) } else { succs.get(&item) };
         let mut ps: Vec<f64> = neighbours.into_iter().flatten().filter_map(|n| positions.get(n).copied()).collect();
-        if ps.is_empty() {
-            return f64::MAX / 2.0;
-        }
         // `total_cmp` keeps this panic-free even on a NaN/Inf coordinate.
         ps.sort_by(f64::total_cmp);
-        ps[ps.len() / 2]
+        let median = *ps.get(ps.len() / 2)?;
+        let mean = if seeded { ps.iter().sum::<f64>() / ps.len() as f64 } else { 0.0 };
+        Some((median, mean))
     };
     let index_of = |layer: &[T]| -> HashMap<T, f64> { layer.iter().enumerate().map(|(i, &n)| (n, i as f64)).collect() };
+    let sort_layer = |layer: &mut [T], positions: &HashMap<T, f64>, incoming: bool| {
+        let keys: Vec<Option<(f64, f64)>> = layer.iter().map(|&it| key(it, positions, incoming).or((!seeded).then_some((f64::MAX / 2.0, 0.0)))).collect();
+        let mut movable: Vec<((f64, f64), T)> = layer.iter().zip(&keys).filter_map(|(&it, k)| k.map(|k| (k, it))).collect();
+        movable.sort_by(|a, b| a.0.0.total_cmp(&b.0.0).then(a.0.1.total_cmp(&b.0.1)));
+        let mut next = movable.into_iter().map(|(_, it)| it);
+        for (slot, k) in layer.iter_mut().zip(&keys) {
+            if k.is_some() {
+                *slot = next.next().expect("one sorted item per keyed slot");
+            }
+        }
+    };
     for _pass in 0..3 {
         for i in 1..layer_buckets.len() {
             let prev = index_of(&layer_buckets[i - 1]);
-            layer_buckets[i].sort_by(|&a, &b| median(a, &prev, true).total_cmp(&median(b, &prev, true)));
+            sort_layer(&mut layer_buckets[i], &prev, true);
         }
         for i in (0..layer_buckets.len().saturating_sub(1)).rev() {
             let next = index_of(&layer_buckets[i + 1]);
-            layer_buckets[i].sort_by(|&a, &b| median(a, &next, false).total_cmp(&median(b, &next, false)));
+            sort_layer(&mut layer_buckets[i], &next, false);
         }
     }
     transpose(layer_buckets, &preds, &succs);
@@ -689,6 +767,50 @@ mod tests {
     fn centre(result: &crate::LayoutResult, compiled: &CompiledGraph, id: &str) -> f64 {
         let nl = &result.positions[&compiled.node_map[id]];
         nl.x + nl.width / 2.0
+    }
+
+    #[test]
+    fn a_long_arrow_orders_the_layers_it_passes_through() {
+        // a, b / c, d / f, e: c feeds f and e, and b also feeds f two layers down. On
+        // c alone f and e tie and stay as seeded; the long arrow's dummy under b
+        // breaks the tie, and f moves to b's side.
+        let layers = vec![vec![0, 1], vec![2, 3], vec![4, 5]];
+        let edges = [(0, 2), (1, 3), (2, 4), (2, 5), (1, 4)];
+        let rank = |it: &usize| layers.iter().position(|l| l.contains(it)).expect("ranked");
+        let (ordered, through) = order_through(&layers, &edges, rank, true);
+        assert_eq!(ordered[2], vec![5, 4]);
+        assert_eq!(through[1], vec![(1, 4, 2)], "the dummy sits after c and d");
+    }
+
+    #[test]
+    fn an_item_with_no_arrow_on_the_sweep_side_keeps_its_slot() {
+        // x, y over m, with only y -> m: sorting the top layer by the layer below
+        // gives x no key. Seeded, x holds its slot; otherwise it goes to the end.
+        let mut layers = vec![vec![0, 1], vec![2]];
+        order_layers(&mut layers, &[(1, 2)], true);
+        assert_eq!(layers[0], vec![0, 1]);
+        order_layers(&mut layers, &[(1, 2)], false);
+        assert_eq!(layers[0], vec![1, 0]);
+    }
+
+    #[test]
+    fn a_branch_whose_only_arrow_lands_beside_the_main_path_stands_on_that_side() {
+        // d fans out to t, a, b, u; a leads down the main path m, r to the ends p and
+        // c; t's and u's only arrows both go to c. r's upper median over p and c is
+        // c's slot, the same as the dummies' under t and u, so the plain sort leaves
+        // one chain on the far side of the main path from c, where a swap of p and c
+        // only moves the crossing to the other chain; the mean tells r from them.
+        let layers = vec![vec![0], vec![1, 2, 3, 8], vec![4], vec![5], vec![6, 7]];
+        let edges = [(0, 1), (0, 2), (0, 3), (0, 8), (2, 4), (4, 5), (5, 6), (5, 7), (1, 7), (8, 7)];
+        let rank = |it: &usize| layers.iter().position(|l| l.contains(it)).expect("ranked");
+        let side = |ordered: &Vec<Vec<usize>>| {
+            let at = |layer: usize, it: usize| ordered[layer].iter().position(|&x| x == it).expect("placed");
+            (at(1, 1) < at(1, 2), at(4, 7) < at(4, 6))
+        };
+        let (plain, _) = order_through(&layers, &edges, rank, false);
+        assert_ne!(side(&plain).0, side(&plain).1, "the plain sort strands t: {plain:?}");
+        let (seeded, _) = order_through(&layers, &edges, rank, true);
+        assert_eq!(side(&seeded).0, side(&seeded).1, "{seeded:?}");
     }
 
     #[test]

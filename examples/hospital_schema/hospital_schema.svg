@@ -1,145 +1,145 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1105" height="962" viewBox="0 0 1105 962" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1104" height="939" viewBox="0 0 1104 939" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-er-many-0" viewBox="-1 -1 13.200000000000001 13.200000000000001" refX="11.200000000000001" refY="5.6000000000000005" markerWidth="13.200000000000001" markerHeight="13.200000000000001" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2.1 5.6000000000000005 L11.200000000000001 0 M2.1 5.6000000000000005 L11.200000000000001 11.200000000000001 M0 5.6000000000000005 L11.200000000000001 5.6000000000000005" fill="none" stroke="#8b95a5" stroke-width="1.2"/></marker><marker id="marker-er-one-1" viewBox="-1 -1 13.200000000000001 13.200000000000001" refX="11.200000000000001" refY="5.6000000000000005" markerWidth="13.200000000000001" markerHeight="13.200000000000001" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M4.8999999999999995 0 V11.200000000000001 M7.700000000000001 0 V11.200000000000001" fill="none" stroke="#8b95a5" stroke-width="1.2"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Hospital schema</text>
-  <path d="M 352.0 181.0 L 352.0 235.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 612.0 181.0 L 612.0 244.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 717.0 181.0 L 717.0 244.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 344.0 361.0 L 344.0 499.0 Q 344.0 513.0 358.0 513.0 L 428.0 513.0 A 5.0 5.0 0 0 1 438.0 513.0 L 457.0 513.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 725.0 352.0 L 725.0 499.0 Q 725.0 513.0 711.0 513.0 L 627.0 513.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 555.0 352.0 L 555.0 442.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 627.0 532.0 L 722.0 532.0 Q 736.0 532.0 736.0 546.0 L 736.0 597.0 Q 736.0 611.0 750.0 611.0 L 938.8 611.0 Q 948.0 611.0 948.0 620.2 L 948.0 644.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 542.0 586.0 L 542.0 635.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 627.0 551.0 L 703.0 551.0 Q 717.0 551.0 717.0 565.0 L 717.0 635.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 457.0 532.0 L 438.0 532.0 A 5.0 5.0 0 0 0 428.0 532.0 L 118.0 532.0 Q 104.0 532.0 104.0 546.0 L 104.0 644.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 457.0 551.0 L 438.0 551.0 A 5.0 5.0 0 0 0 428.0 551.0 L 329.0 551.0 Q 315.0 551.0 315.0 565.0 L 315.0 644.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-one-1)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 533.0 352.0 L 533.0 383.7 Q 533.0 396.0 520.7 396.0 L 447.0 396.0 Q 433.0 396.0 433.0 410.0 L 433.0 596.0 Q 433.0 610.0 447.0 610.0 L 499.0 610.0 Q 506.0 610.0 506.0 617.0 L 506.0 635.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 616.0 352.0 L 616.0 383.7 Q 616.0 396.0 628.3 396.0 L 720.0 396.0 A 5.0 5.0 0 0 1 730.0 396.0 L 740.0 396.0 Q 754.0 396.0 754.0 410.0 L 754.0 578.0 Q 754.0 592.0 768.0 592.0 L 954.0 592.0 Q 968.0 592.0 968.0 606.0 L 968.0 644.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 1057.0 298.0 L 1074.3 298.0 Q 1081.0 298.0 1081.0 304.7 L 1081.0 763.0 Q 1081.0 777.0 1067.0 777.0 L 856.0 777.0 Q 842.0 777.0 842.0 763.0 L 842.0 705.0 Q 842.0 698.0 835.0 698.0 L 817.0 698.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 924.0 343.0 L 924.0 460.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 819.0 352.0 L 819.0 460.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 104.0 752.0 L 104.0 808.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 368.0 752.0 L 368.0 817.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 473.0 761.0 L 473.0 817.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="264.0" y="235.0" width="160.0" height="126.0" rx="6.0"/>
-  <text x="344.0" y="253.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">patients</text>
-  <line x1="264.0" y1="263.0" x2="424.0" y2="263.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="276.0" y="275.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="276.0" y="293.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">mrn TEXT</text>
-  <text x="276.0" y="311.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="276.0" y="329.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">dob DATE</text>
-  <text x="276.0" y="347.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">insurer_id UUID FK</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="272.0" y="91.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="352.0" y="109.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">insurers</text>
-  <line x1="272.0" y1="119.0" x2="432.0" y2="119.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="284.0" y="131.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="284.0" y="149.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="284.0" y="167.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">plan_code TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="475.0" y="244.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="555.0" y="262.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">staff</text>
-  <line x1="475.0" y1="272.0" x2="635.0" y2="272.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="487.0" y="284.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="487.0" y="302.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="487.0" y="320.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">role TEXT</text>
-  <text x="487.0" y="338.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">department_id UUID FK</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="588.0" y="91.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="668.0" y="109.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">departments</text>
-  <line x1="588.0" y1="119.0" x2="748.0" y2="119.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="600.0" y="131.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="600.0" y="149.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="600.0" y="167.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">floor INT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="686.0" y="244.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="766.0" y="262.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">wards</text>
-  <line x1="686.0" y1="272.0" x2="846.0" y2="272.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="698.0" y="284.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="698.0" y="302.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">department_id UUID FK</text>
-  <text x="698.0" y="320.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="698.0" y="338.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">beds INT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="457.0" y="442.0" width="170.0" height="144.0" rx="6.0"/>
-  <text x="542.0" y="460.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">admissions</text>
-  <line x1="457.0" y1="470.0" x2="627.0" y2="470.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="469.0" y="482.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="469.0" y="500.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">patient_id UUID FK</text>
-  <text x="469.0" y="518.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">ward_id UUID FK</text>
-  <text x="469.0" y="536.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">attending_id UUID FK</text>
-  <text x="469.0" y="554.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admitted_at TIMESTAMP</text>
-  <text x="469.0" y="572.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">discharged_at TIMESTAMP</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="868.0" y="644.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="948.0" y="662.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">diagnoses</text>
-  <line x1="868.0" y1="672.0" x2="1028.0" y2="672.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="880.0" y="684.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="880.0" y="702.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
-  <text x="880.0" y="720.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">icd10 TEXT</text>
-  <text x="880.0" y="738.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">recorded_by UUID FK</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="446.0" y="635.0" width="160.0" height="126.0" rx="6.0"/>
-  <text x="526.0" y="653.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">procedures</text>
-  <line x1="446.0" y1="663.0" x2="606.0" y2="663.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="458.0" y="675.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="458.0" y="693.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
-  <text x="458.0" y="711.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">cpt TEXT</text>
-  <text x="458.0" y="729.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">performed_by UUID FK</text>
-  <text x="458.0" y="747.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">performed_at TIMESTAMP</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="897.0" y="253.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="977.0" y="271.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">medications</text>
-  <line x1="897.0" y1="281.0" x2="1057.0" y2="281.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="909.0" y="293.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="909.0" y="311.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="909.0" y="329.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">unit TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="657.0" y="635.0" width="160.0" height="126.0" rx="6.0"/>
-  <text x="737.0" y="653.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">prescriptions</text>
-  <line x1="657.0" y1="663.0" x2="817.0" y2="663.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="669.0" y="675.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="669.0" y="693.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
-  <text x="669.0" y="711.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">medication_id UUID FK</text>
-  <text x="669.0" y="729.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">dose DECIMAL</text>
-  <text x="669.0" y="747.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">frequency TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="24.0" y="644.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="104.0" y="662.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">lab_orders</text>
-  <line x1="24.0" y1="672.0" x2="184.0" y2="672.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="36.0" y="684.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="36.0" y="702.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
-  <text x="36.0" y="720.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">test_code TEXT</text>
-  <text x="36.0" y="738.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">status TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="24.0" y="808.0" width="160.0" height="126.0" rx="6.0"/>
-  <text x="104.0" y="826.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">lab_results</text>
-  <line x1="24.0" y1="836.0" x2="184.0" y2="836.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="36.0" y="848.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="36.0" y="866.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">order_id UUID FK</text>
-  <text x="36.0" y="884.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">value DECIMAL</text>
-  <text x="36.0" y="902.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">unit TEXT</text>
-  <text x="36.0" y="920.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">flag TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="235.0" y="644.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="315.0" y="662.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">invoices</text>
-  <line x1="235.0" y1="672.0" x2="395.0" y2="672.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="247.0" y="684.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="247.0" y="702.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
-  <text x="247.0" y="720.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">total DECIMAL</text>
-  <text x="247.0" y="738.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">status TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="340.0" y="817.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="420.0" y="835.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">invoice_lines</text>
-  <line x1="340.0" y1="845.0" x2="500.0" y2="845.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="352.0" y="857.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="352.0" y="875.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">invoice_id UUID FK</text>
-  <text x="352.0" y="893.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">procedure_id UUID FK</text>
-  <text x="352.0" y="911.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">amount DECIMAL</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="791.0" y="460.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="871.0" y="478.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">stock</text>
-  <line x1="791.0" y1="488.0" x2="951.0" y2="488.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="803.0" y="500.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="803.0" y="518.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">medication_id UUID FK</text>
-  <text x="803.0" y="536.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">ward_id UUID FK</text>
-  <text x="803.0" y="554.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">quantity INT</text>
-  <rect x="356.0" y="194.1" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="377.0" y="205.3" text-anchor="middle" font-size="10" fill="#8b95a5">covers</text>
-  <rect x="531.0" y="410.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="555.0" y="421.5" text-anchor="middle" font-size="10" fill="#8b95a5">attends</text>
-  <rect x="476.0" y="376.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="503.0" y="387.8" text-anchor="middle" font-size="10" fill="#8b95a5">performs</text>
-  <rect x="621.7" y="376.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="645.7" y="387.8" text-anchor="middle" font-size="10" fill="#8b95a5">records</text>
-  <rect x="477.0" y="774.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="507.0" y="785.7" text-anchor="middle" font-size="10" fill="#8b95a5">billed as</text>
-  <line x1="24.0" y1="67.0" x2="1081.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
+  <path d="M 530.0 203.0 L 530.0 256.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 754.0 203.0 L 754.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 612.0 158.0 L 583.2 158.0 Q 572.0 158.0 572.0 146.8 L 572.0 105.0 Q 572.0 91.0 558.0 91.0 L 362.0 91.0 Q 348.0 91.0 348.0 105.0 L 348.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 579.0 382.0 L 579.0 431.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 368.0 373.0 L 368.0 488.0 Q 368.0 502.0 382.0 502.0 L 475.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 796.0 373.0 L 796.0 488.0 Q 796.0 502.0 782.0 502.0 L 645.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 645.0 521.0 L 811.0 521.0 A 5.0 5.0 0 0 1 821.0 521.0 L 966.0 521.0 Q 980.0 521.0 980.0 535.0 L 980.0 623.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 645.0 540.0 L 762.0 540.0 Q 776.0 540.0 776.0 554.0 L 776.0 614.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 475.0 521.0 L 374.0 521.0 Q 360.0 521.0 360.0 535.0 L 360.0 568.1 Q 360.0 581.0 347.1 581.0 L 173.2 581.0 Q 164.0 581.0 164.0 590.2 L 164.0 614.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 475.0 540.0 L 403.0 540.0 Q 389.0 540.0 389.0 554.0 L 389.0 623.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 560.0 575.0 L 560.0 623.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-one-1)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 816.0 373.0 L 816.0 614.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 896.0 319.0 L 986.0 319.0 Q 1000.0 319.0 1000.0 333.0 L 1000.0 623.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 144.0 364.0 L 144.0 614.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 200.0 364.0 L 200.0 449.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 312.0 373.0 L 312.0 449.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 328.0 731.0 L 328.0 785.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 608.0 731.0 L 608.0 794.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 720.0 740.0 L 720.0 794.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="512.0" y="256.0" width="160.0" height="126.0" rx="6.0"/>
+  <text x="592.0" y="274.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">patients</text>
+  <line x1="512.0" y1="284.0" x2="672.0" y2="284.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="524.0" y="296.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="524.0" y="314.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">mrn TEXT</text>
+  <text x="524.0" y="332.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="524.0" y="350.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">dob DATE</text>
+  <text x="524.0" y="368.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">insurer_id UUID FK</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="388.0" y="113.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="468.0" y="131.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">insurers</text>
+  <line x1="388.0" y1="141.0" x2="548.0" y2="141.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="400.0" y="153.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="400.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="400.0" y="189.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">plan_code TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="736.0" y="265.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="816.0" y="283.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">staff</text>
+  <line x1="736.0" y1="293.0" x2="896.0" y2="293.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="748.0" y="305.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="748.0" y="323.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="748.0" y="341.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">role TEXT</text>
+  <text x="748.0" y="359.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">department_id UUID FK</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="612.0" y="113.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="692.0" y="131.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">departments</text>
+  <line x1="612.0" y1="141.0" x2="772.0" y2="141.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="624.0" y="153.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="624.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="624.0" y="189.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">floor INT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="288.0" y="265.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="368.0" y="283.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">wards</text>
+  <line x1="288.0" y1="293.0" x2="448.0" y2="293.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="300.0" y="305.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="300.0" y="323.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">department_id UUID FK</text>
+  <text x="300.0" y="341.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="300.0" y="359.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">beds INT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="475.0" y="431.0" width="170.0" height="144.0" rx="6.0"/>
+  <text x="560.0" y="449.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">admissions</text>
+  <line x1="475.0" y1="459.0" x2="645.0" y2="459.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="487.0" y="471.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="487.0" y="489.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">patient_id UUID FK</text>
+  <text x="487.0" y="507.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">ward_id UUID FK</text>
+  <text x="487.0" y="525.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">attending_id UUID FK</text>
+  <text x="487.0" y="543.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admitted_at TIMESTAMP</text>
+  <text x="487.0" y="561.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">discharged_at TIMESTAMP</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="920.0" y="623.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="1000.0" y="641.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">diagnoses</text>
+  <line x1="920.0" y1="651.0" x2="1080.0" y2="651.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="932.0" y="663.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="932.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
+  <text x="932.0" y="699.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">icd10 TEXT</text>
+  <text x="932.0" y="717.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">recorded_by UUID FK</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="696.0" y="614.0" width="160.0" height="126.0" rx="6.0"/>
+  <text x="776.0" y="632.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">procedures</text>
+  <line x1="696.0" y1="642.0" x2="856.0" y2="642.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="708.0" y="654.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="708.0" y="672.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
+  <text x="708.0" y="690.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">cpt TEXT</text>
+  <text x="708.0" y="708.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">performed_by UUID FK</text>
+  <text x="708.0" y="726.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">performed_at TIMESTAMP</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="64.0" y="274.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="144.0" y="292.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">medications</text>
+  <line x1="64.0" y1="302.0" x2="224.0" y2="302.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="76.0" y="314.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="76.0" y="332.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="76.0" y="350.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">unit TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="24.0" y="614.0" width="160.0" height="126.0" rx="6.0"/>
+  <text x="104.0" y="632.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">prescriptions</text>
+  <line x1="24.0" y1="642.0" x2="184.0" y2="642.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="36.0" y="654.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="36.0" y="672.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
+  <text x="36.0" y="690.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">medication_id UUID FK</text>
+  <text x="36.0" y="708.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">dose DECIMAL</text>
+  <text x="36.0" y="726.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">frequency TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="248.0" y="623.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="328.0" y="641.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">lab_orders</text>
+  <line x1="248.0" y1="651.0" x2="408.0" y2="651.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="260.0" y="663.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="260.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
+  <text x="260.0" y="699.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">test_code TEXT</text>
+  <text x="260.0" y="717.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">status TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="248.0" y="785.0" width="160.0" height="126.0" rx="6.0"/>
+  <text x="328.0" y="803.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">lab_results</text>
+  <line x1="248.0" y1="813.0" x2="408.0" y2="813.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="260.0" y="825.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="260.0" y="843.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">order_id UUID FK</text>
+  <text x="260.0" y="861.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">value DECIMAL</text>
+  <text x="260.0" y="879.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">unit TEXT</text>
+  <text x="260.0" y="897.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">flag TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="472.0" y="623.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="552.0" y="641.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">invoices</text>
+  <line x1="472.0" y1="651.0" x2="632.0" y2="651.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="484.0" y="663.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="484.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">admission_id UUID FK</text>
+  <text x="484.0" y="699.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">total DECIMAL</text>
+  <text x="484.0" y="717.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">status TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="584.0" y="794.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="664.0" y="812.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">invoice_lines</text>
+  <line x1="584.0" y1="822.0" x2="744.0" y2="822.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="596.0" y="834.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="596.0" y="852.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">invoice_id UUID FK</text>
+  <text x="596.0" y="870.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">procedure_id UUID FK</text>
+  <text x="596.0" y="888.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">amount DECIMAL</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="176.0" y="449.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="256.0" y="467.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">stock</text>
+  <line x1="176.0" y1="477.0" x2="336.0" y2="477.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="188.0" y="489.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="188.0" y="507.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">medication_id UUID FK</text>
+  <text x="188.0" y="525.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">ward_id UUID FK</text>
+  <text x="188.0" y="543.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">quantity INT</text>
+  <rect x="534.0" y="215.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="555.0" y="227.1" text-anchor="middle" font-size="10" fill="#8b95a5">covers</text>
+  <rect x="742.5" y="482.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="766.5" y="493.8" text-anchor="middle" font-size="10" fill="#8b95a5">attends</text>
+  <rect x="820.0" y="389.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="847.0" y="400.5" text-anchor="middle" font-size="10" fill="#8b95a5">performs</text>
+  <rect x="906.0" y="299.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="930.0" y="310.8" text-anchor="middle" font-size="10" fill="#8b95a5">records</text>
+  <rect x="724.0" y="753.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="754.0" y="764.3" text-anchor="middle" font-size="10" fill="#8b95a5">billed as</text>
+  <line x1="24.0" y1="67.0" x2="1080.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
