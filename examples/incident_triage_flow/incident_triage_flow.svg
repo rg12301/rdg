@@ -1,139 +1,137 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1440" height="1099" viewBox="0 0 1440 1099" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="823" height="1438" viewBox="0 0 823 1438" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Incident triage</text>
-  <path d="M 373.0 219.0 L 373.0 261.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 390.0 321.0 L 390.0 369.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 530.0 419.0 L 550.2 419.0 Q 558.0 419.0 558.0 426.8 L 558.0 543.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 390.0 469.0 L 390.0 497.8 Q 390.0 509.0 378.8 509.0 L 311.9 509.0 Q 301.0 509.0 301.0 519.9 L 301.0 548.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 575.0 573.0 L 722.0 573.0 Q 736.0 573.0 736.0 587.0 L 736.0 1057.0 Q 736.0 1071.0 750.0 1071.0 L 1324.5 1071.0 Q 1334.0 1071.0 1334.0 1061.5 L 1334.0 1037.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 325.0 598.0 L 325.0 677.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 185.0 727.0 L 118.0 727.0 Q 104.0 727.0 104.0 741.0 L 104.0 887.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 325.0 777.0 L 325.0 887.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 465.0 727.0 L 528.0 727.0 Q 542.0 727.0 542.0 741.0 L 542.0 887.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 84.0 887.0 L 84.0 122.0 Q 84.0 108.0 98.0 108.0 L 898.0 108.0 Q 912.0 108.0 912.0 122.0 L 912.0 196.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 428.0 893.0 L 451.0 893.0 Q 460.0 893.0 460.0 884.0 L 460.0 846.0 Q 460.0 832.0 474.0 832.0 L 537.0 832.0 A 5.0 5.0 0 0 1 547.0 832.0 L 704.0 832.0 Q 718.0 832.0 718.0 818.0 L 718.0 151.0 Q 718.0 137.0 732.0 137.0 L 907.0 137.0 A 5.0 5.0 0 0 1 917.0 137.0 L 1200.2 137.0 Q 1207.0 137.0 1207.0 143.8 L 1207.0 161.4" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1207.0 280.6 L 1207.0 427.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 1322.0 452.0 L 1356.6 452.0 Q 1370.0 452.0 1370.0 438.6 L 1370.0 227.7 Q 1370.0 221.0 1363.3 221.0 L 1346.0 221.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1066.0 221.0 L 1043.0 221.0 Q 1034.0 221.0 1034.0 230.0 L 1034.0 340.0 Q 1034.0 354.0 1048.0 354.0 L 1100.0 354.0 Q 1114.0 354.0 1114.0 368.0 L 1114.0 605.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 936.0 246.0 L 936.0 427.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1018.0 477.0 L 1018.0 617.4 Q 1018.0 630.0 1030.6 630.0 L 1063.0 630.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1123.0 655.0 L 1123.0 696.0 Q 1123.0 710.0 1137.0 710.0 L 1168.0 710.0 Q 1180.0 710.0 1180.0 722.0 L 1180.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1040.0 815.0 L 1009.8 815.0 Q 998.0 815.0 998.0 803.2 L 998.0 477.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1180.0 865.0 L 1180.0 925.6 Q 1180.0 939.0 1166.6 939.0 L 1141.7 939.0 Q 1132.0 939.0 1132.0 948.7 L 1132.0 975.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1320.0 815.0 L 1338.7 815.0 Q 1346.0 815.0 1346.0 822.3 L 1346.0 980.4" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 622.0 912.0 L 731.0 912.0 A 5.0 5.0 0 0 1 741.0 912.0 L 1175.0 912.0 A 5.0 5.0 0 0 1 1185.0 912.0 L 1228.0 912.0 Q 1242.0 912.0 1242.0 926.0 L 1242.0 977.0 Q 1242.0 991.0 1256.0 991.0 L 1318.0 991.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="373.0" cy="175.0" r="12.0" fill="#111827"/>
-  <text x="373.0" y="205.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path d="M 482.0 166.0 L 482.0 208.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 268.0 L 482.0 316.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 622.0 366.0 L 677.0 366.0 Q 691.0 366.0 691.0 380.0 L 691.0 464.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 416.0 L 482.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 756.0 494.0 L 787.0 494.0 Q 799.0 494.0 799.0 506.0 L 799.0 1396.0 Q 799.0 1410.0 785.0 1410.0 L 701.0 1410.0 Q 696.0 1410.0 696.0 1405.0 L 696.0 1392.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 519.0 L 482.0 572.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 672.0 L 482.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 342.0 622.0 L 262.0 622.0 Q 248.0 622.0 248.0 636.0 L 248.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 622.0 622.0 L 677.0 622.0 Q 691.0 622.0 691.0 636.0 L 691.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 770.0 L 482.0 853.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 188.0 770.0 L 188.0 818.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 188.0 938.0 L 188.0 986.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 98.0 1011.0 L 38.0 1011.0 Q 24.0 1011.0 24.0 997.0 L 24.0 884.7 Q 24.0 878.0 30.7 878.0 L 48.0 878.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 328.0 878.0 L 346.0 878.0 Q 353.0 878.0 353.0 885.0 L 353.0 1095.0 Q 353.0 1109.0 367.0 1109.0 L 422.0 1109.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 903.0 L 482.0 986.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 1036.0 L 482.0 1084.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 1134.0 L 482.0 1182.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 342.0 1232.0 L 324.7 1232.0 Q 318.0 1232.0 318.0 1225.3 L 318.0 1025.0 Q 318.0 1011.0 332.0 1011.0 L 348.0 1011.0 A 5.0 5.0 0 0 1 358.0 1011.0 L 402.0 1011.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 482.0 1282.0 L 482.0 1330.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 622.0 1232.0 L 682.0 1232.0 Q 696.0 1232.0 696.0 1246.0 L 696.0 1330.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 756.0 745.0 L 773.3 745.0 Q 780.0 745.0 780.0 751.7 L 780.0 1332.0 Q 780.0 1346.0 766.0 1346.0 L 712.0 1346.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <circle cx="482.0" cy="122.0" r="12.0" fill="#111827"/>
+  <text x="482.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Alert fires</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="317.0" y="261.0" width="120.0" height="60.0" rx="6.0"/>
-  <text x="377.0" y="287.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="422.0" y="208.0" width="120.0" height="60.0" rx="6.0"/>
+  <text x="482.0" y="234.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Deduplicate</tspan>
   </text>
-  <text x="377.0" y="303.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <text x="482.0" y="250.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>&amp; correlate</tspan>
   </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 390.0 369.0 L 530.0 419.0 L 390.0 469.0 L 250.0 419.0 Z"/>
-  <text x="390.0" y="423.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 482.0 316.0 L 622.0 366.0 L 482.0 416.0 L 342.0 366.0 Z"/>
+  <text x="482.0" y="370.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Known issue?</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="445.0" y="543.0" width="130.0" height="60.0" rx="6.0"/>
-  <text x="510.0" y="569.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="626.0" y="464.0" width="130.0" height="60.0" rx="6.0"/>
+  <text x="691.0" y="490.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Attach to</tspan>
   </text>
-  <text x="510.0" y="585.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <text x="691.0" y="506.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>open incident</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="221.0" y="548.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="301.0" y="577.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="402.0" y="469.0" width="160.0" height="50.0" rx="6.0"/>
+  <text x="482.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Classify severity</tspan>
   </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 325.0 677.0 L 465.0 727.0 L 325.0 777.0 L 185.0 727.0 Z"/>
-  <text x="325.0" y="731.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 482.0 572.0 L 622.0 622.0 L 482.0 672.0 L 342.0 622.0 Z"/>
+  <text x="482.0" y="626.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Severity?</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="248.0" y="887.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="338.0" y="916.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="158.0" y="720.0" width="180.0" height="50.0" rx="6.0"/>
+  <text x="248.0" y="749.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Page primary on-call</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="887.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="104.0" y="916.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="402.0" y="720.0" width="160.0" height="50.0" rx="6.0"/>
+  <text x="482.0" y="749.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Page incident lead</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="492.0" y="887.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="557.0" y="916.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="626.0" y="720.0" width="130.0" height="50.0" rx="6.0"/>
+  <text x="691.0" y="749.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Create ticket</tspan>
   </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 1206.0 161.0 L 1346.0 221.0 L 1206.0 281.0 L 1066.0 221.0 Z"/>
-  <text x="1206.0" y="217.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 188.0 818.0 L 328.0 878.0 L 188.0 938.0 L 48.0 878.0 Z"/>
+  <text x="188.0" y="874.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Acknowledged</tspan>
   </text>
-  <text x="1206.0" y="233.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <text x="188.0" y="890.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>in 5 min?</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="1142.0" y="427.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="1232.0" y="456.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="98.0" y="986.0" width="180.0" height="50.0" rx="6.0"/>
+  <text x="188.0" y="1015.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Escalate to secondary</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="822.0" y="196.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="912.0" y="225.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="392.0" y="853.0" width="180.0" height="50.0" rx="6.0"/>
+  <text x="482.0" y="882.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Open incident bridge</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="918.0" y="427.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="998.0" y="456.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="402.0" y="986.0" width="160.0" height="50.0" rx="6.0"/>
+  <text x="482.0" y="1015.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Post status update</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="1063.0" y="605.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="1123.0" y="634.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="422.0" y="1084.0" width="120.0" height="50.0" rx="6.0"/>
+  <text x="482.0" y="1113.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Mitigate</tspan>
   </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 1180.0 765.0 L 1320.0 815.0 L 1180.0 865.0 L 1040.0 815.0 Z"/>
-  <text x="1180.0" y="819.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 482.0 1182.0 L 622.0 1232.0 L 482.0 1282.0 L 342.0 1232.0 Z"/>
+  <text x="482.0" y="1236.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Resolved?</tspan>
   </text>
-  <circle cx="1334.0" cy="991.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="1334.0" cy="991.0" r="10.0" fill="#111827"/>
-  <text x="1334.0" y="1023.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <circle cx="696.0" cy="1346.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="696.0" cy="1346.0" r="10.0" fill="#111827"/>
+  <text x="696.0" y="1378.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Close incident</tspan>
   </text>
-  <circle cx="1132.0" cy="991.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="1132.0" cy="991.0" r="10.0" fill="#111827"/>
-  <text x="1132.0" y="1023.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <circle cx="482.0" cy="1346.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="482.0" cy="1346.0" r="10.0" fill="#111827"/>
+  <text x="482.0" y="1378.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Schedule postmortem</tspan>
   </text>
-  <rect x="562.0" y="421.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="574.0" y="432.5" text-anchor="middle" font-size="10" fill="#8b95a5">yes</text>
-  <rect x="394.0" y="485.2" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="404.0" y="496.5" text-anchor="middle" font-size="10" fill="#8b95a5">no</text>
-  <rect x="143.0" y="707.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="161.0" y="718.8" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-1</text>
-  <rect x="329.0" y="793.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="347.0" y="804.5" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-2</text>
-  <rect x="471.0" y="707.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="489.0" y="718.8" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-3</text>
-  <rect x="1211.0" y="296.8" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1221.0" y="308.1" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
-  <rect x="1325.0" y="432.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1346.0" y="443.8" text-anchor="middle" font-size="10" fill="#8b95a5">repage</text>
-  <rect x="1038.0" y="223.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1050.0" y="234.5" text-anchor="middle" font-size="10" fill="#8b95a5">yes</text>
-  <rect x="978.0" y="819.0" width="60.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="1008.0" y="829.8" text-anchor="middle" font-size="10" fill="#8b95a5">no, every</text>
-  <text x="1008.0" y="844.2" text-anchor="middle" font-size="10" fill="#8b95a5">30 min</text>
-  <line x1="1180.0" y1="889.0" x2="1196.0" y2="889.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="1196.0" y="881.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1235.0" y="892.5" text-anchor="middle" font-size="10" fill="#8b95a5">yes, SEV-1/2</text>
-  <rect x="1350.0" y="817.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1383.0" y="828.5" text-anchor="middle" font-size="10" fill="#8b95a5">yes, SEV-3</text>
-  <text x="1376.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="1118.0" y="53.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
-  <text x="1148.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="1210.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
-  <text x="1240.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
-  <line x1="1290.0" y1="60.6" x2="1312.0" y2="60.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
-  <text x="1320.0" y="64.1" font-size="10" fill="#5b6474">Error / fallback</text>
-  <line x1="24.0" y1="84.0" x2="1416.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
+  <rect x="634.0" y="346.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="646.0" y="357.8" text-anchor="middle" font-size="10" fill="#8b95a5">yes</text>
+  <rect x="486.0" y="428.9" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="496.0" y="440.1" text-anchor="middle" font-size="10" fill="#8b95a5">no</text>
+  <rect x="486.0" y="683.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="504.0" y="695.1" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-1</text>
+  <rect x="300.0" y="602.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="318.0" y="613.8" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-2</text>
+  <rect x="628.0" y="602.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="646.0" y="613.8" text-anchor="middle" font-size="10" fill="#8b95a5">SEV-3</text>
+  <rect x="192.0" y="949.9" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="202.0" y="961.1" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
+  <rect x="53.0" y="991.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="74.0" y="1002.8" text-anchor="middle" font-size="10" fill="#8b95a5">repage</text>
+  <rect x="357.0" y="880.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="369.0" y="891.5" text-anchor="middle" font-size="10" fill="#8b95a5">yes</text>
+  <rect x="212.0" y="1214.2" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="263.0" y="1225.5" text-anchor="middle" font-size="10" fill="#8b95a5">no, every 30 min</text>
+  <rect x="486.0" y="1293.8" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="525.0" y="1305.1" text-anchor="middle" font-size="10" fill="#8b95a5">yes, SEV-1/2</text>
+  <rect x="626.0" y="1212.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="659.0" y="1223.8" text-anchor="middle" font-size="10" fill="#8b95a5">yes, SEV-3</text>
+  <text x="759.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
+  <rect x="501.0" y="53.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
+  <text x="531.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="593.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="623.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
+  <line x1="673.0" y1="60.6" x2="695.0" y2="60.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
+  <text x="703.0" y="64.1" font-size="10" fill="#5b6474">Error / fallback</text>
+  <line x1="24.0" y1="84.0" x2="799.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

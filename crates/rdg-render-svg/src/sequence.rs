@@ -11,7 +11,7 @@ use std::io::Cursor;
 
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, legend_enabled, legend_items, legend_size, node_look};
+use rdg_render_core::look::{edge_look, group_look, node_look};
 use rdg_render_core::theme::Theme;
 
 use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, el, f1, open, text_el};
@@ -27,25 +27,8 @@ pub fn render_sequence_svg(
     let f = &theme.font;
     let st = &theme.sequence;
     let bg = background.unwrap_or(&theme.canvas.background).to_string();
-    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
-    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
-    let mut canvas_w = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
-    let mut canvas_h = seq.lifeline_bottom_y + tokens.px(3.0);
-    // The legend (same rules as every other diagram type), under the lifelines.
-    let legend = legend_enabled(theme, compiled).then(|| legend_items(theme, compiled)).filter(|v| !v.is_empty());
-    let legend_w = (seq.max_x - seq.min_x).max(tokens.px(40.0));
-    // The legend shares the header band with the title when one row of it fits
-    // beside the title; otherwise it goes under the lifelines.
-    let legend_row = legend.as_ref().map(|items| legend_size(items, theme, f64::INFINITY));
-    let legend_in_header = legend_row.is_some_and(|(lw, _)| title_w.max(desc_w) + tokens.px(4.0) + lw + tokens.px(3.0) <= canvas_w);
-    if let (Some(items), false) = (&legend, legend_in_header) {
-        let (lw, lh) = legend_size(items, theme, legend_w);
-        canvas_h += lh + tokens.px(1.0);
-        canvas_w = canvas_w.max(seq.min_x + lw + tokens.px(3.0));
-    }
-    // The rule under the header: just above the first thing drawn.
-    let content_top = seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min);
-    let rule_y = (content_top - tokens.px(1.5)).round();
+    let frame = rdg_render_core::frame::sequence_frame(compiled, layout, seq, theme, tokens);
+    let (canvas_w, canvas_h) = (frame.canvas_w, frame.canvas_h);
 
     // Message looks (a reply keeps its own style; the theme dashes it).
     let mut markers = Markers::default();
@@ -268,17 +251,11 @@ pub fn render_sequence_svg(
         }
     }
 
-    if let Some(items) = &legend {
-        if legend_in_header {
-            let lw = legend_row.map_or(0.0, |r| r.0);
-            draw_legend(&mut w, theme, tokens, items, canvas_w - tokens.px(3.0) - lw, 12.0, f64::INFINITY, lw, rdg_render_core::frame::Align::Right)?;
-        } else {
-            let lw = legend_size(items, theme, legend_w).0;
-            draw_legend(&mut w, theme, tokens, items, seq.min_x, seq.lifeline_bottom_y + tokens.px(2.0), legend_w, lw, rdg_render_core::frame::Align::Left)?;
-        }
+    if let Some(l) = &frame.legend {
+        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align)?;
     }
-    if content_top.is_finite() && rule_y > 20.0 {
-        el(&mut w, "line", &[("x1", "24".into()), ("y1", f1(rule_y)), ("x2", f1(canvas_w - 24.0)), ("y2", f1(rule_y)), ("stroke", theme.title.rule_color.clone()), ("stroke-width", "1".into())])?;
+    if let Some((x0, x1, y)) = frame.rule {
+        el(&mut w, "line", &[("x1", x0.to_string()), ("y1", f1(y)), ("x2", f1(x1)), ("y2", f1(y)), ("stroke", theme.title.rule_color.clone()), ("stroke-width", "1".into())])?;
     }
 
     close(&mut w, "svg")?;

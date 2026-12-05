@@ -13,6 +13,7 @@ mod hillclimb;
 mod physics;
 mod sequence;
 mod sugiyama;
+pub mod switches;
 mod tokens;
 mod wrap;
 
@@ -113,6 +114,17 @@ pub struct LayoutConfig {
     /// leaves more room left of the content under a long title but never costs the
     /// routers anything; the review judges both.
     pub tight_titles: bool,
+    /// Fold a long strip of tiers into columns (see `fold`); the review judges the
+    /// folded and the unfolded layout.
+    pub fold: bool,
+    /// Set two neighbours of a rank that belong to different sub-flows one and a half
+    /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
+    /// diagram with containers the review judges the plain tiers too.
+    pub sub_flow_gaps: bool,
+    /// Two containers fed by one node outside their scope (two regions under a DNS)
+    /// stand side by side when only a light link runs between them, as two fed by one
+    /// unit inside it do; the review judges the stacked layout too.
+    pub outside_siblings: bool,
 }
 
 impl Default for LayoutConfig {
@@ -132,6 +144,9 @@ impl Default for LayoutConfig {
             side_columns: true,
             pass_through: true,
             tight_titles: true,
+            fold: true,
+            sub_flow_gaps: true,
+            outside_siblings: true,
         }
     }
 }
@@ -150,14 +165,13 @@ pub struct LayoutResult {
     /// content right of the group's title, so the nodes fed from above can be entered
     /// from above without the arrow crossing the title text.
     pub group_title_shift: HashMap<usize, f64>,
+    /// Groups whose title is split onto two lines on the layout's demand: one line
+    /// would have pushed the content right of it by more than a stub.
+    pub group_title_wrapped: std::collections::HashSet<usize>,
     /// The flow direction when the layout is layered (ranks along the flow, nodes in
     /// bands across it) — what a structural edge router can rely on. `None` for a
     /// force-directed or sequence layout.
     pub layered: Option<LayoutDirection>,
-    /// Faces the layout wants certain edges to enter their target by (`"top"`,
-    /// `"bottom"`, `"left"`, `"right"`): the arrows that continue a folded strip in
-    /// the next column enter its first node from above, like text.
-    pub entry_hints: HashMap<petgraph::stable_graph::EdgeIndex, String>,
     /// How many top-level units stand beside the tiers as side columns (see
     /// `LayoutConfig::side_columns`).
     pub side_columns: usize,
@@ -170,6 +184,21 @@ pub struct LayoutResult {
     /// the strip in the next column. A router charges such an edge for running
     /// elsewhere.
     pub lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64>,
+    /// The strip was folded into columns (see `fold`).
+    pub folded: bool,
+    /// Two containers fed from outside their scope were set side by side (see
+    /// `LayoutConfig::outside_siblings`).
+    pub outside_siblings: bool,
+    /// Every group's drawn box as the compaction pass placed it (indexed like
+    /// `compiled.groups`), once that pass has run: `groups::group_rects` returns these
+    /// instead of deriving boxes from the node positions, so the stand-off between a
+    /// border and its content is what the compaction kept, not a padding recomputed
+    /// from the smaller content.
+    pub fixed_group_rects: Option<Vec<Option<groups::Rect>>>,
+    /// The arrows of the flow's main path in flow order (see `sugiyama::spine`), the
+    /// line a reader traces first, so the quality report counts its bends apart.
+    /// Empty for a schema, a compound, force-directed or sequence layout.
+    pub spine: Vec<petgraph::stable_graph::EdgeIndex>,
 }
 
 // ---------------------------------------------------------------------------
@@ -905,6 +934,22 @@ edges:
     }
 
     #[test]
+    fn test_long_title_over_a_fed_node_splits_on_demand() {
+        // A 23-character title over one node fed from above: on one line it would push
+        // the node far right of the border; split, the shift shrinks by more than a stub.
+        let yaml = "nodes: [{id: up, label: Up}, {id: a, label: A}]\ngroups: [{id: g, label: A very long group title, nodes: [a]}]\nedges: [{from: up, to: a}]\n";
+        let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let layout = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        assert!(layout.group_title_wrapped.contains(&0), "{:?}", layout.group_title_wrapped);
+        let shift = layout.group_title_shift.get(&0).copied().unwrap_or(0.0);
+        let t = &LayoutConfig::default().tokens;
+        let one_line = groups::title_clear_x(&compiled.groups[0], t, false);
+        let split = groups::title_clear_x(&compiled.groups[0], t, true);
+        assert!(one_line - split >= t.stub_clearance(), "{one_line} against {split}");
+        assert!(shift < one_line - split, "shift {shift} with the title split");
+    }
+
+    #[test]
     fn test_group_fits_its_title_and_keeps_fed_nodes_clear_of_it() {
         let rect_and_node = |yaml: &str| {
             let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
@@ -914,21 +959,23 @@ edges:
             let a = layout.positions[&compiled.node_map["a"]].clone();
             (r, a, compiled, config)
         };
-        let group = "groups: [{id: g, label: A very long group title indeed, nodes: [a]}]\n";
+        // 25 characters with no space: a title that cannot split (a title with spaces
+        // over a fed node splits on demand, see `test_long_title_over_a_fed_node_splits`).
+        let group = "groups: [{id: g, label: Averylonggrouptitleindeed, nodes: [a]}]\n";
         // Fed from above: the content is shifted right so an arrow dropping onto the
         // node has an entry port past the title (the far port of a card, 0.38 of its
         // width right of the centre) — no wider than that needs (not widened evenly).
         let (r, a, compiled, config) = rect_and_node(&format!("nodes: [{{id: up, label: Up}}, {{id: a, label: A}}]\n{group}edges: [{{from: up, to: a}}]\n"));
         let t = &config.tokens;
-        let title_end = r.0 + groups::group_title_inset(t).0 + 31.0 * t.char_width(t.group_title_font_size);
+        let title_end = r.0 + groups::group_title_inset(t).0 + 25.0 * t.char_width(t.group_title_font_size);
         let far_port = a.x + a.width / 2.0 + a.width * 0.38;
         assert!(far_port > title_end, "an entry past the title: port {far_port}, title ends {title_end}");
-        let clear = r.0 + groups::title_clear_x(&compiled.groups[0], t);
+        let clear = r.0 + groups::title_clear_x(&compiled.groups[0], t, false);
         assert!(far_port >= clear - 1.0 && far_port <= clear + a.width, "shifted just past the title: port {far_port}, clear {clear}");
-        assert!(r.2 < 2.0 * groups::title_clear_x(&compiled.groups[0], t), "not widened evenly: {r:?}");
+        assert!(r.2 < 2.0 * groups::title_clear_x(&compiled.groups[0], t, false), "not widened evenly: {r:?}");
         // Not fed from above: just wide enough for its title, still centred.
         let (r, a, compiled, config) = rect_and_node(&format!("nodes: [{{id: a, label: A}}]\n{group}"));
-        assert!((r.2 - groups::group_min_width(&compiled.groups[0], &config.tokens)).abs() < 1.0, "{r:?}");
+        assert!((r.2 - groups::group_min_width(&compiled.groups[0], &config.tokens, false)).abs() < 1.0, "{r:?}");
         assert!((a.x + a.width / 2.0 - (r.0 + r.2 / 2.0)).abs() < 1.0);
     }
 }

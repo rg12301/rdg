@@ -163,7 +163,8 @@ labelled edges). Ride-hailing's five `gRPC` round the gateway are now one.
 
 **L1 Where units sit along the flow.**
 - A unit sits one tier below the lowest of its feeders (✅). A pure source sits directly above
-  the first unit it feeds (✅). Two units wired both ways share a tier (✅).
+  the first unit it feeds (✅). Two units wired both ways share a tier (✅); a cycle
+  through three or more drops its lightest link and ranks as a chain (section 51).
 - A **sink unit fed from ≥ 3 tiers** (a stores group fed by every service tier) does not go
   to the bottom tier: it becomes a **side column** spanning its feeders' tiers, placed on the
   side that minimises crossings, so every feeder reaches it by a short horizontal run. The
@@ -871,7 +872,533 @@ a bend's reach of a port. Removed too. Step 1 proper needs the router built arou
 fixed ports with a track model (step 2 first), not a plan bolted on in front of this
 search; until then the search's face choice stands, arrow 4 included.
 
-## Sources
+## 14. Judging whole layouts (2026-12-01)
+
+The user's brief for this round: the output still reads as machine-made (arrows not the
+routes a person would draw, spacing and alignment off), and the tool should be smart,
+dynamic and willing to revise at every scale. Three findings by eye and by measure over
+the 49 fixtures, then what changed, each change measured.
+
+**What the reader saw that the score did not.** (1) Sprawl: canvases 0.3 to 0.5 as wide
+as tall (document_approval 0.34, hld 0.30, kubernetes 0.48), 50 to 140 thousand px per
+node, rank gaps of 150 to 250 px between 60 px states. Nothing in `plan_score` measures
+the page: a 1000 px detour cost one crossing (len 0.1/px), area and shape cost nothing.
+(2) Strips that never folded: the fold refused any cut where more than three arrows
+crossed the column boundary and only ever tried the even split (document_approval has
+four there, two one tier earlier), and a continuation that did not land on the next
+column's first tier got no gutter hint, so it looped round the outside (incident
+triage's `attach -> close`, 1249 px). (3) Gaps sized for arrows that pass straight
+through: the ungrouped layered layout sized every rank gap for every arrow spanning it
+(`gaps_for_spans`), so a state machine with long back edges got a track's room in every
+gap the back edge passed; the compound layout already counted only the turns
+(`gaps_for_tracks_with`).
+
+**What the literature adds** (sources in `Sources`). Readers pay most for crossings on
+the path they trace and for lost continuity (Ware 2002); crossing angles under 70
+degrees cost two to four times the reading time, which orthogonal routing avoids by
+construction (Huang 2008); proximity grouping is unambiguous only when the gap between
+groups is at least 1.5 times the gap inside them (Kubovy, in Wagemans 2012); edge
+density predicts perceived clutter better than any texture measure (Chu 2025); a
+horizontal or snaked strip reads faster than a tall one (Luebke 2021). Production
+engines iterate by scoring whole candidates and keeping the best (dot keeps the best of
+24 orderings, ELK restarts crossing minimisation and post-compacts, TALA runs three
+seeds), and ELK wraps tall layerings at edge-aware cuts with the wrapped edges run in
+the gutter between chunks (Rueegg 2018). None runs a closed loop from routing back into
+layering.
+
+**Changed.**
+
+- *The judge reads the page.* `review::badness` (one function for every whole-layout
+  choice: side columns, pass-through, fold, titles, the spacing tries) is the plan score
+  plus 500 per anomaly plus `W_AREA` (0.6) per px of the canvas's side (sqrt of its
+  area) plus `W_ASPECT` (600) times the log overshoot of the aspect outside 0.6 to 2.0.
+  Router candidates still compare by `plan_score` alone (they share one layout).
+  `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown (plan, anomalies, page,
+  shape, canvas).
+- *A tighter try.* A clean result gets one try at 0.8 of the spacing, kept when it
+  judges better (`RDG_NO_COMPACT=1` turns it off); the wider try over the crossing
+  ceiling stays. Measured: small, because rank gaps floor at the tracks they hold and
+  group padding dominates nested groups.
+- *The fold is a bet.* `fold::columns` cuts the strip within two tiers of the even split
+  where the fewest arrows cross, gives every arrow crossing a boundary the gutter lane
+  (not only those landing on the first tier), sizes the gutter for them (a lane each, up
+  to six) and the review judges the folded layout against the unfolded one on the routed
+  result (`LayoutConfig::fold`, `RDG_FOLD=on|off`).
+- *Rank gaps by turns.* `sugiyama::restack_for_tracks` re-stacks the ungrouped layered
+  layout after ordering, each gap sized for the turns that pile up in it; a fan arrow
+  takes its gap as a block (every member's rung across the fan's whole width, plus the
+  trunk), measured on fan_arrows, whose second fan-in stopped bundling until it did.
+  Totals over the fixtures: arrow length 338 k to 308 k px, canvas side 50.9 k to 49.1 k,
+  crossings 246 to 227 (hospital 9 to 4, warehouse 11 to 8, order_state 2 to 0).
+- *Measured, now.* `broken_ladders` (a fan member drawn on its own while its siblings
+  joined the trunk) is a spacing metric, 150 in `plan_score` and on the spacing line
+  as `ladders_broken=`; a stub into a captioned node's bottom face is measured to the
+  box, since the drawn line stops a caption's air short of it by design; the search
+  grid's outermost lines keep a stub and a lane from every face (16 px before, so a
+  route round the drawing hooked into its node: crossings 235 to 228 on its own).
+- *Reported.* The `quality` object and the text note carry `width`, `height` and
+  `aspect`, and `exceeded` names `aspect` outside 0.5 to 2.5, so an agent can turn or
+  split a diagram the review could not reshape.
+
+**Tried and dropped, with the numbers.** Crossing weight 150 or 200 in `plan_score`:
+total crossings 246 to 231 or 229, but foreign crossings 6 to 10 and crossings near
+bends 6 to 9; kept at 100. `W_OFF_LANE` 2.0 (a stronger pull of continuations into the
+gutter): document_approval unfolded instead, order_state 2 to 4 crossings. Fold threshold
+1.6 instead of 2.2: no strip's fold won the judgement and video_conferencing lost three
+crossings to the extra candidate. Back arrows of a folded column hinted to its outer
+margin: identical metrics on every forced fold, so removed. Moving every captioned
+node's bottom pin 6 px lower (so the stub is measured from the drawn end) re-routed
+most of the fixtures (crossings 228 to 212 but close pairs 16 to 28, crossings at bends
+4 to 12, detours 1 to 5): the search grid is that sensitive to where its lines fall,
+which is section 13's gap 2 in one number; measured to the box instead. Over the whole
+round the totals went crossings 242 to 227, bends 1021 to 964, close pairs 18 to 16,
+foreign 14 to 10, crossings at bends 7 to 4, floating labels 10 to 6, border hugs 26 to
+25, length down 11 percent, canvas side down 4 percent.
+
+**Compaction and interior lines, measured and dropped (the same day).** Four tries at
+the empty space inside nested containers and the routes round the outside, each as a
+candidate the review judges or as a probe switch, each measured on the 49 fixtures
+against the committed state (crossings 227, canvas side 49.1 k, foreign 10):
+scaling the container gap with the tighter and wider spacing tries moved the canvas
+side by one px and cost two foreign crossings (the tighter layouts lose on routing in
+every nested-group fixture: k8s 3089 against 2672, ride_hailing 17925 against 15992,
+plan score, not page); a container gap of 48 px instead of 64 made the canvas side
+larger (49.3 k), foreign crossings 10 to 22 and border hugs 25 to 28, because the
+retries widened again on anomalies; routing a detour through the foreign containers it
+loops round, kept when the search's own cost is lower, never fired (no fixture's
+outside route is a detour by the 2.5x rule, ride_hailing's included); grid lines at the
+thirds of wide gaps, so a route could use a container's empty quarter, cost six
+crossings and 3 k px of length. Where the room is: a tier gap between two containers
+is the inner padding of each (32 px), the title band of each nested level (52 px) and
+the 64 px container gap, all design tokens, and the empty quarter of a container is a
+tier narrower than the one below it, which a layered layout cannot fill. What remains
+is a topology-preserving one-dimensional compaction of the routed drawing (nodes and
+route segments as rectangles, scanline constraint graph, longest-path placement), the
+only form that shrinks a gap where nothing runs while keeping the room where tracks
+do; it is a few days, and the measure for it is already here.
+
+**Still open, in order of reader impact.** That compaction; spacing as grouping
+(sub-flows without a container set apart by at least 1.5 times their own spacing);
+continuity scored along traced paths rather than as a bend count; the search's
+sensitivity to where its grid lines fall (a track model, section 13 step 2). Each is a
+judged candidate in the same loop, measured the same way.
+
+## 15. Compacting the routed drawing (2026-12-01)
+
+Section 14 ended with the one form of compaction that can take the empty space out of
+nested containers without costing routes: a topology-preserving one-dimensional
+compaction of the *routed* drawing, after ELK's post-layout compaction (Rueegg et al.,
+Kiel report 1601). It is `render_core::compact`, the last of the whole-layout choices
+in the review: it runs on the layout the bets have settled on, before polish, and is
+kept when `badness` judges the compacted drawing better (`RDG_NO_COMPACT_PASS=1` turns
+it off, `RDG_DEBUG_COMPACT=1` prints each pass and the measures before and after).
+
+**How it works.** Four passes, each along one axis in one direction: along the flow
+toward its start, then toward its end (so a tier nothing precedes does not hold the gap
+above it open), then across the flow both ways. In a pass, everything that lies across
+the axis is a rectangle: node boxes (widened by the 6 px a route must keep off a box),
+each group's two border lines and its title box, label boxes with their ownership band
+(a lane past the gap to their own line, what other arrows keep out of), badges, and the
+route segments across the axis; segments along the axis stretch between the rectangles
+they join. A scanline over the axis finds every pair of rectangles that overlap across
+it and orders them along it; the separation kept is the smaller of the gap they have and
+the spacing their kinds want: node to node the layout's own minimum rank gap along the
+flow and its node spacing across it, edge to edge a lane (the channel pitch), node to
+edge a stub, border to border the group gap, border to edge the band the review counts
+as a hug. Every spacing sits half a pixel over its whole-pixel ceiling, because the
+snap to whole pixels after the pass otherwise rounds a leg pulled to exactly 22.5 px
+from a border to 22 and the review reads a hug. Rectangles that overlap in both
+directions move as one block (a label on its line, a trunk and the arrows that join it,
+a stub and the node it leaves), as do the nodes of a row (each box's centre line within
+the other's extent, which is how marks line up) along the flow, and a diagonal's two
+ends. A group's content keeps its padding from the border lines by explicit
+constraints, its top (left) border is pulled down to whatever follows it allows once
+everything else has settled, and across the flow a group keeps the width its title
+and its tier need; the pass writes the boxes it placed into
+`LayoutResult::fixed_group_rects`, which `groups::group_rects` returns as they are,
+so the padding is what was kept and not one recomputed from the smaller content.
+Placement is longest path by relaxation rather than a topological order: a rigid
+column of nodes bounds a label's band from both sides, which is consistent but a ring,
+and a ring nothing precedes keeps its place as one. Waypoints move with the rectangle
+that owns them (the segment across the axis at either end, else the node, else a point
+of their own that is ordered like any rectangle), so no crossing, bend, port or junction
+changes.
+
+**Proof over the 49 fixtures.** With the debug topic on, the measures of the chosen
+layout before and after the pass (before polish) were compared on every fixture:
+crossings, crossings at bends, bends, micro-jogs, foreign crossings and broken ladders
+are identical on all 49 (one micro-jog on fintech disappears, since a leg between two
+tracks only ever grows when something else holds one of them), and border hugs and close
+pairs move by one on a few, because a leg that stretches along the axis can run beside a
+border or another leg for longer or shorter than before. The final rendered quality
+objects over the set: crossings 227 to 226, bends 964, crossings at bends 4, foreign
+crossings 10, zigzags 38, detours 1, micro-jogs 2 to 1, border hugs 25 to 20, close
+pairs 16 to 17, floating labels 6 to 5 (one label took a cheaper spot of annotate's own
+choosing on clickstream, one stopped floating on iot); total arrow length 307,875 to
+286,801 px (7 percent), the canvases' widths 50,256 to 49,524 (1.5 percent) and
+heights 55,671 to 52,953 (5 percent). The pass costs nothing measurable (the 49
+fixtures render in 9.9 s either way). The nested-group fixtures the round was about,
+final output:
+
+| fixture | crossings | bends | hugs | foreign | close | arrow length | canvas |
+|---|---|---|---|---|---|---|---|
+| k8s_deployment | 3 to 2 | 16 | 1 | 0 | 0 | 5762 to 5243 | 1046x1698 to 1046x1544 |
+| ride_hailing_platform | 47 | 89 | 4 to 2 | 2 | 1 | 42085 to 40318 | 1973x2608 to 1978x2461 |
+| fintech_core_banking | 21 | 64 | 2 to 1 | 2 | 3 | 25134 to 22290 | 2553x2244 to 2553x1983 |
+| marketplace_platform | 22 | 57 | 2 | 0 | 1 to 2 | 22686 to 21689 | 1727x2490 to 1641x2346 |
+
+The judge rejects the compacted drawing on six fixtures: hybrid_cloud (arrow length up
+9 percent for 10 px of height, since a column that nothing above it holds stays while
+the column beside it moves and the arrows between them stretch, which no one-dimensional
+pass can close), social_graph, notification and payment (the aspect term, as a drawing
+already wider than tall gets wider still), custom_style and swiggy (nothing to gain).
+
+**Tried and dropped, with the numbers.** Rows as every pair of nodes whose extents
+overlap: a tall card touching the next tier's top tied two tiers and the across pass
+cycled on 16 fixtures. Columns rigid across the flow (nodes whose extents overlap in
+x): chained through 2 px overlaps into one block per drawing. A border pulled to
+exactly its padding from the content: no fixpoint exists when a track runs in the
+padding band (it needs a lane from the border and a stub from the node, more than the
+padding), so the border is pulled as far as its own successors allow instead. The
+label's band as a rectangle that unites with whatever it overlaps: rigid blocks across
+the drawing, and the same cycles; a band holds other arrows off and unites with nothing.
+Judging the compaction inside each title bet (tight and wide compacted and compared):
+the judge then traded two foreign crossings for page size on youtube, so the pass runs
+once, on the settled layout, and the quality counts stay those of the uncompacted one.
+
+**Still open (as of 2026-12-01).** Slack between columns that only arrows join
+(hybrid_cloud; settled below, it was a loop and an inert second pass); the empty
+quarter of a container beside a taller one, which needs the layered placement itself
+to use the room (section 13 step 2); spacing as grouping, continuity along traced
+paths, and the search's grid sensitivity, as in section 14.
+
+### 2026-12-02: the second pass follows the arrows
+
+The slack hybrid_cloud kept was not between two columns. With the pass forced
+(`RDG_X_KEEP_COMPACT`, a probe) and every node's and route point's shift printed per
+pass, the +458 px the judge refused was one arrow: ALB to app (az-a) loops over the
+top of Region A, and the pass toward the start took that loop's segment from y 413 to
+132, as far up as the Cloud account's border allows, while the row it joins moved 73
+px (held by the ERP-calls and egress loops above it), so each leg grew 208 px. The pass
+toward the end, which exists to close exactly that, moved nothing: on every fixture
+with nested groups it reported 0 nodes moved, because `groups` united each title box
+with the frame's top border line, which in a flipped frame is the real bottom border;
+the title also touches the real top border after the first pass, so both borders of
+every group became one rigid block and the padding constraints pinned the content.
+The title now unites with the line it sits on (the frame-bottom line when the frame is
+flipped). That alone (form *title*) frees the second pass but gains nothing on
+hybrid_cloud (8,575 to 8,577 px): the loop comes down, and other things move down to
+the bottom of their containers and stretch other arrows.
+
+Forms measured on the 49 fixtures (final quality objects; base is cae72d1: crossings
+219, bends 920, crossings at bends 2, hugs 12, foreign 16, close 13, jogs 4, zigzags
+34, floating 4, arrow length 285,839 px, widths 50,814, heights 53,321; the judge
+rejects the compacted drawing on 8: booking, healthcare, hybrid_cloud, learning,
+notification, payment, social_graph, swiggy):
+
+| form | length | hugs | close | other counts | judge rejects | hybrid_cloud length |
+|---|---|---|---|---|---|---|
+| title fix alone | 285,106 (-0.3 %) | 13 | 12 | detours 1, jogs 2 | 7 | 8,577 |
+| + locks, second passes (Rueegg) | 282,867 (-1.0 %) | 13 | 11 | same | 7 | 7,979 |
+| + locks, every pass | 296,861 (+3.9 %) | 15 | 11 | crossings 220, heights +4.7 % | 6 | 7,843 |
+| + follow legs, second passes | 278,561 (-2.5 %) | 14 | 12 | same | 6 | 7,988 |
+| + follow legs, every pass | 278,357 (-2.6 %) | 15 | 12 | crossings 220, off-centre 230 | 6 | 7,874 |
+| + follow legs with free blocks (kept) | 278,281 (-2.6 %) | 13 | 11 | same | 6 | 7,979 |
+
+*Locks* are ELK's edge-aware locking: a block keeps its place in the second pass when
+its route legs toward the pass's direction are no more than those the other way. They
+take hybrid_cloud but freeze any chain whose every member has an arrow from above:
+fintech's upper part could no longer come down 243 px to its bottom row (length and
+height +12 %), and fan_arrows and custom_style lost their compaction. *Follow legs*
+are the same intent as constraints: every route leg between two blocks holds its ahead
+end to moving no further than its behind end, with the gap it has now as the
+separation (`follow_constraints`), so a leg shrinks in the pass and never grows, and a
+chain moves as one because each member may move as far as the one it hangs from. The
+first attempt moved nothing where it mattered: the placement seeds the blocks nothing
+precedes at their place, and the legs made every block preceded, so the stuck fallback
+put everything at its anchor; the legs now take part in the relaxation but not in the
+choice of sources. In the first pass the legs are wrong (a chain held at its far end
+then holds every tier before it: heights +2.5 %, hugs 15), so they run in the second
+pass of each axis only. The *free blocks* exemption is the lock's rule turned round: a
+block with more legs ahead than behind is held by none of them, since moving it
+shortens more than it lengthens; it gives back the two fixtures the plain legs lost
+(incident_triage 4,459 to 4,630 to 4,458 px: the base's across pass moves two nodes
+230 and 172 px toward a far leg; plugin_system 5,345 to 5,376 to 5,345).
+
+Kept form over the set: arrow length 285,839 to 278,281 px (-2.6 %), close pairs 13 to
+11, border hugs 12 to 13, off-centre ports 229 to 228, widths 50,814 to 50,656,
+heights 53,321 to 53,026; crossings, bends, crossings at bends, foreign crossings,
+jogs, zigzags and floating labels identical; 26 fixtures differ, 23 of them shorter.
+hybrid_cloud is accepted: 8,575 to 7,979 px (-7 %), 1744x2150 to 1744x2141, the loop
+22.5 px over Region A's top border and Region A level with Region B. booking (6,799 to
+5,795 px, height 1,042 to 915) and learning (5,043 to 4,299, 1,456 to 1,286) are
+accepted too. fan_arrows is now rejected, by a blind spot of the judge: the
+edge-through-node check runs the straight leg from a fan member's last waypoint to its
+target, ignoring the junction the drawn path ends at, and with the legs the metrics
+node stays 0.8 px inside that phantom leg's 6 px margin where the base's across pass
+had moved it 3 px away; the drawn arrow is 56 px clear. Run time over the set 17.6 to
+18.3 s (within the run-to-run spread). Hand-checked pictures: hybrid_cloud better;
+ride_hailing, youtube, k8s and fintech the same drawings to the eye; fan_arrows and
+incident_triage the base drawings.
+
+**Tried and dropped.** Locks per block (above). Follow legs in the first pass (above).
+The judge's through-node check made junction-aware was first set aside here as a
+judge round of its own, then landed the same day (next heading). Of the forms proposed for this round, (a) a node following its moved neighbour by
+min(d, room) is what the legs do inside one placement (the longest path moves a block
+exactly as far as the block it hangs from), and (c) the pass per connected component
+would not have separated anything: the stretch was inside one component, a loop and
+its own row.
+
+**Still open.** The empty quarter of a container beside a taller one (section 13 step
+2); the rest as in section 14.
+
+### 2026-12-02, later: the through-node check follows the trunk
+
+The check now judges the path as drawn (`p1` from the plan's start, `p2` from its
+junction, as `edge_full_path` builds it). Measured against 6538c4f over the 49
+fixtures: crossings 219 to 209, foreign crossings 16 to 14, border hugs 13 to 12,
+floating labels 4 to 3, off-centre ports 228 to 224, bends 920 to 930, zigzags 34 to
+38, arrow length 278,281 to 278,338 px, widths 50,656 to 50,357, heights 53,026 to
+52,980; the judge keeps the compacted drawing on 44 of 49 (fan_arrows back, 2,382 to
+2,054 px). Five fixtures re-decide their bets, since a false anomaly (500 each) had
+been steering them: fan_arrows, marketplace (crossings 26 to 25), hybrid_cloud (width
+1744 to 1716, bends 23 to 24), k8s and ride_hailing. On k8s the judge now takes the
+tighter spacing (plan 1,808 against 1,916, nearly all of it five fewer off-centre
+ports; length 5,115 to 5,270 px, bends 16 to 17) whose kafka arrow runs round the
+outside of ns:shop; the former drawing ran its postgres arrow round the same way, so
+the two are equal by eye and the tighter one stands. On ride_hailing the judge takes
+the candidate it had refused for a phantom leg of web to WAF through CDN: crossings
+50 to 41 and foreign 4 to 2 against bends 83 to 91 and zigzags 4 to 8, which is P2
+over P3 in section 1's order, so no weight moves. The judge's plan score has no
+zigzag term; at a hug's weight it would not have changed this choice (14,403 + 320
+against 15,087 + 160).
+
+## 16. The main path and the sub-flows (2026-12-02)
+
+Section 14 left "spacing as grouping" and "continuity along traced paths" open. Looked
+at by eye after the compaction, every flowchart fixture shared one defect the measures
+had not named: the main path staggered across the page, half a node per decision,
+because the straightening centres each decision between its next step and its reject;
+and a step of a side branch stood as close to the main path across the flow (36 px) as
+the path's own steps stand along it (52 px and more), so the eye grouped rows where the
+author meant columns. Both are placement, in `sugiyama::straighten_layers`, and both
+apply to a flow (flowchart, state, architecture); a class or ER schema has no path a
+reader traces and keeps the plain placement (on it the spine cost 44 percent of arrow
+length and a third more bends on booking, and the gaps 11 percent of length on
+library).
+
+**The spine.** The heaviest chain of forward arrows from a source to a sink, an
+error-styled arrow counting a third of a plain one, ties to the arrow declared first,
+and a fan arrow ending it (its members are one group centred under the trunk). Every
+node on it is held to one line across the flow: in each sweep the node asks for the
+line at ten times a branch node's weight, and the rank is then slid so it sits on the
+line exactly, the rank's gaps holding (an isotonic weight alone left it 14 px off in a
+rank with one reject beside it). The branches arrange themselves around it as before.
+
+**Sub-flow gaps.** The gap between two neighbours of one rank is the plain node spacing
+only when they are siblings of one fan-out with a leaf among them (a decision's next
+step beside its reject, which is no sub-flow) or members of one fan arrow; otherwise
+it is one and a half rank gaps (78 px at the defaults, `RDG_TUNE_SUBFLOW_RATIO`), the
+ratio at which a gap reads as a boundary between groups (Kubovy and van den Berg,
+Psychological Review 2008). Two chains that fork at a decision then stand as two
+columns, further apart than their own steps.
+
+**Measured over the 49 fixtures** (against the compacted baseline): bends 964 to 940,
+crossings 226 to 227 (one on ci_pipeline, where the give-up arrow now crosses the
+retry), floating labels 5 to 4, arrow length up 0.7 percent, canvas sides up 0.6
+percent; the 18 fixtures that take the compound path and the 12 schemas are unchanged
+to the byte. The flow fixtures:
+
+| fixture | bends | arrow length | canvas side | what changed to the eye |
+|---|---|---|---|---|
+| loan_approval_flow | 17 to 10 | 2517 to 2251 | 1071 to 1033 | the thirteen-step path one straight column; rejects to the right |
+| incident_triage_flow | 22 to 14 | 4274 to 4459 | 1002 to 1097 | the SEV-1 path straight; SEV-2 and SEV-3 two columns to its right |
+| ci_pipeline_retries | 16 to 8 | 3901 to 3883 | 975 to 1139 | no longer folds; the retry loop a column to the right |
+| order_state_machine | 11 to 9 | 3470 to 3799 | 854 to 813 | the happy path one column |
+| tcp_connection_states | 10 to 12 | 3218 to 3823 | 733 to 734 | CLOSED to TIME_WAIT one column, SYN_SENT and CLOSING beside it |
+| document_approval_states | 12 | 3165 to 3961 | 783 to 838 | the eight states one column, Withdrawn and Changes requested beside it |
+| swiggy_order_flow | 1 | 567 to 642 | 677 to 716 | the failure branch a column of its own |
+
+The state machines pay in arrow length (their loops run further) for a path that
+reads top to bottom; a reader traces the path first (Ware 2002), so the trade is taken
+without a judge, as placement.
+
+**Tried and dropped.** The spine and the gaps on every diagram type: on the schemas
+crossings rose (hospital 4 to 9, warehouse 8 to 11) and booking's arrows grew 44
+percent, since a schema has no main path and its "sub-flows" are relationships. The
+spine through a fan arrow's member: fan_arrows grew 49 percent in arrow length with the
+fan off-centre under its trunk. Fan members as sub-flows: the same fixture's rungs
+spread; the author grouped them under one arrow, so they stay at the plain spacing.
+
+**Inside containers: a bet, not placement.** The same gap rule between two nodes of
+a tier in the compound path (`Compound::tier_gaps`; a group beside a node keeps the
+node spacing, its border has its own gutter) measured both ways as placement: over the
+18 container fixtures close pairs 17 to 9, border hugs 20 to 15, crossings at bends 4
+to 0 and foreign crossings 10 to 8, but crossings 227 to 231 (ride_hailing 47 to 56,
+iot 10 to 14), floating labels 4 to 10, arrow length up 0.4 percent; at twice the rank
+gap crossings fell to 211 and foreign crossings to 6 while iot's whole tier order
+flipped and length rose 2.8 percent. A rule that helps one drawing and hurts the next
+is a whole-layout choice, so it joined the review's bets (`LayoutConfig::sub_flow_gaps`,
+the "plain tiers" variant, `RDG_TIERS=wide|plain`): the judge keeps the wide tiers on
+youtube (badness 5121 against 7070) and the plain ones on ride_hailing's first pass
+(16719 against 16761). Judged, over the 49 fixtures against the previous commit:
+crossings 227 to 226, bends 940 to 930, close pairs 17 to 10, crossings at bends 4 to
+0, border hugs 20 to 13, arrow length down 0.4 percent, canvas sides up 1.3 percent;
+foreign crossings 10 to 16 and floating labels 4 to 10, which the judge weighs lightly
+or not at all (labels are placed after it). `RDG_TIERS=plain` reproduces the previous
+commit's container layouts to the byte.
+
+**The floating labels were the measure's.** Seven of the ten labels the container
+bet left "floating" sat 4 px from their own line with the nearest other arrow 19 to
+22 px off, and the test (rule A1) asked for the own gap plus a lane, 22 px: a 1 px
+shortfall, read as a label a reader would attach to the wrong arrow, which nobody
+would. The test now asks for a lane and twice the label's own gap (`attached_from`,
+the proximity ratio again), and the placement cost keeps the wider band, so labels
+still take room where there is room: floating labels 10 to 3 over the fixtures, every
+other count unchanged, and the three left are real (another arrow 9 to 14 px off).
+Charging the judge per floating label (placing the labels inside `badness`, 120 each)
+was tried first: it moved one label on one fixture and cost 27 percent of the run time
+(12.6 s against 9.9 s for the 49 fixtures), so it was dropped. A foreign crossing
+already costs the judge 160 against 100 for a plain one; the container bet's extra
+foreign crossings are what it traded for close pairs and hugs, not a blind spot.
+
+**Continuity along the spine was already there.** The instrument first: the layout
+names the main path's arrows (`LayoutResult::spine`) and the quality report counts
+their bends apart (`spine_bends=` on the spacing line and in the judge's breakdown).
+Over the 49 fixtures: 12 spine bends, ten of them on social_graph_dense, a mesh with
+no main path to speak of, two on layout_hints; 47 drawings run their main path as one
+line. Charging the judge 55, 110 or 200 per spine bend changed no pick on any fixture:
+the straightening holds the path, and no bet moves it off. The charge was dropped and
+the count kept. The two on layout_hints were a placement fault the count pointed at:
+its `same_rank` pair primary, replica feeds one another, and the plain layered path
+levelled the pair to the iteration cap (nine empty ranks under app, the cache leaf
+centred on the main path's line between app and primary, the path looping round the
+cache, and the compaction then moving primary 110 px off the line without changing a
+bend). The plain path now ignores such a list, as the compound path and `--check`
+already did: bends 5 to 4, spine bends 2 to 0, arrow length 1195 to 887 px on that
+fixture, every other fixture to the byte.
+
+**Still open.** None from this round; the search's grid sensitivity is section 17.
+
+## 17. The search grid's sensitivity, measured (2026-12-02)
+
+Section 14 saw it in one number: moving every captioned node's bottom pin 6 px
+re-routed most of the fixtures. Measured properly, with two probes that move only the
+search's grid and nothing the polish or the layout does: shifting every gap midline
+(`with_midpoints`) by 3 px either way moves crossings 226 to 223 or 225 and bends by
+one to three; shifting the obstacle outlines and the pin points (the `clearance` the
+grid is built from, 24 px) by a pixel moves crossings 226 to 211 (minus one) or 238
+(plus one), bends 929 to 953 or 961, close pairs 10 to 16 at plus one, foreign
+crossings 16 to 8 at plus one, floating labels 3 to 4 or 6; at minus two, 215; at plus
+two, 222 with bends 995. No trend, noise: the swing is a twentieth of the crossings
+per pixel, and it sits on the big container drawings (ride_hailing 54 against 39, 46,
+41, 46 over the five grids; marketplace 26 against 18, 30, 23, 21; video_conferencing
+17 against 18, 22, 13, 13), while 34 fixtures do not move at all. The best of the five
+grids per fixture would be 194 crossings against 226.
+
+Where the lines come from (a census on ride_hailing): 702 raw coordinates per axis, of
+which 412 are candidate ports (each face offers its middle, up to seven evenly spaced
+points and an alignment point per neighbour), the rest obstacle outlines, container
+borders, reserved corridors and the gap midlines; after the 3 px port snap and the 4
+px line collapse, 208 by 148 lines, about one every 10 px. The thresholds are the
+discontinuity: two lines 3.9 px apart are one lane, 4.1 px apart two, and the A* then
+takes a different route through a grid whose costs are near-tied; the pins a bigger
+inflation swallows (a face's point inside a neighbour's box) drop out, and the search
+takes another face.
+
+**Judged regridings.** Until the grid is built from tracks rather than from wherever
+ports fall (section 13 step 2 proper), the noise is harvested the way the review
+harvests every other bet. Three grids on every layout candidate (the search and the
+composite each at minus one, zero and plus one px) took crossings 226 to 221 and
+bends 929 to 918 at 3.9 times the run time (13 s to 50 s over the 49 fixtures), and
+at two px either way 226 to 205 with border hugs 13 to 17; too dear. The chosen
+layout alone, routed again on the grids two px either way after the layout bets are
+settled and judged by `badness` (`RDG_REGRID=off` keeps the one grid): crossings 226
+to 219, bends 929 to 920, detours 1 to 0, border hugs 13 to 12, arrow length down 0.5
+percent, canvas side down 0.2 percent, against close pairs 10 to 13, crossings at
+bends 0 to 2 and floating labels 3 to 4, for 42 percent of the run time (15.7 s to
+22.3 s). ride_hailing 54 to 50 crossings, video_conferencing 17 to 13, hybrid_cloud's
+bends 30 to 23, document_approval's strip a tenth narrower; 34 fixtures unchanged.
+The extra cost is two more runs of the whole dispatcher, channel router included,
+though only the search and the composite read the offset: sharing the channel plans
+across the three would cut the extra to the searches alone.
+
+**The track grid, tried and dropped (2026-12-02).** The grid built from tracks instead
+of ports was tried in three forms, each measured over the 49 fixtures with
+`RDG_REGRID=off` against 226 crossings, 929 bends, 10 close pairs, 16 foreign
+crossings, no crossing near a bend, 12.1 s. In every form the lines are the tracks of
+every gap between two consecutive outline coordinates, a lane pitch (18 px) apart
+about the gap's middle and half a pitch clear of its ends (a gap of 80 px holds three,
+one of 50 one, one under a pitch none), and a face offers the tracks crossing its port
+range as its ports, the middle of the range too unless a track stands within 4 px of
+it; the port-derived lines, the 3 px port snap and the alignment points go. (1) That
+alone: 241 crossings, 1001 bends, 14 close pairs, 8 foreign, 2 near a bend, 51
+zigzags against 36, 17.6 s; ride_hailing's grid 181 by 166 lines against 208 by 148.
+The bends are the alignment points' loss: two nodes whose middles differ by a few px
+no longer meet in a straight arrow. (2) Every face's middle made a line of the grid
+too, so aligned middles meet straight and a face in line with a neighbour's middle
+offers that port: 235 crossings, 995 bends, 13 close, 20 border hugs against 13, 17.7
+s. (3) The outlines taken out of the grid altogether and each pin's grid point put on
+the first track beyond its inflated outline, so the clearance decides nothing but
+which cells are blocked: 304 crossings, 1016 bends, 35 close pairs, 27 hugs, 12 near a
+bend, and in the pictures the stubs are long and a route round a container goes the
+whole way round the page (youtube's origin fetch, its metadata cache); the grid 111
+by 130 and the run 10.9 s, the one gain. The clearance probe (plus and minus one and
+two px) on each: (1) 254, 237, 264, 259; (2) 265 and 257 at one px; (3) 301, 318, 317,
+314 — none of them under today's 211 and 238 by much, and (3), where the probe no
+longer moves a single grid line, still re-routes 17 to 26 fixtures.
+
+The diagnostic that explains it: with grid (2) in place, every track shifted by one px
+(`RDG_TUNE_TRACK_SHIFT=1`, a probe since removed), the grid's structure untouched,
+re-routes 26 fixtures and moves crossings 235 to 251. A pixel decides because the
+search's costs are near-tied, a px of length between two routes of the same shape,
+and the rip-up order and the review's layout choice then amplify the flip; where the
+lines come from does not enter it. So the regriding bet above stands, and the grid
+stays as it was. Found on the way and kept: a node whose pins all fell off the grid
+left the search with no goal, where the heuristic is infinite everywhere and the
+heap's prefer-deeper tie-break turns A* worst-first, re-improving every state for
+hours; `search` now answers `None` to an empty pin list.
+
+**Lane-quantised costs, tried and dropped (2026-12-02).** The open idea above, that
+the ties and not the grid decide, was measured in three forms, each a probe in
+`step_cost` (removed again), over the 49 fixtures with `RDG_REGRID=off` and the
+clearance moved by minus two to plus two px: (a) a step's length rounds to whole lanes
+(18 px) and every per-px term (sharing, crowding, along a border or a node) is charged
+on the rounded length, the raw px entering only as a tie-break at a ten-thousandth
+(under a third of a px over the longest route, so it never outweighs a lane or the
+smallest weight); (b) the same without the px tie-break, so equal routes resolve on
+the heap's state index, which is already the y index, then x, then direction (the
+"index tie-break" of the idea is today's code; a px decides inside f, not after it);
+(c) one lane per grid cell whatever its px, so no px length enters the cost at all.
+Crossings over the five grids, today's costs first: 215, 211, 226, 238, 222 (bends 916,
+953, 929, 961, 995); (a) 215, 222, 212, 223, 211 (bends 944, 934, 926, 952, 962);
+(b) the same to the fixture, bar one off-centre port; (c) 238, 221, 227, 227, 208
+(bends 901, 931, 932, 941, 946). The fixtures re-routed between one grid and the next
+one px over: today 29 to 30, (a) 25 to 34, (c) 25 to 32. The sensitivity does not
+move. At offset zero against the base of 226 crossings, 929 bends, 10 close pairs,
+13 hugs, 16 foreign, 3 floating labels: (a) 212, 926, 13, 19, 18, 7, with four
+crossings near a bend against none, and 33 fixtures re-routed (ride_hailing 54 to 46
+crossings, marketplace 26 to 18, against healthcare 17 to 19 with five close pairs,
+hybrid_cloud 6 to 9, multiplayer 14 to 16); (c) 227, 932, 20, 17, 14, 4, zigzags 36
+to 46 and the off-centre ports doubled, at 15 percent more run time (the heuristic
+overestimates once a step costs a lane, and the search opens more). The pictures of
+(a): youtube's Web Client leaves by two parallel runs round the Edge box and a route
+jogs under the API Gateway, hybrid_cloud and ride_hailing reshuffle without reading
+better; a metric win on crossings with a worse drawing.
+
+Why no cost rule can do it: the probe moves the grid's structure, not only its px.
+A line-count census per fixture (`xs.len()` by `ys.len()` of the first search grid)
+differs from the zero grid on 38 to 40 of the 41 fixtures that have one at every
+offset (ride_hailing 188 by 116, 189 by 116, 191 by 119, 190 by 121, 191 by 120 over
+the five): the 3 px port snap and the 4 px collapse take lines in and out, the pins a
+bigger inflation swallows drop, the midlines that need a gap over twice the clearance
+come and go. Rounding the lengths to lanes only moves the discontinuity to the half
+lane, and with the lines about 10 px apart, half a lane is where most steps sit. So
+the costs stay in px with their px-level preferences, the regriding bet above stands
+(crossings 226 to 219, bends 929 to 920 at 42 percent of the run time, reproduced),
+and the hang guard (`search` answers `None` to an empty pin list) stays. What would
+take the px out is a grid whose lines do not depend on the clearance at all, which
+the track grid above tried and lost on other grounds.
 
 - Purchase, "Which aesthetic has the greatest effect on human understanding?", GD 1997;
   Purchase, Carrington, Allder, JGAA 2002 (UML preferences); Purchase, Pilcher, Plimmer,
@@ -907,3 +1434,1224 @@ search; until then the search's face choice stands, arrow 4 included.
   labels); C4 model notation and review checklist (Brown).
 - Imhof, "Positioning names on maps", 1975; Yoeli, "The logic of automated map lettering",
   1972.
+
+
+## 18. Simple routes untaken: the instrument, and routing the compacted drawing again (2026-12-02)
+
+The reader's complaint after the rounds above: a drawing improves in one place and a
+place that read well degrades, and arrows take a complicated path where a simple one is
+there to see. Two instruments first, then the forms tried.
+
+**The instrument.** `spacing_metrics` now counts, per whole arrow (a trunk member's
+drawn piece excluded), the fewest bends of an orthogonal route its two boxes allow:
+a straight line between facing attachable spans (the mark of a captioned node, a
+cylinder's body, via `ortho::port_range`), an L round one corner, or a Z through the
+gap between them, each leg clear of every other node by the 6 px a route keeps off a
+box and of every container neither end is in, and never ending under a caption; an
+arrow with more bends than that is *overbent*, and the bends over it are its *excess*
+(`overbent=`/`excess=` on the spacing line, `RDG_DEBUG_METRICS=1` names each). Over the
+49 fixtures at b923fdf: 104 overbent arrows carrying 141 excess bends of 930, 15
+percent of all bends; the worst fixtures multiplayer 11, adtech 9, ride_hailing 8,
+fintech 7. Checked by eye on youtube: every one named is an arrow a person would
+redraw (Mobile App sits over API Gateway and its arrow leaves to the right with three
+bends; Metadata Service to its cache takes three where one would do). All 104 are
+routes of the grid search; 9 fixtures take the channel router's set and 3 the
+composite, and none of their routes is overbent. Without the compaction pass the
+count is 94: the pass creates a tenth of them, since it moves nodes with their routes
+and keeps the routes' shapes, so a straight chance it makes stays unused.
+
+The second instrument is a contact sheet: `render_all.sh` and `sheet.py` in the shared
+notes folder render every fixture under two binaries side by side into one page, so a
+round is judged on all 49 pictures and not on a total.
+
+**Why the search leaves the simple route.** The search already chooses faces (the
+faces fall out of the A* from every pin of every face), so the question is its costs
+and its order. Read on youtube's Mobile App arrow with `RDG_DEBUG_ORTHO=costs`: the
+straight route needs the port under the gateway's centre, 7 px from the port the
+shorter Mobile-to-CDN arrow took first, inside the port pitch, so it pays the
+taken-port penalty (400) and loses to a three-bend tour (about 715 against 760). The
+rip-up rounds re-route one edge at a time, and neither arrow can move while the other
+holds its place. Elsewhere two extra bends (150) are cheaper than one crossing near a
+bend (100 + 180), which is P2 over P3 and intended.
+
+**Forms, measured on all 49 against b923fdf** (crossings 219, bends 920, near-bend 2,
+hugs 13, foreign 16, close 11, zigzags 34, floating 4, length 278,281 px, 17.5 s):
+
+| form | crossings | bends | foreign | close | hugs | zigzags | overbent / excess | length | time |
+|---|---|---|---|---|---|---|---|---|---|
+| A: search order by simplest free route first | 221 | 928 | 12 | 10 | 11 | 31 | 101 / 136 | +1.8 % | 17.6 s |
+| B: pair rip-up (an overbent edge lifted with the edges sharing its ends, routed first, kept when the summed cost falls) | 204 | 917 | 18 | 14 | 13 | 36 | 100 / 137 | -0.6 % | 25.0 s |
+| C: the compacted drawing routed again, kept when it judges better (kept) | 200 | 913 | 12 | 8 | 18 | 37 | 103 / 136 | +0.8 % | 18.9 s |
+
+A changes little and costs crossings (the order was not the lever). B straightens the
+arrows it lifts on youtube and kubernetes_cluster, but most lifts come back at the
+identical cost (the search prefers those bends on its own terms), the bets re-decide
+layouts around the changed routes and pick up four foreign crossings, and it costs 43
+percent more time inside every bet; dropped. C is a dozen lines in `review::compacted`:
+after the compaction, the compacted layout is routed afresh and the judge keeps the
+fresh routes when `badness` falls; it does on 12 fixtures (adtech, clickstream,
+fintech, incident_triage, lakehouse, learning, ml_training, notification, tcp,
+video_conferencing, youtube, lld). Crossings 219 to 200 and foreign 16 to 12 (fintech
+19 to 13 crossings, adtech 8 to 6), close pairs 11 to 8, bends 920 to 913, the worst
+routes 131 to 126 bends in all; hugs 13 to 18, since a fresh route on the tightened
+layout runs in the padding band where the moved one had been held a band off the
+border, zigzags 34 to 37, one detour advisory on lakehouse (Airflow to dbt already ran
+round Spark jobs and now passes the 2.5 ratio: 729 px for 245), length +0.8 percent,
+run time +8 percent. Pictures: youtube's Mobile App arrow drops straight into the
+gateway and its Metadata to cache route is clean, fintech's core reads with fewer
+crossings, adtech, lakehouse and kubernetes_cluster comparable, none worse.
+
+**What the instrument leaves for the next round.** 103 overbent arrows remain, all the
+search's, and their causes are its costs: the port pitch on a 44 px mark (two arrows a
+face at most, the first one taking the centre), two bends priced under one crossing
+near a bend, and the one-at-a-time rip-up. The count is the target for round 3
+(repricing the search against the simplest route for the pair) and the contact sheet
+its guard.
+
+### 2026-12-02, round 3: repricing the search, measured and not landed
+
+**The instrument corrected first.** A probe inside the search (a second router over
+the same grid with the bend weight at 100,000 finds each overbent edge's fewest-bend
+route; the normal router prices both against the same occupancy) showed that for 29
+percent of the overbent edges no route with the instrument's bend count exists on the
+grid at all: the instrument kept 6 px off a node where the router keeps the stub
+clearance. It now uses the stub clearance, and the honest count at 0b55589 is 88
+overbent arrows with 113 excess bends (of 913). The forced-search and forced-channel
+sets both carry about a hundred (103 and 110), and no pass after the routers makes
+them (polish off 103, tracks off 99, spread off 100 with close pairs at 37, bundling
+off 110, compaction off 94).
+
+**What holds the search off the straightest route**, over 1,314 probe lines (every
+final routing of every fixture, the search forced; the straightest route priced by the
+normal weights): the dominant extra term is the pin cost on 449 (a captioned node's
+bottom exit is charged a whole bend, 75, against 5 for a side face, so an arrow leaves
+an icon sideways and bends), a crossing on 376 (P2 over P3, intended), running along a
+border on 257 (2 px per px: a 40 px run costs more than a bend), a taken port on 137
+(400 within the pitch), length on 57. Summed over the lines: crossings 251k, along a
+border 134k, taken ports 114k, pins 87k, sharing 40k. On 185 lines the straightest
+route is cheaper than the chosen one by the same weights: the rip-up rounds do not
+converge, since each edge was priced against the occupancy of its moment.
+
+**Forms, against the corrected baseline** (crossings 200, bends 913, near-bend 1,
+hugs 18, foreign 12, close 8, zigzags 37, floating 4, overbent 88, length 280,596 px):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | floating | overbent / excess | length |
+|---|---|---|---|---|---|---|---|---|---|
+| along a border 2 to 0.5 px/px | 207 | 897 | 6 | 33 | 12 | 35 | 4 | 83 / 105 | +0.4 % |
+| captioned bottom exit 75 to 0 | 186 | 904 | 16 | 18 | 9 | 38 | 5 | 81 / 110 | -0.3 % |
+| captioned bottom exit 75 to 20 | 192 | 908 | 18 | 19 | 9 | 38 | 5 | 83 / 107 | -1.1 % |
+| both | 193 | 892 | 10 | 28 | 9 | 37 | 5 | 74 / 96 | -0.5 % |
+| foreign crossing 160 to 500 in the judge | 202 | 928 | 4 | 23 | 8 | 37 | 3 | 82 / 112 | +2.7 % |
+| judge 500 + exit 0 | 205 | 929 | 4 | 19 | 10 | 40 | 6 | 81 / 115 | +1.6 % |
+| judge 500 + exit 0 + border 0.5 | 198 | 899 | 2 | 37 | 9 | 34 | 5 | 73 / 99 | +0.3 % |
+
+Every form buys one priority with another, and the pictures say the same: the
+caption-exit change drops ride_hailing from 41 to 35 crossings and marketplace from 25
+to 17 with the clients' arrows dropping straight, and on youtube sends the CDN's
+arrow straight through the API Layer container (a P1 violation the judge prices at
+160, less than two crossings); the border change runs legs along containers (hugs 18
+to 33); pricing a foreign crossing like an anomaly (500) clears them (12 to 4) by
+re-deciding layouts where iot_fleet's purple arrows loop round the top of the whole
+drawing and video_conferencing grows 21 percent taller with three more crossings.
+Nothing landed; the two weights are tunable now (`RDG_TUNE_W_CAPTION_EXIT`,
+`RDG_TUNE_W_FOREIGN_JUDGE`) and the search's cost line reports the taken ports.
+
+**Diagnosis.** The router's weights are not the lever while the judge sums its terms:
+any repricing moves the routed scores of every candidate, the bets re-decide, and the
+drawing that wins is the one whose sum fell, whatever it traded. The next round is
+the judge's structure, which section 1 already prescribes: P1 (a line through a
+foreign container) as a gate, not a weight, and a per-drawing worst-arrow term beside
+the sums, so a layout cannot buy crossings with one tour round the canvas. With that
+in place the three repricings above can be measured again, each against the
+instrument, which then falls or does not for the right reason.
+
+### 2026-12-02, round 4: the judge's structure, measured and not landed
+
+Three terms, each a tunable at zero by default (`RDG_TUNE_W_ZIGZAG` per route of four
+or more bends, `RDG_TUNE_W_WORST` per bend of the worst route past three,
+`RDG_TUNE_W_EXCESS` per excess bend over the simplest route), and the foreign crossing
+at 500 as before, swept against the round 3 baseline (crossings 200, bends 913, hugs
+18, foreign 12, close 8, zigzags 37, overbent 88):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | overbent / excess | length |
+|---|---|---|---|---|---|---|---|---|
+| zigzag 150 | 214 | 900 | 12 | 17 | 4 | 27 | 79 / 101 | +1.1 % |
+| worst 100 | 205 | 900 | 14 | 14 | 9 | 35 | 78 / 103 | +0.2 % |
+| excess 40 | 209 | 902 | 14 | 16 | 3 | 32 | 81 / 99 | +1.1 % |
+| foreign 500 + zigzag 150 | 203 | 925 | 4 | 29 | 6 | 32 | 84 / 114 | +1.1 % |
+| foreign 500 + excess 40 | 206 | 927 | 6 | 22 | 9 | 38 | 78 / 107 | +2.5 % |
+| foreign 500 + zigzag + excess | 224 | 896 | 8 | 16 | 7 | 29 | 73 / 100 | +0.9 % |
+
+Each term lowers what it names and raises crossings, which is what section 1's
+"a detour must cost more than the crossings it avoids" asks for; the pictures refuse
+it anyway: the zigzag charge takes ride_hailing back to its 50-crossing layout with
+six parallel lines down its right side, gives warehouse two loops round its left for
+three more crossings, and moves iot_fleet's storage to where its arrows loop round the
+top; the gate makes video_conferencing taller with jogs. Nothing landed.
+
+**Diagnosis, and where the lever is.** The judge chooses among a handful of candidates
+per bet (title width, side columns, tiers, the fold, two spacings, three grids), and
+on these fixtures every candidate carries defects; a re-weighting picks a different
+defect, it does not remove one. Rounds 3 and 4 together say selection cannot fix what
+generation does not offer: the arrows that loop round a container, the bundles down
+one side and the long detours all come from where the placement puts a node relative
+to its partners across container walls (hybrid_cloud's ALB at the far end of its
+subnet from the apps it feeds; iot_fleet's storage on the wrong side of its
+producers). The next round is generation: order nodes and child groups inside a
+container by their outside partners and put them on the facing side, measured by the
+instrument and the contact sheet, with the judge as it is.
+
+## 19. Placement by arrival: a tied pair stacks under the member a reader reaches first (2026-12-02)
+
+Rounds 3 and 4 (section 18) ended on generation: hybrid_cloud's ALB sits at the far
+end of its subnet from the apps it feeds. Read in `compound::unit_ranks`, the cause is
+one tier up. Inside the VPC the public and private subnets call each other both ways
+with equal counts (ALB to the two apps; the worker to the NAT and an app to the VPN
+gateway), and the tier rule keeps a tie side by side; a second rule then keeps a group
+nothing above feeds *beside* the tier it feeds whenever any edge comes back from that
+tier, reading the counts before the majority settled them. Side by side, the ALB can
+only be ordered by the mean of its partners (the WAF far above right, the apps left),
+and every arrow between the subnets runs round the private subnet's end.
+
+Two forms of a tie-break, each behind a probe and measured on the 49 fixtures against
+0710170 (crossings 200, bends 913, hugs 18, foreign 12, close 8, zigzags 37):
+
+- *Declaration order* (the member listed first goes above, for group pairs or for every
+  pair: the same result, since only groups tie on these fixtures): hybrid_cloud
+  crossings 7 to 2, length 7,958 to 5,950 px, width 1716 to 1224, the public subnet
+  over the private over the data subnet with the ALB dropping straight onto the apps;
+  but fintech's Batch & reporting, listed before the Data stores it exchanges one edge
+  each way with, is lifted into the Core domains' row (crossings 13 to 18, bends 59 to
+  72, hugs 2 to 6). The listing is not where a reader arrives.
+- *Arrival* (kept): of a tied pair, the member fed from outside the scope by something
+  the scope does not feed back goes above; both or neither, side by side as before.
+  Public is fed by the WAF; neither Batch nor the Data stores is fed from outside the
+  top level, so they stay beside each other. Only hybrid_cloud changes, as above; over
+  the set crossings 200 to 195, bends 913 to 911, zigzags 37 to 36, one more jog,
+  everything else identical. The beside-the-tier rule now reads the settled direction
+  for a pair that tied, so the lifted member is not pulled back down beside the other.
+
+One unit test on `unit_ranks` pins the rule: a pair wired once each way ranks `[0, 0]`
+with no arrival and `[0, 1]` when the first member is arrived at.
+
+**Still open on the generation side.** The arrival rule only acts on ties; a group fed
+from outside that *loses* the majority still goes below. The barycentre inside a tier
+weighs a partner above the same as one beside, so a node with one partner above and
+two beside can still sit at the far end from the two (the ALB case would have remained
+had the subnets stayed side by side); a tier-aware weight is the next placement
+candidate, with the contact sheet as its guard. Container sizing beside a taller
+sibling (section 15) and title placement remain as listed.
+
+### 2026-12-02, round 6: a tier-aware barycentre, measured and dropped
+
+The candidate from section 19's open list: a partner beside an item (its extent along
+the flow overlapping the item's, in another group) weighs more than one above or below
+in the order key, both inside groups (`settle_group`) and at the top level (a unit in
+the same row). Swept at weights 2, 3 and 5 against e8bd617 (crossings 195, bends 911,
+hugs 18, foreign 12, close 8, zigzags 36, overbent 89):
+
+| form | crossings | bends | foreign | hugs | close | zigzags | overbent |
+|---|---|---|---|---|---|---|---|
+| both sites, 2 | 211 | 891 | 10 | 14 | 11 | 35 | 80 |
+| both sites, 3 | 224 | 906 | 12 | 16 | 9 | 34 | 96 |
+| both sites, 5 | 224 | 884 | 14 | 18 | 7 | 32 | 88 |
+| inside groups only, 2 | 222 | 880 | 8 | 12 | 16 | 30 | 77 |
+| top level only, 2 | 206 | 905 | 16 | 13 | 19 | 37 | 85 |
+
+Fourteen fixtures re-order under every form; bends, zigzags and the overbent count
+fall, crossings rise by 11 to 29 (adtech 6 to 15 at every weight) and close pairs
+double. Pulling items toward the partners beside them puts their other arrows across
+each other, and P2 outranks P3: dropped, code reverted. The remaining placement items
+are container sizing beside a taller sibling (section 15) and title placement.
+
+## 20. The room beside a narrow tier, and a chain laid across the flow (2026-12-03)
+
+**The instrument.** `spacing_metrics` now sums, per container, the room beside each
+row of its direct items (items whose extents along the flow overlap form a row; the
+box's extent across the flow less the row's, times the row's extent along it), in
+thousands of px², as `box_slack` on the spacing line (`RDG_DEBUG_METRICS=1` names each
+container with its rows' widest and narrowest). Over the 49 fixtures at e8bd617: 5,327
+k px²; hybrid_cloud 843 k (31 percent of its canvas), ride_hailing 755 k, k8s 436 k,
+marketplace 397 k. Of 89 multi-row containers, 46 have a row under half their widest.
+The four worst containers share one shape, a narrow feeder row over a wide consumer
+row: hybrid_cloud's Global edge column (152 px) over its two regions (1,010), ride_
+hailing's trip domain (466) over marketplace and growth (1,257), k8s's monitoring and
+ingress (422) over ns:shop (843), multi_region's single node (108) over four regions
+(822). A layered layout cannot fill that room: the feeder has to sit in its own tier.
+
+**The remedy that reads as drawn by hand.** When the narrow row is a single child
+group that is a chain (three or more items, one per layer) and the row is narrower
+than a third of the container's widest, the chain is laid out again as one layer
+across the flow and the container arranged again (`Compound::flat`, in
+`layout_group`): DNS, CDN and WAF in a row at the top of the Cloud account instead of
+a column beside empty room. Only hybrid_cloud qualifies among the fixtures: height
+2,219 to 1,979 px, its `box_slack` 843 to 557 k, one more bend, everything else on the
+set identical. The chain keeps the order it was declared in. One layout test pins it:
+a chain of three over two wide groups comes out on one y in chain order.
+
+**What the instrument leaves.** The other three shapes (a narrow group of several
+rows, two narrow groups side by side, a single node) have no chain to lay across; for
+them the room is the price of the tier, unless the feeder is drawn beside its
+consumers as a side column, which the side-column rule (`SIDE_MIN_RANKS`) reserves for
+units wired to three or more tiers. Title placement remains as listed.
+
+## 21. Titles: the room they push content into, measured; wrapping a character earlier (2026-12-03)
+
+**The instrument.** `spacing_metrics` reports `title_room`, the sum of
+`LayoutResult::group_title_shift` (how far a container's content is pushed right of
+its title so an arrow from above clears the text; `RDG_DEBUG_METRICS=1` names each
+container). Over the 49 fixtures at 91d48fa: 2,076 px on 15 fixtures; k8s 310 (two
+28-character deployment titles over two and three icons, 149 and 157 px each), fintech
+239 (External rails 117, a 14-character title over a fed 44 px icon), hybrid_cloud 193
+(On-premises 73), youtube 184. Against the fixtures' widths (49,907 px) the room is
+0.4 percent; what a reader sees is a lopsided box, the first node 150 px in from the
+border under a title.
+
+**A title at the right end**, measured and dropped: the layout put the title at the
+right when every fed top node cleared it there with no shift (a new set on the
+result, the title rectangle taking the side, the routing zones, the compaction and
+both renderers following). It fires on 2 of the 15 (youtube's Data Stores, marketplace's
+Data stores; elsewhere a fed node sits under the right end too), saves 128 px of the
+2,076, re-decides those two fixtures' routing (youtube length +8 percent, marketplace
+two foreign crossings), and a right-hand title is an unusual convention for a reader.
+
+**Wrapping a character earlier**, kept: the title wraps onto two lines past 27
+characters instead of 32 (`group_title_wrap_chars`). Swept at 24 (four fixtures move:
+youtube re-routes, length +12 percent) and 27 (k8s and a 15 px change on lld): k8s
+width 1,009 to 911 px, title room 310 to 138, bends 17 to 15, the two deployment boxes
+flush with their content; set totals bends 912 to 910, everything else identical. One
+test pins the width.
+
+**Open.** The principled form wraps only when the title would push the content
+(fintech's External rails and hybrid_cloud's On-premises would then wrap at 14 and 11
+characters, which needs the decision stored per group and read by every caller of
+`group_title_lines`); it would reach about 1,300 of the remaining 1,900 px.
+
+## 22. Nearly straight arrows, counted (2026-12-03)
+
+`spacing_metrics` reports `near_straight`: arrows of exactly two bends between two
+nodes whose centres across the flow differ by less than the default node spacing
+(36 px), where a slide of one node would make the arrow straight (`RDG_DEBUG_METRICS=1`
+names them with the offset). Over the 49 fixtures at 330694a: 16 (video_conferencing
+4, marketplace 3, adtech 2, hybrid_cloud 2), under a percent of the 910 bends; the
+placement's sliding toward partners already takes the rest. An alignment nudge before
+the compaction's re-route would remove at most those 32 bends, and every placement
+change so far has re-decided bets on a dozen fixtures (sections 18 to 20), so none is
+tried; the count stands guard.
+
+### 2026-12-03, later: a title split on the layout's demand
+
+The principled form from section 21's open list: in `layout_group`, when a title on
+one line would push the content right (a fed node under it) and the title has twenty
+or more characters with a space, the shift is computed again with the title split
+onto two lines; a split that saves at least a stub is taken and recorded on the result
+(`LayoutResult::group_title_wrapped`), which the title helpers, the routing's title
+zones, the compaction and both renderers read. At a twelve-character floor the split
+reached short titles ("Third parties", "External rails") that read worse on two lines,
+and the bets re-decided twelve fixtures (close pairs 8 to 12, fintech crossings 13 to
+20); at twenty, four fixtures change: title room 1,904 to 1,474 px, crossings 195 to
+191, close pairs 8 to 7, jogs 6 to 5, hugs 19 to 21, zigzags 36 to 38, widths -0.3
+percent; hybrid_cloud's On-premises data centre and youtube's Video Processing
+Pipeline split, youtube re-routes with two crossings instead of five. Two layout tests
+pin it (a long title over a fed node splits; one that cannot split still shifts).
+
+## 23. Hooks and loops: the wrong face, and the long way round (2026-12-03)
+
+A visual inspection of all 49 fixtures (notes and report beside the harness) found the
+two patterns a reader names first: an arrow that leaves a node's side face at node
+height and turns at once, or comes into a side face from above, where the bottom (or
+top) with a small jog would read as one stroke; and a route that goes round a box, a
+margin or the page for a target one or two rows away. Both are now counted.
+
+`hooks` (`review::is_hook`): an arrow end on a face whose axis is not the one the two
+icons are apart on (a side face while the icons' columns overlap within a stub, a top
+or bottom face while they sit side by side), or on the face that faces away. Measured
+from the icons, not the caption-wide boxes, else every captioned node is "stacked"
+with its neighbour; the side faces of a back edge are exempt (a flowchart's loop up
+the side). `loops`: routes whose length exceeds the Manhattan distance of their ends
+by 30 percent or 160 px, whichever is more (the stricter `detours`, 2.5 times, fired
+once on the set). `RDG_DEBUG_METRICS=1` names both, and `metrics: final` marks the
+lines of the drawing that is kept among the candidates'.
+
+Over the set at 75b725d: 101 hooks, 23 loops, every hook on an arrow the grid search
+planned. The search priced a side pin at 5 and a captioned node's bottom exit at a bend
+(75), so a side exit with one bend beat a bottom exit with two on every stacked pair.
+`W_HOOK` (ortho.rs) now adds a bend's worth to a hook pin: hooks 101 to 70, crossings
+191 to 181, foreign 12 to 10, near-straight 15 to 11, against bends 910 to 936, close
+pairs 7 to 13 and zigzags 38 to 44, length +0.2 percent; eighteen fixtures change.
+By eye: youtube's clients drop straight into the gateway and the data stores spread
+under their services; lakehouse's partner files reach the loader straight; video
+conferencing's PSTN carrier is entered from above instead of below; healthcare,
+ride_hailing and fintech read the same. Measured and not kept: the hook cost at 40
+(crossings 194), 100 (212), 150 (208) and 300 (212), a cheaper caption exit beside it
+(foreign 12 to 16), the channel router's side-exit margin at 2 and 4 pitches (six and
+seven fixtures, hooks -2, crossings +3 at 4), and charging hooks or loops in the judge
+(20 and 50 per hook: three and seven fixtures, crossings 179 and 184; 100 and 200 per
+loop: no change, then crossings 188). A unit test pins the hook rule.
+
+## 24. The one slanted arrow (2026-12-03)
+
+architecture's gateway-to-orders arrow was drawn as a straight slanted line among
+orthogonal ones, and nothing counted it: `segment_orientation` returns `None` for a
+diagonal and every caller skips it. The plan behind it was orthogonal in the channel
+router's frame: a left exit on the gateway's caption-wide box edge, no lane between the
+bands, and an entry on the orders node's top that `assign_ports` had moved under the
+exit's x (a port with no lane chases the other port's coordinate), so the stub had
+zero length and the route was one vertical leg down the box's edge. The renderers
+draw a captioned node's arrow from its icon (`attach_point` pushes a side port inward
+to the mark), 56 px to the right, and with no horizontal leg to absorb the move the
+vertical became a diagonal.
+
+Two changes. `assign_ports` leaves both ports where the plan put them when the two
+faces are at right angles with no lane between (a corner route keeps its stub). And
+`spacing_metrics` counts `diagonals`, segments that are neither vertical nor
+horizontal, charged 300 each in `plan_score` so no candidate with one is chosen while
+an orthogonal one exists; a judge test pins both the count and the charge. Over the
+set: diagonals 1 to 0, six fixtures change (architecture bends 7 to 9 for the stub and
+its turn, plugin_system crossings 3 to 2 and hooks 6 to 3, layout_hints' scrape arrow
+enters the primary's side and its shortest arrow grows from 24 to 48 px), totals
+crossings 181 to 180, hooks 70 to 68.
+
+## 25. A parent's subclasses share one arrowhead (2026-12-03)
+
+UML draws the generalisation arrows of one parent's children into one trunk: a short
+bus beside the siblings, one line to the parent. rdg routed each one on its own, one
+straight into the parent's bottom and the rest hooking into its left and right faces
+(section 23's inspection, finding C). The trunk machinery for arrows written with
+several ends (`trunk.rs`, a ladder outside the members' box, or at the shared node)
+does the drawing; what was missing was the set. `build_graph` now forms an `EdgeSet`
+from two or more inheritance or realization arrows into one parent (one style, no
+step, no named port), flagged `implied`, with no rank constraint added.
+
+An implied set is a bet, not a rule: in `plan_all_edge_routes` each one is bundled on a
+copy of the plans and kept when `plan_score` is no worse. Bundling every fan as written
+sets would have taken compiler_pipeline from one crossing to nine (AstNode's children
+Module, Item and Expr sit on three ranks across the page, and the bus to reach them ran
+across the Driver and Parser arrows) and broken two ladders in warehouse. Judged: six
+fixtures change, crossings 180 unchanged, bends 940 to 935, overbent 88 to 81, length
++0.2 percent; kept are BaseNotifier's three notifiers (notification), Plugin's four
+realizations and Loader's two (plugin_system), Movement's four subclasses (warehouse),
+CancellationPolicy's and DomainEvent's pairs (booking) and Visitor's implementors
+(compiler); dropped are AstNode's and Expr's (compiler), AggregateRoot's (booking),
+PaymentMethod's (payment) and PickingStrategy's (warehouse) on some candidates.
+`RDG_DEBUG_BUNDLE=1` prints each fan's score against the plans without it. A graph test
+pins the set (two subclasses make one, a lone one does not, no rank constraint).
+
+## 26. One bus, not a ladder (2026-12-03)
+
+A bundle's members each joined the trunk on a rung of their own, a lane deeper than
+the last ("so no ladder rung crosses another's drop"), which drew three to five
+junction dots stacked 15 px apart on the trunk (healthcare's audit-proxy, multiplayer's
+gateway, fan_arrows, k8s' ingress: section 23's finding D). A member now tees into the
+rung of the member before it on its flank of the trunk, at that member's drop, so the
+members share one line with a dot per member; a deeper rung only when that line is
+taken (`trunk::shared_rung`, in both the ladder at the members and the one at the
+shared node). Over the set: thirteen fixtures change, length 280,100 to 273,903 px
+(-2.2 percent), healthcare crossings 17 to 12, hugs 24 to 21, jogs 5 to 3, zigzags 45
+to 43; ride_hailing 36 to 38 crossings and video conferencing 11 to 13 on re-decided
+bets, both read the same. Not pursued from the same finding: a hub icon's one face
+taking three or four arrows 15 px apart (SFU, video_blobs, admissions). An icon's top
+face holds three or four ports, the sources sit above, and spreading the rest to the
+side faces is what the ports already do; the pitch is the look of a busy node.
+
+## 27. The band above a container's first row (2026-12-03)
+
+Section 23's finding F named containers whose first row sat far below the box top:
+multiplayer's Telemetry 412 px, lakehouse's Serving 272 px, ride_hailing's Growth 93
+px (`band_room` on the spacing line, 968 px over the set, measured against the title's
+padding). Without the compaction pass there is no band, so the pass made it: its
+`settle` floors a top border down by the least slack to the items it precedes, and
+among those was an arrow's label that had slid up its own leg to just under the border
+in the placement (the Serving box: "write back" above reverse ETL, slack 0, while the
+nodes had 272). The slack is now taken over the content alone, nodes and inner
+borders; the floor then pushes the label back down its leg through the ordinary
+constraints. Over the set: band_room 968 to 135, eleven fixtures change, length -0.6
+percent, overbent 82 to 79, crossings 180 to 178, hugs 21 to 26 (ride_hailing's bets
+re-decided, 3 to 8; it reads the same). A compaction test pins it.
+
+Measured and dropped on the way, before the cause was found: keeping the channel
+router's tracks out of a group only one end of the arrow is in (one fixture changed,
+band unchanged), and raising the search's price for a leg inside such a group from
+0.1 to 1 and 3 px (crossings 194 and 183, band_room up). The band was never the
+routers' lanes.
+
+## 28. Chain snap and repeated labels, measured and dropped (2026-12-03)
+
+Section 23's findings G and I. The final drawings carry eleven nearly straight arrows
+(offsets 16 to 34 px: adtech's SSP to gateway, hybrid_cloud's standby ALB to app,
+k8s' ingress to web-1). A nudge before routing that slides the target, else the
+source, onto its partner's line when the row has the room and no other partner already
+lines up with it (`align_near_straight`, tried in `compute_layout`) changed thirty
+fixtures: near_straight 11 to 10, crossings 178 to 210 (ride_hailing 35 to 49, fintech
+14 to 21), close pairs 10 to 15, hooks 69 to 72, against bends 929 to 904 and length
+-1.1 percent. Section 22's prediction held: a placement change re-decides the bets
+everywhere, and the one arrow it straightens is not worth that. Dropped.
+
+Repeated labels: the same text on two arrows leaving (or entering) one node drew
+twice, 20 px apart (kubernetes_cluster's two "scale signal"). Folding at two instead of
+three (`annotate.rs`) removed a label in sixteen fixtures, among them state machines
+where the two arrows are two transitions into one state ("withdraw" from Draft and from
+Submitted, "cancel" into Cancelled) and the one left unlabelled misreads. Dropped; the
+fold stays at three, where the middle arrow of a fan carries the text. The sequence
+notes stretched over 760 px (blue_green, saga) are written `over: [a, b]` and span the
+two participants named: by spec.
+
+## 29. Two containers under one outside feeder stand side by side (2026-12-03)
+
+A second inspection with new fixtures (beside the harness: `fixtures/`). A deployment
+nested four deep, two regions under one DNS, came out as a strip 609 by 2,312 px:
+the US region stacked under the EU region because of the one replication arrow
+between their databases, and the failover label sat 450 px from its arrow. The rule
+that keeps two sibling groups side by side across a light link (section 19,
+`SIBLING_LINK_MAX`) asked for a shared feeder *inside* the scope; the DNS sits outside
+the account. `RankHints::fed_by` now carries each item's outside feeders (the ones
+behind `upstream`), and two groups fed by one of them count as siblings too. The
+fixture (now `examples/deep_nesting`) comes out 809 by 1,404 px with the regions side
+by side and no crossing.
+
+It is a bet (`LayoutConfig::outside_siblings`, the "stacked siblings" variant in the
+review's list, `RDG_DEBUG_SIDE=1` prints the verdict): two domains under one gateway
+may route better stacked. Forced on, fintech and ride_hailing changed (crossings 178
+to 187 over the set); judged, ride_hailing keeps its stacked drawing (the variant wins
+alone, but the other bets are tried again on top of it, and no pass-through on the
+stacked tiers wins back) and fintech keeps the pair: its three domains in one row with
+the stores beside them, 2,561 by 1,990 px to 2,195 by 1,683, crossings 14 to 17. Set:
+crossings 178 to 181, length -0.9 percent. A unit test pins the rule and its report.
+
+## 30. A route that leaves its own box must come back (2026-12-03)
+
+Of the loops left after section 23 (lakehouse's Airflow to dbt out of its Compute box
+and back with 65 px of gutter free inside, netflix's CMS to catalog, deep_nesting's
+ALB to the second app round the whole account), the search's cost breakdown
+(`RDG_DEBUG_ORTHO=costs`) showed the cause: an own-border crossing costs 12, so out
+and back costs 24 against a lane inside the box that runs beside a node (`along_node`)
+or a border; and the lane nudge then centred the lone outside leg in the free space
+beyond the box (Airflow's leg slid from x 1162 to 1426). `Constraints::both_groups`
+now names the groups both ends are in, and crossing one of their borders adds
+`W_EXCURSION` (300) per crossing. At 100 the lakehouse loop stayed; 300 and 1,000
+agree: three fixtures change, loops 21 to 19, bends 940 to 933, crossings 181 to 180,
+hugs 29 to 36 (the inside lanes run beside nested borders; deep_nesting takes six of
+the seven). By eye all three read better: Airflow to dbt runs down inside its box and
+the Serving box sits beside Compute; CMS to catalog stays inside Content Operations;
+deep_nesting's second apps are fed inside their regions and the failover label sits
+beside its source.
+
+Measured first and dropped: a lane nudge that leaves a lone leg where the search put
+it instead of centring it (crossings 181 to 194, the centring is what keeps legs off
+each other), and letting the simplifier take an equal-bend alternative that crosses
+fewer borders (hooks 73 to 83, close pairs 10 to 15 on re-decided bets).
+
+## 31. Labels, hugs and self-loops: looked at, left (2026-12-03)
+
+Label anchoring (inspection finding I). The placer already prefers the start of an
+arrow (`0.15` per px along the route in `annotate.rs`), so a label 300 px from the
+target (kubernetes_cluster's "DNS resolve", "svc routing") sits where a reader starts
+following the arrow, by design. The placements that cost most on the final drawings
+(`RDG_DEBUG_ANNOTATE=1`) are youtube's "HTTPS video playback", floating because its
+arrow shares a lane with another the whole way, and deep_nesting's replication and
+failover labels, priced for the perimeter they sit on and placed beside their arrows
+since section 30. Nothing to change in the rule.
+
+Border hugs (finding, sections 18 and 27: 12 at the branch's start, 36 now). On the
+final drawings they are lanes beside nested borders (deep_nesting eight, ride_hailing
+eight) and legs within the 22 px band of a box edge. The search's price for running
+beside a border (`W_ALONG_BORDER`, 2 per px) at 4 and 8 takes hugs to 20 and 12 but
+crossings to 190 and 200 and loops to 28 and 25; a wider border lane (`BORDER_LANES`
+2) takes hugs to 30 for crossings 196 and close pairs 18. A hug is the look of a lane
+beside a box, and every lever that removes it sends the arrow somewhere worse. Left.
+
+Self-loops (the new LR fixture's scheduler "tick"): one arrow in one fixture, drawn
+as a small hook under the icon with its label touching the caption. No fixture in the
+bundled set has one; left as a note.
+
+## 32. The far-end badge is hollow (2026-12-03)
+
+A numbered arrow longer than 600 px carries its step twice, at the source and again
+before the arrowhead (`END_BADGE_FROM`), so the number can be read at either end. Drawn
+alike, the two read as two arrows with one number (ci_pipeline's 4, 8 and 9,
+clickstream's 7, the LR flowchart's 6, 11 and 15: inspection finding I). The far-end
+badge is now hollow in both backends: the badge colour as a ring and as the number,
+the canvas behind, 0.8 of the size as before. An echo of the badge at the source, not a
+second step. No metric moves; both backends' badge tests check it.
+
+## 33. Wrapper-group voids, looked at, left (2026-12-03)
+
+The last finding of the inspections: a wrapper holding sub-groups a third to a half
+empty (ride_hailing's Core platform services with Trip domain alone in its top row set
+right, kubernetes_cluster's app namespace with the autoscaler alone top right). The
+room beside each row is measured (`box_slack`, section 20): 4,977 k px² over the 50
+fixtures, ride_hailing 760 k, hybrid_cloud 546 k, k8s 391 k. In every case the row
+that leaves the room holds one child placed under its feeder by the barycentre (Trip
+domain under the gateway, the autoscaler beside the frontend) and feeding both
+children of the row below, so it cannot join that row; sliding it to the wrapper's
+edge would trade the room for a slanted feed and a longer drop, which section 22's
+near-straight measure and section 28's chain-snap trial already priced. The one form
+that was a defect, two siblings stacked for a light link under an outside feeder, is
+section 29. Left.
+
+## 34. An arrow keeps a gap from the border it runs beside (2026-12-03)
+
+The complaint: arrows running parallel to a container border with no gap, or an
+uneven one — in deep_nesting the ALB-to-app arrows lay on the AZ boxes' sides, in
+lakehouse the CRM export ran down the Ingestion box's left edge for 600 px, in lld a
+trunk lay along a crate's top. The judge's `border_hugs` (section 11) counted 36 over
+the 50 fixtures, and the per-hug distance printed under `RDG_DEBUG_METRICS=1` showed
+seven of them within 2 px of the line and sixteen within 10. Four separate causes,
+found by printing the hugs the search router itself leaves (none within 4 px) against
+the final drawing's:
+
+- *The cost model could not tell on from beside.* Running within a lane of a border
+  cost a flat 2 per px, the same on the line as 20 px off it, and every group border
+  is a grid line. The along-border price now grows as the gap shrinks: 2 per px at a
+  lane's distance rising to 3 on the line (`W_TIGHT_BORDER`, 1 per px at zero gap);
+  a title strip counts as zero gap. At 2 and above the search left more borders but
+  crossed more (183, 188 at 4, 188 at 8); an extra price inside the 4 px smear band
+  (8 per px) moved nothing the graded one had not.
+- *The grid had no line in a narrow corridor.* Between a nested box's side and its
+  parent's, 32 px apart, the only lines were the two borders themselves: a midpoint
+  line was added only to gaps over twice the stub clearance. Every gap of 20 px or
+  more between two border lines (the outermost lines included) now gets its middle
+  line. The same rule for gaps beside one border — a border and a node, say — was
+  measured and dropped: it gave iot_fleet a loop and adtech three crossings.
+- *The nudge gave up.* A segment with open space on one side was skipped outright;
+  one with a border under it and a title strip beside it was pinned, since the
+  border counted as lying on the open side. Now a corridor too narrow for a full lane
+  off both sides takes its middle, a border exactly under a segment counts as lying
+  on the side with less room, and a leg with open space on one side backs off the
+  other side's limit by a lane and no further.
+- *The spread pass and the simplifier put legs on borders.* Spread walks a blocked
+  leg back from its target a pixel at a time and took the first spot that touched no
+  *new* border, so a leg already within a lane of one stopped on the line; now a move
+  may not bring a leg nearer than half a lane to a border it is already beside. The
+  simplifier chose fewer-bends candidates on grid lines regardless of borders; a
+  candidate may not run along more borders than the route it replaces.
+
+Over the 50 fixtures: border hugs 36 to 20, of which one within 2 px (hybrid_cloud's
+app-to-directory leg, 95 px long, in a 4 px corridor between two nested left sides)
+and deep_nesting's two app-to-database legs in the 8 px corridor between its two
+private boxes' right sides, where no line is a lane off anything; crossings 180 to
+177, foreign unchanged at 10, close pairs 11 to 13, jogs 4 to 7, length within 0.1 %.
+Render time 20.6 to 21.1 s for the set.
+
+## 35. A side exit's line through the group's padding takes the padding's room (2026-12-03)
+
+The complaint, from a picture: hybrid_cloud's LDAP arrow leaves app (az-a) by its
+left face, runs 75 px down the private subnet's left border at 1 px from it, then
+steps 12 px right under the subnet and drops into Active Directory — three bends where
+one would do, on the border the whole way.
+
+Traced, stage by stage (a temporary probe printing the edge's path after each pass of
+`plan_all_edge_routes`, then of the channel router's phases):
+
+- *The kept plan set is the channel router's.* Its set scores 2138–2489 against the
+  search's 2590–4119 on every variant of this fixture, so the search router's clean
+  one-bend route for this edge (which spread then parts 8 px from the border) is never
+  what the drawing shows. The compaction pass carries the shape it is given.
+- *The channel router's line is the target's box centre.* The line through the band
+  between is picked from the target's centre (154) and the source's; the target's
+  label-wide box is centred 2 px inside the subnet's left border. `side_faces` then
+  carries that line up through the source band for a side exit although nothing in
+  the band's 32 px padding is an allowed lane (a lane there would need the border lane,
+  22.5, plus the lane clearance, 18): the exception for a line within 1.5 clearances of
+  the face lets it through, on the border.
+- *The jog is the title's doing.* The on-premises group's title covers the left end
+  of Active Directory's top face, so the face starts 1 px right of the line; the lone
+  port goes to the face's centre (165.8) and `snap_runs` cannot pull the run over,
+  because the source band allows nothing there. The 12 px step is the difference.
+- *Why a side exit at all:* leaving a captioned node's bottom face costs a bend
+  (`W_CAPTION_EXIT`) and both bottom port slots lie within a pitch of the cache arrow's
+  port (`W_PORT_TAKEN`, 400 each), so the left face is the only sane exit, and the
+  32 px padding cannot hold a leg 24 off the node box and 22.5 off the border.
+
+The rule (`channels::padding_middle`): a side exit's or entry's line that runs through
+the group's padding — between the face and the nearest border of a group the edge is
+in, or within a lane past that border — takes the padding's middle, pushed to a pitch
+off the face when the middle leaves the stub shorter than that, provided that puts it
+farther from the border, every band of the run allows it, and the port at the run's
+far end can sit on it. The lanes move only once the side exit's own checks pass: a
+first version moved them before, and an arrow in docs/architecture whose line lay
+under another node (refused as a side exit, rightly) came out 59 px off its target's
+centre. One unit test: a node at its group's left edge, a target below and to the
+left with a row between, the line a pitch off the face and the target entered on it.
+
+Measured and dropped, both for the same reason — room moves whole layouts:
+
+- *Group side padding of what a leg needs, 47 px (24 clearance + 22.5 hug band),
+  everywhere:* crossings 177 to 192, hugs 20 to 22 (deep_nesting 11 to 2 but iot 1 to
+  4, ride_hailing 2 to 5), width +3 %, length +4 %. At 40 px much the same.
+- *Placing a unit alone in its tier under the one partner its edge could run straight
+  to* (a geometric `drops_straight` — a stub's width of clear air along the flow out
+  of the unit — weighting that edge's pull 1 against 0.05 for an edge that will bend
+  whatever the place): crossings 177 to 188, foreign 10 to 16, loops 23 to 30, 15
+  fixtures move, and hybrid_cloud's own LDAP went round the outside of the cloud: the
+  two units chase each other across the placement sweeps.
+
+Over the 50 fixtures only hybrid_cloud changes: bends 23 to 21, jogs 1 to 0; set
+totals jogs 7 to 6, bends 931 to 929, length −25 px, hugs 20 (the LDAP leg is now
+14 px from the border, inside the judge's 22.5 px band still, clear by eye). What is
+left is placement: Active Directory sits 62 px left of app (az-a), so the arrow bends
+once however it is routed; and a 32 px padding never holds a leg a lane off both the
+node and the border, which is why the remaining hugs are the 12–22 px ones in nested
+paddings.
+
+## 36. A fold's continuation enters the next column by whichever face is straighter (2026-12-03)
+
+From the user's second look at the whole set, four defects and an audit:
+
+- *lld: the "acyclic CompiledGraph" arrow loops over the top of the layout column to
+  enter Sugiyama Hierarchy from above, when its left face is right there.* The fold
+  (section on strips) hinted "top" for every continuation landing on the next column's
+  first tier, by analogy with text; the hint also sent the whole diagram to the search
+  router. With the hint gone the router takes the gutter between the columns and the
+  left face: 5 bends to 2, 400 px shorter. Only lld changes over the 50 fixtures. The
+  hint, its `LayoutResult` field and `Columns::entry` are removed; the lanes up the
+  gutter stay.
+- *fintech: API gateway, channel BFF, payment-orchestrator and fraud-detection are
+  15–18 px off one spine.* Within the Payments group each layer is placed by the mean
+  of its partners' targets (`settle_group`); the orchestrator has eight partners,
+  seven of them to the right and below, so the mean is nowhere near the BFF above or
+  the fraud service below, and the single arrows in and out each step sideways. A
+  spine (the longest chain, as the flat layout's `spine` pin does) would need its own
+  priority here; not done this round.
+- *healthcare: the audit-proxy fan looks odd at its joints.* Three of its five members
+  enter their targets by a side face rather than the top: the Clinical domain's title
+  swallows patient-service's left top pins (the title zone is an obstacle inflated by
+  a clearance), the search router paid crossings for the top entries elsewhere, and
+  the bundle keeps each member's tail as routed, so the bus ends in bends into side
+  faces instead of drops. Not changed this round.
+- *hybrid: the S-bends between app (standby) and RDS replica, and into it.* The two
+  subnets are single-item layers of VPC B, each left-packed: the replica's target is
+  the mean of app (standby) above (+34) and RDS primary beside the region (−203),
+  clamped to 0, so the replica sits 48 px left of the app. Every way of lining the two
+  up was measured and lost on the set — see below.
+
+Measured and dropped (all against the committed state, crossings 177):
+
+- *Same-tier partners ignored in a group's within-layer placement:* crossings 224,
+  12 fixtures move; also for the order (ordering kept, position only): 203.
+- *Each partner's target clamped into the layer before averaging, then snapped onto
+  the nearest along-flow partner within a pitch:* near-straight pairs 16 to 7, excess
+  106 to 92, but crossings 196 (ride_hailing 31 to 49 as its whole shape changes,
+  lakehouse 3 to 8), foreign 10 to 18. Clamp alone: 203. Snap alone: crossings 173 but
+  hugs 23, close pairs 16, near-bend crossings 8. Along-flow partners only, lateral
+  ones as a fallback: 206/207. Lateral partners clamped only: 199/209.
+- The lateral pulls these variants weakened keep items near the side an arrow from
+  the neighbouring unit arrives on; losing them costs crossings across the set even
+  where one arrow straightens.
+
+The audit of fixed numbers (`rg` over `const` in the crates): 104 numeric constants.
+About 30 are cost weights of the search router, the judge and the badge placer
+(`W_BEND` 75, `W_CROSS` 100, `W_PORT_TAKEN` 400 …), dimensionless and relative to one
+another; about 40 are raw pixel thresholds (`CORRIDOR_MIN` 20, `NEAR_BEND` 20,
+`SAME_LANE` 4, `DETOUR_MIN_EXCESS` 160, `LONG_RUN` 160, the badge margins, the
+tolerances); the rest are counts and ratios (sweeps, fold tiers, aspect bounds). The
+geometry the drawing is built from (padding, pitch, clearance, lanes, port spacing)
+comes from the design tokens and scales with the unit and the fonts; the raw pixel
+thresholds do not, and the weights adapt to nothing about the diagram beyond the
+variants the review judges (routers, spacing, fold, side columns, compaction). Making
+the thresholds token multiples is a mechanical change checked byte for byte; making
+the weights answer to the diagram's nature is a design.
+
+## 37. Thresholds are design units (2026-12-03)
+
+The audit in section 36 counted about forty raw pixel thresholds among the constants.
+Those that are distances now come from the tokens' unit (`DesignTokens::px`), so a
+theme with a larger unit scales them with the drawing; the costs stay plain numbers
+and the sub-pixel tolerances (`TOL`, `EPS`, `SNAP`, `SAME_LANE`, a stroke's worth)
+stay pixels, since they are about rendering precision, not the design's scale.
+
+Converted, as unit multiples: the corridor minimum and the near-bend reach of the
+search router (2.5), the detour excess (20), the overlap minimum of the review, the
+polish and the de-overlap pass (1.5), the parallel-run minimum and the long run of the
+spread pass (1.5, 20), the track share gap (3), the stub's air and the clip margin
+(0.5, 0.75), the caption clearance (0.75), the badge air, own margin, end zone and reach
+(1, 0.75, 1.25, 75), the far-end badge threshold (75), the label's bend clearance,
+leader distance, branch reach and span padding (1.25, 2, 5, 8), the legend's item gap
+(2.5), the line-jump radius (0.625) and the cylinder cap, which already was a token but
+was ignored for type-based cylinders. Where a free function had no tokens the value is
+a parameter; `clip_margin`, `caption_clearance`, `min_parallel` and the review's two
+thresholds are functions of the tokens.
+
+Checked byte for byte: every fixture's SVG and draw.io output, 100 files, identical
+before and after at the default unit. The check caught the one mistake on the way: the
+leader threshold's constant changed to units while one comparison still read it as
+pixels, and every label two pixels off its line grew a leader. What is still raw: a
+few inline literals (the 16 px badge start and the 140 px short arrow in the badge
+drift, the legend's 30 px swatch width, the label gap table's 45/90/110/130 costs are
+costs), and the weights, which adapt to nothing about the diagram.
+
+## 38. A chain of single items in a group lines up (2026-12-03)
+
+The complaint (section 36): hybrid_cloud's app (standby) and RDS replica, each alone
+in its subnet, stood 48 px apart, so the arrow between them was an S; fintech's BFF
+and payment orchestrator likewise. Inside a group each layer was placed at the mean
+of every partner's target, and the replica's partners were the app above (+34) and
+the primary in the region alongside (−203, clamped to 0): a sideways pull decided a
+vertical arrow's shape.
+
+The rule, in `settle_group`: an item alone in its layer with exactly one partner
+before it along the flow sits straight under that partner; and a chain of single
+items settles on its widest member, which fills the group and cannot move, each item
+above it lining up over its child and each below it under its parent. Partners beside
+the tier (the primary) keep their say in the order and in every other item's mean,
+which is what the earlier variants lost (section 36: crossings 196–224). Measured
+against the state before (177 crossings): crossings 182, bends 928 to 905, excess 105
+to 92, near-straight pairs 16 to 7, jogs 6 to 3, zigzags 46 to 44, length −1.6 %;
+border hugs 20 to 28 (four within 10 px: a line the channel router lays on a port
+beside a subnet border, the next round's subject), close pairs 13 to 16. ride_hailing
+takes a different shape (aspect 0.80 to 1.18, length −25 %, zigzags 8 to 4, crossings
+31 to 32), compact rather than tangled by eye. Region B's four nodes now stand on one
+vertical line; fintech's BFF and orchestrator do too. One unit test: a region whose
+replica is the widest box of its subnets stands under its app.
+
+Measured and dropped: the same rule for an item with siblings (the first in order
+takes the parent, the rest pack after it): crossings 186, near-bend crossings 9, and
+fraud-detection under the orchestrator but the orchestrator still 207 px off the BFF,
+since the Payments group's own place is the mean of eight cross edges. A spine (the
+flat layout's heaviest chain, cut at sideways hops, pulled to one line at ten times
+the weight at both levels): hugs 38, crossings 187, and the chain not even straight —
+one line across side-by-side groups over-constrains them. The sibling case and the
+group's own placement under its one feeder are the open halves of the fintech spine.
+
+## 39. A hug on the line costs twice one with room, and tracks keep off borders (2026-12-03)
+
+Two of the four tight hugs left by section 38 traced to the same two gaps. The
+tracks pass (section 13, step 2) spaced its tracks about a gap's middle with no
+regard for group borders, so a track could fall on a border line; a track now keeps
+the hug band off every border its leg would run beside, moved to the band's edge on
+the side it was on. And the judge charged every hug 40 points whatever its distance,
+so between a variant with a leg on a border line and one with the same leg 20 px off
+it had no preference, and multi_region's ALB-to-app leg lay on the public subnet's
+side (0 px) in the kept variant. A hug now also adds its tightness — 1 on the line,
+fading to 0 at the band's edge — charged another 40 (`W_TIGHT_HUG`), so a hug on
+the line costs twice one with room.
+
+Over the fixtures: hugs 28 to 16, of which two within 10 px (adtech's lake-to-enrich
+leg at 8, ride_hailing's ETA leg at 3); crossings 182 to 183, bends 905 to 909,
+loops 23 to 27, length +0.4 %. deep_nesting's eleven hugs go: its arrows now run
+round the AZ boxes through the region's padding instead of down the 8 px corridors
+between them, four loops and a third more length for lines a reader can tell from the
+boxes. multi_region's drop stands 20 px off the subnet.
+
+Looked at and left, the healthcare fan (section 36): a comb — each bundled member's
+routed tail replaced by a straight drop from the rung into the face that looks at it,
+on a free port slot, when the drop and the rung clip nothing and cross nothing — was
+built and measured. It never fires on the healthcare fan (the orange event arrow runs
+a lane above the bus, so every rung extension is crowded) and fires on the ER
+diagrams' fan-ins, where it costs bends (warehouse 35 to 40). Dropped. The fan's
+side entries remain: the Clinical domain's title keeps patient-service's top out of
+reach of the router, and the others pay crossings for a top entry. A pin penalty for
+a port on a border line was tried too and changed nothing: the port in question sits
+below the subnet, only its approach runs on the border.
+
+## 40. A bundle's members drop straight from the bus (2026-12-04)
+
+The healthcare fan (section 36, the user's second defect): audit-proxy's five arrows
+into the Clinical domain joined one bus, but three members kept the tails the search
+router had given them — a route leaving the proxy's side face and arriving at the
+service's side face, since the per-edge search prices faces by its own far end: for
+patient-service the side-to-side path was shortest and crossed the same orange event
+arrow as the drop, so nothing in the costs told them apart. Forcing a fan's members
+onto the fan's face in the search (a face restriction, then a penalty of one and two
+bends' worth) was measured and lost on the set every time (crossings 183 to 187–233):
+the search cannot see the bus the bundle will draw, and where no bus forms the forced
+face is simply the wrong one.
+
+The bundle step owns the bus, so the tail is re-drawn there. After bundling, each
+member's tail — from its junction on the bus to its own end — becomes a straight drop
+from the bus into the face that looks at it (the top for a bus above the node), on the
+face's middle port or the first free port a pitch out, when the drop and the bus piece
+to it clip no node or title, the drop runs no closer than a lane to a parallel leg, and
+the new tail crosses no more arrows than the old one did. A drop whose bus piece would
+retrace a line already there starts at the drop instead. The round-28 comb demanded a
+tail that crossed nothing and a rung piece clear of every parallel line, so a bus with
+another arrow a lane above it never qualified; this one asks only that nothing get
+worse. Fan-ins mirror it (a member's climb from its bottom face to the bus).
+
+Over the fixtures: crossings 183 to 180, bends 909 to 898, near-bend crossings 8 to 6,
+close parallels 16 to 12, hooks 77 to 75, length −0.7 %. healthcare's patient and
+encounter services are entered by straight drops (results stays a side entry: its
+column is under orders-service's caption); notification's subclass arrows form the
+UML bus with every subclass on a straight line; warehouse's strategy and movement
+fan-ins join by straight climbs; fintech's BFF fan and the game backend's gateway fan
+drop straight. healthcare's bends rise 54 to 58 for a picture with three clean joints
+and no close parallel; nothing else loses.
+
+## 41. A leg keeps off the border it is already near (2026-12-04)
+
+The two tight hugs section 39 left, traced stage by stage with a per-stage path probe
+(the route after the search, the tracks, the spread, the siblings, the bundle, each
+compaction pass, the polish). ride_hailing's ETA leg: the search put it 8 px inside
+the trip domain's border, in the only corridor there is between the border and the
+leg's own stub (the padding is 32 px, the stub 24), and the spread pass's lane
+alignment then slid it to 3 px: that step checked only that a move touched no border
+the leg was not already within a lane of, while the apply step beside it also forbids
+coming nearer than half a lane to one. adtech's lake-to-enrich leg: the same slide,
+toward the campaign box's border, on a four-bend route the compaction later folded to
+two. The alignment now keeps the apply step's rule.
+
+With the slide gone the ETA leg still stood 8 px inside the border, where the search's
+nudge had left it: no lane fits between the border and the stub, and the nudge took
+the corridor's middle (section 34). A leg squeezed inside a group between its border
+and its own stub now steps out to the lane outside that border, when the room is there
+and the step enters no other group (a leg in the gutter between two boxes keeps the
+gutter's middle, as before). One unit test for the step; the alignment guard mirrors a
+tested rule.
+
+Over the fixtures the totals are flat (crossings 180 to 181, bends 898 to 896, hugs 16
+to 15, foreign crossings 12 to 10, excess bends 95 to 90): adtech's events line runs
+clear of the campaign box and its route loses two bends, ride_hailing's ETA leg stands
+a lane outside the trip domain; adtech's lake arrow takes a loop 67 px wider for it
+and a 13 px hug appears on its dashboard line, in the band's outer half.
+
+Measured and dropped on the way, the two halves of fintech's spine (section 38): a
+chain child — of the next layer's items fed by a single item alone, the one heading
+the most nodes downstream, which the item lines up over when that row fills the group
+or lines up over its own child in turn — cost 10 crossings alone (180 to 190) and 20
+with its sibling half, which weights that child's pull above its siblings' together so
+it sits under the parent when the row can move: crossings 183, hooks 75 to 86, loops
+26 to 33 alone. In fintech the Payments row fills its box, so lining the orchestrator
+over fraud-detection moved the group off the BFF instead (orchestrator 92 px off it):
+the spine across side-by-side groups over-constrains them, as section 38 found. The
+gateway-to-BFF step (60 px) and the orchestrator-to-fraud step (45 px) stay.
+
+## 42. A chain runs on through the child that carries it (2026-12-04)
+
+Fintech's spine, second attempt. Section 41 dropped a chain-child rule that lined a
+lone item over whichever child it fed alone headed the most nodes: it cost ride_hailing
+12 crossings, where trip-service lined up over matching-service (4 nodes downstream)
+instead of eta-service (3), a near tie, and marketplace 3, where the chosen child
+headed one node. Where the rule won — fintech (BFF 21 against the identity service's
+1), iot (MQTT 14 against 0, the anomaly detector 7 against 2), healthcare (audit-proxy
+13 against 0) — the child was dominant by a wide margin. The rule now asks for that: the
+chain child heads at least two nodes and at least twice what the rest of its row heads
+together; otherwise the row is a fan and the parent keeps its mean. A single child
+still lines up as section 38 had it. Over the fixtures: crossings 181 to 176, bends 896
+to 878, zigzags 47 to 41; fintech's API gateway, channel BFF and payment orchestrator
+stand on one vertical line, iot's crossings 7 to 3, healthcare's bends 58 to 48.
+
+The new layouts exposed two routing gaps, both the same shape: a stage that
+straightens a route compared border hugs by count. The route simplification (section
+17) swapped a five-bend route for a three-bend one whose last leg ran 135 px along the
+Clients box in the game backend, 6 px off its border, because the old route already
+brushed that border's end for 26 px and one hug is no more than one. The jog removal
+before the nudge never looked at borders at all. Both now compare the length run along
+borders, and jog removal refuses a move that hugs a border the old leg did not.
+Hugs 17 to 7 over the set, foreign crossings 10 to 6, crossings 176 to 172, at a cost
+of 16 bends, mostly ride_hailing's (86 to 94), whose purple store arrows now take
+wider loops; adtech's and the game backend's lines stand clear of their boxes.
+
+The fourth node of the spine, fraud-detection, stays 43 px off the orchestrator. Its
+row (fraud, sanctions, fx: three leaves) has no dominant child, and the two ways to
+line it up both lost: letting a chain run on through the first leaf when the siblings
+head nothing (the orchestrator moved over fraud-detection, and the Payments group,
+placed by the mean of its eight cross edges, did not follow: the orchestrator 135 px
+off the BFF, fintech 14 to 21 crossings), and a weight that pulls the chain child under
+its parent when the row can move (nothing in fintech, where the row fills its box;
+video_conferencing traded 2 crossings for 3 loops elsewhere). The orchestrator's
+first leaf is the first in declared order and nothing in the graph makes it the
+spine's continuation; a parent centred over a fan of leaves is the shape a reader
+expects, and that the orchestrator cannot have either while it stands under the BFF.
+Measured and dropped (sweeps r31leaf, r31leaf2, r31leaf3, r31stuck, r31sib).
+
+One more thing the new layouts turned up: the judge's port pitch counted a bundle
+member's end on the bus as a port on the shared node's face (its stale port fraction),
+so a comb drop at the face's middle read as two ports 0 px apart and the review's
+cramped check vetoed the variant. An end on a bus holds no port; the judge now skips
+it. ride_hailing settles on a different variant for it (crossings 31 to 34, three
+hugs of 15 to 20 px).
+
+Whole turn: crossings 181 to 175, bends 896 to 899, hugs 15 to 9, foreign 10 unchanged,
+zigzags 47 to 46, near-straight pairs 8 to 13, excess bends 90 to 108, length −2.0 %.
+
+## 43. Two nearly aligned ports become one straight line (2026-12-04)
+
+The S-bends again (the user's fourth defect): thirteen Z routes between nodes whose
+centres stood 3 to 34 px apart across the flow. Traced on fintech's branch-to-gateway
+arrow (11 px): both faces had a pin on a shared column, and the search found the
+straight route at cost 372 when offered only those pins, yet returned a Z at 518 with
+every pin — the WAF's arrow, routed first (shortest first), had taken the gateway's top
+centre and the straight column crossed its approach. More rip-up rounds changed nothing
+(sweeps rr1, rr4). Routing nearly aligned edges first fixed seven of the thirteen and
+lost six crossings, and on fintech it flipped the review's layout bet to the compact
+variant, which cannot hold the spine (the orchestrator 148 px off the BFF): dropped.
+A judge term for a Z into a single-parent node, at 55, 100 and 150 points, never
+brought the spine variant back and cost crossings at every weight: dropped (cs0–cs150).
+
+What stays is a simplification candidate (section 17): where a Z runs between two
+faces that share a column (or row, left-to-right) within both faces' port ranges, the
+straight line on that column with both ports slid to it, the ports' middle first,
+then the range's ends and the columns a pitch off each port the faces already hold,
+the first that is a pitch clear of those ports; it then passes the simplification's
+usual tests (clear of boxes, no new crossing, lane, hugs, length). The chosen ports
+move with the line. Over the fixtures: crossings 175 to 173, bends 899 to 885, foreign
+crossings 10 to 6, excess bends 108 to 101, nearly-straight pairs 13 to 11; marketplace
+and ride_hailing each lose one, fan_arrows two crossings. The seven left are pairs
+whose shared column is taken (fintech's gateway top by the WAF's arrow, 11 px) or whose
+faces share none (34 px). One unit test.
+
+## 44. A cycle is broken at the edge that returns furthest back (2026-12-04)
+
+A survey of all fifty drawings for the next visible defect: lakehouse_pipeline, a
+left-to-right flow, had its Sources container stacked on top of Ingestion in one tier,
+so every source's arrow left by the side, ran down the margin and hooked into the
+loader from the left (eight hooks, two loops). The two containers shared a tier
+because they fed each other: the cycle CRM, batch loader, raw tables, customers, sales
+mart, reverse ETL, CRM had been broken by reversing CRM-to-batch-loader, the forward
+step, instead of the write-back. The breaker ran a depth-first search in declaration
+order and reversed whichever edge closed a cycle; the first root, the app database,
+reached the CRM through the write-back before the search ever started at the CRM, so
+the closing edge was the forward one. (Section 36 of the compiler notes chose the
+search over a degree heuristic for exactly this reason — a retry decision once landed
+at the top of its chart — but the search only honours reading order from the root it
+happens to leave from.)
+
+The breaker now finds one cycle at a time and reverses, of that cycle's edges, the one
+that returns furthest back in reading order: the edge from the latest-declared node to
+the earliest, since authors list a flow in the order it reads and the return is the
+edge that goes back up it (ties, and a cycle with no edge going back, keep the closing
+edge). Then it searches again until no cycle is left. Over the fixtures only two of
+the twelve cyclic ones change: lakehouse's Sources and Ingestion stand in their own
+tiers (hooks 8 to 2, loops 2 to 0, bends 28 to 26, one crossing more, the page 13 %
+wider) and ml_training's retrain loop runs the same way with one bend fewer. Totals:
+crossings 173 to 174, bends 885 to 882, hugs 10 to 9. One unit test: a cycle entered
+through its return from a root declared before its head keeps its forward steps.
+
+## 45. A tier gap makes room for the runs into a side column (2026-12-04)
+
+The judge's close-parallel pairs, listed for the first time (a `close:` line per pair
+under `RDG_DEBUG_METRICS`): seventeen over the fixtures, three in fintech, one of them
+two lines 5 px apart for 494 px. Those were the orchestrator's arrow to the payments
+store, the ledger's EntryPosted event and the PaymentMissed return, all running along
+the 74 px gap between the Core domains box and the batch row, with a hug band to keep
+off each border and 29 px left for three lines. The gap is sized for the arrows that
+turn in it, but those are counted among the arrows between tiers, and the stores box
+is a side column — a sink wired to several tiers that hangs beside them — so its
+arrows were in no tier gap's count. Every arrow from a tier into a side column now
+counts as a turn in the gap under that tier, as wide as the tiers (where the run lands
+is the router's choice; the gap above takes it as often, and is then over-provided).
+Only fintech changes: close pairs 3 to 1, bends 63 to 58, loops 4 to 2, zigzags 5 to
+3, the page 79 px taller. One unit test: three first-tier arrows into a side store
+get a gap for three runs.
+
+Measured and dropped this round: weighting a node's pull toward its parents above
+its pull toward its children (0.5, 2 and 3 times: bends +14, hugs +5, or crossings
++15); a snap after the layout that slides a node with one parent under it when within
+two to four units (bends +5 to +15, hugs +3, marketplace and video worse by eye). The
+173 single-port faces whose arrow meets them a pitch off the middle are the same
+misalignments, absorbed by a slid port; neither lever moved them without a cost.
+
+## 46. A label that would float takes its line (2026-12-04)
+
+The JSON report's advisories and the quality block over the fixtures: six tangled
+routes (over five bends) and four floating labels — hospital's "attends", library's
+"reserves", ride_hailing's "multiplier", each between its own arrow and another a
+few pixels further. The label pass scores every spot on both sides of every leg,
+on the line itself (the background masking the stroke) and on a leader, and only
+afterwards tests the winner for ownership: the nearest other line must stay a lane
+off, or twice the label's own distance. hospital's "attends" sits on a 68 px straight
+drop between two parallel arrows; its left side is crossed by the schema's bus lines
+(costs of 2,000 to 6,000), its right side was the cheapest spot at 238 and floated,
+and the spot on the line — unambiguous, since the text sits on the arrow — cost more
+for the same neighbour inside its band plus its own 45.
+
+The ownership test is now part of the score: a spot beside the line whose nearest
+other line is inside the attachment band costs `W_FLOATING` (150) more, so the line
+itself or a leader wins where there is one; and a label on its own line is attached
+whatever runs beside it, so the report no longer lists it. hospital's and library's
+labels move onto their lines (floating labels 4 to 2, nothing else changes over the
+set); ride_hailing's "multiplier" keeps its spot, 4 px off its line with the other
+arrow 17 px away, one short of the band, where the line itself would cost more.
+`LabelSpot` carries `on_line` for the renderers and the report.
+
+## 47. A long arrow orders the layers it passes through (2026-12-05)
+
+The advisories over the fixtures: six routes over five bends. learning_platform's
+`enrolments -> quiz_submissions` had seven — the table stood left of `questions`
+under the quizzes although its parents' middle pointed right, so the arrow dropped
+past the row, curled up through a 64 px gap and hooked in from the side. The flat
+layout (a diagram without containers) sorted each tier by its neighbours in the
+tiers next to it only, so an arrow spanning more than one tier had no say in the
+tiers between; the compound layout already threads such arrows through as dummies
+(section 11's corridors). The flat layout now does the same, through the shared
+`order_through`: warehouse's `order -> entity` went 6 bends to 3 and hospital lost
+six bends, but incident_triage's "Create ticket" moved to the far side of its only
+arrow's target and booking gained a crossing.
+
+The trace showed two biases in the median sort. An item with no neighbour on the
+side being sorted was pushed to the end of its tier (incident's "Escalate", whose
+one arrow is reversed), and its parents' medians followed it there past the chains
+beside them; it now keeps its slot. And the upper median ties a node under two
+parents with a chain passing it on one side (incident's "Resolved?" over its two
+ends, against the ticket chain into one of them), which the transpose step cannot
+untangle once two chains converge from both sides; ties now break on the mean of
+the neighbours. Both rules hold for the flat layout only, whose tiers are seeded in
+topological order: on the compound layout's groups they measured worse
+(ride_hailing +6 crossings, marketplace -4, hooks 73 to 84).
+
+Over the set: crossings 174 to 166, bends 877 to 850, zigzags 43 to 37, routes over
+five bends 6 to 4; learning_platform's route 7 bends to 4, warehouse crossings 8 to
+3, hospital 4 to 1, compiler bends 19 to 11; off-centre ports 212 to 216 and
+near-straight legs 12 to 16 are the cost. Dropped on measurement: the mean of the
+two middle neighbours for an even count (crossings 179), the plain barycentre
+(184), either rule on both layouts (171). Three unit tests in sugiyama.rs.
+
+## 48. A stair takes one of its lines (2026-12-05)
+
+The four routes still over five bends sit in containers. fintech's
+`loan_origination -> ledger` (6 bends) left the top face, ran left along the corridor
+above the domains, dropped into the gap between the Accounts and Payments boxes, and
+there stepped 25 px sideways before dropping on: the grid search had taken one lane
+to pass the box border and another to clear its lane, a stair of two legs running
+the same way joined by a step too long for a jog (section 7 removes steps under
+`polish_min_jog`). The simplifier's candidate shapes could not reach it either: for two
+parallel faces it tries one middle line (a Z) and, past four bends, two lines at
+right angles — a detour's four bends were never offered.
+
+A stair is now a candidate of its own, drawn from the route itself: every interior
+step between two legs running the same way is tried with both legs on the earlier
+line and both on the later, under the same tests as the other candidates (the new
+leg clear of boxes, no lane shared, no more crossings, border crossings or runs along
+a border, length within the margin). A U-turn (legs running opposite ways) is not a
+stair and keeps its step.
+
+fintech's route goes 6 bends to 4 and loses a crossing; adtech's
+`pacing -> budget_cache` stays at six, since the lane between the bidders and the
+lane beside the campaign box do not meet (the bidder's clearance and the box's lane
+overlap by nothing), which is the layout's to fix. ride_hailing settles on another
+of its layout variants: hooks 5 to 2, close pairs 4 to 1, jogs 2 to 0, but one more
+loop and "top up" now floats beside a lane. Set: crossings 166 to 165, bends 850 to
+847, hooks 73 to 70, close 14 to 11, routes over five bends unchanged at four.
+Dropped first: a gutter for the flat layout's long arrows, as the compound layout
+has (section 11) — warehouse bundled its lines down one gutter, crossings 3 to 7.
+One unit test in ortho.rs.
+
+## 49. A straight line through either port (2026-12-05)
+
+hybrid_cloud's `alb_a -> app_a2` stood straight below its parent and was drawn with
+a 5 px step halfway down. Three passes each did their part. The channel router had
+packed the ALB's two exits onto a 22 px face, closer than a pitch, and then would not
+snap the route's two ports onto one line because the snapped port would sit "within
+a pitch" of its neighbour — although it already did, and the move took it no nearer.
+The search router's straight-line candidate (section 43) tried only the ports'
+middle, which the same neighbour ruled out, never the line through either port with
+the other end slid to it. And the spread pass, meeting the half-pixel Z the channel
+router left, counted its two legs as separate (its rule joined legs across a jog
+only when the jog was wider than half a pixel) and moved the lower one four pixels
+to clear a lane, which is where the step came from.
+
+Three rules, one idea: a port that stays where it is takes nothing, and a line
+through a port the face already holds is the first line to try. The channel
+router's snap tries the line through either port where the other face can hold it,
+else the ports' middle, always within the stretch both faces share (none shared: no
+snap), and refuses only a move that brings a port nearer to another than it stands;
+a step shorter than a readable jog (`polish_min_jog`) is snapped, not only one
+under a pitch. The search router's candidate list gains the two through-port lines,
+and a port that does not move is not asked whether its spot is free. The spread pass
+joins two legs across any jog under a readable one, hairlines included.
+
+hybrid_cloud: the step is gone, bends 18 to 16. clickstream settles on its channel
+plan (jogs 0 to 1: `batch -> warehouse`, whose faces overlap by nothing, which is the
+layout's to align). Set: bends 847 to 845, overbent routes 74 to 73, near-straight
+legs 16 to 15, hooks 70 to 71. Three unit tests (ortho.rs, spread.rs).
+
+## 50. A node nearly on its partner's line takes it (2026-12-05)
+
+k8s_deployment's `ingress -> web1` stem (the trunk of the three-pod fan) stood 25 px
+off: the ingress namespace wanted to sit over the middle pod, the monitoring
+namespace beside it wanted to sit over its api pod, the two could not both have
+their line, and the placement (weighted isotonic regression, section 38) split the
+shortfall by weight: ingress 24 px right of its line, prometheus 123 px left of its.
+A reader does not see a least-squares optimum; a reader sees a line that lines up or
+one that does not, and a step shorter than a node spacing (the review's own
+near-straight threshold) reads as a kink in a line meant to be straight. Fifteen
+near-straight routes across the set were of this kind.
+
+The rule: once the sweeps have settled, a last pass over every layer of every group
+and every tier moves nothing by its targets again — one more sweep by targets changed
+what no reader would ask to move (crossings 165 to 169, hooks 71 to 77) — but lets
+an item standing less than a node spacing off a line of its own (where a wire to a
+partner on another tier runs dead straight) slide onto it where it stands, the
+layer's gaps kept, its neighbours moving over as far as the gaps need. Three
+guards: an item takes only the line it asked for (one wire, several to one line, or a
+fan whose middle line is its mean — a wide container is not moved for one of its
+many wires, which cost 13 crossings when tried); a neighbour that stands on a line of
+its own is not pushed off it; and a partner with one wire (a load balancer over its
+ingress) neither holds an item nor draws one — it follows, which the pass runs twice
+for, groups first then the tiers.
+
+k8s: the stem is straight, the ladder clean, the web pods line up over the api pods
+(bends 15 to 13, overbent 1 to 0, the cluster 59 px wider). iot: nothing visible.
+ml_training and youtube settle on other title/variant bets on the changed scores
+(ml: overbent 3 to 1, near-straight 2 to 0, hooks 0 to 3; youtube: crossings 4 to 3,
+close 2 to 0, bends 28 to 34, hooks 2 to 4): judged a wash by eye each, the stores
+cleaner and the clients' drops looser in youtube, the serving group restacked in ml.
+Set: near-straight 15 to 12, overbent 73 to 71, close 11 to 9, crossings 165 to
+164, bends 845 to 850, hooks 71 to 76. The pass with the snap disabled is
+byte-identical to the previous tip over all 50 fixtures. One unit test
+(`snap_to_lines`, compound.rs).
+
+## 51. A cycle of three groups is a pipeline with a feedback arrow (2026-12-05)
+
+multiplayer_game_backend: matchmaking allocates the game servers (three wires), the
+servers report to telemetry (three), telemetry's results feed the ranking back in
+matchmaking (one). The tier rule for groups that call each other both ways — share a
+tier — was applied to the whole cycle: all three groups sat side by side in one tier,
+the servers and telemetry beside a matchmaking box three layers tall. Every wire
+between them then had to run sideways: the servers' three async arrows climbed over
+their own group to reach the collector's top and left faces, the results arrow ran
+back along the same channel 18 px above them, and the canvas was 2607 px wide for 29
+nodes. That tier held the set's worst overbent count (9) and three of its zigzags.
+
+The rule: two units wired both ways still share a tier (section 4). A cycle through
+three or more units is not a pair calling each other: it is a pipeline with one
+feedback arrow, and a reader expects to see it top-down with the feedback drawn back
+up. The lightest link of such a cycle (fewest wires; a tie drops the link into the
+earliest-declared unit, the one the author put first) is set aside for the ranking,
+the rest ranks as a chain, and the link is drawn like any other back edge. The
+dropping repeats until no cycle of three or more remains, so a tangle of groups
+unwinds one feedback at a time.
+
+Only multiplayer has such a cycle among the 50 fixtures. There: the fleet sits under
+matchmaking, telemetry under the fleet, the three match-events arrows drop into the
+collector, the results arrow runs up the left margin; bends 56 to 40, overbent 9 to
+3, zigzags 3 to 0, foreign crossings 2 to 0, max bends 5 to 3, canvas 2607x1594 to
+1995x1993. The price is the back edge and the relay's drops past the platform
+group (hooks 2 to 6, near-straight 0 to 3, loops 0 to 2). One unit test
+(`unit_ranks`, compound.rs).
+
+## 52. A bus member keeps its piece until another line covers it (2026-12-05)
+
+ride_hailing_platform's four client arrows into the WAF tee into one bus: partner
+integrations' arrow is the trunk, web and the rider app join it, the driver app tees
+into the rider app's rung at its drop (section 4's shared rung). Drawn, the rider
+app's drop ended at a dot with the driver app's tail, and nothing ran on to the
+trunk: the comb (the pass that straightens a member's tail into a drop from the bus)
+took "the bus piece is drawn already" to mean the drop point lies on some other
+line, and the driver app's tee ends exactly there. The piece from the drop to the
+trunk was nobody's. The same loose end stood in six of the 50 fixtures (fintech,
+hybrid cloud, marketplace, multiplayer, warehouse, ride) and in variants of two more
+(compiler, fan arrows), where the judge happened to pick a whole drawing.
+
+Three rules, all in the comb:
+
+- A member starts at its drop only when one other line holds the whole piece from
+  its junction to the drop (a member further out along the same bus). A line that
+  merely ends at the drop is a tee into this member, and needs the piece kept.
+- A drop may move out along the bus past a tee, never back before it: a member
+  whose middle port is taken drops from the next free port outward only if that
+  port is no nearer the junction than any tee on its piece (multiplayer's fleet
+  manager: game servers (us) moved its drop to port 0.60 and left game servers
+  (apac)'s tee ten pixels past the end of its piece).
+- A tee stays exactly on the drop. The drop is recomputed from its port fraction and
+  lands a few ten-thousandths of a pixel from the junction the tee stored; the
+  compaction's scanline (section 18) reads the two as separate points, puts them in
+  different blocks, and pulls them 250 px apart (warehouse's Adjustment).
+
+The review counts the loose ends (`dangling`: a junction no other arrow's line runs
+through, in the spacing line) and charges each like a foreign
+crossing, so no variant with one wins; the bundled-fixture test asserts zero. Over
+the set: crossings 163 to 168, bends 834 to 856, length +0.6 %, every change in the
+nine fixtures whose bus was broken or whose judge saw a broken variant (fan arrows'
+publish arrow leaves by the side face, compiler's Module column moved; both read
+whole where the shorter drawings were not).

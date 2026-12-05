@@ -14,6 +14,7 @@
 /// Sibling turns this many lanes apart or less are meant to be one line.
 const SAME_CHANNEL: f64 = 2.0;
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -112,7 +113,7 @@ pub fn align_sibling_turns(compiled: &CompiledGraph, layout: &LayoutResult, plan
     let lane = tokens.channel_pitch().max(10.0);
     let clearance = tokens.stub_clearance();
     let obstacles = node_obstacles(layout);
-    let debug = std::env::var_os("RDG_DEBUG_SPREAD").is_some();
+    let debug = switches::debug(Topic::Spread);
     let mut by_face: HashMap<(NodeIndex, u8), Vec<Turn>> = HashMap::new();
     for t in &turns {
         by_face.entry((t.node, t.side as u8)).or_default().push(*t);

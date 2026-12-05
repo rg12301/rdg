@@ -28,6 +28,200 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — the review judges the page**:
+  - *Page shape and size count*: every whole-layout choice (side columns, pass-through
+    lanes, tight titles, the strip fold, wider and tighter spacing) is judged on the
+    routed result with the canvas's size and aspect in the score, and
+    `RDG_DEBUG_ANOMALIES=1` prints each candidate's breakdown.
+  - *Tighter when it reads as well*: a clean layout gets one try at 0.8 of the spacing
+    (`RDG_NO_COMPACT=1` turns it off).
+  - *The routed drawing is compacted*: after routing, every node, container border,
+    label and route segment is a rectangle in a one-dimensional compaction along the
+    flow and then across it (ELK's post-layout compaction): a gap that holds nothing
+    closes to its spacing, a gap with tracks in it keeps them a lane apart, rows stay
+    rows, borders follow their content, and no crossing, bend, port or junction
+    changes; the return pass along each axis brings back what the first pulled away
+    from the arrows it is joined to (an arrow leg shrinks there, never grows), so a
+    loop over a row of nodes sits close to them instead of at the container's edge.
+    Kept when the whole judges better; `RDG_NO_COMPACT_PASS=1` turns it off,
+    `RDG_DEBUG_COMPACT=1` prints what moved and the measures before and after.
+  - *The compacted drawing is routed again*: after the compaction, the arrows are
+    planned afresh on the tightened layout and kept when the whole judges better, so
+    a node the pass lined up under its partner gets the straight arrow instead of the
+    one moved with it. The spacing line (`RDG_DEBUG_SPACING=1`) now reports `overbent`
+    and `excess`: arrows with more bends than the straight line, L or Z their two boxes
+    allow clear of other nodes and foreign containers, and the bends over that.
+  - *The far-end badge is hollow*: the second badge a long numbered arrow carries
+    before its head is drawn as a ring with the number, an echo of the one at the
+    source rather than a second step.
+  - *An arrow keeps a gap from the border it runs beside*: running along a
+    container border costs the grid search more the closer it is, the corridor
+    between a nested box and its parent's side has a lane down its middle, and the
+    passes that slide legs afterwards (nudge, spread, simplify) keep off border lines
+    instead of stopping on them.
+  - *A side exit's line runs down the middle of its group's padding*: the channel
+    router's line through the rows below falls on the target's centre, which can be
+    the border itself; a line through the padding beside the node it leaves now takes
+    the padding's room, a pitch off the node, and the far port follows it.
+  - *A fold's continuation enters the next column by whichever face is straighter*:
+    the arrow from the foot of one column to the head of the next is no longer told
+    to come in from above; up the gutter and into the side face is two bends where the
+    loop over the top was five.
+  - *Thresholds are design units*: every distance the router, judge, badge and label
+    placer and legend measure by (corridor and jog minimums, detour excess, badge air
+    and reach, the leader distance, the line-jump radius) is a multiple of the token
+    unit, so a theme with a larger unit scales them with the drawing; at the default
+    unit the output is byte for byte what it was.
+  - *A chain of single items in a container lines up*: a node alone in its tier
+    with one node feeding it from the tier before stands straight under it, and a
+    chain of such nodes settles on its widest member, so a load balancer, an app and
+    its database each alone in their subnet draw as one vertical line.
+  - *A hug on the line costs twice one with room*: the judge adds each border hug's
+    tightness to its count, so a variant whose leg lies on a border line loses to one
+    with the same leg a lane off it, and the tracks pass keeps its tracks the hug
+    band off every border a leg would run beside.
+  - *A bundle's members drop straight from the bus*: each member of a fan whose
+    routed tail went round into a side face now drops from the bus straight into
+    the face that looks at it, on a free port, when the drop and the bus piece to it
+    clip no node or title and the tail crosses no more arrows than it did
+    (`RDG_NO_COMB=1` keeps the routed tails).
+  - *A leg keeps off the border it is already near*: the spread pass's lane
+    alignment no longer slides a leg that is within a lane of a group border closer
+    to it, and a leg the search squeezed inside a group between its border and the
+    leg's own stub steps out to the lane outside the border when the room is there.
+  - *A chain runs on through the child that carries it*: a node alone in its tier
+    of a container lines up over the child that heads the main path below (at least
+    two nodes, twice what its siblings head together) when that row fills the
+    container, the way a single child already did; fintech's gateway, BFF and
+    orchestrator stand on one line. The route simplification and jog removal no
+    longer straighten a line onto a container border: they compare the length run
+    along borders, not the count. The review's port pitch no longer counts a bundle
+    member's end on the bus as a port.
+  - *Two nearly aligned ports become one straight line*: where a Z runs between
+    two faces that share a column (or row) within both faces' port ranges, the route
+    simplification slides both ports to that line and draws it straight, a pitch
+    clear of the faces' other ports.
+  - *A cycle is broken at the edge that returns furthest back*: of a cycle's edges the
+    one reversed for the layout is the one from the latest-declared node to the
+    earliest (a warehouse's write-back to the CRM it was loaded from), not whichever
+    edge the search happened to close the cycle on; lakehouse's Sources and Ingestion
+    containers stand in their own tiers again.
+  - *A tier gap makes room for the runs into a side column*: the arrows from a tier
+    into a store hanging beside the tiers count as turns in the gap under that tier,
+    so three of fintech's data arrows no longer share a 74px gap 5px apart.
+  - *A label that would float takes its line*: a spot beside the arrow that another
+    arrow comes nearer to than the attachment allows now costs more than the line
+    itself or a leader, and a label on its own line counts as attached; the floating
+    labels over the examples go 4 to 2.
+  - *A long arrow orders the layers it passes through*: in a diagram without
+    containers an arrow spanning several tiers now takes part in ordering every tier
+    between its ends (as it already did inside containers), a node with no arrow on
+    the side being sorted keeps its place instead of going to the end, and ties break
+    on the mean of the neighbours; crossings over the examples go 174 to 166 and bends
+    877 to 850, and the learning platform's seven-bend route becomes four.
+  - *A stair takes one of its lines*: two legs running the same way joined by a
+    sideways step now share a line where that line is clear, so a route that took
+    one lane to pass a container's border and another to clear it loses two bends
+    (the core banking example's disbursement arrow goes six to four).
+  - *A straight line through either port*: an arrow between two nearly aligned
+    faces now tries the line through each port it already has, not only the ports'
+    middle, a port that stays put is not counted against itself, and the spread pass
+    moves two legs joined by a hairline as one, so a child straight below its
+    parent no longer picks up a five-pixel step.
+  - *A node nearly on its partner's line takes it*: once the tiers have settled, a
+    node or container that packing left less than a node spacing off the line where
+    its wire would run straight slides onto it, its neighbours moving over as the
+    gaps need (never one that stands on a line of its own), so an ingress over the
+    middle of three pods gets a straight stem instead of a 25 px kink.
+  - *A cycle of three groups is a pipeline with a feedback arrow*: groups that call
+    each other both ways still share a tier, but a cycle through three or more drops
+    its lightest link and ranks as a chain, the link drawn back up like any back
+    edge (multiplayer: bends 56 to 40, overbent 9 to 3, the canvas square instead of
+    1.6 wide; docs section 51).
+  - *A bus member keeps its piece until another line covers it*: a fan's member
+    starts at its drop from the bus only when one other arrow's line holds the whole
+    piece from its junction to the drop, a drop never moves back before a member
+    that tees into it, and a tee sits exactly on the drop (six examples drew a bus
+    that ended at a dot, nothing running on to the trunk). The review counts such
+    loose ends (`dangling=` in the spacing line) and no variant with one wins; docs
+    section 52.
+  - *An arrow stays inside the box both its ends share*: leaving that box costs the
+    grid search a detour's worth per border crossing, so a route takes the lane
+    inside instead of looping round the outside.
+  - *Two containers under one outside feeder stand side by side*: two regions under
+    one DNS, or two domains under one gateway, are laid out as a pair across a light
+    link between them (a replication arrow) instead of one stacked under the other;
+    the review judges the stacked layout too.
+  - *A container hugs its first row*: the compaction no longer lets an arrow label
+    that slid up to the box top hold the border there; the spacing line reports any
+    room left above the first row as `band_room`.
+  - *A bundle is one bus*: the arrows that join a trunk tee into one line, a dot
+    each, instead of a ladder of rungs a lane apart.
+  - *Subclasses share one arrowhead*: two or more inheritance or realization arrows
+    into one parent are drawn as one trunk with a short bus to the siblings, the way
+    UML draws them, wherever that judges no worse than the arrows apart
+    (`RDG_DEBUG_BUNDLE=1` prints the verdict per parent).
+  - *No slanted arrows*: a side exit whose stub had shrunk to nothing kept a
+    straight drop that the renderer, drawing from the icon inside the caption-wide
+    box, turned into a diagonal; corner routes keep their stub, and the review counts
+    any slanted segment (`diagonals` on the spacing line) and rejects the candidate.
+  - *An arrow leaves by the face that faces its target*: a side exit of a node whose
+    target sits under it (or a top exit of one whose target sits beside it) costs the
+    grid search a bend, so the arrow drops out of the bottom with a jog instead of
+    hooking out of the side; the spacing line reports such ends as `hooks` and routes
+    that run 30 percent longer than the way between their ends as `loops`.
+  - *Titles wrap when they would push the content*: a container title past 27
+    characters goes onto two lines (was 32), and one of twenty or more splits whenever
+    one line would push the nodes under it right of the border by more than a stub;
+    the spacing line reports that room as `title_room`.
+  - *A chain in a narrow tier runs across the flow*: a container's child that is a
+    chain of three or more, alone in a tier narrower than a third of the container's
+    widest, is laid out as a row (DNS, CDN, WAF across the top of a cloud account)
+    instead of a column beside empty room; the spacing line reports the room beside
+    each container's rows as `box_slack`.
+  - *A tied pair of containers stacks under the one a reader reaches first*: two
+    groups that call each other both ways with equal counts sat side by side; now the
+    one fed from outside their container (a public subnet the WAF feeds) goes above
+    the other, so the arrows between them run straight down instead of round the end.
+  - *A fan member is judged as drawn*: the check for an arrow cutting through a node
+    follows a bundled arrow to its junction on the trunk (and from its branch point)
+    instead of a straight leg to its port, so a bundle no longer carries a false
+    anomaly into the choice between layouts.
+  - *The main path runs straight and the branches stand apart*: in a flowchart or
+    state machine the heaviest chain of arrows is held to one line and the branches
+    hang off it; two neighbours of a rank that belong to different sub-flows stand one
+    and a half rank gaps apart, so a side branch reads as a column of its own
+    (`RDG_TUNE_SUBFLOW_RATIO`). Inside containers the review judges the wide and the
+    plain tiers (`RDG_TIERS=wide|plain`). Class and ER schemas keep the plain placement.
+  - *A label floats by proximity*: the quality report counts a label as floating when
+    another arrow is nearer than a lane or than twice the label's distance to its own
+    line, instead of the old lane-plus-gap band that read a 1 px shortfall as a fault.
+  - *Strips*: a long chain of states or steps folds at the column boundary the fewest
+    arrows cross, every continuation runs up the gutter, and the fold is kept only when
+    it judges better than the strip (`RDG_FOLD=on|off`); rank gaps of an ungrouped
+    layout are sized for the arrows that turn in them, not every arrow passing through,
+    so state machines and flowcharts are about a tenth shorter in arrow length.
+  - *Reported*: the `quality` object carries `width`, `height` and `aspect`, and names
+    `aspect` among the exceeded ceilings when the drawing is a strip or a ribbon; the
+    spacing line counts fan members left out of their trunk (`ladders_broken=`) and
+    the bends on the flow's main path (`spine_bends=`).
+  - *The search's grid is judged a pixel either way*: the grid search's lines fall
+    where ports and outlines happen to lie, and a pixel's shift moves a twentieth of
+    the crossings over the fixtures, so the review routes its chosen layout on the
+    grids two px either way as well and keeps the routed whole that judges best
+    (crossings 226 to 219, bends 929 to 920 over the fixtures, for 42 percent more
+    run time); `RDG_REGRID=off` keeps the one grid. Section 17 of the rules doc has
+    the sensitivity measurement, and the grid built from tracks instead of ports that
+    was tried against it and measured worse in three forms.
+  - *A `same_rank` list whose members feed one another is ignored in a plain layout
+    too*, as `--check` warns and the container layout already did, instead of being
+    levelled rank by rank to the iteration cap with the main path looping round the
+    leaf left between.
+  - *Measured on the 49 bundled fixtures*: crossings 242 to 227, bends 1021 to 964,
+    arrow length down 11 percent, canvas side down 4 percent.
+  - *Rules doc*: section 14 of [`docs/layout-rules.md`](docs/layout-rules.md) records the
+    round with its measurements, what was tried and dropped, and what is still open.
+
 - **v1.6.0 — tracks**:
   - *Tracks*: arrows crossing a gap between rows or columns run on shared lines, a
     lane apart, ordered so their turns cross least (the structural router's rule,
@@ -637,24 +831,23 @@ rdg --input docs/lld.yaml --output docs/lld.svg    --rank-spacing 90 --node-spac
 
 ## Project structure
 
+A Cargo workspace of nine crates under `crates/`, dependencies pointing inward:
+
 ```
-rdg/
-├── Cargo.toml
-├── README.md
-├── docs/
-│   ├── hld.yaml        # HLD input (edit to update diagram)
-│   ├── hld.drawio      # Generated HLD — draw.io format
-│   ├── hld.svg         # Generated HLD — SVG
-│   ├── lld.yaml        # LLD input
-│   ├── lld.drawio      # Generated LLD — draw.io format
-│   └── lld.svg         # Generated LLD — SVG
-└── src/
-    ├── main.rs         # CLI entry point (clap)
-    ├── lib.rs          # Module root
-    ├── schema.rs       # YAML input structs (serde)
-    ├── graph.rs        # Graph construction + FAS cycle breaking (petgraph)
-    ├── layout.rs       # Spatial layout (layout-rs / topo-sort fallback)
-    └── render.rs       # draw.io XML + SVG serialisation (quick-xml)
+crates/
+├── rdg-schema          # YAML payload types and parsing (serde)
+├── rdg-graph           # petgraph construction, Feedback Arc Set cycle breaking
+├── rdg-dispatch        # picks a layout and router from the graph's shape
+├── rdg-layout          # Sugiyama layers, compound group placement, sequence layout,
+│                       #   design tokens; `switches.rs` lists every `RDG_*` env switch
+├── rdg-icons           # built-in and custom SVG icons
+├── rdg-render-core     # what both backends share: themes, typography, edge routing,
+│                       #   frames, labels, the review that scores a plan
+├── rdg-render-drawio   # draw.io (mxfile) XML backend
+├── rdg-render-svg      # SVG backend
+└── rdg-cli             # the `rdg` binary (clap), validation, guides
+docs/                   # hld/lld/architecture inputs and their rendered outputs
+examples/<name>/        # one YAML plus its .drawio and .svg per example
 ```
 
 ---
@@ -662,9 +855,12 @@ rdg/
 ## Running tests
 
 ```bash
-cargo test
-# 19 tests — schema, graph, layout, render
+cargo test --workspace
+# or, faster: cargo nextest run --workspace
 ```
+
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---
 

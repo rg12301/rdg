@@ -26,6 +26,7 @@
 //! diagram is routed transposed. An edge the router cannot place without cutting a node
 //! is left out of the result for the fallback router.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -299,7 +300,7 @@ impl Ctx<'_> {
 }
 
 fn debug_fail(ctx: &Ctx, w: &Work, why: &str) {
-    if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+    if switches::debug(Topic::Channels) {
         eprintln!("channels: {} -> {} ({:?}): {why}", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id, w.kind);
     }
 }
@@ -449,7 +450,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
         }
         b.spans = merged;
     }
-    if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+    if switches::debug(Topic::Channels) {
         for (i, b) in bands.iter().enumerate() {
             let gap = bands.get(i + 1).map_or(String::new(), |n| format!(" gap {:.0}", n.y0 - b.y1));
             eprintln!("channels: band {i} y={:.0}..{:.0}{gap} spans={:?}", b.y0, b.y1, b.spans.iter().map(|s| (s.0.round(), s.1.round())).collect::<Vec<_>>());
@@ -467,10 +468,10 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             continue;
         }
         let data = &compiled.graph[e];
-        if data.source_port.is_some() || data.target_port.is_some() || layout.entry_hints.contains_key(&e) {
+        if data.source_port.is_some() || data.target_port.is_some() {
             // Explicit faces: the search router honours them; mixing routers would
             // overlap, so the whole diagram goes to it.
-            if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+            if switches::debug(Topic::Channels) {
                 eprintln!("channels: {} -> {} names a port: the whole diagram goes to the search router", compiled.graph[s].id, compiled.graph[t].id);
             }
             return (HashMap::new(), 0);
@@ -540,7 +541,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
     for w in work.iter().filter(|w| !w.failed) {
         let pts = polyline(&ctx, w);
         if pts.len() < 2 || !path_clear(&ctx, &pts, w) {
-            if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+            if switches::debug(Topic::Channels) {
                 eprintln!("channels: {} -> {} left to the fallback router ({pts:?})", compiled.graph[w.s].id, compiled.graph[w.t].id);
             }
             if !partial {
@@ -549,7 +550,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             failed += 1;
             continue;
         }
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             let shown: Vec<String> = pts.iter().map(|p| format!("({:.0},{:.0})", p.0, p.1)).collect();
             eprintln!("channels: {} -> {} {:?} {}", compiled.graph[w.s].id, compiled.graph[w.t].id, w.kind, shown.join(""));
         }
@@ -650,11 +651,23 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
         let band = &ctx.bands[w.bs];
+        let allowed = contains(&ctx.allowed(w.bs, w.groups), first_x);
+        // A line with no lane of its own beside the box runs through the group's
+        // padding, between the face and the border: in the middle of that room rather
+        // than wherever the line through the bands below happened to fall (on the
+        // border, as often as not), when the rest of the run and the port can follow.
+        let moved = if w.lanes.is_empty() || allowed { None } else { padding_middle(ctx, w, side, fx, first_x, false) };
+        let first_x = moved.as_ref().map_or(first_x, |m| m.0);
         let ok = (first_x - fx).abs() >= ctx.pitch
             && ctx.horizontal_clear(y, fx, first_x)
             && ctx.vertical_clear(first_x, y, band.y1 + 1.0)
-            && (w.lanes.is_empty() || contains(&ctx.allowed(w.bs, w.groups), first_x) || (first_x - fx).abs() <= ctx.clearance * 1.5);
+            && (w.lanes.is_empty() || allowed || (first_x - fx).abs() <= ctx.clearance * 1.5);
         if ok {
+            if let Some((x, run)) = moved {
+                for i in run {
+                    w.lanes[i].1 = x;
+                }
+            }
             w.exit = (side, (fx, y));
             if !w.lanes.is_empty() {
                 w.lanes.insert(0, (w.bs, first_x));
@@ -684,17 +697,70 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.tr.x1 } else { w.tr.x0 };
         let band = &ctx.bands[w.bt];
+        let allowed = contains(&ctx.allowed(w.bt, w.groups), last_x);
+        let moved = if w.lanes.is_empty() || allowed { None } else { padding_middle(ctx, w, side, fx, last_x, true) };
+        let last_x = moved.as_ref().map_or(last_x, |m| m.0);
         let ok = (last_x - fx).abs() >= ctx.clearance
             && ctx.horizontal_clear(y, fx, last_x)
             && ctx.vertical_clear(last_x, band.y0 - 1.0, y)
-            && (w.lanes.is_empty() || contains(&ctx.allowed(w.bt, w.groups), last_x) || (last_x - fx).abs() <= ctx.clearance * 1.5);
+            && (w.lanes.is_empty() || allowed || (last_x - fx).abs() <= ctx.clearance * 1.5);
         if ok {
+            if let Some((x, run)) = moved {
+                for i in run {
+                    w.lanes[i].1 = x;
+                }
+            }
             w.entry = (side, (fx, y));
             if !w.lanes.is_empty() {
                 w.lanes.push((w.bt, last_x));
             }
         }
     }
+}
+
+/// The middle of the padding between a box's face at `fx` (on `side`) and the nearest
+/// border of a group the edge is in, for a side exit (`at_end` false) or entry whose
+/// line `x` runs through that padding, with the lanes of the run on `x` that move
+/// there with it. `None` when the line is neither in the padding nor within a lane past
+/// its border, the move gains nothing, a band of the run does not allow it, or the port
+/// at the run's other end cannot sit on it.
+fn padding_middle(ctx: &Ctx, w: &Work, side: Side, fx: f64, x: f64, at_end: bool) -> Option<(f64, Vec<usize>)> {
+    let band = &ctx.bands[if at_end { w.bt } else { w.bs }];
+    let between = |p: f64, a: f64, b: f64| (p - a) * (b - a) > 0.0 && (p - b) * (a - b) > 0.0;
+    let border = ctx
+        .groups
+        .iter()
+        .filter(|&&(g, r)| w.groups & group_bit(g) != 0 && r.overlaps_y(band.y0, band.y1))
+        .filter_map(|&(_, r)| if side == Side::Right { (r.x1 > fx).then_some(r.x1) } else { (r.x0 < fx).then_some(r.x0) })
+        .min_by(|a, b| (a - fx).abs().total_cmp(&(b - fx).abs()))
+        // The line lies in the padding, or just past its border, within a lane of it.
+        .filter(|&b| between(x, fx, b) || ((x - b) * (b - fx) >= 0.0 && (x - b).abs() < ctx.border_lane))?;
+    // The middle, or a pitch off the face when the middle leaves the stub shorter than
+    // that; worth it only when it puts the line farther off the border.
+    let mut mid = (fx + border) / 2.0;
+    if (mid - fx).abs() < ctx.pitch {
+        mid = if side == Side::Right { fx + ctx.pitch } else { fx - ctx.pitch };
+    }
+    if !between(mid, fx, border) || (mid - border).abs() <= (x - border).abs() + 0.5 {
+        return None;
+    }
+    let n = w.lanes.len();
+    let idx: Vec<usize> = if at_end { (0..n).rev().collect() } else { (0..n).collect() };
+    let run: Vec<usize> = idx.iter().copied().take_while(|&i| (w.lanes[i].1 - x).abs() < 0.5).collect();
+    if !run.iter().all(|&i| contains(&ctx.allowed(w.lanes[i].0, w.groups), mid)) {
+        return None;
+    }
+    // The whole run moves: the port at its far end must take the new line.
+    if run.len() == n {
+        let (port_side, node) = if at_end { (w.exit.0, w.s) } else { (w.entry.0, w.t) };
+        if matches!(port_side, Side::Top | Side::Bottom) {
+            let (lo, hi) = ctx.face_range(node, port_side);
+            if mid < lo || mid > hi {
+                return None;
+            }
+        }
+    }
+    Some((mid, run))
 }
 
 /// The gutter beside box `r` in band `b` on the side nearer `toward`, as the nearest
@@ -1055,7 +1121,7 @@ fn pack_lanes(ctx: &Ctx, work: &mut [Work]) {
             let (p, q) = (&runs[a], &runs[b]);
             p.x.total_cmp(&q.x).then(p.next.total_cmp(&q.next)).then(p.prev.total_cmp(&q.prev)).then(p.wi.cmp(&q.wi))
         });
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             let desc: Vec<String> = m.iter().map(|&i| format!("{}->{} b{}..{} x={:.0} [{:.0},{:.0}]", ctx.compiled.graph[work[runs[i].wi].s].id, ctx.compiled.graph[work[runs[i].wi].t].id, runs[i].b0, runs[i].b1, runs[i].x, runs[i].lo, runs[i].hi)).collect();
             eprintln!("channels: column {}", desc.join(" | "));
         }
@@ -1108,14 +1174,28 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
         }
         let along = |side: Side, p: Pt| if matches!(side, Side::Top | Side::Bottom) { p.0 } else { p.1 };
         // Where the arrow heads after leaving / before arriving: the first / last lane,
-        // else the other port.
-        let exit_to = match w.exit.0 {
-            Side::Top | Side::Bottom => w.lanes.first().map_or(w.entry.1.0, |l| l.1),
-            _ => w.lanes.first().map_or(w.entry.1.1, |_| along(w.exit.0, w.exit.1)),
+        // else the other port. Not when the two faces are at right angles with no lane
+        // between (a side exit whose stub drops straight onto the target's top): a port
+        // chasing the other's coordinate would put the drop on the other box's edge,
+        // with no stub left, and the arrow drawn from the icon inside that box would
+        // run slanted to it.
+        let horizontal = |side: Side| matches!(side, Side::Top | Side::Bottom);
+        let corner = w.lanes.is_empty() && horizontal(w.exit.0) != horizontal(w.entry.0);
+        let exit_to = if corner {
+            along(w.exit.0, w.exit.1)
+        } else {
+            match w.exit.0 {
+                Side::Top | Side::Bottom => w.lanes.first().map_or(w.entry.1.0, |l| l.1),
+                _ => w.lanes.first().map_or(w.entry.1.1, |_| along(w.exit.0, w.exit.1)),
+            }
         };
-        let entry_from = match w.entry.0 {
-            Side::Top | Side::Bottom => w.lanes.last().map_or(w.exit.1.0, |l| l.1),
-            _ => w.lanes.last().map_or(w.exit.1.1, |_| along(w.entry.0, w.entry.1)),
+        let entry_from = if corner {
+            along(w.entry.0, w.entry.1)
+        } else {
+            match w.entry.0 {
+                Side::Top | Side::Bottom => w.lanes.last().map_or(w.exit.1.0, |l| l.1),
+                _ => w.lanes.last().map_or(w.exit.1.1, |_| along(w.entry.0, w.entry.1)),
+            }
         };
         faces.entry((w.s, w.exit.0)).or_default().push((wi, true, if w.pinned_exit { w.exit.1.0 } else { exit_to }));
         faces.entry((w.t, w.entry.0)).or_default().push((wi, false, if w.pinned_entry { w.entry.1.0 } else { entry_from }));
@@ -1137,7 +1217,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             crate::style::Outline::Captioned { mark, .. } => ctx.pitch.min(mark / 3.5).max(8.0),
             _ => ctx.pitch,
         };
-        if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+        if switches::debug(Topic::Channels) {
             eprintln!("channels: face {}.{side:?} range {lo:.0}..{hi:.0} wants {:?}", ctx.compiled.graph[n].id, members.iter().map(|m| m.2.round()).collect::<Vec<_>>());
         }
         // Sort by where the arrows head; an exit and an entry heading the same way keep
@@ -1256,7 +1336,8 @@ fn snap_runs(ctx: &Ctx, work: &mut [Work]) {
 /// Two ports a few px apart on an arrow with nothing between them would draw as a
 /// jog: move one onto the other's line where its face allows, else both to the middle.
 fn snap_ports(ctx: &Ctx, work: &mut [Work]) {
-    let tol = ctx.pitch;
+    // A step shorter than a readable jog is no step.
+    let tol = ctx.pitch.max(ctx.tokens.polish_min_jog());
     let mut moves: Vec<(usize, f64)> = Vec::new();
     for (wi, w) in work.iter().enumerate() {
         if w.failed || !w.lanes.is_empty() || !matches!(w.exit.0, Side::Top | Side::Bottom) || !matches!(w.entry.0, Side::Top | Side::Bottom) || w.pinned_exit || w.pinned_entry {
@@ -1266,28 +1347,44 @@ fn snap_ports(ctx: &Ctx, work: &mut [Work]) {
         if (ex - en).abs() < 0.25 || (ex - en).abs() > tol {
             continue;
         }
+        // The line through either port where the other face can hold it, else the
+        // ports' middle, within the stretch both faces share.
         let (slo, shi) = ctx.face_range(w.s, w.exit.0);
         let (tlo, thi) = ctx.face_range(w.t, w.entry.0);
-        let x = if en >= slo && en <= shi {
+        let (lo, hi) = (slo.max(tlo), shi.min(thi));
+        if lo > hi {
+            if switches::debug(Topic::Channels) {
+                eprintln!("channels: snap {} -> {} ports {ex:.1}/{en:.1}: faces share nothing ({slo:.0}..{shi:.0}, {tlo:.0}..{thi:.0})", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id);
+            }
+            continue;
+        }
+        let x = if (lo..=hi).contains(&en) {
             en
-        } else if ex >= tlo && ex <= thi {
+        } else if (lo..=hi).contains(&ex) {
             ex
         } else {
-            (ex + en) / 2.0
+            ((ex + en) / 2.0).clamp(lo, hi)
         };
+        if switches::debug(Topic::Channels) {
+            eprintln!("channels: snap {} -> {} ports {ex:.1}/{en:.1} -> {x:.1} within {lo:.0}..{hi:.0}", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id);
+        }
         moves.push((wi, x));
     }
     for (wi, x) in moves {
-        // Only when no other port on either face sits within a pitch of the new line.
+        // Only when neither port comes within a pitch of another port on its face,
+        // unless it already stood that near and the move takes it no nearer (a narrow
+        // face packs its ports closer than a pitch to begin with).
         let w = &work[wi];
         let (s, t, es, en) = (w.s, w.t, w.exit.0, w.entry.0);
+        let (ex, ey) = (w.exit.1.0, w.entry.1.0);
+        let near = |other: f64, now: f64| (other - x).abs() < ctx.pitch - 0.5 && (other - x).abs() < (other - now).abs() - 0.01;
         let clash = work.iter().enumerate().any(|(oi, o)| {
             oi != wi
                 && !o.failed
-                && ((o.s == s && o.exit.0 == es && (o.exit.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.t == s && o.entry.0 == es && (o.entry.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.s == t && o.exit.0 == en && (o.exit.1.0 - x).abs() < ctx.pitch - 0.5)
-                    || (o.t == t && o.entry.0 == en && (o.entry.1.0 - x).abs() < ctx.pitch - 0.5))
+                && ((o.s == s && o.exit.0 == es && near(o.exit.1.0, ex))
+                    || (o.t == s && o.entry.0 == es && near(o.entry.1.0, ex))
+                    || (o.s == t && o.exit.0 == en && near(o.exit.1.0, ey))
+                    || (o.t == t && o.entry.0 == en && near(o.entry.1.0, ey)))
         });
         if !clash {
             work[wi].exit.1.0 = x;
@@ -1574,7 +1671,7 @@ fn path_clear(ctx: &Ctx, pts: &[Pt], w: &Work) -> bool {
                 a.0 > o.x0 + 1e-6 && a.0 < o.x1 - 1e-6 && o.overlaps_y(a.1.min(b.1), a.1.max(b.1))
             };
             if hit {
-                if std::env::var_os("RDG_DEBUG_CHANNELS").is_some() {
+                if switches::debug(Topic::Channels) {
                     eprintln!("channels: {} -> {} segment ({:.0},{:.0})-({:.0},{:.0}) hits ({:.0},{:.0})-({:.0},{:.0})", ctx.compiled.graph[w.s].id, ctx.compiled.graph[w.t].id, a.0, a.1, b.0, b.1, o.x0, o.y0, o.x1, o.y1);
                 }
                 return false;
@@ -1588,12 +1685,17 @@ fn path_clear(ctx: &Ctx, pts: &[Pt], w: &Work) -> bool {
 mod tests {
     use super::*;
     use rdg_layout::LayoutDirection;
-    use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+    use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
 
     fn layout_of(nodes: &[(&str, f64, f64)], edges: &[(&str, &str)]) -> (CompiledGraph, LayoutResult) {
+        grouped_layout_of(nodes, edges, &[])
+    }
+
+    fn grouped_layout_of(nodes: &[(&str, f64, f64)], edges: &[(&str, &str)], groups: &[(&str, &[&str])]) -> (CompiledGraph, LayoutResult) {
         let compiled = rdg_graph::build_graph(&DiagramPayload {
             nodes: nodes.iter().map(|(id, _, _)| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
             edges: edges.iter().map(|(a, b)| EdgeDef { from: (*a).into(), to: (*b).into(), ..Default::default() }).collect(),
+            groups: groups.iter().map(|(id, members)| GroupDef { id: (*id).into(), label: (*id).into(), nodes: members.iter().map(|n| (*n).into()).collect(), ..Default::default() }).collect(),
             ..Default::default()
         })
         .unwrap();
@@ -1645,6 +1747,24 @@ mod tests {
         assert!((p.waypoints[0].1 - 30.0).abs() < 1e-6, "leaves at the face's middle: {:?}", p.waypoints);
         let straight = plan(&compiled, &plans, "a", "b");
         assert!(straight.waypoints.is_empty(), "{straight:?}");
+    }
+
+    #[test]
+    fn a_side_exit_line_through_the_groups_padding_runs_a_pitch_off_the_face() {
+        // `a` sits at the left edge of its group; `c` is below and to the left, with
+        // `m`'s row between. The line through that row lies left of `a`, so the arrow
+        // leaves `a`'s left face and drops through the group's padding, where no lane is
+        // allowed: it takes the padding's room (a pitch off the face, 14 px off the
+        // border) rather than the border's edge the line into `c` would have put it on.
+        let (compiled, layout) = grouped_layout_of(&[("a", 0.0, 0.0), ("d", 200.0, 0.0), ("m", 300.0, 200.0), ("c", -100.0, 400.0)], &[("a", "c"), ("d", "m")], &[("g", &["a", "d"])]);
+        let tokens = DesignTokens::default();
+        let plans = route_channels(&compiled, &layout, &tokens);
+        let p = plan(&compiled, &plans, "a", "c");
+        assert_eq!((p.src_side, p.dst_side), (Side::Left, Side::Top), "{p:?}");
+        assert_eq!(p.waypoints.len(), 1, "one bend: {:?}", p.waypoints);
+        let x = p.waypoints[0].0;
+        assert!((x + tokens.channel_pitch()).abs() < 1e-6, "a pitch off the face, not beside the border: {x}");
+        assert!((p.entry_port * 120.0 - 100.0 - x).abs() < 1e-6, "enters `c` on the same line: {p:?}");
     }
 
     #[test]

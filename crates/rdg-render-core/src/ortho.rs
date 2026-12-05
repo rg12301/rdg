@@ -27,6 +27,7 @@
 //! render backends) already consumes. Edges it can't route (self-loops, a node boxed in
 //! completely) are left to the caller's fallback.
 
+use rdg_layout::switches::{self, Topic};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -50,13 +51,8 @@ type FacePins = HashMap<(NodeIndex, Side), Vec<(f64, Pt, Pt)>>;
 const W_BEND: f64 = 75.0;
 const W_CROSS: f64 = 100.0;
 
-/// A router weight, overridable for tuning runs with `RDG_TUNE_<NAME>=<value>` (e.g.
-/// `RDG_TUNE_W_BEND=40`); the constants above are the shipped values.
-fn tune(name: &str, default: f64) -> f64 {
-    std::env::var(format!("RDG_TUNE_{name}")).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
-}
-
-/// The weights one search uses (see [`tune`]).
+/// The weights one search uses; the constants above are the shipped values, each
+/// overridable for a tuning run (see [`switches::tune`]).
 #[derive(Clone, Copy)]
 struct Weights {
     bend: f64,
@@ -66,21 +62,28 @@ struct Weights {
     foreign: f64,
     crowd: f64,
     along_border: f64,
+    /// On top of `along_border`, scaled by how much of the lane is missing: at the
+    /// border line itself the full amount, at a lane's distance nothing.
+    tight_border: f64,
     along_node: f64,
     off_centre: f64,
+    /// Per px a hinted edge's long leg runs off the lane the layout left for it.
+    off_lane: f64,
 }
 
 impl Weights {
     fn load() -> Self {
         Weights {
-            bend: tune("W_BEND", W_BEND),
-            cross: tune("W_CROSS", W_CROSS),
-            share: tune("W_SHARE", W_SHARE),
-            foreign: tune("W_FOREIGN", W_FOREIGN_BORDER),
-            crowd: tune("W_CROWD", W_CROWD),
-            along_border: tune("W_ALONG_BORDER", W_ALONG_BORDER),
-            along_node: tune("W_ALONG_NODE", W_ALONG_NODE),
-            off_centre: tune("W_OFF_CENTRE", W_OFF_CENTRE),
+            bend: switches::tune("W_BEND", W_BEND),
+            cross: switches::tune("W_CROSS", W_CROSS),
+            share: switches::tune("W_SHARE", W_SHARE),
+            foreign: switches::tune("W_FOREIGN", W_FOREIGN_BORDER),
+            crowd: switches::tune("W_CROWD", W_CROWD),
+            along_border: switches::tune("W_ALONG_BORDER", W_ALONG_BORDER),
+            tight_border: switches::tune("W_TIGHT_BORDER", W_TIGHT_BORDER),
+            along_node: switches::tune("W_ALONG_NODE", W_ALONG_NODE),
+            off_centre: switches::tune("W_OFF_CENTRE", W_OFF_CENTRE),
+            off_lane: switches::tune("W_OFF_LANE", W_OFF_LANE),
         }
     }
 }
@@ -95,19 +98,25 @@ const W_CROWD: f64 = 0.15;
 const SAME_LANE: f64 = 4.0;
 /// Per px of running along a group's dashed border.
 const W_ALONG_BORDER: f64 = 2.0;
+/// Per px on top, when the route runs right on the border line (fading to nothing a
+/// lane away): the arrow and the dashed border become one line (docs section 34).
+const W_TIGHT_BORDER: f64 = 1.0;
 /// Per px of running across the flow inside a group the source is not in (see
 /// `Router::step_cost`): breaks the tie between turning before a border and after it.
 const W_INSIDE_FOREIGN: f64 = 0.1;
 /// Per px of running along a node's face (just outside its clearance): the line reads
 /// as part of the box. A channel midline is the place for it.
 const W_ALONG_NODE: f64 = 0.5;
-/// A crossing within [`NEAR_BEND`] of a bend or port of either route — where a reader
-/// can't tell which line turns and which carries on.
+/// A crossing within `Router::near_bend` of a bend or port of either route — where a
+/// reader can't tell which line turns and which carries on.
 const W_CROSS_NEAR_BEND: f64 = 180.0;
-const NEAR_BEND: f64 = 20.0;
 /// Each time a route crosses a border of a group one of its ends is in (it has to, at
 /// least once).
 const W_BORDER_CROSS: f64 = 12.0;
+/// Per crossing of the border of a group both ends are in, on top of the own-border
+/// price: a route that leaves its own box must come back, a loop round the outside
+/// where an inside lane would do (docs section 30).
+const W_EXCURSION: f64 = 300.0;
 /// Extra for crossing the source's own container border in the direction away from
 /// the target (see `step_cost`).
 const W_BACK_EXIT: f64 = 320.0;
@@ -124,6 +133,9 @@ const W_OFF_CENTRE: f64 = 1.05;
 /// top-to-bottom diagram) — small, so geometry still decides. Entering costs a little
 /// more than leaving: between two one-bend routes, the one whose arrowhead arrives
 /// with the flow (leave the side, drop onto the top) reads better than the reverse.
+/// A pin on a hook face (see `review::is_hook`): a bend's worth, so a side exit that
+/// must come back to the column loses to a straight drop with a jog.
+const W_HOOK: f64 = 75.0;
 const W_SIDE_EXIT: f64 = 5.0;
 const W_SIDE_ENTRY: f64 = 8.0;
 /// Leaving a node *against* the flow (out of the top in a top-to-bottom diagram) or
@@ -254,10 +266,12 @@ struct Grid {
     /// index; groups past 63 share the last bit).
     vborder_groups: Vec<u64>,
     hborder_groups: Vec<u64>,
-    /// Point lies within a lane's width of a group's vertical / horizontal border line
-    /// (on it included) — running parallel there reads as tracing the container.
-    near_vborder: Vec<bool>,
-    near_hborder: Vec<bool>,
+    /// Distance from the point to the nearest group vertical / horizontal border line
+    /// it lies alongside, when within `border_lane` (infinite otherwise) — running
+    /// parallel there reads as tracing the container, the more so the closer.
+    vborder_gap: Vec<f64>,
+    hborder_gap: Vec<f64>,
+    border_lane: f64,
     /// Point lies alongside a node's vertical / horizontal face, within the clearance
     /// band plus a lane — running parallel there hugs the box.
     near_vnode: Vec<bool>,
@@ -390,6 +404,24 @@ impl PartialOrd for Open {
     }
 }
 
+/// What one route must respect besides the grid: the other routes' occupancy, the
+/// groups its ends are in (`src_groups` the source's alone), its own two end boxes (a
+/// route leaving a face naturally runs beside its own node for a moment, which is not
+/// hugging it), the flow-axis direction leading away from its target, and a lane the
+/// layout reserved for it.
+#[derive(Clone, Copy)]
+struct Constraints<'a> {
+    occ: &'a Occupancy,
+    own_groups: u64,
+    src_groups: u64,
+    /// Groups both ends are in: a route that crosses one of their borders must cross
+    /// back, an excursion out of its own box.
+    both_groups: u64,
+    own: &'a [Rect],
+    away: Option<Dir>,
+    lane: Option<f64>,
+}
+
 struct Router<'a> {
     grid: Grid,
     tokens: &'a DesignTokens,
@@ -432,8 +464,14 @@ impl Router<'_> {
         c
     }
 
-    /// Whether some route bends or ends within [`NEAR_BEND`] of grid point `(i, j)`.
+    /// How close to a bend or port a crossing must be to read as part of it.
+    fn near_bend(&self) -> f64 {
+        self.tokens.px(2.5)
+    }
+
+    /// Whether some route bends or ends within [`Self::near_bend`] of grid point `(i, j)`.
     fn bend_near(&self, i: usize, j: usize, occ: &Occupancy) -> bool {
+        let reach = self.near_bend();
         let g = &self.grid;
         let (x, y) = g.pt(i, j);
         let hit = |ii: usize, jj: usize| occ.bends.get(&g.id(ii, jj)).is_some_and(|&k| k > 0);
@@ -442,14 +480,14 @@ impl Router<'_> {
         }
         for dir in [-1isize, 1] {
             let mut ii = i as isize + dir;
-            while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < NEAR_BEND {
+            while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < reach {
                 if hit(ii as usize, j) {
                     return true;
                 }
                 ii += dir;
             }
             let mut jj = j as isize + dir;
-            while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < NEAR_BEND {
+            while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < reach {
                 if hit(i, jj as usize) {
                     return true;
                 }
@@ -459,14 +497,15 @@ impl Router<'_> {
         false
     }
 
-    /// Cost of one grid move from `(i, j)` heading `d` to `(ni, nj)` heading `nd`, split
+    /// Cost of one grid move from `from` heading `d` to `to` heading `nd`, split
     /// into the terms the search weighs: the length itself, a bend, sharing or crowding
     /// other routes' lanes, crossing them (worse at a bend), crossing group borders
     /// (far worse for a group neither end is in), and running along a border or a
     /// node's face. `beside_own` says whether a point sits beside one of the route's
     /// own end nodes, where running along the face is just leaving it.
-    #[allow(clippy::too_many_arguments)]
-    fn step_cost(&self, i: usize, j: usize, ni: usize, nj: usize, d: Dir, nd: Dir, occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, lane: Option<f64>) -> StepCost {
+    fn step_cost(&self, from: (usize, usize), to: (usize, usize), d: Dir, nd: Dir, c: &Constraints) -> StepCost {
+        let ((i, j), (ni, nj)) = (from, to);
+        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane } = *c;
         let g = &self.grid;
         let beside_own = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -490,7 +529,7 @@ impl Router<'_> {
         if let Some(&k) = perp.filter(|&&k| k > 0) {
             c.cross = self.w.cross * k as f64;
             // …worse when it lands right at a bend or port (theirs), or just after our own bend.
-            if self.bend_near(ni, nj, occ) || (nd != d && len < NEAR_BEND) {
+            if self.bend_near(ni, nj, occ) || (nd != d && len < self.near_bend()) {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
@@ -501,10 +540,10 @@ impl Router<'_> {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
-        let (on_border, border_groups, near_border, near_node) = if nd.horizontal() {
-            (g.on_vborder[nid], g.vborder_groups[nid], g.near_hborder[nid] && g.near_hborder[here], g.near_hnode[nid] && g.near_hnode[here])
+        let (on_border, border_groups, border_gap, near_node) = if nd.horizontal() {
+            (g.on_vborder[nid], g.vborder_groups[nid], g.hborder_gap[nid].max(g.hborder_gap[here]), g.near_hnode[nid] && g.near_hnode[here])
         } else {
-            (g.on_hborder[nid], g.hborder_groups[nid], g.near_vborder[nid] && g.near_vborder[here], g.near_vnode[nid] && g.near_vnode[here])
+            (g.on_hborder[nid], g.hborder_groups[nid], g.vborder_gap[nid].max(g.vborder_gap[here]), g.near_vnode[nid] && g.near_vnode[here])
         };
         if on_border {
             // Crossing a foreign border along a lane the layout reserved for exactly
@@ -517,9 +556,14 @@ impl Router<'_> {
             if border_groups & src_groups != 0 && away == Some(nd) {
                 c.border += W_BACK_EXIT;
             }
+            // Out of a box both ends are in: the route must come back through the
+            // same border, a loop round the outside where an inside lane would do.
+            if border_groups & both_groups != 0 {
+                c.border += switches::tune("W_EXCURSION", W_EXCURSION);
+            }
         }
-        if near_border {
-            c.along_border = self.w.along_border * len;
+        if border_gap < g.border_lane {
+            c.along_border = (self.w.along_border + self.w.tight_border * (1.0 - border_gap / g.border_lane)) * len;
         }
         // Running across the flow inside a group the source is not in: an arrow into a
         // group should do its sideways travel before the border and drop in straight,
@@ -533,7 +577,7 @@ impl Router<'_> {
         // A hinted edge runs its long leg where the layout left room for it.
         if let Some(x) = lane {
             if !nd.horizontal() && (g.xs[i] - x).abs() > self.tokens.channel_pitch().max(10.0) {
-                c.along_node += W_OFF_LANE * len;
+                c.along_node += self.w.off_lane * len;
             }
         }
         c
@@ -541,31 +585,34 @@ impl Router<'_> {
 
     /// The cost terms of a whole route, for `RDG_DEBUG_ORTHO=costs`: the pins' own
     /// costs plus every move's breakdown, summed.
-    #[allow(clippy::too_many_arguments)]
-    fn explain(&self, r: &Route, occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, lane: Option<f64>) -> (StepCost, usize) {
+    fn explain(&self, r: &Route, c: &Constraints) -> (StepCost, usize) {
         let mut total = StepCost::default();
         let mut d = Dir::out_of(r.src.side);
         let mut bends = 0;
         for w in r.cells.windows(2) {
             let ((i, j), (ni, nj)) = (w[0], w[1]);
             let nd = if ni != i { if ni > i { Dir::Right } else { Dir::Left } } else if nj > j { Dir::Down } else { Dir::Up };
-            let c = self.step_cost(i, j, ni, nj, d, nd, occ, own_groups, src_groups, own, away, lane);
+            let step = self.step_cost((i, j), (ni, nj), d, nd, c);
             if nd != d {
                 bends += 1;
             }
-            total.add(&c);
+            total.add(&step);
             d = nd;
         }
         (total, bends)
     }
 
-    /// A* from any `srcs` pin to any `dsts` pin. `None` when unreachable. `own` holds the
-    /// two end nodes' boxes: a route leaving a face naturally runs beside its own node
-    /// for a moment, which is not hugging it. `strict`: containers neither end is in are
-    /// obstacles except along their public corridors (`Grid::foreign_v` / `foreign_h`).
-    #[allow(clippy::too_many_arguments)]
-    fn search(&self, srcs: &[Pin], dsts: &[Pin], occ: &Occupancy, own_groups: u64, src_groups: u64, own: &[Rect], away: Option<Dir>, strict: bool, lane: Option<f64>) -> Option<Route> {
+    /// A* from any `srcs` pin to any `dsts` pin. `None` when unreachable. `strict`:
+    /// containers neither end is in are obstacles except along their public corridors
+    /// (`Grid::foreign_v` / `foreign_h`).
+    fn search(&self, srcs: &[Pin], dsts: &[Pin], c: &Constraints, strict: bool) -> Option<Route> {
+        let Constraints { occ, own_groups, .. } = *c;
         let g = &self.grid;
+        // Without a goal the heuristic is infinite everywhere, and the heap's depth
+        // tie-break then pops the worst path first and re-improves every state for hours.
+        if srcs.is_empty() || dsts.is_empty() {
+            return None;
+        }
         let (nx, ny) = (g.xs.len(), g.ys.len());
         let n_states = nx * ny * 4;
         let mut best = vec![f64::INFINITY; n_states];
@@ -586,7 +633,7 @@ impl Router<'_> {
         };
         let state = |i: usize, j: usize, d: Dir| (g.id(i, j)) * 4 + d as usize;
 
-        if std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "pins") {
+        if switches::debug_is(Topic::Ortho, "pins") {
             eprintln!("search node {} -> {}", srcs.first().map_or(0, |p| p.node.index()), dsts.first().map_or(0, |p| p.node.index()));
             for p in srcs {
                 eprintln!("  src pin {:?} port=({:.0},{:.0}) cost={:.1} taken={}", p.side, p.port.0, p.port.1, p.cost, occ.ports_near(p, self.pitch));
@@ -666,9 +713,8 @@ impl Router<'_> {
                         continue;
                     }
                 }
-                let c = self.step_cost(i, j, ni, nj, d, nd, occ, own_groups, src_groups, own, away, lane).total();
                 let ns = state(ni, nj, nd);
-                let ng = gc + c;
+                let ng = gc + self.step_cost((i, j), (ni, nj), d, nd, c).total();
                 if ng < best[ns] - 1e-9 {
                     best[ns] = ng;
                     parent[ns] = s as u32;
@@ -763,20 +809,29 @@ pub fn route_orthogonal(
     layout: &LayoutResult,
     tokens: &DesignTokens,
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
-    route_orthogonal_with(compiled, layout, tokens, &HashMap::new())
+    route_orthogonal_with(compiled, layout, tokens, &HashMap::new(), 0.0)
 }
 
 /// Routes every edge not in `fixed` around the `fixed` plans: their lines and ports are
 /// in the search's occupancy from the start, so a searched route crosses them only at
 /// a price and never takes their port — the structural router's plans stand, the few it
 /// could not place are threaded around them.
+///
+/// `grid_offset` (px) moves the grid's lines: the obstacle outlines and the pins stand
+/// that much further from (or nearer to) every node than the stub clearance. The
+/// search is a heuristic whose result swings with where its lines fall (a pixel moves
+/// a twentieth of the crossings over the fixtures, docs section 17), so the dispatcher
+/// routes a pixel either way as well and judges the three. The stubs, the simplify
+/// pass and the nudge keep the real clearance whatever the offset.
 pub fn route_orthogonal_with(
     compiled: &CompiledGraph,
     layout: &LayoutResult,
     tokens: &DesignTokens,
     fixed: &HashMap<EdgeIndex, EdgeRoutingPlan>,
+    grid_offset: f64,
 ) -> HashMap<EdgeIndex, EdgeRoutingPlan> {
     let clearance = tokens.stub_clearance();
+    let grid_clearance = clearance + grid_offset;
     let pitch = tokens.min_port_pitch().max(tokens.px(2.0));
     let tb = !layout.positions.is_empty() && is_top_to_bottom(compiled, layout);
 
@@ -802,7 +857,7 @@ pub fn route_orthogonal_with(
     // --- Obstacles -----------------------------------------------------------------
     let mut node_ids: Vec<NodeIndex> = layout.positions.keys().copied().collect();
     node_ids.sort();
-    let mut obstacles: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(clearance)).collect();
+    let mut obstacles: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(grid_clearance)).collect();
     for tz in crate::routing::compute_group_title_zones(compiled, layout, tokens) {
         obstacles.push(Rect { x0: tz.min_x, y0: tz.min_y, x1: tz.max_x, y1: tz.max_y - tokens.px(0.5) });
     }
@@ -875,14 +930,14 @@ pub fn route_orthogonal_with(
             let mut v = Vec::new();
             for f in fracs {
                 let (port, gp) = match side {
-                    Side::Top => ((r.x0 + nl.width * f, r.y0), (r.x0 + nl.width * f, r.y0 - clearance)),
-                    Side::Bottom => ((r.x0 + nl.width * f, r.y1), (r.x0 + nl.width * f, r.y1 + clearance)),
-                    Side::Left => ((r.x0, r.y0 + nl.height * f), (r.x0 - clearance, r.y0 + nl.height * f)),
-                    Side::Right => ((r.x1, r.y0 + nl.height * f), (r.x1 + clearance, r.y0 + nl.height * f)),
+                    Side::Top => ((r.x0 + nl.width * f, r.y0), (r.x0 + nl.width * f, r.y0 - grid_clearance)),
+                    Side::Bottom => ((r.x0 + nl.width * f, r.y1), (r.x0 + nl.width * f, r.y1 + grid_clearance)),
+                    Side::Left => ((r.x0, r.y0 + nl.height * f), (r.x0 - grid_clearance, r.y0 + nl.height * f)),
+                    Side::Right => ((r.x1, r.y0 + nl.height * f), (r.x1 + grid_clearance, r.y0 + nl.height * f)),
                 };
                 // A pin inside some other obstacle (a neighbour too close) is unusable.
                 if let Some(o) = obstacles.iter().find(|o| o.strictly_contains(gp)) {
-                    if std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "pins") {
+                    if switches::debug_is(Topic::Ortho, "pins") {
                         eprintln!("drop pin {} {side:?} f={f:.2} gp=({:.0},{:.0}) inside ({:.0},{:.0})-({:.0},{:.0})", compiled.graph[n].id, gp.0, gp.1, o.x0, o.y0, o.x1, o.y1);
                     }
                     continue;
@@ -964,16 +1019,32 @@ pub fn route_orthogonal_with(
     }
     let (min_x, max_x) = xs.iter().fold((f64::MAX, f64::MIN), |(a, b), &x| (a.min(x), b.max(x)));
     let (min_y, max_y) = ys.iter().fold((f64::MAX, f64::MIN), |(a, b), &y| (a.min(y), b.max(y)));
-    let outer = tokens.px(2.0);
+    // The outermost lines keep a stub clearance and a lane from every face, so a route
+    // taking one round the drawing enters its node with a full stub, not a hook.
+    let outer = tokens.stub_clearance() + tokens.channel_pitch();
     xs.extend([min_x - outer, max_x + outer]);
     ys.extend([min_y - outer, max_y + outer]);
     // Pin coordinates must survive exactly (they are where arrows attach).
     let pin_xs: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.0)).collect();
     let pin_ys: Vec<f64> = face_pts.values().flat_map(|v| v.iter().map(|p| p.2.1)).collect();
-    let with_midpoints = |mut v: Vec<f64>, pins: &[f64]| {
+    // The outermost lines bound a corridor along the drawing's edge the same way.
+    // A corridor beside a group border narrower than this has no middle worth a grid
+    // line; a wider one gets one, so a route can keep off both of its sides.
+    let corridor_min = tokens.px(2.5);
+    let border_xs: Vec<f64> = groups.iter().flat_map(|g| [g.x0, g.x1]).chain([min_x - outer, max_x + outer]).collect();
+    let border_ys: Vec<f64> = groups.iter().flat_map(|g| [g.y0, g.y1]).chain([min_y - outer, max_y + outer]).collect();
+    let with_midpoints = |mut v: Vec<f64>, pins: &[f64], borders: &[f64]| {
         v.sort_by(f64::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 0.5);
-        let mids: Vec<f64> = v.windows(2).filter(|w| w[1] - w[0] > 2.0 * clearance).map(|w| (w[0] + w[1]) / 2.0).collect();
+        // A wide gap gets its middle line; so does the corridor between two borders (a
+        // nested box and its parent's side), however narrow, if it has room for a line
+        // off both of them at all.
+        let on_border = |x: f64| borders.iter().any(|b| (b - x).abs() < 0.5);
+        let mids: Vec<f64> = v
+            .windows(2)
+            .filter(|w| w[1] - w[0] > 2.0 * grid_clearance || (w[1] - w[0] >= corridor_min && on_border(w[0]) && on_border(w[1])))
+            .map(|w| (w[0] + w[1]) / 2.0)
+            .collect();
         v.extend(mids);
         v.sort_by(f64::total_cmp);
         // Lines a few px apart would let two routes run visibly on top of each other
@@ -998,8 +1069,8 @@ pub fn route_orthogonal_with(
         out.dedup_by(|a, b| (*a - *b).abs() < 0.25);
         out
     };
-    let xs = with_midpoints(xs, &pin_xs);
-    let ys = with_midpoints(ys, &pin_ys);
+    let xs = with_midpoints(xs, &pin_xs, &border_xs);
+    let ys = with_midpoints(ys, &pin_ys, &border_ys);
     if xs.len() * ys.len() > MAX_GRID_POINTS {
         return HashMap::new();
     }
@@ -1010,8 +1081,8 @@ pub fn route_orthogonal_with(
     let mut vblock = vec![false; nx * ny];
     let mut on_vborder = vec![false; nx * ny];
     let mut on_hborder = vec![false; nx * ny];
-    let mut near_vborder = vec![false; nx * ny];
-    let mut near_hborder = vec![false; nx * ny];
+    let mut vborder_gap = vec![f64::INFINITY; nx * ny];
+    let mut hborder_gap = vec![f64::INFINITY; nx * ny];
     let mut vborder_groups = vec![0u64; nx * ny];
     let mut hborder_groups = vec![0u64; nx * ny];
     let mut near_vnode = vec![false; nx * ny];
@@ -1021,7 +1092,7 @@ pub fn route_orthogonal_with(
     let mut foreign_h = vec![0u64; nx * ny];
     let mut reserved_v = vec![false; nx * ny];
     let mut reserved_h = vec![false; nx * ny];
-    let border_lane = tokens.channel_pitch().max(10.0) * tune("BORDER_LANES", 1.25);
+    let border_lane = tokens.channel_pitch().max(10.0) * switches::tune("BORDER_LANES", 1.25);
     // Public corridors: a container an edge has no end in is an obstacle, except along
     // a grid line that runs clear through it — a lane's width inside its borders and
     // clear of every member box (plus clearance) and every inner container (plus a
@@ -1036,7 +1107,7 @@ pub fn route_orthogonal_with(
             let mut blockers: Vec<Rect> = node_ids
                 .iter()
                 .filter(|n| node_groups.get(n).copied().unwrap_or(0) & bit != 0)
-                .map(|n| Rect::of(&layout.positions[n]).inflate(clearance))
+                .map(|n| Rect::of(&layout.positions[n]).inflate(grid_clearance))
                 .collect();
             blockers.extend(group_ids.iter().zip(&groups).filter(|&(&gj, _)| gj != gi && ancestors(gj).any(|a| a == gi)).map(|(_, r)| r.inflate(border_lane)));
             let v = xs.iter().map(|&x| x > g.x0 + border_lane && x < g.x1 - border_lane && !blockers.iter().any(|b| x > b.x0 && x < b.x1)).collect();
@@ -1051,7 +1122,7 @@ pub fn route_orthogonal_with(
         .map(|tz| Rect { x0: tz.min_x, y0: tz.min_y, x1: tz.max_x, y1: tz.max_y + tokens.channel_pitch() * 0.75 })
         .collect();
 
-    let node_zone = clearance + tokens.channel_pitch() * tune("NODE_ZONE", 0.5);
+    let node_zone = grid_clearance + tokens.channel_pitch() * switches::tune("NODE_ZONE", 0.5);
     let node_rects: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n])).collect();
     for j in 0..ny {
         for i in 0..nx {
@@ -1102,21 +1173,44 @@ pub fn route_orthogonal_with(
             near_hnode[id] = node_rects.iter().any(|r| {
                 ((p.1 < r.y0 && p.1 >= r.y0 - node_zone) || (p.1 > r.y1 && p.1 <= r.y1 + node_zone)) && p.0 >= r.x0 && p.0 <= r.x1
             });
-            near_vborder[id] = groups.iter().any(|g| {
-                ((p.0 - g.x0).abs() < border_lane || (p.0 - g.x1).abs() < border_lane) && p.1 >= g.y0 && p.1 <= g.y1
-            });
-            near_hborder[id] = groups.iter().any(|g| {
-                ((p.1 - g.y0).abs() < border_lane || (p.1 - g.y1).abs() < border_lane) && p.0 >= g.x0 && p.0 <= g.x1
-            }) || title_strips.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1);
+            let gap = |d: f64| if d < border_lane { d } else { f64::INFINITY };
+            vborder_gap[id] = groups.iter().filter(|g| p.1 >= g.y0 && p.1 <= g.y1).map(|g| gap((p.0 - g.x0).abs().min((p.0 - g.x1).abs()))).fold(f64::INFINITY, f64::min);
+            hborder_gap[id] = groups.iter().filter(|g| p.0 >= g.x0 && p.0 <= g.x1).map(|g| gap((p.1 - g.y0).abs().min((p.1 - g.y1).abs()))).fold(f64::INFINITY, f64::min);
+            // Under a title the line runs through text: as bad as on the border.
+            if title_strips.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1) {
+                hborder_gap[id] = 0.0;
+            }
         }
     }
-    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, near_vborder, near_hborder, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
+    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, vborder_gap, hborder_gap, border_lane, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
     let router = Router { grid, tokens, clearance, pitch, node_zone, w: Weights::load() };
 
-    let pins_for = |n: NodeIndex, exit: bool| -> Vec<Pin> {
+    // The icon's span on each face (the box of a captioned node is as wide as its
+    // caption), for the hook test below.
+    let spans = |n: NodeIndex| {
         let nl = &layout.positions[&n];
+        let outline = crate::style::outline_of(&compiled.graph[n], tokens);
+        let (x0, x1) = port_range(&outline, Side::Top, nl);
+        let (y0, y1) = port_range(&outline, Side::Left, nl);
+        ((nl.x + nl.width * x0, nl.x + nl.width * x1), (nl.y + nl.height * y0, nl.y + nl.height * y1))
+    };
+    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool| -> Vec<Pin> {
+        let nl = &layout.positions[&n];
+        let (nx, ny) = spans(n);
+        let (ox, oy) = spans(other);
+        // From this node's icon centre to the other end's, and how close two centres
+        // may be before the boxes count as stacked (or side by side).
+        let (dx, dy) = ((ox.0 + ox.1 - nx.0 - nx.1) / 2.0, (oy.0 + oy.1 - ny.0 - ny.1) / 2.0);
+        let reach = ((nx.1 - nx.0 + ox.1 - ox.0) / 2.0 + clearance, (ny.1 - ny.0 + oy.1 - oy.0) / 2.0 + clearance);
+        // A back edge loops up a side by convention.
+        let back = if tb { if exit { dy < -reach.1 } else { dy > reach.1 } } else if exit { dx < -reach.0 } else { dx > reach.0 };
         let mut out = Vec::new();
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            let lateral = if tb { matches!(side, Side::Left | Side::Right) } else { matches!(side, Side::Top | Side::Bottom) };
+            // A side face of a stacked pair (or a top/bottom face of a pair side by
+            // side): the arrow leaves and must come back to the column, a hook that
+            // reads as a detour even at one bend.
+            let hook = if crate::review::is_hook(side, (dx, dy), reach) && !(back && lateral) { switches::tune("W_HOOK", W_HOOK) } else { 0.0 };
             let face_len = if matches!(side, Side::Top | Side::Bottom) { nl.width } else { nl.height };
             let off_flow = match (tb, side) {
                 (true, Side::Left | Side::Right) | (false, Side::Top | Side::Bottom) => {
@@ -1139,7 +1233,7 @@ pub fn route_orthogonal_with(
             let under_label = match (side, outline, compiled.graph[n].shape.as_deref()) {
                 (Side::Bottom, crate::style::Outline::Captioned { .. }, Some("icon")) if !exit => W_UNDER_LABEL,
                 (Side::Bottom, crate::style::Outline::Captioned { .. }, Some("tile")) if !exit => 2.0 * W_BEND,
-                (Side::Bottom, crate::style::Outline::Captioned { .. }, _) => W_BEND,
+                (Side::Bottom, crate::style::Outline::Captioned { .. }, _) => switches::tune("W_CAPTION_EXIT", W_BEND),
                 _ => 0.0,
             };
             for &(frac, port, gp) in face_pts.get(&(n, side)).map_or(&[][..], |v| v.as_slice()) {
@@ -1151,7 +1245,7 @@ pub fn route_orthogonal_with(
                     side,
                     port,
                     grid: (i, j),
-                    cost: clearance + router.w.off_centre * (frac - mid).abs() * face_len + off_flow + under_label,
+                    cost: clearance + router.w.off_centre * (frac - mid).abs() * face_len + off_flow + under_label + hook,
                 });
             }
         }
@@ -1223,11 +1317,12 @@ pub fn route_orthogonal_with(
                 if kept.is_empty() { pins } else { kept }
             };
             let data = &compiled.graph[e];
-            let src_pins = only(pins_for(s, true), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(pins_for(d, false), data.target_port.as_deref().or(layout.entry_hints.get(&e).map(String::as_str)).and_then(Side::parse));
+            let src_pins = only(pins_for(s, d, true), data.source_port.as_deref().and_then(Side::parse));
+            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().and_then(Side::parse));
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
+            let both_groups = src_groups & node_groups.get(&d).copied().unwrap_or(0);
             // The flow-axis direction that leads away from the target, if the ends are
             // on different tiers.
             let away = {
@@ -1245,19 +1340,22 @@ pub fn route_orthogonal_with(
             // Foreign containers are obstacles first; only an edge that cannot be routed
             // at all without entering one gets the search that merely charges for it.
             let lane = layout.lane_hints.get(&e).copied();
-            let found = router.search(&src_pins, &dst_pins, &occ, own_groups, src_groups, &own, away, true, lane).or_else(|| {
-                if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
+            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane };
+            let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
+                if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
                 }
-                router.search(&src_pins, &dst_pins, &occ, own_groups, src_groups, &own, away, false, lane)
+                router.search(&src_pins, &dst_pins, &c, false)
             });
             if let Some(r) = found {
-                if round == REROUTE_ROUNDS && std::env::var("RDG_DEBUG_ORTHO").is_ok_and(|v| v == "costs") {
-                    let (c, bends) = router.explain(&r, &occ, own_groups, src_groups, &own, away, lane);
+                if round == REROUTE_ROUNDS && switches::debug_is(Topic::Ortho, "costs") {
+                    let (c, bends) = router.explain(&r, &c);
                     let pts: Vec<String> = r.cells.iter().map(|&(i, j)| { let (x, y) = router.grid.pt(i, j); format!("({x:.0},{y:.0})") }).collect();
+                    // Ports within a pitch of this route's own, the route itself not yet applied.
+                    let taken = (occ.ports_near(&r.src, router.pitch), occ.ports_near(&r.dst, router.pitch));
                     eprintln!(
-                        "cost {} -> {}: pins {:.0}+{:.0} len {:.0} bends {bends}={:.0} share {:.0} crowd {:.0} cross {:.0} border {:.0} along_border {:.0} along_node {:.0} | {}",
-                        compiled.graph[s].id, compiled.graph[d].id, r.src.cost, r.dst.cost, c.len, c.bend, c.share, c.crowd, c.cross, c.border, c.along_border, c.along_node, pts.join("")
+                        "cost {} -> {}: pins {:.0}+{:.0} taken {}+{} len {:.0} bends {bends}={:.0} share {:.0} crowd {:.0} cross {:.0} border {:.0} along_border {:.0} along_node {:.0} | {}",
+                        compiled.graph[s].id, compiled.graph[d].id, r.src.cost, r.dst.cost, taken.0, taken.1, c.len, c.bend, c.share, c.crowd, c.cross, c.border, c.along_border, c.along_node, pts.join("")
                     );
                 }
                 apply(&mut occ, &router.grid, &r, 1);
@@ -1272,7 +1370,7 @@ pub fn route_orthogonal_with(
     let mut paths: Vec<(EdgeIndex, Vec<Pt>, Pin, Pin)> = Vec::new();
     for &(e, s, d) in &todo {
         let Some(r) = routes.get(&e) else {
-            if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
+            if switches::debug(Topic::Ortho) {
                 eprintln!("ortho {} -> {}: no route (fallback router)", compiled.graph[s].id, compiled.graph[d].id);
             }
             continue;
@@ -1291,9 +1389,6 @@ pub fn route_orthogonal_with(
     let mut nudge_obstacles: Vec<Rect> =
         node_ids.iter().map(|n| Rect::of(&layout.positions[n]).inflate(lane_margin)).collect();
     nudge_obstacles.extend_from_slice(&obstacles[node_ids.len()..]);
-    remove_jogs(&mut paths, &nudge_obstacles, layout, tokens.polish_min_jog(), pitch);
-    let debug = std::env::var_os("RDG_DEBUG_ORTHO").is_some();
-    let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     let borders: Vec<(Pt, Pt)> = groups
         .iter()
         .flat_map(|g| {
@@ -1301,8 +1396,11 @@ pub fn route_orthogonal_with(
             [(a, b), (b, c), (d, c), (a, d)]
         })
         .collect();
-    nudge(&mut paths, &nudge_obstacles, &borders, &router, pitch);
-    simplify_routes(&mut paths, &nudge_obstacles, &borders, &router);
+    remove_jogs(&mut paths, &nudge_obstacles, &borders, layout, tokens.polish_min_jog(), pitch, router.grid.border_lane);
+    let debug = switches::debug(Topic::Ortho);
+    let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
+    nudge(&mut paths, &nudge_obstacles, &borders, &groups, &router, pitch);
+    simplify_routes(&mut paths, &nudge_obstacles, &borders, &router, compiled, layout);
     if debug {
         for ((e, after, _, _), b) in paths.iter().zip(&before) {
             let (s, d) = compiled.graph.edge_endpoints(*e).unwrap();
@@ -1420,7 +1518,7 @@ fn simplify(pts: Vec<Pt>) -> Vec<Pt> {
 /// no more group borders than the route it replaces. The search weighs a dozen things
 /// per grid step and the lane nudge moves legs afterwards, so a four-bend route often
 /// sits where a two-bend one would do; a reader judges the final line by its bends.
-fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], router: &Router) {
+fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], router: &Router, compiled: &CompiledGraph, layout: &LayoutResult) {
     // `skip_a` / `skip_b`: leave that much of the leg untested at its start / end — a
     // port leg begins on its own node's face, inside the node's inflated obstacle.
     let clear = |a: Pt, b: Pt, skip_a: f64, skip_b: f64| {
@@ -1440,6 +1538,26 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         for w in pts.windows(2) {
             for &(a, b) in borders {
                 n += crate::polish::crossing_points(&[w[0], w[1]], &[a, b]).len();
+            }
+        }
+        n
+    };
+    // How far the legs run along borders within a lane of them (the grid has a line
+    // on every border, so a fewer-bends candidate may lie right on one): the length,
+    // not the count, so a brush with a border's end cannot become a run along it.
+    let border_hugs = |pts: &[Pt]| -> f64 {
+        let mut n = 0.0;
+        for w in pts.windows(2) {
+            let horiz = (w[0].1 - w[1].1).abs() < 0.01;
+            let (at, lo, hi) = if horiz { (w[0].1, w[0].0.min(w[1].0), w[0].0.max(w[1].0)) } else { (w[0].0, w[0].1.min(w[1].1), w[0].1.max(w[1].1)) };
+            for &(a, b) in borders {
+                if ((a.1 - b.1).abs() < 0.01) != horiz {
+                    continue;
+                }
+                let (bat, blo, bhi) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
+                if (bat - at).abs() < router.grid.border_lane {
+                    n += (hi.min(bhi) - lo.max(blo)).max(0.0);
+                }
             }
         }
         n
@@ -1495,7 +1613,7 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             for o in &others {
                 for x in crate::polish::crossing_points(pts, o) {
                     all += 1;
-                    if pts.iter().chain(o.iter()).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < NEAR_BEND) {
+                    if pts.iter().chain(o.iter()).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < router.near_bend()) {
                         near += 1;
                     }
                 }
@@ -1504,11 +1622,58 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         };
         let (cur_cross, cur_near) = crossings_with(&paths[pi].1);
         let cur_border = border_crossings(&paths[pi].1);
+        let cur_hugs = border_hugs(&paths[pi].1);
         let cur_len: f64 = paths[pi].1.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
 
         let mut candidates: Vec<Vec<Pt>> = Vec::new();
         // Straight.
         candidates.push(vec![p0, pn]);
+        // Straight on a line both faces can hold, the two ports slid to it: a Z
+        // between two nearly aligned ports is a jog the reader sees, where both
+        // faces had a port in reach of one line. The line is the ports' middle,
+        // within both faces' port ranges, a pitch clear of the faces' other ports.
+        if out_dir == in_dir && !matches!(paths[pi].2.side, Side::Top | Side::Bottom) == !matches!(paths[pi].3.side, Side::Top | Side::Bottom) {
+            let range = |pin: &Pin| -> (f64, f64) {
+                let nl = &layout.positions[&pin.node];
+                let outline = crate::style::outline_of(&compiled.graph[pin.node], router.tokens);
+                let (lo, hi) = port_range(&outline, pin.side, nl);
+                if matches!(pin.side, Side::Top | Side::Bottom) { (nl.x + lo * nl.width, nl.x + hi * nl.width) } else { (nl.y + lo * nl.height, nl.y + hi * nl.height) }
+            };
+            let (rs, rd) = (range(&paths[pi].2), range(&paths[pi].3));
+            let (lo, hi) = (rs.0.max(rd.0), rs.1.min(rd.1));
+            let vertical = matches!(paths[pi].2.side, Side::Top | Side::Bottom);
+            let along = |p: Pt| if vertical { p.0 } else { p.1 };
+            if hi > lo + 1.0 && rs.1 > rs.0 + 1e-6 && rd.1 > rd.0 + 1e-6 && (along(p0) - along(pn)).abs() > 0.5 {
+                let taken = |pin: &Pin, at: f64| {
+                    paths.iter().enumerate().any(|(qi, (_, q, qs, qd))| {
+                        qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == pin.node && pp.side == pin.side && (along(*qport) - at).abs() < router.pitch)
+                    })
+                };
+                // The ports' middle first, then the line through either port (one end
+                // stays where the face's other ports let it), the shared range's ends
+                // and a pitch off each port the two faces already hold, nearest the
+                // middle first.
+                let mid = ((along(p0) + along(pn)) / 2.0).clamp(lo, hi);
+                let mut ats: Vec<f64> = [mid, along(p0), along(pn), lo, hi].into_iter().filter(|x| (lo..=hi).contains(x)).collect();
+                for (qi, (_, q, qs, qd)) in paths.iter().enumerate() {
+                    if qi == pi {
+                        continue;
+                    }
+                    for (pp, qport) in [(qs, q[0]), (qd, q[q.len() - 1])] {
+                        if [&paths[pi].2, &paths[pi].3].iter().any(|pin| pp.node == pin.node && pp.side == pin.side) {
+                            ats.extend([along(qport) - router.pitch, along(qport) + router.pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
+                        }
+                    }
+                }
+                ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
+                // A port that stays where it is takes nothing.
+                let stays = |pin: &Pin, at: f64| (along(pin.port) - at).abs() < 0.01;
+                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin, at))) {
+                    let (a, b) = if vertical { ((at, p0.1), (at, pn.1)) } else { ((p0.0, at), (pn.0, at)) };
+                    candidates.push(vec![a, b]);
+                }
+            }
+        }
         // L: one corner.
         candidates.push(vec![p0, (p0.0, pn.1), pn]);
         candidates.push(vec![p0, (pn.0, p0.1), pn]);
@@ -1548,9 +1713,27 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 }
             }
         }
+        // Stairs: two interior legs running the same way, joined by a sideways step
+        // too long for a jog. Both legs on the earlier line, then both on the later.
+        let pts = &paths[pi].1;
+        for k in 2..pts.len().saturating_sub(3) {
+            let (a, b, c, d) = (pts[k - 1], pts[k], pts[k + 1], pts[k + 2]);
+            let step_horizontal = (b.1 - c.1).abs() < 0.01;
+            let same_way = if step_horizontal { (b.1 - a.1) * (d.1 - c.1) > 0.0 } else { (b.0 - a.0) * (d.0 - c.0) > 0.0 };
+            if !same_way {
+                continue;
+            }
+            for (from, to) in [(k + 1, b), (k - 1, c)] {
+                let mut cand = pts.clone();
+                for q in &mut cand[from..from + 2] {
+                    if step_horizontal { q.0 = to.0 } else { q.1 = to.1 }
+                }
+                candidates.push(cand);
+            }
+        }
         let mut best: Option<(usize, usize, f64, Vec<Pt>)> = None;
-        // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length.
-        let mut rejected = [0usize; 7];
+        // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
+        let mut rejected = [0usize; 8];
         let n_cand = candidates.len();
         for cand in candidates {
             let cand = simplify(cand);
@@ -1591,15 +1774,22 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 rejected[6] += 1;
                 continue;
             }
+            if border_hugs(&cand) > cur_hugs + 0.5 {
+                rejected[7] += 1;
+                continue;
+            }
             let key = (b, c, len);
             if best.as_ref().is_none_or(|(bb, bc, bl, _)| (key.0, key.1) < (*bb, *bc) || ((key.0, key.1) == (*bb, *bc) && key.2 < *bl - 1e-6)) {
                 best = Some((b, c, len, cand));
             }
         }
-        if std::env::var_os("RDG_DEBUG_ORTHO").is_some() {
-            eprintln!("simplify: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len]={rejected:?}, kept={}", best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
+        if switches::debug(Topic::Ortho) {
+            let (s, d) = compiled.graph.edge_endpoints(paths[pi].0).expect("a routed edge is in the graph");
+            eprintln!("simplify {} -> {}: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len,hugs]={rejected:?}, kept={}", compiled.graph[s].id, compiled.graph[d].id, best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
         }
         if let Some((_, _, _, cand)) = best {
+            paths[pi].2.port = cand[0];
+            paths[pi].3.port = cand[cand.len() - 1];
             paths[pi].1 = cand;
         }
     }
@@ -1623,7 +1813,7 @@ struct Seg {
 /// Slides interior segments to the middle of their free corridor, and fans segments that
 /// share a corridor out into evenly spaced lanes. First and last segments (the stubs
 /// into ports) are left alone; only segments whose both ends are bends move.
-fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], router: &Router, pitch: f64) {
+fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], groups: &[Rect], router: &Router, pitch: f64) {
     let lane = router.tokens.channel_pitch().max(8.0);
     let min_leg = router.clearance * 0.6;
     for horizontal in [true, false] {
@@ -1665,6 +1855,12 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                         max = max.min(f - leg);
                     }
                 }
+                if min > max {
+                    continue;
+                }
+                // Obstacles and legs are hard limits; stubs and borders below are lanes
+                // to keep off, which a narrow corridor may not have room for.
+                let (hard_min, hard_max) = (min, max);
                 // Other paths' fixed segments (port stubs) on this axis are lanes too.
                 for (qi, (_, qpts, _, _)) in paths.iter().enumerate() {
                     if qi == pi || qpts.len() < 2 {
@@ -1693,6 +1889,7 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                 // Group borders parallel to this segment are lanes to keep off, too —
                 // every one the span overlaps, however far: a segment centred in a wide
                 // free space must not land on a border that was out of sight.
+                let mut beside: Vec<f64> = Vec::new();
                 for &(c, d) in borders {
                     if ((c.1 - d.1).abs() < 0.01) != horizontal {
                         continue;
@@ -1701,14 +1898,50 @@ fn nudge(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borde
                     if fhi < lo + 0.5 || flo > hi - 0.5 {
                         continue;
                     }
-                    if fat <= at {
+                    beside.push(fat);
+                    // A border right under the segment counts as lying on the side with
+                    // less room, so the segment backs off into the room.
+                    let on_left = if (fat - at).abs() < 0.5 { at - hard_min <= hard_max - at } else { fat < at };
+                    if on_left {
                         min = min.max(fat + lane);
                     } else {
                         max = max.min(fat - lane);
                     }
                 }
-                if !min.is_finite() || !max.is_finite() || min > max {
+                // Open space on one side: a leg within a lane of the other side's limit
+                // backs off to it, and no further.
+                if !min.is_finite() && max.is_finite() && at > max {
+                    min = max;
+                }
+                if !max.is_finite() && min.is_finite() && at < min {
+                    max = min;
+                }
+                if !min.is_finite() || !max.is_finite() {
                     continue;
+                }
+                if min > max {
+                    // No lane clear of both sides. A leg squeezed inside a group
+                    // between its border and the leg's own stub reads as part of the
+                    // box: it steps out to the lane outside that border when the room
+                    // is there and the step enters no other group. Otherwise the
+                    // middle of the corridor, the same distance from each side, rather
+                    // than wherever the search left it — which was on one of the
+                    // borders as often as not.
+                    let mid_pt = |x: f64| if horizontal { ((lo + hi) / 2.0, x) } else { (x, (lo + hi) / 2.0) };
+                    let in_groups = |x: f64| -> Vec<usize> { groups.iter().enumerate().filter(|(_, g)| g.strictly_contains(mid_pt(x))).map(|(i, _)| i).collect() };
+                    let now = in_groups(at);
+                    let far = beside
+                        .iter()
+                        .copied()
+                        .min_by(|a, b| (a - at).abs().total_cmp(&(b - at).abs()))
+                        .map(|fat| if fat < at { fat - lane } else { fat + lane })
+                        .filter(|&x| x >= hard_min && x <= hard_max && !beside.iter().any(|b| (b - x).abs() < lane - 0.5))
+                        .filter(|&x| {
+                            let then = in_groups(x);
+                            then.len() < now.len() && then.iter().all(|g| now.contains(g))
+                        });
+                    let mid = far.unwrap_or_else(|| ((min + max) / 2.0).clamp(hard_min, hard_max));
+                    (min, max) = (mid, mid);
                 }
                 segs.push(Seg { path: pi, k, horizontal, at, lo, hi, min, max });
             }
@@ -1852,9 +2085,11 @@ fn face_frac(nl: &NodeLayout, side: Side, p: Pt) -> f64 {
 
 /// Removes jogs — interior segments shorter than `min_jog`, i.e. two parallel legs a few
 /// pixels apart joined by a stub — by moving one leg onto the other's line: an interior
-/// leg only where the new line is clear of obstacles, a port leg only by sliding its port
-/// along the face (kept inside it and `pitch` clear of the face's other ports).
-fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], layout: &LayoutResult, min_jog: f64, pitch: f64) {
+/// leg only where the new line is clear of obstacles and hugs no group border the old
+/// one did not (within `border_lane`), a port leg only by sliding its port along the
+/// face (kept inside it and `pitch` clear of the face's other ports).
+#[allow(clippy::too_many_arguments)]
+fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], layout: &LayoutResult, min_jog: f64, pitch: f64, border_lane: f64) {
     let clear = |a: Pt, b: Pt| {
         let n = 8;
         (0..=n).all(|k| {
@@ -1862,6 +2097,19 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
             let p = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
             !obstacles.iter().any(|o| o.strictly_contains(p))
         })
+    };
+    // Borders a leg runs along within the lane.
+    let hugs = |a: Pt, b: Pt| -> usize {
+        let horiz = (a.1 - b.1).abs() < 0.01;
+        let (at, lo, hi) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
+        borders
+            .iter()
+            .filter(|(c, d)| ((c.1 - d.1).abs() < 0.01) == horiz)
+            .filter(|(c, d)| {
+                let (bat, blo, bhi) = if horiz { (c.1, c.0.min(d.0), c.0.max(d.0)) } else { (c.0, c.1.min(d.1), c.1.max(d.1)) };
+                (bat - at).abs() < border_lane && hi.min(bhi) - lo.max(blo) > 0.5
+            })
+            .count()
     };
     for pi in 0..paths.len() {
         for _ in 0..8 {
@@ -1903,7 +2151,7 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
                     if taken {
                         continue;
                     }
-                } else if !clear(cand[leg_start], cand[leg_start + 1]) {
+                } else if !clear(cand[leg_start], cand[leg_start + 1]) || hugs(cand[leg_start], cand[leg_start + 1]) > hugs(pts[leg_start], pts[leg_start + 1]) {
                     continue;
                 }
                 paths[pi].1 = simplify(cand);
@@ -1970,8 +2218,9 @@ mod tests {
             on_hborder: vec![false; 18],
             vborder_groups: vec![0; 18],
             hborder_groups: vec![0; 18],
-            near_vborder: vec![false; 18],
-            near_hborder: vec![false; 18],
+            vborder_gap: vec![f64::INFINITY; 18],
+            hborder_gap: vec![f64::INFINITY; 18],
+            border_lane: 20.0,
             near_vnode: vec![false; 18],
             near_hnode: vec![false; 18],
             inside_groups: vec![0; 18],
@@ -1981,8 +2230,158 @@ mod tests {
             reserved_h: vec![false; 18],
         };
         let router = Router { grid, tokens: &tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() };
-        simplify_routes(&mut paths, &obstacles, &[], &router);
+        simplify_routes(&mut paths, &obstacles, &[], &router, &c, &l);
         assert_eq!(paths[0].1, vec![(160.0, 160.0), (160.0, 500.0)], "{:?}", paths[0].1);
+    }
+
+    /// A grid with nothing on it, for passes that only read the router's tokens.
+    fn bare_router(tokens: &DesignTokens) -> Router<'_> {
+        let n = 4;
+        let grid = Grid {
+            xs: vec![0.0, 100.0],
+            ys: vec![0.0, 600.0],
+            blocked: vec![false; n],
+            hblock: vec![false; n],
+            vblock: vec![false; n],
+            on_vborder: vec![false; n],
+            on_hborder: vec![false; n],
+            vborder_groups: vec![0; n],
+            hborder_groups: vec![0; n],
+            vborder_gap: vec![f64::INFINITY; n],
+            hborder_gap: vec![f64::INFINITY; n],
+            border_lane: 20.0,
+            near_vnode: vec![false; n],
+            near_hnode: vec![false; n],
+            inside_groups: vec![0; n],
+            foreign_v: vec![0; n],
+            foreign_h: vec![0; n],
+            reserved_v: vec![false; n],
+            reserved_h: vec![false; n],
+        };
+        Router { grid, tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() }
+    }
+
+    #[test]
+    fn a_leg_on_a_border_with_a_title_beside_it_backs_off_into_the_open() {
+        // a -> c leaves and enters by the left faces; its long leg lies on a group's
+        // left border (x = 56) with the group's title strip right behind it and nothing
+        // to its left. It moves a lane out, not onto the title.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (56.0, 121.0), (56.0, 480.0), (100.0, 480.0)], src, dst)];
+        let mut obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        obstacles.push(Rect { x0: 56.0, y0: 300.0, x1: 130.0, y1: 320.0 });
+        let borders = [((56.0, 300.0), (56.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &[], &bare_router(&tokens), 16.0);
+        let lane = tokens.channel_pitch();
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (56.0 - lane, 56.0 - lane), "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_z_between_two_faces_that_share_a_column_becomes_a_straight_line() {
+        // a's bottom and c's top overlap from x=32 to 108; the Z's two ports, at 50
+        // and 90, slide to their middle, 70, and the line between them is straight.
+        let (c, l) = layout_of(&[("a", 0.0, 0.0), ("c", 20.0, 200.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 60.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (90.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(50.0, 60.0), (50.0, 130.0), (90.0, 130.0), (90.0, 200.0)], src, dst)];
+        simplify_routes(&mut paths, &[], &[], &bare_router(&tokens), &c, &l);
+        assert_eq!(paths[0].1, vec![(70.0, 60.0), (70.0, 200.0)]);
+        assert_eq!((paths[0].2.port, paths[0].3.port), ((70.0, 60.0), (70.0, 200.0)));
+    }
+
+    #[test]
+    fn a_z_whose_middle_is_taken_straightens_through_the_free_port() {
+        // a's bottom already holds another port at x=40, a pitch (16) from the Z's
+        // exit at 56; the ports' middle (50) is within that pitch, but c's top face is
+        // free, so the line runs through a's port and c's slides to it.
+        let (c, l) = layout_of(&[("a", 0.0, 0.0), ("b", 300.0, 0.0), ("c", 0.0, 200.0)], &[("a", "c"), ("a", "b")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (56.0, 60.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (44.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let other = Pin { node: s, side: Side::Bottom, port: (40.0, 60.0), grid: (0, 0), cost: 0.0 };
+        let other_dst = Pin { node: c.node_map["b"], side: Side::Left, port: (300.0, 30.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![
+            (e, vec![(56.0, 60.0), (56.0, 130.0), (44.0, 130.0), (44.0, 200.0)], src, dst),
+            (c.edge_order[1], vec![(40.0, 60.0), (40.0, 90.0), (280.0, 90.0), (280.0, 30.0), (300.0, 30.0)], other, other_dst),
+        ];
+        simplify_routes(&mut paths, &[], &[], &bare_router(&tokens), &c, &l);
+        assert_eq!(paths[0].1, vec![(56.0, 60.0), (56.0, 200.0)], "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_jog_is_not_removed_onto_a_border() {
+        // An 8px jog between two interior legs at x=90 and x=98, a border at x=70:
+        // the later leg moved onto 90 would run 20px from the border, so the earlier
+        // leg moves onto 98 instead.
+        let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", 150.0, 200.0)], &[("a", "c")]);
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 0.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (150.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(50.0, 0.0), (50.0, 60.0), (90.0, 60.0), (90.0, 100.0), (98.0, 100.0), (98.0, 200.0), (150.0, 200.0)], src, dst)];
+        let borders = [((70.0, 0.0), (70.0, 300.0))];
+        remove_jogs(&mut paths, &[], &borders, &l, 12.0, 16.0, 22.5);
+        assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
+    }
+
+    #[test]
+    fn a_stair_takes_one_of_its_lines() {
+        // a -> c runs down at x=90, steps 60px left at y=150, and runs on down at
+        // x=30: too long for a jog, so the step stays unless both legs can share a
+        // line. A box at x=20..40, y=140..250 blocks the later line (and the step's
+        // own row); the earlier one is clear, so the route runs down at x=90 and
+        // turns at y=300 instead.
+        let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", -100.0, 400.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (90.0, 0.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (-50.0, 400.0), grid: (0, 0), cost: 0.0 };
+        let stair = vec![(90.0, 0.0), (90.0, 60.0), (90.0, 150.0), (30.0, 150.0), (30.0, 300.0), (-50.0, 300.0), (-50.0, 400.0)];
+        let mut paths = vec![(e, simplify(stair), src, dst)];
+        let obstacles = [Rect { x0: 20.0, y0: 140.0, x1: 40.0, y1: 250.0 }];
+        simplify_routes(&mut paths, &obstacles, &[], &bare_router(&tokens), &c, &l);
+        assert_eq!(paths[0].1, vec![(90.0, 0.0), (90.0, 300.0), (-50.0, 300.0), (-50.0, 400.0)], "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_leg_squeezed_between_a_groups_border_and_its_stub_steps_outside() {
+        // a -> c leaves `a`'s left face inside a group whose left border (x = 70) is
+        // 30px from the face: no lane fits between the stub and the border, so the
+        // leg takes the lane outside the border instead of the corridor's middle.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (74.0, 121.0), (74.0, 480.0), (100.0, 480.0)], src, dst)];
+        let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        let group = Rect { x0: 70.0, y0: 50.0, x1: 400.0, y1: 600.0 };
+        let borders = [((70.0, 50.0), (70.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &[group], &bare_router(&tokens), 16.0);
+        let lane = tokens.channel_pitch();
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (70.0 - lane, 70.0 - lane), "{:?}", paths[0].1);
+    }
+
+    #[test]
+    fn a_leg_in_a_corridor_too_narrow_for_lanes_sits_in_its_middle() {
+        // Two borders 24px apart, the leg 8px from one of them: no spot is a full lane
+        // off both, so it takes the middle, 12px off each.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let mut paths = vec![(e, vec![(100.0, 121.0), (60.0, 121.0), (60.0, 480.0), (100.0, 480.0)], src, dst)];
+        let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
+        let borders = [((52.0, 0.0), (52.0, 600.0)), ((76.0, 0.0), (76.0, 600.0))];
+        nudge(&mut paths, &obstacles, &borders, &[], &bare_router(&tokens), 16.0);
+        assert_eq!((paths[0].1[1].0, paths[0].1[2].0), (64.0, 64.0), "{:?}", paths[0].1);
     }
 
     #[test]
@@ -2012,6 +2411,20 @@ mod tests {
             let mid = ((w[0].0 + w[1].0) / 2.0, (w[0].1 + w[1].1) / 2.0);
             assert!(!Rect::of(m).strictly_contains(mid), "segment through blocker: {pts:?}");
         }
+    }
+
+    #[test]
+    fn a_grid_offset_inflates_the_obstacles_the_search_keeps_clear_of() {
+        // a and b side by side with a 60 px gap: a pin on a's right face stands the
+        // clearance (24 px) out, 36 px short of b, outside b's inflated box, so the
+        // arrow runs straight across. With the grid 16 px further out the pin sits
+        // inside b's box and is dropped, and the search takes another face.
+        let (c, l) = layout_of(&[("a", 100.0, 100.0), ("b", 280.0, 100.0)], &[("a", "b")]);
+        let tokens = DesignTokens::default();
+        assert!((tokens.stub_clearance() - 24.0).abs() < 1e-9);
+        let side = |offset: f64| route_orthogonal_with(&c, &l, &tokens, &HashMap::new(), offset).values().next().unwrap().src_side;
+        assert_eq!(side(0.0), Side::Right);
+        assert_ne!(side(16.0), Side::Right);
     }
 
     #[test]

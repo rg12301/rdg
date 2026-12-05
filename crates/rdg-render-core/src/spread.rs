@@ -13,6 +13,7 @@
 //! full lane apart, each moved by as little as possible and never into a node, a
 //! title, a group border's band, or a new crossing.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -25,9 +26,9 @@ use crate::routing::{EdgeRoutingPlan, Side, edge_full_path, resolve_edge_layout}
 type Pt = (f64, f64);
 
 /// Two legs must run side by side at least this far before they read as parallel.
-pub(crate) const MIN_PARALLEL: f64 = 12.0;
-/// Side by side this far, two legs want more than a lane between them.
-const LONG_RUN: f64 = 160.0;
+pub(crate) fn min_parallel(tokens: &DesignTokens) -> f64 {
+    tokens.px(1.5)
+}
 
 /// One leg of one path, in the axis it can slide along.
 #[derive(Debug, Clone, Copy)]
@@ -173,7 +174,7 @@ fn legs(paths: &[Vec<Pt>], ends: Option<&Ends>, vertical: bool, min_len: f64, st
             let a = out[i];
             if let Some(b) = out.get(i + 1).copied() {
                 let jog = (a.at - b.at).abs();
-                if b.path == a.path && b.k == a.k + 2 && jog < min_len && jog > 0.5 && a.movable() && b.movable() {
+                if b.path == a.path && b.k == a.k + 2 && jog < min_len && a.movable() && b.movable() {
                     let at = if a.hi - a.lo >= b.hi - b.lo { a.at } else { b.at };
                     let (lo_r, hi_r) = (a.range.0.max(b.range.0), a.range.1.min(b.range.1));
                     let range = if lo_r > hi_r { (at, at) } else { (lo_r.min(at), hi_r.max(at)) };
@@ -191,12 +192,12 @@ fn legs(paths: &[Vec<Pt>], ends: Option<&Ends>, vertical: bool, min_len: f64, st
 }
 
 /// Whether two legs of different paths run side by side (overlap along their length
-/// by [`MIN_PARALLEL`]) without sharing a *port* — two arrows forking from one port,
+/// by [`min_parallel`]) without sharing a *port* — two arrows forking from one port,
 /// or joining at one, share a leg on purpose. Legs meeting at a bend are not excused:
 /// two arrows that cross, turn at one point and run on as one line are the worst
 /// kind of close pair.
-fn alongside(paths: &[Vec<Pt>], a: &Leg, b: &Leg) -> bool {
-    if a.path == b.path || overlap(a, b) < MIN_PARALLEL {
+fn alongside(paths: &[Vec<Pt>], a: &Leg, b: &Leg, min_parallel: f64) -> bool {
+    if a.path == b.path || overlap(a, b) < min_parallel {
         return false;
     }
     let (pa, pb) = (&paths[a.path], &paths[b.path]);
@@ -224,14 +225,14 @@ pub(crate) struct ClosePair {
 
 /// Pairs of legs of different arrows running side by side closer than `pitch`, for
 /// the metrics.
-pub(crate) fn close_pairs(paths: &[Vec<Pt>], pitch: f64) -> Vec<ClosePair> {
+pub(crate) fn close_pairs(paths: &[Vec<Pt>], pitch: f64, min_parallel: f64) -> Vec<ClosePair> {
     let mut out = Vec::new();
     for vertical in [true, false] {
         let ls = legs(paths, None, vertical, 0.0, 0.0);
         for (i, a) in ls.iter().enumerate() {
             for b in &ls[i + 1..] {
                 let d = (a.at - b.at).abs();
-                if d < pitch - 1.0 && alongside(paths, a, b) {
+                if d < pitch - 1.0 && alongside(paths, a, b, min_parallel) {
                     let across = (a.at + b.at) / 2.0;
                     let along = (a.lo.max(b.lo) + a.hi.min(b.hi)) / 2.0;
                     let at = if vertical { (across, along) } else { (along, across) };
@@ -272,14 +273,14 @@ fn neighbour_crosses(b: &Box2, vertical: bool, corner: Pt, from: f64, at: f64) -
 }
 
 /// Right-angle crossings between two paths.
-fn crossings(a: &[Pt], b: &[Pt]) -> usize {
+pub(crate) fn crossings(a: &[Pt], b: &[Pt]) -> usize {
     crate::polish::crossing_points(a, b).len()
 }
 
 /// Port pitch on a face: a lane, or on a small mark (a tile, a logo) what the mark
 /// allows — the rule the channel router assigns ports by. (A pitch from the count of
 /// ports on the face, a full lane when it fits, was measured worse.)
-fn face_pitch(outline: &crate::style::Outline, lane: f64) -> f64 {
+pub(crate) fn face_pitch(outline: &crate::style::Outline, lane: f64) -> f64 {
     match outline {
         crate::style::Outline::Captioned { mark, .. } => lane.min(mark / 3.5).max(8.0),
         _ => lane,
@@ -328,7 +329,7 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
 pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> Vec<(EdgeIndex, EdgeIndex, ClosePair)> {
     let (paths, path_edge, ends) = collect_paths(compiled, layout, plans, tokens);
     let pitch = tokens.channel_pitch().max(10.0);
-    close_pairs(&paths, pitch)
+    close_pairs(&paths, pitch, min_parallel(tokens))
         .into_iter()
         .filter(|c| {
             let end = |pi: usize, k: usize| -> Option<(Port, f64)> {
@@ -358,6 +359,7 @@ pub fn spread_parallels(
     plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>,
     tokens: &DesignTokens,
 ) {
+    let mp = min_parallel(tokens);
     // A px over the lane: positions are rounded to whole px, and a pair rounded to a
     // hair under the lane would still count as close.
     let pitch = tokens.channel_pitch().max(10.0) + 1.0;
@@ -393,7 +395,7 @@ pub fn spread_parallels(
         borders.push((false, y, x, x + w));
         borders.push((false, y + h, x, x + w));
     }
-    let debug = std::env::var_os("RDG_DEBUG_SPREAD").is_some();
+    let debug = switches::debug(Topic::Spread);
     let mut moved_any = false;
     let mut paths_out: Option<Vec<Vec<Pt>>> = None;
 
@@ -425,7 +427,7 @@ pub fn spread_parallels(
         let bands_for = |l: &Leg| -> Vec<(f64, f64)> {
             borders
                 .iter()
-                .filter(|b| b.0 == vertical && l.hi.min(b.3) - l.lo.max(b.2) > MIN_PARALLEL && (b.1 - l.at).abs() >= border_lane)
+                .filter(|b| b.0 == vertical && l.hi.min(b.3) - l.lo.max(b.2) > mp && (b.1 - l.at).abs() >= border_lane)
                 .map(|b| (b.1 - border_lane, b.1 + border_lane))
                 .collect()
         };
@@ -442,7 +444,9 @@ pub fn spread_parallels(
         let mut target: Vec<f64> = ls.iter().map(|l| l.at).collect();
         // Two legs running together for a long stretch read as a ribbon at one lane;
         // they get half a lane more.
-        let need = |a: &Leg, b: &Leg| if overlap(a, b) > LONG_RUN { pitch * 1.5 } else { pitch };
+        // Side by side this far, two legs want more than a lane between them.
+        let long_run = tokens.px(20.0);
+        let need = |a: &Leg, b: &Leg| if overlap(a, b) > long_run { pitch * 1.5 } else { pitch };
         // Clusters of legs that run alongside one another, chained; each is packed
         // left to right (or top to bottom) within every leg's own range: forward,
         // each leg a lane past the one before; backward, pulling legs that overshot
@@ -464,7 +468,7 @@ pub fn spread_parallels(
         let mut any_close = false;
         for i in 0..ls.len() {
             for j in i + 1..ls.len() {
-                if alongside(&paths, &ls[i], &ls[j]) && (ls[i].at - ls[j].at).abs() < need(&ls[i], &ls[j]) + pitch {
+                if alongside(&paths, &ls[i], &ls[j], mp) && (ls[i].at - ls[j].at).abs() < need(&ls[i], &ls[j]) + pitch {
                     if (ls[i].at - ls[j].at).abs() < need(&ls[i], &ls[j]) - 0.5 {
                         any_close = true;
                     }
@@ -478,7 +482,7 @@ pub fn spread_parallels(
         if debug {
             for i in 0..ls.len() {
                 for j in i + 1..ls.len() {
-                    if alongside(&paths, &ls[i], &ls[j]) && (ls[i].at - ls[j].at).abs() < need(&ls[i], &ls[j]) - 0.5 {
+                    if alongside(&paths, &ls[i], &ls[j], mp) && (ls[i].at - ls[j].at).abs() < need(&ls[i], &ls[j]) - 0.5 {
                         eprintln!("pair: path {} leg {} at {:.0} range {:.0}..{:.0} | path {} leg {} at {:.0} range {:.0}..{:.0}", ls[i].path, ls[i].k, ls[i].at, ls[i].range.0, ls[i].range.1, ls[j].path, ls[j].k, ls[j].at, ls[j].range.0, ls[j].range.1);
                     }
                 }
@@ -495,7 +499,7 @@ pub fn spread_parallels(
             }
             for b in &borders {
                 let d = l.at - b.1;
-                if b.0 == vertical && l.hi.min(b.3) - l.lo.max(b.2) > MIN_PARALLEL && d.abs() < border_lane && d.abs() > 0.5 {
+                if b.0 == vertical && l.hi.min(b.3) - l.lo.max(b.2) > mp && d.abs() < border_lane && d.abs() > 0.5 {
                     let want = (b.1 + d.signum() * border_lane).clamp(l.range.0, l.range.1);
                     if (want - l.at).abs() > 0.5 {
                         hug_target[i] = Some(want);
@@ -519,7 +523,7 @@ pub fn spread_parallels(
             if members.len() < 2 {
                 continue;
             }
-            let gap_to = |i: usize, j: usize| if alongside(&paths, &ls[i], &ls[j]) { need(&ls[i], &ls[j]) } else { 0.0 };
+            let gap_to = |i: usize, j: usize| if alongside(&paths, &ls[i], &ls[j], mp) { need(&ls[i], &ls[j]) } else { 0.0 };
             let pack = |members: &[usize]| -> Vec<f64> {
                 let mut x: Vec<f64> = members.iter().map(|&i| ls[i].at).collect();
                 for k in 0..members.len() {
@@ -574,7 +578,7 @@ pub fn spread_parallels(
             let want = target[i].round();
             let too_close = |at: f64| {
                 ls.iter().enumerate().any(|(j, m)| {
-                    j != i && alongside(&paths, &l, m) && {
+                    j != i && alongside(&paths, &l, m, mp) && {
                         let before = (l.at - cur[j]).abs();
                         let after = (at - cur[j]).abs();
                         after < (pitch - 1.0).min(before) - 0.5
@@ -602,15 +606,23 @@ pub fn spread_parallels(
                 let border_hits: Vec<usize> = borders
                     .iter()
                     .enumerate()
-                    .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > MIN_PARALLEL)
+                    .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > mp)
                     .map(|(i, _)| i)
                     .collect();
                 (box_hits, border_hits)
             };
             let (boxes_now, borders_now) = touches(l.at);
+            // A border the leg is already within a lane of may not come nearer than half
+            // a lane, nor nearer than it is when it is closer than that already: the walk
+            // back from a blocked target would otherwise stop on the line itself.
             let ok = |at: f64| -> bool {
                 let (b, r) = touches(at);
-                b.iter().all(|x| boxes_now.contains(x)) && r.iter().all(|x| borders_now.contains(x)) && !too_close(at)
+                b.iter().all(|x| boxes_now.contains(x))
+                    && r.iter().all(|x| {
+                        let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - at).abs());
+                        borders_now.contains(x) && (then >= border_lane / 2.0 || then >= now - 0.5)
+                    })
+                    && !too_close(at)
             };
             // Nearest clear spot to the target, searched a px at a time back toward the
             // leg's present place; nothing clear means it stays.
@@ -632,7 +644,7 @@ pub fn spread_parallels(
                 let near: Vec<String> = ls
                     .iter()
                     .enumerate()
-                    .filter(|(j, m)| *j != i && alongside(&paths, &l, m) && (probe - cur[*j]).abs() < (pitch - 1.0).min((l.at - cur[*j]).abs()) - 0.5)
+                    .filter(|(j, m)| *j != i && alongside(&paths, &l, m, mp) && (probe - cur[*j]).abs() < (pitch - 1.0).min((l.at - cur[*j]).abs()) - 0.5)
                     .map(|(j, m)| format!("leg(path {} k {} at {:.0})", m.path, m.k, cur[j]))
                     .collect();
                 let (s, d) = compiled.graph.edge_endpoints(path_edge[l.path]).map_or(("?", "?"), |(a, b)| (compiled.graph[a].id.as_str(), compiled.graph[b].id.as_str()));
@@ -650,7 +662,7 @@ pub fn spread_parallels(
             // A leg lying on another arrow's leg (drawn as one line) counts as a crossing
             // it already has, so lifting it off may cost one.
             let laid_on = |at: f64| -> usize {
-                ls.iter().enumerate().filter(|(j, m)| *j != i && alongside(&paths, &l, m) && (at - cur[*j]).abs() < 1.5).count()
+                ls.iter().enumerate().filter(|(j, m)| *j != i && alongside(&paths, &l, m, mp) && (at - cur[*j]).abs() < 1.5).count()
             };
             let before: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&pts, q)).sum::<usize>() + laid_on(l.at);
             let after: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&new_pts, q)).sum::<usize>() + laid_on(at);
@@ -679,7 +691,7 @@ pub fn spread_parallels(
     // A route that zigzags (four bends or more) is replaced by a two-bend one when a
     // clear line exists: the search settles for a zigzag when the straight way was
     // a lane too close to something at the time, and spreading has since moved it.
-    if resimplify(&paths, &ends, &boxes, &borders, pitch, stub, border_lane, debug, &mut paths_out) {
+    if resimplify(&paths, &ends, &boxes, &borders, pitch, stub, border_lane, mp, debug, &mut paths_out) {
         moved_any = true;
     }
     let paths = paths_out.take().unwrap_or(paths);
@@ -702,7 +714,7 @@ pub fn spread_parallels(
         let mut cur: Vec<f64> = ls.iter().map(|l| l.at).collect();
         // Interior legs only: an end leg's place is its port's business.
         let order: Vec<usize> = (0..ls.len())
-            .filter(|&i| ls[i].movable() && ls[i].k >= 1 && ls[i].k + 2 < paths[ls[i].path].len() && ls[i].hi - ls[i].lo >= MIN_PARALLEL)
+            .filter(|&i| ls[i].movable() && ls[i].k >= 1 && ls[i].k + 2 < paths[ls[i].path].len() && ls[i].hi - ls[i].lo >= mp)
             .collect();
         for i in order {
             let l = ls[i];
@@ -728,7 +740,7 @@ pub fn spread_parallels(
                 continue;
             }
             // A lane from every leg it runs alongside, where those are now.
-            if ls.iter().enumerate().any(|(j, m)| j != i && alongside(&paths, &l, m) && (want - cur[j]).abs() < pitch - 1.0) {
+            if ls.iter().enumerate().any(|(j, m)| j != i && alongside(&paths, &l, m, mp) && (want - cur[j]).abs() < pitch - 1.0) {
                 continue;
             }
             let pts = paths[l.path].clone();
@@ -763,12 +775,18 @@ pub fn spread_parallels(
                 borders
                     .iter()
                     .enumerate()
-                    .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > MIN_PARALLEL)
+                    .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > mp)
                     .map(|(i, _)| i)
                     .collect()
             };
+            // A border the leg is already within a lane of may not come nearer than
+            // half a lane, as in the apply step above.
             let borders_now = border_hits(l.at);
-            if !border_hits(want).iter().all(|x| borders_now.contains(x)) {
+            let nearer = |x: &usize| {
+                let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - want).abs());
+                then < border_lane / 2.0 && then < now - 0.5
+            };
+            if !border_hits(want).iter().all(|x| borders_now.contains(x) && !nearer(x)) {
                 continue;
             }
             let before: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&pts, q)).sum();
@@ -814,6 +832,7 @@ fn resimplify(
     pitch: f64,
     stub: f64,
     border_lane: f64,
+    min_parallel: f64,
     debug: bool,
     out: &mut Option<Vec<Vec<Pt>>>,
 ) -> bool {
@@ -905,7 +924,7 @@ fn resimplify(
             if boxes.iter().any(|bx| bx.crossed_by(vertical, at, lo, hi)) {
                 return false;
             }
-            !borders.iter().any(|bd| bd.0 == vertical && (bd.1 - at).abs() < border_lane && hi.min(bd.3) - lo.max(bd.2) > MIN_PARALLEL)
+            !borders.iter().any(|bd| bd.0 == vertical && (bd.1 - at).abs() < border_lane && hi.min(bd.3) - lo.max(bd.2) > min_parallel)
         };
         let alongside_any = |cand: &[Pt]| -> bool {
             for (k, w) in cand.windows(2).enumerate() {
@@ -922,7 +941,7 @@ fn resimplify(
                             continue;
                         }
                         let (oat, olo, ohi) = if vertical { (v[0].0, v[0].1.min(v[1].1), v[0].1.max(v[1].1)) } else { (v[0].1, v[0].0.min(v[1].0), v[0].0.max(v[1].0)) };
-                        if (oat - at).abs() < pitch - 1.0 && hi.min(ohi) - lo.max(olo) >= MIN_PARALLEL {
+                        if (oat - at).abs() < pitch - 1.0 && hi.min(ohi) - lo.max(olo) >= min_parallel {
                             return true;
                         }
                     }
@@ -993,11 +1012,11 @@ mod tests {
         let a = vec![(0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 100.0)];
         let b = vec![(10.0, 0.0), (10.0, 50.0), (110.0, 50.0), (110.0, 100.0)];
         // Two vertical runs 10px apart and one horizontal one 0px apart.
-        let pairs = close_pairs(&[a.clone(), b], 18.0);
+        let pairs = close_pairs(&[a.clone(), b], 18.0, 12.0);
         assert_eq!(pairs.len(), 3, "{pairs:?}");
         // Sharing the first leg end to end is a fork, not a clash.
         let fork = vec![(0.0, 0.0), (0.0, 50.0), (-100.0, 50.0), (-100.0, 100.0)];
-        assert!(close_pairs(&[a, fork], 18.0).is_empty());
+        assert!(close_pairs(&[a, fork], 18.0, 12.0).is_empty());
     }
 
     #[test]
@@ -1025,5 +1044,15 @@ mod tests {
         let ls = legs(&paths2, Some(&ends), true, 6.0, 12.0);
         let first = ls.iter().find(|l| l.path == 0 && l.k == 0).unwrap();
         assert_eq!(first.range, (-30.0, 8.0));
+    }
+
+    #[test]
+    fn two_legs_joined_by_a_hairline_jog_are_one_leg() {
+        // A vertical run at x=100 steps 0.3px at y=50 and runs on at x=100.3: one leg
+        // to the pass, so it never moves half of it and leaves a real jog behind.
+        let paths = vec![vec![(0.0, 0.0), (100.0, 0.0), (100.0, 50.0), (100.3, 50.0), (100.3, 100.0), (200.0, 100.0)]];
+        let ls = legs(&paths, None, true, 6.0, 12.0);
+        assert_eq!(ls.len(), 1, "{ls:?}");
+        assert_eq!((ls[0].k, ls[0].k2, ls[0].lo, ls[0].hi), (1, 3, 0.0, 100.0));
     }
 }

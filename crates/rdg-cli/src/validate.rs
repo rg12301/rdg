@@ -297,7 +297,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         for (i, s) in steps.iter().enumerate() {
             let p = format!("{path}[{i}]");
             if let Err(e) = s.kind() {
-                push(Level::Error, p.clone(), e, None);
+                push(Level::Error, p.clone(), e.to_string(), None);
                 continue;
             }
             let refs = [("from", s.from.as_deref()), ("to", s.to.as_deref()), ("left_of", s.left_of.as_deref()), ("right_of", s.right_of.as_deref())];

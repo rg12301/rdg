@@ -11,6 +11,7 @@
 //! spaced a pitch apart about the gap's middle. Column gutters get the same treatment
 //! for vertical legs. Runs before spreading, which then has only the leftovers.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::EdgeIndex;
@@ -20,10 +21,6 @@ use rdg_layout::{DesignTokens, LayoutResult};
 use crate::routing::EdgeRoutingPlan;
 
 type Pt = (f64, f64);
-
-/// Two legs within this of each other along the gap share a track only when their
-/// spans are at least this far apart.
-const SHARE_GAP: f64 = 24.0;
 
 /// One interior leg lying in a gap, on the axis being tracked.
 #[derive(Debug, Clone)]
@@ -75,7 +72,11 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
     let (mut paths, path_edge, _ends) = crate::spread::collect_paths(compiled, layout, plans, tokens);
     let pitch = tokens.channel_pitch().max(10.0);
     let clearance = tokens.stub_clearance();
-    let debug = std::env::var_os("RDG_DEBUG_TRACKS").is_some();
+    // A track on a group's border line draws the arrow as part of the box: a track
+    // keeps the hug band off every border it would run beside (section 39).
+    let border_lane = crate::review::hug_band(tokens);
+    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    let debug = switches::debug(Topic::Tracks);
     let mut moved = 0;
     for vertical in [false, true] {
         // Rows (for horizontal legs) or columns (for vertical ones), and the gaps between.
@@ -122,7 +123,10 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
                 continue;
             }
             let spans = |x: f64, l: &Leg| x > l.lo + 0.5 && x < l.hi - 0.5;
-            let overlap = |p: &Leg, q: &Leg| p.hi.min(q.hi) - p.lo.max(q.lo) > -SHARE_GAP;
+            // Two legs within this of each other along the gap share a track only when
+            // their spans are at least this far apart.
+            let share_gap = tokens.px(3.0);
+            let overlap = |p: &Leg, q: &Leg| p.hi.min(q.hi) - p.lo.max(q.lo) > -share_gap;
             // p above q (nearer the row before the gap) crosses: q's rising connectors
             // inside p's span, p's falling connectors inside q's span.
             let cross = |p: &Leg, q: &Leg| -> usize { q.rise.iter().filter(|&&x| spans(x, p)).count() + p.fall.iter().filter(|&&x| spans(x, q)).count() };
@@ -184,8 +188,20 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
             let before_crossings = total_crossings(&paths);
             let mut gap_moved = 0;
             for b in 0..n {
-                let want = (first + step * track[b] as f64).round();
                 let l = &legs[idx[b]];
+                // The borders the leg would run beside: the lines across the gap of
+                // every group box the leg's span overlaps.
+                let beside: Vec<f64> = rects
+                    .iter()
+                    .flatten()
+                    .filter(|&&(x, y, w, h)| if vertical { y < l.hi && y + h > l.lo } else { x < l.hi && x + w > l.lo })
+                    .flat_map(|&(x, y, w, h)| if vertical { [x, x + w] } else { [y, y + h] })
+                    .collect();
+                let mut want = (first + step * track[b] as f64).round();
+                for _ in 0..4 {
+                    let Some(near) = beside.iter().copied().find(|bd| (bd - want).abs() < border_lane) else { break };
+                    want = if want >= near { near + border_lane } else { near - border_lane }.round();
+                }
                 if (want - l.at).abs() < 0.5 {
                     continue;
                 }

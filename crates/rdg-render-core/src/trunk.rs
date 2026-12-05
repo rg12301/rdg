@@ -17,6 +17,7 @@
 //! from the source to the group's border, and the other arrows branch off it just
 //! outside the border, each starting at its own junction dot.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -66,15 +67,17 @@ enum Fan {
 
 /// Joins each collector's member arrows to its trunk, fan-ins and fan-outs alike (see
 /// the module docs).
-pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+/// `allowed` says which of `compiled.sets` to bundle; the collectors found among the
+/// groups bundle regardless.
+pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, allowed: &dyn Fn(usize) -> bool) {
     if layout.sequence_info.is_some() {
         return;
     }
-    let mut done = bundle(compiled, layout, plans, tokens, Fan::In);
-    done.extend(bundle(compiled, layout, plans, tokens, Fan::Out));
+    let mut done = bundle(compiled, layout, plans, tokens, Fan::In, allowed);
+    done.extend(bundle(compiled, layout, plans, tokens, Fan::Out, allowed));
     // A set that found no ladder at its listed nodes ladders at the other end.
     for k in 0..compiled.sets.len() {
-        if !done.contains(&k) {
+        if !done.contains(&k) && allowed(k) {
             fan_at_shared(compiled, layout, plans, tokens, k);
         }
     }
@@ -83,23 +86,24 @@ pub fn bundle_collectors(compiled: &CompiledGraph, layout: &LayoutResult, plans:
 /// Whether a rung from `a` to `b` would run within a lane of another arrow's parallel
 /// leg, or within a border lane of a group border line (where it would read as part
 /// of the box).
-fn crowded_by(others: &[Vec<Pt>], borders: &[(bool, f64, f64, f64)], lane: f64, a: Pt, b: Pt) -> bool {
+fn crowded_by(others: &[Vec<Pt>], borders: &[(bool, f64, f64, f64)], lane: f64, min_parallel: f64, a: Pt, b: Pt) -> bool {
     let vertical = (a.0 - b.0).abs() < 0.5;
     let (at, lo, hi) = if vertical { (a.0, a.1.min(b.1), a.1.max(b.1)) } else { (a.1, a.0.min(b.0), a.0.max(b.0)) };
     let by_legs = others.iter().any(|p| {
         p.windows(2).any(|w| {
             let same_way = if vertical { (w[0].0 - w[1].0).abs() < 0.5 } else { (w[0].1 - w[1].1).abs() < 0.5 };
             let (wat, wlo, whi) = if vertical { (w[0].0, w[0].1.min(w[1].1), w[0].1.max(w[1].1)) } else { (w[0].1, w[0].0.min(w[1].0), w[0].0.max(w[1].0)) };
-            same_way && (wat - at).abs() < lane && hi.min(whi) - lo.max(wlo) > crate::spread::MIN_PARALLEL
+            same_way && (wat - at).abs() < lane && hi.min(whi) - lo.max(wlo) > min_parallel
         })
     });
-    by_legs || borders.iter().any(|&(v, bat, blo, bhi)| v == vertical && (bat - at).abs() < lane * 1.25 && hi.min(bhi) - lo.max(blo) > crate::spread::MIN_PARALLEL)
+    by_legs || borders.iter().any(|&(v, bat, blo, bhi)| v == vertical && (bat - at).abs() < lane * 1.25 && hi.min(bhi) - lo.max(blo) > min_parallel)
 }
 
 /// The rung line for a member: of the lines within the ladder's room and the member's
 /// own leg, the first not crowded by other arrows or borders that crosses the fewest
 /// other arrows with its drop and rung; `None` when no line is left. Returns the
 /// rung index and its drop and junction points.
+#[derive(Clone, Copy)]
 struct Ladder {
     clearance: f64,
     lane: f64,
@@ -141,6 +145,16 @@ fn best_rung(from_rung: usize, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(
     best.map(|(_, r, d, j)| (r, d, j))
 }
 
+/// The rung for a member whose flank of the trunk another member (`prev`, its drop)
+/// already joined from at the current rung: a tee into that member's rung, so the
+/// members share one bus with a dot per member, not a ladder of rungs a lane apart; a
+/// deeper rung of its own only when that line is taken.
+fn shared_rung(rung: usize, prev: Option<Pt>, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(Pt, Pt) -> bool) -> Option<(usize, Pt, Pt)> {
+    let Some(p) = prev else { return best_rung(rung, l, others, crowded) };
+    let tee = Ladder { trunk_cross: p, ..*l };
+    best_rung(rung, &tee, others, crowded).filter(|(r, _, _)| *r == rung).or_else(|| best_rung(rung + 1, l, others, crowded))
+}
+
 /// Group border lines as `(vertical?, at, lo, hi)`.
 fn border_lines(group_rects: &[Option<(f64, f64, f64, f64)>]) -> Vec<(bool, f64, f64, f64)> {
     group_rects.iter().flatten().flat_map(|&(x, y, w, h)| [(true, x, y, y + h), (true, x + w, y, y + h), (false, y, x, x + w), (false, y + h, x, x + w)]).collect()
@@ -173,7 +187,7 @@ struct Room<'a> {
 /// and other arrows and the leg beyond it still reaches past the new line. Returns
 /// whether the path changed.
 fn extend_trunk(path: &mut [Pt], k: usize, cross: Pt, side: Side, needed: f64, room: &Room<'_>) -> bool {
-    let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+    let debug = switches::debug(Topic::Bundle);
     if k + 1 >= path.len() {
         return false;
     }
@@ -226,12 +240,13 @@ fn extend_trunk(path: &mut [Pt], k: usize, cross: Pt, side: Side, needed: f64, r
 /// as one line and branches a clearance out, one rung per listed node — the fallback
 /// when the listed nodes stand apart or leave their box by different faces.
 fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, k: usize) {
+    let mp = crate::spread::min_parallel(tokens);
     let info = &compiled.sets[k];
     let Some(nl) = layout.positions.get(&info.shared) else { return };
     let rect = (nl.x - 1.0, nl.y - 1.0, nl.x + nl.width + 1.0, nl.y + nl.height + 1.0);
     let clearance = tokens.stub_clearance();
     let lane = tokens.channel_pitch().max(10.0);
-    let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+    let debug = switches::debug(Topic::Bundle);
     let name = |n: NodeIndex| compiled.graph[n].id.clone();
     let mut ids: Vec<EdgeIndex> = plans.keys().copied().collect();
     ids.sort_by_key(|e| e.index());
@@ -272,7 +287,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let needed = clearance + (same.len() as f64) * lane;
     let mut outward = outward_of(&trunk_path, trunk_k, trunk_cross, side);
     if outward.1 && outward.0 < needed {
-        let clear = |a: Pt, b: Pt| !crowded_by(&others, &borders, lane, a, b);
+        let clear = |a: Pt, b: Pt| !crowded_by(&others, &borders, lane, mp, a, b);
         if extend_trunk(&mut trunk_path, trunk_k, trunk_cross, side, needed, &Room { obstacles: &obstacles, clear: &clear, margin: tokens.px(0.5), lane }) {
             outward = outward_of(&trunk_path, trunk_k, trunk_cross, side);
             let mut w: Vec<Pt> = trunk_path[1..trunk_path.len() - 1].to_vec();
@@ -294,7 +309,8 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
     joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
     let mut rung = 0usize;
-    let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, a, b), margin: tokens.px(0.5), lane };
+    let mut last: [Option<Pt>; 2] = [None, None];
+    let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, mp, a, b), margin: tokens.px(0.5), lane };
     for ex in joiners {
         let (e, kk, cross) = (ex.0, ex.2, ex.3);
         let mut path = ex.1.clone();
@@ -309,14 +325,18 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
         if own.0 + 0.5 < want && extend_trunk(&mut path, kk, cross, side, want, &room) {
             own = outward_of(&path, kk, cross, side);
         }
-        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, a, b);
-        let ladder = Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross };
-        let Some((r, drop, junction)) = best_rung(rung, &ladder, &others, &crowded) else {
+        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, mp, a, b);
+        let flank = usize::from(along(cross) < trunk_along);
+        let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross }, &others, &crowded);
+        let Some((r, drop, junction)) = found else {
             if debug {
                 eprintln!("fan at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {:.0})", name(info.shared), outward.0, own.0);
             }
             break;
         };
+        if r != rung {
+            last = [None, None];
+        }
         rung = r;
         let m = tokens.px(0.5);
         if obstacles.iter().filter(|(n, _)| *n != info.shared).any(|(_, o)| o.clips_segment(drop.0, drop.1, junction.0, junction.1, m)) {
@@ -339,7 +359,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
             plan.waypoints = w;
             plan.start = Some(junction);
         }
-        rung += 1;
+        last[flank] = Some(drop);
         if debug {
             let (s, t) = compiled.graph.edge_endpoints(e).expect("edge");
             eprintln!("fan {} -> {}: branches at {}'s face at ({:.0},{:.0}) rung {rung}", name(s), name(t), name(info.shared), junction.0, junction.1);
@@ -347,7 +367,8 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     }
 }
 
-fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan) -> std::collections::HashSet<usize> {
+fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan, allowed: &dyn Fn(usize) -> bool) -> std::collections::HashSet<usize> {
+    let mp = crate::spread::min_parallel(tokens);
     let mut done = std::collections::HashSet::new();
     let group_rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     // Every group a node is in, innermost first.
@@ -379,7 +400,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         }
         if let Some(k) = d.set {
             let info = &compiled.sets[k];
-            if (fan == Fan::In) == info.fan_in {
+            if (fan == Fan::In) == info.fan_in && allowed(k) {
                 sets.entry((info.shared, (true, k), String::new())).or_default().push(e);
             }
             continue;
@@ -454,7 +475,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             }
         }
         let borders = border_lines(&group_rects);
-        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, a, b);
+        let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, mp, a, b);
         let mut exits: Vec<(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = Vec::new();
         for &e in members {
             let Some(mut path) = edge_full_path(compiled, layout, e, &plans[&e]) else { continue };
@@ -465,7 +486,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 exits.push((e, path, k, cross, side));
             }
         }
-        let debug = std::env::var_os("RDG_DEBUG_BUNDLE").is_some();
+        let debug = switches::debug(Topic::Bundle);
         let name = |n: NodeIndex| compiled.graph[n].id.clone();
         if exits.len() < if explicit { 2 } else { MIN_BUNDLE } {
             if debug {
@@ -521,6 +542,9 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
         joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
         let mut rung = 0usize;
+        // The last joiner's drop on either flank of the trunk: the next on that flank
+        // tees into its rung, so the members share one bus instead of a ladder.
+        let mut last: [Option<Pt>; 2] = [None, None];
         for ex in joiners {
             let (e, path, k, cross, _) = (ex.0, &ex.1, ex.2, ex.3, ex.4);
             // The member must leave straight across the border too.
@@ -541,13 +565,17 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             if own_leg + 0.5 < want && extend_trunk(&mut path, k, cross, side, want, &room) {
                 own_leg = outward_of(&path, k, cross, side).0;
             }
-            let ladder = Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross };
-            let Some((r, drop, junction)) = best_rung(rung, &ladder, &others, &crowded) else {
+            let flank = usize::from(along(cross) < trunk_along);
+            let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &crowded);
+            let Some((r, drop, junction)) = found else {
                 if debug {
                     eprintln!("bundle at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {own_leg:.0})", name(key.0), outward.0);
                 }
                 break;
             };
+            if r != rung {
+                last = [None, None];
+            }
             rung = r;
             // The rung must clip no node — other than the set's own members, which it
             // runs a clearance from by design (their obstacle boxes carry that clearance).
@@ -576,11 +604,11 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                     plan.start = Some(junction);
                 }
             }
-            rung += 1;
+            last[flank] = Some(drop);
             if explicit {
                 done.insert(key.1.1);
             }
-            if std::env::var_os("RDG_DEBUG_BUNDLE").is_some() {
+            if switches::debug(Topic::Bundle) {
                 let name = |n: NodeIndex| compiled.graph[n].id.clone();
                 let (s, t) = compiled.graph.edge_endpoints(e).expect("edge");
                 let (ts, _) = compiled.graph.edge_endpoints(trunk_e).expect("edge");
@@ -591,9 +619,277 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
     done
 }
 
+
+/// Each bundled member's tail — from its junction on the bus to its own end — becomes
+/// a straight drop from the bus into the face that looks at it, on a free port, when
+/// the drop and the bus piece to it clip no node or title and the tail crosses no more
+/// arrows than it did. A member keeps its routed tail otherwise: one that went round
+/// a neighbour into a side face stays as it was.
+pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    let obstacles = node_obstacles(layout);
+    let titles: Vec<(f64, f64, f64, f64)> = crate::routing::compute_group_title_zones(compiled, layout, tokens).iter().map(|t| (t.min_x, t.min_y, t.max_x, t.max_y)).collect();
+    let clearance = tokens.stub_clearance();
+    let lane = tokens.channel_pitch().max(10.0);
+    let mp = crate::spread::min_parallel(tokens);
+    let m = tokens.px(0.5);
+    let debug = switches::debug(Topic::Bundle);
+    let name = |n: NodeIndex| compiled.graph[n].id.clone();
+    let mut ids: Vec<EdgeIndex> = plans.keys().copied().filter(|e| plans[e].start.is_some() || plans[e].junction.is_some()).collect();
+    ids.sort_by_key(|e| e.index());
+    for e in ids {
+        let out = plans[&e].start.is_some();
+        let Some((s, d, _, _)) = resolve_edge_layout(compiled, layout, e) else { continue };
+        let end = if out { d } else { s };
+        let nl = &layout.positions[&end];
+        // The tail from the bus: the junction, the member's drop off it, on to its port.
+        let Some(mut tail) = edge_full_path(compiled, layout, e, &plans[&e]) else { continue };
+        if !out {
+            tail.reverse();
+        }
+        let Some(&junction) = tail.first() else { continue };
+        let Some(&next) = tail.iter().find(|p| (p.0 - junction.0).abs() > 0.5 || (p.1 - junction.1).abs() > 0.5) else { continue };
+        // Already a straight drop from the bus.
+        if tail.len() == 2 {
+            continue;
+        }
+        // The bus runs across the flow: the first leg off the junction lies along it.
+        let bus_horizontal = (next.1 - junction.1).abs() < 0.5;
+        if !bus_horizontal && (next.0 - junction.0).abs() >= 0.5 {
+            continue;
+        }
+        let face = if bus_horizontal {
+            if nl.y >= junction.1 { Side::Top } else if nl.y + nl.height <= junction.1 { Side::Bottom } else { continue }
+        } else if nl.x >= junction.0 {
+            Side::Left
+        } else if nl.x + nl.width <= junction.0 {
+            Side::Right
+        } else {
+            continue;
+        };
+        let outline = crate::style::outline_of(&compiled.graph[end], tokens);
+        let (lo, hi) = crate::ortho::port_range(&outline, face, nl);
+        let face_len = if bus_horizontal { nl.width } else { nl.height };
+        let pitch = crate::spread::face_pitch(&outline, lane);
+        // Ports already on that face, by other arrows.
+        let taken: Vec<f64> = plans
+            .iter()
+            .filter(|(o, _)| **o != e)
+            .filter_map(|(o, p)| {
+                let (os, od, snl, dnl) = resolve_edge_layout(compiled, layout, *o)?;
+                if od == end && p.dst_side == face && p.junction.is_none() {
+                    Some(crate::routing::port_point(dnl, face, p.entry_port))
+                } else if os == end && p.src_side == face && p.start.is_none() {
+                    Some(crate::routing::port_point(snl, face, p.exit_port))
+                } else {
+                    None
+                }
+            })
+            .map(|p| if bus_horizontal { p.0 } else { p.1 })
+            .collect();
+        let others: Vec<Vec<Pt>> = plans.iter().filter(|(o, _)| **o != e).filter_map(|(o, p)| edge_full_path(compiled, layout, *o, p)).collect();
+        let old_crossings: usize = others.iter().map(|o| crate::spread::crossings(&tail, o)).sum();
+        // Candidate ports: the face's middle first, then outward a pitch at a time, the
+        // side nearer the junction first.
+        let mid = (lo + hi) / 2.0;
+        let along_j = if bus_horizontal { junction.0 } else { junction.1 };
+        let towards = if along_j >= (if bus_horizontal { nl.x } else { nl.y }) + face_len * mid { 1.0 } else { -1.0 };
+        let mut fracs = vec![mid];
+        for k in 1.. {
+            let step = k as f64 * pitch / face_len;
+            let (a, b) = (mid + towards * step, mid - towards * step);
+            let mut any = false;
+            for f in [a, b] {
+                if f >= lo - 1e-9 && f <= hi + 1e-9 {
+                    fracs.push(f);
+                    any = true;
+                }
+            }
+            if !any {
+                break;
+            }
+        }
+        let clips = |a: Pt, b: Pt| {
+            obstacles.iter().any(|(n, o)| *n != end && o.clips_segment(a.0, a.1, b.0, b.1, m))
+                || titles.iter().any(|&(x0, y0, x1, y1)| {
+                    let (sx0, sx1, sy0, sy1) = (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1));
+                    sx1 > x0 && sx0 < x1 && sy1 > y0 && sy0 < y1
+                })
+        };
+        // Where other members tee into this one's bus piece (at its drop, by
+        // `shared_rung`): the drop may move out past a tee, never back before it.
+        let along_of = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
+        let across_of = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
+        let reach = plans
+            .iter()
+            .filter(|(o, _)| **o != e)
+            .filter_map(|(_, p)| p.start.or(p.junction))
+            .filter(|t| (across_of(*t) - across_of(junction)).abs() < 0.5)
+            .map(|t| (along_of(t) - along_j).abs())
+            .filter(|d| *d <= (along_of(next) - along_j).abs() + 0.5)
+            .fold(0.0, f64::max);
+        let mut chosen: Option<(f64, Pt, Pt)> = None;
+        for f in fracs {
+            let port = crate::routing::port_point(nl, face, f);
+            let drop = if bus_horizontal { (port.0, junction.1) } else { (junction.0, port.1) };
+            let along = if bus_horizontal { port.0 } else { port.1 };
+            if (if bus_horizontal { drop.1 - port.1 } else { drop.0 - port.0 }).abs() < clearance {
+                continue;
+            }
+            if (along - along_j).abs() + 0.5 < reach {
+                continue;
+            }
+            if taken.iter().any(|&t| (t - along).abs() < pitch - 0.5) {
+                continue;
+            }
+            if clips(drop, port) || clips(junction, drop) || crowded_by(&others, &[], lane, mp, drop, port) {
+                continue;
+            }
+            // The bus piece to the drop retraces a line already there: the member
+            // starts at the drop instead. A line that only ends at the drop (another
+            // member's tee into this one's rung) is not that: it needs the piece kept.
+            let start = if covered(&others, bus_horizontal, junction, drop) { None } else { Some(junction) };
+            let new_tail: Vec<Pt> = match start {
+                Some(j) => vec![j, drop, port],
+                None => vec![drop, port],
+            };
+            let crossings: usize = others.iter().map(|o| crate::spread::crossings(&new_tail, o)).sum();
+            if crossings > old_crossings {
+                if debug {
+                    eprintln!("comb {} -> {}: a drop at {:.0} crosses {crossings}, the tail {old_crossings}", name(s), name(d), along);
+                }
+                continue;
+            }
+            chosen = Some((f, drop, if start.is_some() { junction } else { drop }));
+            break;
+        }
+        let Some((f, drop, at)) = chosen else { continue };
+        // A tee at the drop stays exactly on it: the drop recomputed from its port
+        // fraction can differ from the junction the tee stored by less than a pixel,
+        // which the compaction's scanline would read as two separate points.
+        let near_next = |p: Pt| (p.0 - next.0).abs() < 0.5 && (p.1 - next.1).abs() < 0.5;
+        if near_next(drop) {
+            for t in plans.values_mut().flat_map(|p| p.start.iter_mut().chain(p.junction.iter_mut())).filter(|t| near_next(**t)) {
+                *t = drop;
+            }
+        }
+        let plan = plans.get_mut(&e).expect("member has a plan");
+        let from_junction = (at.0 - drop.0).abs() >= 0.5 || (at.1 - drop.1).abs() >= 0.5;
+        let waypoints = if from_junction { vec![drop] } else { Vec::new() };
+        if out {
+            plan.start = Some(at);
+            plan.waypoints = waypoints;
+            plan.dst_side = face;
+            plan.entry_port = f;
+        } else {
+            plan.junction = Some(at);
+            plan.waypoints = waypoints.into_iter().rev().collect();
+            plan.src_side = face;
+            plan.exit_port = f;
+        }
+        if debug {
+            eprintln!("comb {} -> {}: drops straight from ({:.0},{:.0}) into {}'s {face:?} at {:.2}, {}", name(s), name(d), drop.0, drop.1, name(end), f, if from_junction { "with its bus piece" } else { "the bus piece drawn already" });
+        }
+    }
+}
+
+/// Whether one of `others` has a segment along the bus line (across the flow when
+/// `bus_horizontal`) that holds the whole piece from `a` to `b`.
+fn covered(others: &[Vec<Pt>], bus_horizontal: bool, a: Pt, b: Pt) -> bool {
+    let across = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
+    let along = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
+    others.iter().any(|o| {
+        o.windows(2).any(|w| {
+            let same = (across(w[0]) - across(w[1])).abs() < 0.5 && (across(w[0]) - across(a)).abs() < 0.5;
+            let (lo, hi) = (along(w[0]).min(along(w[1])), along(w[0]).max(along(w[1])));
+            same && along(a).min(along(b)) >= lo - 0.5 && along(a).max(along(b)) <= hi + 0.5
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fan_out_layout(blocker: bool) -> (CompiledGraph, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>) {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let mut nodes = vec!["s", "a", "b", "c"];
+        if blocker {
+            nodes.push("x");
+        }
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: nodes.iter().map(|id| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
+            edges: ["a", "b", "c"].iter().map(|t| EdgeDef { from: "s".into(), to: (*t).into(), ..Default::default() }).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+        let mut positions = HashMap::new();
+        // `s` above a row `a b c`; `x`, when present, sits in `a`'s column between them.
+        for (id, x, y) in [("s", 200.0, 0.0), ("a", 0.0, 200.0), ("b", 200.0, 200.0), ("c", 400.0, 200.0), ("x", 0.0, 100.0)] {
+            if let Some(&n) = compiled.node_map.get(id) {
+                positions.insert(n, rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
+            }
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        let plan = |dst_side: Side, entry_port: f64, start: Option<Pt>, waypoints: Vec<Pt>| EdgeRoutingPlan {
+            src_side: Side::Bottom,
+            dst_side,
+            exit_port: 0.5,
+            entry_port,
+            channel_y: 100.0,
+            corridor_x: 260.0,
+            waypoints,
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start,
+        };
+        let mut plans = HashMap::new();
+        for e in compiled.graph.edge_indices() {
+            let (_, t) = compiled.graph.edge_endpoints(e).unwrap();
+            let p = match compiled.graph[t].id.as_str() {
+                // The trunk: straight down into `b`.
+                "b" => plan(Side::Top, 0.5, None, Vec::new()),
+                // A member off the bus at y=100 that went round into `a`'s right face.
+                "a" => plan(Side::Right, 0.5, Some((260.0, 100.0)), vec![(160.0, 100.0), (160.0, 230.0)]),
+                // A member already dropping straight into `c`.
+                _ => plan(Side::Top, 0.5, Some((260.0, 100.0)), vec![(460.0, 100.0)]),
+            };
+            plans.insert(e, p);
+        }
+        (compiled, layout, plans)
+    }
+
+    fn plan_to<'a>(compiled: &CompiledGraph, plans: &'a HashMap<EdgeIndex, EdgeRoutingPlan>, to: &str) -> &'a EdgeRoutingPlan {
+        let e = compiled.graph.edge_indices().find(|&e| compiled.graph[compiled.graph.edge_endpoints(e).unwrap().1].id == to).unwrap();
+        &plans[&e]
+    }
+
+    #[test]
+    fn a_members_tail_round_into_a_side_face_becomes_a_straight_drop_from_the_bus() {
+        let (compiled, layout, mut plans) = fan_out_layout(false);
+        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let a = plan_to(&compiled, &plans, "a");
+        assert_eq!((a.dst_side, a.entry_port, a.start, a.waypoints.clone()), (Side::Top, 0.5, Some((260.0, 100.0)), vec![(60.0, 100.0)]));
+    }
+
+    #[test]
+    fn a_member_whose_drop_would_clip_a_node_keeps_its_tail() {
+        let (compiled, layout, mut plans) = fan_out_layout(true);
+        let before = plan_to(&compiled, &plans, "a").waypoints.clone();
+        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let a = plan_to(&compiled, &plans, "a");
+        assert_eq!((a.dst_side, a.waypoints.clone()), (Side::Right, before));
+    }
+
+    #[test]
+    fn a_member_tees_into_the_previous_members_rung_on_its_flank() {
+        let l = Ladder { clearance: 20.0, lane: 10.0, room: 100.0, own_leg: 100.0, side: Side::Bottom, cross: (100.0, 0.0), trunk_cross: (300.0, 0.0) };
+        let clear = |_: Pt, _: Pt| false;
+        // First on its flank: a rung to the trunk's line.
+        assert_eq!(shared_rung(0, None, &l, &[], &clear), Some((0, (100.0, 20.0), (300.0, 20.0))));
+        // After another member dropped at x=200 on the same rung: a tee into its drop.
+        assert_eq!(shared_rung(0, Some((200.0, 20.0)), &l, &[], &clear), Some((0, (100.0, 20.0), (200.0, 20.0))));
+    }
 
     #[test]
     fn exit_of_finds_the_border_crossing_of_a_vertical_leg() {
@@ -602,5 +898,15 @@ mod tests {
         let (k, cross, side) = exit_of(&path, r).unwrap();
         assert_eq!((k, cross, side), (1, (50.0, 100.0), Side::Bottom));
         assert!(exit_of(&[(150.0, 50.0), (150.0, 160.0)], r).is_none());
+    }
+
+    #[test]
+    fn a_line_that_only_ends_at_the_drop_does_not_cover_the_bus_piece() {
+        // Another member's tee into this member's rung ends at its drop (200, 20).
+        let tee = vec![vec![(100.0, 20.0), (200.0, 20.0)]];
+        assert!(!covered(&tee, true, (300.0, 20.0), (200.0, 20.0)));
+        // A member further along the bus runs past the drop: the piece is drawn already.
+        let past = vec![vec![(300.0, 20.0), (100.0, 20.0), (100.0, 80.0)]];
+        assert!(covered(&past, true, (300.0, 20.0), (200.0, 20.0)));
     }
 }

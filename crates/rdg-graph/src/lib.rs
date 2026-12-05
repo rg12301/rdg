@@ -120,8 +120,9 @@ pub struct EdgeData {
     pub set: Option<usize>,
 }
 
-/// An arrow written with several nodes at one end: its member edges are drawn as one
-/// trunk with a branch per listed node, its label and badge once.
+/// An arrow written with several nodes at one end, or the generalisation arrows of one
+/// parent's children: its member edges are drawn as one trunk with a branch per
+/// listed node, its label and badge once.
 #[derive(Debug, Clone)]
 pub struct EdgeSet {
     /// The listed nodes, in order.
@@ -130,6 +131,9 @@ pub struct EdgeSet {
     pub shared: NodeIndex,
     /// `true` when the listed nodes are the sources (`from: [..]`).
     pub fan_in: bool,
+    /// Not written by the author but read from the edges (a parent's generalisation
+    /// arrows): drawn as a trunk only where that reads better than the arrows apart.
+    pub implied: bool,
 }
 
 /// The fully-validated, cycle-free compiled graph.
@@ -363,7 +367,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
             let fan_in = froms.len() > 1;
             let (members, shared, ids) = if fan_in { (froms.clone(), tos[0], &edge_def.from) } else { (tos.clone(), froms[0], &edge_def.to) };
             same_rank.push(ids.ids().to_vec());
-            sets.push(EdgeSet { members, shared, fan_in });
+            sets.push(EdgeSet { members, shared, fan_in, implied: false });
             sets.len() - 1
         });
         // UML draws the generalisation arrow from the child up to its parent: the edge
@@ -399,6 +403,35 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
                 );
                 edge_order.push(e_idx);
             }
+        }
+    }
+
+    // --- 2a. Generalisation fans --------------------------------------------------
+    // UML draws the subclasses of one parent into one arrowhead: the arrows join a
+    // short bus and one trunk meets the parent. Two or more inheritance or realization
+    // arrows into one parent (stored parent -> child, see above) make a set like an
+    // arrow written with several sources, unless one is numbered or names a port.
+    if !is_sequence {
+        let mut fans: Vec<(NodeIndex, String, Vec<EdgeIndex>)> = Vec::new();
+        for &e in &edge_order {
+            let d = &graph[e];
+            if !d.reversed || d.set.is_some() || d.step.is_some() || d.source_port.is_some() || d.target_port.is_some() {
+                continue;
+            }
+            let (parent, _) = graph.edge_endpoints(e).expect("an edge of the graph has ends");
+            let style = d.edge_style.clone().unwrap_or_default();
+            match fans.iter_mut().find(|(p, st, _)| *p == parent && *st == style) {
+                Some((_, _, es)) => es.push(e),
+                None => fans.push((parent, style, vec![e])),
+            }
+        }
+        for (parent, _, es) in fans.into_iter().filter(|(_, _, es)| es.len() >= 2) {
+            let k = sets.len();
+            let members = es.iter().map(|&e| graph.edge_endpoints(e).expect("an edge of the graph has ends").1).collect();
+            for e in es {
+                graph[e].set = Some(k);
+            }
+            sets.push(EdgeSet { members, shared: parent, fan_in: true, implied: true });
         }
     }
 
@@ -464,7 +497,7 @@ fn compile_steps(
     let node = |id: &str| node_map.get(id).copied().ok_or_else(|| anyhow::anyhow!("sequence step references unknown participant '{id}'"));
     let mut out = Vec::with_capacity(steps.len());
     for step in steps {
-        match step.kind().map_err(|e| anyhow::anyhow!(e))? {
+        match step.kind()? {
             SeqStepKind::Message { from, to } => {
                 let (src, dst) = (node(from)?, node(to)?);
                 *counter += 1;
@@ -531,85 +564,78 @@ fn compile_steps(
 }
 
 // ---------------------------------------------------------------------------
-// Eades-Lin-Smyth (Greedy FAS) Cycle Breaking
+// Cycle breaking
 // ---------------------------------------------------------------------------
 
-/// Reverse back-edges using the Eades-Lin-Smyth heuristic (1993) to make the graph a DAG.
+/// Reverses one edge per cycle so the graph is a DAG, keeping the flow the author wrote.
 ///
-/// ELS guarantees an O(V + E) runtime and preserves the primary flow of the graph
-/// much better than arbitrary DFS back-edge reversal.
+/// A depth-first search in declaration order (nodes as listed, each node's edges as
+/// listed) finds an edge back to a node still on the search stack: that closes a cycle,
+/// the stack from that node down plus the edge. Of the cycle's edges the one reversed
+/// is the one that returns furthest back in reading order — authors list a flow in the
+/// order it reads, so the edge from the latest-declared node to the earliest is the
+/// return ("retry" back to "run tests", a warehouse's "write back" to the CRM it was
+/// loaded from), never the forward step; the search's own back edge is only the first
+/// edge found, which depends on which root the search left from (a CRM reached through
+/// its write-back before the search ever started at it had its forward edge reversed,
+/// and its container then shared a tier with the one it feeds). Then the search runs
+/// again until no cycle is left. Deterministic: only declaration order is consulted.
 fn break_cycles(graph: &mut StableDiGraph<NodeData, EdgeData>) {
-    // Depth-first search in declaration order (nodes as listed, each node's edges as
-    // listed): an edge back to a node still on the search stack closes a cycle and is
-    // reversed. Authors list a flow in its reading order, so this reverses the edge
-    // that *returns* ("retry" back to "run tests"), never the forward step — a
-    // degree-based feedback-arc heuristic can pick either, and once put a retry
-    // decision at the top of the chart it belonged at the bottom of. Deterministic:
-    // only declaration order is consulted (no hash-map iteration).
-    /// A node on the search stack with its out-edges (declaration order) and how many
-    /// of them were taken.
-    type Frame = (NodeIndex, Vec<(EdgeIndex, NodeIndex)>, usize);
-    let nodes: Vec<NodeIndex> = graph.node_indices().collect();
-    let mut state: HashMap<NodeIndex, u8> = nodes.iter().map(|&n| (n, 0u8)).collect(); // 0 new, 1 on stack, 2 done
+    /// A node on the search stack, the edge that led to it, its out-edges (declaration
+    /// order) and how many of them were taken.
+    type Frame = (NodeIndex, Option<EdgeIndex>, Vec<(EdgeIndex, NodeIndex)>, usize);
     let out_edges = |g: &StableDiGraph<NodeData, EdgeData>, u: NodeIndex| -> Vec<(EdgeIndex, NodeIndex)> {
         let mut out: Vec<(EdgeIndex, NodeIndex)> = g.edges_directed(u, Direction::Outgoing).map(|e| (e.id(), e.target())).collect();
         out.sort_by_key(|&(e, _)| e);
         out
     };
-    let mut back_edges: Vec<(EdgeIndex, NodeIndex, NodeIndex)> = Vec::new();
-    for &root in &nodes {
-        match state.get_mut(&root) {
-            Some(s) if *s == 0 => *s = 1,
-            _ => continue,
-        }
-        let mut stack: Vec<Frame> = vec![(root, out_edges(graph, root), 0)];
-        while let Some((u, edges, next)) = stack.last_mut() {
-            if *next < edges.len() {
-                let (e, v) = edges[*next];
-                *next += 1;
-                match state.get(&v).copied().unwrap_or(2) {
-                    0 => {
-                        state.insert(v, 1);
-                        let es = out_edges(graph, v);
-                        stack.push((v, es, 0));
+    // One cycle per search: its edges in order, the closing edge last.
+    let find_cycle = |g: &StableDiGraph<NodeData, EdgeData>| -> Option<Vec<EdgeIndex>> {
+        let nodes: Vec<NodeIndex> = g.node_indices().collect();
+        let mut state: HashMap<NodeIndex, u8> = nodes.iter().map(|&n| (n, 0u8)).collect(); // 0 new, 1 on stack, 2 done
+        for &root in &nodes {
+            match state.get_mut(&root) {
+                Some(s) if *s == 0 => *s = 1,
+                _ => continue,
+            }
+            let mut stack: Vec<Frame> = vec![(root, None, out_edges(g, root), 0)];
+            while let Some((u, _, edges, next)) = stack.last_mut() {
+                if *next < edges.len() {
+                    let (e, v) = edges[*next];
+                    *next += 1;
+                    match state.get(&v).copied().unwrap_or(2) {
+                        0 => {
+                            state.insert(v, 1);
+                            let es = out_edges(g, v);
+                            stack.push((v, Some(e), es, 0));
+                        }
+                        1 if v != *u => {
+                            let from = stack.iter().position(|f| f.0 == v).expect("a node on the stack has a frame");
+                            let mut cycle: Vec<EdgeIndex> = stack[from + 1..].iter().filter_map(|f| f.1).collect();
+                            cycle.push(e);
+                            return Some(cycle);
+                        }
+                        _ => {}
                     }
-                    1 if v != *u => back_edges.push((e, *u, v)),
-                    _ => {}
+                } else {
+                    state.insert(*u, 2);
+                    stack.pop();
                 }
-            } else {
-                state.insert(*u, 2);
-                stack.pop();
             }
         }
-    }
-
-    // Reverse all back-edges in-place
-    for (eid, src, dst) in back_edges {
-        if let Some(data) = graph.remove_edge(eid) {
-            graph.add_edge(
-                dst,
-                src,
-                EdgeData {
-                    label: data.label,
-                    edge_style: data.edge_style,
-                    reversed: !data.reversed,
-                    color: data.color,
-                    width: data.width,
-                    line_style: data.line_style,
-                    head: data.head,
-                    tail: data.tail,
-                    source_port: data.source_port,
-                    target_port: data.target_port,
-                    style_extra: data.style_extra,
-                    step: data.step,
-                    constraint: data.constraint,
-                    label_color: data.label_color,
-                    font: data.font,
-                    font_size: data.font_size,
-                    set: None,
-                },
-            );
-        }
+        None
+    };
+    while let Some(cycle) = find_cycle(graph) {
+        // The edge that returns furthest back in reading order; the closing edge on a tie.
+        let drop = |e: &EdgeIndex| {
+            let (s, t) = graph.edge_endpoints(*e).expect("a cycle's edge is in the graph");
+            s.index() as i64 - t.index() as i64
+        };
+        let best = cycle.iter().rev().copied().max_by_key(|e| (drop(e), std::cmp::Reverse(cycle.iter().position(|x| x == e)))).expect("a cycle has an edge");
+        let best = if drop(&best) > 0 { best } else { *cycle.last().expect("a cycle has an edge") };
+        let (s, t) = graph.edge_endpoints(best).expect("a cycle's edge is in the graph");
+        let data = graph.remove_edge(best).expect("a cycle's edge is in the graph");
+        graph.add_edge(t, s, EdgeData { reversed: !data.reversed, set: None, ..data });
     }
 }
 
@@ -682,6 +708,35 @@ mod tests {
             .collect();
         // Stored test -> flaky (so the layout ranks flaky below test) and drawn flaky -> test.
         assert_eq!(reversed, vec![("test".to_string(), "flaky".to_string())]);
+    }
+
+    #[test]
+    fn test_cycle_breaking_keeps_the_forward_steps_when_the_search_enters_through_the_return() {
+        // A root declared first reaches the CRM through its write-back, so the search's
+        // own closing edge is the forward step mart -> etl; the edge reversed is still
+        // the return, etl -> crm, the one that goes furthest back in reading order.
+        let yaml = "nodes: [{id: x}, {id: crm}, {id: loader}, {id: mart}, {id: etl}]\nedges: [{from: x, to: etl}, {from: crm, to: loader}, {from: loader, to: mart}, {from: mart, to: etl}, {from: etl, to: crm}]\n";
+        let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let reversed: Vec<(String, String)> = compiled
+            .graph
+            .edge_references()
+            .filter(|e| e.weight().reversed)
+            .map(|e| (compiled.graph[e.source()].id.clone(), compiled.graph[e.target()].id.clone()))
+            .collect();
+        assert_eq!(reversed, vec![("crm".to_string(), "etl".to_string())]);
+    }
+
+    #[test]
+    fn two_subclasses_of_one_parent_make_a_fan_and_one_does_not() {
+        let yaml = "nodes: [{id: a, type: class}, {id: b, type: class}, {id: base, type: class}, {id: other, type: class}]\nedges: [{from: a, to: base, edge_style: inheritance}, {from: b, to: base, edge_style: inheritance}, {from: a, to: other, edge_style: inheritance}]\n";
+        let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        assert_eq!(compiled.sets.len(), 1);
+        let set = &compiled.sets[0];
+        assert!(set.fan_in && set.implied && set.shared == compiled.node_map["base"]);
+        assert_eq!(set.members, vec![compiled.node_map["a"], compiled.node_map["b"]]);
+        let with_set = compiled.graph.edge_references().filter(|e| e.weight().set == Some(0)).count();
+        assert_eq!(with_set, 2);
+        assert!(compiled.same_rank.is_empty(), "no rank constraint from a generalisation fan");
     }
 
     #[test]

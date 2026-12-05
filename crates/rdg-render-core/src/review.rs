@@ -7,6 +7,7 @@
 //! geometry linter with an auto-fix loop, in the same spirit as the FAS cycle-breaker: a
 //! mechanical safety net under the layout algorithm, not a second opinion from a model.
 
+use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -20,7 +21,7 @@ use rdg_layout::{
 };
 
 use crate::routing::{
-    EdgeRoutingPlan, ObstacleRect, edge_full_path, first_clipping_segment, plan_all_edge_routes, port_point,
+    EdgeRoutingPlan, ObstacleRect, Side, edge_full_path, first_clipping_segment, plan_all_edge_routes, port_point,
 };
 
 
@@ -100,28 +101,80 @@ pub fn detect_anomalies(
     }
 
     detect_node_overlaps(compiled, layout, &mut anomalies);
-    detect_edges_through_nodes(compiled, layout, edge_plans, &mut anomalies);
+    detect_edges_through_nodes(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_label_overflow(compiled, layout, &mut anomalies, tokens);
     detect_extreme_aspect_ratio(canvas_w, canvas_h, &mut anomalies, tokens);
     detect_congested_corridor(compiled, edge_plans, &mut anomalies, tokens);
-    detect_overlapping_edge_paths(compiled, layout, edge_plans, &mut anomalies);
+    detect_overlapping_edge_paths(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_excessive_bend(compiled, layout, edge_plans, &mut anomalies, tokens);
     detect_edges_through_own_nodes(compiled, layout, edge_plans, &mut anomalies);
-    detect_detours(compiled, layout, edge_plans, &mut anomalies);
+    detect_detours(compiled, layout, edge_plans, &mut anomalies, tokens);
 
     anomalies
 }
 
 /// A route counts as a detour when it is longer than [`DETOUR_RATIO`] times the Manhattan
-/// distance between its ports and the excess is more than [`DETOUR_MIN_EXCESS`] px: a
+/// distance between its ports and the excess is more than [`detour_min_excess`]: a
 /// short U round a neighbour is not one, a lap of the canvas is.
 pub const DETOUR_RATIO: f64 = 2.5;
-pub const DETOUR_MIN_EXCESS: f64 = 160.0;
+
+/// The least excess over the Manhattan distance of a route's ends that makes it a
+/// detour or a loop: twenty units, a lap round a neighbour and back.
+fn detour_min_excess(tokens: &DesignTokens) -> f64 {
+    tokens.px(20.0)
+}
 /// Per px of room left of a group's content under its title, in the choice between
 /// tight and wide titles: a crossing (100) buys 50 px. Measured on the fixtures: at 1
 /// the wide layout kept 3256 px of room for 242 crossings, at 2 it is 2619 px for 246,
 /// at 3 1599 px for 252 with seven more close pairs.
 const W_TITLE_ROOM: f64 = 2.0;
+/// Per px of the canvas's side (the square root of its area), in the choice between
+/// whole layouts: a drawing a reader must shrink or scroll costs, so a layout that routes
+/// as well on a smaller page wins, and one that needs the page to beat a crossing (100)
+/// must save about 170 px of side.
+const W_AREA: f64 = 0.6;
+/// Per unit of [`aspect_penalty`]: a strip twice too tall (ln 2) costs about four crossings.
+const W_ASPECT: f64 = 600.0;
+/// Canvas aspect ratios (width / height) that read as a page or a screen; outside them
+/// the drawing is a strip or a ribbon.
+const ASPECT_LOW: f64 = 0.6;
+const ASPECT_HIGH: f64 = 2.0;
+
+/// How far a canvas is from page-shaped: zero within `ASPECT_LOW..=ASPECT_HIGH`, else
+/// the log of the overshoot, so the charge grows with the ratio, not the pixels.
+fn aspect_penalty(w: f64, h: f64) -> f64 {
+    let r = w / h.max(1.0);
+    (ASPECT_LOW / r).ln().max((r / ASPECT_HIGH).ln()).max(0.0)
+}
+
+/// Scales the rank and node spacing a try or a retry reads. The gap between containers
+/// is left alone: scaling it too was measured on the fixtures as a wash (canvas side
+/// unchanged, two more foreign crossings), since the tighter layouts lose on routing.
+fn scale_spacing(config: &mut LayoutConfig, scale: f64) {
+    config.rank_spacing = ((config.rank_spacing as f64) * scale).round() as u32;
+    config.node_spacing = ((config.node_spacing as f64) * scale).round() as u32;
+}
+
+/// What a wider retry can fix: a lopsided canvas only gets more lopsided, and an
+/// advisory names a layout problem spacing does not touch.
+fn retryable(a: &Anomaly) -> bool {
+    !matches!(a.kind, AnomalyKind::ExtremeAspectRatio) && !a.kind.is_advisory()
+}
+
+/// What a reader pays for a routed layout, in the choice between whole layouts: the plan
+/// score, a steep charge per anomaly a retry could fix, and the page itself (its size and
+/// how far its shape is from a page). Router candidates are compared by [`plan_score`]
+/// alone, since they share one layout.
+fn badness(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> f64 {
+    let (w, h) = estimate_canvas_bounds(layout);
+    let anomalies = detect_anomalies(compiled, layout, plans, w, h, tokens).iter().filter(|a| retryable(a)).count();
+    let plan = plan_score(&spacing_metrics(compiled, layout, plans, tokens), tokens);
+    let (page, shape) = (switches::tune("W_AREA", W_AREA) * (w * h).sqrt(), switches::tune("W_ASPECT", W_ASPECT) * aspect_penalty(w, h));
+    if switches::debug(Topic::Anomalies) {
+        eprintln!("  badness {:.0}: plan {plan:.0} anomalies {anomalies} page {page:.0} shape {shape:.0} ({w:.0}x{h:.0})", plan + 500.0 * anomalies as f64 + page + shape);
+    }
+    plan + 500.0 * anomalies as f64 + page + shape
+}
 /// A searched route with more bends than this is wrong as a layout, not as a route.
 pub const MAX_ROUTE_BENDS: usize = 5;
 
@@ -132,8 +185,131 @@ fn path_len_and_span(p: &[(f64, f64)]) -> (f64, f64) {
     (len, (b.0 - a.0).abs() + (b.1 - a.1).abs())
 }
 
-fn is_detour(len: f64, span: f64) -> bool {
-    len > DETOUR_RATIO * span && len - span > DETOUR_MIN_EXCESS
+fn is_detour(len: f64, span: f64, min_excess: f64) -> bool {
+    len > DETOUR_RATIO * span && len - span > min_excess
+}
+
+fn is_loop(len: f64, span: f64, min_excess: f64) -> bool {
+    len - span > min_excess.max(0.3 * span)
+}
+
+/// Whether an arrow end on `side` of a node is a hook, given `(dx, dy)` from that
+/// node's centre to the other end's and the half-sums of the two boxes' sides plus a
+/// stub (`reach`): the face faces away from the other node, or it is a side face while
+/// the boxes are stacked (their columns overlap, so the arrow must come back to the
+/// column), or a top/bottom face while they sit side by side. Two boxes clear of each
+/// other on both axes take an L from either face.
+pub fn is_hook(side: Side, (dx, dy): (f64, f64), reach: (f64, f64)) -> bool {
+    let stacked = dx.abs() < reach.0;
+    let beside = dy.abs() < reach.1;
+    if stacked && beside {
+        return false;
+    }
+    match side {
+        Side::Top => beside || dy > 0.0,
+        Side::Bottom => beside || dy < 0.0,
+        Side::Left => stacked || dx > 0.0,
+        Side::Right => stacked || dx < 0.0,
+    }
+}
+
+/// Where arrows may attach to a node, per face: the span along each face (the mark of
+/// a captioned node, a cylinder's body, see [`crate::ortho::port_range`]) in absolute
+/// coordinates, and whether an arrow may end on the face (not under a caption).
+struct Faces {
+    top: (f64, f64),
+    bottom: (f64, f64),
+    left: (f64, f64),
+    right: (f64, f64),
+    bottom_entry: bool,
+}
+
+impl Faces {
+    fn of(compiled: &CompiledGraph, n: NodeIndex, nl: &NodeLayout, tokens: &DesignTokens) -> Faces {
+        let outline = crate::style::outline_of(&compiled.graph[n], tokens);
+        let span = |side: Side| {
+            let (lo, hi) = crate::ortho::port_range(&outline, side, nl);
+            match side {
+                Side::Top | Side::Bottom => (nl.x + nl.width * lo, nl.x + nl.width * hi),
+                Side::Left | Side::Right => (nl.y + nl.height * lo, nl.y + nl.height * hi),
+            }
+        };
+        Faces { top: span(Side::Top), bottom: span(Side::Bottom), left: span(Side::Left), right: span(Side::Right), bottom_entry: !matches!(outline, crate::style::Outline::Captioned { .. }) }
+    }
+}
+
+fn mid(span: (f64, f64)) -> f64 {
+    (span.0 + span.1) / 2.0
+}
+
+/// The fewest bends of an orthogonal route from box `a` to box `b` that stays clear of
+/// `blocked` and attaches where arrows may: `Some(0)` for a straight line between
+/// facing spans, `Some(1)` for an L round one corner, `Some(2)` for a Z through the gap
+/// between them, `None` when none of those is clear (the route needs three bends or
+/// more, which this does not judge). Each leg is tested with `clearance` off every
+/// box in `blocked`: the stub clearance a route keeps off a node (foreign containers
+/// are passed shrunk by the difference, since a leg may run just outside them).
+fn min_free_bends(a: &NodeLayout, fa: &Faces, b: &NodeLayout, fb: &Faces, blocked: &[ObstacleRect], clearance: f64) -> Option<usize> {
+    let clear = |p: (f64, f64), q: (f64, f64)| !blocked.iter().any(|o| o.clips_segment(p.0, p.1, q.0, q.1, clearance));
+    let (ax0, ay0, ax1, ay1) = (a.x, a.y, a.x + a.width, a.y + a.height);
+    let (bx0, by0, bx1, by1) = (b.x, b.y, b.x + b.width, b.y + b.height);
+    let below = ay1 < by0;
+    let above = by1 < ay0;
+    let right = ax1 < bx0;
+    let left = bx1 < ax0;
+    // A straight line where the facing spans overlap.
+    let overlap = |p: (f64, f64), q: (f64, f64)| (p.0.max(q.0), p.1.min(q.1));
+    if below {
+        let (o0, o1) = overlap(fa.bottom, fb.top);
+        if o1 > o0 && clear(((o0 + o1) / 2.0, ay1), ((o0 + o1) / 2.0, by0)) {
+            return Some(0);
+        }
+    }
+    if above && fb.bottom_entry {
+        let (o0, o1) = overlap(fa.top, fb.bottom);
+        if o1 > o0 && clear(((o0 + o1) / 2.0, ay0), ((o0 + o1) / 2.0, by1)) {
+            return Some(0);
+        }
+    }
+    if right || left {
+        let (o0, o1) = if right { overlap(fa.right, fb.left) } else { overlap(fa.left, fb.right) };
+        if o1 > o0 && clear((if right { ax1 } else { ax0 }, (o0 + o1) / 2.0), (if right { bx0 } else { bx1 }, (o0 + o1) / 2.0)) {
+            return Some(0);
+        }
+    }
+    // Where an arrow leaves `a` toward `b` and arrives at `b` from `a`, per axis.
+    let (a_out_x, a_y) = if mid(fb.top) > ax1 { (ax1, mid(fa.right)) } else { (ax0, mid(fa.left)) };
+    let (a_out_y, a_x) = if mid(fb.left) > ay1 { (ay1, mid(fa.bottom)) } else { (ay0, mid(fa.top)) };
+    let (b_in_x, b_y) = if mid(fa.top) > bx1 { (bx1, mid(fb.right)) } else { (bx0, mid(fb.left)) };
+    let (b_in_y, b_x, b_in_ok) = if mid(fa.left) > by1 { (by1, mid(fb.bottom), fb.bottom_entry) } else { (by0, mid(fb.top), true) };
+    // An L: out of one box along one axis to the other's line, then across.
+    let x_apart = b_x < ax0 || b_x > ax1;
+    let y_apart = b_y < ay0 || b_y > ay1;
+    if x_apart && b_in_ok && (a_y < by0 || a_y > by1) && clear((a_out_x, a_y), (b_x, a_y)) && clear((b_x, a_y), (b_x, b_in_y)) {
+        return Some(1);
+    }
+    if y_apart && (a_x < bx0 || a_x > bx1) && clear((a_x, a_out_y), (a_x, b_y)) && clear((a_x, b_y), (b_in_x, b_y)) {
+        return Some(1);
+    }
+    // A Z through the gap between the boxes, at the gap's middle or either quarter.
+    let quarters = |lo: f64, hi: f64| [(lo + hi) / 2.0, lo + (hi - lo) / 4.0, hi - (hi - lo) / 4.0];
+    if (below || above) && b_in_ok {
+        let (lo, hi) = if below { (ay1, by0) } else { (by1, ay0) };
+        for c in quarters(lo, hi) {
+            if clear((a_x, a_out_y), (a_x, c)) && clear((a_x, c), (b_x, c)) && clear((b_x, c), (b_x, b_in_y)) {
+                return Some(2);
+            }
+        }
+    }
+    if right || left {
+        let (lo, hi) = if right { (ax1, bx0) } else { (bx1, ax0) };
+        for c in quarters(lo, hi) {
+            if clear((a_out_x, a_y), (c, a_y)) && clear((c, a_y), (c, b_y)) && clear((c, b_y), (b_in_x, b_y)) {
+                return Some(2);
+            }
+        }
+    }
+    None
 }
 
 fn detect_detours(
@@ -141,6 +317,7 @@ fn detect_detours(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
     let mut ids: Vec<&EdgeIndex> = edge_plans.keys().collect();
     ids.sort_by_key(|e| e.index());
@@ -150,7 +327,7 @@ fn detect_detours(
             continue;
         }
         let (len, span) = path_len_and_span(&p);
-        if is_detour(len, span) {
+        if is_detour(len, span, detour_min_excess(tokens)) {
             let (s, d) = edge_endpoint_ids(compiled, e).map_or((String::from("?"), String::from("?")), |(s, d)| (compiled.graph[s].id.clone(), compiled.graph[d].id.clone()));
             out.push(Anomaly { kind: AnomalyKind::Detour, description: format!("edge '{s}' -> '{d}' runs {len:.0}px for ports {span:.0}px apart") });
         }
@@ -195,7 +372,9 @@ fn min_bend_waypoints(plan: &EdgeRoutingPlan, src_nl: &NodeLayout, dst_nl: &Node
 /// segments are treated as "drawn on top of each other" rather than a coincidental
 /// hairline touch — the same order of magnitude as a stub clearance, since anything
 /// shorter isn't going to read as an overlap at normal zoom.
-const OVERLAP_SEGMENT_MIN_LEN: f64 = 12.0;
+fn overlap_segment_min_len(tokens: &DesignTokens) -> f64 {
+    tokens.px(1.5)
+}
 
 /// Above this many edges, the O(E² · segments²) all-pairs scan in
 /// `detect_overlapping_edge_paths` is skipped — a safety valve for very large diagrams,
@@ -239,7 +418,7 @@ fn collinear_overlap_len(a0: (f64, f64), a1: (f64, f64), b0: (f64, f64), b1: (f6
 }
 
 /// Finds every pair of *different* edges whose routed paths run collinear-overlapping
-/// (see [`collinear_overlap_len`]) for at least [`OVERLAP_SEGMENT_MIN_LEN`], returning
+/// (see [`collinear_overlap_len`]) for at least [`overlap_segment_min_len`], returning
 /// `(edge_a, edge_b, worst_overlap_px)` — the gap [`detect_congested_corridor`] leaves
 /// uncaught: that check only sees edges Step 4 deliberately grouped into one shared
 /// corridor bucket (the `CornerHeuristic` router's own bookkeeping), while the
@@ -252,6 +431,7 @@ fn find_overlapping_edge_pairs(
     compiled: &CompiledGraph,
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
+    tokens: &DesignTokens,
 ) -> Vec<(EdgeIndex, EdgeIndex, f64)> {
     if edge_plans.len() > OVERLAP_SCAN_MAX_EDGES {
         return Vec::new();
@@ -280,7 +460,7 @@ fn find_overlapping_edge_pairs(
                     worst = worst.max(collinear_overlap_len(wa[0], wa[1], wb[0], wb[1], tol));
                 }
             }
-            if worst >= OVERLAP_SEGMENT_MIN_LEN {
+            if worst >= overlap_segment_min_len(tokens) {
                 pairs.push((*edge_a, *edge_b, worst));
             }
         }
@@ -296,8 +476,9 @@ fn detect_overlapping_edge_paths(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
-    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans) {
+    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans, tokens) {
         let Some((sa, da)) = edge_endpoint_ids(compiled, edge_a) else { continue };
         let Some((sb, db)) = edge_endpoint_ids(compiled, edge_b) else { continue };
         out.push(Anomaly {
@@ -497,13 +678,13 @@ pub fn collect_routing_bottlenecks(
     // them — approximated here by requesting extra clearance between the two edges'
     // same-role endpoints (source-to-source, destination-to-destination), the pair
     // most likely to be sitting in the same rank/column actually causing it.
-    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans) {
+    for (edge_a, edge_b, worst) in find_overlapping_edge_pairs(compiled, layout, edge_plans, tokens) {
         let (Some((sa, da)), Some((sb, db))) =
             (edge_endpoint_ids(compiled, edge_a), edge_endpoint_ids(compiled, edge_b))
         else {
             continue;
         };
-        let extra_gap = tokens.px(2.5) * (worst / OVERLAP_SEGMENT_MIN_LEN).max(1.0);
+        let extra_gap = tokens.px(2.5) * (worst / overlap_segment_min_len(tokens)).max(1.0);
         if sa != sb {
             bottlenecks.push(RoutingBottleneck { node_a: sa, node_b: sb, extra_gap });
         }
@@ -537,6 +718,7 @@ fn detect_edges_through_nodes(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     out: &mut Vec<Anomaly>,
+    tokens: &DesignTokens,
 ) {
     for (&edge_idx, plan) in edge_plans {
         let Some((src, dst)) = compiled.graph.edge_endpoints(edge_idx) else {
@@ -553,8 +735,10 @@ fn detect_edges_through_nodes(
         else {
             continue;
         };
-        let p1 = port_point(src_nl, plan.src_side, plan.exit_port);
-        let p2 = port_point(dst_nl, plan.dst_side, plan.entry_port);
+        // The path as drawn: a trunk member starts at its branch point or ends at its
+        // junction, and the trunk carries the rest.
+        let p1 = plan.start.unwrap_or_else(|| port_point(src_nl, plan.src_side, plan.exit_port));
+        let p2 = plan.junction.unwrap_or_else(|| port_point(dst_nl, plan.dst_side, plan.entry_port));
 
         for (&other_idx, other_nl) in &layout.positions {
             if other_idx == s_idx || other_idx == d_idx {
@@ -566,7 +750,7 @@ fn detect_edges_through_nodes(
                 w: other_nl.width,
                 h: other_nl.height,
             };
-            if first_clipping_segment(p1, &plan.waypoints, p2, std::slice::from_ref(&obstacle))
+            if first_clipping_segment(p1, &plan.waypoints, p2, std::slice::from_ref(&obstacle), crate::routing::clip_margin(tokens))
                 .is_some()
             {
                 let src_id = &compiled.graph[s_idx].id;
@@ -627,7 +811,7 @@ fn detect_extreme_aspect_ratio(canvas_w: f64, canvas_h: f64, out: &mut Vec<Anoma
 
 /// Estimates final canvas bounds from a computed layout — good enough for the aspect-ratio
 /// check, doesn't need to match a renderer's own margin/padding math exactly.
-fn estimate_canvas_bounds(layout: &LayoutResult) -> (f64, f64) {
+pub(crate) fn estimate_canvas_bounds(layout: &LayoutResult) -> (f64, f64) {
     let mut max_x = 0.0_f64;
     let mut max_y = 0.0_f64;
     for nl in layout.positions.values() {
@@ -661,8 +845,16 @@ pub struct SpacingMetrics {
     pub crossings_near_bend: usize,
     /// Edge segments running parallel within a lane of a group border for over 24px.
     pub border_hugs: usize,
+    /// How tightly those segments hug, summed: 1 for one on the border line itself,
+    /// fading to 0 at the band's edge, so a hug on the line counts twice one with room.
+    pub hug_tightness: f64,
     /// Bends over all routed edges.
     pub bends: usize,
+    /// Bends on the arrows of the flow's main path (`LayoutResult::spine`), which a
+    /// reader traces first and expects to run as one line. Counted, not charged: the
+    /// straightening holds the path on every fixture but a mesh, and charging it
+    /// changed no pick (docs section 16).
+    pub spine_bends: usize,
     /// Total routed length, px.
     pub total_len: f64,
     /// Node faces whose nearest port sits more than a port pitch from the face's
@@ -672,6 +864,9 @@ pub struct SpacingMetrics {
     /// Times an edge crosses the border of a group neither of its ends is in — an
     /// arrow cutting through a container it has no business in.
     pub foreign_crossings: usize,
+    /// Junctions (a bundle member's start on a fan-out bus, or its end on a fan-in
+    /// one) that no other arrow's line runs through: a dot with nothing behind it.
+    pub dangling_junctions: usize,
     /// Pairs of legs of different edges running side by side closer than a lane
     /// (see `spread::close_pairs`) — lines a reader can't tell apart.
     pub close_parallels: usize,
@@ -685,14 +880,56 @@ pub struct SpacingMetrics {
     pub detour_list: Vec<String>,
     /// Most bends on any one route.
     pub max_bends: usize,
+    /// Routes with more bends than the simplest route their two boxes allow (a straight
+    /// line, an L or a Z clear of every other node and of every container neither end
+    /// is in, see [`min_free_bends`]), and the bends they carry over that. Counted, not
+    /// charged: the instrument of docs section 18.
+    pub overbent: usize,
+    pub excess_bends: usize,
+    /// Container room beside its rows: per group, for each row of its direct items
+    /// (those whose extents along the flow overlap), the box's extent across the flow
+    /// less the row's, times the row's extent along it; summed over the groups, in
+    /// thousands of px². The empty quarter beside a narrower tier, measured (docs
+    /// section 20).
+    pub box_slack: f64,
+    /// Room a container's content is pushed right of its title so an arrow from above
+    /// clears the text (`LayoutResult::group_title_shift`), summed over the groups, px.
+    pub title_room: f64,
+    /// Room between a container's top border and its first row beyond the padding,
+    /// summed over the containers, px: a band that holds only routing lanes (docs
+    /// section 27).
+    pub band_room: f64,
+    /// Arrows of exactly two bends (a Z) between two nodes whose centres across the
+    /// flow differ by less than the node spacing: a slide of one node would make them
+    /// straight (docs section 22).
+    pub near_straight: usize,
+    /// Arrow ends on the wrong face: an exit or entry on a face whose axis is not the
+    /// one the two nodes are mainly apart on, or whose side faces away from the other
+    /// node (an arrow that leaves a node sideways and turns at once, or comes into a
+    /// node from below in a top-down flow, see [`is_hook`]). Counted, not charged: the
+    /// instrument of docs section 23.
+    pub hooks: usize,
+    /// Segments that are neither vertical nor horizontal: a slanted stroke among
+    /// orthogonal arrows, which no router means to draw (a plan whose end the renderer
+    /// moves onto the icon inside a caption-wide box, with no leg along the face's
+    /// normal to absorb the move).
+    pub diagonals: usize,
+    /// Routes whose length over the Manhattan distance of their ends exceeds that
+    /// distance by 30 % or by [`detour_min_excess`], whichever is more: a loop round
+    /// a neighbour or a box where the eye expects a short route (docs section 23);
+    /// looser than [`is_detour`], which only names a lap of the canvas.
+    pub loops: usize,
     /// Pairs of sibling arrows on one face turning opposite ways, and how many of them
     /// turn at different depths (see `siblings`).
     pub sibling_pairs: usize,
     pub unaligned_siblings: usize,
+    /// Members of a fan arrow drawn on their own while the rest of the fan joined its
+    /// trunk: a ladder the gap had no room for, so one arrow reads as several.
+    pub broken_ladders: usize,
 }
 
 /// How badly a routed diagram reads, as one number: crossings first (worse at a
-/// bend or port), then detours, bends, border hugs, jogs, off-centre ports, foreign
+/// bend or port), then slanted segments, detours, bends, border hugs, jogs, off-centre ports, foreign
 /// container crossings, close parallels and length; a plan with ports crushed
 /// together or arrows shorter than a stub is marked down outright. Used to choose
 /// between the two routers' plans and between candidate layouts.
@@ -702,11 +939,18 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 70.0 * m.crossings_near_bend as f64
         + 55.0 * m.bends as f64
         + 40.0 * m.border_hugs as f64
+        + switches::tune("W_TIGHT_HUG", 40.0) * m.hug_tightness
         + 30.0 * m.micro_jogs as f64
         + 20.0 * m.off_centre_faces as f64
-        + 160.0 * m.foreign_crossings as f64
+        + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.foreign_crossings as f64
+        + switches::tune("W_FOREIGN_JUDGE", 160.0) * m.dangling_junctions as f64
         + 45.0 * m.close_parallels as f64
         + 200.0 * m.detours as f64
+        + 300.0 * m.diagonals as f64
+        + 150.0 * m.broken_ladders as f64
+        + switches::tune("W_ZIGZAG", 0.0) * m.zigzags as f64
+        + switches::tune("W_WORST", 0.0) * m.max_bends.saturating_sub(3) as f64
+        + switches::tune("W_EXCESS", 0.0) * m.excess_bends as f64
         + 0.1 * m.total_len
         + if cramped { 1000.0 } else { 0.0 }
 }
@@ -721,6 +965,31 @@ fn rect_gap(a: &NodeLayout, b: &NodeLayout) -> f64 {
     dx.hypot(dy)
 }
 
+/// How close to a group border a leg counts as hugging it.
+pub(crate) fn hug_band(tokens: &DesignTokens) -> f64 {
+    tokens.channel_pitch() * 1.25
+}
+
+/// Bundle junctions no other arrow's line runs through (`SpacingMetrics::dangling_junctions`).
+fn dangling_junctions(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>) -> usize {
+    let paths: Vec<(EdgeIndex, Vec<(f64, f64)>)> = plans.iter().filter_map(|(e, p)| Some((*e, edge_full_path(compiled, layout, *e, p)?))).collect();
+    plans
+        .iter()
+        .filter_map(|(e, p)| p.start.or(p.junction).map(|j| (*e, j)))
+        .filter(|&(e, j)| {
+            let near = |p: (f64, f64)| (p.0 - j.0).abs() < 0.5 && (p.1 - j.1).abs() < 0.5;
+            !paths.iter().filter(|(o, _)| *o != e).any(|(_, path)| {
+                path.windows(2).enumerate().any(|(k, w)| {
+                    let on = (w[0].0 - w[1].0).abs() < 0.5 && (w[0].0 - j.0).abs() < 0.5 && j.1 >= w[0].1.min(w[1].1) - 0.5 && j.1 <= w[0].1.max(w[1].1) + 0.5
+                        || (w[0].1 - w[1].1).abs() < 0.5 && (w[0].1 - j.1).abs() < 0.5 && j.0 >= w[0].0.min(w[1].0) - 0.5 && j.0 <= w[0].0.max(w[1].0) + 0.5;
+                    // Inside the segment, or at a vertex that is not the path's end.
+                    on && ((!near(w[0]) && !near(w[1])) || (near(w[0]) && k > 0) || (near(w[1]) && k + 2 < path.len()))
+                })
+            })
+        })
+        .count()
+}
+
 /// Measures the whitespace of a laid-out, routed diagram. Sequence diagrams (lifeline
 /// geometry, no routed edges) yield an empty result.
 pub fn spacing_metrics(
@@ -729,9 +998,17 @@ pub fn spacing_metrics(
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     tokens: &DesignTokens,
 ) -> SpacingMetrics {
-    let mut m = SpacingMetrics::default();
+    let mut m = SpacingMetrics { dangling_junctions: dangling_junctions(compiled, layout, edge_plans), ..Default::default() };
     if layout.sequence_info.is_some() {
         return m;
+    }
+    for (k, set) in compiled.sets.iter().enumerate() {
+        let plans: Vec<&EdgeRoutingPlan> = compiled.graph.edge_indices().filter(|&e| compiled.graph[e].set == Some(k)).filter_map(|e| edge_plans.get(&e)).collect();
+        // The trunk member carries neither a junction nor a start; the others join it.
+        let joined = plans.iter().filter(|p| p.junction.is_some() || p.start.is_some()).count();
+        if joined > 0 {
+            m.broken_ladders += set.members.len().saturating_sub(joined + 1);
+        }
     }
 
     let mut ids: Vec<&NodeIndex> = layout.positions.keys().collect();
@@ -758,20 +1035,27 @@ pub fn spacing_metrics(
     for (ea, eb, c) in &close {
         let name = |e: EdgeIndex| compiled.graph.edge_endpoints(e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
         m.close_list.push(format!("{} | {} at {:.0}px for {:.0}px near ({:.0},{:.0})", name(*ea), name(*eb), c.dist, c.overlap, c.at.0, c.at.1));
+        if switches::debug(Topic::Metrics) {
+            eprintln!("close: {}", m.close_list.last().expect("just pushed"));
+        }
     }
     for (i, pa) in paths.iter().enumerate() {
         m.bends += pa.len().saturating_sub(2);
         m.max_bends = m.max_bends.max(pa.len().saturating_sub(2));
+        if layout.spine.contains(&path_edges[i]) {
+            m.spine_bends += pa.len().saturating_sub(2);
+        }
         if pa.len() >= 6 {
             m.zigzags += 1;
         }
         let (len, span) = path_len_and_span(pa);
-        if is_detour(len, span) {
+        if is_detour(len, span, detour_min_excess(tokens)) {
             m.detours += 1;
             let name = compiled.graph.edge_endpoints(path_edges[i]).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
             m.detour_list.push(format!("{name}: {len:.0}px for {span:.0}px"));
         }
         m.total_len += pa.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<f64>();
+        m.diagonals += pa.windows(2).filter(|w| (w[1].0 - w[0].0).abs() > 1.0 && (w[1].1 - w[0].1).abs() > 1.0).count();
         m.micro_jogs += crate::polish::micro_jog_segments(pa, min_jog).len();
         for pb in &paths[i + 1..] {
             let pts = crate::polish::crossing_points(pa, pb);
@@ -791,7 +1075,147 @@ pub fn spacing_metrics(
             node_groups.entry(n).or_default().extend(chain.iter().copied());
         }
     }
-    for (gi, (gx, gy, gw, gh)) in rdg_layout::groups::group_rects(compiled, layout, tokens).into_iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
+    let group_rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    // Nearly straight: a Z between two nodes whose centres across the flow are less
+    // than the default node spacing (36 px, which the metrics do not carry) apart.
+    let node_spacing = tokens.px(4.5);
+    let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
+    for (pe, p) in path_edges.iter().zip(&paths) {
+        let plan = &edge_plans[pe];
+        if plan.junction.is_some() || plan.start.is_some() || p.len() != 4 {
+            continue;
+        }
+        let Some((es, ed)) = edge_endpoint_ids(compiled, *pe) else { continue };
+        let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
+        let along_first = (p[0].0 - p[1].0).abs() < 0.5;
+        let along_last = (p[2].0 - p[3].0).abs() < 0.5;
+        let off = if lr { (a.y + a.height / 2.0) - (b.y + b.height / 2.0) } else { (a.x + a.width / 2.0) - (b.x + b.width / 2.0) };
+        if along_first == along_last && off.abs() > 0.5 && off.abs() < node_spacing {
+            m.near_straight += 1;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("near_straight: {} -> {} off by {off:.0}px", compiled.graph[es].id, compiled.graph[ed].id);
+            }
+        }
+    }
+    for (pe, p) in path_edges.iter().zip(&paths) {
+        let plan = &edge_plans[pe];
+        if plan.junction.is_some() || plan.start.is_some() || p.len() < 2 {
+            continue;
+        }
+        let Some((es, ed)) = edge_endpoint_ids(compiled, *pe) else { continue };
+        if es == ed {
+            continue;
+        }
+        let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
+        // Centres and spans of the marks (a captioned node's box is as wide as its
+        // caption; the eye sees the icon), so a column is the icon's column.
+        let (fa, fb) = (Faces::of(compiled, es, a, tokens), Faces::of(compiled, ed, b, tokens));
+        let mid = |f: &Faces| ((f.top.0 + f.top.1) / 2.0, (f.left.0 + f.left.1) / 2.0);
+        let (ca, cb) = (mid(&fa), mid(&fb));
+        let (dx, dy) = (cb.0 - ca.0, cb.1 - ca.1);
+        let reach = ((fa.top.1 - fa.top.0 + fb.top.1 - fb.top.0) / 2.0 + tokens.stub_clearance(), (fa.left.1 - fa.left.0 + fb.left.1 - fb.left.0) / 2.0 + tokens.stub_clearance());
+        // A back edge (against the flow) loops up a side by convention: its side faces
+        // are not hooks.
+        let back = if lr { dx < -reach.0 } else { dy < -reach.1 };
+        let side_ok = |side: Side| back && if lr { matches!(side, Side::Top | Side::Bottom) } else { matches!(side, Side::Left | Side::Right) };
+        for (end, side, hook) in [("exit", plan.src_side, is_hook(plan.src_side, (dx, dy), reach) && !side_ok(plan.src_side)), ("entry", plan.dst_side, is_hook(plan.dst_side, (-dx, -dy), reach) && !side_ok(plan.dst_side))] {
+            if hook {
+                m.hooks += 1;
+                if switches::debug(Topic::Metrics) {
+                    let why = if dx.abs() < reach.0 { "stacked" } else if dy.abs() < reach.1 { "beside" } else { "facing away" };
+                    eprintln!("hook: {} -> {} {end} on {side:?}, {why} ({dx:.0},{dy:.0}){}", compiled.graph[es].id, compiled.graph[ed].id, if plan.searched { " (searched)" } else { "" });
+                }
+            }
+        }
+        let (len, span) = path_len_and_span(p);
+        if is_loop(len, span, detour_min_excess(tokens)) {
+            m.loops += 1;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("loop: {} -> {} runs {len:.0}px for {span:.0}px", compiled.graph[es].id, compiled.graph[ed].id);
+            }
+        }
+    }
+    // Each whole arrow (a trunk member's drawn path is a piece of one) against the
+    // simplest route its boxes allow, clear of other nodes and of foreign containers.
+    for (pe, p) in path_edges.iter().zip(&paths) {
+        let plan = &edge_plans[pe];
+        if plan.junction.is_some() || plan.start.is_some() {
+            continue;
+        }
+        let Some((es, ed)) = edge_endpoint_ids(compiled, *pe) else { continue };
+        let (Some(a), Some(b)) = (layout.positions.get(&es), layout.positions.get(&ed)) else { continue };
+        let own = |n: NodeIndex, g: usize| node_groups.get(&n).is_some_and(|v| v.contains(&g));
+        let mut blocked: Vec<ObstacleRect> = layout.positions.iter().filter(|(n, _)| **n != es && **n != ed).map(|(_, nl)| ObstacleRect { x: nl.x, y: nl.y, w: nl.width, h: nl.height }).collect();
+        let clearance = tokens.stub_clearance();
+        blocked.extend(group_rects.iter().enumerate().filter_map(|(g, r)| r.filter(|_| !own(es, g) && !own(ed, g))).map(|(x, y, w, h)| ObstacleRect { x: x + clearance, y: y + clearance, w: w - 2.0 * clearance, h: h - 2.0 * clearance }));
+        let bends = p.len().saturating_sub(2);
+        let (fa, fb) = (Faces::of(compiled, es, a, tokens), Faces::of(compiled, ed, b, tokens));
+        if let Some(free) = min_free_bends(a, &fa, b, &fb, &blocked, clearance).filter(|&f| f < bends) {
+            m.overbent += 1;
+            m.excess_bends += bends - free;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("overbent: {} -> {} has {bends} bends, {free} would do{}", compiled.graph[es].id, compiled.graph[ed].id, if plan.searched { " (searched)" } else { "" });
+            }
+        }
+    }
+    m.title_room = layout.group_title_shift.values().sum();
+    for (g, rect) in group_rects.iter().enumerate() {
+        let Some((_, ry, _, _)) = *rect else { continue };
+        let tops = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| nl.y).chain(compiled.group_tree.children(g).filter_map(|c| group_rects[c]).map(|r| r.1));
+        let Some(first) = tops.fold(None, |m: Option<f64>, y| Some(m.map_or(y, |m| m.min(y)))) else { continue };
+        // The padding the title needs; anything more is a band.
+        let pad = rdg_layout::groups::group_padding(tokens, &compiled.groups[g], 0.0, 0.0, layout.group_title_wrapped.contains(&g)).top;
+        let band = first - ry - pad;
+        if band > 1.0 {
+            m.band_room += band;
+            if switches::debug(Topic::Metrics) {
+                eprintln!("band: group {} has {band:.0}px between its top and its first row", compiled.groups[g].id);
+            }
+        }
+    }
+    if switches::debug(Topic::Metrics) {
+        for (g, shift) in &layout.group_title_shift {
+            if *shift > 0.0 {
+                eprintln!("title: group {} shifts its content {shift:.0}px{}", compiled.groups[*g].id, if layout.group_title_wrapped.contains(g) { " (title on two lines)" } else { "" });
+            }
+        }
+    }
+    // Each group's room outside its rows.
+    for (g, (_, _, gw, gh)) in group_rects.iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
+        // Direct items: own nodes and child groups' boxes, as (x, y, w, h).
+        let mut items: Vec<(f64, f64, f64, f64)> = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| (nl.x, nl.y, nl.width, nl.height)).collect();
+        items.extend(compiled.group_tree.children(g).filter_map(|c| group_rects[c]));
+        // Rows: items whose extents along the flow overlap, merged transitively.
+        let along = |it: &(f64, f64, f64, f64)| if lr { (it.0, it.0 + it.2) } else { (it.1, it.1 + it.3) };
+        items.sort_by(|a, b| along(a).0.total_cmp(&along(b).0));
+        let mut rows: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut row_end = f64::NEG_INFINITY;
+        for it in &items {
+            let (a0, a1) = along(it);
+            if a0 < row_end {
+                let r = rows.last_mut().expect("a row is open");
+                let (x1, y1) = ((r.0 + r.2).max(it.0 + it.2), (r.1 + r.3).max(it.1 + it.3));
+                r.0 = r.0.min(it.0);
+                r.1 = r.1.min(it.1);
+                r.2 = x1 - r.0;
+                r.3 = y1 - r.1;
+                row_end = row_end.max(a1);
+            } else {
+                rows.push(*it);
+                row_end = a1;
+            }
+        }
+        // Beside each row: the box's extent across the flow less the row's, times the
+        // row's extent along it.
+        let beside: f64 = rows.iter().map(|r| if lr { (gh - r.3).max(0.0) * r.2 } else { (gw - r.2).max(0.0) * r.3 }).sum();
+        m.box_slack += beside / 1000.0;
+        if switches::debug(Topic::Metrics) {
+            let widest = rows.iter().map(|r| if lr { r.3 } else { r.2 }).fold(0.0, f64::max);
+            let narrowest = rows.iter().map(|r| if lr { r.3 } else { r.2 }).fold(f64::INFINITY, f64::min);
+            eprintln!("slack: group {} box {gw:.0}x{gh:.0} rows {} widest {widest:.0} narrowest {narrowest:.0} beside {:.0}k", compiled.groups[g].id, rows.len(), beside / 1000.0);
+        }
+    }
+    for (gi, (gx, gy, gw, gh)) in group_rects.iter().enumerate().filter_map(|(i, r)| r.map(|r| (i, r))) {
         for (pe, p) in path_edges.iter().zip(&paths) {
             let Some((es, ed)) = compiled.graph.edge_endpoints(*pe) else { continue };
             let own = |n: NodeIndex| node_groups.get(&n).is_some_and(|v| v.contains(&gi));
@@ -814,7 +1238,7 @@ pub fn spacing_metrics(
                 m.foreign_crossings += usize::from(a != b) + 2 * usize::from(through);
             }
         }
-        if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+        if switches::debug(Topic::Metrics) {
             eprintln!("group {gi} {:?} rect=({gx:.0},{gy:.0})-({:.0},{:.0})", compiled.groups.get(gi).map(|g| g.id.as_str()).unwrap_or("?"), gx + gw, gy + gh);
         }
         let lines = [(true, gy, gx, gx + gw), (true, gy + gh, gx, gx + gw), (false, gx, gy, gy + gh), (false, gx + gw, gy, gy + gh)];
@@ -827,9 +1251,10 @@ pub fn spacing_metrics(
                         continue;
                     }
                     let (c, s0, s1) = if horiz { (a.1, a.0.min(b.0), a.0.max(b.0)) } else { (a.0, a.1.min(b.1), a.1.max(b.1)) };
-                    if (c - at).abs() < tokens.channel_pitch() * 1.25 && s1.min(hi) - s0.max(lo) > 24.0 {
+                    if (c - at).abs() < hug_band(tokens) && s1.min(hi) - s0.max(lo) > tokens.px(3.0) {
                         m.border_hugs += 1;
-                        if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+                        m.hug_tightness += 1.0 - (c - at).abs() / hug_band(tokens);
+                        if switches::debug(Topic::Metrics) {
                             let (es, ed) = compiled.graph.edge_endpoints(*pe).map_or(("?", "?"), |(x, y)| (compiled.graph[x].id.as_str(), compiled.graph[y].id.as_str()));
                             eprintln!("hug: {es} -> {ed} segment ({:.0},{:.0})-({:.0},{:.0}) along border at {at:.0} ({}) by {:.0}px", a.0, a.1, b.0, b.1, if horiz { "y" } else { "x" }, (c - at).abs());
                         }
@@ -847,12 +1272,14 @@ pub fn spacing_metrics(
         }
         if let Some(mut pts) = edge_full_path(compiled, layout, edge_idx, plan) {
             // The arrow as drawn: into the outline (a round shape, a logo's halo), not
-            // just to the bounding box.
+            // just to the bounding box. The stub is measured to the box, the router's
+            // promise: under a caption the drawn line stops a caption's air short of it.
+            let stub = pts.as_slice().windows(2).last().map_or(0.0, |w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1));
             if let (Some(last), Some(nl)) = (pts.last_mut(), layout.positions.get(&d_idx)) {
                 *last = crate::routing::node_attach_point(compiled, d_idx, nl, plan.dst_side, plan.entry_port, tokens);
             }
             if let [.., a, b] = pts.as_slice() {
-                let len = (b.0 - a.0).hypot(b.1 - a.1);
+                let len = (b.0 - a.0).hypot(b.1 - a.1).max(stub.min(tokens.stub_clearance()));
                 if m.min_arrow_len.is_none_or(|c| len < c) {
                     let path: Vec<String> = pts.iter().map(|p| format!("({:.0},{:.0})", p.0, p.1)).collect();
                     m.min_arrow_edge = Some(format!(
@@ -867,8 +1294,13 @@ pub fn spacing_metrics(
                 m.min_arrow_len = min_opt(m.min_arrow_len, len);
             }
         }
-        face_ports.entry((s_idx, plan.src_side)).or_default().push(plan.exit_port);
-        face_ports.entry((d_idx, plan.dst_side)).or_default().push(plan.entry_port);
+        // An end on a bus (a bundle member's start or junction) holds no port.
+        if plan.start.is_none() {
+            face_ports.entry((s_idx, plan.src_side)).or_default().push(plan.exit_port);
+        }
+        if plan.junction.is_none() {
+            face_ports.entry((d_idx, plan.dst_side)).or_default().push(plan.entry_port);
+        }
     }
     for ((node, side), mut fracs) in face_ports {
         let Some(nl) = layout.positions.get(&node) else { continue };
@@ -894,7 +1326,7 @@ pub fn spacing_metrics(
         let nearest = fracs.iter().map(|f| (f - mid).abs() * face_len).fold(f64::INFINITY, f64::min);
         if nearest > tokens.min_port_pitch() + 0.5 {
             m.off_centre_faces += 1;
-            if std::env::var_os("RDG_DEBUG_METRICS").is_some() {
+            if switches::debug(Topic::Metrics) {
                 eprintln!("offc: {}.{side:?} outline={outline:?} range=({lo:.2},{hi:.2}) ports={fracs:?} nearest={nearest:.0}px face={face_len:.0}", compiled.graph[node].id);
             }
         }
@@ -961,22 +1393,85 @@ pub fn compute_reviewed_layout(
     // the first pass can turn a tighter layout into more crossings): the same run
     // with wide titles, and the one that reads better wins — its plan score plus the
     // anomalies left, plus a charge per px of room left under titles.
-    let forced = std::env::var("RDG_TITLES").ok();
+    let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
-    if !try_wide {
-        return Ok(tight);
-    }
-    let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
-    let badness = |r: &ReviewedLayout| {
-        let anomalies = r.remaining_anomalies(compiled, &base_config.tokens).iter().filter(|a| !a.kind.is_advisory()).count();
-        let room: f64 = r.layout.group_title_shift.values().sum();
-        plan_score(&spacing_metrics(compiled, &r.layout, &r.edge_plans, &base_config.tokens), &base_config.tokens) + 500.0 * anomalies as f64 + W_TITLE_ROOM * room
+    let chosen = if try_wide {
+        let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
+        let judge = |r: &Routed| {
+            let f = finish(compiled, r.clone(), decision);
+            let room: f64 = f.layout.group_title_shift.values().sum();
+            badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
+        };
+        let (bt, bw) = (judge(&tight), judge(&wide));
+        if switches::debug(Topic::Groups) {
+            eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
+        }
+        if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight }
+    } else {
+        tight
     };
-    let (bt, bw) = (badness(&tight), badness(&wide));
-    if std::env::var_os("RDG_DEBUG_GROUPS").is_some() {
-        eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
+    Ok(finish(compiled, compacted(compiled, chosen, decision), decision))
+}
+
+/// A laid-out, routed diagram the review has settled on, before the finishing passes.
+#[derive(Clone)]
+struct Routed {
+    layout: LayoutResult,
+    edge_plans: HashMap<EdgeIndex, EdgeRoutingPlan>,
+    passes: Vec<PassReport>,
+    config: LayoutConfig,
+}
+
+/// The routed drawing compacted along the flow and across it (every gap that holds
+/// nothing closes to its spacing; the routes keep their shape), kept when the whole
+/// judges better. Last of the whole-layout choices, so it only ever shrinks the drawing
+/// the bets above settled on.
+fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> Routed {
+    if switches::no_compact_pass() {
+        return routed;
     }
-    Ok(if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight })
+    let Some((layout, edge_plans)) = crate::compact::compact(compiled, &routed.layout, &routed.edge_plans, &routed.config) else {
+        return routed;
+    };
+    let tokens = &routed.config.tokens;
+    // The compacted drawing routed afresh as well: the pass moves the routes with
+    // their nodes and keeps their shape, but nodes it lined up or brought together may
+    // now have a straighter route than the one that was moved with them (docs section
+    // 18). Kept when it judges better than the moved routes.
+    let rerouted = plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, tokens, 0.0);
+    let (moved, fresh) = (badness(compiled, &layout, &edge_plans, tokens), badness(compiled, &layout, &rerouted, tokens));
+    if switches::debug(Topic::Compact) {
+        eprintln!("  compacted drawing rerouted: {fresh:.0} against {moved:.0}");
+    }
+    let edge_plans = if fresh < moved { rerouted } else { edge_plans };
+    let (now, then) = (badness(compiled, &routed.layout, &routed.edge_plans, tokens), badness(compiled, &layout, &edge_plans, tokens));
+    if switches::debug(Topic::Compact) || switches::debug(Topic::Anomalies) {
+        // The measures the pass must keep, before and after, and every anomaly of each.
+        eprintln!("  compaction of the routed drawing: {then:.0} against {now:.0}");
+        for (name, l, p) in [("before", &routed.layout, &routed.edge_plans), ("after", &layout, &edge_plans)] {
+            let m = spacing_metrics(compiled, l, p, tokens);
+            let (w, h) = estimate_canvas_bounds(l);
+            eprintln!("    {name}: crossings={} near_bend={} bends={} spine_bends={} hugs={} close={} jogs={} foreign={} ladders={} len={:.0} canvas={w:.0}x{h:.0}", m.crossings, m.crossings_near_bend, m.bends, m.spine_bends, m.border_hugs, m.close_parallels, m.micro_jogs, m.foreign_crossings, m.broken_ladders, m.total_len);
+            for a in detect_anomalies(compiled, l, p, w, h, tokens) {
+                eprintln!("    {name}: [{:?}] {}", a.kind, a.description);
+            }
+        }
+    }
+    if then < now { Routed { layout, edge_plans, ..routed } } else { routed }
+}
+
+/// Final polish (small guarded port/waypoint adjustments), whole-pixel geometry, and
+/// the canvas margin. Polish runs before `finalize_canvas` (which shifts everything onto
+/// the margin) so any geometry it touches is covered by that translation, and before
+/// anomalies are re-checked so `--strict` judges the polished result; the snap comes
+/// before the canvas shift, which is itself rounded to whole pixels, so the shift can't
+/// undo it.
+fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> ReviewedLayout {
+    let Routed { mut layout, mut edge_plans, passes, config } = routed;
+    let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
+    crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
+    crate::canvas::finalize_canvas(compiled, &mut layout, &mut edge_plans, config.margin_x, config.margin_y, &config.tokens);
+    ReviewedLayout { layout, edge_plans, passes, polish }
 }
 
 fn compute_reviewed_layout_with(
@@ -984,14 +1479,11 @@ fn compute_reviewed_layout_with(
     base_config: &LayoutConfig,
     max_passes: u32,
     decision: &AlgorithmDecision,
-) -> Result<ReviewedLayout> {
+) -> Result<Routed> {
     let mut config = base_config.clone();
     let mut passes = Vec::new();
     let mut best: Option<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, usize)> = None;
 
-    // What a wider retry can fix: a lopsided canvas only gets more lopsided, and an
-    // advisory names a layout problem spacing does not touch.
-    let retryable = |a: &Anomaly| !matches!(a.kind, AnomalyKind::ExtremeAspectRatio) && !a.kind.is_advisory();
     let lay = |cfg: &LayoutConfig| -> Result<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
         let layout = if compiled.diagram_type == "sequence" {
             compute_sequence_layout(compiled, cfg)?
@@ -1003,17 +1495,11 @@ fn compute_reviewed_layout_with(
             }
         };
         let edge_plans = if layout.sequence_info.is_none() {
-            plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens)
+            plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens, 0.0)
         } else {
             HashMap::new()
         };
         Ok((layout, edge_plans))
-    };
-    // A routed layout's badness: its plan score plus a steep charge per anomaly.
-    let judge = |layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens| -> f64 {
-        let (w, h) = estimate_canvas_bounds(layout);
-        let anomalies = detect_anomalies(compiled, layout, plans, w, h, tokens).iter().filter(|a| retryable(a)).count();
-        plan_score(&spacing_metrics(compiled, layout, plans, tokens), tokens) + 500.0 * anomalies as f64
     };
 
     for attempt in 1..=max_passes.max(1) {
@@ -1021,52 +1507,97 @@ fn compute_reviewed_layout_with(
         // through what they run across): each is settled on the routed result, the
         // layout without it tried whenever the layout used it. `RDG_SIDE=on|off` and
         // `RDG_PASS=on|off` force either way.
-        let forced = |name: &str| std::env::var(name).ok();
         if attempt == 1 {
-            if forced("RDG_SIDE").as_deref() == Some("off") {
+            if switches::forced_side_columns().as_deref() == Some("off") {
                 config.side_columns = false;
             }
-            if forced("RDG_PASS").as_deref() == Some("off") {
+            if switches::forced_pass_through().as_deref() == Some("off") {
                 config.pass_through = false;
+            }
+            if switches::forced_fold().as_deref() == Some("off") {
+                config.fold = false;
+            }
+            if switches::forced_tiers().as_deref() == Some("plain") {
+                config.sub_flow_gaps = false;
             }
         }
         let (layout, edge_plans) = lay(&config)?;
         // The bets are settled on the first pass; the wider retries keep the choice.
-        let used_side = attempt == 1 && layout.side_columns > 0 && forced("RDG_SIDE").as_deref() != Some("on");
-        let used_pass = attempt == 1 && !layout.corridors.is_empty() && forced("RDG_PASS").as_deref() != Some("on");
-        let mut pick = (judge(&layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", (false, false));
-        let variants: Vec<(bool, bool, &str)> = [(true, false, "no side columns"), (false, true, "no pass-through"), (true, true, "neither")]
-            .into_iter()
-            .filter(|&(s, p, _)| (!s || used_side) && (!p || used_pass))
-            .collect();
-        for (no_side, no_pass, name) in variants {
+        let used_side = attempt == 1 && layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
+        let used_pass = attempt == 1 && !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
+        let used_fold = attempt == 1 && layout.folded && switches::forced_fold().as_deref() != Some("on");
+        // Sub-flow gaps inside containers: placement in a flowchart, a bet here, since
+        // a tier of services set apart routes better on some drawings and worse on
+        // others (measured both ways over the fixtures).
+        let used_tiers = attempt == 1 && config.sub_flow_gaps && !compiled.groups.is_empty() && switches::forced_tiers().as_deref() != Some("wide");
+        // Two containers fed from outside their scope set side by side: two regions
+        // under one DNS read as a pair, two domains under one gateway may route better
+        // stacked (measured both ways over the fixtures, docs section 29).
+        let used_outside = attempt == 1 && layout.outside_siblings;
+        // (badness, layout, plans, the variant's name, its config).
+        type Pick = (f64, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, &'static str, LayoutConfig);
+        let mut pick: Pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", config.clone());
+        // (what the variant turns off, its name, whether the bet was in play).
+        type Variant = (fn(&mut LayoutConfig), &'static str, bool);
+        let variants: [Variant; 6] = [
+            (|c| c.side_columns = false, "no side columns", used_side),
+            (|c| c.pass_through = false, "no pass-through", used_pass),
+            (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
+            (|c| c.fold = false, "no fold", used_fold),
+            (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
+            (|c| c.outside_siblings = false, "stacked siblings", used_outside),
+        ];
+        for (off, name, _) in variants.into_iter().filter(|v| v.2) {
             let mut cfg = config.clone();
-            if no_side {
-                cfg.side_columns = false;
-            }
-            if no_pass {
-                cfg.pass_through = false;
-            }
+            off(&mut cfg);
             let (l, p) = lay(&cfg)?;
-            let s = judge(&l, &p, &cfg.tokens);
-            if std::env::var_os("RDG_DEBUG_SIDE").is_some() || std::env::var_os("RDG_DEBUG_CORRIDORS").is_some() {
+            let s = badness(compiled, &l, &p, &cfg.tokens);
+            if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
                 eprintln!("layout variant {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
             }
             if s < pick.0 {
-                pick = (s, l, p, name, (no_side, no_pass));
+                pick = (s, l, p, name, cfg);
             }
         }
-        let (_, layout, edge_plans, _, (no_side, no_pass)) = pick;
-        if no_side {
-            config.side_columns = false;
+        // Stacking the siblings changes the tiers the other bets are made on: when it
+        // wins, the others are tried again on top of it.
+        if pick.3 == "stacked siblings" {
+            let base = pick.4.clone();
+            for (off, name, _) in variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings") {
+                let mut cfg = base.clone();
+                off(&mut cfg);
+                let (l, p) = lay(&cfg)?;
+                let s = badness(compiled, &l, &p, &cfg.tokens);
+                if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
+                    eprintln!("layout variant stacked siblings + {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
+                }
+                if s < pick.0 {
+                    pick = (s, l, p, name, cfg);
+                }
+            }
         }
-        if no_pass {
-            config.pass_through = false;
-        }
+        let (_, layout, edge_plans, _, chosen) = pick;
+        config = chosen;
+        // The search's grid is noisy at the pixel scale (docs section 17): the chosen
+        // layout is routed on the grids two px either way as well, and the routed
+        // whole that judges best stands. `RDG_REGRID=off` keeps the one grid.
+        let edge_plans = if switches::regrid_off() || layout.sequence_info.is_some() {
+            edge_plans
+        } else {
+            let mut best = (badness(compiled, &layout, &edge_plans, &config.tokens), edge_plans);
+            for offset in [-2.0, 2.0] {
+                let plans = plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &config.tokens, offset);
+                let s = badness(compiled, &layout, &plans, &config.tokens);
+                if s < best.0 {
+                    best = (s, plans);
+                }
+            }
+            best.1
+        };
         let (canvas_w, canvas_h) = estimate_canvas_bounds(&layout);
         let anomalies = detect_anomalies(compiled, &layout, &edge_plans, canvas_w, canvas_h, &config.tokens);
         let count = anomalies.iter().filter(|a| retryable(a)).count();
-        if std::env::var("RDG_DEBUG_ANOMALIES").is_ok() {
+        if switches::debug(Topic::Anomalies) {
             for a in &anomalies {
                 eprintln!("  pass {attempt}: [{:?}] {}", a.kind, a.description);
             }
@@ -1097,7 +1628,7 @@ fn compute_reviewed_layout_with(
                 // direction carry over.
                 let nudged_layout = LayoutResult { positions: nudged_positions, ..layout.clone() };
                 let nudged_edge_plans =
-                    plan_all_edge_routes(compiled, &nudged_layout, decision.routing.algorithm, &config.tokens);
+                    plan_all_edge_routes(compiled, &nudged_layout, decision.routing.algorithm, &config.tokens, 0.0);
                 let (nw, nh) = estimate_canvas_bounds(&nudged_layout);
                 let nudged_count =
                     detect_anomalies(compiled, &nudged_layout, &nudged_edge_plans, nw, nh, &config.tokens).iter().filter(|a| retryable(a)).count();
@@ -1129,63 +1660,75 @@ fn compute_reviewed_layout_with(
         }
 
         let factor = config.tokens.retry_spacing_factor;
-        config.rank_spacing = ((config.rank_spacing as f64) * factor).round() as u32;
-        config.node_spacing = ((config.node_spacing as f64) * factor).round() as u32;
+        scale_spacing(&mut config, factor);
     }
 
-    let (mut layout, mut edge_plans, _) = best.expect("the loop always runs at least one pass");
-    // A pass that came back clean but over its crossing ceiling (more than half the
-    // edge count) gets one wider try, kept when it judges better: the retries above
-    // widen on anomalies only, and a wider spacing often routes with fewer crossings
-    // when the tight one merely managed to avoid an overlap.
+    let (mut layout, mut edge_plans, count) = best.expect("the loop always runs at least one pass");
+    // The retries above widen on anomalies only. The result gets up to two more tries,
+    // each kept when the whole routed layout judges better: wider, when it is clean but
+    // over its crossing ceiling (more than half the edge count), since a wider spacing
+    // often routes with fewer crossings when the tight one merely avoided an overlap;
+    // and tighter, when it is clean, since the same routes on a smaller page read better.
     let crossings = spacing_metrics(compiled, &layout, &edge_plans, &config.tokens).crossings;
-    if (passes.len() as u32) < max_passes.max(1) && crossings * 2 > compiled.graph.edge_count() && std::env::var_os("RDG_NO_QUALITY_RETRY").is_none() {
-        let factor = config.tokens.retry_spacing_factor;
-        let mut wider = config.clone();
-        wider.rank_spacing = ((wider.rank_spacing as f64) * factor).round() as u32;
-        wider.node_spacing = ((wider.node_spacing as f64) * factor).round() as u32;
-        if let Ok((l2, p2)) = lay(&wider) {
-            let (now, then) = (judge(&layout, &edge_plans, &config.tokens), judge(&l2, &p2, &wider.tokens));
-            if std::env::var_os("RDG_DEBUG_ANOMALIES").is_some() {
-                eprintln!("  quality retry: {then:.0} against {now:.0} (rank_spacing={}, node_spacing={})", wider.rank_spacing, wider.node_spacing);
-            }
-            if then < now {
-                let (w, h) = estimate_canvas_bounds(&l2);
-                let count = detect_anomalies(compiled, &l2, &p2, w, h, &wider.tokens).iter().filter(|a| retryable(a)).count();
-                passes.push(PassReport { attempt: passes.len() as u32 + 1, anomaly_count: count, rank_spacing: wider.rank_spacing, node_spacing: wider.node_spacing });
-                layout = l2;
-                edge_plans = p2;
-                config = wider;
-            }
+    let factor = config.tokens.retry_spacing_factor;
+    let wider = (passes.len() as u32) < max_passes.max(1) && crossings * 2 > compiled.graph.edge_count() && !switches::no_quality_retry();
+    let tighter = count == 0 && !switches::no_compaction();
+    for (scale, why) in [(factor, "quality retry"), (1.0 / factor, "compaction")] {
+        if (scale > 1.0 && !wider) || (scale < 1.0 && !tighter) {
+            continue;
+        }
+        let mut cfg = config.clone();
+        scale_spacing(&mut cfg, scale);
+        let Ok((l2, p2)) = lay(&cfg) else { continue };
+        let (now, then) = (badness(compiled, &layout, &edge_plans, &config.tokens), badness(compiled, &l2, &p2, &cfg.tokens));
+        if switches::debug(Topic::Anomalies) {
+            eprintln!("  {why}: {then:.0} against {now:.0} (rank_spacing={}, node_spacing={})", cfg.rank_spacing, cfg.node_spacing);
+        }
+        if then < now {
+            let (w, h) = estimate_canvas_bounds(&l2);
+            let count = detect_anomalies(compiled, &l2, &p2, w, h, &cfg.tokens).iter().filter(|a| retryable(a)).count();
+            passes.push(PassReport { attempt: passes.len() as u32 + 1, anomaly_count: count, rank_spacing: cfg.rank_spacing, node_spacing: cfg.node_spacing });
+            layout = l2;
+            edge_plans = p2;
+            config = cfg;
         }
     }
-    // Final polish: small guarded port/waypoint adjustments on the chosen attempt. Runs
-    // before `finalize_canvas` (which shifts everything onto the margin) so any geometry it
-    // touches is covered by that translation, and before anomalies are re-checked so
-    // `--strict` judges the polished result.
-    let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
-    // Whole-pixel geometry, *before* the canvas shift; that shift is itself rounded to whole
-    // pixels (see `finalize_canvas`), so it can't undo the snapping.
-    crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
-    crate::canvas::finalize_canvas(
-        compiled,
-        &mut layout,
-        &mut edge_plans,
-        config.margin_x,
-        config.margin_y,
-        &config.tokens,
-    );
-    Ok(ReviewedLayout {
-        layout,
-        edge_plans,
-        passes,
-        polish,
-    })
+    Ok(Routed { layout, edge_plans, passes, config })
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_side_face_of_a_stacked_pair_is_a_hook_and_a_back_edge_is_not_judged_here() {
+        use crate::routing::Side;
+        let reach = (60.0, 60.0);
+        // b straight under a, 40 px off its column: side faces hook, the bottom does not.
+        assert!(super::is_hook(Side::Left, (40.0, 300.0), reach));
+        assert!(super::is_hook(Side::Right, (40.0, 300.0), reach));
+        assert!(!super::is_hook(Side::Bottom, (40.0, 300.0), reach));
+        // The top faces away from a target below.
+        assert!(super::is_hook(Side::Top, (40.0, 300.0), reach));
+        // Clear of each other on both axes: either facing face takes an L.
+        assert!(!super::is_hook(Side::Right, (200.0, 300.0), reach));
+        assert!(!super::is_hook(Side::Bottom, (200.0, 300.0), reach));
+        assert!(super::is_hook(Side::Left, (200.0, 300.0), reach));
+        // Side by side: the top and bottom faces hook.
+        assert!(super::is_hook(Side::Bottom, (300.0, 10.0), reach));
+        assert!(!super::is_hook(Side::Right, (300.0, 10.0), reach));
+    }
+
     use super::*;
+
+    #[test]
+    fn aspect_penalty_is_zero_on_a_page_and_grows_with_the_ratio() {
+        assert_eq!(aspect_penalty(800.0, 1000.0), 0.0);
+        assert_eq!(aspect_penalty(1600.0, 1000.0), 0.0);
+        let strip = aspect_penalty(300.0, 1000.0);
+        let ribbon = aspect_penalty(4000.0, 1000.0);
+        assert!(strip > 0.0 && ribbon > 0.0);
+        // Twice as tall again costs the same again (the log of the ratio).
+        assert!((aspect_penalty(150.0, 1000.0) - 2.0 * strip).abs() < 1e-9);
+    }
     use rdg_graph::build_graph;
     use rdg_layout::NodeLayout as NL;
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
@@ -1228,10 +1771,13 @@ mod tests {
             compute_reviewed_layout(&compiled, &LayoutConfig::default(), LayoutConfig::default().tokens.max_review_passes, &decision)
                 .unwrap();
         assert!(reviewed.remaining_anomalies(&compiled, &LayoutConfig::default().tokens).is_empty());
-        assert_eq!(
-            reviewed.passes.len(),
-            1,
-            "a clean first pass shouldn't retry"
+        // A clean first pass never retries wider; the one pass it may add is the
+        // tighter try, kept when it reads as well.
+        let first = reviewed.passes[0].rank_spacing;
+        assert!(
+            reviewed.passes.len() <= 2 && reviewed.passes.iter().all(|p| p.anomaly_count == 0 && p.rank_spacing <= first),
+            "a clean first pass shouldn't retry: {:?}",
+            reviewed.passes
         );
     }
 
@@ -1297,6 +1843,69 @@ mod tests {
     }
 
     #[test]
+    fn a_bend_on_the_main_path_is_counted() {
+        // a over b, b set to the right, the route stepping across between them: two
+        // bends, which count as spine bends only when the arrow is on the spine.
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (idx_a, idx_b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let mut positions = Map::new();
+        positions.insert(idx_a, NL { x: 0.0, y: 0.0, width: 60.0, height: 40.0 });
+        positions.insert(idx_b, NL { x: 200.0, y: 100.0, width: 60.0, height: 40.0 });
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: crate::routing::Side::Bottom,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(30.0, 70.0), (230.0, 70.0)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let plans: Map<_, _> = [(edge, plan)].into_iter().collect();
+        let tokens = DesignTokens::default();
+        let plain = spacing_metrics(&compiled, &LayoutResult { positions: positions.clone(), ..Default::default() }, &plans, &tokens);
+        let on_spine = spacing_metrics(&compiled, &LayoutResult { positions, spine: vec![edge], ..Default::default() }, &plans, &tokens);
+        assert_eq!((plain.bends, plain.spine_bends), (2, 0));
+        assert_eq!((on_spine.bends, on_spine.spine_bends), (2, 2));
+    }
+
+    #[test]
+    fn a_slanted_segment_is_counted_and_charged() {
+        // A side exit with no leg along its face's normal, the target straight below:
+        // the drawn stroke is slanted, which the score must see.
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (idx_a, idx_b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let mut positions = Map::new();
+        positions.insert(idx_a, NL { x: 0.0, y: 0.0, width: 60.0, height: 40.0 });
+        positions.insert(idx_b, NL { x: 0.0, y: 200.0, width: 60.0, height: 40.0 });
+        let edge = compiled.edge_order[0];
+        let plan = |src_side, waypoints| EdgeRoutingPlan {
+            src_side,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints,
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let tokens = DesignTokens::default();
+        let layout = LayoutResult { positions, ..Default::default() };
+        let slanted: Map<_, _> = [(edge, plan(crate::routing::Side::Left, vec![]))].into_iter().collect();
+        let straight: Map<_, _> = [(edge, plan(crate::routing::Side::Bottom, vec![]))].into_iter().collect();
+        let (bad, good) = (spacing_metrics(&compiled, &layout, &slanted, &tokens), spacing_metrics(&compiled, &layout, &straight, &tokens));
+        assert_eq!((bad.diagonals, good.diagonals), (1, 0));
+        assert!(plan_score(&bad, &tokens) >= plan_score(&good, &tokens) + 300.0);
+    }
+
+    #[test]
     fn test_extreme_aspect_ratio_flagged() {
         let mut anomalies = Vec::new();
         detect_extreme_aspect_ratio(2000.0, 50.0, &mut anomalies, &DesignTokens::default());
@@ -1311,9 +1920,8 @@ mod tests {
         assert!(anomalies.is_empty());
     }
 
-    #[test]
-    fn test_edge_through_unrelated_node_detected() {
-        // a -> c routed straight through b, which sits directly between them.
+    /// Three nodes in one column, a over b over c, and one edge a -> c.
+    fn column_of_three() -> (CompiledGraph, LayoutResult) {
         let payload = DiagramPayload {
             nodes: vec![
                 NodeDef {
@@ -1375,6 +1983,13 @@ mod tests {
             positions,
             ..Default::default()
         };
+        (compiled, layout)
+    }
+
+    #[test]
+    fn test_edge_through_unrelated_node_detected() {
+        // a -> c routed straight through b, which sits directly between them.
+        let (compiled, layout) = column_of_three();
         let edge_idx = compiled.edge_order[0];
         let mut edge_plans = Map::new();
         edge_plans.insert(
@@ -1399,6 +2014,63 @@ mod tests {
                 .iter()
                 .any(|a| a.kind == AnomalyKind::EdgeThroughNode)
         );
+    }
+
+    #[test]
+    fn the_simplest_free_route_is_a_line_an_l_or_a_z_and_never_enters_under_a_caption() {
+        let compiled = build_graph(&payload_two_nodes()).unwrap();
+        let (ia, ib) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let tokens = DesignTokens::default();
+        let plain = |x: f64, y: f64| NL { x, y, width: 60.0, height: 40.0 };
+        let faces = |n, nl: &NL| Faces::of(&compiled, n, nl, &tokens);
+        let block = |x: f64, y: f64| ObstacleRect { x, y, w: 60.0, h: 40.0 };
+        // b under a: a straight line; a wall across the whole gap: three bends or more.
+        let (a, b) = (plain(0.0, 0.0), plain(0.0, 200.0));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[], 6.0), Some(0));
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[ObstacleRect { x: -500.0, y: 100.0, w: 1000.0, h: 40.0 }], 6.0), None);
+        // b to the lower right: an L round the corner; both corners blocked: a Z
+        // through the gap between them.
+        let b = plain(200.0, 200.0);
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[], 6.0), Some(1));
+        let b = plain(80.0, 200.0);
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &b, &faces(ib, &b), &[block(90.0, 0.0), block(0.0, 160.0)], 6.0), Some(2));
+        // b above a and captioned (an icon under a caption): no straight line up into
+        // its bottom, and from a's own column no L or Z reaches another face.
+        // The drawn shape is resolved from the theme before layout; here it is set.
+        let mut captioned = build_graph(&payload_two_nodes()).unwrap();
+        let (ca, cb) = (captioned.node_map["a"], captioned.node_map["b"]);
+        captioned.graph[cb].shape = Some("icon".into());
+        let (a, b) = (plain(0.0, 200.0), NL { x: 0.0, y: 0.0, width: 60.0, height: 70.0 });
+        let fb = Faces::of(&captioned, cb, &b, &tokens);
+        assert!(!fb.bottom_entry, "{:?}", crate::style::outline_of(&captioned.graph[cb], &tokens));
+        assert_eq!(min_free_bends(&a, &Faces::of(&captioned, ca, &a, &tokens), &b, &fb, &[], 6.0), None);
+        let plain_b = build_graph(&payload_two_nodes()).unwrap();
+        assert_eq!(min_free_bends(&a, &faces(ia, &a), &plain(0.0, 0.0), &Faces::of(&plain_b, plain_b.node_map["b"], &plain(0.0, 0.0), &tokens), &[], 6.0), Some(0));
+    }
+
+    #[test]
+    fn a_trunk_member_is_judged_as_drawn_to_its_junction() {
+        // The same column, but a -> c is a trunk member that ends at its junction just
+        // under a, so the drawn path never reaches b; the leg from the junction to c's
+        // port is the trunk's, not this edge's.
+        let (compiled, layout) = column_of_three();
+        let edge_idx = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: crate::routing::Side::Bottom,
+            dst_side: crate::routing::Side::Top,
+            exit_port: 0.5,
+            entry_port: 0.5,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![],
+            corridor_bucket_size: 1,
+            searched: false,
+            junction: Some((30.0, 48.0)),
+            start: None,
+        };
+        let edge_plans: Map<_, _> = [(edge_idx, plan)].into_iter().collect();
+        let anomalies = detect_anomalies(&compiled, &layout, &edge_plans, 60.0, 160.0, &DesignTokens::default());
+        assert!(!anomalies.iter().any(|a| a.kind == AnomalyKind::EdgeThroughNode), "{anomalies:?}");
     }
 
     /// A dense, near-mesh graph (same shape as the `social_graph_dense` sample that
@@ -1441,7 +2113,7 @@ mod tests {
         // `compute_reviewed_layout`'s pass 1 would have reported before this
         // milestone's feedback step.
         let raw_layout = compute_force_layout(&compiled, &config).unwrap();
-        let raw_edge_plans = plan_all_edge_routes(&compiled, &raw_layout, decision.routing.algorithm, &tokens);
+        let raw_edge_plans = plan_all_edge_routes(&compiled, &raw_layout, decision.routing.algorithm, &tokens, 0.0);
         let (raw_w, raw_h) = estimate_canvas_bounds(&raw_layout);
         let raw_count = detect_anomalies(&compiled, &raw_layout, &raw_edge_plans, raw_w, raw_h, &tokens).len();
 
