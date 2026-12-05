@@ -2494,3 +2494,34 @@ five bends 6 to 4; learning_platform's route 7 bends to 4, warehouse crossings 8
 near-straight legs 12 to 16 are the cost. Dropped on measurement: the mean of the
 two middle neighbours for an even count (crossings 179), the plain barycentre
 (184), either rule on both layouts (171). Three unit tests in sugiyama.rs.
+
+## 48. A stair takes one of its lines (2026-12-05)
+
+The four routes still over five bends sit in containers. fintech's
+`loan_origination -> ledger` (6 bends) left the top face, ran left along the corridor
+above the domains, dropped into the gap between the Accounts and Payments boxes, and
+there stepped 25 px sideways before dropping on: the grid search had taken one lane
+to pass the box border and another to clear its lane, a stair of two legs running
+the same way joined by a step too long for a jog (section 7 removes steps under
+`polish_min_jog`). The simplifier's candidate shapes could not reach it either: for two
+parallel faces it tries one middle line (a Z) and, past four bends, two lines at
+right angles — a detour's four bends were never offered.
+
+A stair is now a candidate of its own, drawn from the route itself: every interior
+step between two legs running the same way is tried with both legs on the earlier
+line and both on the later, under the same tests as the other candidates (the new
+leg clear of boxes, no lane shared, no more crossings, border crossings or runs along
+a border, length within the margin). A U-turn (legs running opposite ways) is not a
+stair and keeps its step.
+
+fintech's route goes 6 bends to 4 and loses a crossing; adtech's
+`pacing -> budget_cache` stays at six, since the lane between the bidders and the
+lane beside the campaign box do not meet (the bidder's clearance and the box's lane
+overlap by nothing), which is the layout's to fix. ride_hailing settles on another
+of its layout variants: hooks 5 to 2, close pairs 4 to 1, jogs 2 to 0, but one more
+loop and "top up" now floats beside a lane. Set: crossings 166 to 165, bends 850 to
+847, hooks 73 to 70, close 14 to 11, routes over five bends unchanged at four.
+Dropped first: a gutter for the flat layout's long arrows, as the compound layout
+has (section 11) — warehouse bundled its lines down one gutter, crossings 3 to 7.
+One unit test in ortho.rs.
+

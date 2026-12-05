@@ -1709,6 +1709,24 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 }
             }
         }
+        // Stairs: two interior legs running the same way, joined by a sideways step
+        // too long for a jog. Both legs on the earlier line, then both on the later.
+        let pts = &paths[pi].1;
+        for k in 2..pts.len().saturating_sub(3) {
+            let (a, b, c, d) = (pts[k - 1], pts[k], pts[k + 1], pts[k + 2]);
+            let step_horizontal = (b.1 - c.1).abs() < 0.01;
+            let same_way = if step_horizontal { (b.1 - a.1) * (d.1 - c.1) > 0.0 } else { (b.0 - a.0) * (d.0 - c.0) > 0.0 };
+            if !same_way {
+                continue;
+            }
+            for (from, to) in [(k + 1, b), (k - 1, c)] {
+                let mut cand = pts.clone();
+                for q in &mut cand[from..from + 2] {
+                    if step_horizontal { q.0 = to.0 } else { q.1 = to.1 }
+                }
+                candidates.push(cand);
+            }
+        }
         let mut best: Option<(usize, usize, f64, Vec<Pt>)> = None;
         // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
         let mut rejected = [0usize; 8];
@@ -1762,7 +1780,8 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             }
         }
         if switches::debug(Topic::Ortho) {
-            eprintln!("simplify: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len,hugs]={rejected:?}, kept={}", best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
+            let (s, d) = compiled.graph.edge_endpoints(paths[pi].0).expect("a routed edge is in the graph");
+            eprintln!("simplify {} -> {}: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len,hugs]={rejected:?}, kept={}", compiled.graph[s].id, compiled.graph[d].id, best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
         }
         if let Some((_, _, _, cand)) = best {
             paths[pi].2.port = cand[0];
@@ -2285,6 +2304,25 @@ mod tests {
         let borders = [((70.0, 0.0), (70.0, 300.0))];
         remove_jogs(&mut paths, &[], &borders, &l, 12.0, 16.0, 22.5);
         assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
+    }
+
+    #[test]
+    fn a_stair_takes_one_of_its_lines() {
+        // a -> c runs down at x=90, steps 60px left at y=150, and runs on down at
+        // x=30: too long for a jog, so the step stays unless both legs can share a
+        // line. A box at x=20..40, y=140..250 blocks the later line (and the step's
+        // own row); the earlier one is clear, so the route runs down at x=90 and
+        // turns at y=300 instead.
+        let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", -100.0, 400.0)], &[("a", "c")]);
+        let tokens = DesignTokens::default();
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
+        let src = Pin { node: s, side: Side::Bottom, port: (90.0, 0.0), grid: (0, 0), cost: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (-50.0, 400.0), grid: (0, 0), cost: 0.0 };
+        let stair = vec![(90.0, 0.0), (90.0, 60.0), (90.0, 150.0), (30.0, 150.0), (30.0, 300.0), (-50.0, 300.0), (-50.0, 400.0)];
+        let mut paths = vec![(e, simplify(stair), src, dst)];
+        let obstacles = [Rect { x0: 20.0, y0: 140.0, x1: 40.0, y1: 250.0 }];
+        simplify_routes(&mut paths, &obstacles, &[], &bare_router(&tokens), &c, &l);
+        assert_eq!(paths[0].1, vec![(90.0, 0.0), (90.0, 300.0), (-50.0, 300.0), (-50.0, 400.0)], "{:?}", paths[0].1);
     }
 
     #[test]
