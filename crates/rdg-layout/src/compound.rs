@@ -9,10 +9,12 @@
 //! The top level — outermost groups, plus a borderless one-node unit for every
 //! ungrouped node — is stacked in tiers by the flow between them, the way a person
 //! arranges tiers: a group sits one tier below whatever feeds it, groups that call each
-//! other both ways share a tier, and a group that only sends is pulled down to just
-//! above what it calls. Within a tier every unit slides across the flow toward the nodes
-//! its edges connect to, and inside every group each item slides toward its own
-//! neighbours, so arrows between tiers run short and straight.
+//! other both ways share a tier, a cycle through three or more drops its lightest link
+//! and ranks as a chain (a pipeline with a feedback arrow), and a group that only
+//! sends is pulled down to just above what it calls. Within a tier every unit slides
+//! across the flow toward the nodes its edges connect to, and inside every group each
+//! item slides toward its own neighbours, so arrows between tiers run short and
+//! straight.
 //!
 //! One exception to the inside-out order: a child group that is a chain (three or
 //! more items, one per layer) and sits alone in a layer narrower than a third of its
@@ -1241,15 +1243,30 @@ fn unit_ranks(n: usize, edges: &[(usize, usize)], is_group: &[bool], hints: &Ran
     let siblings = |a: usize, b: usize| outside(a, b) || feeders(a).any(|p| p != b && feeders(b).any(|q| q == p));
     let light = |a: usize, b: usize| is_group[a] && is_group[b] && count[&(a, b)] <= SIBLING_LINK_MAX;
     let by_outside = edges.iter().any(|&(a, b)| light(a, b) && outside(a, b));
-    let edges: Vec<(usize, usize)> = edges.iter().copied().filter(|&(a, b)| !(light(a, b) && siblings(a, b))).collect();
-    let edges = &edges[..];
-    let mut g: DiGraph<(), ()> = DiGraph::new();
-    let idx: Vec<_> = (0..n).map(|_| g.add_node(())).collect();
-    for &(a, b) in edges {
-        g.add_edge(idx[a], idx[b], ());
+    let mut edges: Vec<(usize, usize)> = edges.iter().copied().filter(|&(a, b)| !(light(a, b) && siblings(a, b))).collect();
+    let graph_of = |edges: &[(usize, usize)]| {
+        let mut g: DiGraph<(), ()> = DiGraph::new();
+        let idx: Vec<_> = (0..n).map(|_| g.add_node(())).collect();
+        for &(a, b) in edges {
+            g.add_edge(idx[a], idx[b], ());
+        }
+        g
+    };
+    // A cycle through three or more units is a pipeline with a feedback arrow (servers
+    // report to telemetry, which feeds the ranking that allocates the servers), not a
+    // pair calling each other both ways: its lightest link is the feedback, dropped so
+    // the rest ranks as a chain. Tied links drop the one into the earliest-declared
+    // unit, the one the author put first.
+    loop {
+        let sccs = tarjan_scc(&graph_of(&edges));
+        let Some(cycle) = sccs.iter().find(|c| c.len() >= 3) else { break };
+        let inside = |u: usize| cycle.iter().any(|v| v.index() == u);
+        let feedback = edges.iter().copied().filter(|&(a, b)| a != b && inside(a) && inside(b)).min_by_key(|&(a, b)| (count[&(a, b)], b, a)).expect("a cycle has links");
+        edges.retain(|&e| e != feedback);
     }
+    let edges = &edges[..];
     // tarjan_scc returns components in reverse topological order.
-    let sccs = tarjan_scc(&g);
+    let sccs = tarjan_scc(&graph_of(edges));
     let mut comp = vec![0usize; n];
     for (ci, c) in sccs.iter().enumerate() {
         for v in c {
@@ -2095,6 +2112,18 @@ mod tests {
         let hints = RankHints { pinned: vec![None, None, None], same: vec![vec![0, 1]], upstream: Vec::new(), fed_by: Vec::new() };
         let r = unit_ranks(3, &[(0, 1), (1, 2)], &[false; 3], &hints).0;
         assert_eq!(r[1], r[0] + 1, "a contradictory list changes nothing");
+    }
+
+    #[test]
+    fn a_cycle_of_three_ranks_as_a_chain_broken_at_its_lightest_link() {
+        // 0 -> 1 (three wires) -> 2 (three) -> 0 (one): a pipeline whose feedback is
+        // the single wire back to the top.
+        let edges = [(0, 1), (0, 1), (0, 1), (1, 2), (1, 2), (1, 2), (2, 0)];
+        let r = unit_ranks(3, &edges, &[true; 3], &RankHints::default()).0;
+        assert_eq!((r[0], r[1], r[2]), (0, 1, 2));
+        // Tied links drop the one into the earliest-declared unit.
+        let r = unit_ranks(3, &[(1, 2), (2, 0), (0, 1)], &[true; 3], &RankHints::default()).0;
+        assert_eq!((r[0], r[1], r[2]), (0, 1, 2));
     }
 
     #[test]
