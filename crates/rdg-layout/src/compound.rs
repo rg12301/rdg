@@ -177,6 +177,9 @@ struct Compound<'a> {
     flat: HashSet<usize>,
     /// Groups whose title is split on demand (see `layout_group`).
     wrapped: HashSet<usize>,
+    /// The last pass: an item nearly on a partner's line slides onto it (see
+    /// [`snap_to_lines`]).
+    snap: bool,
 }
 
 impl Compound<'_> {
@@ -304,6 +307,12 @@ impl Compound<'_> {
     fn center(&self, n: NodeIndex) -> (f64, f64) {
         let (c, s) = (self.corner(Item::Node(n)), self.node_size[&n]);
         (c.0 + s.0 / 2.0, c.1 + s.1 / 2.0)
+    }
+
+    /// A node with one wire sits where that wire's other end puts it: its line neither
+    /// holds an item nor draws one (see [`snap_to_lines`]).
+    fn follower(&self, n: NodeIndex) -> bool {
+        self.compiled.graph.neighbors_undirected(n).count() == 1
     }
 
     /// Where group `g`'s content starts.
@@ -737,6 +746,21 @@ impl Compound<'_> {
             .collect()
     }
 
+    /// Settles every group, outermost first, then tightens them, innermost first (a
+    /// tightened child shrinks its parent's content).
+    fn settle_all(&mut self, outer_first: &[usize]) {
+        for &g in outer_first {
+            if self.blocks[g].is_some() {
+                self.settle_group(g);
+            }
+        }
+        for &g in outer_first.iter().rev() {
+            if self.blocks[g].is_some() {
+                self.tighten_group(g);
+            }
+        }
+    }
+
     fn settle_group(&mut self, g: usize) {
         let origin = self.origin(g).0;
         let (content_cross, layer_count) = (self.block(g).content.0, self.block(g).layers.len());
@@ -872,6 +896,20 @@ impl Compound<'_> {
                 order_key.insert(it, if cnt > 0.0 { (centre_sum / cnt * 4.0).round() / 4.0 } else { origin + cur + self.size(it).0 / 2.0 });
                 pulls.insert(it, v);
             }
+            // The last pass moves nothing by its targets: each item slides onto a
+            // partner's line it nearly stands on, the layer's gaps kept (section 50).
+            if self.snap {
+                let xs: Vec<f64> = layer.iter().map(|it| self.block(g).pos[it].0).collect();
+                let widths: Vec<f64> = layer.iter().map(|&it| self.size(it).0).collect();
+                let gaps: Vec<f64> = (1..layer.len()).map(|i| xs[i] - xs[i - 1] - widths[i - 1]).collect();
+                let lines: Vec<Vec<f64>> = layer.iter().map(|it| pulls[it].iter().filter(|p| p.2.is_some() && !self.follower(p.0)).map(|p| p.1).collect()).collect();
+                let xs = snap_to_lines(&widths, &xs, &gaps, &lines, f64::from(self.config.node_spacing), Some((0.0, content_cross)));
+                let block = self.blocks[g].as_mut().expect("settled group has a block");
+                for (it, x) in layer.iter().zip(xs) {
+                    block.pos.get_mut(it).expect("layer item has a position").0 = x;
+                }
+                continue;
+            }
             let mut sorted = layer;
             sorted.sort_by(|a, b| order_key[a].total_cmp(&order_key[b]).then(a.cmp(b)));
             // Placed by the offset-aware targets. An item alone in its layer with one
@@ -959,7 +997,7 @@ impl Compound<'_> {
                 block.corridors[li] = corridors.into_iter().take(n_own).collect();
             }
         }
-        if !requests.is_empty() {
+        if !requests.is_empty() && !self.snap {
             self.open_pass_through(g, &requests);
         }
     }
@@ -1110,6 +1148,56 @@ pub(crate) fn place_in_order(widths: &[f64], desired: &[f64], weights: &[f64], g
         }
     }
     out
+}
+
+/// The last word on a row placed by [`place_in_order`]: an item standing less than
+/// `spacing` off a line of its own (where a wire to a partner would run dead straight)
+/// slides onto it, the items beside it moving over as far as the gaps need — unless
+/// one of them stands on a line of its own, or the row would leave `extent`. Items
+/// that would straighten the most wires go first, their nearest line first; an item
+/// on a line stays. A reader sees a line that lines up or one that does not, not a
+/// least-squares optimum, and a step shorter than a node spacing reads as a kink.
+pub(crate) fn snap_to_lines(widths: &[f64], xs: &[f64], gaps: &[f64], lines: &[Vec<f64>], spacing: f64, extent: Option<(f64, f64)>) -> Vec<f64> {
+    let mut xs = xs.to_vec();
+    let on_line = |x: f64, lines: &[f64]| lines.iter().any(|l| (l - x).abs() < 0.5);
+    // (wires straightened, distance, item, line) per candidate move.
+    let mut moves: Vec<(usize, f64, usize, f64)> = Vec::new();
+    for (i, ls) in lines.iter().enumerate() {
+        if on_line(xs[i], ls) {
+            continue;
+        }
+        // Only the line the item asked for: one wire, several to one line, or a fan
+        // whose middle line is its mean. Packing took it off that line; a wide group
+        // is not moved for one of its many wires.
+        let wish = ls.iter().sum::<f64>() / ls.len() as f64;
+        for &l in ls {
+            let d = (l - xs[i]).abs();
+            if d >= spacing || (l - wish).abs() > 0.5 {
+                continue;
+            }
+            moves.push((ls.iter().filter(|m| (*m - l).abs() < 0.5).count(), d, i, l));
+        }
+    }
+    moves.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
+    for (_, _, i, l) in moves {
+        if on_line(xs[i], &lines[i]) {
+            continue;
+        }
+        let mut cand = xs.clone();
+        cand[i] = l;
+        for j in i + 1..cand.len() {
+            cand[j] = cand[j].max(cand[j - 1] + widths[j - 1] + gaps[j - 1]);
+        }
+        for j in (0..i).rev() {
+            cand[j] = cand[j].min(cand[j + 1] - gaps[j] - widths[j]);
+        }
+        let breaks = (0..cand.len()).any(|j| j != i && (cand[j] - xs[j]).abs() > 1e-6 && on_line(xs[j], &lines[j]));
+        let out = extent.is_some_and(|(lo, hi)| cand.iter().zip(widths).any(|(&x, &w)| x < lo - 1e-6 || x + w > hi + 1e-6));
+        if !breaks && !out {
+            xs = cand;
+        }
+    }
+    xs
 }
 
 /// Longest-path rank per unit over the unit graph, with mutually-reachable units
@@ -1305,7 +1393,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let frame = Frame { lr: config.direction == LayoutDirection::LeftToRight };
     let node_size = compiled.graph.node_indices().map(|n| (n, frame.swap(crate::layout_node_size(compiled, n, config)))).collect();
     let node_group = (0..compiled.groups.len()).flat_map(|g| compiled.group_nodes[g].iter().map(move |&n| (n, g))).collect();
-    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new(), wrapped: HashSet::new(), outside_siblings: std::cell::Cell::new(false) };
+    let mut c = Compound { compiled, config, frame, node_size, blocks: vec![None; compiled.groups.len()], node_group, top_pos: HashMap::new(), unit_row: HashMap::new(), portrait: HashSet::new(), pass_requests: HashMap::new(), corridor_lines: HashMap::new(), flat: HashSet::new(), wrapped: HashSet::new(), outside_siblings: std::cell::Cell::new(false), snap: false };
     let outer_first = compiled.group_tree.outer_first();
     for &g in outer_first.iter().rev() {
         c.layout_group(g);
@@ -1664,18 +1752,39 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
             }
             rows[ri] = row;
         }
-        for &g in &outer_first {
-            if c.blocks[g].is_some() {
-                c.settle_group(g);
+        c.settle_all(&outer_first);
+    }
+
+    // --- The last word across the flow ------------------------------------------
+    // Nothing is placed by its targets again (the sweeps have not converged, and one
+    // more moves what a reader would not ask to move): an item nearly on a partner's
+    // line slides onto it where it stands, the gaps kept. Groups first, then the
+    // tiers, twice, so a unit whose partner just moved follows it (section 50).
+    c.snap = true;
+    for _ in 0..2 {
+        c.settle_all(&outer_first);
+        for (ri, row) in rows.iter().enumerate() {
+            let mut lines: Vec<Vec<f64>> = vec![Vec::new(); row.len()];
+            for &(a, b) in &cross {
+                for (mine, theirs) in [(a, b), (b, a)] {
+                    let (um, ut) = (unit_of[&mine], unit_of[&theirs]);
+                    if row_of[um] != ri || row_of[ut] == ri || c.follower(theirs) {
+                        continue;
+                    }
+                    let k = row.iter().position(|&u| u == um).expect("a unit is in its tier");
+                    lines[k].push(c.center(theirs).0 - (c.center(mine).0 - c.top_pos[&units[um]].0));
+                }
             }
-        }
-        // Inner groups first: a tightened child shrinks its parent's content.
-        for &g in outer_first.iter().rev() {
-            if c.blocks[g].is_some() {
-                c.tighten_group(g);
+            let xs: Vec<f64> = row.iter().map(|&u| c.top_pos[&units[u]].0).collect();
+            let widths: Vec<f64> = row.iter().map(|&u| c.size(units[u]).0).collect();
+            let gaps: Vec<f64> = (1..row.len()).map(|i| xs[i] - xs[i - 1] - widths[i - 1]).collect();
+            let xs = snap_to_lines(&widths, &xs, &gaps, &lines, f64::from(config.node_spacing), None);
+            for (&u, x) in row.iter().zip(xs) {
+                c.top_pos.get_mut(&units[u]).expect("unit placed").0 = x;
             }
         }
     }
+    c.snap = false;
 
     // A group that opened a lane through itself grew: units beside it move over.
     for row in &rows {
@@ -1921,6 +2030,26 @@ mod tests {
         // Bounds clamp the whole run.
         let xs = place_in_order(&[10.0], &[-50.0], &[1.0], &[], Some((0.0, 20.0)));
         assert_eq!(xs, vec![0.0]);
+    }
+
+    #[test]
+    fn an_item_nearly_on_a_line_takes_it_and_one_on_a_line_stays() {
+        // Three boxes 50 wide, gaps 10. The middle one stands 20 off its line at 100;
+        // taking it pushes the right one over, which has no line; the left one stays.
+        let xs = snap_to_lines(&[50.0; 3], &[0.0, 80.0, 140.0], &[10.0, 10.0], &[vec![0.0], vec![100.0], vec![]], 36.0, None);
+        assert_eq!(xs, vec![0.0, 100.0, 160.0]);
+        // The right one on a line of its own: the middle one cannot push it, and stays.
+        let xs = snap_to_lines(&[50.0; 3], &[0.0, 80.0, 140.0], &[10.0, 10.0], &[vec![0.0], vec![100.0], vec![140.0]], 36.0, None);
+        assert_eq!(xs, vec![0.0, 80.0, 140.0]);
+        // A line a node spacing or more away is a step, not a kink: left alone.
+        let xs = snap_to_lines(&[50.0], &[0.0], &[], &[vec![36.0]], 36.0, None);
+        assert_eq!(xs, vec![0.0]);
+        // Two lines whose mean is on neither: the item asked for their middle, and
+        // stays; a fan whose middle line is its mean takes that line.
+        let xs = snap_to_lines(&[50.0], &[0.0], &[], &[vec![20.0, 60.0]], 36.0, None);
+        assert_eq!(xs, vec![0.0]);
+        let xs = snap_to_lines(&[50.0], &[0.0], &[], &[vec![-80.0, 20.0, 120.0]], 36.0, None);
+        assert_eq!(xs, vec![20.0]);
     }
 
     #[test]

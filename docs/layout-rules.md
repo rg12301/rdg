@@ -2554,3 +2554,38 @@ plan (jogs 0 to 1: `batch -> warehouse`, whose faces overlap by nothing, which i
 layout's to align). Set: bends 847 to 845, overbent routes 74 to 73, near-straight
 legs 16 to 15, hooks 70 to 71. Three unit tests (ortho.rs, spread.rs).
 
+## 50. A node nearly on its partner's line takes it (2026-12-05)
+
+k8s_deployment's `ingress -> web1` stem (the trunk of the three-pod fan) stood 25 px
+off: the ingress namespace wanted to sit over the middle pod, the monitoring
+namespace beside it wanted to sit over its api pod, the two could not both have
+their line, and the placement (weighted isotonic regression, section 38) split the
+shortfall by weight: ingress 24 px right of its line, prometheus 123 px left of its.
+A reader does not see a least-squares optimum; a reader sees a line that lines up or
+one that does not, and a step shorter than a node spacing (the review's own
+near-straight threshold) reads as a kink in a line meant to be straight. Fifteen
+near-straight routes across the set were of this kind.
+
+The rule: once the sweeps have settled, a last pass over every layer of every group
+and every tier moves nothing by its targets again — one more sweep by targets changed
+what no reader would ask to move (crossings 165 to 169, hooks 71 to 77) — but lets
+an item standing less than a node spacing off a line of its own (where a wire to a
+partner on another tier runs dead straight) slide onto it where it stands, the
+layer's gaps kept, its neighbours moving over as far as the gaps need. Three
+guards: an item takes only the line it asked for (one wire, several to one line, or a
+fan whose middle line is its mean — a wide container is not moved for one of its
+many wires, which cost 13 crossings when tried); a neighbour that stands on a line of
+its own is not pushed off it; and a partner with one wire (a load balancer over its
+ingress) neither holds an item nor draws one — it follows, which the pass runs twice
+for, groups first then the tiers.
+
+k8s: the stem is straight, the ladder clean, the web pods line up over the api pods
+(bends 15 to 13, overbent 1 to 0, the cluster 59 px wider). iot: nothing visible.
+ml_training and youtube settle on other title/variant bets on the changed scores
+(ml: overbent 3 to 1, near-straight 2 to 0, hooks 0 to 3; youtube: crossings 4 to 3,
+close 2 to 0, bends 28 to 34, hooks 2 to 4): judged a wash by eye each, the stores
+cleaner and the clients' drops looser in youtube, the serving group restacked in ml.
+Set: near-straight 15 to 12, overbent 73 to 71, close 11 to 9, crossings 165 to
+164, bends 845 to 850, hooks 71 to 76. The pass with the snap disabled is
+byte-identical to the previous tip over all 50 fixtures. One unit test
+(`snap_to_lines`, compound.rs).
