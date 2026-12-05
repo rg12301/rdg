@@ -156,6 +156,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     track a hug band off it but never into the clearance off the rows, and a leg
     joined to a port keeps the stub its clearance long (ride_hailing's "nearby
     drivers" arrow bent 5 px off its face); docs section 54.
+  - *A stub that stops short costs the bend it saves*: the review charges an arrow
+    end that turns inside its stub clearance the fraction of a bend it falls short by,
+    at either end, so a one-bend route leaving its node by 14 px loses to the two-bend
+    route that leaves it properly (ml_training_pipeline's "trials" arrow is now a
+    straight line); docs section 55.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products

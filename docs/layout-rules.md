@@ -2730,3 +2730,27 @@ rule as well: it had stood a hug band off the web box's bottom border, the push'
 first stop, and now stands between the two borders. Over the fifty fixtures the
 counts do not move; the two pictures do.
 
+## 55. A stub that stops short costs the bend it saves (2026-12-06)
+
+ml_training_pipeline's "trials" arrow left the hyperparameter tuner's top face and
+turned after 14 px, under the group's title, to run into the trainer's side. The grid
+search had routed it out of the tuner's right face with a jog: two bends, both stubs
+whole. The channel router (section 7, R16) had the one-bend route with the short stub,
+since a band squeezed between a row and a title keeps only a third of its room off
+the row. The score that picks between the routers' sets (section 7, R16) measured
+the arrowhead's leg and nothing at the other end, so one bend fewer won by fifteen
+points and the arrow left its node by a few pixels.
+
+An arrow end that turns inside its stub clearance now costs the fraction of the
+clearance it falls short by, in bend weight: a 14 px stub under a 24 px clearance
+costs most of a bend, a 22 px one a twelfth. Both ends count, the leg leaving the
+source and the leg carrying the arrowhead, on every end that holds a port (a bus
+member's junction holds none). The route that saves a bend by leaving its node short
+now loses to the route that leaves it properly, and a stub a pixel or two short stays
+cheaper than a bend. The "trials" arrow is a straight line between the two side faces
+on the compacted drawing, 82 px shorter; multi_region_aws's app-to-primary arrow
+drops straight into the database's top instead of hugging the subnet's border into
+its side. Over the 54 fixtures the counts hold (crossings 193, bends 961 → 962,
+border hugs 15 → 14, length −310 px); the 18–19 px stubs that remain stand where a
+band under a group title has no more room, and cost less than the bend each would
+take to fix.
