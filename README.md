@@ -34,6 +34,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one point per px of room left under titles (was two, judged before compaction),
     so it no longer picks a layout compaction then makes worse (marketplace's hop over
     the HTTPS bus and six extra bends gone); docs section 65.
+  - *A bus's label names the bus*: the folded label of a bundle is drawn on the
+    heavy stretch every member shares, clear of group borders and titles, instead
+    of on one member's thin run; no box moves for it; docs section 66.
+  - *draw.io dashes match the SVG*: every dashed style carries `fixDash=1`, so
+    draw.io no longer stretches a dash by the stroke width and the heavy trunk
+    keeps the thin lines' pattern; docs section 66.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
