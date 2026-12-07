@@ -42,12 +42,12 @@
   <path d="M 1244.0 677.0 L 1486.0 677.0 Q 1500.0 677.0 1500.0 691.0 L 1500.0 809.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1244.0" cy="677.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1083.0 484.0 L 1083.0 497.7 Q 1083.0 503.0 1088.3 503.0 L 1119.8 503.0 Q 1132.0 503.0 1132.0 515.2 L 1132.0 717.0 Q 1132.0 731.0 1118.0 731.0 L 1084.9 731.0 Q 1072.0 731.0 1072.0 743.9 L 1072.0 945.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1132.0 677.0 L 1230.0 677.0 Q 1244.0 677.0 1244.0 691.0 L 1244.0 945.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1132.0 677.0 L 1244.0 677.0 L 1244.0 945.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1132.0" cy="677.0" r="3.2" fill="#8b95a5"/>
   <path d="M 666.0 821.0 L 523.0 821.0 Q 509.0 821.0 509.0 835.0 L 509.0 954.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 691.0 886.0 L 691.0 954.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 691.0 1044.0 L 691.0 1094.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 611.0 1303.0 L 596.0 1303.0 A 5.0 5.0 0 0 0 586.0 1303.0 L 422.0 1303.0 Q 408.0 1303.0 408.0 1317.0 L 408.0 1374.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 611.0 1303.0 L 596.0 1303.0 A 5.0 5.0 0 0 0 586.0 1303.0 L 408.0 1303.0 L 408.0 1374.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="611.0" cy="1303.0" r="3.2" fill="#8b95a5"/>
   <path d="M 666.0 1120.0 L 625.0 1120.0 Q 611.0 1120.0 611.0 1134.0 L 611.0 1374.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 408.0 1303.0 L 398.0 1303.0 A 5.0 5.0 0 0 0 388.0 1303.0 L 229.0 1303.0 Q 215.0 1303.0 215.0 1317.0 L 215.0 1374.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

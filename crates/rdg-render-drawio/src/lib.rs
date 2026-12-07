@@ -346,6 +346,9 @@ pub fn render_drawio(
     let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a], &drawn[b]).len()).sum::<usize>()).sum();
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
 
+    // Every junction dot: an edge that turns on one is drawn with square corners, since
+    // a rounded corner there curves the line away from the dot (docs section 56).
+    let tees: Vec<(f64, f64)> = edge_plans.values().flat_map(|p| [p.start, p.junction]).flatten().collect();
     for edge_idx in compiled.graph.edge_indices() {
         let (src, dst) = compiled.graph.edge_endpoints(edge_idx).unwrap();
         let edge_data = &compiled.graph[edge_idx];
@@ -420,6 +423,9 @@ pub fn render_drawio(
         let junction = plan.and_then(|p| p.junction);
         let start = plan.and_then(|p| p.start);
         let mut edge_style = edge_style;
+        if waypoints.iter().any(|w| tees.iter().any(|t| (t.0 - w.0).abs() < 1.0 && (t.1 - w.1).abs() < 1.0)) {
+            edge_style.push_str("rounded=0;");
+        }
         if junction.is_some() {
             edge_style.push_str("endArrow=oval;endFill=1;endSize=4;");
         }

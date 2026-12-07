@@ -2754,3 +2754,21 @@ its side. Over the 54 fixtures the counts hold (crossings 193, bends 961 → 962
 border hugs 15 → 14, length −310 px); the 18–19 px stubs that remain stand where a
 band under a group title has no more room, and cost less than the bend each would
 take to fix.
+
+## 56. A corner that holds a tee is square (2026-12-07)
+
+The user pointed at a junction dot on a bus: the dot sat on the line, and the branch
+that joined there curved into the line a radius to the right of it, as if it joined
+beside the dot. Every corner of every drawn line takes a fillet (section 7's R-rules:
+a radius of a quarter of the shorter leg, four to fourteen px). A bundle's members
+abut at the drop, so a member's junction dot sits exactly on the corner where the
+trunk, or the member before it, turns (section 52's pieces); the fillet cuts that
+corner away and the dot stays where the corner was. Twenty-two of the fifty-four
+fixtures' dots sat on such a corner (scan: a dot within a fillet's radius of its
+control point).
+
+A corner that holds a tee is drawn square: the SVG path builder takes every junction
+and bus-start point, and a corner with one of them within its fillet's radius keeps
+its two straight legs. The draw.io edge that turns on a tee is written `rounded=0`
+(mxGraph rounds a whole edge or none). The routing is untouched: the harness reads
+the same numbers, and twelve fixtures change only at those corners.

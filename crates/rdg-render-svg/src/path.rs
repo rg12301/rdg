@@ -17,7 +17,7 @@ pub fn build_orthogonal_svg_path(
     p2: (f64, f64),
     waypoints: &[(f64, f64)],
 ) -> String {
-    build_orthogonal_svg_path_with_jumps(p1, p2, waypoints, &[], 0.0)
+    build_orthogonal_svg_path_with_jumps(p1, p2, waypoints, &[], 0.0, &[])
 }
 
 /// Radius of a line jump, in design units: the horizontal leg hops over a crossing
@@ -46,13 +46,15 @@ fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[(f6
 }
 
 /// [`build_orthogonal_svg_path`] with line jumps at `jumps` (points on this path's
-/// horizontal legs where a vertical leg of another path crosses it).
+/// horizontal legs where a vertical leg of another path crosses it), and a square
+/// corner wherever a fillet would cut past a tee of `tees` (a bundle's junction dots).
 pub fn build_orthogonal_svg_path_with_jumps(
     p1: (f64, f64),
     p2: (f64, f64),
     waypoints: &[(f64, f64)],
     jumps: &[(f64, f64)],
     jump_radius: f64,
+    tees: &[(f64, f64)],
 ) -> String {
     let mut all_points = Vec::with_capacity(waypoints.len() + 2);
     all_points.push(p1);
@@ -95,7 +97,10 @@ pub fn build_orthogonal_svg_path_with_jumps(
             .min(len1 / 2.0)
             .min(len2 / 2.0);
 
-        if r < 1.0 || len1 < 1.0 || len2 < 1.0 {
+        // A corner that holds a tee stays square: a fillet there curves the line away
+        // from the dot, and the arrow joining at the dot reads as joining beside it.
+        let tee = tees.iter().any(|t| (t.0 - corner.0).hypot(t.1 - corner.1) <= r);
+        if r < 1.0 || len1 < 1.0 || len2 < 1.0 || tee {
             run_with_jumps(&mut d, current_pt, corner, jumps, jump_radius);
             current_pt = corner;
         } else {
@@ -124,13 +129,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_corner_that_holds_a_tee_is_square() {
+        let bend = [(20.0, 0.0)];
+        let filleted = build_orthogonal_svg_path_with_jumps((0.0, 0.0), (20.0, 60.0), &bend, &[], 0.0, &[]);
+        assert!(filleted.contains(" Q 20.0 0.0 "), "{filleted}");
+        // A tee on the corner, and one 3 px down the leg (inside the fillet).
+        for tee in [(20.0, 0.0), (20.0, 3.0)] {
+            let d = build_orthogonal_svg_path_with_jumps((0.0, 0.0), (20.0, 60.0), &bend, &[], 0.0, &[tee]);
+            assert_eq!(d, "M 0.0 0.0 L 20.0 0.0 L 20.0 60.0", "{tee:?}");
+        }
+        // A tee past the fillet leaves it be.
+        let d = build_orthogonal_svg_path_with_jumps((0.0, 0.0), (20.0, 60.0), &bend, &[], 0.0, &[(20.0, 30.0)]);
+        assert_eq!(d, filleted);
+    }
+
+    #[test]
     fn a_horizontal_leg_hops_over_a_crossing() {
-        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 10.0), &[], &[(50.0, 10.0)], 5.0);
+        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 10.0), &[], &[(50.0, 10.0)], 5.0, &[]);
         assert_eq!(d, "M 0.0 10.0 L 45.0 10.0 A 5.0 5.0 0 0 1 55.0 10.0 L 100.0 10.0");
         // Right to left sweeps the other way; a vertical leg never hops.
-        let back = build_orthogonal_svg_path_with_jumps((100.0, 10.0), (0.0, 10.0), &[], &[(50.0, 10.0)], 5.0);
+        let back = build_orthogonal_svg_path_with_jumps((100.0, 10.0), (0.0, 10.0), &[], &[(50.0, 10.0)], 5.0, &[]);
         assert!(back.contains("A 5.0 5.0 0 0 0 45.0 10.0"), "{back}");
-        let vertical = build_orthogonal_svg_path_with_jumps((10.0, 0.0), (10.0, 100.0), &[], &[(10.0, 50.0)], 5.0);
+        let vertical = build_orthogonal_svg_path_with_jumps((10.0, 0.0), (10.0, 100.0), &[], &[(10.0, 50.0)], 5.0, &[]);
         assert!(!vertical.contains('A'), "{vertical}");
     }
 

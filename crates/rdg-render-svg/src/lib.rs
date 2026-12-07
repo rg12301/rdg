@@ -322,6 +322,13 @@ pub fn render_svg(
     // as a junction.
     let crossing_count: usize = (0..edges.len()).map(|a| (a + 1..edges.len()).map(|b| rdg_render_core::polish::crossing_points(&edges[a].1.pts, &edges[b].1.pts).len()).sum::<usize>()).sum();
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
+    // Every junction dot: a corner another line turns on there is drawn square.
+    let tees: Vec<(f64, f64)> = edges
+        .iter()
+        .filter_map(|(e_idx, e)| edge_plans.get(e_idx).map(|p| (p, e)))
+        .flat_map(|(p, e)| [p.start.map(|_| e.pts[0]), p.junction.map(|_| e.pts[e.pts.len() - 1])])
+        .flatten()
+        .collect();
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
         let jumps: Vec<(f64, f64)> = if jumps_on {
@@ -329,7 +336,7 @@ pub fn render_svg(
         } else {
             Vec::new()
         };
-        let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS));
+        let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
         let mut attrs = vec![
             ("d", d),
             ("fill", "none".into()),
