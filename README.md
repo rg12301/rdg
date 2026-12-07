@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — the review judges the page**:
+- **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
     lanes, tight titles, the strip fold, wider and tighter spacing) is judged on the
     routed result with the canvas's size and aspect in the score, and
