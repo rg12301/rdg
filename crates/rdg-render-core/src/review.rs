@@ -442,6 +442,7 @@ fn find_overlapping_edge_pairs(
         return Vec::new();
     }
     let tol = 1.5;
+    let buses = crate::trunk::bus_points(compiled, layout, edge_plans);
     let paths: Vec<(EdgeIndex, Vec<(f64, f64)>)> = edge_plans
         .iter()
         .filter_map(|(&edge_idx, plan)| edge_full_path(compiled, layout, edge_idx, plan).map(|p| (edge_idx, p)))
@@ -452,6 +453,10 @@ fn find_overlapping_edge_pairs(
         for j in (i + 1)..paths.len() {
             let (edge_a, path_a) = &paths[i];
             let (edge_b, path_b) = &paths[j];
+            // Lines of one bus run on top of each other by design.
+            if crate::trunk::one_bus(&buses, *edge_a, *edge_b) {
+                continue;
+            }
             let mut worst = 0.0_f64;
             let same = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).abs() < tol && (p.1 - q.1).abs() < tol;
             let port = |p: (f64, f64)| same(p, path_a[0]) || same(p, path_a[path_a.len() - 1]) || same(p, path_b[0]) || same(p, path_b[path_b.len() - 1]);
@@ -1048,6 +1053,15 @@ pub fn spacing_metrics(
             eprintln!("close: {}", m.close_list.last().expect("just pushed"));
         }
     }
+    let buses = crate::trunk::bus_points(compiled, layout, edge_plans);
+    let listed: Vec<(EdgeIndex, &[(f64, f64)])> = path_edges.iter().copied().zip(paths.iter().map(Vec::as_slice)).collect();
+    // A bus's shared stretch is drawn once.
+    m.total_len -= crate::trunk::overlapped_len(&listed, &buses);
+    for (i, j, x) in crate::trunk::crossings_once(&listed, &buses) {
+        m.crossings += 1;
+        // Every path point is a bend or an end.
+        m.crossings_near_bend += usize::from(paths[i].iter().chain(&paths[j]).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < 16.0));
+    }
     for (i, pa) in paths.iter().enumerate() {
         m.bends += pa.len().saturating_sub(2);
         m.max_bends = m.max_bends.max(pa.len().saturating_sub(2));
@@ -1066,15 +1080,6 @@ pub fn spacing_metrics(
         m.total_len += pa.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<f64>();
         m.diagonals += pa.windows(2).filter(|w| (w[1].0 - w[0].0).abs() > 1.0 && (w[1].1 - w[0].1).abs() > 1.0).count();
         m.micro_jogs += crate::polish::micro_jog_segments(pa, min_jog).len();
-        for pb in &paths[i + 1..] {
-            let pts = crate::polish::crossing_points(pa, pb);
-            m.crossings += pts.len();
-            // Every path point is a bend or an end.
-            m.crossings_near_bend += pts
-                .iter()
-                .filter(|x| pa.iter().chain(pb).any(|c| (c.0 - x.0).abs() + (c.1 - x.1).abs() < 16.0))
-                .count();
-        }
     }
     // Every group a node is in, outermost included.
     let mut node_groups: HashMap<NodeIndex, Vec<usize>> = HashMap::new();

@@ -3,19 +3,19 @@
 //! domain writing one store, every tier tracing to one collector. Drawn one by one
 //! they are a ribbon of parallel lines a reader cannot tell apart; drawn as a bundle
 //! they are one trunk with the arrowhead and the label, and the other arrows join it
-//! just outside the group's border, each at its own junction dot on a short ladder.
+//! just outside the group's border, all at one junction dot (docs section 64).
 //!
 //! Runs on the finished routes. The trunk is the member with the shortest route among
 //! those leaving the group by the majority face; a member joins when its own route
 //! leaves by that face too, its path is cut at the border, dropped a lane or more past
 //! the border and run across to the trunk's line — as long as that run clips no node.
-//! Members nearer the trunk join higher, so no ladder rung crosses another's drop.
-//! Numbered edges are never bundled: each step needs its own arrow.
+//! Members on one flank run along one rung line, overlapping, to the one point where
+//! it meets the trunk's leg. Numbered edges are never bundled: each step needs its own arrow.
 //!
 //! The mirror image, a *fan-out* (one gateway calling every service of a domain with
 //! the same protocol), bundles the same way with the roles swapped: one trunk runs
 //! from the source to the group's border, and the other arrows branch off it just
-//! outside the border, each starting at its own junction dot.
+//! outside the border, all starting at one junction dot.
 
 use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
@@ -145,16 +145,6 @@ fn best_rung(from_rung: usize, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(
     best.map(|(_, r, d, j)| (r, d, j))
 }
 
-/// The rung for a member whose flank of the trunk another member (`prev`, its drop)
-/// already joined from at the current rung: a tee into that member's rung, so the
-/// members share one bus with a dot per member, not a ladder of rungs a lane apart; a
-/// deeper rung of its own only when that line is taken.
-fn shared_rung(rung: usize, prev: Option<Pt>, l: &Ladder, others: &[Vec<Pt>], crowded: &dyn Fn(Pt, Pt) -> bool) -> Option<(usize, Pt, Pt)> {
-    let Some(p) = prev else { return best_rung(rung, l, others, crowded) };
-    let tee = Ladder { trunk_cross: p, ..*l };
-    best_rung(rung, &tee, others, crowded).filter(|(r, _, _)| *r == rung).or_else(|| best_rung(rung + 1, l, others, crowded))
-}
-
 /// Group border lines as `(vertical?, at, lo, hi)`.
 fn border_lines(group_rects: &[Option<(f64, f64, f64, f64)>]) -> Vec<(bool, f64, f64, f64)> {
     group_rects.iter().flatten().flat_map(|&(x, y, w, h)| [(true, x, y, y + h), (true, x + w, y, y + h), (false, y, x, x + w), (false, y + h, x, x + w)]).collect()
@@ -244,6 +234,8 @@ struct Bus<'a> {
     path: &'a [Pt],
     /// Its first vertex outside the border.
     k: usize,
+    /// The one point the members join it at.
+    bus: Pt,
     members: &'a [EdgeIndex],
 }
 
@@ -251,19 +243,18 @@ struct Bus<'a> {
 /// past the bus: its leg past the border runs on beyond the rung line, turns
 /// across, then runs in again. Drawn, the bus's spine and the trunk's step are two
 /// parallel lines with a stub between them. The step is folded onto the
-/// rung line: the trunk turns where the members join and runs along the spine to its
-/// port's line, and a member whose piece ran down the spine past that turn now ends
-/// at it. `path` runs towards the shared node (reversed for a fan-out); `k` is its
-/// first vertex outside the border; `members` are the arrows that joined this trunk.
+/// rung line: the trunk turns at the bus point and runs along the spine to its port's
+/// line, and the members' one point moves to that turn: members from the far side
+/// run along the spine over the trunk to it.
+/// `path` runs towards the shared node (reversed for a fan-out); `k` is its first
+/// vertex outside the border; `members` are the arrows that joined this trunk.
 /// Returns whether the plans changed.
 fn fold_trunk(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, bus: &Bus<'_>, others: &[Vec<Pt>], room: &Room<'_>) -> bool {
     let debug = switches::debug(Topic::Bundle);
-    let &Bus { e, fan, path, k, members } = bus;
+    let &Bus { e, fan, path, k, bus, members } = bus;
     let &[a, b, t] = &path[k..] else { return false };
     let Some((s, d, ..)) = resolve_edge_layout(compiled, layout, e) else { return false };
     let end = if fan == Fan::In { d } else { s };
-    let tee_of = |p: &EdgeRoutingPlan| if fan == Fan::In { p.junction } else { p.start };
-    let drop_of = |p: &EdgeRoutingPlan| if fan == Fan::In { p.waypoints.last() } else { p.waypoints.first() }.copied();
     // The leg past the border runs along one axis; the step is across it, then in.
     let horizontal = (a.1 - path[k - 1].1).abs() < 0.5 && (a.0 - path[k - 1].0).abs() >= 0.5;
     let along = |p: Pt| if horizontal { p.0 } else { p.1 };
@@ -272,39 +263,21 @@ fn fold_trunk(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
     if (across(b) - across(a)).abs() < 0.5 || (along(b) - along(a)).abs() >= 0.5 || (across(t) - across(b)).abs() >= 0.5 {
         return false;
     }
-    // The rung line: where the members' tees sit on the trunk's leg, the farthest out.
+    // The rung line: where the bus point sits on the trunk's leg.
     let out = (along(a) - along(path[k - 1])).signum();
-    let line = members.iter().filter_map(|m| tee_of(&plans[m])).filter(|j| (across(*j) - across(a)).abs() < 0.5).map(|j| along(j) * out).fold(f64::NEG_INFINITY, f64::max);
+    if (across(bus) - across(a)).abs() >= 0.5 {
+        return false;
+    }
+    let line = along(bus) * out;
     let step = along(a) * out - line;
     // Any step folds: the route keeps its length and bends, and the jog belongs where the line already turns.
-    if !line.is_finite() || step <= 0.5 {
-        if debug && line.is_finite() {
+    if step <= 0.5 {
+        if debug {
             eprintln!("fold trunk {}: the step at {:.0} is {step:.0} past the rung line", e.index(), along(a));
         }
         return false;
     }
     let (a2, b2) = (at(line * out, across(a)), at(line * out, across(b)));
-    // Members on the trunk's leg at the rung line, with their pieces along the spine:
-    // beyond the turn they end at it, before it they keep their tee, between they
-    // would leave the piece hanging.
-    let dir = (across(b2) - across(a2)).signum();
-    let mut re_seat: Vec<EdgeIndex> = Vec::new();
-    for &m in members {
-        let (Some(j), Some(drop)) = (tee_of(&plans[&m]), drop_of(&plans[&m])) else { continue };
-        if (j.0 - a2.0).abs() >= 0.5 || (j.1 - a2.1).abs() >= 0.5 {
-            continue;
-        }
-        let reach = (across(drop) - across(a2)) * dir;
-        if reach > 0.5 && reach + 0.5 < (across(b2) - across(a2)).abs() {
-            if debug {
-                eprintln!("fold trunk {}: member {}'s drop lies within the turn", e.index(), m.index());
-            }
-            return false;
-        }
-        if reach > 0.5 {
-            re_seat.push(m);
-        }
-    }
     let pieces: Vec<Vec<Pt>> = members.iter().filter_map(|m| edge_full_path(compiled, layout, *m, &plans[m])).collect();
     let clips = |p: Pt, q: Pt| room.obstacles.iter().any(|(n, o)| *n != end && o.clips_segment(p.0, p.1, q.0, q.1, room.margin));
     if !covered(&pieces, !horizontal, a2, b2) && (clips(a2, b2) || !(room.clear)(a2, b2)) {
@@ -334,26 +307,69 @@ fn fold_trunk(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
         w.reverse();
     }
     plans.get_mut(&e).expect("trunk has a plan").waypoints = w;
-    for m in &re_seat {
+    // The bus point moves to where the trunk leaves the spine, so no member runs past
+    // it and back over the trunk.
+    for m in members {
         let plan = plans.get_mut(m).expect("member has a plan");
-        let drop = drop_of(plan).expect("member has a drop");
-        if (drop.0 - b2.0).abs() < 0.5 && (drop.1 - b2.1).abs() < 0.5 {
-            if fan == Fan::In {
-                plan.waypoints.pop();
-            } else {
-                plan.waypoints.remove(0);
-            }
-        }
+        let (mut w, end) = if fan == Fan::In { (plan.waypoints.clone(), plan.junction) } else { (plan.waypoints.iter().rev().copied().collect(), plan.start) };
+        w.extend(end);
+        ride(&mut w, b2);
         if fan == Fan::In {
+            plan.waypoints = w;
             plan.junction = Some(b2);
         } else {
+            w.reverse();
+            plan.waypoints = w;
             plan.start = Some(b2);
         }
     }
     if debug {
-        eprintln!("fold trunk {}: turns at ({:.0},{:.0}) and ({:.0},{:.0}) instead of ({:.0},{:.0}); {} members re-seated", e.index(), a2.0, a2.1, b2.0, b2.1, a.0, a.1, re_seat.len());
+        eprintln!("fold trunk {}: turns at ({:.0},{:.0}) and ({:.0},{:.0}) instead of ({:.0},{:.0})", e.index(), a2.0, a2.1, b2.0, b2.1, a.0, a.1);
     }
     true
+}
+
+/// Ends the route `w` at `to`, a point on the line of its last leg: the trailing points
+/// it would pass on the way are dropped, so the route never runs past `to` and back.
+fn ride(w: &mut Vec<Pt>, to: Pt) {
+    let same = |p: Pt, q: Pt| (p.0 - q.0).abs() < 0.5 && (p.1 - q.1).abs() < 0.5;
+    while let [.., p, q] = w[..] {
+        let on_x = (p.0 - q.0).abs() < 0.5 && (q.0 - to.0).abs() < 0.5;
+        let on_y = (p.1 - q.1).abs() < 0.5 && (q.1 - to.1).abs() < 0.5;
+        if !(on_x || on_y) {
+            break;
+        }
+        w.pop();
+    }
+    if w.last().is_some_and(|&q| same(q, to)) {
+        w.pop();
+    }
+}
+
+/// A member that found its rung: its route from its own end up to its drop, the
+/// rung's index, and where the rung meets the trunk's leg.
+type Joiner = (EdgeIndex, Vec<Pt>, usize, Pt);
+
+/// Seats the joined members on one bus point (docs section 64): the junction of the
+/// deepest rung, the one farthest along the trunk's leg toward the shared node. Every
+/// member ends there (starts there, for a fan-out); one whose rung met the trunk's
+/// leg nearer runs on along that leg to it, over the trunk. Returns the point.
+fn seat(plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, fan: Fan, joined: Vec<Joiner>) -> Option<Pt> {
+    let bus = joined.iter().max_by_key(|j| j.2).map(|j| j.3)?;
+    for (e, mut w, _, junction) in joined {
+        w.push(junction);
+        ride(&mut w, bus);
+        let plan = plans.get_mut(&e).expect("member has a plan");
+        if fan == Fan::In {
+            plan.waypoints = w;
+            plan.junction = Some(bus);
+        } else {
+            w.reverse();
+            plan.waypoints = w;
+            plan.start = Some(bus);
+        }
+    }
+    Some(bus)
 }
 
 /// Ladders an explicit set at its shared node: the arrow leaves (or reaches) that node
@@ -429,7 +445,7 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
     let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
     joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
     let mut rung = 0usize;
-    let mut last: [Option<Pt>; 2] = [None, None];
+    let mut joined: Vec<Joiner> = Vec::new();
     let room = Room { obstacles: &obstacles, clear: &|a: Pt, b: Pt| !crowded_by(&others, &borders, lane, mp, a, b), margin: tokens.px(0.5), lane };
     for ex in joiners {
         let (e, kk, cross) = (ex.0, ex.2, ex.3);
@@ -446,45 +462,29 @@ fn fan_at_shared(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut Ha
             own = outward_of(&path, kk, cross, side);
         }
         let crowded = |a: Pt, b: Pt| crowded_by(&others, &borders, lane, mp, a, b);
-        let flank = usize::from(along(cross) < trunk_along);
-        let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross }, &others, &crowded);
+        let found = best_rung(rung, &Ladder { clearance, lane, room: outward.0, own_leg: own.0, side, cross, trunk_cross }, &others, &crowded);
         let Some((r, drop, junction)) = found else {
             if debug {
                 eprintln!("fan at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {:.0})", name(info.shared), outward.0, own.0);
             }
             break;
         };
-        if r != rung {
-            last = [None, None];
-        }
         rung = r;
         let m = tokens.px(0.5);
         if obstacles.iter().filter(|(n, _)| *n != info.shared).any(|(_, o)| o.clips_segment(drop.0, drop.1, junction.0, junction.1, m)) {
             continue;
         }
-        // The member's route past the rung: from just outside the face on to its end.
-        let rest: Vec<Pt> = path[kk..path.len() - 1].to_vec();
-        let _ = &own;
-        let plan = plans.get_mut(&e).expect("member has a plan");
-        if info.fan_in {
-            // The arrow runs member -> shared: turned back, it ends on the trunk.
-            let mut w = rest;
-            w.reverse();
-            w.push(drop);
-            plan.waypoints = w;
-            plan.junction = Some(junction);
-        } else {
-            let mut w = vec![drop];
-            w.extend(rest);
-            plan.waypoints = w;
-            plan.start = Some(junction);
-        }
-        last[flank] = Some(drop);
+        // The member's route from its own end to the drop (the route past the rung,
+        // turned back).
+        let mut w: Vec<Pt> = path[kk..path.len() - 1].iter().rev().copied().collect();
+        w.push(drop);
+        joined.push((e, w, r, junction));
         if debug {
             let (s, t) = compiled.graph.edge_endpoints(e).expect("edge");
             eprintln!("fan {} -> {}: branches at {}'s face at ({:.0},{:.0}) rung {rung}", name(s), name(t), name(info.shared), junction.0, junction.1);
         }
     }
+    seat(plans, if info.fan_in { Fan::In } else { Fan::Out }, joined);
 }
 
 fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, fan: Fan, allowed: &dyn Fn(usize) -> bool) -> std::collections::HashSet<usize> {
@@ -662,10 +662,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         let mut joiners: Vec<&(EdgeIndex, Vec<Pt>, usize, Pt, Side)> = same.iter().copied().filter(|ex| ex.0 != trunk_e).collect();
         joiners.sort_by(|a, b| (along(a.3) - trunk_along).abs().total_cmp(&(along(b.3) - trunk_along).abs()).then(a.0.index().cmp(&b.0.index())));
         let mut rung = 0usize;
-        // The last joiner's drop on either flank of the trunk: the next on that flank
-        // tees into its rung, so the members share one bus instead of a ladder.
-        let mut last: [Option<Pt>; 2] = [None, None];
-        let mut joined: Vec<EdgeIndex> = Vec::new();
+        let mut joined: Vec<Joiner> = Vec::new();
         for ex in joiners {
             let (e, path, k, cross, _) = (ex.0, &ex.1, ex.2, ex.3, ex.4);
             // The member must leave straight across the border too.
@@ -686,7 +683,6 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
             if own_leg + 0.5 < want && extend_trunk(&mut path, k, cross, side, want, &room) {
                 own_leg = outward_of(&path, k, cross, side).0;
             }
-            let flank = usize::from(along(cross) < trunk_along);
             // The comb later drops the member straight from its own face: a member
             // that left by a side face and crosses the border elsewhere needs its
             // rung line clear along that piece too, from the face's middle port.
@@ -702,16 +698,13 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                         (c - along(cross)).abs() > 0.5 && crowded(a2, b)
                     })
             };
-            let found = shared_rung(rung, last[flank], &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &from_own_face);
+            let found = best_rung(rung, &Ladder { clearance, lane, room: outward.0, own_leg, side, cross, trunk_cross }, &others, &from_own_face);
             let Some((r, drop, junction)) = found else {
                 if debug {
                     eprintln!("bundle at {}: no rung line left from rung {rung} (trunk leg {:.0}, member leg {own_leg:.0})", name(key.0), outward.0);
                 }
                 break;
             };
-            if r != rung {
-                last = [None, None];
-            }
             rung = r;
             // The rung must clip no node — other than the set's own members, which it
             // runs a clearance from by design (their obstacle boxes carry that clearance).
@@ -724,24 +717,9 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 }
                 continue;
             }
-            let plan = plans.get_mut(&e).expect("member has a plan");
             let mut waypoints: Vec<Pt> = path[1..k].to_vec();
             waypoints.push(drop);
-            match fan {
-                Fan::In => {
-                    plan.waypoints = waypoints;
-                    plan.junction = Some(junction);
-                }
-                Fan::Out => {
-                    // Back in the arrow's own direction: from the junction, along the
-                    // rung, through the border, on to the member.
-                    waypoints.reverse();
-                    plan.waypoints = waypoints;
-                    plan.start = Some(junction);
-                }
-            }
-            last[flank] = Some(drop);
-            joined.push(e);
+            joined.push((e, waypoints, r, junction));
             if explicit {
                 done.insert(key.1.1);
             }
@@ -752,27 +730,31 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 eprintln!("bundle {} -> {}: joins {}'s trunk at ({:.0},{:.0}) rung {}", name(s), name(t), name(ts), junction.0, junction.1, rung);
             }
         }
-        if !joined.is_empty() {
+        let members: Vec<EdgeIndex> = joined.iter().map(|j| j.0).collect();
+        if let Some(bus) = seat(plans, fan, joined) {
             let clear = |a: Pt, b: Pt| !crowded(a, b);
-            fold_trunk(compiled, layout, plans, tokens, &Bus { e: trunk_e, fan, path: &trunk_path, k: trunk_k, members: &joined }, &others, &Room { obstacles: &obstacles, clear: &clear, margin: tokens.px(0.5), lane });
+            fold_trunk(compiled, layout, plans, tokens, &Bus { e: trunk_e, fan, path: &trunk_path, k: trunk_k, bus, members: &members }, &others, &Room { obstacles: &obstacles, clear: &clear, margin: tokens.px(0.5), lane });
         }
     }
     done
 }
 
 
-/// Each bundled member's tail — from its junction on the bus to its own end — becomes
+/// Each bundled member's tail — from its rung on the bus to its own end — becomes
 /// a straight drop from the bus into the face that looks at it, on a free port, when
 /// the drop and the bus piece to it clip no node or title and the tail crosses no more
 /// arrows than it did. A member keeps its routed tail otherwise: one that went round
-/// a neighbour into a side face stays as it was.
+/// a neighbour into a side face stays as it was. Every member keeps its whole piece to
+/// the bus point, and a member that runs along the trunk's leg to it first keeps that
+/// run too.
 pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
     let obstacles = node_obstacles(layout);
     let titles: Vec<(f64, f64, f64, f64)> = crate::routing::compute_group_title_zones(compiled, layout, tokens).iter().map(|t| (t.min_x, t.min_y, t.max_x, t.max_y)).collect();
     let clearance = tokens.stub_clearance();
     let lane = tokens.channel_pitch().max(10.0);
     let mp = crate::spread::min_parallel(tokens);
-    let m = tokens.px(0.5);
+    // The margin the review's node-crossing check reads, so no drop skims a node it flags.
+    let m = crate::routing::clip_margin(tokens);
     let debug = switches::debug(Topic::Bundle);
     let name = |n: NodeIndex| compiled.graph[n].id.clone();
     let mut ids: Vec<EdgeIndex> = plans.keys().copied().filter(|e| plans[e].start.is_some() || plans[e].junction.is_some()).collect();
@@ -787,6 +769,18 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
         if !out {
             tail.reverse();
         }
+        let others: Vec<Vec<Pt>> = plans.iter().filter(|(o, _)| **o != e).filter_map(|(o, p)| edge_full_path(compiled, layout, *o, p)).collect();
+        // A member whose rung met the trunk's leg short of the bus point runs along that
+        // leg first, toward the group (upstream of the bus point for a fan-in): the
+        // run is kept and the rung starts where it ends.
+        let lead = tail.get(1).copied().filter(|&r| {
+            others.iter().any(|o| match (arc_on_path(o, tail[0]), arc_on_path(o, r)) {
+                (Some(sj), Some(sr)) => ((sr - sj).abs() - (r.0 - tail[0].0).abs() - (r.1 - tail[0].1).abs()).abs() < 0.5 && (if out { sr > sj } else { sr < sj }),
+                _ => false,
+            })
+        });
+        let (bus_point, full) = (tail[0], tail.clone());
+        let tail = &tail[usize::from(lead.is_some())..];
         let Some(&junction) = tail.first() else { continue };
         let Some(&next) = tail.iter().find(|p| (p.0 - junction.0).abs() > 0.5 || (p.1 - junction.1).abs() > 0.5) else { continue };
         // Already a straight drop from the bus.
@@ -827,7 +821,6 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
             })
             .map(|p| if bus_horizontal { p.0 } else { p.1 })
             .collect();
-        let others: Vec<Vec<Pt>> = plans.iter().filter(|(o, _)| **o != e).filter_map(|(o, p)| edge_full_path(compiled, layout, *o, p)).collect();
         // Lines of other bundles: the bus piece may share its line with its own bundle's
         // pieces, which lie on it by design, but not run beside or along theirs.
         let set = compiled.graph[e].set;
@@ -840,7 +833,8 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
             let len: f64 = t.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
             (crossings, crate::review::W_CROSSING * crossings as f64 + crate::review::W_BEND * t.len().saturating_sub(2) as f64 + crate::review::W_LEN * len)
         };
-        let (old_crossings, old_cost) = tail_cost(&tail);
+        // The whole tail, the run along the trunk's leg included, as a new tail keeps it.
+        let (old_crossings, old_cost) = tail_cost(&full);
         // Candidate ports: the face's middle first, then outward a pitch at a time, the
         // side nearer the junction first.
         let mid = (lo + hi) / 2.0;
@@ -879,31 +873,8 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                     sx1 > x0 && sx0 < x1 && sy1 > y0 && sy0 < y1
                 })
         };
-        // Where other members tee into this one's bus piece (at its drop, by
-        // `shared_rung`): the drop may move out past a tee, never back before it nor
-        // to the junction's other side. Signed along the piece: positive is outward.
         let along_of = |p: Pt| if bus_horizontal { p.0 } else { p.1 };
         let across_of = |p: Pt| if bus_horizontal { p.1 } else { p.0 };
-        let outward = (along_of(next) - along_j).signum();
-        let reach = plans
-            .iter()
-            .filter(|(o, _)| **o != e)
-            .filter_map(|(_, p)| p.start.or(p.junction))
-            .filter(|t| (across_of(*t) - across_of(junction)).abs() < 0.5)
-            .map(|t| (along_of(t) - along_j) * outward)
-            .filter(|d| *d > 0.5 && *d <= (along_of(next) - along_j).abs() + 0.5)
-            .fold(0.0, f64::max);
-        // The tees at the drop move with it (below), so the pieces keep abutting; the
-        // drop then stops short of the teeing members' own drops.
-        let near_next = |p: Pt| (p.0 - next.0).abs() < 0.5 && (p.1 - next.1).abs() < 0.5;
-        let limit = plans
-            .iter()
-            .filter(|(o, _)| **o != e)
-            .filter_map(|(_, p)| {
-                let own_drop = if p.start.is_some_and(near_next) { p.waypoints.first() } else if p.junction.is_some_and(near_next) { p.waypoints.last() } else { None };
-                own_drop.map(|d| (along_of(*d) - along_j) * outward)
-            })
-            .fold(f64::INFINITY, f64::min);
         // Sibling stubs into the same face keep the face's pitch, the spacing the port
         // rule gives them; every other line keeps a lane off the drop.
         let face_lo = if bus_horizontal { nl.x } else { nl.y };
@@ -923,8 +894,8 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 _ => rest.push(o.clone()),
             }
         }
-        let mut chosen: Option<(f64, Pt, Pt)> = None;
-        let mut why = [0usize; 5];
+        let mut chosen: Option<(f64, Pt)> = None;
+        let mut why = [0usize; 4];
         for f in fracs {
             let port = crate::routing::port_point(nl, face, f);
             let drop = if bus_horizontal { (port.0, junction.1) } else { (junction.0, port.1) };
@@ -933,30 +904,19 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 why[0] += 1;
                 continue;
             }
-            if (reach > 0.0 && (along - along_j) * outward + 0.5 < reach) || (along - along_j) * outward > limit + 0.5 {
+            if taken.iter().any(|&t| (t - along).abs() < pitch - 0.5) {
                 why[1] += 1;
                 continue;
             }
-            if taken.iter().any(|&t| (t - along).abs() < pitch - 0.5) {
+            if clips(drop, port) || clips(junction, drop) {
                 why[2] += 1;
                 continue;
             }
-            if clips(drop, port) || clips(junction, drop) {
+            if crowded_by(&rest, &[], lane, mp, drop, port) || crowded_by(&stubs, &[], pitch - 0.5, mp, drop, port) || crowded_by(&foreign, &[], lane, mp, junction, drop) {
                 why[3] += 1;
                 continue;
             }
-            if crowded_by(&rest, &[], lane, mp, drop, port) || crowded_by(&stubs, &[], pitch - 0.5, mp, drop, port) || crowded_by(&foreign, &[], lane, mp, junction, drop) {
-                why[4] += 1;
-                continue;
-            }
-            // The bus piece to the drop retraces a line already there: the member
-            // starts at the drop instead. A line that only ends at the drop (another
-            // member's tee into this one's rung) is not that: it needs the piece kept.
-            let start = if covered(&others, bus_horizontal, junction, drop) { None } else { Some(junction) };
-            let new_tail: Vec<Pt> = match start {
-                Some(j) => vec![j, drop, port],
-                None => vec![drop, port],
-            };
+            let new_tail: Vec<Pt> = lead.map(|_| bus_point).into_iter().chain([junction, drop, port]).collect();
             let (crossings, cost) = tail_cost(&new_tail);
             if cost > old_cost + 1e-6 {
                 if debug {
@@ -964,38 +924,31 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
                 }
                 continue;
             }
-            chosen = Some((f, drop, if start.is_some() { junction } else { drop }));
+            chosen = Some((f, drop));
             break;
         }
-        let Some((f, drop, at)) = chosen else {
+        let Some((f, drop)) = chosen else {
             if debug {
-                eprintln!("comb {} -> {}: no drop into {}'s {face:?} (too close {}, before a tee {}, port taken {}, clips {}, crowded {})", name(s), name(d), name(end), why[0], why[1], why[2], why[3], why[4]);
+                eprintln!("comb {} -> {}: no drop into {}'s {face:?} (too close {}, port taken {}, clips {}, crowded {})", name(s), name(d), name(end), why[0], why[1], why[2], why[3]);
             }
             continue;
         };
-        // The tees at the old drop sit exactly on the new one: the members' pieces
-        // abut at the drop rather than one running along the other, and a drop
-        // recomputed from its port fraction that differs from the stored junction by
-        // less than a pixel would read as two points to the compaction's scanline.
-        for t in plans.values_mut().flat_map(|p| p.start.iter_mut().chain(p.junction.iter_mut())).filter(|t| near_next(**t)) {
-            *t = drop;
-        }
         let plan = plans.get_mut(&e).expect("member has a plan");
-        let from_junction = (at.0 - drop.0).abs() >= 0.5 || (at.1 - drop.1).abs() >= 0.5;
-        let waypoints = if from_junction { vec![drop] } else { Vec::new() };
+        // The waypoints from the bus point: the run along the trunk's leg, then the drop
+        // (none when the drop is the rung's start itself).
+        let off = (junction.0 - drop.0).abs() >= 0.5 || (junction.1 - drop.1).abs() >= 0.5;
+        let waypoints: Vec<Pt> = lead.into_iter().chain(off.then_some(drop)).collect();
         if out {
-            plan.start = Some(at);
             plan.waypoints = waypoints;
             plan.dst_side = face;
             plan.entry_port = f;
         } else {
-            plan.junction = Some(at);
             plan.waypoints = waypoints.into_iter().rev().collect();
             plan.src_side = face;
             plan.exit_port = f;
         }
         if debug {
-            eprintln!("comb {} -> {}: drops straight from ({:.0},{:.0}) into {}'s {face:?} at {:.2}, {}", name(s), name(d), drop.0, drop.1, name(end), f, if from_junction { "with its bus piece" } else { "the bus piece drawn already" });
+            eprintln!("comb {} -> {}: drops straight from ({:.0},{:.0}) into {}'s {face:?} at {:.2}", name(s), name(d), drop.0, drop.1, name(end), f);
         }
     }
 }
@@ -1012,6 +965,82 @@ fn covered(others: &[Vec<Pt>], bus_horizontal: bool, a: Pt, b: Pt) -> bool {
             same && along(a).min(along(b)) >= lo - 0.5 && along(a).max(along(b)) <= hi + 0.5
         })
     })
+}
+
+/// The bus point of every bundled line: a member's own, and its trunk's — the line
+/// through that point that reaches the member's shared node. Two lines with one bus
+/// point are one bus and overlap by design (docs section 64), which the passes that
+/// keep lines apart must not count.
+pub fn bus_points(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>) -> HashMap<EdgeIndex, Pt> {
+    let mut out: HashMap<EdgeIndex, Pt> = HashMap::new();
+    let mut ids: Vec<EdgeIndex> = plans.keys().copied().collect();
+    ids.sort_by_key(|e| e.index());
+    let free: Vec<(EdgeIndex, Vec<Pt>)> = ids.iter().filter(|e| plans[e].start.is_none() && plans[e].junction.is_none()).filter_map(|e| Some((*e, edge_full_path(compiled, layout, *e, &plans[e])?))).collect();
+    for &e in &ids {
+        let p = &plans[&e];
+        let (Some(bus), Some((s, t, ..))) = (p.junction.or(p.start), resolve_edge_layout(compiled, layout, e)) else { continue };
+        out.insert(e, bus);
+        let trunk = free.iter().find(|(o, path)| {
+            resolve_edge_layout(compiled, layout, *o).is_some_and(|(os, ot, ..)| if p.junction.is_some() { ot == t } else { os == s }) && arc_on_path(path, bus).is_some()
+        });
+        if let Some((o, _)) = trunk {
+            out.insert(*o, bus);
+        }
+    }
+    out
+}
+
+/// The crossings among `paths` as `(i, j, point)`, `i < j`: where lines of one bus
+/// ([`bus_points`]) overlap, a line crossing them crosses once.
+pub fn crossings_once(paths: &[(EdgeIndex, &[Pt])], buses: &HashMap<EdgeIndex, Pt>) -> Vec<(usize, usize, Pt)> {
+    let key = |i: usize| buses.get(&paths[i].0).map_or((i as i64, i64::MIN), |p| (p.0.round() as i64, p.1.round() as i64));
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for i in 0..paths.len() {
+        for j in i + 1..paths.len() {
+            for x in crate::polish::crossing_points(paths[i].1, paths[j].1) {
+                let (a, b) = (key(i).min(key(j)), key(i).max(key(j)));
+                if seen.insert((a, b, x.0.round() as i64, x.1.round() as i64)) {
+                    out.push((i, j, x));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// How much of the lines of each bus ([`bus_points`]) lies on another line of the same
+/// bus: the length to take off, since a stretch they share is drawn once.
+pub(crate) fn overlapped_len(paths: &[(EdgeIndex, &[Pt])], buses: &HashMap<EdgeIndex, Pt>) -> f64 {
+    // Per bus and per line (axis, coordinate across it): the intervals along it.
+    let mut lines: HashMap<_, Vec<(f64, f64)>> = HashMap::new();
+    for (e, path) in paths {
+        let Some(bus) = buses.get(e) else { continue };
+        let key = (bus.0.round() as i64, bus.1.round() as i64);
+        for w in path.windows(2) {
+            let vertical = (w[0].0 - w[1].0).abs() < 0.5;
+            let (at, a, b) = if vertical { (w[0].0, w[0].1, w[1].1) } else { (w[0].1, w[0].0, w[1].0) };
+            lines.entry((key, vertical, at.round() as i64)).or_default().push((a.min(b), a.max(b)));
+        }
+    }
+    let mut extra = 0.0;
+    for spans in lines.values_mut() {
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (mut sum, mut union) = (0.0, 0.0);
+        let mut reach = f64::NEG_INFINITY;
+        for &(lo, hi) in spans.iter() {
+            sum += hi - lo;
+            union += (hi - reach.max(lo)).max(0.0);
+            reach = reach.max(hi);
+        }
+        extra += sum - union;
+    }
+    extra
+}
+
+/// Whether two lines are one bus ([`bus_points`]).
+pub(crate) fn one_bus(buses: &HashMap<EdgeIndex, Pt>, a: EdgeIndex, b: EdgeIndex) -> bool {
+    matches!((buses.get(&a), buses.get(&b)), (Some(p), Some(q)) if (p.0 - q.0).abs() < 0.5 && (p.1 - q.1).abs() < 0.5)
 }
 
 /// Arc length along `path` to a point on it — inside a segment, or at a vertex that is
@@ -1068,34 +1097,26 @@ pub struct Stroke {
 }
 
 /// Each edge's line cut into strokes, so no stretch is drawn twice: thin where it is
-/// its own, heavy where its bundle shares it — from its source to the farthest point
-/// a member branches off at, and from the nearest point a member joins at to its
-/// target (docs section 58); a member's run past another's join is shared too. A
-/// member's point on the line is where its curve meets it ([`merge`]), else its tee.
-/// The heavy stretch is cut at every such point and a dash of it starts at each join
-/// and ends at each branch, so a joining member's last dash runs on into a dash of the
-/// heavy line and a branching member's first dash leaves the end of one; a line that
-/// ends by joining another, or where a member joins it, ends on a whole dash. `ends` gives the length of an edge's arrowhead at
-/// its start and its end: the heavy stroke stops short of one and a thin stroke under
-/// the head ends on a dash at the tip.
+/// its own, heavy where its bundle shares it — a trunk from its source to the bus point
+/// its members branch off at, and from the bus point its members join at to its target
+/// (docs sections 58 and 64); members are thin all the way. A trunk's heavy stretch
+/// starts on a dash where members join and ends on one where they branch, its thin
+/// stretch before a join ends on a dash there, and a member that ends by joining ends
+/// on a whole dash, so lines that end at one bus point share its dash phase. `ends`
+/// gives the length of an edge's arrowhead at its start and its end: the heavy stroke
+/// stops short of one and a thin stroke under the head ends on a dash at the tip.
 pub fn strokes(
     paths: &[(EdgeIndex, &[Pt])],
     plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
-    merges: &HashMap<EdgeIndex, (Option<Merge>, Option<Merge>)>,
     ends: impl Fn(EdgeIndex) -> (f64, f64),
 ) -> HashMap<EdgeIndex, Vec<Stroke>> {
     let mut out = HashMap::new();
     for &(e, path) in paths {
         let total: f64 = path.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
         let (mut branches, mut joins): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
-        for (o, p) in plans.iter().filter(|(o, _)| **o != e) {
-            let (ms, me) = merges.get(o).copied().unwrap_or((None, None));
-            if let Some(s) = p.start.and_then(|t| arc_on_path(path, t)) {
-                branches.push(ms.and_then(|m| arc_on_path(path, m.from)).unwrap_or(s));
-            }
-            if let Some(s) = p.junction.and_then(|t| arc_on_path(path, t)) {
-                joins.push(me.and_then(|m| arc_on_path(path, m.to)).unwrap_or(s));
-            }
+        for (_, p) in plans.iter().filter(|(o, _)| **o != e) {
+            branches.extend(p.start.and_then(|t| arc_on_path(path, t)));
+            joins.extend(p.junction.and_then(|t| arc_on_path(path, t)));
         }
         let branch_end = branches.iter().copied().reduce(f64::max);
         let join_start = joins.iter().copied().reduce(f64::min);
@@ -1140,114 +1161,15 @@ pub fn strokes(
     out
 }
 
-/// The largest bend a member's join takes: the largest fillet a corner takes.
-pub const MERGE_RADIUS: f64 = 14.0;
+/// The largest fillet a corner takes.
+const MAX_FILLET: f64 = 14.0;
 
 /// The fillet a corner between legs of `len1` and `len2` takes: it scales with the
 /// shorter leg — a flat 8 px reads as wiry on a large, sweeping diagram, so long runs
-/// curve with up to [`MERGE_RADIUS`], short legs get a proportionally tighter one
+/// curve with up to [`MAX_FILLET`], short legs get a proportionally tighter one
 /// (down to 4 px) rather than one that swallows the whole leg.
 pub fn fillet(len1: f64, len2: f64) -> f64 {
-    (len1.min(len2) * 0.28).clamp(4.0, MERGE_RADIUS).min(len1 / 2.0).min(len2 / 2.0)
-}
-
-/// How a member's line meets the line it joins (docs section 60): it leaves its own
-/// leg at `from`, bends through the tee, and runs on to `to` on the joined line,
-/// tangent to the flow — downstream when the member ends there, upstream (the line
-/// comes to it) when the member starts there. The bend's radius is the smaller of
-/// [`MERGE_RADIUS`], half the member's leg and the room along the joined line to its
-/// next corner. `None` where there is no room, or the member meets the line head on:
-/// the dot stays.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Merge {
-    pub from: Pt,
-    pub tee: Pt,
-    pub to: Pt,
-}
-
-pub fn merge<'a>(member: &[Pt], at_end: bool, joined: impl IntoIterator<Item = &'a [Pt]>) -> Option<Merge> {
-    let n = member.len();
-    if n < 2 {
-        return None;
-    }
-    let (tee, next) = if at_end { (member[n - 1], member[n - 2]) } else { (member[0], member[1]) };
-    let own_len = (next.0 - tee.0).hypot(next.1 - tee.1);
-    if own_len < 1.0 {
-        return None;
-    }
-    let own = ((next.0 - tee.0) / own_len, (next.1 - tee.1) / own_len);
-    let (ext, room) = joined.into_iter().find_map(|p| along(p, tee, at_end))?;
-    // Head on: the run along the joined line would double back over the member's leg.
-    if own.0 * ext.0 + own.1 * ext.1 > 0.5 {
-        return None;
-    }
-    let r = MERGE_RADIUS.min(own_len / 2.0).min(room);
-    if r < 1.0 {
-        return None;
-    }
-    let on_own = (tee.0 + own.0 * r, tee.1 + own.1 * r);
-    let on_line = (tee.0 + ext.0 * r, tee.1 + ext.1 * r);
-    Some(if at_end { Merge { from: on_own, tee, to: on_line } } else { Merge { from: on_line, tee, to: on_own } })
-}
-
-/// The direction along `path` away from a tee on it — downstream, or upstream when
-/// `!downstream` — and the room to the next corner that way, short of that corner's
-/// own fillet (the line has left the leg by then). A tee at a corner takes the leg on
-/// that side.
-fn along(path: &[Pt], tee: Pt, downstream: bool) -> Option<(Pt, f64)> {
-    let near = |q: Pt| (q.0 - tee.0).abs() < 0.5 && (q.1 - tee.1).abs() < 0.5;
-    let seg_len = |k: usize| (path[k + 1].0 - path[k].0).hypot(path[k + 1].1 - path[k].1);
-    // The fillet at the far end of leg `k` in the direction travelled: none at an end.
-    let far_fillet = |k: usize| -> f64 {
-        if downstream {
-            if k + 2 < path.len() { fillet(seg_len(k), seg_len(k + 1)) } else { 0.0 }
-        } else if k > 0 {
-            fillet(seg_len(k - 1), seg_len(k))
-        } else {
-            0.0
-        }
-    };
-    for (k, w) in path.windows(2).enumerate() {
-        let (a, b) = (w[0], w[1]);
-        let len = (b.0 - a.0).hypot(b.1 - a.1);
-        if len < 0.5 {
-            continue;
-        }
-        let dir = ((b.0 - a.0) / len, (b.1 - a.1) / len);
-        let on = (a.0 - b.0).abs() < 0.5 && (a.0 - tee.0).abs() < 0.5 && tee.1 >= a.1.min(b.1) - 0.5 && tee.1 <= a.1.max(b.1) + 0.5
-            || (a.1 - b.1).abs() < 0.5 && (a.1 - tee.1).abs() < 0.5 && tee.0 >= a.0.min(b.0) - 0.5 && tee.0 <= a.0.max(b.0) + 0.5;
-        if !on {
-            continue;
-        }
-        // A tee on a vertex: downstream takes the leg leaving it, upstream the leg
-        // reaching it; the path's own ends have no leg on the far side.
-        if near(a) {
-            if downstream {
-                return Some((dir, len - far_fillet(k)));
-            }
-            if k == 0 {
-                return None;
-            }
-            continue;
-        }
-        if near(b) {
-            if !downstream {
-                return Some(((-dir.0, -dir.1), len - far_fillet(k)));
-            }
-            if k + 2 == path.len() {
-                return None;
-            }
-            continue;
-        }
-        let room = if downstream { (b.0 - tee.0).hypot(b.1 - tee.1) } else { (tee.0 - a.0).hypot(tee.1 - a.1) } - far_fillet(k);
-        return Some((if downstream { dir } else { (-dir.0, -dir.1) }, room));
-    }
-    None
-}
-
-/// A dash pattern scaled with the stroke, so a heavier line keeps the same rhythm.
-pub fn scale_dash(dash: &str, k: f64) -> String {
-    dash.split_whitespace().map(|d| d.parse::<f64>().map_or_else(|_| d.to_string(), |v| format!("{:.1}", v * k))).collect::<Vec<_>>().join(" ")
+    (len1.min(len2) * 0.28).clamp(4.0, MAX_FILLET).min(len1 / 2.0).min(len2 / 2.0)
 }
 
 #[cfg(test)]
@@ -1326,86 +1248,6 @@ mod tests {
     }
 
     #[test]
-    fn a_member_tees_into_the_previous_members_rung_on_its_flank() {
-        let l = Ladder { clearance: 20.0, lane: 10.0, room: 100.0, own_leg: 100.0, side: Side::Bottom, cross: (100.0, 0.0), trunk_cross: (300.0, 0.0) };
-        let clear = |_: Pt, _: Pt| false;
-        // First on its flank: a rung to the trunk's line.
-        assert_eq!(shared_rung(0, None, &l, &[], &clear), Some((0, (100.0, 20.0), (300.0, 20.0))));
-        // After another member dropped at x=200 on the same rung: a tee into its drop.
-        assert_eq!(shared_rung(0, Some((200.0, 20.0)), &l, &[], &clear), Some((0, (100.0, 20.0), (200.0, 20.0))));
-    }
-
-    /// `s` at the top with a trunk straight down to `d`; a horizontal bus at y=100 off
-    /// the trunk at (260,100). `nodes` places the other nodes; `plans` gives each its
-    /// member plan from `s`.
-    fn bus_layout(nodes: &[(&str, f64, f64)], plans: &[(&str, Side, Option<Pt>, Vec<Pt>)]) -> (CompiledGraph, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>) {
-        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
-        let ids: Vec<&str> = ["s", "d"].into_iter().chain(nodes.iter().map(|n| n.0)).collect();
-        let compiled = rdg_graph::build_graph(&DiagramPayload {
-            nodes: ids.iter().map(|id| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
-            edges: ids[1..].iter().map(|t| EdgeDef { from: "s".into(), to: (*t).into(), ..Default::default() }).collect(),
-            ..Default::default()
-        })
-        .unwrap();
-        let mut positions = HashMap::new();
-        for (id, x, y) in [("s", 200.0, 0.0), ("d", 200.0, 400.0)].into_iter().chain(nodes.iter().copied()) {
-            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
-        }
-        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
-        let mut out = HashMap::new();
-        for e in compiled.graph.edge_indices() {
-            let (_, t) = compiled.graph.edge_endpoints(e).unwrap();
-            let id = compiled.graph[t].id.as_str();
-            let (dst_side, start, waypoints) = plans.iter().find(|p| p.0 == id).map_or((Side::Top, None, Vec::new()), |p| (p.1, p.2, p.3.clone()));
-            out.insert(e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 260.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start });
-        }
-        (compiled, layout, out)
-    }
-
-    #[test]
-    fn a_drop_never_moves_to_the_junctions_other_side_past_a_tee() {
-        // `c` stands right of the trunk, but its tail went left off the junction and
-        // round into its left face; `a` tees into that tail's drop at (240,100). A
-        // drop into `c`'s top would leave the tee on a piece nobody draws.
-        let (compiled, layout, mut plans) = bus_layout(
-            &[("a", 0.0, 200.0), ("c", 400.0, 200.0)],
-            &[("c", Side::Left, Some((260.0, 100.0)), vec![(240.0, 100.0), (240.0, 230.0)]), ("a", Side::Top, Some((240.0, 100.0)), vec![(60.0, 100.0)])],
-        );
-        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
-        let c = plan_to(&compiled, &plans, "c");
-        assert_eq!((c.dst_side, c.waypoints.clone()), (Side::Left, vec![(240.0, 100.0), (240.0, 230.0)]));
-        assert_eq!(plan_to(&compiled, &plans, "a").start, Some((240.0, 100.0)));
-    }
-
-    #[test]
-    fn the_tees_at_a_drop_move_with_it() {
-        // `a`'s tail went round into its right face, dropping at x=160; `x` further
-        // left tees into that drop. The comb drops `a` straight from the bus at x=60,
-        // and `x`'s tee follows, so the two pieces still abut.
-        let (compiled, layout, mut plans) = bus_layout(
-            &[("a", 0.0, 200.0), ("x", -200.0, 200.0)],
-            &[("a", Side::Right, Some((260.0, 100.0)), vec![(160.0, 100.0), (160.0, 230.0)]), ("x", Side::Top, Some((160.0, 100.0)), vec![(-140.0, 100.0)])],
-        );
-        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
-        let a = plan_to(&compiled, &plans, "a");
-        assert_eq!((a.dst_side, a.start, a.waypoints.clone()), (Side::Top, Some((260.0, 100.0)), vec![(60.0, 100.0)]));
-        assert_eq!(plan_to(&compiled, &plans, "x").start, Some((60.0, 100.0)));
-    }
-
-    #[test]
-    fn a_drop_stops_short_of_a_teeing_members_own_drop() {
-        // As above, but the teeing member `x` drops at x=100, nearer the junction than
-        // any port on `a`'s top: `a` keeps its tail rather than overrun `x`'s drop.
-        let (compiled, layout, mut plans) = bus_layout(
-            &[("a", 0.0, 200.0), ("x", 40.0, 300.0)],
-            &[("a", Side::Right, Some((260.0, 100.0)), vec![(160.0, 100.0), (160.0, 230.0)]), ("x", Side::Top, Some((160.0, 100.0)), vec![(100.0, 100.0)])],
-        );
-        comb(&compiled, &layout, &mut plans, &DesignTokens::default());
-        assert_eq!(plan_to(&compiled, &plans, "a").dst_side, Side::Right);
-        assert_eq!(plan_to(&compiled, &plans, "x").start, Some((160.0, 100.0)));
-    }
-
-    #[test]
     fn exit_of_finds_the_border_crossing_of_a_vertical_leg() {
         let r = (0.0, 0.0, 100.0, 100.0);
         let path = vec![(50.0, 50.0), (50.0, 150.0), (80.0, 150.0)];
@@ -1416,33 +1258,45 @@ mod tests {
 
     #[test]
     fn a_line_that_only_ends_at_the_drop_does_not_cover_the_bus_piece() {
-        // Another member's tee into this member's rung ends at its drop (200, 20).
-        let tee = vec![vec![(100.0, 20.0), (200.0, 20.0)]];
-        assert!(!covered(&tee, true, (300.0, 20.0), (200.0, 20.0)));
+        // A line along the bus that stops at the drop (200, 20) leaves the piece undrawn.
+        let short = vec![vec![(100.0, 20.0), (200.0, 20.0)]];
+        assert!(!covered(&short, true, (300.0, 20.0), (200.0, 20.0)));
         // A member further along the bus runs past the drop: the piece is drawn already.
         let past = vec![vec![(300.0, 20.0), (100.0, 20.0), (100.0, 80.0)]];
         assert!(covered(&past, true, (300.0, 20.0), (200.0, 20.0)));
     }
 
     #[test]
-    fn a_trunk_is_heavy_from_the_first_join_and_drawn_once() {
+    fn a_trunk_is_heavy_from_the_bus_point_and_its_members_thin() {
         // Trunk a: (0,0) right to (100,0), down to (100,80), an arrowhead of 7 at the
-        // end. Member b joins it at (40,0) and curves on to (54,0); member c ends at a
-        // dot at (100,30).
+        // end. Members b and c both end at one junction dot at (40,0), b overlapping the
+        // trunk's line from (20,0).
         let plan = |junction: Option<Pt>| EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction, start: None };
         let (a, b, c) = (EdgeIndex::new(0), EdgeIndex::new(1), EdgeIndex::new(2));
-        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(a, plan(None)), (b, plan(Some((40.0, 0.0)))), (c, plan(Some((100.0, 30.0))))].into_iter().collect();
-        let merges: HashMap<EdgeIndex, (Option<Merge>, Option<Merge>)> = [(b, (None, Some(Merge { from: (40.0, -14.0), tee: (40.0, 0.0), to: (54.0, 0.0) })))].into_iter().collect();
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(a, plan(None)), (b, plan(Some((40.0, 0.0)))), (c, plan(Some((40.0, 0.0))))].into_iter().collect();
         let trunk: Vec<Pt> = vec![(0.0, 0.0), (100.0, 0.0), (100.0, 80.0)];
-        let b_path: Vec<Pt> = vec![(40.0, -50.0), (40.0, 0.0)];
-        let s = strokes(&[(a, trunk.as_slice()), (b, b_path.as_slice())], &plans, &merges, |e| (0.0, if e == a { 7.0 } else { 0.0 }));
+        let b_path: Vec<Pt> = vec![(20.0, -50.0), (20.0, 0.0), (40.0, 0.0)];
+        let s = strokes(&[(a, trunk.as_slice()), (b, b_path.as_slice())], &plans, |e| (0.0, if e == a { 7.0 } else { 0.0 }));
         let st = |from: f64, to: f64, heavy: bool, dash_from: bool, dash_to: bool| Stroke { from, to, heavy, dash_from, dash_to };
-        // Thin to where b lands, ending on a dash there; heavy from it, a dash starting
-        // at each landing; thin again under the head, ending on a dash at the tip.
-        assert_eq!(s[&a], vec![st(0.0, 54.0, false, false, true), st(54.0, 130.0, true, true, false), st(130.0, 173.0, true, true, false), st(173.0, 180.0, false, false, true)]);
-        // b is all its own and ends by joining: on a whole dash.
-        assert_eq!(s[&b], vec![st(0.0, 50.0, false, false, true)]);
+        // Thin to the bus point, ending on a dash there; heavy from it on a fresh dash;
+        // thin again under the head, ending on a dash at the tip.
+        assert_eq!(s[&a], vec![st(0.0, 40.0, false, false, true), st(40.0, 173.0, true, true, false), st(173.0, 180.0, false, false, true)]);
+        // b is thin all the way and ends at the bus point on a whole dash, in phase with
+        // the trunk's thin stretch it overlaps.
+        assert_eq!(s[&b], vec![st(0.0, 70.0, false, false, true)]);
         assert_eq!(sub_path(&trunk, 20.0, 150.0), vec![(20.0, 0.0), (100.0, 0.0), (100.0, 50.0)]);
+    }
+
+    #[test]
+    fn a_bundle_of_three_members_ends_at_one_junction_point() {
+        let payload = rdg_schema::DiagramPayload::from_yaml("nodes: [{id: a}, {id: b}, {id: c}, {id: d}, {id: s}]\nedges: [{from: [a, b, c, d], to: s}]\n").unwrap();
+        let compiled = rdg_graph::build_graph(&payload).unwrap();
+        let cfg = rdg_layout::LayoutConfig::default();
+        let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
+        let junctions: Vec<Pt> = plans.values().filter_map(|p| p.junction).collect();
+        assert_eq!(junctions.len(), 3, "{plans:?}");
+        assert!(junctions.iter().all(|j| (j.0 - junctions[0].0).abs() < 0.5 && (j.1 - junctions[0].1).abs() < 0.5), "{junctions:?}");
     }
 
     #[test]
@@ -1468,32 +1322,11 @@ mod tests {
         let path: Vec<Pt> = vec![(0.0, 100.0), (200.0, 100.0), (200.0, 300.0), (400.0, 300.0)];
         let clear = |_: Pt, _: Pt| true;
         let tokens = DesignTokens::default();
-        let bus = Bus { e: trunk, fan: Fan::In, path: &path, k: 1, members: &[member] };
+        let bus = Bus { e: trunk, fan: Fan::In, path: &path, k: 1, bus: (170.0, 100.0), members: &[member] };
         assert!(fold_trunk(&compiled, &layout, &mut plans, &tokens, &bus, &[], &Room { obstacles: &[], clear: &clear, margin: 0.5, lane: 10.0 }));
         assert_eq!(plans[&trunk].waypoints, vec![(170.0, 100.0), (170.0, 300.0)]);
-    }
-
-    #[test]
-    fn a_member_bends_into_the_line_it_joins() {
-        // The joined line runs down x=100 from (100,0) to (100,200), then right.
-        let line: Vec<Pt> = vec![(100.0, 0.0), (100.0, 200.0), (300.0, 200.0)];
-        // A member from the left ending on it: bends downstream, 14 px each way.
-        let m = merge(&[(0.0, 50.0), (100.0, 50.0)], true, [line.as_slice()]).unwrap();
-        assert_eq!(m, Merge { from: (86.0, 50.0), tee: (100.0, 50.0), to: (100.0, 64.0) });
-        // Ending 20 px above the corner: the room to the corner, short of its 14 px
-        // fillet, caps the bend at 6.
-        let m = merge(&[(0.0, 180.0), (100.0, 180.0)], true, [line.as_slice()]).unwrap();
-        assert_eq!(m.to, (100.0, 186.0));
-        // Ending on the corner itself: the bend takes the leg leaving it, rightward.
-        let m = merge(&[(0.0, 200.0), (100.0, 200.0)], true, [line.as_slice()]).unwrap();
-        assert_eq!(m, Merge { from: (86.0, 200.0), tee: (100.0, 200.0), to: (114.0, 200.0) });
-        // Meeting the line head on (from below, flow going down): no bend, the dot stays.
-        assert!(merge(&[(100.0, 120.0), (100.0, 50.0)], true, [line.as_slice()]).is_none());
-        // Starting on the line and leaving right: the bend comes from upstream.
-        let m = merge(&[(100.0, 50.0), (200.0, 50.0)], false, [line.as_slice()]).unwrap();
-        assert_eq!(m, Merge { from: (100.0, 36.0), tee: (100.0, 50.0), to: (114.0, 50.0) });
-        // Starting at the line's own start: nothing upstream.
-        assert!(merge(&[(100.0, 0.0), (200.0, 0.0)], false, [line.as_slice()]).is_none());
-        assert_eq!(scale_dash("6 4", 1.5), "9.0 6.0");
+        // The member's one point is the trunk's turn off the spine: it runs on down the
+        // spine to it rather than stop above it.
+        assert_eq!((plans[&member].waypoints.clone(), plans[&member].junction), (vec![(170.0, 40.0)], Some((170.0, 300.0))));
     }
 }

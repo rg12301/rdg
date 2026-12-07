@@ -324,13 +324,17 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
 }
 
 /// [`close_pairs`] over the plans, less the pairs that are so by design: two end legs
-/// off one face of one node, standing the pitch apart that face allows. Each pair
+/// off one face of one node, standing the pitch apart that face allows, and two lines
+/// of one bus. Each pair
 /// names its edges.
 pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> Vec<(EdgeIndex, EdgeIndex, ClosePair)> {
     let (paths, path_edge, ends) = collect_paths(compiled, layout, plans, tokens);
     let pitch = tokens.channel_pitch().max(10.0);
+    let buses = crate::trunk::bus_points(compiled, layout, plans);
     close_pairs(&paths, pitch, min_parallel(tokens))
         .into_iter()
+        // Lines of one bus share their line by design.
+        .filter(|c| !crate::trunk::one_bus(&buses, path_edge[c.a], path_edge[c.b]))
         .filter(|c| {
             let end = |pi: usize, k: usize| -> Option<(Port, f64)> {
                 let n = paths[pi].len();

@@ -2957,3 +2957,50 @@ before compaction on the plan score, where tight now reads 9671 against wide's 9
 rates worse. Totals: crossings 193 → 192, bends 962 → 969 (all seven marketplace),
 length −829, width −82. The bet is the next round's defect: it should pick the
 variant whose finished drawing scores better.
+
+## 64. One branching point per bus (2026-12-07)
+
+The user, on the OTLP bus after sections 60 to 63: "there should always be single
+point of branching", "bring back the dot at the branching joint", "its okay to
+overlap the branch arrow if its running along same lane". A bus was a ladder of
+per-member tees along a spine (section 52's `shared_rung`: six tee points on
+observability's spine), then the same with curves (section 60).
+
+A bundle has one junction, drawn as a dot, where the rung line crosses the trunk's
+leg (`trunk::seat`). When members take different rungs, the point is the junction
+of the deepest rung, the one farthest along the trunk's leg toward the shared node;
+a member whose rung meets the leg nearer runs on along the leg to it, over the
+trunk, so members on one flank overlap along the rung line and nobody tees into
+another member's rung. When the trunk folds onto the rung line (sections 61, 63),
+the point moves to where the trunk leaves the spine, and members from the far side
+run along the spine over the trunk to it; a route never runs past the dot and
+back (`ride`). A fan-out branches at the same single point; `fan_at_shared` too.
+The comb (section 52) still drops a member straight into its own face, but every
+member keeps its whole piece to the bus point: no member starts at its drop, no
+tee moves. The trunk is drawn heavy from the dot to its target (source to the dot
+for a fan-out); members stay thin (no rung-by-rung thickening, section 58). Every
+line that ends at the dot ends on a whole dash and the heavy line keeps the same
+dash pattern, so the overlapping lines stay in phase (section 62's anchoring at
+the one point). The dot is an SVG circle over the lines, a draw.io `endArrow=oval`
+/ `startArrow=oval` with a loose target or source point (as before section 60); a
+corner that holds it stays square (section 56). Lines of one bus overlap by
+design: the spread pass's close-pair check, the review's overlap anomaly and the
+spacing metrics (crossings counted once, shared length counted once:
+`trunk::bus_points`, `crossings_once`, `overlapped_len`, `one_bus`) exempt them.
+Removed: `merge`, `Merge`, `shared_rung`, `scale_dash`, the comb's covered-start
+and tee rules, the curve handling in both renderers.
+
+Two fixes found while measuring: the comb's node-clip margin now uses the
+review's `clip_margin` (a drop 4 px from healthcare's results-service raised an
+edge-through-node anomaly and flipped the chosen layout), and the comb compares a
+new tail against the whole old tail including the run along the trunk's leg.
+Measured r53a → r54a: eight fixtures differ; crossings 192 → 193 (healthcare:
+orders → ehr now drops straight, one more crossing for two fewer bends, the
+comb's own trade), bends 969 → 967 (ride_hailing +2: the nearer gRPC members'
+turn onto the trunk's leg, drawn over the trunk but counted), close 11 → 12,
+length −217 (shared stretches counted once), width −75; observability 50 px
+narrower. Supersedes section 60, the covered-start and tee rules of 52, the
+rung-by-rung thickening of 58, the re-seating of 61 and 63, and the landing
+points of 62. Open: the OTLP label now sits on auth's thin stretch before the
+dot rather than on the heavy trunk; draw.io still scales the heavy cell's dash by
+its stroke width.

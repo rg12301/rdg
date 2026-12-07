@@ -20,23 +20,25 @@
   <rect x="324.0" y="317.0" width="152.0" height="272.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="336.0" y="336.9" font-size="11" font-weight="bold" fill="#94a3b8">ns: monitoring</text>
   <path d="M 640.0 186.0 L 640.0 365.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 625.0 443.0 L 625.0 616.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 625.0 616.0 L 625.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 625.0 616.0 Q 625.0 630.0 639.0 630.0 L 757.0 630.0 Q 771.0 630.0 771.0 644.0 L 771.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 625.0 616.0 Q 625.0 630.0 611.0 630.0 L 502.0 630.0 Q 488.0 630.0 488.0 644.0 L 488.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 625.0 443.0 L 625.0 630.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
+  <path d="M 625.0 630.0 L 625.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 625.0 630.0 L 757.0 630.0 Q 771.0 630.0 771.0 644.0 L 771.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 625.0 630.0 L 502.0 630.0 Q 488.0 630.0 488.0 644.0 L 488.0 765.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 600.0 790.0 L 560.0 790.0 Q 546.0 790.0 546.0 804.0 L 546.0 1008.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 771.0 855.0 L 771.0 1019.0 Q 771.0 1033.0 757.0 1033.0 L 567.0 1033.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 448.0 790.0 L 401.0 790.0 Q 387.0 790.0 387.0 804.0 L 387.0 1008.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 528.0 1098.0 L 528.0 1166.0 Q 528.0 1180.0 514.0 1180.0 L 399.0 1180.0 Q 385.0 1180.0 385.0 1194.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-  <path d="M 385.0 1098.0 L 385.0 1194.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-  <path d="M 385.0 1194.0 L 385.0 1262.0" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
+  <path d="M 528.0 1098.0 L 528.0 1166.0 Q 528.0 1180.0 514.0 1180.0 L 385.0 1180.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 385.0 1098.0 L 385.0 1180.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 385.0 1180.0 L 385.0 1262.0" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
   <path d="M 385.0 1262.0 L 385.0 1269.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 543.0 1098.0 L 543.0 1269.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 352.0 1033.0 L 275.0 1033.0 Q 261.0 1033.0 261.0 1047.0 L 261.0 1273.9" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
   <path d="M 212.0 1301.0 L 71.0 1301.0 Q 57.0 1301.0 57.0 1287.0 L 57.0 796.0 Q 57.0 782.0 71.0 782.0 L 170.0 782.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
-  <path d="M 195.0 847.0 L 195.0 1166.0 Q 195.0 1180.0 209.0 1180.0 L 256.0 1180.0 A 5.0 5.0 0 0 1 266.0 1180.0 L 371.0 1180.0 Q 385.0 1180.0 385.0 1194.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 195.0 847.0 L 195.0 1166.0 Q 195.0 1180.0 209.0 1180.0 L 256.0 1180.0 A 5.0 5.0 0 0 1 266.0 1180.0 L 385.0 1180.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 375.0 390.0 L 315.0 390.0 Q 301.0 390.0 301.0 404.0 L 301.0 907.0 Q 301.0 921.0 315.0 921.0 L 382.0 921.0 A 5.0 5.0 0 0 1 392.0 921.0 L 513.0 921.0 Q 527.0 921.0 527.0 935.0 L 527.0 1008.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-0)"/>
   <path d="M 400.0 443.0 L 400.0 485.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <circle cx="625.0" cy="630.0" r="3.2" fill="#8b95a5"/>
+  <circle cx="385.0" cy="1180.0" r="3.8" fill="#7c3aed"/>
   <rect x="603.0" y="108.0" width="44.0" height="44.0" rx="10.0" fill="#0891b2"/><svg class="node-tech-icon" x="612.7" y="117.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1 .25 8.5H7z"/></g></svg><circle cx="640.7" cy="145.7" r="10.5" fill="#f7f8fa" stroke="#0891b2" stroke-width="1"/><svg class="node-tech-icon" x="634.2" y="139.2" width="13.0" height="13.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#ea4535" d="M80.6 40.3h.4l-.2-.2 14-14v-.3c-11.8-10.4-28.1-14-43.2-9.5C36.5 20.8 24.9 32.8 20.7 48c.2-.1.5-.2.8-.2 5.2-3.4 11.4-5.4 17.9-5.4 2.2 0 4.3.2 6.4.6.1-.1.2-.1.3-.1 9-9.9 24.2-11.1 34.6-2.6h-.1z"/><path fill="#557ebf" d="M108.1 47.8c-2.3-8.5-7.1-16.2-13.8-22.1L80 39.9c6 4.9 9.5 12.3 9.3 20v2.5c16.9 0 16.9 25.2 0 25.2H63.9v20h-.1l.1.2h25.4c14.6.1 27.5-9.3 31.8-23.1 4.3-13.8-1-28.8-13-36.9z"/><path fill="#36a852" d="M39 107.9h26.3V87.7H39c-1.9 0-3.7-.4-5.4-1.1l-15.2 14.6v.2c6 4.3 13.2 6.6 20.7 6.6z"/><path fill="#f9bc15" d="M40.2 41.9c-14.9.1-28.1 9.3-32.9 22.8-4.8 13.6 0 28.5 11.8 37.3l15.6-14.9c-8.6-3.7-10.6-14.5-4-20.8 6.6-6.4 17.8-4.4 21.7 3.8L68 55.2C61.4 46.9 51.1 42 40.2 42.1z"/></svg><text x="625.0" y="174.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Cloud load balancer</tspan>
   </text>
