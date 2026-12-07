@@ -2931,7 +2931,8 @@ cannot offset a dash, so each piece's pattern starts at its beginning, which is 
 join, and a free piece that must end on a dash is written backwards. The heavy
 draw.io cell is the edge's own style at the wider stroke: mxGraph multiplies
 `dashPattern` by the stroke width unless `fixDash=1`, so the old `trunk_style` had
-scaled the pattern twice. The label stays on the piece that carries the edge's id,
+scaled the pattern twice (since section 66 every draw.io dash carries `fixDash=1`, so
+the pattern is in px at any width, as in the SVG). The label stays on the piece that carries the edge's id,
 the arrowhead on the piece that reaches the target. Measured: 0 fixtures differ,
 every total identical; 19 fixtures with a bus redrawn, the rest byte-identical.
 
@@ -3007,7 +3008,7 @@ narrower. Supersedes section 60, the covered-start and tee rules of 52, the
 rung-by-rung thickening of 58, the re-seating of 61 and 63, and the landing
 points of 62. Open: the OTLP label now sits on auth's thin stretch before the
 dot rather than on the heavy trunk; draw.io still scales the heavy cell's dash by
-its stroke width.
+its stroke width. (Both closed in section 66.)
 
 ## 65. The titles bet is judged on the finished drawings (2026-12-07)
 
@@ -3049,3 +3050,41 @@ bends 967 → 956, foreign 8 → 6, hugs 14 → 11, zigzags 38 → 34. Cost: bot
 finished, about 9 % more time over the fixtures (18.4 → 20.1 s). Test:
 `test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube is the fixture
 whose choice depends on the basis alone).
+
+## 66. A bus's label is drawn on its shared stretch; draw.io dashes in px (2026-12-07)
+
+After section 64 observability's "OTLP" label sat on auth's short thin run before the
+bus dot, where it read as auth's own label. The members' labels fold into the
+trunk's, so the trunk's label names the whole bus, and it belongs on the stretch
+every member shares: from the dot to the target for a fan-in, from the source to the
+dot for a fan-out, the stretch drawn heavy (read from `trunk::strokes`). The drawn
+label now looks there first, in the usual order (on the line, beside it, on a
+leader). A spot qualifies only when its box lies whole on that stretch (a box over
+the dot reads as a member's label too) and, with the clearance the placer already
+gives it, stays off every group border and title (`Scene::clear_of_groups`: the
+same box the placer's border and title costs use, as a hard reject, since the
+on-line seat would otherwise outrank the border's cost). When no spot qualifies the
+label is placed on the whole line as before.
+
+The first version let the compactor reserve the label's room on the shared stretch
+too (consistent with the drawing, as section 59 prefers): observability's layout
+moved (the room sat in the gap the compactor closes between the bus dot and the
+Collection border; search's member then jogged up between the columns, checkout left
+by its bottom face, bends +2, the page 43 px wider), a worse drawing for a better
+label. So the pass runs for `Seat::OnLine` only; the compactor keeps the tip's
+reservation and no box moves. Measured: 0 fixtures differ; seven labels move.
+observability's OTLP stands on a short leader above the heavy stretch between the
+dot and the Collection border; video_conferencing's WebSocket moves from Room
+device's thin run to the heavy drop into the signalling gateway; cicd's publish and
+report leaders tie to the heavy stretch; five others move by a pixel or so.
+
+draw.io: mxGraph multiplies `dashPattern` by the stroke width unless the style says
+`fixDash=1`, while the SVG writes every pattern as given, so draw.io drew "6 4" as
+7.5/5 on thin lines and 12/8 on the heavy trunk. Every draw.io dash (edges, the
+heavy trunk, group borders, legend lines, sequence groups, separators, dividers and
+lifelines) now goes through `style::dash_style`, which writes `fixDash=1`: the thin
+and heavy lines keep one pattern, as in the SVG. draw.io still cannot offset a dash
+(section 62), so its phases at a join can differ from the SVG's. Tests:
+`a_bus_label_sits_on_the_stretch_its_members_share` (annotate; also checks the
+compactor's seat is unchanged), `test_every_dash_is_in_px_at_any_stroke_width`
+(drawio).

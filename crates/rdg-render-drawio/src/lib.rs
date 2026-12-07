@@ -678,7 +678,7 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     label
                 }
                 LegendItem::Edge { label, look } => {
-                    let dash = look.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"));
+                    let dash = style::dash_style(look.dash.as_deref());
                     let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{dash}", look.color, look.width);
                     let mut c = BytesStart::new("mxCell");
                     let sid = format!("{id}_line");
@@ -895,6 +895,27 @@ mod tests {
         assert!(xml.contains(&format!("dashPattern={dash}")));
         // The group keeps its explicit colour.
         assert!(xml.contains("strokeColor=#0284c7"));
+    }
+
+    #[test]
+    fn test_every_dash_is_in_px_at_any_stroke_width() {
+        let node = |id: &str| NodeDef { id: id.to_owned(), label: id.to_owned(), ..Default::default() };
+        let edge = |from: &str, to: &str| EdgeDef { from: from.into(), to: to.into(), edge_style: Some("async".to_owned()), ..Default::default() };
+        let flow = DiagramPayload {
+            groups: vec![GroupDef { id: "g".to_owned(), label: "G".to_owned(), nodes: vec!["a".to_owned(), "b".to_owned()], ..Default::default() }],
+            nodes: vec![node("a"), node("b"), node("c")],
+            edges: vec![edge("a", "c"), edge("b", "c")],
+            ..Default::default()
+        };
+        let sequence = DiagramPayload { diagram_type: "sequence".to_owned(), nodes: vec![node("a"), node("b")], edges: vec![edge("a", "b")], ..Default::default() };
+        for xml in [render(&flow, "standard"), render(&sequence, "standard")] {
+            let dashed: Vec<&str> = xml.split("style=\"").skip(1).filter_map(|s| s.split('"').next()).filter(|s| s.contains("dashed=1")).collect();
+            assert!(!dashed.is_empty());
+            // mxGraph multiplies `dashPattern` by the stroke width unless `fixDash` is set; the SVG does not.
+            for style in dashed {
+                assert!(style.contains("fixDash=1"), "{style}");
+            }
+        }
     }
 
     #[test]

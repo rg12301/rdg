@@ -72,7 +72,7 @@ pub fn marker_style(look: &NodeLook) -> String {
 
 /// A group container's style.
 pub fn group_style(theme: &Theme, g: &GroupLook) -> String {
-    let dash = g.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"));
+    let dash = dash_style(g.dash.as_deref());
     format!(
         "rounded=1;absoluteArcSize=1;arcSize={};fillColor={};fillOpacity={};strokeColor={};strokeWidth={};{dash}\
          verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;\
@@ -97,7 +97,7 @@ pub fn edge_style(theme: &Theme, e: &ResolvedEdge) -> String {
 
 /// [`edge_style`] with line jumps on or off (see `routing::JUMPS_FROM_CROSSINGS`).
 pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
-    let dash = dash_style(e);
+    let dash = dash_style(e.dash.as_deref());
     let tail = match &e.tail {
         Some(t) => format!("startArrow={t};startFill={};startSize={};", u8::from(e.tail_fill), theme.edge.head_size),
         None => "startArrow=none;".to_string(),
@@ -121,8 +121,10 @@ pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
     )
 }
 
-fn dash_style(e: &ResolvedEdge) -> String {
-    e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"))
+/// A dash pattern in px, as the SVG draws it: mxGraph scales `dashPattern` by the stroke
+/// width unless `fixDash` is set.
+pub(crate) fn dash_style(dash: Option<&str>) -> String {
+    dash.map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};fixDash=1;"))
 }
 
 #[cfg(test)]

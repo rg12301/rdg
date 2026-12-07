@@ -111,8 +111,9 @@
     <tspan>kill switches</tspan>
   </text>
   <text x="1359.0" y="476.8" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
-  <rect x="309.5" y="554.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="324.5" y="565.5" text-anchor="middle" font-size="10" fill="#ea580c">OTLP</text>
+  <line x1="385.2" y1="513.0" x2="385.2" y2="497.0" stroke="#ea580c" stroke-width="0.8" stroke-opacity="0.8"/>
+  <rect x="370.2" y="481.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="385.2" y="492.8" text-anchor="middle" font-size="10" fill="#ea580c">OTLP</text>
   <rect x="564.5" y="505.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="594.5" y="516.5" text-anchor="middle" font-size="10" fill="#8b95a5">OTLP/gRPC</text>
   <rect x="963.4" y="485.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>

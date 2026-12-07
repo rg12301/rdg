@@ -397,6 +397,13 @@ impl Scene {
         c
     }
 
+    /// Whether `r`, with the clearance [`Scene::cost`] gives it, stays off every group
+    /// border and title.
+    fn clear_of_groups(&self, r: Rect) -> bool {
+        let padded = inflate(r, 2.0);
+        self.borders.iter().all(|&(a, b)| clip_len(a, b, padded) == 0.0) && self.titles.iter().all(|&t| overlap_area(padded, t) == 0.0)
+    }
+
     /// Nearest foreign line to `r`, and the distance to the edge's own line.
     fn ownership(&self, r: Rect, own: EdgeIndex) -> (f64, f64) {
         let (mut foreign, mut own_d) = (f64::MAX, f64::MAX);
@@ -706,8 +713,21 @@ pub fn place_edge_annotations(
         .map(|(i, (_, p))| (path_len(p), i))
         .collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    // A bus's label names every member, so it sits on the stretch they share: the one
+    // its line is drawn heavy along (docs section 66).
+    let shared: HashMap<EdgeIndex, (f64, f64)> = {
+        let listed: Vec<(EdgeIndex, &[Pt])> = scene.paths.iter().map(|(e, p)| (*e, p.as_slice())).collect();
+        crate::trunk::strokes(&listed, edge_plans, |_| (0.0, 0.0))
+            .into_iter()
+            .filter_map(|(e, st)| {
+                let heavy = st.iter().filter(|s| s.heavy);
+                Some((e, (heavy.clone().map(|s| s.from).reduce(f64::min)?, heavy.map(|s| s.to).reduce(f64::max)?)))
+            })
+            .collect()
+    };
 
-    let place = |scene: &Scene, i: usize| -> Option<LabelSpot> {
+    // `within`: the arc-length stretch the label must stand along, whole, if any.
+    let place = |scene: &Scene, i: usize, within: Option<(f64, f64)>| -> Option<LabelSpot> {
         let (edge_idx, path) = &scene.paths[i];
         let data = &compiled.graph[*edge_idx];
         let text = data.label.as_deref()?.trim();
@@ -765,7 +785,10 @@ pub fn place_edge_annotations(
         };
         let gaps = [(first, 0.0), (second, 45.0), (leader_from, 90.0), (leader_from + px(1.5), 110.0), (leader_from + px(3.0), 130.0)];
         let mut best: Option<(f64, LabelSpot)> = None;
-        let spans = segment_spans(path);
+        let spans: Vec<(f64, f64)> = match within {
+            Some((a, b)) => segment_spans(path).into_iter().map(|(s0, s1)| (s0.max(a), s1.min(b))).filter(|(s0, s1)| s1 > s0).collect(),
+            None => segment_spans(path),
+        };
         let longest = spans.iter().map(|(a, b)| b - a).fold(0.0, f64::max);
         for &(s0, s1) in &spans {
             let len = s1 - s0;
@@ -798,6 +821,10 @@ pub fn place_edge_annotations(
                         if on_line && (s - half_along < lo || s + half_along > hi) {
                             continue;
                         }
+                        // Whole on the bus's stretch: a box over its bus point reads as a member's too.
+                        if within.is_some_and(|(a, b)| s - half_along < a || s + half_along > b) {
+                            continue;
+                        }
                         let off = if on_line { 0.0 } else if horizontal { h / 2.0 + gap } else { w / 2.0 + gap };
                         for (k, sign) in [(0.0, 1.0), (2.0, -1.0)] {
                             if on_line && sign < 0.0 {
@@ -826,6 +853,10 @@ pub fn place_edge_annotations(
                             if best.as_ref().is_some_and(|(b, _)| soft >= *b) {
                                 continue;
                             }
+                            // On the bus's stretch only where it reads clean: the on-line seat would outrank a border's cost.
+                            if within.is_some() && !scene.clear_of_groups(spot.rect()) {
+                                continue;
+                            }
                             let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft;
                             // A spot beside the line that another line comes nearer
                             // to than the attachment allows would float: dearer than
@@ -852,6 +883,10 @@ pub fn place_edge_annotations(
         best.map(|(_, s)| s)
     };
 
+    // The drawn label goes on a bus's shared stretch when it has a clean spot, anywhere on
+    // the line when not; the room the compactor holds stays where the whole line puts it,
+    // so no box moves for it.
+    let place = |scene: &Scene, i: usize| shared.get(&scene.paths[i].0).filter(|_| seat == Seat::OnLine).and_then(|&w| place(scene, i, Some(w))).or_else(|| place(scene, i, None));
     for &(_, i) in &order {
         if let Some(spot) = place(&scene, i) {
             let e = scene.paths[i].0;
@@ -1016,6 +1051,46 @@ mod tests {
         let spot = &ann.labels[&e];
         assert!(spot.on_line || spot.leader, "the label on its line or on a leader: {spot:?}");
         assert!(ann.floating.is_empty(), "{:?}", ann.floating);
+    }
+
+    #[test]
+    fn a_bus_label_sits_on_the_stretch_its_members_share() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a"), node("b"), node("c"), node("t")],
+            edges: vec![EdgeDef { from: vec!["a".to_string(), "b".to_string(), "c".to_string()].into(), to: "t".into(), label: Some("OTLP".into()), ..Default::default() }],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (id, y) in [("c", 0.0), ("a", 100.0), ("b", 200.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x: 0.0, y, width: 60.0, height: 40.0 });
+        }
+        positions.insert(compiled.node_map["t"], rdg_layout::NodeLayout { x: 400.0, y: 100.0, width: 60.0, height: 40.0 });
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::LeftToRight), ..Default::default() };
+        // `b`'s arrow is the trunk: a long thin run to the bus point (300, 120), then the
+        // shared stretch into `t`; `a` and `c` join it there.
+        let dot = (300.0, 120.0);
+        let mut plans = HashMap::new();
+        for e in compiled.graph.edge_indices() {
+            let (s, _) = compiled.graph.edge_endpoints(e).unwrap();
+            let (waypoints, junction) = match compiled.graph[s].id.as_str() {
+                "b" => (vec![(300.0, 220.0), dot], None),
+                "a" => (vec![], Some(dot)),
+                _ => (vec![(300.0, 20.0)], Some(dot)),
+            };
+            plans.insert(e, EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Left, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 300.0, waypoints, corridor_bucket_size: 1, searched: true, junction, start: None });
+        }
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        assert_eq!(ann.labels.len(), 1, "the bus says its label once");
+        let spot = ann.labels.values().next().unwrap();
+        let (x, y, ..) = spot.rect();
+        assert!(x >= dot.0 && (y - dot.1).abs() < spot.h, "the label stands past the bus point, on the shared stretch: {spot:?}");
+        // The room the compactor holds stays where the whole line puts it: no box moves for the bus.
+        let held = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::Beside);
+        assert!(held.labels.values().next().unwrap().rect().0 < dot.0, "{:?}", held.labels);
     }
 
     #[test]

@@ -13,7 +13,7 @@ use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo};
 
 use crate::html::format_html_label_with_details;
-use crate::style::{edge_style, node_style};
+use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
 use rdg_render_core::look::{edge_look, group_look, node_look};
@@ -126,7 +126,6 @@ pub fn render_sequence_drawio(
     let lh = tokens.line_height(lbl);
     let bg = bg_color.to_string();
     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    let dash = |d: Option<&str>| d.map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"));
     let text_style = |color: &str, size: f64, bold: bool, align: &str| {
         format!(
             "text;html=1;strokeColor=none;fillColor=none;align={align};verticalAlign=middle;whiteSpace=nowrap;fontFamily={};fontSize={size};fontColor={color};fontStyle={};",
@@ -145,7 +144,7 @@ pub fn render_sequence_drawio(
             (gl.fill_opacity * 100.0).round(),
             gl.stroke,
             gl.stroke_width,
-            dash(gl.dash.as_deref()),
+            dash_style(gl.dash.as_deref()),
             tokens.px(1.0),
             tokens.px(0.5),
             f.family,
@@ -171,7 +170,7 @@ pub fn render_sequence_drawio(
             write_vertex(&mut w, &format!("seq_frag_{i}_guard"), &esc(&text), &text_style(&fs.guard_color, lbl, false, "left"), (fr.x + tab_w + tokens.px(0.75), fr.y, tw, fr.tab_h))?;
         }
         for (j, (sy, guard)) in fr.separators.iter().enumerate() {
-            let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", fs.stroke, fs.width, dash(Some(&fs.separator_dash)));
+            let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", fs.stroke, fs.width, dash_style(Some(&fs.separator_dash)));
             write_line(&mut w, &format!("seq_frag_{i}_sep_{j}"), "", &style, &[(fr.x, *sy), (fr.x + fr.w, *sy)], None)?;
             if let Some(g) = guard {
                 let text = format!("[{g}]");
@@ -185,7 +184,7 @@ pub fn render_sequence_drawio(
     for (i, d) in seq.dividers.iter().enumerate() {
         let ds = &st.divider;
         let cy = d.y + lh / 2.0;
-        let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ds.color, ds.width, dash(ds.dash.as_deref()));
+        let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ds.color, ds.width, dash_style(ds.dash.as_deref()));
         write_line(&mut w, &format!("seq_divider_{i}"), "", &style, &[(seq.min_x, cy), (seq.max_x, cy)], None)?;
         if !d.label.is_empty() {
             let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
@@ -201,7 +200,7 @@ pub fn render_sequence_drawio(
     let ls = &st.lifeline;
     for l in &seq.lifelines {
         let id = &compiled.graph[l.node].id;
-        let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ls.color, ls.width, dash(ls.dash.as_deref()));
+        let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ls.color, ls.width, dash_style(ls.dash.as_deref()));
         write_line(&mut w, &format!("{id}_lifeline"), "", &style, &[(l.x, l.y0), (l.x, l.y1)], None)?;
         if l.destroyed {
             let s = tokens.px(2.0);
