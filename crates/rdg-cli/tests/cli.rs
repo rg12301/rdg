@@ -553,3 +553,38 @@ fn test_a_straight_arrow_meets_a_lone_face_at_its_middle() {
     assert_eq!(ends.len(), 1, "{ends:?}");
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the arrow meets lint's top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
+
+/// A column slides as one, and the group the compactor sized grows round it, to let a
+/// straight arrow meet a face at its middle: on cicd_environments the publish arrow came
+/// straight down from lint + audit into the Container registry 22 px right of the
+/// registry's middle. lint slides onto it taking build (joined by a straight line) and
+/// unit tests (within the node spacing ahead of it) along, and the CI group grows by the
+/// 22 px they reach past its padding.
+#[test]
+fn test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/cicd_environments/cicd_environments.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_cicd_lineup_grow.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The registry is drawn as its bare icon, the last icon before its name.
+    let head = &svg[..svg.find(">Container registry<").expect("the registry's name")];
+    let icon = head.rsplit("<svg class=\"node-tech-icon\"").next().unwrap();
+    let num = |key: &str| -> f64 { icon.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let (x0, top, w) = (num("x"), num("y"), num("width"));
+    // The publish arrow ends just above the icon.
+    let ends: Vec<f64> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter_map(|p| {
+            let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let [.., x, y] = n[..] else { return None };
+            (y > top - 16.0 && y < top + 4.0 && x > x0 && x < x0 + w).then_some(x)
+        })
+        .collect();
+    assert!(!ends.is_empty(), "no arrow ends on the registry");
+    for x in ends {
+        assert!((x - (x0 + w / 2.0)).abs() <= 1.0, "the publish arrow meets the registry at {x} against its middle {}", x0 + w / 2.0);
+    }
+}

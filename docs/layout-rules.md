@@ -3138,7 +3138,7 @@ nodes as one rigid block. The same near miss stood on 240 straight route ends ov
 the set (more than 3 px off their face's middle; 165 of them alone on their face).
 
 The fix is a pass on the finished drawing, `lineup::line_up_straight_arrows`, first in
-`review::finish`, so each titles variant is lined up before the bet judges it. Only
+`review::finish`, so each titles variant is lined up before the bet judges it (since section 69 the bet judges the variants without it and the pass lines up the winner only). Only
 there are straightness, bus trunks and port ranges final. Snapping in the layout was
 restricted on purpose (section 50: it cost crossings), and compaction freezes offsets.
 
@@ -3182,3 +3182,65 @@ under NativeLoader). Some ends stay off: cicd's publish into the registry (the
 registry is held by the CI group's padding and lint by the build line), staging's
 deploy → e2e → approve (the group's left bound, and perf gate's spacing) and iot's
 gateway → lb. Test: `test_a_straight_arrow_meets_a_lone_face_at_its_middle` (cli).
+
+## 69. A column slides as one, and a fixed group grows round it (2026-12-08)
+
+Section 68 left 184 straight route ends more than 3 px off their face's middle, 110 of
+them alone on their face. Asking the pass why each of those 110 stayed put gave the
+blocking rules: another straight line from the moving node could not follow (68 of
+110), node spacing (50), a stretched leg that would turn back or fall short (21), the
+group's padding (17), a route's clearance from a box (8), no move across the flow at
+all (10), the port range (6); most ends had two reasons. cicd's publish arrow came
+down 22 px right of the Container registry's middle: lint, which it leaves, is tied to
+build by the build line, and the registry sits on the CI group's padding, which the
+compactor had fixed. iot's gateway → lb was held by lb's straight line on to mqtt.
+
+The pass (`lineup.rs`) now moves more than one node, and lets a group grow:
+
+- **A column slides as one.** When another straight line from a moving node cannot
+  follow on its own (its far face holds other ports, the line would leave the face's
+  port range or come further off its middle), its far node moves too, and the move is
+  tried again. A node within the node spacing ahead of the move is pushed along the
+  same way. A route between two moving nodes moves whole. The anchor (the arrow's
+  other end) never moves, and a column takes at most six nodes.
+- **A fixed group grows round its content.** After compaction the group boxes no
+  longer follow their content (`fixed_group_rects`). A moved node that would reach
+  past its group's padding now widens the box by as much (inner groups first, so an
+  outer group grows round a grown inner one), instead of blocking the move. The box is
+  measured from the drawing before the pass, so a later move gives back what an
+  earlier one took. A grown box keeps a group's padding (or the gap it had, if less)
+  from the groups it does not nest with and from the nodes outside it, and brings no
+  node onto a title.
+- **Routes keep their distance from each other.** A changed route keeps the gap it had
+  from every route it does not share a node with, or the port pitch if that is less.
+  Without it clickstream's raw-events move brought a route's corner up against
+  another route.
+- **The titles bet is judged without the lineup.** Section 68 lined up each titles
+  variant before the bet. With columns and growth a variant that admitted more moves
+  won: kubernetes flipped to its tight titles at a worse picture. The bet now judges
+  the two drawings finished without the pass, and the pass runs on the winner alone.
+
+Rejected: letting a group grow only inside the drawing's current bounds kept
+kubernetes as it was but lost cicd's publish (the CI group has to grow past the left
+edge). Letting a followed straight line stretch into a dog-leg instead of taking its
+far node along changed 4 drawings for 2 off-centre faces. Growing a
+group from its current box rather than the pass's start ratcheted: clickstream's
+Ingest group kept 13 px it no longer needed after raw-events moved back up.
+
+Measured over the 54 harness drawings: off-centre faces 147 to 137; crossings, bends,
+hugs, close parallels, foreign crossings, hooks, titles room and height unchanged.
+Overbent arrows 77 to 79: learning's users → enrolments keeps its two bends where its
+ends' new placement would admit one, and hybrid's NAT gateway move adds the other; no
+route gains a bend. Box slack 5080 to
+5109, length +0.18 %, width +210 px over 7 drawings (payment +53, hospital +40,
+kubernetes +28, marketplace +26, cicd +22, ecommerce +22, warehouse +19). Straight
+ends more than 3 px off: 184 to 152 (alone on their face: 110 to 78). 20 fixtures
+change; no titles bet flips. cicd's lint, build and unit tests slide 22 px onto the
+registry and the CI group grows by as much; iot's ingestion and stream-processing row
+moves up 7 px so gateway → lb runs straight; orders stand over payments in the
+e-commerce schema, invoices under admissions under patients in the hospital schema,
+Transaction under PaymentProcessor. Still off: staging's deploy → e2e → approve
+column (growing staging left hugs the same-digest route, and pushing perf gate right
+grows staging into the metrics route) and every bent or shared end (a bent last leg's
+slide is not tried). Test: `test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle`
+(cli).

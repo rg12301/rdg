@@ -7,10 +7,14 @@
 //! compaction choice, one of the two nodes slides across the flow onto the other's
 //! middle (or the line slides onto both middles, when they already agree), with every
 //! other route at the moved node keeping its shape: the leg that leaves the node moves
-//! with it and the leg it turns into stretches. A move is kept only when the moved box
-//! keeps its spacing from other nodes, stays within its containers' padding and off
-//! their titles, every route keeps its clearance from the boxes it passes, and the
-//! drawing counts no more of any defect the review measures.
+//! with it and the leg it turns into stretches. A node joined to the moved one by
+//! another straight line, or standing in the way of the move, moves with it (docs
+//! section 69), so a column slides as one. A group whose box the compactor fixed grows
+//! to keep its padding round a node moved past it. A move is kept only when the moved
+//! boxes keep their spacing from other nodes, a grown group keeps a group's padding
+//! from its neighbours, nothing comes onto a title, every route keeps its clearance
+//! from the boxes and the other routes it passes, and the drawing counts no more of
+//! any defect the review measures.
 
 use std::collections::{HashMap, HashSet};
 
@@ -74,6 +78,10 @@ fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
 
 fn bounds(nl: &NodeLayout) -> (f64, f64, f64, f64) {
     (nl.x, nl.y, nl.x + nl.width, nl.y + nl.height)
+}
+
+fn centre(b: (f64, f64, f64, f64)) -> Pt {
+    ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0)
 }
 
 fn seg_bounds(a: Pt, b: Pt) -> (f64, f64, f64, f64) {
@@ -169,6 +177,7 @@ pub fn line_up_straight_arrows(compiled: &CompiledGraph, layout: &mut LayoutResu
     let mut score = defects(compiled, layout, plans, tokens);
     let mut off = misalignment(compiled, layout, plans, tokens);
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
+    let start = layout.clone();
     'search: loop {
         let routes = routes_of(compiled, layout, plans);
         let ports = face_ports(&routes);
@@ -178,7 +187,7 @@ pub fn line_up_straight_arrows(compiled: &CompiledGraph, layout: &mut LayoutResu
             }
             tried.insert(routes[i].edge);
             for (m, d, line) in options(compiled, layout, &routes, i, &ports, tokens) {
-                let Some((l2, p2)) = moved(compiled, layout, plans, &routes, &ports, i, m, d, line, node_spacing, tokens) else {
+                let Some((l2, p2)) = moved(compiled, &start, layout, plans, &routes, &ports, i, m, d, line, node_spacing, tokens) else {
                     continue;
                 };
                 let after = defects(compiled, &l2, &p2, tokens);
@@ -301,10 +310,14 @@ fn host_segment(t: Pt, pts: &[Pt], new: &[Pt]) -> Option<usize> {
 }
 
 /// The drawing with node `routes[i].ends[m]` moved `d` across route `i`'s line and the
-/// line at `line`, when the move keeps every clearance (see the module doc).
+/// line at `line`, when the move keeps every clearance (see the module doc); `start` is
+/// the drawing before the pass, whose group boxes grown groups are measured from. A straight
+/// line from a moving node that cannot follow the move on its own takes its far node
+/// along, so a column joined by straight lines slides as one.
 #[allow(clippy::too_many_arguments)]
 fn moved(
     compiled: &CompiledGraph,
+    start: &LayoutResult,
     layout: &LayoutResult,
     plans: &Plans,
     routes: &[Route],
@@ -316,21 +329,53 @@ fn moved(
     node_spacing: f64,
     tokens: &DesignTokens,
 ) -> Option<(LayoutResult, Plans)> {
-    let ax = straight_axis(&routes[i].pts)?;
-    let x = routes[i].ends[m];
+    let anchor = routes[i].ends[1 - m];
+    let mut moving = vec![routes[i].ends[m]];
+    loop {
+        match moved_with(compiled, start, layout, plans, routes, ports, i, &moving, d, line, node_spacing, tokens) {
+            Ok(out) => return Some(out),
+            Err(Some(n)) if n != anchor && !moving.contains(&n) && moving.len() < MAX_COLUMN => moving.push(n),
+            Err(_) => return None,
+        }
+    }
+}
+
+/// The most nodes a column move takes along.
+const MAX_COLUMN: usize = 6;
+
+/// [`moved`] for a given set of moving nodes; `Err(Some(n))` when a straight line from
+/// a moving node to `n` cannot follow the move unless `n` moves too.
+#[allow(clippy::too_many_arguments)]
+fn moved_with(
+    compiled: &CompiledGraph,
+    start: &LayoutResult,
+    layout: &LayoutResult,
+    plans: &Plans,
+    routes: &[Route],
+    ports: &HashMap<(NodeIndex, Side), usize>,
+    i: usize,
+    moving: &[NodeIndex],
+    d: f64,
+    line: f64,
+    node_spacing: f64,
+    tokens: &DesignTokens,
+) -> Result<(LayoutResult, Plans), Option<NodeIndex>> {
+    let ax = straight_axis(&routes[i].pts).ok_or(None)?;
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
     let shifts = d.abs() >= TOL;
     let mut l2 = layout.clone();
     if shifts {
-        // A loop on the node has a shape of its own the pass does not move.
-        if compiled.graph.edges(x).any(|e| e.source() == e.target()) {
-            return None;
-        }
-        let nl = l2.positions.get_mut(&x)?;
-        if ax == 0 {
-            nl.x += d;
-        } else {
-            nl.y += d;
+        for &x in moving {
+            // A loop on the node has a shape of its own the pass does not move.
+            if compiled.graph.edges(x).any(|e| e.source() == e.target()) {
+                return Err(None);
+            }
+            let nl = l2.positions.get_mut(&x).ok_or(None)?;
+            if ax == 0 {
+                nl.x += d;
+            } else {
+                nl.y += d;
+            }
         }
     }
     // The line runs inside both faces' port ranges.
@@ -338,7 +383,7 @@ fn moved(
         let n = routes[i].ends[j];
         let (lo, hi) = face_range(compiled, n, routes[i].sides[j], &l2.positions[&n], tokens);
         if line < lo - TOL || line > hi + TOL {
-            return None;
+            return Err(None);
         }
     }
     let mut pts: Vec<Vec<Pt>> = routes.iter().map(|r| r.pts.clone()).collect();
@@ -352,20 +397,33 @@ fn moved(
             if k == i {
                 continue;
             }
+            // A route between two moving nodes moves whole.
+            if r.port[0] && r.port[1] && moving.contains(&r.ends[0]) && moving.contains(&r.ends[1]) {
+                for p in &mut pts[k] {
+                    let v = at(*p, ax) + d;
+                    set(p, ax, v);
+                }
+                changed[k] = true;
+                continue;
+            }
             for j in 0..2 {
-                if !(r.port[j] && r.ends[j] == x) {
+                if !(r.port[j] && moving.contains(&r.ends[j])) {
                     continue;
                 }
                 // Another straight line from the node across the move goes with it whole
                 // when its far end holds its face alone, the face still takes it, and
-                // the line comes no further off that face's middle.
+                // the line comes no further off that face's middle; otherwise its far
+                // node has to move too.
                 if straight_axis(&r.pts) == Some(ax) {
                     let o = 1 - j;
+                    if !r.port[o] {
+                        return Err(None);
+                    }
                     let (lo, hi) = face_range(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     let (from, to) = (at(r.pts[0], ax), at(r.pts[0], ax) + d);
                     let mid = (lo + hi) / 2.0;
-                    if !r.port[o] || ports.get(&(r.ends[o], r.sides[o])) != Some(&1) || to < lo - TOL || to > hi + TOL || (to - mid).abs() > (from - mid).abs() + TOL {
-                        return None;
+                    if ports.get(&(r.ends[o], r.sides[o])) != Some(&1) || to < lo - TOL || to > hi + TOL || (to - mid).abs() > (from - mid).abs() + TOL {
+                        return Err(Some(r.ends[o]));
                     }
                     for p in &mut pts[k] {
                         set(p, ax, to);
@@ -373,7 +431,9 @@ fn moved(
                     changed[k] = true;
                     continue;
                 }
-                move_end(&mut pts[k], j, ax, d, stub, jog)?;
+                if move_end(&mut pts[k], j, ax, d, stub, jog).is_none() {
+                    return Err(None);
+                }
                 changed[k] = true;
             }
         }
@@ -393,16 +453,18 @@ fn moved(
                     continue;
                 }
                 let Some(h) = (0..routes.len()).find(|&h| h != k && changed[h] && host_segment(t, &routes[h].pts, &pts[h]).is_some()) else { continue };
-                let seg = host_segment(t, &routes[h].pts, &pts[h])?;
-                let t2 = follow(t, &routes[h].pts, &pts[h], seg)?;
+                let Some(seg) = host_segment(t, &routes[h].pts, &pts[h]) else { return Err(None) };
+                let Some(t2) = follow(t, &routes[h].pts, &pts[h], seg) else { return Err(None) };
                 let delta = (t2.0 - t.0, t2.1 - t.1);
                 if delta.0.abs() < 1e-9 && delta.1.abs() < 1e-9 {
                     continue;
                 }
                 if at(delta, 1 - ax).abs() > 1e-9 {
-                    return None;
+                    return Err(None);
                 }
-                move_end(&mut pts[k], j, ax, at(delta, ax), stub, jog)?;
+                if move_end(&mut pts[k], j, ax, at(delta, ax), stub, jog).is_none() {
+                    return Err(None);
+                }
                 changed[k] = true;
                 more = true;
             }
@@ -411,8 +473,9 @@ fn moved(
             break;
         }
     }
-    if shifts && !box_fits(compiled, layout, &l2, x, node_spacing, tokens) {
-        return None;
+    if shifts {
+        grow_groups(compiled, start, &mut l2, tokens);
+        box_fits(compiled, layout, &l2, moving, ax, d, node_spacing, tokens)?;
     }
     // Every route keeps its clearance from the boxes it passes (its own ends' aside).
     for (k, r) in routes.iter().enumerate() {
@@ -420,13 +483,26 @@ fn moved(
             continue;
         }
         for (n, nl) in &l2.positions {
-            if r.ends.contains(n) || (!changed[k] && *n != x) {
+            if r.ends.contains(n) || (!changed[k] && !moving.contains(n)) {
                 continue;
             }
             let gap = |ps: &[Pt], b: (f64, f64, f64, f64)| ps.windows(2).map(|w| rect_gap(seg_bounds(w[0], w[1]), b)).fold(f64::INFINITY, f64::min);
             let (before, after) = (gap(&r.pts, bounds(&layout.positions[n])), gap(&pts[k], bounds(nl)));
             if after < before.min(stub) - 1e-6 {
-                return None;
+                return Err(None);
+            }
+        }
+    }
+    // And from the other routes, unless the two meet at a node.
+    let pitch = tokens.min_port_pitch();
+    let apart = |a: &[Pt], b: &[Pt]| a.windows(2).flat_map(|v| b.windows(2).map(move |w| rect_gap(seg_bounds(v[0], v[1]), seg_bounds(w[0], w[1])))).fold(f64::INFINITY, f64::min);
+    for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
+        for (q, o) in routes.iter().enumerate() {
+            if q == k || r.ends.iter().any(|n| o.ends.contains(n)) {
+                continue;
+            }
+            if apart(&pts[k], &pts[q]) < apart(&r.pts, &o.pts).min(pitch) - 1e-6 {
+                return Err(None);
             }
         }
     }
@@ -435,7 +511,7 @@ fn moved(
         if !changed[k] {
             continue;
         }
-        let plan = p2.get_mut(&r.edge)?;
+        let plan = p2.get_mut(&r.edge).ok_or(None)?;
         let ps = &pts[k];
         let frac = |n: NodeIndex, side: Side, q: Pt| {
             let nl = &l2.positions[&n];
@@ -456,50 +532,97 @@ fn moved(
         }
         plan.waypoints = ps[1..ps.len() - 1].to_vec();
     }
-    Some((l2, p2))
+    Ok((l2, p2))
 }
 
-/// Whether node `x`, moved from its place in `before` to its place in `after`, keeps
-/// the node spacing (or the gap it had, if less) from every other node, stays within
-/// each container it is in by that container's padding (or as far out as the
-/// container's content already reaches), keeps a group's padding from containers it is
-/// not in, and comes onto no title it was not already on.
-fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, x: NodeIndex, node_spacing: f64, tokens: &DesignTokens) -> bool {
-    let (old, new) = (bounds(&before.positions[&x]), bounds(&after.positions[&x]));
-    for (n, nl) in &before.positions {
-        if *n != x && rect_gap(new, bounds(nl)) < rect_gap(old, bounds(nl)).min(node_spacing) - 1e-6 {
-            return false;
+/// Sets each fixed group box (the compactor's) to its box in `before` (the drawing
+/// before the pass), widened by as much as a moved node or a widened inner group now
+/// reaches past its padding, so the group keeps its padding round its content and gives
+/// back what an earlier move took; a box that follows its content needs nothing.
+fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, tokens: &DesignTokens) {
+    let Some(mut fixed) = after.fixed_group_rects.clone() else { return };
+    let rects = groups::group_rects(compiled, before, tokens);
+    let ext = |r: (f64, f64, f64, f64)| (r.0, r.1, r.0 + r.2, r.1 + r.3);
+    for g in compiled.group_tree.outer_first().into_iter().rev() {
+        let Some(r1) = rects[g].map(ext) else { continue };
+        // The content's reach before and after, and the padding in from the border.
+        let mut hull = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        let mut now = hull;
+        let add = |h: &mut (f64, f64, f64, f64), b: (f64, f64, f64, f64)| *h = (h.0.min(b.0), h.1.min(b.1), h.2.max(b.2), h.3.max(b.3));
+        for n in &compiled.group_nodes[g] {
+            if let (Some(a), Some(b)) = (before.positions.get(n), after.positions.get(n)) {
+                add(&mut hull, bounds(a));
+                add(&mut now, bounds(b));
+            }
+        }
+        for c in compiled.group_tree.children(g) {
+            if let (Some(a), Some(b)) = (rects[c].map(ext), fixed[c].map(ext)) {
+                add(&mut hull, a);
+                add(&mut now, b);
+            }
+        }
+        let gp = groups::group_padding(tokens, &compiled.groups[g], hull.2 - hull.0, hull.3 - hull.1, before.group_title_wrapped.contains(&g));
+        let shift = before.group_title_shift.get(&g).copied().unwrap_or(0.0);
+        let inner = (hull.0.min(r1.0 + gp.left + shift), hull.1.min(r1.1 + gp.top), hull.2.max(r1.2 - gp.right), hull.3.max(r1.3 - gp.bottom));
+        let grown = (r1.0 + (now.0 - inner.0).min(0.0), r1.1 + (now.1 - inner.1).min(0.0), r1.2 + (now.2 - inner.2).max(0.0), r1.3 + (now.3 - inner.3).max(0.0));
+        fixed[g] = Some((grown.0, grown.1, grown.2 - grown.0, grown.3 - grown.1));
+    }
+    after.fixed_group_rects = Some(fixed);
+}
+
+/// Whether the `moving` nodes, moved from their places in `before` to their places in
+/// `after`, keep the node spacing (or the gap they had, if less) from every other node,
+/// keep a group's padding from groups they are not in, and come onto no title they were
+/// not already on. A group whose border follows its content grows with a node moved
+/// past its padding when its new border keeps a group's padding (or the gap it had, if
+/// less) from the groups it does not nest with and the nodes outside it, and no node
+/// comes onto its title; a group of fixed size keeps the node within its padding (or as
+/// far as its content already reaches).
+#[allow(clippy::too_many_arguments)]
+fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, moving: &[NodeIndex], ax: usize, d: f64, node_spacing: f64, tokens: &DesignTokens) -> Result<(), Option<NodeIndex>> {
+    let rects = groups::group_rects(compiled, before, tokens);
+    let rects2 = groups::group_rects(compiled, after, tokens);
+    let rect = |r: &Option<(f64, f64, f64, f64)>| r.map(|(x, y, w, h)| (x, y, x + w, y + h));
+    let within = |g: usize, n: NodeIndex| compiled.group_of(n).is_some_and(|h| compiled.group_tree.contains(g, h));
+    let pad = tokens.group_pad();
+    for &x in moving {
+        let (old, new) = (bounds(&before.positions[&x]), bounds(&after.positions[&x]));
+        for (n, nl) in &after.positions {
+            if !moving.contains(n) && rect_gap(new, bounds(nl)) < rect_gap(old, bounds(&before.positions[n])).min(node_spacing) - 1e-6 {
+                // A node ahead of the move is pushed along.
+                let ahead = (at(centre(bounds(nl)), ax) - at(centre(old), ax)) * d > 0.0;
+                return Err(ahead.then_some(*n));
+            }
+        }
+        for (g, r) in rects.iter().enumerate() {
+            let (Some(r1), Some(r2)) = (rect(r), rect(&rects2[g])) else { continue };
+            if !within(g, x) && rect_gap(new, r2) < rect_gap(old, r1).min(pad) - 1e-6 {
+                return Err(None);
+            }
         }
     }
-    let rects = groups::group_rects(compiled, before, tokens);
-    let home = compiled.group_of(x);
-    for (g, r) in rects.iter().enumerate() {
-        let Some((gx, gy, gw, gh)) = *r else { continue };
-        let rect = (gx, gy, gx + gw, gy + gh);
-        if home.is_some_and(|h| compiled.group_tree.contains(g, h)) {
-            // The content's reach, and the padding in from the border.
-            let mut hull = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-            let mut add = |b: (f64, f64, f64, f64)| hull = (hull.0.min(b.0), hull.1.min(b.1), hull.2.max(b.2), hull.3.max(b.3));
-            for n in &compiled.group_nodes[g] {
-                if let Some(nl) = before.positions.get(n) {
-                    add(bounds(nl));
-                }
+    for g in 0..rects.len() {
+        let (Some(r1), Some(r2)) = (rect(&rects[g]), rect(&rects2[g])) else { continue };
+        if (0..4).all(|k| ([r1.0, r1.1, r1.2, r1.3][k] - [r2.0, r2.1, r2.2, r2.3][k]).abs() < 1e-6) {
+            continue;
+        }
+        for h in 0..rects.len() {
+            let (Some(h1), Some(h2)) = (rect(&rects[h]), rect(&rects2[h])) else { continue };
+            if !compiled.group_tree.contains(g, h) && !compiled.group_tree.contains(h, g) && rect_gap(r2, h2) < rect_gap(r1, h1).min(pad) - 1e-6 {
+                return Err(None);
             }
-            for c in compiled.group_tree.children(g) {
-                if let Some((cx, cy, cw, ch)) = rects[c] {
-                    add((cx, cy, cx + cw, cy + ch));
-                }
+        }
+        for (n, nl) in &after.positions {
+            if !within(g, *n) && rect_gap(r2, bounds(nl)) < rect_gap(r1, bounds(&before.positions[n])).min(pad) - 1e-6 {
+                return Err(None);
             }
-            let pad = groups::group_padding(tokens, &compiled.groups[g], hull.2 - hull.0, hull.3 - hull.1, before.group_title_wrapped.contains(&g));
-            let shift = before.group_title_shift.get(&g).copied().unwrap_or(0.0);
-            let inner = (hull.0.min(rect.0 + pad.left + shift), hull.1, hull.2.max(rect.2 - pad.right), hull.3.max(rect.3 - pad.bottom));
-            if new.0 < inner.0 - 1e-6 || new.1 < inner.1 - 1e-6 || new.2 > inner.2 + 1e-6 || new.3 > inner.3 + 1e-6 {
-                return false;
-            }
-        } else if rect_gap(new, rect) < rect_gap(old, rect).min(tokens.group_pad()) - 1e-6 {
-            return false;
         }
     }
     let overlaps = |b: (f64, f64, f64, f64), z: &crate::routing::GroupTitleZone| b.0 < z.max_x && b.2 > z.min_x && b.1 < z.max_y && b.3 > z.min_y;
-    crate::routing::compute_group_title_zones(compiled, before, tokens).iter().all(|z| !overlaps(new, z) || overlaps(old, z))
+    let (z1, z2) = (crate::routing::compute_group_title_zones(compiled, before, tokens), crate::routing::compute_group_title_zones(compiled, after, tokens));
+    let ok = after.positions.iter().all(|(n, nl)| z1.iter().zip(&z2).all(|(a, b)| !overlaps(bounds(nl), b) || overlaps(bounds(&before.positions[n]), a)));
+    if !ok {
+        return Err(None);
+    }
+    Ok(())
 }
