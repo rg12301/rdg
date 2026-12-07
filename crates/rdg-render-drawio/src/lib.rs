@@ -344,32 +344,18 @@ pub fn render_drawio(
         .edge_indices()
         .filter_map(|e| rdg_render_core::annotate::edge_polyline(compiled, layout, e, edge_plans.get(&e), tokens).map(|p| (e, p)))
         .collect();
-    let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a].1, &drawn[b].1).len()).sum::<usize>()).sum();
+    let listed: Vec<(EdgeIndex, &[(f64, f64)])> = drawn.iter().map(|(e, p)| (*e, p.as_slice())).collect();
+    let crossing_count = trunk::crossings_once(&listed, &trunk::bus_points(compiled, layout, edge_plans)).len();
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
 
-    // A bus member bends into the line it joins (docs section 60); where it cannot,
-    // its dot stays, and an edge that turns on that dot is drawn with square corners,
-    // since a rounded corner there curves the line away from the dot (section 56).
-    let merges: HashMap<EdgeIndex, (Option<trunk::Merge>, Option<trunk::Merge>)> = drawn
-        .iter()
-        .filter_map(|(e, path)| edge_plans.get(e).map(|p| (*e, p, path)))
-        .map(|(e, p, path)| {
-            let others = || drawn.iter().filter(|(o, _)| *o != e).map(|(_, o)| o.as_slice());
-            (e, (p.start.and_then(|_| trunk::merge(path, false, others())), p.junction.and_then(|_| trunk::merge(path, true, others()))))
-        })
-        .collect();
-    let tees: Vec<(f64, f64)> = edge_plans
-        .iter()
-        .flat_map(|(e, p)| {
-            let (ms, me) = merges.get(e).copied().unwrap_or((None, None));
-            [p.start.filter(|_| ms.is_none()), p.junction.filter(|_| me.is_none())]
-        })
-        .flatten()
-        .collect();
+    // A bundle's members meet at one dot on the trunk (docs section 64); an edge that
+    // turns on the dot is drawn with square corners, since a rounded corner there
+    // curves the line away from the dot (section 56).
+    let tees: Vec<(f64, f64)> = edge_plans.values().flat_map(|p| [p.start, p.junction]).flatten().collect();
     // mxGraph draws an arrowhead over its own line's end, so a heavy stroke may carry
     // it: no stroke stops short of a head here.
     let paths: Vec<(EdgeIndex, &[(f64, f64)])> = drawn.iter().map(|(e, p)| (*e, p.as_slice())).collect();
-    let strokes = trunk::strokes(&paths, edge_plans, &merges, |_| (0.0, 0.0));
+    let strokes = trunk::strokes(&paths, edge_plans, |_| (0.0, 0.0));
     for edge_idx in compiled.graph.edge_indices() {
         let (src, dst) = compiled.graph.edge_endpoints(edge_idx).unwrap();
         let edge_data = &compiled.graph[edge_idx];
@@ -435,7 +421,6 @@ pub fn render_drawio(
         // one branching off a trunk starts at a free point with a dot for a tail.
         let junction = plan.and_then(|p| p.junction);
         let start = plan.and_then(|p| p.start);
-        let (merge_start, merge_end) = merges.get(&edge_idx).copied().unwrap_or((None, None));
         // The line is one cell per stroke (docs section 62): heavier where its bundle
         // shares it, so no stretch is drawn twice. The cell holding the label keeps the
         // edge's id; the others are `<id>_trunk<n>`.
@@ -468,22 +453,20 @@ pub fn render_drawio(
             if inner.iter().any(|w| tees.iter().any(|t| (t.0 - w.0).abs() < 1.0 && (t.1 - w.1).abs() < 1.0)) {
                 edge_style.push_str("rounded=0;");
             }
-            // A member that bends into the line it joins runs on past the tee, no dot.
+            // A member ends (or starts) at a loose point on the trunk, with a dot.
             if !at_end {
                 edge_style.push_str("endArrow=none;");
             } else if junction.is_some() {
-                edge_style.push_str(if merge_end.is_some() { "endArrow=none;" } else { "endArrow=oval;endFill=1;endSize=4;" });
+                edge_style.push_str("endArrow=oval;endFill=1;endSize=4;");
             }
             if !at_start {
                 edge_style.push_str("startArrow=none;");
             } else if start.is_some() {
-                edge_style.push_str(if merge_start.is_some() { "startArrow=none;" } else { "startArrow=oval;startFill=1;startSize=4;" });
+                edge_style.push_str("startArrow=oval;startFill=1;startSize=4;");
             }
-            let ms = merge_start.filter(|_| at_start);
-            let me = merge_end.filter(|_| at_end);
-            let source_pt = if at_start { ms.map_or(start, |m| Some(m.from)) } else { cut.first().copied() };
-            let target_pt = if at_end { me.map_or(junction, |m| Some(m.to)) } else { cut.last().copied() };
-            let mut points: Vec<(f64, f64)> = ms.map(|m| m.tee).into_iter().chain(inner).chain(me.map(|m| m.tee)).collect();
+            let source_pt = if at_start { start } else { cut.first().copied() };
+            let target_pt = if at_end { junction } else { cut.last().copied() };
+            let mut points = inner;
             let (mut source_pt, mut target_pt) = (source_pt, target_pt);
             // draw.io starts a dash pattern at the cell's source and cannot offset it: a
             // free stroke that should end on a dash, and need not start on one, is

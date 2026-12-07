@@ -138,13 +138,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its lightest link and ranks as a chain, the link drawn back up like any back
     edge (multiplayer: bends 56 to 40, overbent 9 to 3, the canvas square instead of
     1.6 wide; docs section 51).
-  - *A bus member keeps its piece until another line covers it*: a fan's member
-    starts at its drop from the bus only when one other arrow's line holds the whole
-    piece from its junction to the drop, a drop never moves back before a member
-    that tees into it, and a tee sits exactly on the drop (six examples drew a bus
-    that ended at a dot, nothing running on to the trunk). The review counts such
-    loose ends (`dangling=` in the spacing line) and no variant with one wins; docs
-    section 52.
+  - *A bus member keeps its whole piece*: a fan's member runs from its drop all
+    the way to the bus point, over any other member on the same line (lines of one
+    bus overlap by design). The review counts loose ends (`dangling=` in the spacing
+    line) and no variant with one wins; docs sections 52 and 64.
   - *A second drop on a small mark sits a face pitch beside the first*: two fan
     members out of one logo tile drop side by side at the face's port pitch (the comb
     had asked a full lane and sent one round by a side face), a bus piece keeps a
@@ -171,29 +168,29 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     no border (ride_hailing's arrows into trip-service landed 5 px under its corner;
     170 → 120 corner ends over the fixtures, every other count unchanged); docs
     section 57.
-  - *A bundle's trunk is drawn heavier*: the stretch of a bus its members share (from
-    the source to the last branch, or the first join to the target) is drawn at
-    `edge.trunk_width` times the edge's width (1.6 in the light theme), a ladder
-    thickening rung by rung, so the trunk reads as the main line and the branches as
-    its parts; SVG and draw.io; docs section 58.
+  - *A bundle's trunk is drawn heavier*: from the bus point to the target (or the
+    source to the bus point) the trunk is drawn at `edge.trunk_width` times the
+    edge's width (1.6 in the light theme), so it reads as the main line and the
+    members as its branches; SVG and draw.io; docs sections 58 and 64.
   - *A label sits on its line*: the spot on the line itself, the background masking
     the stroke, is now the first choice where the leg shows on both sides of the
     label; beside the line is the fallback, then a leader. The layout keeps the room
     a label beside its line takes, so no box or route moves; docs section 59.
-  - *A member curves into the line it joins*: a bundle's branch bends through a
-    quarter circle onto the line it joins, in the flow's direction, and the junction
-    dot is gone (a branch meeting its line head-on keeps it); SVG and draw.io; the
-    trunk's dash scales with its weight; docs section 60.
+  - *One branching point per bus*: a bundle has one junction, drawn as a dot, where
+    the rung line crosses the trunk's leg (where the trunk leaves the spine, once its
+    step is folded); every member runs along the rung line to it, overlapping the
+    others and the trunk where they share a lane, and nobody tees into another
+    member's rung. The curved joins of an earlier build are gone; docs section 64.
   - *A trunk's step folds onto the rung line*: a trunk that stepped across to its
     port past the spine its members share now turns on the spine itself and runs
-    along it to its port's line, the members' pieces ending at the turn, however
-    far past the last join the step stood (observability's OTLP bus, hybrid's
-    batch worker, multiplayer's gateway fan-out); docs sections 61 and 63.
-  - *A line is drawn once, its dashes meeting at the joins*: a bus is cut into
-    strokes, thin where the arrow's own and heavy where shared, with a dash of the
-    heavy line starting at every join, so a dashed bus reads as one line of varying
-    weight instead of thin dashes over thick gaps; the draw.io heavy cell no longer
-    scales its dash twice; docs section 62.
+    along it to its port's line, the bus point moving to that turn, however far past
+    the rung line the step stood (observability's OTLP bus, hybrid's batch worker,
+    multiplayer's gateway fan-out); docs sections 61, 63 and 64.
+  - *A line is drawn once, its dashes meeting at the dot*: a bus is cut into
+    strokes, thin where the arrow's own and heavy where shared, every line that ends
+    at the bus point ending on a whole dash, so the overlapping members and the heavy
+    trunk keep one dash phase and a dashed bus reads as one line; the draw.io heavy
+    cell no longer scales its dash twice; docs sections 62 and 64.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products
@@ -209,8 +206,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *A container hugs its first row*: the compaction no longer lets an arrow label
     that slid up to the box top hold the border there; the spacing line reports any
     room left above the first row as `band_room`.
-  - *A bundle is one bus*: the arrows that join a trunk tee into one line, a dot
-    each, instead of a ladder of rungs a lane apart.
+  - *A bundle is one bus*: the arrows that join a trunk run along one line to one
+    dot, instead of a ladder of rungs a lane apart.
   - *Subclasses share one arrowhead*: two or more inheritance or realization arrows
     into one parent are drawn as one trunk with a short bus to the siblings, the way
     UML draws them, wherever that judges no worse than the arrows apart

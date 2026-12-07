@@ -438,7 +438,7 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
     }
     let dio = run_with_stdin(&["-o", "/dev/stdout"], &yaml);
     let xml = String::from_utf8(dio.stdout).unwrap();
-    // Two fan-ins of three: two members each curve into a trunk, ending at a free point
+    // Two fan-ins of three: two members each join a trunk, ending at a free point
     // rather than a node; one fan-out of three: two members branch off a trunk from
     // one. An edge's line is one cell per stroke (`<id>` and `<id>_trunk<n>`, docs
     // section 62), so ends are counted per edge; the legend's sample lines are not
@@ -460,4 +460,8 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
     }
     assert_eq!(edges.values().filter(|(_, t)| !t).count(), 4, "{xml}");
     assert_eq!(edges.values().filter(|(s, _)| !s).count(), 2, "{xml}");
+    // Each member's free end is its bundle's one junction dot (docs section 64): an oval
+    // at the end of each fan-in member, at the start of each fan-out member.
+    assert_eq!(xml.matches("endArrow=oval").count(), 4, "{xml}");
+    assert_eq!(xml.matches("startArrow=oval").count(), 2, "{xml}");
 }
