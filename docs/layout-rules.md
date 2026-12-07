@@ -605,6 +605,8 @@ points per px it would be 1599 px for 252 crossings and seven more close pairs. 
 worst shift left, 157 px, is a tile under a long title, which cannot do better without
 routing round the title. Status ✅ (`compound.rs` `title_reach`, `review.rs`
 `W_TITLE_ROOM`).
+(Since section 65 the bet is judged on the compacted, finished drawings at 1 point
+per px of room; the numbers above are the 2026-12-03 basis.)
 
 **C1 Padding and title**: 32 px sides, title band is an obstacle and no arrow passes through
 it ✅. **C2 Border crossings**: once per level, perpendicular (R2/R3) ⚠. **C3 Group-level
@@ -1064,7 +1066,9 @@ label's band as a rectangle that unites with whatever it overlaps: rigid blocks 
 the drawing, and the same cycles; a band holds other arrows off and unites with nothing.
 Judging the compaction inside each title bet (tight and wide compacted and compared):
 the judge then traded two foreign crossings for page size on youtube, so the pass runs
-once, on the settled layout, and the quality counts stay those of the uncompacted one.
+once, on the settled layout, and the quality counts stay those of the uncompacted one. (Revisited in section 65 with
+today's routing: compacting both variants inside the bet costs no foreign crossing on
+youtube and saves two over the set, and it is how the bet is judged now.)
 
 **Still open (as of 2026-12-01).** Slack between columns that only arrows join
 (hybrid_cloud; settled below, it was a loop and an inert second pass); the empty
@@ -3004,3 +3008,44 @@ rung-by-rung thickening of 58, the re-seating of 61 and 63, and the landing
 points of 62. Open: the OTLP label now sits on auth's thin stretch before the
 dot rather than on the heavy trunk; draw.io still scales the heavy cell's dash by
 its stroke width.
+
+## 65. The titles bet is judged on the finished drawings (2026-12-07)
+
+The tight-titles bet (section 21) ran the review with tight and with wide titles,
+judged each before compaction, and compacted and finished only the winner. Compaction
+and the re-route after it change crossings, bends and page size, so the bet could pick
+the layout compaction made worse: after section 63, marketplace_platform's finished
+drawings scored wide 8659 against tight 9219, but the pre-compaction bet read tight
+9671 against wide 9814 and kept a line hop over the HTTPS bus, two foreign crossings
+and six extra bends. Now each variant is compacted, re-routed where that judges
+better, polished, snapped and given its margin, and only then are the two compared:
+plan score, plus the anomalies left, plus `W_TITLE_ROOM` per px of room left under
+titles. The winner is returned as it is (no second finishing pass; the fixtures whose
+bet does not flip render byte-identical).
+
+The weight was re-measured on that basis (2026-12-03's 2 points per px dated from a
+set with about 246 crossings):
+
+| W per px | crossings | bends | foreign | hugs | title room | width |
+|---|---|---|---|---|---|---|
+| tip (old basis, 2) | 193 | 967 | 8 | 14 | 1300 | 53843 |
+| 2 | 195 | 964 | 8 | 12 | 1375 | 53892 |
+| 1 | 194 | 956 | 6 | 11 | 1969 | 54260 |
+| 0.5 | 194 | 956 | 6 | 11 | 2139 | 54322 |
+| 0 | 188 | 956 | 8 | 8 | 3031 | 54840 |
+
+At 1 the room reads as breathing room (custom_style's HTTPS arrow no longer cuts
+through its group title; kubernetes_cluster's SQL arrow drops straight into postgres
+instead of lapping the left side); from 0.5 down it reads as empty columns inside
+groups (hld at 0.5; lld, architecture at 0, lld 37 % wider). So `W_TITLE_ROOM` is 1:
+a crossing buys 100 px of room. Five fixtures change against the tip: marketplace
+(crossings 21 → 20, bends 61 → 55, foreign 2 → 0, the hop over the HTTPS bus gone,
+the page 127 px wider), custom_style and kubernetes_cluster better, youtube even (a
+square page, shorter routes, an empty top-left corner), cicd_environments a trade
+(crossings 1 → 3: "revert PR" runs straight up from rollback with two hops instead of
+lapping the page's right edge; its border hug, close pair and both zigzags gone, three
+bends fewer; it flips at every weight on this basis). Totals: crossings 193 → 194,
+bends 967 → 956, foreign 8 → 6, hugs 14 → 11, zigzags 38 → 34. Cost: both variants are
+finished, about 9 % more time over the fixtures (18.4 → 20.1 s). Test:
+`test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube is the fixture
+whose choice depends on the basis alone).
