@@ -4,8 +4,8 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Clickstream analytics pipeline</text>
-  <rect x="24.0" y="132.0" width="634.0" height="180.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="151.9" font-size="11" font-weight="bold" fill="#94a3b8">Ingest</text>
+  <rect x="24.0" y="125.0" width="634.0" height="187.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="36.0" y="144.9" font-size="11" font-weight="bold" fill="#94a3b8">Ingest</text>
   <rect x="723.0" y="132.0" width="392.0" height="387.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="735.0" y="151.9" font-size="11" font-weight="bold" fill="#94a3b8">Processing</text>
   <rect x="1179.0" y="108.0" width="176.0" height="530.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
@@ -13,8 +13,8 @@
   <rect x="1440.0" y="247.0" width="176.0" height="425.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1452.0" y="266.9" font-size="11" font-weight="bold" fill="#94a3b8">Serving</text>
   <path d="M 152.0 205.0 L 334.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 384.0 205.0 L 514.8 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 573.2 205.0 L 796.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 384.0 205.0 L 512.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 576.0 205.0 L 796.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 846.0 205.0 L 1006.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 846.0 224.0 L 917.0 224.0 Q 931.0 224.0 931.0 238.0 L 931.0 363.0 Q 931.0 377.0 945.0 377.0 L 1242.0 377.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 821.0 180.0 L 821.0 167.0 Q 821.0 162.0 826.0 162.0 L 1242.0 162.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
@@ -33,7 +33,7 @@
   <text x="359.0" y="260.4" text-anchor="middle" font-size="10" font-weight="normal" fill="#5b6474">
     <tspan>HTTP ingest</tspan>
   </text>
-  <text x="359.0" y="273.8" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text><svg class="node-tech-icon" x="520.0" y="194.0" width="48.0" height="48.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path d="M86.758 70.89c-4.992 0-9.465 2.208-12.528 5.68l-7.851-5.547a21.275 21.275 0 001.312-7.32c0-2.531-.46-4.95-1.27-7.203l7.837-5.488c3.062 3.457 7.523 5.652 12.5 5.652 9.207 0 16.703-7.48 16.703-16.672 0-9.195-7.496-16.672-16.703-16.672-9.211 0-16.707 7.477-16.707 16.672 0 1.645.25 3.23.699 4.735l-7.84 5.488a21.578 21.578 0 00-13.36-7.746v-9.43c7.567-1.586 13.27-8.293 13.27-16.312C62.82 7.53 55.324.055 46.117.055c-9.21 0-16.707 7.476-16.707 16.672 0 7.91 5.555 14.539 12.969 16.238v9.547c-10.117 1.773-17.84 10.59-17.84 21.191 0 10.652 7.797 19.5 17.992 21.211V95c-7.492 1.64-13.12 8.309-13.12 16.273 0 9.196 7.495 16.672 16.706 16.672 9.207 0 16.703-7.476 16.703-16.672 0-7.964-5.629-14.632-13.117-16.273V84.914a21.592 21.592 0 0013.133-7.625l7.902 5.586a16.45 16.45 0 00-.687 4.688c0 9.195 7.496 16.671 16.707 16.671 9.207 0 16.703-7.476 16.703-16.671 0-9.196-7.496-16.672-16.703-16.672zm0-38.984c4.465 0 8.097 3.63 8.097 8.086 0 4.453-3.632 8.082-8.097 8.082-4.469 0-8.102-3.629-8.102-8.082 0-4.457 3.633-8.086 8.102-8.086zm-48.742-15.18c0-4.456 3.632-8.081 8.101-8.081 4.465 0 8.098 3.625 8.098 8.082 0 4.457-3.633 8.082-8.098 8.082-4.469 0-8.101-3.625-8.101-8.082zm16.199 94.547c0 4.457-3.633 8.082-8.098 8.082-4.469 0-8.101-3.625-8.101-8.082 0-4.457 3.632-8.082 8.101-8.082 4.465 0 8.098 3.625 8.098 8.082zm-8.102-36.296c-6.226 0-11.293-5.059-11.293-11.274 0-6.219 5.067-11.277 11.293-11.277 6.23 0 11.297 5.058 11.297 11.277 0 6.215-5.066 11.274-11.297 11.274zm40.645 20.668c-4.469 0-8.102-3.625-8.102-8.082 0-4.458 3.633-8.083 8.102-8.083 4.465 0 8.097 3.625 8.097 8.082 0 4.458-3.632 8.083-8.097 8.083zm0 0" fill="#231f20"/></svg><text x="544.0" y="266.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <text x="359.0" y="273.8" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text><svg class="node-tech-icon" x="520.0" y="181.0" width="48.0" height="48.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path d="M86.758 70.89c-4.992 0-9.465 2.208-12.528 5.68l-7.851-5.547a21.275 21.275 0 001.312-7.32c0-2.531-.46-4.95-1.27-7.203l7.837-5.488c3.062 3.457 7.523 5.652 12.5 5.652 9.207 0 16.703-7.48 16.703-16.672 0-9.195-7.496-16.672-16.703-16.672-9.211 0-16.707 7.477-16.707 16.672 0 1.645.25 3.23.699 4.735l-7.84 5.488a21.578 21.578 0 00-13.36-7.746v-9.43c7.567-1.586 13.27-8.293 13.27-16.312C62.82 7.53 55.324.055 46.117.055c-9.21 0-16.707 7.476-16.707 16.672 0 7.91 5.555 14.539 12.969 16.238v9.547c-10.117 1.773-17.84 10.59-17.84 21.191 0 10.652 7.797 19.5 17.992 21.211V95c-7.492 1.64-13.12 8.309-13.12 16.273 0 9.196 7.495 16.672 16.706 16.672 9.207 0 16.703-7.476 16.703-16.672 0-7.964-5.629-14.632-13.117-16.273V84.914a21.592 21.592 0 0013.133-7.625l7.902 5.586a16.45 16.45 0 00-.687 4.688c0 9.195 7.496 16.671 16.707 16.671 9.207 0 16.703-7.476 16.703-16.671 0-9.196-7.496-16.672-16.703-16.672zm0-38.984c4.465 0 8.097 3.63 8.097 8.086 0 4.453-3.632 8.082-8.097 8.082-4.469 0-8.102-3.629-8.102-8.082 0-4.457 3.633-8.086 8.102-8.086zm-48.742-15.18c0-4.456 3.632-8.081 8.101-8.081 4.465 0 8.098 3.625 8.098 8.082 0 4.457-3.633 8.082-8.098 8.082-4.469 0-8.101-3.625-8.101-8.082zm16.199 94.547c0 4.457-3.633 8.082-8.098 8.082-4.469 0-8.101-3.625-8.101-8.082 0-4.457 3.632-8.082 8.101-8.082 4.465 0 8.098 3.625 8.098 8.082zm-8.102-36.296c-6.226 0-11.293-5.059-11.293-11.274 0-6.219 5.067-11.277 11.293-11.277 6.23 0 11.297 5.058 11.297 11.277 0 6.215-5.066 11.274-11.297 11.274zm40.645 20.668c-4.469 0-8.102-3.625-8.102-8.082 0-4.458 3.633-8.083 8.102-8.083 4.465 0 8.097 3.625 8.097 8.082 0 4.458-3.632 8.083-8.097 8.083zm0 0" fill="#231f20"/></svg><text x="544.0" y="253.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>raw-events</tspan>
   </text>
   <rect x="799.0" y="180.0" width="44.0" height="44.0" rx="10.0" fill="#059669"/><svg class="node-tech-icon" x="808.7" y="189.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></g></svg><circle cx="836.7" cy="217.7" r="10.5" fill="#f7f8fa" stroke="#059669" stroke-width="1"/><svg class="node-tech-icon" x="830.2" y="211.2" width="13.0" height="13.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#0074BD" d="M47.617 98.12s-4.767 2.774 3.397 3.71c9.892 1.13 14.947.968 25.845-1.092 0 0 2.871 1.795 6.873 3.351-24.439 10.47-55.308-.607-36.115-5.969zm-2.988-13.665s-5.348 3.959 2.823 4.805c10.567 1.091 18.91 1.18 33.354-1.6 0 0 1.993 2.025 5.132 3.131-29.542 8.64-62.446.68-41.309-6.336z"/><path fill="#EA2D2E" d="M69.802 61.271c6.025 6.935-1.58 13.17-1.58 13.17s15.289-7.891 8.269-17.777c-6.559-9.215-11.587-13.792 15.635-29.58 0 .001-42.731 10.67-22.324 34.187z"/><path fill="#0074BD" d="M102.123 108.229s3.529 2.91-3.888 5.159c-14.102 4.272-58.706 5.56-71.094.171-4.451-1.938 3.899-4.625 6.526-5.192 2.739-.593 4.303-.485 4.303-.485-4.953-3.487-32.013 6.85-13.743 9.815 49.821 8.076 90.817-3.637 77.896-9.468zM49.912 70.294s-22.686 5.389-8.033 7.348c6.188.828 18.518.638 30.011-.326 9.39-.789 18.813-2.474 18.813-2.474s-3.308 1.419-5.704 3.053c-23.042 6.061-67.544 3.238-54.731-2.958 10.832-5.239 19.644-4.643 19.644-4.643zm40.697 22.747c23.421-12.167 12.591-23.86 5.032-22.285-1.848.385-2.677.72-2.677.72s.688-1.079 2-1.543c14.953-5.255 26.451 15.503-4.823 23.725 0-.002.359-.327.468-.617z"/><path fill="#EA2D2E" d="M76.491 1.587S89.459 14.563 64.188 34.51c-20.266 16.006-4.621 25.13-.007 35.559-11.831-10.673-20.509-20.07-14.688-28.815C58.041 28.42 81.722 22.195 76.491 1.587z"/><path fill="#0074BD" d="M52.214 126.021c22.476 1.437 57-.8 57.817-11.436 0 0-1.571 4.032-18.577 7.231-19.186 3.612-42.854 3.191-56.887.874 0 .001 2.875 2.381 17.647 3.331z"/></svg><text x="821.0" y="246.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
@@ -80,10 +80,10 @@
   <text x="1528.0" y="605.3" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
   <rect x="204.0" y="185.5" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="243.0" y="196.8" text-anchor="middle" font-size="10" fill="#8b95a5">POST /events</text>
-  <rect x="425.4" y="185.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="449.4" y="196.8" text-anchor="middle" font-size="10" fill="#ea580c">produce</text>
-  <rect x="660.6" y="197.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="684.6" y="208.5" text-anchor="middle" font-size="10" fill="#ea580c">consume</text>
+  <rect x="424.0" y="185.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="448.0" y="196.8" text-anchor="middle" font-size="10" fill="#ea580c">produce</text>
+  <rect x="662.0" y="197.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="686.0" y="208.5" text-anchor="middle" font-size="10" fill="#ea580c">consume</text>
   <rect x="923.7" y="185.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="944.7" y="196.8" text-anchor="middle" font-size="10" fill="#8b95a5">lookup</text>
   <rect x="910.0" y="254.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -106,8 +106,8 @@
   <text x="210.0" y="222.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">1</text>
   <rect x="433.0" y="210.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
   <text x="442.0" y="222.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">2</text>
-  <rect x="598.2" y="210.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="607.2" y="222.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">3</text>
+  <rect x="601.0" y="210.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="610.0" y="222.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">3</text>
   <rect x="895.0" y="182.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
   <text x="904.0" y="194.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">4</text>
   <rect x="895.0" y="229.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>

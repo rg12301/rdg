@@ -4,8 +4,8 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Hotel booking domain</text>
-  <path d="M 582.0 308.0 L 736.0 308.0 Q 750.0 308.0 750.0 294.0 L 750.0 105.0 Q 750.0 91.0 764.0 91.0 L 1166.0 91.0 Q 1180.0 91.0 1180.0 105.0 L 1180.0 146.8 Q 1180.0 158.0 1191.2 158.0 L 1220.0 158.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 1226.0 327.0 L 1257.0 327.0 Q 1269.0 327.0 1269.0 315.0 L 1269.0 213.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 582.0 308.0 L 736.0 308.0 Q 750.0 308.0 750.0 294.0 L 750.0 105.0 Q 750.0 91.0 764.0 91.0 L 1166.0 91.0 Q 1180.0 91.0 1180.0 105.0 L 1180.0 144.0 Q 1180.0 158.0 1194.0 158.0 L 1233.0 158.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 1226.0 327.0 L 1268.0 327.0 Q 1282.0 327.0 1282.0 313.0 L 1282.0 213.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 548.0 402.0 L 548.0 456.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 582.0 336.0 L 818.0 336.0 Q 832.0 336.0 832.0 350.0 L 832.0 459.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 394.0 402.0 L 394.0 450.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
@@ -26,18 +26,18 @@
   <path d="M 1404.0 468.0 L 1404.0 443.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1404.0 443.0 L 1404.0 368.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1404.0 368.0 L 1404.0 361.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 1363.0 213.0 L 1363.0 293.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 1376.0 213.0 L 1376.0 293.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <circle cx="1404.0" cy="443.0" r="3.2" fill="#8b95a5"/>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1220.0" y="103.0" width="200.0" height="110.0" rx="6.0"/>
-  <text x="1320.0" y="114.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1320.0" y="135.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AggregateRoot</text>
-  <line x1="1220.0" y1="145.0" x2="1420.0" y2="145.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1232.0" y="157.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
-  <text x="1408.0" y="157.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
-  <text x="1232.0" y="175.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># version</text>
-  <text x="1408.0" y="175.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
-  <line x1="1220.0" y1="184.0" x2="1420.0" y2="184.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1232.0" y="199.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ events(): List&lt;DomainEvent&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1233.0" y="103.0" width="200.0" height="110.0" rx="6.0"/>
+  <text x="1333.0" y="114.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1333.0" y="135.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AggregateRoot</text>
+  <line x1="1233.0" y1="145.0" x2="1433.0" y2="145.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1245.0" y="157.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
+  <text x="1421.0" y="157.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
+  <text x="1245.0" y="175.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># version</text>
+  <text x="1421.0" y="175.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <line x1="1233.0" y1="184.0" x2="1433.0" y2="184.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1245.0" y="199.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ events(): List&lt;DomainEvent&gt;</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="332.0" y="252.0" width="250.0" height="150.0" rx="6.0"/>
   <text x="457.0" y="270.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Booking</text>
   <line x1="332.0" y1="280.0" x2="582.0" y2="280.0" stroke="#94a3b8" stroke-opacity="0.4"/>
@@ -152,12 +152,12 @@
   <line x1="500.0" y1="157.0" x2="710.0" y2="157.0" stroke="#94a3b8" stroke-opacity="0.4"/>
   <text x="512.0" y="169.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ find(id: BookingId): Booking</text>
   <text x="512.0" y="187.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ save(b: Booking)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1306.0" y="293.0" width="170.0" height="68.0" rx="6.0"/>
-  <text x="1391.0" y="304.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1391.0" y="325.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">DomainEvent</text>
-  <line x1="1306.0" y1="335.0" x2="1476.0" y2="335.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1318.0" y="347.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># occurred_at</text>
-  <text x="1464.0" y="347.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1319.0" y="293.0" width="170.0" height="68.0" rx="6.0"/>
+  <text x="1404.0" y="304.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1404.0" y="325.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">DomainEvent</text>
+  <line x1="1319.0" y1="335.0" x2="1489.0" y2="335.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1331.0" y="347.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># occurred_at</text>
+  <text x="1477.0" y="347.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1564.0" y="477.0" width="160.0" height="54.0" rx="6.0"/>
   <text x="1644.0" y="495.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingConfirmed</text>
   <line x1="1564.0" y1="505.0" x2="1724.0" y2="505.0" stroke="#94a3b8" stroke-opacity="0.4"/>
@@ -178,7 +178,7 @@
   <text x="1280.0" y="375.4" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
   <rect x="1076.0" y="409.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1091.0" y="421.0" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
-  <rect x="1348.0" y="237.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1363.0" y="248.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
+  <rect x="1361.0" y="237.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1376.0" y="248.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
   <line x1="24.0" y1="67.0" x2="1724.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

@@ -1,181 +1,181 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1445" height="996" viewBox="0 0 1445 996" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1464" height="996" viewBox="0 0 1464 996" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-uml-triangle-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-diamond-2" viewBox="-1 -1 16 9" refX="14" refY="3.5" markerWidth="16" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 3.5 L7 0 L14 3.5 L7 7 Z" fill="none" stroke="#8b95a5" stroke-width="1"/></marker><marker id="marker-diamond-1" viewBox="-1 -1 16 9" refX="14" refY="3.5" markerWidth="16" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 3.5 L7 0 L14 3.5 L7 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1"/></marker><marker id="marker-open-3" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#8b95a5" stroke-width="1.3" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Warehouse management domain model</text>
-  <path d="M 1181.0 304.0 L 1086.0 304.0 Q 1072.0 304.0 1072.0 290.0 L 1072.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 1046.0 788.0 L 1407.0 788.0 Q 1421.0 788.0 1421.0 774.0 L 1421.0 160.0 Q 1421.0 146.0 1407.0 146.0 L 1107.0 146.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 953.0 304.0 L 1001.0 304.0 Q 1015.0 304.0 1015.0 290.0 L 1015.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 868.0 600.0 L 936.0 600.0 A 5.0 5.0 0 0 1 946.0 600.0 L 977.0 600.0 Q 991.0 600.0 991.0 586.0 L 991.0 337.0 Q 991.0 323.0 1005.0 323.0 L 1032.4 323.0 Q 1043.0 323.0 1043.0 312.4 L 1043.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 852.0 249.0 L 852.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 762.0 552.0 L 762.0 213.2 Q 762.0 204.0 752.8 204.0 L 735.7 204.0 Q 729.0 204.0 729.0 197.3 L 729.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 885.0 427.0 L 885.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 885.0 402.0 L 885.0 366.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 885.0 366.0 L 885.0 359.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 659.0 427.0 L 659.0 409.0 Q 659.0 402.0 666.0 402.0 L 757.0 402.0 A 5.0 5.0 0 0 1 767.0 402.0 L 775.0 402.0 A 5.0 5.0 0 0 1 785.0 402.0 L 885.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 1101.0 427.0 L 1101.0 409.0 Q 1101.0 402.0 1094.0 402.0 L 996.0 402.0 A 5.0 5.0 0 0 0 986.0 402.0 L 885.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 383.0 427.0 L 383.0 409.0 Q 383.0 402.0 390.0 402.0 L 757.0 402.0 A 5.0 5.0 0 0 1 767.0 402.0 L 775.0 402.0 A 5.0 5.0 0 0 1 785.0 402.0 L 885.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 631.0 277.0 L 631.0 259.7 Q 631.0 253.0 624.3 253.0 L 365.0 253.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="8.5"/>
+  <path d="M 1200.0 304.0 L 1105.0 304.0 Q 1091.0 304.0 1091.0 290.0 L 1091.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 1065.0 788.0 L 1426.0 788.0 Q 1440.0 788.0 1440.0 774.0 L 1440.0 160.0 Q 1440.0 146.0 1426.0 146.0 L 1126.0 146.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 972.0 304.0 L 1020.0 304.0 Q 1034.0 304.0 1034.0 290.0 L 1034.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 887.0 600.0 L 955.0 600.0 A 5.0 5.0 0 0 1 965.0 600.0 L 996.0 600.0 Q 1010.0 600.0 1010.0 586.0 L 1010.0 337.0 Q 1010.0 323.0 1024.0 323.0 L 1051.4 323.0 Q 1062.0 323.0 1062.0 312.4 L 1062.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 871.0 249.0 L 871.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 781.0 552.0 L 781.0 213.2 Q 781.0 204.0 771.8 204.0 L 754.7 204.0 Q 748.0 204.0 748.0 197.3 L 748.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 904.0 427.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 904.0 402.0 L 904.0 366.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
+  <path d="M 904.0 366.0 L 904.0 359.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 678.0 427.0 L 678.0 409.0 Q 678.0 402.0 685.0 402.0 L 776.0 402.0 A 5.0 5.0 0 0 1 786.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 1120.0 427.0 L 1120.0 409.0 Q 1120.0 402.0 1113.0 402.0 L 1015.0 402.0 A 5.0 5.0 0 0 0 1005.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 402.0 427.0 L 402.0 409.0 Q 402.0 402.0 409.0 402.0 L 776.0 402.0 A 5.0 5.0 0 0 1 786.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 650.0 277.0 L 650.0 259.7 Q 650.0 253.0 643.3 253.0 L 365.0 253.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.5"/>
   <path d="M 365.0 277.0 L 365.0 253.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="2.0"/>
   <path d="M 365.0 253.0 L 365.0 187.0" fill="none" stroke="#8b95a5" stroke-width="2.0" stroke-dasharray="6 4"/>
   <path d="M 365.0 187.0 L 365.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 1281.0 352.0 L 1281.0 415.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 1317.0 511.0 L 1317.0 586.0 Q 1317.0 600.0 1303.0 600.0 L 1211.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 1126.0 648.0 L 1126.0 747.0 Q 1126.0 761.0 1112.0 761.0 L 1046.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 892.0 818.0 L 892.0 836.0 Q 892.0 843.0 885.0 843.0 L 815.0 843.0 A 5.0 5.0 0 0 0 805.0 843.0 L 706.5 843.0 Q 695.0 843.0 695.0 854.5 L 695.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 1026.0 818.0 L 1026.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 913.0 818.0 L 913.0 872.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 852.0 359.0 L 852.0 377.0 Q 852.0 384.0 845.0 384.0 L 794.0 384.0 Q 780.0 384.0 780.0 398.0 L 780.0 509.0 Q 780.0 523.0 794.0 523.0 L 927.0 523.0 Q 941.0 523.0 941.0 537.0 L 941.0 704.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 1101.0 499.0 L 1101.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 762.0 648.0 L 762.0 725.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 676.0 797.0 L 676.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 810.0 648.0 L 810.0 872.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 699.0 499.0 L 699.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
+  <path d="M 1300.0 352.0 L 1300.0 415.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 1336.0 511.0 L 1336.0 586.0 Q 1336.0 600.0 1322.0 600.0 L 1230.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 1145.0 648.0 L 1145.0 747.0 Q 1145.0 761.0 1131.0 761.0 L 1065.0 761.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 911.0 818.0 L 911.0 836.0 Q 911.0 843.0 904.0 843.0 L 834.0 843.0 A 5.0 5.0 0 0 0 824.0 843.0 L 725.5 843.0 Q 714.0 843.0 714.0 854.5 L 714.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 1045.0 818.0 L 1045.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 932.0 818.0 L 932.0 872.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 871.0 359.0 L 871.0 377.0 Q 871.0 384.0 864.0 384.0 L 813.0 384.0 Q 799.0 384.0 799.0 398.0 L 799.0 509.0 Q 799.0 523.0 813.0 523.0 L 946.0 523.0 Q 960.0 523.0 960.0 537.0 L 960.0 704.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
+  <path d="M 1120.0 499.0 L 1120.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
+  <path d="M 781.0 648.0 L 781.0 725.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 695.0 797.0 L 695.0 884.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 829.0 648.0 L 829.0 872.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 718.0 499.0 L 718.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 260.0 146.0 L 128.0 146.0 Q 114.0 146.0 114.0 160.0 L 114.0 268.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 114.0 340.0 L 114.0 593.0 Q 114.0 600.0 121.0 600.0 L 139.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 303.0 463.0 L 233.0 463.0 Q 219.0 463.0 219.0 477.0 L 219.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <circle cx="885.0" cy="402.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 114.0 340.0 L 114.0 587.7 Q 114.0 600.0 126.3 600.0 L 158.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 322.0 463.0 L 252.0 463.0 Q 238.0 463.0 238.0 477.0 L 238.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <circle cx="904.0" cy="402.0" r="3.2" fill="#8b95a5"/>
   <circle cx="365.0" cy="253.0" r="3.2" fill="#8b95a5"/>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="927.0" y="91.0" width="180.0" height="110.0" rx="6.0"/>
-  <text x="1017.0" y="102.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1017.0" y="123.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Entity</text>
-  <line x1="927.0" y1="133.0" x2="1107.0" y2="133.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="939.0" y="145.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
-  <text x="1095.0" y="145.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
-  <text x="939.0" y="163.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># createdAt</text>
-  <text x="1095.0" y="163.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
-  <line x1="927.0" y1="172.0" x2="1107.0" y2="172.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="939.0" y="187.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ equals(o: Object): bool</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="711.0" y="112.0" width="160.0" height="68.0" rx="6.0"/>
-  <text x="791.0" y="123.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
-  <text x="791.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Auditable</text>
-  <line x1="711.0" y1="154.0" x2="871.0" y2="154.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="723.0" y="166.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ audit(): AuditTrail</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1181.0" y="256.0" width="200.0" height="96.0" rx="6.0"/>
-  <text x="1281.0" y="274.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Warehouse</text>
-  <line x1="1181.0" y1="284.0" x2="1381.0" y2="284.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1193.0" y="296.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- code</text>
-  <text x="1369.0" y="296.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="1193.0" y="314.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- zones</text>
-  <text x="1369.0" y="314.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;Zone&gt;</text>
-  <line x1="1181.0" y1="323.0" x2="1381.0" y2="323.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1193.0" y="338.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ locate(sku: Sku): Location</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1237.0" y="415.0" width="160.0" height="96.0" rx="6.0"/>
-  <text x="1317.0" y="433.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Zone</text>
-  <line x1="1237.0" y1="443.0" x2="1397.0" y2="443.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1249.0" y="455.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="1385.0" y="455.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="1249.0" y="473.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- temperature</text>
-  <text x="1385.0" y="473.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Range</text>
-  <line x1="1237.0" y1="482.0" x2="1397.0" y2="482.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1249.0" y="497.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ bins(): List&lt;Bin&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1041.0" y="552.0" width="170.0" height="96.0" rx="6.0"/>
-  <text x="1126.0" y="570.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Bin</text>
-  <line x1="1041.0" y1="580.0" x2="1211.0" y2="580.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1053.0" y="592.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- coordinates</text>
-  <text x="1199.0" y="592.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Coord</text>
-  <text x="1053.0" y="610.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- capacity</text>
-  <text x="1199.0" y="610.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
-  <line x1="1041.0" y1="619.0" x2="1211.0" y2="619.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1053.0" y="634.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ store(item: StockItem)</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="836.0" y="704.0" width="210.0" height="114.0" rx="6.0"/>
-  <text x="941.0" y="722.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StockItem</text>
-  <line x1="836.0" y1="732.0" x2="1046.0" y2="732.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="848.0" y="744.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- sku</text>
-  <text x="1034.0" y="744.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Sku</text>
-  <text x="848.0" y="762.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
-  <text x="1034.0" y="762.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
-  <text x="848.0" y="780.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lot</text>
-  <text x="1034.0" y="780.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Lot</text>
-  <line x1="836.0" y1="789.0" x2="1046.0" y2="789.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="848.0" y="804.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ reserve(n: int): Reservation</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="575.0" y="884.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="655.0" y="902.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Sku</text>
-  <line x1="575.0" y1="912.0" x2="735.0" y2="912.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="587.0" y="924.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ code</text>
-  <text x="723.0" y="924.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="587.0" y="942.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ unit</text>
-  <text x="723.0" y="942.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Unit</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1007.0" y="884.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="1087.0" y="902.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Lot</text>
-  <line x1="1007.0" y1="912.0" x2="1167.0" y2="912.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1019.0" y="924.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- number</text>
-  <text x="1155.0" y="924.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="1019.0" y="942.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- expiresAt</text>
-  <text x="1155.0" y="942.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="793.0" y="249.0" width="160.0" height="110.0" rx="6.0"/>
-  <text x="873.0" y="260.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="873.0" y="281.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Movement</text>
-  <line x1="793.0" y1="291.0" x2="953.0" y2="291.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="805.0" y="303.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># item</text>
-  <text x="941.0" y="303.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">StockItem</text>
-  <text x="805.0" y="321.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># at</text>
-  <text x="941.0" y="321.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
-  <line x1="793.0" y1="330.0" x2="953.0" y2="330.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="805.0" y="345.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ apply(): void</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="805.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="885.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Inbound</text>
-  <line x1="805.0" y1="455.0" x2="965.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="817.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- supplier</text>
-  <text x="953.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Supplier</text>
-  <text x="817.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- asn</text>
-  <text x="953.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="579.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="659.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Outbound</text>
-  <line x1="579.0" y1="455.0" x2="739.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="591.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- order</text>
-  <text x="727.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Order</text>
-  <text x="591.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- carrier</text>
-  <text x="727.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Carrier</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1021.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="1101.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Transfer</text>
-  <line x1="1021.0" y1="455.0" x2="1181.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1033.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fromBin</text>
-  <text x="1169.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Bin</text>
-  <text x="1033.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- toBin</text>
-  <text x="1169.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Bin</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="303.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="383.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Adjustment</text>
-  <line x1="303.0" y1="455.0" x2="463.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="315.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- reason</text>
-  <text x="451.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Reason</text>
-  <text x="315.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- approvedBy</text>
-  <text x="451.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">User</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="791.0" y="872.0" width="160.0" height="96.0" rx="6.0"/>
-  <text x="871.0" y="890.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Reservation</text>
-  <line x1="791.0" y1="900.0" x2="951.0" y2="900.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="803.0" y="912.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
-  <text x="939.0" y="912.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
-  <text x="803.0" y="930.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- expiresAt</text>
-  <text x="939.0" y="930.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
-  <line x1="791.0" y1="939.0" x2="951.0" y2="939.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="803.0" y="954.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ release(): void</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="658.0" y="552.0" width="210.0" height="96.0" rx="6.0"/>
-  <text x="763.0" y="570.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Order</text>
-  <line x1="658.0" y1="580.0" x2="868.0" y2="580.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="670.0" y="592.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lines</text>
-  <text x="856.0" y="592.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;OrderLine&gt;</text>
-  <text x="670.0" y="610.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- status</text>
-  <text x="856.0" y="610.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Status</text>
-  <line x1="658.0" y1="619.0" x2="868.0" y2="619.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="670.0" y="634.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ allocate(): List&lt;Reservation&gt;</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="620.0" y="725.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="700.0" y="743.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">OrderLine</text>
-  <line x1="620.0" y1="753.0" x2="780.0" y2="753.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="632.0" y="765.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- sku</text>
-  <text x="768.0" y="765.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Sku</text>
-  <text x="632.0" y="783.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
-  <text x="768.0" y="783.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="946.0" y="91.0" width="180.0" height="110.0" rx="6.0"/>
+  <text x="1036.0" y="102.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1036.0" y="123.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Entity</text>
+  <line x1="946.0" y1="133.0" x2="1126.0" y2="133.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="958.0" y="145.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
+  <text x="1114.0" y="145.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
+  <text x="958.0" y="163.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># createdAt</text>
+  <text x="1114.0" y="163.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
+  <line x1="946.0" y1="172.0" x2="1126.0" y2="172.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="958.0" y="187.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ equals(o: Object): bool</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="730.0" y="112.0" width="160.0" height="68.0" rx="6.0"/>
+  <text x="810.0" y="123.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
+  <text x="810.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Auditable</text>
+  <line x1="730.0" y1="154.0" x2="890.0" y2="154.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="742.0" y="166.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ audit(): AuditTrail</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1200.0" y="256.0" width="200.0" height="96.0" rx="6.0"/>
+  <text x="1300.0" y="274.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Warehouse</text>
+  <line x1="1200.0" y1="284.0" x2="1400.0" y2="284.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1212.0" y="296.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- code</text>
+  <text x="1388.0" y="296.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="1212.0" y="314.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- zones</text>
+  <text x="1388.0" y="314.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;Zone&gt;</text>
+  <line x1="1200.0" y1="323.0" x2="1400.0" y2="323.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1212.0" y="338.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ locate(sku: Sku): Location</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1256.0" y="415.0" width="160.0" height="96.0" rx="6.0"/>
+  <text x="1336.0" y="433.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Zone</text>
+  <line x1="1256.0" y1="443.0" x2="1416.0" y2="443.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1268.0" y="455.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="1404.0" y="455.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="1268.0" y="473.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- temperature</text>
+  <text x="1404.0" y="473.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Range</text>
+  <line x1="1256.0" y1="482.0" x2="1416.0" y2="482.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1268.0" y="497.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ bins(): List&lt;Bin&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1060.0" y="552.0" width="170.0" height="96.0" rx="6.0"/>
+  <text x="1145.0" y="570.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Bin</text>
+  <line x1="1060.0" y1="580.0" x2="1230.0" y2="580.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1072.0" y="592.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- coordinates</text>
+  <text x="1218.0" y="592.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Coord</text>
+  <text x="1072.0" y="610.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- capacity</text>
+  <text x="1218.0" y="610.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <line x1="1060.0" y1="619.0" x2="1230.0" y2="619.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1072.0" y="634.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ store(item: StockItem)</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="855.0" y="704.0" width="210.0" height="114.0" rx="6.0"/>
+  <text x="960.0" y="722.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StockItem</text>
+  <line x1="855.0" y1="732.0" x2="1065.0" y2="732.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="867.0" y="744.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- sku</text>
+  <text x="1053.0" y="744.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Sku</text>
+  <text x="867.0" y="762.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
+  <text x="1053.0" y="762.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <text x="867.0" y="780.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lot</text>
+  <text x="1053.0" y="780.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Lot</text>
+  <line x1="855.0" y1="789.0" x2="1065.0" y2="789.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="867.0" y="804.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ reserve(n: int): Reservation</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="594.0" y="884.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="674.0" y="902.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Sku</text>
+  <line x1="594.0" y1="912.0" x2="754.0" y2="912.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="606.0" y="924.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ code</text>
+  <text x="742.0" y="924.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="606.0" y="942.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ unit</text>
+  <text x="742.0" y="942.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Unit</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1026.0" y="884.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="1106.0" y="902.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Lot</text>
+  <line x1="1026.0" y1="912.0" x2="1186.0" y2="912.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1038.0" y="924.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- number</text>
+  <text x="1174.0" y="924.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="1038.0" y="942.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- expiresAt</text>
+  <text x="1174.0" y="942.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="812.0" y="249.0" width="160.0" height="110.0" rx="6.0"/>
+  <text x="892.0" y="260.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="892.0" y="281.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">Movement</text>
+  <line x1="812.0" y1="291.0" x2="972.0" y2="291.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="824.0" y="303.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># item</text>
+  <text x="960.0" y="303.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">StockItem</text>
+  <text x="824.0" y="321.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># at</text>
+  <text x="960.0" y="321.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
+  <line x1="812.0" y1="330.0" x2="972.0" y2="330.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="824.0" y="345.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ apply(): void</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="824.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="904.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Inbound</text>
+  <line x1="824.0" y1="455.0" x2="984.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="836.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- supplier</text>
+  <text x="972.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Supplier</text>
+  <text x="836.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- asn</text>
+  <text x="972.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="598.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="678.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Outbound</text>
+  <line x1="598.0" y1="455.0" x2="758.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="610.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- order</text>
+  <text x="746.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Order</text>
+  <text x="610.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- carrier</text>
+  <text x="746.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Carrier</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1040.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="1120.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Transfer</text>
+  <line x1="1040.0" y1="455.0" x2="1200.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1052.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fromBin</text>
+  <text x="1188.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Bin</text>
+  <text x="1052.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- toBin</text>
+  <text x="1188.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Bin</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="322.0" y="427.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="402.0" y="445.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Adjustment</text>
+  <line x1="322.0" y1="455.0" x2="482.0" y2="455.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="334.0" y="467.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- reason</text>
+  <text x="470.0" y="467.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Reason</text>
+  <text x="334.0" y="485.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- approvedBy</text>
+  <text x="470.0" y="485.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">User</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="810.0" y="872.0" width="160.0" height="96.0" rx="6.0"/>
+  <text x="890.0" y="890.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Reservation</text>
+  <line x1="810.0" y1="900.0" x2="970.0" y2="900.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="822.0" y="912.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
+  <text x="958.0" y="912.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <text x="822.0" y="930.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- expiresAt</text>
+  <text x="958.0" y="930.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
+  <line x1="810.0" y1="939.0" x2="970.0" y2="939.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="822.0" y="954.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ release(): void</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="677.0" y="552.0" width="210.0" height="96.0" rx="6.0"/>
+  <text x="782.0" y="570.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Order</text>
+  <line x1="677.0" y1="580.0" x2="887.0" y2="580.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="689.0" y="592.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- lines</text>
+  <text x="875.0" y="592.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;OrderLine&gt;</text>
+  <text x="689.0" y="610.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- status</text>
+  <text x="875.0" y="610.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Status</text>
+  <line x1="677.0" y1="619.0" x2="887.0" y2="619.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="689.0" y="634.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ allocate(): List&lt;Reservation&gt;</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="639.0" y="725.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="719.0" y="743.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">OrderLine</text>
+  <line x1="639.0" y1="753.0" x2="799.0" y2="753.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="651.0" y="765.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- sku</text>
+  <text x="787.0" y="765.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Sku</text>
+  <text x="651.0" y="783.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- quantity</text>
+  <text x="787.0" y="783.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="260.0" y="112.0" width="210.0" height="68.0" rx="6.0"/>
   <text x="365.0" y="123.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
   <text x="365.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">PickingStrategy</text>
   <line x1="260.0" y1="154.0" x2="470.0" y2="154.0" stroke="#94a3b8" stroke-opacity="0.4"/>
   <text x="272.0" y="166.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ plan(order: Order): PickList</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="526.0" y="277.0" width="210.0" height="54.0" rx="6.0"/>
-  <text x="631.0" y="295.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FifoPicking</text>
-  <line x1="526.0" y1="305.0" x2="736.0" y2="305.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="538.0" y="317.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ plan(order: Order): PickList</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="545.0" y="277.0" width="210.0" height="54.0" rx="6.0"/>
+  <text x="650.0" y="295.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FifoPicking</text>
+  <line x1="545.0" y1="305.0" x2="755.0" y2="305.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="557.0" y="317.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ plan(order: Order): PickList</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="260.0" y="277.0" width="210.0" height="54.0" rx="6.0"/>
   <text x="365.0" y="295.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FefoPicking</text>
   <line x1="260.0" y1="305.0" x2="470.0" y2="305.0" stroke="#94a3b8" stroke-opacity="0.4"/>
@@ -187,34 +187,34 @@
   <text x="192.0" y="308.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;PickTask&gt;</text>
   <text x="36.0" y="326.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- assignee</text>
   <text x="192.0" y="326.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">User</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="139.0" y="564.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="219.0" y="582.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">User</text>
-  <line x1="139.0" y1="592.0" x2="299.0" y2="592.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="151.0" y="604.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="287.0" y="604.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="151.0" y="622.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- role</text>
-  <text x="287.0" y="622.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Role</text>
-  <rect x="1266.0" y="375.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1281.0" y="387.0" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
-  <rect x="1274.0" y="592.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1289.0" y="603.5" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
-  <rect x="1082.6" y="753.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1097.6" y="764.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
-  <rect x="1011.0" y="843.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1026.0" y="854.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..1</text>
-  <rect x="917.0" y="831.0" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="932.0" y="842.3" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
-  <rect x="1105.0" y="511.9" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1135.0" y="523.1" text-anchor="middle" font-size="10" fill="#8b95a5">from / to</text>
-  <rect x="747.0" y="673.9" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="762.0" y="685.2" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
-  <rect x="780.0" y="674.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="810.0" y="685.3" text-anchor="middle" font-size="10" fill="#8b95a5">allocates</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="158.0" y="564.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="238.0" y="582.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">User</text>
+  <line x1="158.0" y1="592.0" x2="318.0" y2="592.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="170.0" y="604.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="306.0" y="604.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="170.0" y="622.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- role</text>
+  <text x="306.0" y="622.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Role</text>
+  <rect x="1285.0" y="375.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1300.0" y="387.0" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
+  <rect x="1293.0" y="592.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1308.0" y="603.5" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
+  <rect x="1101.6" y="753.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1116.6" y="764.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
+  <rect x="1030.0" y="843.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1045.0" y="854.5" text-anchor="middle" font-size="10" fill="#8b95a5">0..1</text>
+  <rect x="936.0" y="831.0" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="951.0" y="842.3" text-anchor="middle" font-size="10" fill="#8b95a5">0..*</text>
+  <rect x="1124.0" y="511.9" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1154.0" y="523.1" text-anchor="middle" font-size="10" fill="#8b95a5">from / to</text>
+  <rect x="766.0" y="673.9" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="781.0" y="685.2" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
+  <rect x="799.0" y="674.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="829.0" y="685.3" text-anchor="middle" font-size="10" fill="#8b95a5">allocates</text>
   <rect x="184.0" y="138.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="208.0" y="149.5" text-anchor="middle" font-size="10" fill="#8b95a5">creates</text>
   <rect x="87.0" y="366.1" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="114.0" y="377.3" text-anchor="middle" font-size="10" fill="#8b95a5">assignee</text>
-  <rect x="192.0" y="474.8" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="219.0" y="486.1" text-anchor="middle" font-size="10" fill="#8b95a5">approver</text>
-  <line x1="24.0" y1="67.0" x2="1421.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
+  <rect x="211.0" y="474.8" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="238.0" y="486.1" text-anchor="middle" font-size="10" fill="#8b95a5">approver</text>
+  <line x1="24.0" y1="67.0" x2="1440.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

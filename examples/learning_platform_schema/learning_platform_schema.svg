@@ -4,17 +4,17 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Learning platform schema</text>
-  <path d="M 501.0 234.0 L 501.0 283.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-one-0)" marker-start="url(#marker-er-one-0)"/>
-  <path d="M 399.0 373.0 L 399.0 426.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
-  <path d="M 282.0 489.0 L 123.0 489.0 Q 109.0 489.0 109.0 503.0 L 109.0 619.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 399.0 234.0 L 399.0 283.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-one-0)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 334.0 373.0 L 334.0 426.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 254.0 489.0 L 123.0 489.0 Q 109.0 489.0 109.0 503.0 L 109.0 619.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 89.0 225.0 L 89.0 619.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 70.0 225.0 L 70.0 243.7 Q 70.0 251.0 77.3 251.0 L 84.0 251.0 A 5.0 5.0 0 0 1 94.0 251.0 L 122.0 251.0 Q 136.0 251.0 136.0 237.0 L 136.0 119.7 Q 136.0 110.8 127.0 110.8 L 110.5 110.8 Q 104.0 110.8 104.0 117.2 L 104.0 135.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
-  <path d="M 348.0 552.0 L 348.0 601.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 334.0 552.0 L 334.0 601.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 254.0 655.0 L 230.2 655.0 Q 221.0 655.0 221.0 664.2 L 221.0 766.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 161.0 892.0 L 161.0 941.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-zero-one-2)"/>
   <path d="M 161.0 1031.0 L 161.0 1089.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
-  <path d="M 522.0 234.0 L 522.0 253.4 Q 522.0 261.0 529.6 261.0 L 564.4 261.0 Q 578.0 261.0 578.0 274.6 L 578.0 592.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
-  <path d="M 442.0 489.0 L 544.0 489.0 Q 558.0 489.0 558.0 503.0 L 558.0 592.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 419.0 234.0 L 419.0 253.4 Q 419.0 261.0 426.6 261.0 L 564.0 261.0 Q 578.0 261.0 578.0 275.0 L 578.0 592.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
+  <path d="M 414.0 489.0 L 544.0 489.0 Q 558.0 489.0 558.0 503.0 L 558.0 592.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 501.0 718.0 L 501.0 898.0 Q 501.0 912.0 487.0 912.0 L 422.1 912.0 Q 414.0 912.0 414.0 920.1 L 414.0 941.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 180.0 892.0 L 180.0 910.0 Q 180.0 917.0 187.0 917.0 L 387.3 917.0 Q 394.0 917.0 394.0 923.7 L 394.0 941.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 638.0 683.0 L 707.0 683.0 Q 721.0 683.0 721.0 697.0 L 721.0 1129.0 Q 721.0 1143.0 707.0 1143.0 L 473.0 1143.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
@@ -22,27 +22,27 @@
   <path d="M 638.0 655.0 L 819.0 655.0 Q 833.0 655.0 833.0 669.0 L 833.0 775.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-zero-one-2)"/>
   <path d="M 558.0 718.0 L 558.0 766.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-one-0)"/>
   <path d="M 478.0 655.0 L 454.2 655.0 Q 445.0 655.0 445.0 664.2 L 445.0 775.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-1)" marker-start="url(#marker-er-zero-one-2)"/>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="421.0" y="126.0" width="160.0" height="108.0" rx="6.0"/>
-  <text x="501.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">users</text>
-  <line x1="421.0" y1="154.0" x2="581.0" y2="154.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="433.0" y="166.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="433.0" y="184.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">email TEXT</text>
-  <text x="433.0" y="202.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">role TEXT</text>
-  <text x="433.0" y="220.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">created_at TIMESTAMP</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="356.0" y="283.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="436.0" y="301.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">instructors</text>
-  <line x1="356.0" y1="311.0" x2="516.0" y2="311.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="368.0" y="323.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">user_id UUID PK FK</text>
-  <text x="368.0" y="341.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">bio TEXT</text>
-  <text x="368.0" y="359.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">payout_account TEXT</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="282.0" y="426.0" width="160.0" height="126.0" rx="6.0"/>
-  <text x="362.0" y="444.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">courses</text>
-  <line x1="282.0" y1="454.0" x2="442.0" y2="454.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="294.0" y="466.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="294.0" y="484.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">instructor_id UUID FK</text>
-  <text x="294.0" y="502.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">title TEXT</text>
-  <text x="294.0" y="520.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">price DECIMAL</text>
-  <text x="294.0" y="538.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">published BOOL</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="319.0" y="126.0" width="160.0" height="108.0" rx="6.0"/>
+  <text x="399.0" y="144.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">users</text>
+  <line x1="319.0" y1="154.0" x2="479.0" y2="154.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="331.0" y="166.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="331.0" y="184.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">email TEXT</text>
+  <text x="331.0" y="202.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">role TEXT</text>
+  <text x="331.0" y="220.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">created_at TIMESTAMP</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="254.0" y="283.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="334.0" y="301.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">instructors</text>
+  <line x1="254.0" y1="311.0" x2="414.0" y2="311.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="266.0" y="323.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">user_id UUID PK FK</text>
+  <text x="266.0" y="341.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">bio TEXT</text>
+  <text x="266.0" y="359.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">payout_account TEXT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="254.0" y="426.0" width="160.0" height="126.0" rx="6.0"/>
+  <text x="334.0" y="444.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">courses</text>
+  <line x1="254.0" y1="454.0" x2="414.0" y2="454.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="266.0" y="466.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="266.0" y="484.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">instructor_id UUID FK</text>
+  <text x="266.0" y="502.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">title TEXT</text>
+  <text x="266.0" y="520.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">price DECIMAL</text>
+  <text x="266.0" y="538.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">published BOOL</text>
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="24.0" y="135.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="104.0" y="153.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">categories</text>
   <line x1="24.0" y1="163.0" x2="184.0" y2="163.0" stroke="#7c3aed" stroke-opacity="0.4"/>
@@ -126,8 +126,8 @@
   <text x="317.0" y="833.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">enrolment_id UUID FK</text>
   <text x="317.0" y="851.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">rating INT</text>
   <text x="317.0" y="869.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">body TEXT</text>
-  <rect x="403.0" y="385.9" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="427.0" y="397.1" text-anchor="middle" font-size="10" fill="#8b95a5">teaches</text>
+  <rect x="338.0" y="385.9" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="362.0" y="397.1" text-anchor="middle" font-size="10" fill="#8b95a5">teaches</text>
   <rect x="105.0" y="91.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="126.0" y="102.5" text-anchor="middle" font-size="10" fill="#8b95a5">parent</text>
   <line x1="24.0" y1="67.0" x2="913.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>

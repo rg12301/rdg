@@ -1419,18 +1419,18 @@ pub fn compute_reviewed_layout(
     // with wide titles, each compacted and finished, and the one that reads better wins
     // (its plan score, the anomalies left, and a charge per px of room under titles).
     // Judged before compaction, the bet chose drawings that compaction then made worse.
-    let finished = |config: &LayoutConfig| -> Result<ReviewedLayout> {
-        let routed = compute_reviewed_layout_with(compiled, config, max_passes, decision)?;
-        Ok(finish(compiled, compacted(compiled, routed, decision), decision))
-    };
-    let tight = finished(base_config)?;
+    // Straight arrows are lined up (docs section 69) on the winner alone: the pass moves
+    // nodes a few px, and a variant that happened to admit more such moves won bets.
+    let routed = |config: &LayoutConfig| -> Result<Routed> { Ok(compacted(compiled, compute_reviewed_layout_with(compiled, config, max_passes, decision)?, decision)) };
+    let tight = routed(base_config)?;
     let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
     if !try_wide {
-        return Ok(tight);
+        return Ok(finish(compiled, tight, decision, true));
     }
-    let wide = finished(&LayoutConfig { tight_titles: false, ..base_config.clone() })?;
-    let judge = |f: &ReviewedLayout| {
+    let wide = routed(&LayoutConfig { tight_titles: false, ..base_config.clone() })?;
+    let judge = |r: &Routed| {
+        let f = finish(compiled, r.clone(), decision, false);
         let room: f64 = f.layout.group_title_shift.values().sum();
         badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
     };
@@ -1438,10 +1438,11 @@ pub fn compute_reviewed_layout(
     if switches::debug(Topic::Groups) {
         eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
     }
-    Ok(if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight })
+    Ok(finish(compiled, if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight }, decision, true))
 }
 
 /// A laid-out, routed diagram the review has settled on, before the finishing passes.
+#[derive(Clone)]
 struct Routed {
     layout: LayoutResult,
     edge_plans: HashMap<EdgeIndex, EdgeRoutingPlan>,
@@ -1487,15 +1488,18 @@ fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecis
     if then < now { Routed { layout, edge_plans, ..routed } } else { routed }
 }
 
-/// Final polish (small guarded port/waypoint adjustments), whole-pixel geometry, and
-/// the canvas margin. Polish runs before `finalize_canvas` (which shifts everything onto
-/// the margin) so any geometry it touches is covered by that translation, and before
+/// Straight arrows lined up (when `line_up`), final polish (small guarded port/waypoint
+/// adjustments), whole-pixel geometry, and the canvas margin. Polish runs before
+/// `finalize_canvas` (which shifts everything onto the margin) so any geometry it
+/// touches is covered by that translation, and before
 /// anomalies are re-checked so `--strict` judges the polished result; the snap comes
 /// before the canvas shift, which is itself rounded to whole pixels, so the shift can't
 /// undo it.
-fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> ReviewedLayout {
+fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision, line_up: bool) -> ReviewedLayout {
     let Routed { mut layout, mut edge_plans, passes, config } = routed;
-    crate::lineup::line_up_straight_arrows(compiled, &mut layout, &mut edge_plans, f64::from(config.node_spacing), &config.tokens);
+    if line_up {
+        crate::lineup::line_up_straight_arrows(compiled, &mut layout, &mut edge_plans, f64::from(config.node_spacing), &config.tokens);
+    }
     crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens);
     let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
