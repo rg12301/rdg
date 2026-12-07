@@ -185,9 +185,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     dot is gone (a branch meeting its line head-on keeps it); SVG and draw.io; the
     trunk's dash scales with its weight; docs section 60.
   - *A trunk's step folds onto the rung line*: a trunk that stepped across to its
-    port a lane past the spine its members share now turns on the spine itself and
-    runs along it to its port's line, the members' pieces ending at the turn
-    (observability's OTLP bus); docs section 61.
+    port past the spine its members share now turns on the spine itself and runs
+    along it to its port's line, the members' pieces ending at the turn, however
+    far past the last join the step stood (observability's OTLP bus, hybrid's
+    batch worker, multiplayer's gateway fan-out); docs sections 61 and 63.
   - *A line is drawn once, its dashes meeting at the joins*: a bus is cut into
     strokes, thin where the arrow's own and heavy where shared, with a dash of the
     heavy line starting at every join, so a dashed bus reads as one line of varying

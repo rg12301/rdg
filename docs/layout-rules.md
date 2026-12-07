@@ -2930,3 +2930,30 @@ draw.io cell is the edge's own style at the wider stroke: mxGraph multiplies
 scaled the pattern twice. The label stays on the piece that carries the edge's id,
 the arrowhead on the piece that reaches the target. Measured: 0 fixtures differ,
 every total identical; 19 fixtures with a bus redrawn, the rest byte-identical.
+
+## 63. A trunk's step folds however far it stands (2026-12-07)
+
+Section 61 folded the step only within a lane of the rung line: a cap, not a rule.
+Folding never changes a route's length or bend count (the leg beyond the last tee
+moves to the other side of the step), so the jog belongs at the join, where the line
+already turns, and the free leg to the node runs straight. The cap is gone; the
+safety checks stay (the leg along the spine covered by a member's piece or clear,
+the leg in clipping no node or title and keeping its lane, no more crossings, no
+member's drop inside the turn). The remaining refusals over the set are 15 "leg in
+not free" and 2 "crosses more".
+
+Measured r52a → r53a: five fixtures change. hybrid_cloud's batch worker trunk lost
+its 35 px jog 19 px below the bus (one pixel over the old cap); multiplayer's
+api_gw fan-out trunk drops straight from the bus; edge_cdn's "miss" trunk rides
+the spine instead of an S-jog beside it (the compaction then moved the origin
+shield 82 px left, so the return arrow is 82 px longer); healthcare's ehr bus
+trunk drops straight and the layout is 22 px shorter (three labels now sit on the
+Stores border instead of one). marketplace got worse (bends 54 → 61, foreign
+crossings 0 → 2, a hop where Web's "static" arrow crosses the HTTPS bus) and the
+fold is not the cause: the fold improves both of its title variants (final judge
+score wide 8763 → 8659, tight 9633 → 9219), but the tight-titles bet is settled
+before compaction on the plan score, where tight now reads 9671 against wide's 9814
+(before: 10578 against 9951), so the bet flipped to the drawing the final judge
+rates worse. Totals: crossings 193 → 192, bends 962 → 969 (all seven marketplace),
+length −829, width −82. The bet is the next round's defect: it should pick the
+variant whose finished drawing scores better.
