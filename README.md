@@ -180,6 +180,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the stroke, is now the first choice where the leg shows on both sides of the
     label; beside the line is the fallback, then a leader. The layout keeps the room
     a label beside its line takes, so no box or route moves; docs section 59.
+  - *A member curves into the line it joins*: a bundle's branch bends through a
+    quarter circle onto the line it joins, in the flow's direction, and the junction
+    dot is gone (a branch meeting its line head-on keeps it); SVG and draw.io; the
+    trunk's dash scales with its weight; docs section 60.
+  - *A trunk's step folds onto the rung line*: a trunk that stepped across to its
+    port a lane past the spine its members share now turns on the spine itself and
+    runs along it to its port's line, the members' pieces ending at the turn
+    (observability's OTLP bus); docs section 61.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products

@@ -134,7 +134,7 @@ pub fn trunk_style(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
         if jumps { "arc" } else { "none" },
         e.color,
         e.width * theme.edge.trunk_width,
-        dash_style(e),
+        e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={};", rdg_render_core::trunk::scale_dash(d, theme.edge.trunk_width))),
     )
 }
 

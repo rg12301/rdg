@@ -20,6 +20,7 @@ use petgraph::stable_graph::EdgeIndex;
 use rdg_graph::{CompiledGraph, NodeData};
 use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
+use rdg_render_core::trunk;
 use rdg_render_core::look::{LegendItem, NodeLook, edge_look, group_look, legend_heading_width, legend_row_width, legend_rows, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
@@ -322,14 +323,28 @@ pub fn render_svg(
     // as a junction.
     let crossing_count: usize = (0..edges.len()).map(|a| (a + 1..edges.len()).map(|b| rdg_render_core::polish::crossing_points(&edges[a].1.pts, &edges[b].1.pts).len()).sum::<usize>()).sum();
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
-    // Every junction dot: a corner another line turns on there is drawn square.
+    // A bus member bends into the line it joins (docs section 60); where it cannot,
+    // its dot stays, and a corner another line turns on at that dot is drawn square.
+    let merges: HashMap<EdgeIndex, (Option<trunk::Merge>, Option<trunk::Merge>)> = edges
+        .iter()
+        .filter_map(|(e_idx, e)| edge_plans.get(e_idx).map(|p| (*e_idx, p, e)))
+        .map(|(e_idx, p, e)| {
+            let others = || edges.iter().filter(|(o, _)| *o != e_idx).map(|(_, o)| o.pts.as_slice());
+            let at_start = p.start.and_then(|_| trunk::merge(&e.pts, false, others()));
+            let at_end = p.junction.and_then(|_| trunk::merge(&e.pts, true, others()));
+            (e_idx, (at_start, at_end))
+        })
+        .collect();
     let tees: Vec<(f64, f64)> = edges
         .iter()
-        .filter_map(|(e_idx, e)| edge_plans.get(e_idx).map(|p| (p, e)))
-        .flat_map(|(p, e)| [p.start.map(|_| e.pts[0]), p.junction.map(|_| e.pts[e.pts.len() - 1])])
+        .filter_map(|(e_idx, e)| edge_plans.get(e_idx).map(|p| (e_idx, p, e)))
+        .flat_map(|(e_idx, p, e)| {
+            let (ms, me) = merges[e_idx];
+            [p.start.filter(|_| ms.is_none()).map(|_| e.pts[0]), p.junction.filter(|_| me.is_none()).map(|_| e.pts[e.pts.len() - 1])]
+        })
         .flatten()
         .collect();
-    let runs = rdg_render_core::trunk::shared_runs(edges.iter().map(|(i, e)| (*i, e.pts.as_slice())), edge_plans);
+    let runs = trunk::shared_runs(edges.iter().map(|(i, e)| (*i, e.pts.as_slice())), edge_plans);
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
         let jumps: Vec<(f64, f64)> = if jumps_on {
@@ -344,16 +359,27 @@ pub fn render_svg(
             let total: f64 = r.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
             let head = if e.head.is_some() && near(r[r.len() - 1], e.pts[e.pts.len() - 1]) { theme.edge.head_size } else { 0.0 };
             let tail = if e.tail.is_some() && near(r[0], e.pts[0]) { theme.edge.head_size } else { 0.0 };
-            let r = rdg_render_core::trunk::sub_path(r, tail, total - head);
+            let r = trunk::sub_path(r, tail, total - head);
             if r.len() < 2 {
                 continue;
             }
             let d = path::build_orthogonal_svg_path_with_jumps(r[0], r[r.len() - 1], &r[1..r.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * theme.edge.trunk_width))];
-            attrs.extend(dash_attr(e.look.dash.as_deref()));
+            attrs.extend(dash_attr(e.look.dash.as_deref().map(|d| trunk::scale_dash(d, theme.edge.trunk_width)).as_deref()));
             el(&mut w, "path", &attrs)?;
         }
-        let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
+        // A member's line bends through its tee onto the line it joins: the path runs
+        // to the bend's start, a quadratic through the tee, and on along the join.
+        let (merge_start, merge_end) = merges.get(&e_idx).copied().unwrap_or((None, None));
+        let p1 = merge_start.map_or(e.pts[0], |m| m.to);
+        let p2 = merge_end.map_or(e.pts[e.pts.len() - 1], |m| m.from);
+        let mut d = path::build_orthogonal_svg_path_with_jumps(p1, p2, &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
+        if let Some(m) = merge_start {
+            d = format!("M {:.1} {:.1} Q {:.1} {:.1}{}", m.from.0, m.from.1, m.tee.0, m.tee.1, &d[1..]);
+        }
+        if let Some(m) = merge_end {
+            d.push_str(&format!(" Q {:.1} {:.1} {:.1} {:.1}", m.tee.0, m.tee.1, m.to.0, m.to.1));
+        }
         let mut attrs = vec![
             ("d", d),
             ("fill", "none".into()),
@@ -368,11 +394,11 @@ pub fn render_svg(
             attrs.push(("marker-start", format!("url(#{m})")));
         }
         el(&mut w, "path", &attrs)?;
-        if edge_plans.get(&e_idx).is_some_and(|p| p.junction.is_some()) {
+        if merge_end.is_none() && edge_plans.get(&e_idx).is_some_and(|p| p.junction.is_some()) {
             let j = e.pts[e.pts.len() - 1];
             el(&mut w, "circle", &[("cx", f1(j.0)), ("cy", f1(j.1)), ("r", f1(e.look.width + 2.0)), ("fill", e.look.color.clone())])?;
         }
-        if edge_plans.get(&e_idx).is_some_and(|p| p.start.is_some()) {
+        if merge_start.is_none() && edge_plans.get(&e_idx).is_some_and(|p| p.start.is_some()) {
             let j = e.pts[0];
             el(&mut w, "circle", &[("cx", f1(j.0)), ("cy", f1(j.1)), ("r", f1(e.look.width + 2.0)), ("fill", e.look.color.clone())])?;
         }

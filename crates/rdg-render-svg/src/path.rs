@@ -88,14 +88,7 @@ pub fn build_orthogonal_svg_path_with_jumps(
         let d2_y = next.1 - corner.1;
         let len2 = (d2_x * d2_x + d2_y * d2_y).sqrt();
 
-        // Scale the fillet with the shorter of the two adjacent segments — a flat 8px
-        // reads as "wiry" on a large, sweeping diagram, so let long runs curve with up to
-        // a 14px radius, while short segments still get a proportionally tighter (down to
-        // 4px) fillet rather than one that visually swallows the whole segment.
-        let r = (len1.min(len2) * 0.28)
-            .clamp(4.0, 14.0)
-            .min(len1 / 2.0)
-            .min(len2 / 2.0);
+        let r = rdg_render_core::trunk::fillet(len1, len2);
 
         // A corner that holds a tee stays square: a fillet there curves the line away
         // from the dot, and the arrow joining at the dot reads as joining beside it.

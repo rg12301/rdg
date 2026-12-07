@@ -236,6 +236,125 @@ fn extend_trunk(path: &mut [Pt], k: usize, cross: Pt, side: Side, needed: f64, r
     false
 }
 
+/// A bundle's trunk and the members that joined it, as [`fold_trunk`] reads them.
+struct Bus<'a> {
+    e: EdgeIndex,
+    fan: Fan,
+    /// The trunk's route towards the shared node (reversed for a fan-out).
+    path: &'a [Pt],
+    /// Its first vertex outside the border.
+    k: usize,
+    members: &'a [EdgeIndex],
+}
+
+/// A trunk routed before its members joined it often steps across to its port just
+/// past the bus: its leg past the border runs on a lane beyond the rung line, turns
+/// across, then runs in again. Drawn, the bus's spine and the trunk's step are two
+/// parallel lines a lane apart with a stub between them. The step is folded onto the
+/// rung line: the trunk turns where the members join and runs along the spine to its
+/// port's line, and a member whose piece ran down the spine past that turn now ends
+/// at it. `path` runs towards the shared node (reversed for a fan-out); `k` is its
+/// first vertex outside the border; `members` are the arrows that joined this trunk.
+/// Returns whether the plans changed.
+fn fold_trunk(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, bus: &Bus<'_>, others: &[Vec<Pt>], room: &Room<'_>) -> bool {
+    let debug = switches::debug(Topic::Bundle);
+    let &Bus { e, fan, path, k, members } = bus;
+    let &[a, b, t] = &path[k..] else { return false };
+    let Some((s, d, ..)) = resolve_edge_layout(compiled, layout, e) else { return false };
+    let end = if fan == Fan::In { d } else { s };
+    let tee_of = |p: &EdgeRoutingPlan| if fan == Fan::In { p.junction } else { p.start };
+    let drop_of = |p: &EdgeRoutingPlan| if fan == Fan::In { p.waypoints.last() } else { p.waypoints.first() }.copied();
+    // The leg past the border runs along one axis; the step is across it, then in.
+    let horizontal = (a.1 - path[k - 1].1).abs() < 0.5 && (a.0 - path[k - 1].0).abs() >= 0.5;
+    let along = |p: Pt| if horizontal { p.0 } else { p.1 };
+    let across = |p: Pt| if horizontal { p.1 } else { p.0 };
+    let at = |al: f64, ac: f64| if horizontal { (al, ac) } else { (ac, al) };
+    if (across(b) - across(a)).abs() < 0.5 || (along(b) - along(a)).abs() >= 0.5 || (across(t) - across(b)).abs() >= 0.5 {
+        return false;
+    }
+    // The rung line: where the members' tees sit on the trunk's leg, the farthest out.
+    let out = (along(a) - along(path[k - 1])).signum();
+    let line = members.iter().filter_map(|m| tee_of(&plans[m])).filter(|j| (across(*j) - across(a)).abs() < 0.5).map(|j| along(j) * out).fold(f64::NEG_INFINITY, f64::max);
+    let step = along(a) * out - line;
+    if !(0.5..=room.lane + 0.5).contains(&step) {
+        if debug && line.is_finite() {
+            eprintln!("fold trunk {}: the step at {:.0} is {step:.0} past the rung line", e.index(), along(a));
+        }
+        return false;
+    }
+    let (a2, b2) = (at(line * out, across(a)), at(line * out, across(b)));
+    // Members on the trunk's leg at the rung line, with their pieces along the spine:
+    // beyond the turn they end at it, before it they keep their tee, between they
+    // would leave the piece hanging.
+    let dir = (across(b2) - across(a2)).signum();
+    let mut re_seat: Vec<EdgeIndex> = Vec::new();
+    for &m in members {
+        let (Some(j), Some(drop)) = (tee_of(&plans[&m]), drop_of(&plans[&m])) else { continue };
+        if (j.0 - a2.0).abs() >= 0.5 || (j.1 - a2.1).abs() >= 0.5 {
+            continue;
+        }
+        let reach = (across(drop) - across(a2)) * dir;
+        if reach > 0.5 && reach + 0.5 < (across(b2) - across(a2)).abs() {
+            if debug {
+                eprintln!("fold trunk {}: member {}'s drop lies within the turn", e.index(), m.index());
+            }
+            return false;
+        }
+        if reach > 0.5 {
+            re_seat.push(m);
+        }
+    }
+    let pieces: Vec<Vec<Pt>> = members.iter().filter_map(|m| edge_full_path(compiled, layout, *m, &plans[m])).collect();
+    let clips = |p: Pt, q: Pt| room.obstacles.iter().any(|(n, o)| *n != end && o.clips_segment(p.0, p.1, q.0, q.1, room.margin));
+    if !covered(&pieces, !horizontal, a2, b2) && (clips(a2, b2) || !(room.clear)(a2, b2)) {
+        if debug {
+            eprintln!("fold trunk {}: the leg along the spine ({:.0},{:.0})-({:.0},{:.0}) is not free", e.index(), a2.0, a2.1, b2.0, b2.1);
+        }
+        return false;
+    }
+    let titles = crate::routing::compute_group_title_zones(compiled, layout, tokens);
+    let (sx0, sx1, sy0, sy1) = (b2.0.min(t.0), b2.0.max(t.0), b2.1.min(t.1), b2.1.max(t.1));
+    if clips(b2, t) || !(room.clear)(b2, t) || titles.iter().any(|z| sx1 > z.min_x && sx0 < z.max_x && sy1 > z.min_y && sy0 < z.max_y) {
+        if debug {
+            eprintln!("fold trunk {}: the leg in ({:.0},{:.0})-({:.0},{:.0}) is not free", e.index(), b2.0, b2.1, t.0, t.1);
+        }
+        return false;
+    }
+    let crossings = |tail: &[Pt]| others.iter().map(|o| crate::spread::crossings(tail, o)).sum::<usize>();
+    if crossings(&[a2, b2, t]) > crossings(&[a, b, t]) {
+        if debug {
+            eprintln!("fold trunk {}: the folded step crosses more", e.index());
+        }
+        return false;
+    }
+    let mut w: Vec<Pt> = path[1..k].to_vec();
+    w.extend([a2, b2]);
+    if fan == Fan::Out {
+        w.reverse();
+    }
+    plans.get_mut(&e).expect("trunk has a plan").waypoints = w;
+    for m in &re_seat {
+        let plan = plans.get_mut(m).expect("member has a plan");
+        let drop = drop_of(plan).expect("member has a drop");
+        if (drop.0 - b2.0).abs() < 0.5 && (drop.1 - b2.1).abs() < 0.5 {
+            if fan == Fan::In {
+                plan.waypoints.pop();
+            } else {
+                plan.waypoints.remove(0);
+            }
+        }
+        if fan == Fan::In {
+            plan.junction = Some(b2);
+        } else {
+            plan.start = Some(b2);
+        }
+    }
+    if debug {
+        eprintln!("fold trunk {}: turns at ({:.0},{:.0}) and ({:.0},{:.0}) instead of ({:.0},{:.0}); {} members re-seated", e.index(), a2.0, a2.1, b2.0, b2.1, a.0, a.1, re_seat.len());
+    }
+    true
+}
+
 /// Ladders an explicit set at its shared node: the arrow leaves (or reaches) that node
 /// as one line and branches a clearance out, one rung per listed node — the fallback
 /// when the listed nodes stand apart or leave their box by different faces.
@@ -545,6 +664,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
         // The last joiner's drop on either flank of the trunk: the next on that flank
         // tees into its rung, so the members share one bus instead of a ladder.
         let mut last: [Option<Pt>; 2] = [None, None];
+        let mut joined: Vec<EdgeIndex> = Vec::new();
         for ex in joiners {
             let (e, path, k, cross, _) = (ex.0, &ex.1, ex.2, ex.3, ex.4);
             // The member must leave straight across the border too.
@@ -620,6 +740,7 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 }
             }
             last[flank] = Some(drop);
+            joined.push(e);
             if explicit {
                 done.insert(key.1.1);
             }
@@ -629,6 +750,10 @@ fn bundle(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<E
                 let (ts, _) = compiled.graph.edge_endpoints(trunk_e).expect("edge");
                 eprintln!("bundle {} -> {}: joins {}'s trunk at ({:.0},{:.0}) rung {}", name(s), name(t), name(ts), junction.0, junction.1, rung);
             }
+        }
+        if !joined.is_empty() {
+            let clear = |a: Pt, b: Pt| !crowded(a, b);
+            fold_trunk(compiled, layout, plans, tokens, &Bus { e: trunk_e, fan, path: &trunk_path, k: trunk_k, members: &joined }, &others, &Room { obstacles: &obstacles, clear: &clear, margin: tokens.px(0.5), lane });
         }
     }
     done
@@ -959,6 +1084,116 @@ pub fn shared_runs<'a>(paths: impl IntoIterator<Item = (EdgeIndex, &'a [Pt])>, p
     out
 }
 
+/// The largest bend a member's join takes: the largest fillet a corner takes.
+pub const MERGE_RADIUS: f64 = 14.0;
+
+/// The fillet a corner between legs of `len1` and `len2` takes: it scales with the
+/// shorter leg — a flat 8 px reads as wiry on a large, sweeping diagram, so long runs
+/// curve with up to [`MERGE_RADIUS`], short legs get a proportionally tighter one
+/// (down to 4 px) rather than one that swallows the whole leg.
+pub fn fillet(len1: f64, len2: f64) -> f64 {
+    (len1.min(len2) * 0.28).clamp(4.0, MERGE_RADIUS).min(len1 / 2.0).min(len2 / 2.0)
+}
+
+/// How a member's line meets the line it joins (docs section 60): it leaves its own
+/// leg at `from`, bends through the tee, and runs on to `to` on the joined line,
+/// tangent to the flow — downstream when the member ends there, upstream (the line
+/// comes to it) when the member starts there. The bend's radius is the smaller of
+/// [`MERGE_RADIUS`], half the member's leg and the room along the joined line to its
+/// next corner. `None` where there is no room, or the member meets the line head on:
+/// the dot stays.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Merge {
+    pub from: Pt,
+    pub tee: Pt,
+    pub to: Pt,
+}
+
+pub fn merge<'a>(member: &[Pt], at_end: bool, joined: impl IntoIterator<Item = &'a [Pt]>) -> Option<Merge> {
+    let n = member.len();
+    if n < 2 {
+        return None;
+    }
+    let (tee, next) = if at_end { (member[n - 1], member[n - 2]) } else { (member[0], member[1]) };
+    let own_len = (next.0 - tee.0).hypot(next.1 - tee.1);
+    if own_len < 1.0 {
+        return None;
+    }
+    let own = ((next.0 - tee.0) / own_len, (next.1 - tee.1) / own_len);
+    let (ext, room) = joined.into_iter().find_map(|p| along(p, tee, at_end))?;
+    // Head on: the run along the joined line would double back over the member's leg.
+    if own.0 * ext.0 + own.1 * ext.1 > 0.5 {
+        return None;
+    }
+    let r = MERGE_RADIUS.min(own_len / 2.0).min(room);
+    if r < 1.0 {
+        return None;
+    }
+    let on_own = (tee.0 + own.0 * r, tee.1 + own.1 * r);
+    let on_line = (tee.0 + ext.0 * r, tee.1 + ext.1 * r);
+    Some(if at_end { Merge { from: on_own, tee, to: on_line } } else { Merge { from: on_line, tee, to: on_own } })
+}
+
+/// The direction along `path` away from a tee on it — downstream, or upstream when
+/// `!downstream` — and the room to the next corner that way, short of that corner's
+/// own fillet (the line has left the leg by then). A tee at a corner takes the leg on
+/// that side.
+fn along(path: &[Pt], tee: Pt, downstream: bool) -> Option<(Pt, f64)> {
+    let near = |q: Pt| (q.0 - tee.0).abs() < 0.5 && (q.1 - tee.1).abs() < 0.5;
+    let seg_len = |k: usize| (path[k + 1].0 - path[k].0).hypot(path[k + 1].1 - path[k].1);
+    // The fillet at the far end of leg `k` in the direction travelled: none at an end.
+    let far_fillet = |k: usize| -> f64 {
+        if downstream {
+            if k + 2 < path.len() { fillet(seg_len(k), seg_len(k + 1)) } else { 0.0 }
+        } else if k > 0 {
+            fillet(seg_len(k - 1), seg_len(k))
+        } else {
+            0.0
+        }
+    };
+    for (k, w) in path.windows(2).enumerate() {
+        let (a, b) = (w[0], w[1]);
+        let len = (b.0 - a.0).hypot(b.1 - a.1);
+        if len < 0.5 {
+            continue;
+        }
+        let dir = ((b.0 - a.0) / len, (b.1 - a.1) / len);
+        let on = (a.0 - b.0).abs() < 0.5 && (a.0 - tee.0).abs() < 0.5 && tee.1 >= a.1.min(b.1) - 0.5 && tee.1 <= a.1.max(b.1) + 0.5
+            || (a.1 - b.1).abs() < 0.5 && (a.1 - tee.1).abs() < 0.5 && tee.0 >= a.0.min(b.0) - 0.5 && tee.0 <= a.0.max(b.0) + 0.5;
+        if !on {
+            continue;
+        }
+        // A tee on a vertex: downstream takes the leg leaving it, upstream the leg
+        // reaching it; the path's own ends have no leg on the far side.
+        if near(a) {
+            if downstream {
+                return Some((dir, len - far_fillet(k)));
+            }
+            if k == 0 {
+                return None;
+            }
+            continue;
+        }
+        if near(b) {
+            if !downstream {
+                return Some(((-dir.0, -dir.1), len - far_fillet(k)));
+            }
+            if k + 2 == path.len() {
+                return None;
+            }
+            continue;
+        }
+        let room = if downstream { (b.0 - tee.0).hypot(b.1 - tee.1) } else { (tee.0 - a.0).hypot(tee.1 - a.1) } - far_fillet(k);
+        return Some((if downstream { dir } else { (-dir.0, -dir.1) }, room));
+    }
+    None
+}
+
+/// A dash pattern scaled with the stroke, so a heavier line keeps the same rhythm.
+pub fn scale_dash(dash: &str, k: f64) -> String {
+    dash.split_whitespace().map(|d| d.parse::<f64>().map_or_else(|_| d.to_string(), |v| format!("{:.1}", v * k))).collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1146,5 +1381,29 @@ mod tests {
         assert_eq!(runs[&a], vec![vec![(40.0, 0.0), (100.0, 0.0), (100.0, 80.0)]]);
         assert!(!runs.contains_key(&b), "b's own end is no join on its line");
         assert_eq!(sub_path(&trunk, 20.0, 150.0), vec![(20.0, 0.0), (100.0, 0.0), (100.0, 50.0)]);
+    }
+
+    #[test]
+    fn a_member_bends_into_the_line_it_joins() {
+        // The joined line runs down x=100 from (100,0) to (100,200), then right.
+        let line: Vec<Pt> = vec![(100.0, 0.0), (100.0, 200.0), (300.0, 200.0)];
+        // A member from the left ending on it: bends downstream, 14 px each way.
+        let m = merge(&[(0.0, 50.0), (100.0, 50.0)], true, [line.as_slice()]).unwrap();
+        assert_eq!(m, Merge { from: (86.0, 50.0), tee: (100.0, 50.0), to: (100.0, 64.0) });
+        // Ending 20 px above the corner: the room to the corner, short of its 14 px
+        // fillet, caps the bend at 6.
+        let m = merge(&[(0.0, 180.0), (100.0, 180.0)], true, [line.as_slice()]).unwrap();
+        assert_eq!(m.to, (100.0, 186.0));
+        // Ending on the corner itself: the bend takes the leg leaving it, rightward.
+        let m = merge(&[(0.0, 200.0), (100.0, 200.0)], true, [line.as_slice()]).unwrap();
+        assert_eq!(m, Merge { from: (86.0, 200.0), tee: (100.0, 200.0), to: (114.0, 200.0) });
+        // Meeting the line head on (from below, flow going down): no bend, the dot stays.
+        assert!(merge(&[(100.0, 120.0), (100.0, 50.0)], true, [line.as_slice()]).is_none());
+        // Starting on the line and leaving right: the bend comes from upstream.
+        let m = merge(&[(100.0, 50.0), (200.0, 50.0)], false, [line.as_slice()]).unwrap();
+        assert_eq!(m, Merge { from: (100.0, 36.0), tee: (100.0, 50.0), to: (114.0, 50.0) });
+        // Starting at the line's own start: nothing upstream.
+        assert!(merge(&[(100.0, 0.0), (200.0, 0.0)], false, [line.as_slice()]).is_none());
+        assert_eq!(scale_dash("6 4", 1.5), "9.0 6.0");
     }
 }

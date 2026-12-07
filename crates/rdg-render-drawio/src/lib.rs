@@ -24,6 +24,7 @@ use std::collections::HashMap;
 use std::io::Cursor;
 
 use petgraph::stable_graph::EdgeIndex;
+use rdg_render_core::trunk;
 
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult};
@@ -344,12 +345,28 @@ pub fn render_drawio(
         .filter_map(|e| rdg_render_core::annotate::edge_polyline(compiled, layout, e, edge_plans.get(&e), tokens).map(|p| (e, p)))
         .collect();
     let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a].1, &drawn[b].1).len()).sum::<usize>()).sum();
-    let runs = rdg_render_core::trunk::shared_runs(drawn.iter().map(|(e, p)| (*e, p.as_slice())), edge_plans);
+    let runs = trunk::shared_runs(drawn.iter().map(|(e, p)| (*e, p.as_slice())), edge_plans);
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
 
-    // Every junction dot: an edge that turns on one is drawn with square corners, since
-    // a rounded corner there curves the line away from the dot (docs section 56).
-    let tees: Vec<(f64, f64)> = edge_plans.values().flat_map(|p| [p.start, p.junction]).flatten().collect();
+    // A bus member bends into the line it joins (docs section 60); where it cannot,
+    // its dot stays, and an edge that turns on that dot is drawn with square corners,
+    // since a rounded corner there curves the line away from the dot (section 56).
+    let merges: HashMap<EdgeIndex, (Option<trunk::Merge>, Option<trunk::Merge>)> = drawn
+        .iter()
+        .filter_map(|(e, path)| edge_plans.get(e).map(|p| (*e, p, path)))
+        .map(|(e, p, path)| {
+            let others = || drawn.iter().filter(|(o, _)| *o != e).map(|(_, o)| o.as_slice());
+            (e, (p.start.and_then(|_| trunk::merge(path, false, others())), p.junction.and_then(|_| trunk::merge(path, true, others()))))
+        })
+        .collect();
+    let tees: Vec<(f64, f64)> = edge_plans
+        .iter()
+        .flat_map(|(e, p)| {
+            let (ms, me) = merges.get(e).copied().unwrap_or((None, None));
+            [p.start.filter(|_| ms.is_none()), p.junction.filter(|_| me.is_none())]
+        })
+        .flatten()
+        .collect();
     for edge_idx in compiled.graph.edge_indices() {
         let (src, dst) = compiled.graph.edge_endpoints(edge_idx).unwrap();
         let edge_data = &compiled.graph[edge_idx];
@@ -417,7 +434,7 @@ pub fn render_drawio(
                 let has_tail = plan.is_none_or(|p| p.start.is_none()) && look.tail.is_some();
                 let head = if has_head && near(r[r.len() - 1], path[path.len() - 1]) { theme.edge.head_size } else { 0.0 };
                 let tail = if has_tail && near(r[0], path[0]) { theme.edge.head_size } else { 0.0 };
-                let r = rdg_render_core::trunk::sub_path(r, tail, total - head);
+                let r = trunk::sub_path(r, tail, total - head);
                 if r.len() < 2 {
                     continue;
                 }
@@ -476,16 +493,21 @@ pub fn render_drawio(
         // one branching off a trunk starts at a free point with a dot for a tail.
         let junction = plan.and_then(|p| p.junction);
         let start = plan.and_then(|p| p.start);
+        let (merge_start, merge_end) = merges.get(&edge_idx).copied().unwrap_or((None, None));
         let mut edge_style = edge_style;
         if waypoints.iter().any(|w| tees.iter().any(|t| (t.0 - w.0).abs() < 1.0 && (t.1 - w.1).abs() < 1.0)) {
             edge_style.push_str("rounded=0;");
         }
+        // A member that bends into the line it joins runs on past the tee, no dot.
         if junction.is_some() {
-            edge_style.push_str("endArrow=oval;endFill=1;endSize=4;");
+            edge_style.push_str(if merge_end.is_some() { "endArrow=none;" } else { "endArrow=oval;endFill=1;endSize=4;" });
         }
         if start.is_some() {
-            edge_style.push_str("startArrow=oval;startFill=1;startSize=4;");
+            edge_style.push_str(if merge_start.is_some() { "startArrow=none;" } else { "startArrow=oval;startFill=1;startSize=4;" });
         }
+        let source_pt = merge_start.map_or(start, |m| Some(m.from));
+        let target_pt = merge_end.map_or(junction, |m| Some(m.to));
+        let points: Vec<(f64, f64)> = merge_start.map(|m| m.tee).into_iter().chain(waypoints.iter().copied()).chain(merge_end.map(|m| m.tee)).collect();
         cell.push_attribute(("value", label_value.as_str()));
         cell.push_attribute(("style", edge_style.as_str()));
         cell.push_attribute(("edge", "1"));
@@ -509,11 +531,11 @@ pub fn render_drawio(
         }
         geo.push_attribute(("relative", "1"));
         geo.push_attribute(("as", "geometry"));
-        if waypoints.is_empty() && junction.is_none() && start.is_none() {
+        if points.is_empty() && source_pt.is_none() && target_pt.is_none() {
             w.write_event(Event::Empty(geo))?;
         } else {
             w.write_event(Event::Start(geo))?;
-            for (p, which) in [(start, "sourcePoint"), (junction, "targetPoint")] {
+            for (p, which) in [(source_pt, "sourcePoint"), (target_pt, "targetPoint")] {
                 if let Some((jx, jy)) = p {
                     let mut pt = BytesStart::new("mxPoint");
                     pt.push_attribute(("x", format!("{jx:.1}").as_str()));
@@ -525,7 +547,7 @@ pub fn render_drawio(
             let mut arr = BytesStart::new("Array");
             arr.push_attribute(("as", "points"));
             w.write_event(Event::Start(arr))?;
-            for &(wx, wy) in waypoints {
+            for &(wx, wy) in &points {
                 let mut pt = BytesStart::new("mxPoint");
                 pt.push_attribute(("x", format!("{wx:.1}").as_str()));
                 pt.push_attribute(("y", format!("{wy:.1}").as_str()));
