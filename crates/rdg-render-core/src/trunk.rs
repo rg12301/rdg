@@ -248,9 +248,9 @@ struct Bus<'a> {
 }
 
 /// A trunk routed before its members joined it often steps across to its port just
-/// past the bus: its leg past the border runs on a lane beyond the rung line, turns
+/// past the bus: its leg past the border runs on beyond the rung line, turns
 /// across, then runs in again. Drawn, the bus's spine and the trunk's step are two
-/// parallel lines a lane apart with a stub between them. The step is folded onto the
+/// parallel lines with a stub between them. The step is folded onto the
 /// rung line: the trunk turns where the members join and runs along the spine to its
 /// port's line, and a member whose piece ran down the spine past that turn now ends
 /// at it. `path` runs towards the shared node (reversed for a fan-out); `k` is its
@@ -276,7 +276,8 @@ fn fold_trunk(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
     let out = (along(a) - along(path[k - 1])).signum();
     let line = members.iter().filter_map(|m| tee_of(&plans[m])).filter(|j| (across(*j) - across(a)).abs() < 0.5).map(|j| along(j) * out).fold(f64::NEG_INFINITY, f64::max);
     let step = along(a) * out - line;
-    if !(0.5..=room.lane + 0.5).contains(&step) {
+    // Any step folds: the route keeps its length and bends, and the jog belongs where the line already turns.
+    if !line.is_finite() || step <= 0.5 {
         if debug && line.is_finite() {
             eprintln!("fold trunk {}: the step at {:.0} is {step:.0} past the rung line", e.index(), along(a));
         }
@@ -1442,6 +1443,34 @@ mod tests {
         // b is all its own and ends by joining: on a whole dash.
         assert_eq!(s[&b], vec![st(0.0, 50.0, false, false, true)]);
         assert_eq!(sub_path(&trunk, 20.0, 150.0), vec![(20.0, 0.0), (100.0, 0.0), (100.0, 50.0)]);
+    }
+
+    #[test]
+    fn a_trunks_step_three_lanes_past_the_rung_line_folds_onto_it() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: ["s", "m", "d"].iter().map(|id| NodeDef { id: (*id).into(), label: (*id).into(), ..Default::default() }).collect(),
+            edges: ["s", "m"].iter().map(|f| EdgeDef { from: (*f).into(), to: "d".into(), ..Default::default() }).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+        let mut positions = HashMap::new();
+        for (id, x, y) in [("s", -120.0, 70.0), ("m", 110.0, -100.0), ("d", 400.0, 270.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::LeftToRight), ..Default::default() };
+        let edge = |from: &str| compiled.graph.edge_indices().find(|&e| compiled.graph[compiled.graph.edge_endpoints(e).unwrap().0].id == from).unwrap();
+        let (trunk, member) = (edge("s"), edge("m"));
+        let plan = |src_side: Side, dst_side: Side, waypoints: Vec<Pt>, junction: Option<Pt>| EdgeRoutingPlan { src_side, dst_side, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction, start: None };
+        // The trunk runs right on y=100 to x=200, steps down to y=300 and runs into `d`;
+        // `m` drops into it at x=170, three lanes of 10 short of the step.
+        let mut plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(trunk, plan(Side::Right, Side::Left, vec![(200.0, 100.0), (200.0, 300.0)], None)), (member, plan(Side::Bottom, Side::Left, vec![(170.0, 40.0)], Some((170.0, 100.0))))].into_iter().collect();
+        let path: Vec<Pt> = vec![(0.0, 100.0), (200.0, 100.0), (200.0, 300.0), (400.0, 300.0)];
+        let clear = |_: Pt, _: Pt| true;
+        let tokens = DesignTokens::default();
+        let bus = Bus { e: trunk, fan: Fan::In, path: &path, k: 1, members: &[member] };
+        assert!(fold_trunk(&compiled, &layout, &mut plans, &tokens, &bus, &[], &Room { obstacles: &[], clear: &clear, margin: 0.5, lane: 10.0 }));
+        assert_eq!(plans[&trunk].waypoints, vec![(170.0, 100.0), (170.0, 300.0)]);
     }
 
     #[test]
