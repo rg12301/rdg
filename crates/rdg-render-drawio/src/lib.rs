@@ -345,7 +345,6 @@ pub fn render_drawio(
         .filter_map(|e| rdg_render_core::annotate::edge_polyline(compiled, layout, e, edge_plans.get(&e), tokens).map(|p| (e, p)))
         .collect();
     let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a].1, &drawn[b].1).len()).sum::<usize>()).sum();
-    let runs = trunk::shared_runs(drawn.iter().map(|(e, p)| (*e, p.as_slice())), edge_plans);
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
 
     // A bus member bends into the line it joins (docs section 60); where it cannot,
@@ -367,6 +366,10 @@ pub fn render_drawio(
         })
         .flatten()
         .collect();
+    // mxGraph draws an arrowhead over its own line's end, so a heavy stroke may carry
+    // it: no stroke stops short of a head here.
+    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = drawn.iter().map(|(e, p)| (*e, p.as_slice())).collect();
+    let strokes = trunk::strokes(&paths, edge_plans, &merges, |_| (0.0, 0.0));
     for edge_idx in compiled.graph.edge_indices() {
         let (src, dst) = compiled.graph.edge_endpoints(edge_idx).unwrap();
         let edge_data = &compiled.graph[edge_idx];
@@ -424,67 +427,6 @@ pub fn render_drawio(
         // Line, arrowheads and label type from the theme's look for this edge style,
         // with the edge's own overrides; `style_extra` is appended verbatim.
         let look = edge_look(theme, edge_data);
-        // The stretch of the line its bundle shares, heavier and under the line, short
-        // of an arrowhead by the head's length (docs section 58).
-        if let Some((_, path)) = drawn.iter().find(|(e, _)| *e == edge_idx) {
-            let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5;
-            for (i, r) in runs.get(&edge_idx).map_or(&[][..], Vec::as_slice).iter().enumerate() {
-                let total: f64 = r.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
-                let has_head = plan.is_none_or(|p| p.junction.is_none()) && look.head != "none";
-                let has_tail = plan.is_none_or(|p| p.start.is_none()) && look.tail.is_some();
-                let head = if has_head && near(r[r.len() - 1], path[path.len() - 1]) { theme.edge.head_size } else { 0.0 };
-                let tail = if has_tail && near(r[0], path[0]) { theme.edge.head_size } else { 0.0 };
-                let r = trunk::sub_path(r, tail, total - head);
-                if r.len() < 2 {
-                    continue;
-                }
-                let mut style = style::trunk_style(theme, &look, jumps_on);
-                if r[1..r.len() - 1].iter().any(|w| tees.iter().any(|t| near(*t, *w))) {
-                    style.push_str("rounded=0;");
-                }
-                let mut cell = BytesStart::new("mxCell");
-                let run_id = format!("{edge_id}_trunk{i}");
-                cell.push_attribute(("id", run_id.as_str()));
-                cell.push_attribute(("value", ""));
-                cell.push_attribute(("style", style.as_str()));
-                cell.push_attribute(("edge", "1"));
-                cell.push_attribute(("parent", "1"));
-                w.write_event(Event::Start(cell))?;
-                let mut geo = BytesStart::new("mxGeometry");
-                geo.push_attribute(("relative", "1"));
-                geo.push_attribute(("as", "geometry"));
-                w.write_event(Event::Start(geo))?;
-                for (p, which) in [(r[0], "sourcePoint"), (r[r.len() - 1], "targetPoint")] {
-                    let mut pt = BytesStart::new("mxPoint");
-                    pt.push_attribute(("x", format!("{:.1}", p.0).as_str()));
-                    pt.push_attribute(("y", format!("{:.1}", p.1).as_str()));
-                    pt.push_attribute(("as", which));
-                    w.write_event(Event::Empty(pt))?;
-                }
-                if r.len() > 2 {
-                    let mut arr = BytesStart::new("Array");
-                    arr.push_attribute(("as", "points"));
-                    w.write_event(Event::Start(arr))?;
-                    for &(wx, wy) in &r[1..r.len() - 1] {
-                        let mut pt = BytesStart::new("mxPoint");
-                        pt.push_attribute(("x", format!("{wx:.1}").as_str()));
-                        pt.push_attribute(("y", format!("{wy:.1}").as_str()));
-                        w.write_event(Event::Empty(pt))?;
-                    }
-                    w.write_event(Event::End(BytesEnd::new("Array")))?;
-                }
-                w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
-                w.write_event(Event::End(BytesEnd::new("mxCell")))?;
-            }
-        }
-        let edge_style = format!(
-            "{exit_attr}{entry_attr}{}{}",
-            style::edge_style_with(theme, &look, jumps_on),
-            edge_data.style_extra.as_deref().unwrap_or("")
-        );
-
-        let mut cell = BytesStart::new("mxCell");
-        cell.push_attribute(("id", edge_id.as_str()));
         let spot = if label.is_empty() { None } else { annotations.labels.get(&edge_idx) };
         // The placer may have wrapped the label onto two lines to fit a gap (html=1 label);
         // a folded label (one of a fan saying the same thing) is not drawn at all.
@@ -494,70 +436,119 @@ pub fn render_drawio(
         let junction = plan.and_then(|p| p.junction);
         let start = plan.and_then(|p| p.start);
         let (merge_start, merge_end) = merges.get(&edge_idx).copied().unwrap_or((None, None));
-        let mut edge_style = edge_style;
-        if waypoints.iter().any(|w| tees.iter().any(|t| (t.0 - w.0).abs() < 1.0 && (t.1 - w.1).abs() < 1.0)) {
-            edge_style.push_str("rounded=0;");
-        }
-        // A member that bends into the line it joins runs on past the tee, no dot.
-        if junction.is_some() {
-            edge_style.push_str(if merge_end.is_some() { "endArrow=none;" } else { "endArrow=oval;endFill=1;endSize=4;" });
-        }
-        if start.is_some() {
-            edge_style.push_str(if merge_start.is_some() { "startArrow=none;" } else { "startArrow=oval;startFill=1;startSize=4;" });
-        }
-        let source_pt = merge_start.map_or(start, |m| Some(m.from));
-        let target_pt = merge_end.map_or(junction, |m| Some(m.to));
-        let points: Vec<(f64, f64)> = merge_start.map(|m| m.tee).into_iter().chain(waypoints.iter().copied()).chain(merge_end.map(|m| m.tee)).collect();
-        cell.push_attribute(("value", label_value.as_str()));
-        cell.push_attribute(("style", edge_style.as_str()));
-        cell.push_attribute(("edge", "1"));
-        if start.is_none() {
-            cell.push_attribute(("source", render_src));
-        }
-        if junction.is_none() {
-            cell.push_attribute(("target", render_dst));
-        }
-        cell.push_attribute(("parent", "1"));
-        w.write_event(Event::Start(cell))?;
+        // The line is one cell per stroke (docs section 62): heavier where its bundle
+        // shares it, so no stretch is drawn twice. The cell holding the label keeps the
+        // edge's id; the others are `<id>_trunk<n>`.
+        let path = drawn.iter().find(|(e, _)| *e == edge_idx).map_or(&[][..], |(_, p)| p.as_slice());
+        let total: f64 = path.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
+        let own = strokes.get(&edge_idx).map_or(&whole[..], Vec::as_slice);
+        let main = spot.and_then(|sp| own.iter().position(|s| sp.along <= s.to + 0.5)).unwrap_or(own.len() - 1);
+        for (i, s) in own.iter().enumerate() {
+            let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
+            let cut = if own.len() == 1 { Vec::new() } else { trunk::sub_path(path, s.from, s.to) };
+            if own.len() > 1 && cut.len() < 2 {
+                continue;
+            }
+            let mut edge_style = String::new();
+            if at_start {
+                edge_style.push_str(&exit_attr);
+            }
+            if at_end {
+                edge_style.push_str(&entry_attr);
+            }
+            edge_style.push_str(&style::edge_style_with(theme, &look, jumps_on));
+            edge_style.push_str(edge_data.style_extra.as_deref().unwrap_or(""));
+            // Heavier where shared; mxGraph scales the dash pattern with the width itself.
+            if s.heavy {
+                edge_style.push_str(&format!("strokeWidth={};", look.width * theme.edge.trunk_width));
+            }
+            // The stroke's own corners: the route's waypoints, or the cut's.
+            let inner: Vec<(f64, f64)> = if own.len() == 1 { waypoints.to_vec() } else { cut[1..cut.len() - 1].to_vec() };
+            if inner.iter().any(|w| tees.iter().any(|t| (t.0 - w.0).abs() < 1.0 && (t.1 - w.1).abs() < 1.0)) {
+                edge_style.push_str("rounded=0;");
+            }
+            // A member that bends into the line it joins runs on past the tee, no dot.
+            if !at_end {
+                edge_style.push_str("endArrow=none;");
+            } else if junction.is_some() {
+                edge_style.push_str(if merge_end.is_some() { "endArrow=none;" } else { "endArrow=oval;endFill=1;endSize=4;" });
+            }
+            if !at_start {
+                edge_style.push_str("startArrow=none;");
+            } else if start.is_some() {
+                edge_style.push_str(if merge_start.is_some() { "startArrow=none;" } else { "startArrow=oval;startFill=1;startSize=4;" });
+            }
+            let ms = merge_start.filter(|_| at_start);
+            let me = merge_end.filter(|_| at_end);
+            let source_pt = if at_start { ms.map_or(start, |m| Some(m.from)) } else { cut.first().copied() };
+            let target_pt = if at_end { me.map_or(junction, |m| Some(m.to)) } else { cut.last().copied() };
+            let mut points: Vec<(f64, f64)> = ms.map(|m| m.tee).into_iter().chain(inner).chain(me.map(|m| m.tee)).collect();
+            let (mut source_pt, mut target_pt) = (source_pt, target_pt);
+            // draw.io starts a dash pattern at the cell's source and cannot offset it: a
+            // free stroke that should end on a dash, and need not start on one, is
+            // written from its far end.
+            if s.dash_to && !s.dash_from && i != main && !at_start && !at_end {
+                std::mem::swap(&mut source_pt, &mut target_pt);
+                points.reverse();
+            }
+            let id = if i == main { edge_id.clone() } else { format!("{edge_id}_trunk{i}") };
+            let mut cell = BytesStart::new("mxCell");
+            cell.push_attribute(("id", id.as_str()));
+            cell.push_attribute(("value", if i == main { label_value.as_str() } else { "" }));
+            cell.push_attribute(("style", edge_style.as_str()));
+            cell.push_attribute(("edge", "1"));
+            if at_start && start.is_none() {
+                cell.push_attribute(("source", render_src));
+            }
+            if at_end && junction.is_none() {
+                cell.push_attribute(("target", render_dst));
+            }
+            cell.push_attribute(("parent", "1"));
+            w.write_event(Event::Start(cell))?;
 
-        // <mxGeometry x="…" y="…" relative="1" as="geometry">   (label: x along path, y beside it)
-        //   <Array as="points"> <mxPoint x="..." y="..." /> … </Array>
-        // </mxGeometry>
-        let mut geo = BytesStart::new("mxGeometry");
-        if let Some(spot) = spot {
-            let (gx, gy) = spot.drawio_geometry();
-            geo.push_attribute(("x", format!("{gx:.4}").as_str()));
-            geo.push_attribute(("y", format!("{gy:.1}").as_str()));
-        }
-        geo.push_attribute(("relative", "1"));
-        geo.push_attribute(("as", "geometry"));
-        if points.is_empty() && source_pt.is_none() && target_pt.is_none() {
-            w.write_event(Event::Empty(geo))?;
-        } else {
-            w.write_event(Event::Start(geo))?;
-            for (p, which) in [(source_pt, "sourcePoint"), (target_pt, "targetPoint")] {
-                if let Some((jx, jy)) = p {
+            // <mxGeometry x="…" y="…" relative="1" as="geometry">   (label: x along path, y beside it)
+            //   <Array as="points"> <mxPoint x="..." y="..." /> … </Array>
+            // </mxGeometry>
+            let mut geo = BytesStart::new("mxGeometry");
+            if let Some(spot) = spot.filter(|_| i == main) {
+                let (mut gx, gy) = spot.drawio_geometry();
+                if own.len() > 1 {
+                    gx = 2.0 * (spot.along - s.from) / (s.to - s.from) - 1.0;
+                }
+                geo.push_attribute(("x", format!("{gx:.4}").as_str()));
+                geo.push_attribute(("y", format!("{gy:.1}").as_str()));
+            }
+            geo.push_attribute(("relative", "1"));
+            geo.push_attribute(("as", "geometry"));
+            if points.is_empty() && source_pt.is_none() && target_pt.is_none() {
+                w.write_event(Event::Empty(geo))?;
+            } else {
+                w.write_event(Event::Start(geo))?;
+                for (p, which) in [(source_pt, "sourcePoint"), (target_pt, "targetPoint")] {
+                    if let Some((jx, jy)) = p {
+                        let mut pt = BytesStart::new("mxPoint");
+                        pt.push_attribute(("x", format!("{jx:.1}").as_str()));
+                        pt.push_attribute(("y", format!("{jy:.1}").as_str()));
+                        pt.push_attribute(("as", which));
+                        w.write_event(Event::Empty(pt))?;
+                    }
+                }
+                let mut arr = BytesStart::new("Array");
+                arr.push_attribute(("as", "points"));
+                w.write_event(Event::Start(arr))?;
+                for &(wx, wy) in &points {
                     let mut pt = BytesStart::new("mxPoint");
-                    pt.push_attribute(("x", format!("{jx:.1}").as_str()));
-                    pt.push_attribute(("y", format!("{jy:.1}").as_str()));
-                    pt.push_attribute(("as", which));
+                    pt.push_attribute(("x", format!("{wx:.1}").as_str()));
+                    pt.push_attribute(("y", format!("{wy:.1}").as_str()));
                     w.write_event(Event::Empty(pt))?;
                 }
+                w.write_event(Event::End(BytesEnd::new("Array")))?;
+                w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
             }
-            let mut arr = BytesStart::new("Array");
-            arr.push_attribute(("as", "points"));
-            w.write_event(Event::Start(arr))?;
-            for &(wx, wy) in &points {
-                let mut pt = BytesStart::new("mxPoint");
-                pt.push_attribute(("x", format!("{wx:.1}").as_str()));
-                pt.push_attribute(("y", format!("{wy:.1}").as_str()));
-                w.write_event(Event::Empty(pt))?;
-            }
-            w.write_event(Event::End(BytesEnd::new("Array")))?;
-            w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
-        }
 
-        w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+            w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+        }
 
         // A label standing off its line gets a thin leader from the line to its box.
         if let Some(spot) = spot.filter(|s| s.leader && !annotations.folded.contains(&edge_idx)) {

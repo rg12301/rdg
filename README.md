@@ -188,6 +188,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     port a lane past the spine its members share now turns on the spine itself and
     runs along it to its port's line, the members' pieces ending at the turn
     (observability's OTLP bus); docs section 61.
+  - *A line is drawn once, its dashes meeting at the joins*: a bus is cut into
+    strokes, thin where the arrow's own and heavy where shared, with a dash of the
+    heavy line starting at every join, so a dashed bus reads as one line of varying
+    weight instead of thin dashes over thick gaps; the draw.io heavy cell no longer
+    scales its dash twice; docs section 62.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products

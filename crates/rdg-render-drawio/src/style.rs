@@ -125,19 +125,6 @@ fn dash_style(e: &ResolvedEdge) -> String {
     e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"))
 }
 
-/// The heavier line under the stretch of an edge its bundle shares: its line, no
-/// arrowheads (docs section 58).
-pub fn trunk_style(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
-    format!(
-        "edgeStyle=none;html=1;rounded={};jumpStyle={};jumpSize=6;strokeColor={};strokeWidth={};{}endArrow=none;startArrow=none;",
-        u8::from(theme.edge.rounded),
-        if jumps { "arc" } else { "none" },
-        e.color,
-        e.width * theme.edge.trunk_width,
-        e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={};", rdg_render_core::trunk::scale_dash(d, theme.edge.trunk_width))),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
