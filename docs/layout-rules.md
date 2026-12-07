@@ -2772,3 +2772,36 @@ and bus-start point, and a corner with one of them within its fillet's radius ke
 its two straight legs. The draw.io edge that turns on a tee is written `rounded=0`
 (mxGraph rounds a whole edge or none). The routing is untouched: the harness reads
 the same numbers, and twelve fixtures change only at those corners.
+
+## 57. An arrowhead stands a pitch in from a tile's corner (2026-12-07)
+
+ride_hailing's arrow into trip-service's right face landed 5 px under the tile's top
+corner, the arrowhead's edge on the corner. A square mark's side and top faces take
+ports over the middle 80 % of the mark (`ortho::port_range`): the outermost port is 4.4 px
+from the corner on a 44 px tile, and a 9 px arrowhead there touches it. The scan
+(an arrow end within 6 px of a tile corner) counted 170 over the 54 fixtures.
+
+Two ways through the search lost. Narrowing the range (round 46: one pitch either
+side of the middle, 0.73 r, side faces only) cost 15–35 crossings, since fewer
+distinct pins mean more edges contend for the same ones. Pricing a pin by its
+distance to the corner (a bend's worth at the corner, nothing a face pitch in; for
+entries only as well) moved 18 fixtures: video_conferencing settled on a layout
+404 px taller and fintech gained five crossings, because every candidate's routes
+scored differently and the layout and router choices flipped with them.
+
+The rule that holds is a slide after every choice is made: `spread::slide_corner_ends`
+runs once on the finished drawing (in `review::finish`, before polish). An arrow end
+on a square mark's top or side face within a port pitch (`style::mark_pitch`) of the
+mark's corner moves to a pitch in from it, bounded by the face's range and a pitch
+from the face's other ports, when the move is clear by the spread pass's own test
+(`clear_move`: no box it did not already touch, no new border band, a lane from every
+leg it runs alongside, no new crossing) and brings the leg no nearer to a group
+border it runs within a lane of. A bus member's end on a junction holds no port and
+stays, and so does a leg another member's junction stands on (the first version
+slid healthcare's `lake` entry out from under a bus dot, which then hung in the
+air). Measured against the tip over the 54 fixtures: crossings, bends, hugs, close
+pairs and every other count unchanged, off-centre faces 230 → 189, length +315 px,
+corner ends 170 → 120; the arrows into trip-service now meet its faces a pitch
+under the corner. The ends that remain at a corner are those with no room: three
+ports on one face, a leg that carries a junction, or a slide that would cross a
+line or close on one.

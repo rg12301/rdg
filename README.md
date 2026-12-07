@@ -165,6 +165,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     turns, and the corner's fillet curved the line away from the dot; such a corner
     now keeps its two straight legs in SVG, and the draw.io edge is written unrounded;
     docs section 56.
+  - *An arrowhead stands a pitch in from a tile's corner*: on the finished drawing an
+    arrow end within a port pitch of a square mark's corner slides a pitch in, when
+    the face has the room and the move crosses nothing, closes on nothing and nears
+    no border (ride_hailing's arrows into trip-service landed 5 px under its corner;
+    170 → 120 corner ends over the fixtures, every other count unchanged); docs
+    section 57.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products

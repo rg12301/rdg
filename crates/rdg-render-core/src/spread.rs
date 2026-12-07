@@ -375,26 +375,7 @@ pub fn spread_parallels(
 
     let mut node_ids: Vec<_> = layout.positions.keys().copied().collect();
     node_ids.sort();
-    let mut boxes: Vec<Box2> = node_ids
-        .iter()
-        .map(|n| {
-            let nl = &layout.positions[n];
-            Box2 { x0: nl.x - lane_margin, y0: nl.y - lane_margin, x1: nl.x + nl.width + lane_margin, y1: nl.y + nl.height + lane_margin }
-        })
-        .collect();
-    boxes.extend(
-        crate::routing::compute_group_title_zones(compiled, layout, tokens)
-            .iter()
-            .map(|t| Box2 { x0: t.min_x - 2.0, y0: t.min_y - 2.0, x1: t.max_x + 2.0, y1: t.max_y + 2.0 }),
-    );
-    // A band either side of every group border line: `(vertical line?, at, lo, hi)`.
-    let mut borders: Vec<(bool, f64, f64, f64)> = Vec::new();
-    for (x, y, w, h) in rdg_layout::groups::group_rects(compiled, layout, tokens).into_iter().flatten() {
-        borders.push((true, x, y, y + h));
-        borders.push((true, x + w, y, y + h));
-        borders.push((false, y, x, x + w));
-        borders.push((false, y + h, x, x + w));
-    }
+    let (boxes, borders) = obstacles(compiled, layout, tokens, lane_margin);
     let debug = switches::debug(Topic::Spread);
     let mut moved_any = false;
     let mut paths_out: Option<Vec<Vec<Pt>>> = None;
@@ -739,61 +720,7 @@ pub fn spread_parallels(
             if (want - l.at).abs() < 0.5 || (want - l.at).abs() > pitch {
                 continue;
             }
-            // A lane from every leg it runs alongside, where those are now.
-            if ls.iter().enumerate().any(|(j, m)| j != i && alongside(&paths, &l, m, mp) && (want - cur[j]).abs() < pitch - 1.0) {
-                continue;
-            }
-            let pts = paths[l.path].clone();
-            let n = pts.len();
-            let mut new_pts = pts.clone();
-            for p in &mut new_pts[l.k..=l.k2 + 1] {
-                if vertical {
-                    p.0 = want;
-                } else {
-                    p.1 = want;
-                }
-            }
-            // Clear of boxes it did not already touch, no new crossing, no new close pair.
-            let axis_of = |p: Pt| if vertical { p.0 } else { p.1 };
-            let touches = |at: f64| -> Vec<usize> {
-                boxes
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, b)| {
-                        b.crossed_by(vertical, at, l.lo, l.hi)
-                            || (l.k > 0 && neighbour_crosses(b, vertical, pts[l.k], axis_of(pts[l.k - 1]), at))
-                            || (l.k2 + 2 < n && neighbour_crosses(b, vertical, pts[l.k2 + 1], axis_of(pts[l.k2 + 2]), at))
-                    })
-                    .map(|(i, _)| i)
-                    .collect()
-            };
-            let now = touches(l.at);
-            if !touches(want).iter().all(|x| now.contains(x)) {
-                continue;
-            }
-            let border_hits = |at: f64| -> Vec<usize> {
-                borders
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > mp)
-                    .map(|(i, _)| i)
-                    .collect()
-            };
-            // A border the leg is already within a lane of may not come nearer than
-            // half a lane, as in the apply step above.
-            let borders_now = border_hits(l.at);
-            let nearer = |x: &usize| {
-                let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - want).abs());
-                then < border_lane / 2.0 && then < now - 0.5
-            };
-            if !border_hits(want).iter().all(|x| borders_now.contains(x) && !nearer(x)) {
-                continue;
-            }
-            let before: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&pts, q)).sum();
-            let after: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&new_pts, q)).sum();
-            if after > before {
-                continue;
-            }
+            let Some(new_pts) = clear_move(&paths, &ls, &cur, i, vertical, want, &boxes, &borders, border_lane, pitch, mp) else { continue };
             if debug {
                 eprintln!("align: path {} leg {} ({}) {:.0} -> {want:.0}", l.path, l.k, if vertical { "x" } else { "y" }, l.at);
             }
@@ -802,10 +729,45 @@ pub fn spread_parallels(
             moved_any = true;
         }
     }
-    if !moved_any {
-        return;
+    if moved_any {
+        write_back(compiled, layout, plans, &paths, &path_edge, &ends);
     }
-    for (pi, (p, e)) in paths.iter().zip(&path_edge).enumerate() {
+}
+
+/// A group border line: `(vertical line?, at, lo, hi)`.
+type Border = (bool, f64, f64, f64);
+
+/// Node boxes a lane margin out, group title zones, and a band either side of every
+/// group border line (`(vertical line?, at, lo, hi)`): what a sliding leg keeps off.
+fn obstacles(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, lane_margin: f64) -> (Vec<Box2>, Vec<Border>) {
+    let mut node_ids: Vec<_> = layout.positions.keys().copied().collect();
+    node_ids.sort();
+    let mut boxes: Vec<Box2> = node_ids
+        .iter()
+        .map(|n| {
+            let nl = &layout.positions[n];
+            Box2 { x0: nl.x - lane_margin, y0: nl.y - lane_margin, x1: nl.x + nl.width + lane_margin, y1: nl.y + nl.height + lane_margin }
+        })
+        .collect();
+    boxes.extend(
+        crate::routing::compute_group_title_zones(compiled, layout, tokens)
+            .iter()
+            .map(|t| Box2 { x0: t.min_x - 2.0, y0: t.min_y - 2.0, x1: t.max_x + 2.0, y1: t.max_y + 2.0 }),
+    );
+    let mut borders: Vec<Border> = Vec::new();
+    for (x, y, w, h) in rdg_layout::groups::group_rects(compiled, layout, tokens).into_iter().flatten() {
+        borders.push((true, x, y, y + h));
+        borders.push((true, x + w, y, y + h));
+        borders.push((false, y, x, x + w));
+        borders.push((false, y + h, x, x + w));
+    }
+    (boxes, borders)
+}
+
+/// The moved paths written back to their plans: ports as face fractions, waypoints
+/// simplified.
+fn write_back(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, paths: &[Vec<Pt>], path_edge: &[EdgeIndex], ends: &Ends) {
+    for (pi, (p, e)) in paths.iter().zip(path_edge).enumerate() {
         let plan = plans.get_mut(e).expect("path came from a plan");
         let Some((_, _, snl, dnl)) = resolve_edge_layout(compiled, layout, *e) else { continue };
         let frac = |nl: &rdg_layout::NodeLayout, side: Side, q: Pt| match side {
@@ -817,6 +779,171 @@ pub fn spread_parallels(
         let simplified = simplify(p);
         plan.waypoints = simplified[1..simplified.len() - 1].to_vec();
     }
+}
+
+/// An arrow end on a square mark within a port pitch of the mark's corner moves a
+/// pitch in from the corner when the face has the room and the move is clear
+/// ([`clear_move`]): the search spreads ports to the mark's edges, and an arrowhead
+/// at the corner reads as missing the face. Runs once on the finished drawing, after
+/// every layout and router choice, so it moves ports and decides nothing (docs
+/// section 57).
+pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    if switches::no_spread() {
+        return;
+    }
+    let mp = min_parallel(tokens);
+    let pitch = tokens.channel_pitch().max(10.0) + 1.0;
+    let min_len = tokens.polish_min_jog();
+    let stub = tokens.stub_clearance();
+    let border_lane = pitch * 1.25;
+    let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
+    if paths.is_empty() {
+        return;
+    }
+    let (boxes, borders) = obstacles(compiled, layout, tokens, pitch);
+    let tees: Vec<(EdgeIndex, Pt)> = plans.iter().flat_map(|(e, p)| [p.start, p.junction].into_iter().flatten().map(move |t| (*e, t))).collect();
+    let debug = switches::debug(Topic::Spread);
+    let mut moved_any = false;
+    for vertical in [false, true] {
+        let ls = legs(&paths, Some(&ends), vertical, min_len, stub);
+        let mut cur: Vec<f64> = ls.iter().map(|l| l.at).collect();
+        for i in 0..ls.len() {
+            let l = ls[i];
+            let pts = &paths[l.path];
+            let n = pts.len();
+            let which = if l.k == 0 { 0 } else if l.k2 + 2 == n { 1 } else { continue };
+            // A bus member's end on a junction holds no port.
+            let edge = path_edge[l.path];
+            let plan = &plans[&edge];
+            if !l.movable() || (which == 0 && plan.start.is_some()) || (which == 1 && plan.junction.is_some()) {
+                continue;
+            }
+            // Another member's junction on the legs the move reshapes would lose its line.
+            let holds_tee = tees.iter().filter(|(e, _)| *e != edge).any(|(_, t)| {
+                (l.k.saturating_sub(1)..=(l.k2 + 1).min(n - 2)).any(|k| {
+                    let (a, b) = (pts[k], pts[k + 1]);
+                    let on_x = (a.0 - b.0).abs() < 0.5 && (t.0 - a.0).abs() < 0.5 && t.1 >= a.1.min(b.1) - 0.5 && t.1 <= a.1.max(b.1) + 0.5;
+                    let on_y = (a.1 - b.1).abs() < 0.5 && (t.1 - a.1).abs() < 0.5 && t.0 >= a.0.min(b.0) - 0.5 && t.0 <= a.0.max(b.0) + 0.5;
+                    on_x || on_y
+                })
+            });
+            if holds_tee {
+                continue;
+            }
+            let port = ends.ports[l.path][which];
+            let nl = &layout.positions[&port.node];
+            let crate::style::Outline::Captioned { mark, shape: crate::style::MarkShape::Square } = crate::style::outline_of(&compiled.graph[port.node], tokens) else { continue };
+            let (lo, hi) = match port.side {
+                Side::Top => {
+                    let cx = nl.x + nl.width / 2.0;
+                    (cx - mark / 2.0, cx + mark / 2.0)
+                }
+                Side::Left | Side::Right => (nl.y, nl.y + mark),
+                Side::Bottom => continue,
+            };
+            let in_from_corner = ends.pitch[l.path][which];
+            let want = l.at.clamp(lo + in_from_corner, hi - in_from_corner).clamp(l.range.0, l.range.1).round();
+            if (want - l.at).abs() < 0.5 {
+                continue;
+            }
+            // Never toward a group border the leg runs within a lane of: a port off the
+            // corner is not worth a line that reads as part of a box.
+            let toward_border = borders.iter().any(|b| {
+                b.0 == vertical && l.hi.min(b.3) - l.lo.max(b.2) > mp && (b.1 - want).abs() < border_lane && (b.1 - want).abs() < (b.1 - l.at).abs() - 0.5
+            });
+            if toward_border {
+                continue;
+            }
+            let Some(new_pts) = clear_move(&paths, &ls, &cur, i, vertical, want, &boxes, &borders, border_lane, pitch, mp) else { continue };
+            if debug {
+                eprintln!("corner: path {} leg {} ({}) {:.0} -> {want:.0}", l.path, l.k, if vertical { "x" } else { "y" }, l.at);
+            }
+            ends.ports[l.path][which].at = want;
+            cur[i] = want;
+            paths[l.path] = new_pts;
+            moved_any = true;
+        }
+    }
+    if moved_any {
+        write_back(compiled, layout, plans, &paths, &path_edge, &ends);
+    }
+}
+
+/// The path of leg `i` with the leg moved to `at`, when the move keeps clear of boxes
+/// the leg does not already touch, comes no nearer than half a lane to a border it is
+/// not already within a lane of, keeps a lane from every leg it runs alongside (where
+/// those stand now, `cur`) and adds no crossing; `None` when it does not.
+#[allow(clippy::too_many_arguments)]
+fn clear_move(
+    paths: &[Vec<Pt>],
+    ls: &[Leg],
+    cur: &[f64],
+    i: usize,
+    vertical: bool,
+    at: f64,
+    boxes: &[Box2],
+    borders: &[Border],
+    border_lane: f64,
+    pitch: f64,
+    mp: f64,
+) -> Option<Vec<Pt>> {
+    let l = ls[i];
+    // A lane from every leg it runs alongside, where those are now.
+    if ls.iter().enumerate().any(|(j, m)| j != i && alongside(paths, &l, m, mp) && (at - cur[j]).abs() < pitch - 1.0) {
+        return None;
+    }
+    let pts = paths[l.path].clone();
+    let n = pts.len();
+    let mut new_pts = pts.clone();
+    for p in &mut new_pts[l.k..=l.k2 + 1] {
+        if vertical {
+            p.0 = at;
+        } else {
+            p.1 = at;
+        }
+    }
+    // Clear of boxes it did not already touch, no new crossing, no new close pair.
+    let axis_of = |p: Pt| if vertical { p.0 } else { p.1 };
+    let touches = |at: f64| -> Vec<usize> {
+        boxes
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| {
+                b.crossed_by(vertical, at, l.lo, l.hi)
+                    || (l.k > 0 && neighbour_crosses(b, vertical, pts[l.k], axis_of(pts[l.k - 1]), at))
+                    || (l.k2 + 2 < n && neighbour_crosses(b, vertical, pts[l.k2 + 1], axis_of(pts[l.k2 + 2]), at))
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let now = touches(l.at);
+    if !touches(at).iter().all(|x| now.contains(x)) {
+        return None;
+    }
+    let border_hits = |at: f64| -> Vec<usize> {
+        borders
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.0 == vertical && (b.1 - at).abs() < border_lane && l.hi.min(b.3) - l.lo.max(b.2) > mp)
+            .map(|(i, _)| i)
+            .collect()
+    };
+    // A border the leg is already within a lane of may not come nearer than half a
+    // lane, as in the apply step of the rounds.
+    let borders_now = border_hits(l.at);
+    let nearer = |x: &usize| {
+        let (now, then) = ((borders[*x].1 - l.at).abs(), (borders[*x].1 - at).abs());
+        then < border_lane / 2.0 && then < now - 0.5
+    };
+    if !border_hits(at).iter().all(|x| borders_now.contains(x) && !nearer(x)) {
+        return None;
+    }
+    let before: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&pts, q)).sum();
+    let after: usize = paths.iter().enumerate().filter(|(j, _)| *j != l.path).map(|(_, q)| crossings(&new_pts, q)).sum();
+    if after > before {
+        return None;
+    }
+    Some(new_pts)
 }
 
 /// Replaces every route of four or more bends by a two-bend route (a Z between two
@@ -1044,6 +1171,56 @@ mod tests {
         let ls = legs(&paths2, Some(&ends), true, 6.0, 12.0);
         let first = ls.iter().find(|l| l.path == 0 && l.k == 0).unwrap();
         assert_eq!(first.range, (-30.0, 8.0));
+    }
+
+    #[test]
+    fn an_arrow_end_at_a_tiles_corner_slides_a_pitch_in() {
+        use rdg_graph::build_graph;
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // a, a plain box, above the tile b; the arrow drops onto b's top face 4.4 px in
+        // from the mark's left corner, where the search's outermost port lies.
+        let payload = DiagramPayload {
+            nodes: vec![
+                NodeDef { id: "a".into(), label: "A".into(), ..Default::default() },
+                NodeDef { id: "b".into(), label: "B".into(), shape: Some("tile".into()), ..Default::default() },
+            ],
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let mut compiled = build_graph(&payload).unwrap();
+        let tokens = DesignTokens::default();
+        let mark = tokens.tile_mark();
+        // The theme resolves a node's drawn shape after the graph is built.
+        compiled.graph[compiled.node_map["b"]].shape = Some("tile".into());
+        let (a, b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        let mut positions = HashMap::new();
+        positions.insert(a, rdg_layout::NodeLayout { x: 0.0, y: 0.0, width: 120.0, height: 60.0 });
+        positions.insert(b, rdg_layout::NodeLayout { x: 0.0, y: 200.0, width: 60.0, height: 70.0 });
+        let layout = LayoutResult { positions, ..Default::default() };
+        let corner = 30.0 - mark / 2.0;
+        let port_x = corner + 0.2 * mark / 2.0;
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: Side::Bottom,
+            dst_side: Side::Top,
+            exit_port: 0.5,
+            entry_port: port_x / 60.0,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(60.0, 130.0), (port_x, 130.0)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
+        slide_corner_ends(&compiled, &layout, &mut plans, &tokens);
+        let moved = &plans[&edge];
+        let want = corner + crate::style::mark_pitch(mark);
+        assert!((moved.entry_port * 60.0 - want.round()).abs() < 0.6, "entry at {} px, wanted {want:.1}", moved.entry_port * 60.0);
+        assert_eq!(moved.exit_port, 0.5);
+        assert_eq!(moved.waypoints.len(), 2);
+        assert!((moved.waypoints[1].0 - want.round()).abs() < 0.6, "{:?}", moved.waypoints);
     }
 
     #[test]

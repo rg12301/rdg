@@ -23,20 +23,20 @@
   <path d="M 161.0 188.0 L 362.0 188.0 Q 376.0 188.0 376.0 202.0 L 376.0 344.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 401.0 369.0 L 485.0 369.0 Q 499.0 369.0 499.0 383.0 L 499.0 411.5 Q 499.0 421.0 508.5 421.0 L 533.0 421.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 154.0 272.0 L 371.0 272.0 A 5.0 5.0 0 0 1 381.0 272.0 L 551.0 272.0 Q 565.0 272.0 565.0 286.0 L 565.0 389.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 129.0 732.0 L 129.0 585.0 Q 129.0 571.0 143.0 571.0 L 351.0 571.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 154.0 468.0 L 342.0 468.0 Q 356.0 468.0 356.0 482.0 L 356.0 527.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 129.0 732.0 L 129.0 577.0 Q 129.0 563.0 143.0 563.0 L 351.0 563.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 154.0 468.0 L 351.0 468.0 Q 365.0 468.0 365.0 482.0 L 365.0 527.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 565.0 483.0 L 565.0 674.0 Q 565.0 688.0 579.0 688.0 L 836.0 688.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 376.0 617.0 L 376.0 857.0 Q 376.0 871.0 390.0 871.0 L 836.0 871.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 886.0 688.0 L 1064.0 688.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 886.0 871.0 L 956.0 871.0 A 5.0 5.0 0 0 1 966.0 871.0 L 1064.0 871.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 861.0 924.0 L 861.0 1002.0 Q 861.0 1016.0 875.0 1016.0 L 1064.0 1016.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1089.0 741.0 L 1089.0 768.4 Q 1089.0 779.0 1099.6 779.0 L 1294.0 779.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1114.0 871.0 L 1287.1 871.0 Q 1300.0 871.0 1300.0 883.9 L 1300.0 917.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1089.0 741.0 L 1089.0 775.6 Q 1089.0 789.0 1102.4 789.0 L 1294.0 789.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1114.0 871.0 L 1295.1 871.0 Q 1308.0 871.0 1308.0 883.9 L 1308.0 917.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1089.0 991.0 L 1089.0 955.7 Q 1089.0 942.0 1102.7 942.0 L 1294.0 942.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1089.0 846.0 L 1089.0 818.6 Q 1089.0 808.0 1099.6 808.0 L 1294.0 808.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1344.0 942.0 L 1526.0 942.0 Q 1540.0 942.0 1540.0 928.0 L 1540.0 742.0 Q 1540.0 728.0 1554.0 728.0 L 1636.0 728.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1686.0 728.0 L 1807.0 728.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 1344.0 799.0 L 1535.0 799.0 A 5.0 5.0 0 0 1 1545.0 799.0 L 1634.0 799.0 Q 1641.0 799.0 1641.0 806.0 L 1641.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 1344.0 799.0 L 1535.0 799.0 A 5.0 5.0 0 0 1 1545.0 799.0 L 1643.0 799.0 Q 1650.0 799.0 1650.0 806.0 L 1650.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1686.0 849.0 L 1807.0 849.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1832.0 914.0 L 1832.0 1162.0 Q 1832.0 1176.0 1818.0 1176.0 L 334.0 1176.0 Q 320.0 1176.0 320.0 1162.0 L 320.0 771.0 Q 320.0 757.0 306.0 757.0 L 154.0 757.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 114.0 1273.0 L 114.0 1255.7 Q 114.0 1249.0 107.3 1249.0 L 38.0 1249.0 Q 24.0 1249.0 24.0 1235.0 L 24.0 987.0 Q 24.0 973.0 38.0 973.0 L 110.0 973.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
@@ -123,10 +123,10 @@
   <text x="479.9" y="360.8" text-anchor="middle" font-size="10" fill="#ea580c">change events</text>
   <rect x="226.4" y="252.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="247.4" y="263.8" text-anchor="middle" font-size="10" fill="#ea580c">events</text>
-  <rect x="94.0" y="551.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="139.0" y="562.8" text-anchor="middle" font-size="10" fill="#8b95a5">nightly export</text>
-  <rect x="195.6" y="448.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="207.6" y="459.8" text-anchor="middle" font-size="10" fill="#8b95a5">CSV</text>
+  <rect x="94.0" y="543.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="139.0" y="554.8" text-anchor="middle" font-size="10" fill="#8b95a5">nightly export</text>
+  <rect x="195.5" y="448.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="207.5" y="459.8" text-anchor="middle" font-size="10" fill="#8b95a5">CSV</text>
   <rect x="573.8" y="668.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="594.8" y="679.8" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
   <rect x="380.9" y="851.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -138,14 +138,14 @@
   <text x="910.0" y="838.8" text-anchor="middle" font-size="10" fill="#7c3aed">conform</text>
   <rect x="866.9" y="996.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="890.9" y="1007.8" text-anchor="middle" font-size="10" fill="#7c3aed">conform</text>
-  <rect x="1097.5" y="759.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1127.5" y="770.8" text-anchor="middle" font-size="10" fill="#7c3aed">aggregate</text>
+  <rect x="1097.5" y="769.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1127.5" y="780.8" text-anchor="middle" font-size="10" fill="#7c3aed">aggregate</text>
   <rect x="1372.1" y="922.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1387.1" y="933.8" text-anchor="middle" font-size="10" fill="#7c3aed">sync</text>
   <rect x="1707.1" y="708.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1719.1" y="719.8" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
-  <rect x="1413.7" y="779.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1455.7" y="790.8" text-anchor="middle" font-size="10" fill="#8b95a5">train / score</text>
+  <rect x="1413.4" y="779.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1455.4" y="790.8" text-anchor="middle" font-size="10" fill="#8b95a5">train / score</text>
   <rect x="1716.4" y="829.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1737.4" y="840.8" text-anchor="middle" font-size="10" fill="#8b95a5">scores</text>
   <rect x="1836.0" y="950.1" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
