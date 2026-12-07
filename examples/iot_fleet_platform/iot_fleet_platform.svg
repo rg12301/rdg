@@ -33,7 +33,7 @@
   <path d="M 2136.0 600.0 L 2136.0 553.0 Q 2136.0 539.0 2150.0 539.0 L 2244.8 539.0 Q 2258.0 539.0 2258.0 525.8 L 2258.0 501.5 Q 2258.0 492.0 2267.5 492.0 L 2362.0 492.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 2161.0 473.0 L 2368.3 473.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 2136.0 326.0 L 2136.0 308.7 Q 2136.0 302.0 2129.3 302.0 L 1228.0 302.0 A 5.0 5.0 0 0 0 1218.0 302.0 L 1151.0 302.0 A 5.0 5.0 0 0 0 1141.0 302.0 L 924.0 302.0 Q 910.0 302.0 910.0 316.0 L 910.0 348.4 Q 910.0 361.0 897.4 361.0 L 798.7 361.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 2111.0 185.0 L 1151.0 185.0 A 5.0 5.0 0 0 0 1141.0 185.0 L 787.0 185.0 Q 773.0 185.0 773.0 199.0 L 773.0 348.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 2111.0 194.0 L 1151.0 194.0 A 5.0 5.0 0 0 0 1141.0 194.0 L 787.0 194.0 Q 773.0 194.0 773.0 208.0 L 773.0 348.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 2015.0 473.0 L 2015.0 611.0 Q 2015.0 625.0 2029.0 625.0 L 2111.0 625.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="2015.0" cy="473.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1887.0 473.0 L 2111.0 473.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -134,8 +134,8 @@
   <text x="2209.5" y="616.8" text-anchor="middle" font-size="10" fill="#7c3aed">read</text>
   <rect x="2099.0" y="282.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="2126.0" y="293.8" text-anchor="middle" font-size="10" fill="#ea580c">firmware</text>
-  <rect x="1983.4" y="165.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2007.4" y="176.8" text-anchor="middle" font-size="10" fill="#ea580c">command</text>
+  <rect x="1983.4" y="174.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="2007.4" y="185.8" text-anchor="middle" font-size="10" fill="#ea580c">command</text>
   <rect x="1925.3" y="453.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1940.3" y="464.8" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
   <rect x="1753.8" y="605.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>

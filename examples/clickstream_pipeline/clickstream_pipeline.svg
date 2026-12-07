@@ -16,7 +16,7 @@
   <path d="M 384.0 205.0 L 514.8 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 573.2 205.0 L 796.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 846.0 205.0 L 1006.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 846.0 224.0 L 917.0 224.0 Q 931.0 224.0 931.0 238.0 L 931.0 360.0 Q 931.0 374.0 945.0 374.0 L 1242.0 374.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 846.0 224.0 L 917.0 224.0 Q 931.0 224.0 931.0 238.0 L 931.0 363.0 Q 931.0 377.0 945.0 377.0 L 1242.0 377.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 821.0 180.0 L 821.0 167.0 Q 821.0 162.0 826.0 162.0 L 1242.0 162.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1267.0 246.0 L 1267.0 289.0 Q 1267.0 303.0 1253.0 303.0 L 936.0 303.0 A 5.0 5.0 0 0 0 926.0 303.0 L 835.0 303.0 Q 821.0 303.0 821.0 317.0 L 821.0 403.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 821.0 493.0 L 821.0 548.0 Q 821.0 562.0 835.0 562.0 L 1237.3 562.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
@@ -86,8 +86,8 @@
   <text x="616.7" y="196.8" text-anchor="middle" font-size="10" fill="#ea580c">consume</text>
   <rect x="923.7" y="185.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="944.7" y="196.8" text-anchor="middle" font-size="10" fill="#8b95a5">lookup</text>
-  <rect x="939.8" y="354.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="960.8" y="365.8" text-anchor="middle" font-size="10" fill="#7c3aed">insert</text>
+  <rect x="939.8" y="357.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="960.8" y="368.8" text-anchor="middle" font-size="10" fill="#7c3aed">insert</text>
   <rect x="845.8" y="142.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="860.8" y="153.8" text-anchor="middle" font-size="10" fill="#7c3aed">sink</text>
   <rect x="1232.1" y="283.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>

@@ -1489,6 +1489,7 @@ fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecis
 /// undo it.
 fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> ReviewedLayout {
     let Routed { mut layout, mut edge_plans, passes, config } = routed;
+    crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens);
     let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
     crate::canvas::finalize_canvas(compiled, &mut layout, &mut edge_plans, config.margin_x, config.margin_y, &config.tokens);
