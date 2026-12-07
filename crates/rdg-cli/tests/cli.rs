@@ -465,3 +465,22 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
     assert_eq!(xml.matches("endArrow=oval").count(), 4, "{xml}");
     assert_eq!(xml.matches("startArrow=oval").count(), 2, "{xml}");
 }
+
+/// The tight-titles bet is settled on the drawings the reader sees, compacted and
+/// finished (docs section 65): on youtube_architecture the uncompacted drawings rated
+/// tight better (3876 against 3947), the finished ones rate wide better (3803 against
+/// 3780), so the default render is the wide one.
+#[test]
+fn test_the_titles_bet_judges_the_finished_drawings() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/youtube_architecture/youtube_architecture.yaml");
+    let render = |titles: Option<&str>| {
+        let mut cmd = Command::new(bin());
+        if let Some(t) = titles {
+            cmd.env("RDG_TITLES", t);
+        }
+        let out = cmd.args(["-i", file.to_str().unwrap(), "-o", "/dev/stdout", "--svg-engine", "native"]).output().expect("run rdg");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        out.stdout
+    };
+    assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
+}

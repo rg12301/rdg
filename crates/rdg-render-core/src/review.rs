@@ -129,10 +129,11 @@ pub(crate) const W_CROSSING: f64 = 100.0;
 pub(crate) const W_BEND: f64 = 55.0;
 pub(crate) const W_LEN: f64 = 0.1;
 /// Per px of room left of a group's content under its title, in the choice between
-/// tight and wide titles: a crossing (100) buys 50 px. Measured on the fixtures: at 1
-/// the wide layout kept 3256 px of room for 242 crossings, at 2 it is 2619 px for 246,
-/// at 3 1599 px for 252 with seven more close pairs.
-const W_TITLE_ROOM: f64 = 2.0;
+/// tight and wide titles: a crossing (100) buys 100 px. Measured on the fixtures' finished
+/// drawings (docs section 65): at 2 the wide layout kept 1375 px of room for 195
+/// crossings and 964 bends, at 1 1969 px for 194 and 956 with two fewer foreign
+/// crossings, at 0.5 2139 px (a group with an empty column), at 0 3031 px for 188.
+const W_TITLE_ROOM: f64 = 1.0;
 /// Per px of the canvas's side (the square root of its area), in the choice between
 /// whole layouts: a drawing a reader must shrink or scroll costs, so a layout that routes
 /// as well on a smaller page wins, and one that needs the page to beat a crossing (100)
@@ -1414,33 +1415,33 @@ pub fn compute_reviewed_layout(
     max_passes: u32,
     decision: &AlgorithmDecision,
 ) -> Result<ReviewedLayout> {
-    let tight = compute_reviewed_layout_with(compiled, base_config, max_passes, decision)?;
-    // Tight group titles are a bet settled on the *final* result (the retries after
-    // the first pass can turn a tighter layout into more crossings): the same run
-    // with wide titles, and the one that reads better wins — its plan score plus the
-    // anomalies left, plus a charge per px of room left under titles.
+    // Tight group titles are a bet settled on the drawing the reader sees: the same run
+    // with wide titles, each compacted and finished, and the one that reads better wins
+    // (its plan score, the anomalies left, and a charge per px of room under titles).
+    // Judged before compaction, the bet chose drawings that compaction then made worse.
+    let finished = |config: &LayoutConfig| -> Result<ReviewedLayout> {
+        let routed = compute_reviewed_layout_with(compiled, config, max_passes, decision)?;
+        Ok(finish(compiled, compacted(compiled, routed, decision), decision))
+    };
+    let tight = finished(base_config)?;
     let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
-    let chosen = if try_wide {
-        let wide = compute_reviewed_layout_with(compiled, &LayoutConfig { tight_titles: false, ..base_config.clone() }, max_passes, decision)?;
-        let judge = |r: &Routed| {
-            let f = finish(compiled, r.clone(), decision);
-            let room: f64 = f.layout.group_title_shift.values().sum();
-            badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
-        };
-        let (bt, bw) = (judge(&tight), judge(&wide));
-        if switches::debug(Topic::Groups) {
-            eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
-        }
-        if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight }
-    } else {
-        tight
+    if !try_wide {
+        return Ok(tight);
+    }
+    let wide = finished(&LayoutConfig { tight_titles: false, ..base_config.clone() })?;
+    let judge = |f: &ReviewedLayout| {
+        let room: f64 = f.layout.group_title_shift.values().sum();
+        badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
     };
-    Ok(finish(compiled, compacted(compiled, chosen, decision), decision))
+    let (bt, bw) = (judge(&tight), judge(&wide));
+    if switches::debug(Topic::Groups) {
+        eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
+    }
+    Ok(if forced.as_deref() == Some("wide") || bw < bt { wide } else { tight })
 }
 
 /// A laid-out, routed diagram the review has settled on, before the finishing passes.
-#[derive(Clone)]
 struct Routed {
     layout: LayoutResult,
     edge_plans: HashMap<EdgeIndex, EdgeRoutingPlan>,
@@ -1450,8 +1451,8 @@ struct Routed {
 
 /// The routed drawing compacted along the flow and across it (every gap that holds
 /// nothing closes to its spacing; the routes keep their shape), kept when the whole
-/// judges better. Last of the whole-layout choices, so it only ever shrinks the drawing
-/// the bets above settled on.
+/// judges better. Last of the whole-layout choices but the titles bet, which judges each
+/// variant after it, so it only ever shrinks the drawing the other bets settled on.
 fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision) -> Routed {
     if switches::no_compact_pass() {
         return routed;

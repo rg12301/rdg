@@ -28,6 +28,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — the finished drawing decides**:
+  - *The titles bet is judged on the finished drawings*: the review's tight-or-wide
+    group titles choice compacts and finishes both layouts before comparing them, at
+    one point per px of room left under titles (was two, judged before compaction),
+    so it no longer picks a layout compaction then makes worse (marketplace's hop over
+    the HTTPS bus and six extra bends gone); docs section 65.
+
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
     lanes, tight titles, the strip fold, wider and tighter spacing) is judged on the
