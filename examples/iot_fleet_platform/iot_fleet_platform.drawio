@@ -388,14 +388,19 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_fleet_ui_registry_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1887.0" y="473.0" as="sourcePoint"/>
-            <mxPoint x="2015.0" y="473.0" as="targetPoint"/>
+        <mxCell id="e_fleet_ui_registry" value="REST" style="exitX=0.72321;exitY=0.42857;exitDx=0;exitDy=0;exitPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;strokeWidth=2;endArrow=none;" edge="1" source="fleet_ui" parent="1">
+          <mxGeometry x="-0.0643" y="-0.0" relative="1" as="geometry">
+            <mxPoint x="2001.0" y="473.0" as="targetPoint"/>
+            <Array as="points">
+            </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_fleet_ui_registry" value="REST" style="exitX=0.72321;exitY=0.42857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29839;entryY=0.51190;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="fleet_ui" target="registry" parent="1">
-          <mxGeometry x="-0.5238" y="-0.0" relative="1" as="geometry"/>
+        <mxCell id="e_fleet_ui_registry_trunk1" value="" style="entryX=0.29839;entryY=0.51190;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;startArrow=none;" edge="1" target="registry" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="2001.0" y="473.0" as="sourcePoint"/>
+            <Array as="points">
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="e_fleet_ui_ota" value="" style="exitX=1.86161;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.23958;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;startArrow=none;" edge="1" target="ota" parent="1">
           <mxGeometry relative="1" as="geometry">

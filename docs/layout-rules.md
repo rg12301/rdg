@@ -2900,3 +2900,33 @@ and the folded step must cross no more than the old. Measured r51a → r51c: one
 fixture changes (observability, length −35 px, width −2), every count identical;
 the step on every other bundled trunk is two lanes or more past its rung line
 (booking 36, multiplayer 21 to 54, ride_hailing up to 275) and stays as it is.
+
+## 62. A line is drawn once, its dashes meeting at the joins (2026-12-07)
+
+The curved joins (section 60) left the dashed OTLP bus messy: the heavy run
+(section 58) was drawn under the edge's own thin path, and on the shared stretch the
+thin dashes, with their own period and phase, showed inside the heavy line's gaps; a
+member's curve landed wherever the heavy pattern happened to be, often in a gap, so
+the join read as a thin dash crossing a thick one. Solid buses hid the overlap.
+
+Each line is now drawn once, cut into strokes (`trunk::strokes`): thin where it is
+the arrow's own, heavy where its bundle shares it. The cut where a member meets a
+line is where its curve lands (`Merge::to` / `Merge::from`), not the tee, so the
+heavy stretch begins where the second line actually merges in; a member that kept
+its dot cuts at the tee. The heavy stretch is cut again at every such point and the
+dashes are anchored there: a dash of the heavy line starts at each join and ends at
+each branch, a line that ends by joining another ends on a whole dash, the thin
+stretch before the first join ends on a whole dash, and the thin piece left under an
+arrowhead ends on a dash at the tip. A stroke that must both start and end on a dash
+has its pattern stretched to a whole number of periods plus one dash (a small change
+on a long stroke; a short curve becomes one solid stroke). Corners keep the radius
+the whole line gives them (`path::fillet_radii`), so a cut beside a corner does not
+tighten its curve. The SVG writes `stroke-dashoffset` for the anchoring
+(`fit_dash`, with `path::path_length` measuring the curves and jumps); draw.io
+cannot offset a dash, so each piece's pattern starts at its beginning, which is the
+join, and a free piece that must end on a dash is written backwards. The heavy
+draw.io cell is the edge's own style at the wider stroke: mxGraph multiplies
+`dashPattern` by the stroke width unless `fixDash=1`, so the old `trunk_style` had
+scaled the pattern twice. The label stays on the piece that carries the edge's id,
+the arrowhead on the piece that reaches the target. Measured: 0 fixtures differ,
+every total identical; 19 fixtures with a bus redrawn, the rest byte-identical.

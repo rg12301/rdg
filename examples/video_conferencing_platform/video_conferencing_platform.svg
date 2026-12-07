@@ -19,8 +19,9 @@
   <text x="679.0" y="504.9" font-size="11" font-weight="bold" fill="#94a3b8">Third parties</text>
   <path d="M 146.0 246.0 L 146.0 282.0 Q 146.0 296.0 160.0 296.0 L 285.0 296.0 Q 299.0 296.0 299.0 310.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 458.0 246.0 L 458.0 282.0 Q 458.0 296.0 444.0 296.0 L 385.0 296.0 A 5.0 5.0 0 0 0 375.0 296.0 L 313.0 296.0 Q 299.0 296.0 299.0 310.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 299.0 296.0 L 299.0 380.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 299.0 234.0 L 299.0 387.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 299.0 234.0 L 299.0 310.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 299.0 310.0 L 299.0 380.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
+  <path d="M 299.0 380.0 L 299.0 387.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 121.0 181.0 L 38.0 181.0 Q 24.0 181.0 24.0 195.0 L 24.0 878.0 Q 24.0 892.0 38.0 892.0 L 155.0 892.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 503.0 181.0 L 628.0 181.0 Q 642.0 181.0 642.0 195.0 L 642.0 918.0 Q 642.0 932.0 628.0 932.0 L 441.0 932.0 A 5.0 5.0 0 0 0 431.0 932.0 L 391.0 932.0 A 5.0 5.0 0 0 0 381.0 932.0 L 205.0 932.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 453.0 181.0 L 394.0 181.0 Q 380.0 181.0 380.0 195.0 L 380.0 300.0 Q 380.0 314.0 366.0 314.0 L 304.0 314.0 A 5.0 5.0 0 0 0 294.0 314.0 L 117.0 314.0 Q 103.0 314.0 103.0 328.0 L 103.0 655.0 Q 103.0 669.0 117.0 669.0 L 181.0 669.0 Q 195.0 669.0 195.0 683.0 L 195.0 755.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

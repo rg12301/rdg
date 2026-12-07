@@ -69,6 +69,25 @@ pub(crate) fn dash_attr(dash: Option<&str>) -> Option<(&'static str, String)> {
     dash.map(|d| ("stroke-dasharray", d.to_string()))
 }
 
+/// A dash pattern fitted to a path `len` long that must start on a dash (`from`) and
+/// end on one (`to`): with both, the pattern is stretched to the nearest whole number
+/// of periods plus a dash; with only the end, it is laid back from there by an offset.
+fn fit_dash(dash: &str, len: f64, from: bool, to: bool) -> (String, Option<f64>) {
+    let marks: Vec<f64> = dash.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+    // An odd list repeats to make an even one.
+    let period = marks.iter().sum::<f64>() * if marks.len() % 2 == 1 { 2.0 } else { 1.0 };
+    let Some(&first) = marks.first().filter(|_| to && period > 0.0) else {
+        return (dash.to_string(), None);
+    };
+    if from {
+        let k = ((len - first) / period).round().max(0.0);
+        let scale = len / (k * period + first);
+        return (marks.iter().map(|m| format!("{:.2}", m * scale)).collect::<Vec<_>>().join(" "), None);
+    }
+    let off = (first - len).rem_euclid(period);
+    (dash.to_string(), (off > 0.05 && period - off > 0.05).then_some(off))
+}
+
 // ---------------------------------------------------------------------------
 // Arrowhead markers
 // ---------------------------------------------------------------------------
@@ -344,7 +363,9 @@ pub fn render_svg(
         })
         .flatten()
         .collect();
-    let runs = trunk::shared_runs(edges.iter().map(|(i, e)| (*i, e.pts.as_slice())), edge_plans);
+    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.pts.as_slice())).collect();
+    let head_len = |e: &EdgeDraw| (if e.tail.is_some() { theme.edge.head_size } else { 0.0 }, if e.head.is_some() { theme.edge.head_size } else { 0.0 });
+    let strokes = trunk::strokes(&paths, edge_plans, &merges, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
         let jumps: Vec<(f64, f64)> = if jumps_on {
@@ -352,48 +373,58 @@ pub fn render_svg(
         } else {
             Vec::new()
         };
-        // The stretch of the line its bundle shares, heavier and under the line, short
-        // of an arrowhead by the head's length (docs section 58).
-        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5;
-        for r in runs.get(&e_idx).map_or(&[][..], Vec::as_slice) {
-            let total: f64 = r.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
-            let head = if e.head.is_some() && near(r[r.len() - 1], e.pts[e.pts.len() - 1]) { theme.edge.head_size } else { 0.0 };
-            let tail = if e.tail.is_some() && near(r[0], e.pts[0]) { theme.edge.head_size } else { 0.0 };
-            let r = trunk::sub_path(r, tail, total - head);
-            if r.len() < 2 {
+        // The line is drawn once, stroke by stroke: heavier where its bundle shares it
+        // (docs section 58), each stroke's dashes anchored where members meet it
+        // (section 62). A member's line bends through its tee onto the line it joins:
+        // the path runs to the bend's start, a quadratic through the tee, and on along
+        // the join.
+        let (merge_start, merge_end) = merges.get(&e_idx).copied().unwrap_or((None, None));
+        let total: f64 = e.pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
+        let own = strokes.get(&e_idx).map_or(&whole[..], Vec::as_slice);
+        // Corners as the whole line takes them, so a stroke cut near one keeps its curve.
+        let mut line = e.pts.clone();
+        let last = line.len() - 1;
+        line[0] = merge_start.map_or(line[0], |m| m.to);
+        line[last] = merge_end.map_or(line[last], |m| m.from);
+        let radii = path::fillet_radii(&line, &tees);
+        let radius_at = |p: (f64, f64)| line[1..last].iter().position(|q| (q.0 - p.0).abs() < 1e-6 && (q.1 - p.1).abs() < 1e-6).map_or(0.0, |i| radii[i]);
+        for s in own {
+            let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
+            let mut pts = if own.len() == 1 { e.pts.clone() } else { trunk::sub_path(&e.pts, s.from, s.to) };
+            if pts.len() < 2 {
                 continue;
             }
-            let d = path::build_orthogonal_svg_path_with_jumps(r[0], r[r.len() - 1], &r[1..r.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
-            let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * theme.edge.trunk_width))];
-            attrs.extend(dash_attr(e.look.dash.as_deref().map(|d| trunk::scale_dash(d, theme.edge.trunk_width)).as_deref()));
+            let ms = merge_start.filter(|_| at_start);
+            let me = merge_end.filter(|_| at_end);
+            let n = pts.len();
+            pts[0] = ms.map_or(pts[0], |m| m.to);
+            pts[n - 1] = me.map_or(pts[n - 1], |m| m.from);
+            let corners: Vec<f64> = if own.len() == 1 { radii.clone() } else { pts[1..n - 1].iter().map(|&p| radius_at(p)).collect() };
+            let mut d = path::build_with_radii(&pts, &corners, &jumps, tokens.px(path::JUMP_RADIUS));
+            if let Some(m) = ms {
+                d = format!("M {:.1} {:.1} Q {:.1} {:.1}{}", m.from.0, m.from.1, m.tee.0, m.tee.1, &d[1..]);
+            }
+            if let Some(m) = me {
+                d.push_str(&format!(" Q {:.1} {:.1} {:.1} {:.1}", m.tee.0, m.tee.1, m.to.0, m.to.1));
+            }
+            let weight = if s.heavy { theme.edge.trunk_width } else { 1.0 };
+            let len = path::path_length(&d);
+            let (dash, offset) = e.look.dash.as_deref().map(|p| if s.heavy { trunk::scale_dash(p, weight) } else { p.to_string() }).map_or((None, None), |p| {
+                let (p, o) = fit_dash(&p, len, s.dash_from, s.dash_to);
+                (Some(p), o)
+            });
+            let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
+            attrs.extend(dash_attr(dash.as_deref()));
+            attrs.extend(offset.map(|o| ("stroke-dashoffset", f1(o))));
+            if let Some(m) = e.head.as_ref().filter(|_| at_end) {
+                attrs.push(("marker-end", format!("url(#{m})")));
+            }
+            if let Some(m) = e.tail.as_ref().filter(|_| at_start) {
+                attrs.push(("marker-start", format!("url(#{m})")));
+            }
             el(&mut w, "path", &attrs)?;
         }
-        // A member's line bends through its tee onto the line it joins: the path runs
-        // to the bend's start, a quadratic through the tee, and on along the join.
-        let (merge_start, merge_end) = merges.get(&e_idx).copied().unwrap_or((None, None));
-        let p1 = merge_start.map_or(e.pts[0], |m| m.to);
-        let p2 = merge_end.map_or(e.pts[e.pts.len() - 1], |m| m.from);
-        let mut d = path::build_orthogonal_svg_path_with_jumps(p1, p2, &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
-        if let Some(m) = merge_start {
-            d = format!("M {:.1} {:.1} Q {:.1} {:.1}{}", m.from.0, m.from.1, m.tee.0, m.tee.1, &d[1..]);
-        }
-        if let Some(m) = merge_end {
-            d.push_str(&format!(" Q {:.1} {:.1} {:.1} {:.1}", m.tee.0, m.tee.1, m.to.0, m.to.1));
-        }
-        let mut attrs = vec![
-            ("d", d),
-            ("fill", "none".into()),
-            ("stroke", e.look.color.clone()),
-            ("stroke-width", f1(e.look.width)),
-        ];
-        attrs.extend(dash_attr(e.look.dash.as_deref()));
-        if let Some(m) = &e.head {
-            attrs.push(("marker-end", format!("url(#{m})")));
-        }
-        if let Some(m) = &e.tail {
-            attrs.push(("marker-start", format!("url(#{m})")));
-        }
-        el(&mut w, "path", &attrs)?;
         if merge_end.is_none() && edge_plans.get(&e_idx).is_some_and(|p| p.junction.is_some()) {
             let j = e.pts[e.pts.len() - 1];
             el(&mut w, "circle", &[("cx", f1(j.0)), ("cy", f1(j.1)), ("r", f1(e.look.width + 2.0)), ("fill", e.look.color.clone())])?;
@@ -908,6 +939,29 @@ mod tests {
             0.0,
         );
         render_svg(&compiled, &layout, &edge_plans, &theme, None, &tokens).unwrap()
+    }
+
+    #[test]
+    fn a_dashed_bus_is_drawn_once_with_its_dashes_meeting_at_the_joins() {
+        // Three services publishing to one queue: one trunk, two members joining it.
+        let mut p = payload_with_types(&[("a", "service"), ("b", "service"), ("c", "service"), ("bus", "queue")]);
+        p.edges = vec![EdgeDef { from: vec!["a".to_string(), "b".into(), "c".into()].into(), to: "bus".into(), edge_style: Some("async".into()), ..Default::default() }];
+        let svg = render(&p, "light");
+        let paths: Vec<&str> = svg.split("<path d=\"").skip(1).filter(|c| c.contains("stroke-dasharray")).collect();
+        let ends = |c: &str| {
+            let d: Vec<f64> = c.split('"').next().unwrap_or("").split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            ((d[0], d[1]), (d[d.len() - 2], d[d.len() - 1]))
+        };
+        let heavy: Vec<&&str> = paths.iter().filter(|c| c.contains("stroke-width=\"2.0\"")).collect();
+        assert!(!heavy.is_empty(), "{svg}");
+        // The heavy line takes over where a thin one stops: no thin stroke runs on under
+        // it, and the thin one ends on a whole dash there.
+        for h in &heavy {
+            let (start, _) = ends(h);
+            let thin_into = paths.iter().filter(|c| !c.contains("stroke-width=\"2.0\"") && ends(c).1 == start).count();
+            assert!(thin_into >= 1, "nothing thin ends where {h} starts");
+        }
+        assert!(svg.contains("stroke-dashoffset"), "{svg}");
     }
 
     #[test]

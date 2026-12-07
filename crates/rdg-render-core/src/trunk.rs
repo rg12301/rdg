@@ -1054,32 +1054,87 @@ pub fn sub_path(path: &[Pt], from: f64, to: f64) -> Vec<Pt> {
     out
 }
 
-/// The stretch of each edge's line its bundle shares: from its source to the farthest
-/// dot a member branches off at, and from the nearest dot a member joins at to its
-/// target. Drawn heavier, the trunk reads as the bundle's main line and the branches
-/// as its parts (docs section 58). A member's run past another's join is shared too.
-pub fn shared_runs<'a>(paths: impl IntoIterator<Item = (EdgeIndex, &'a [Pt])>, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>) -> HashMap<EdgeIndex, Vec<Vec<Pt>>> {
+/// One stroke of an edge's line (docs section 62): the stretch between arc lengths
+/// `from` and `to` along its path, `heavy` where its bundle shares it; `dash_from`
+/// when a dash must start at `from`, `dash_to` when one must end at `to`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stroke {
+    pub from: f64,
+    pub to: f64,
+    pub heavy: bool,
+    pub dash_from: bool,
+    pub dash_to: bool,
+}
+
+/// Each edge's line cut into strokes, so no stretch is drawn twice: thin where it is
+/// its own, heavy where its bundle shares it — from its source to the farthest point
+/// a member branches off at, and from the nearest point a member joins at to its
+/// target (docs section 58); a member's run past another's join is shared too. A
+/// member's point on the line is where its curve meets it ([`merge`]), else its tee.
+/// The heavy stretch is cut at every such point and a dash of it starts at each join
+/// and ends at each branch, so a joining member's last dash runs on into a dash of the
+/// heavy line and a branching member's first dash leaves the end of one; a line that
+/// ends by joining another, or where a member joins it, ends on a whole dash. `ends` gives the length of an edge's arrowhead at
+/// its start and its end: the heavy stroke stops short of one and a thin stroke under
+/// the head ends on a dash at the tip.
+pub fn strokes(
+    paths: &[(EdgeIndex, &[Pt])],
+    plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
+    merges: &HashMap<EdgeIndex, (Option<Merge>, Option<Merge>)>,
+    ends: impl Fn(EdgeIndex) -> (f64, f64),
+) -> HashMap<EdgeIndex, Vec<Stroke>> {
     let mut out = HashMap::new();
-    for (e, path) in paths {
-        let (mut branch_to, mut join_from): (Option<f64>, Option<f64>) = (None, None);
-        for p in plans.iter().filter(|(o, _)| **o != e).map(|(_, p)| p) {
+    for &(e, path) in paths {
+        let total: f64 = path.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let (mut branches, mut joins): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
+        for (o, p) in plans.iter().filter(|(o, _)| **o != e) {
+            let (ms, me) = merges.get(o).copied().unwrap_or((None, None));
             if let Some(s) = p.start.and_then(|t| arc_on_path(path, t)) {
-                branch_to = Some(branch_to.map_or(s, |v| v.max(s)));
+                branches.push(ms.and_then(|m| arc_on_path(path, m.from)).unwrap_or(s));
             }
             if let Some(s) = p.junction.and_then(|t| arc_on_path(path, t)) {
-                join_from = Some(join_from.map_or(s, |v| v.min(s)));
+                joins.push(me.and_then(|m| arc_on_path(path, m.to)).unwrap_or(s));
             }
         }
-        let total: f64 = path.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
-        let runs: Vec<Vec<Pt>> = [branch_to.map(|s| (0.0, s)), join_from.map(|s| (s, total))]
-            .into_iter()
-            .flatten()
-            .map(|(a, b)| sub_path(path, a, b))
-            .filter(|r| r.len() >= 2)
+        let branch_end = branches.iter().copied().reduce(f64::max);
+        let join_start = joins.iter().copied().reduce(f64::min);
+        let mut cuts: Vec<f64> = branches.iter().chain(&joins).copied().filter(|&s| s > 0.5 && s < total - 0.5).collect();
+        cuts.sort_by(f64::total_cmp);
+        cuts.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+        cuts.insert(0, 0.0);
+        cuts.push(total);
+        let at = |list: &[f64], s: f64| list.iter().any(|a| (a - s).abs() < 0.5);
+        let member_end = plans.get(&e).is_some_and(|p| p.junction.is_some());
+        let mut strokes: Vec<Stroke> = cuts
+            .windows(2)
+            .map(|w| {
+                let (from, to) = (w[0], w[1]);
+                let heavy = branch_end.is_some_and(|x| to <= x + 0.5) || join_start.is_some_and(|x| from >= x - 0.5);
+                let dash_from = at(&joins, from);
+                let dash_to = at(&branches, to) || (!heavy && at(&joins, to)) || (to >= total - 0.5 && member_end);
+                Stroke { from, to, heavy, dash_from, dash_to }
+            })
             .collect();
-        if !runs.is_empty() {
-            out.insert(e, runs);
+        let (tail, head) = ends(e);
+        if let Some(last) = strokes.last_mut().filter(|s| s.heavy && head > 0.0) {
+            if last.to - last.from > head + 0.5 {
+                last.to = total - head;
+                last.dash_to = false;
+                strokes.push(Stroke { from: total - head, to: total, heavy: false, dash_from: false, dash_to: true });
+            } else {
+                *last = Stroke { heavy: false, dash_to: true, ..*last };
+            }
         }
+        if let Some(first) = strokes.first_mut().filter(|s| s.heavy && tail > 0.0) {
+            if first.to - first.from > tail + 0.5 {
+                first.from = tail;
+                first.dash_from = false;
+                strokes.insert(0, Stroke { from: 0.0, to: tail, heavy: false, dash_from: false, dash_to: false });
+            } else {
+                first.heavy = false;
+            }
+        }
+        out.insert(e, strokes);
     }
     out
 }
@@ -1369,17 +1424,23 @@ mod tests {
     }
 
     #[test]
-    fn a_trunk_is_shared_from_the_first_join_to_the_target() {
-        // Trunk a: (0,0) right to (100,0), down to (100,80). Member b joins it at
-        // (40,0), member c at (100,30): the shared run is from (40,0) on.
+    fn a_trunk_is_heavy_from_the_first_join_and_drawn_once() {
+        // Trunk a: (0,0) right to (100,0), down to (100,80), an arrowhead of 7 at the
+        // end. Member b joins it at (40,0) and curves on to (54,0); member c ends at a
+        // dot at (100,30).
         let plan = |junction: Option<Pt>| EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction, start: None };
         let (a, b, c) = (EdgeIndex::new(0), EdgeIndex::new(1), EdgeIndex::new(2));
         let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(a, plan(None)), (b, plan(Some((40.0, 0.0)))), (c, plan(Some((100.0, 30.0))))].into_iter().collect();
+        let merges: HashMap<EdgeIndex, (Option<Merge>, Option<Merge>)> = [(b, (None, Some(Merge { from: (40.0, -14.0), tee: (40.0, 0.0), to: (54.0, 0.0) })))].into_iter().collect();
         let trunk: Vec<Pt> = vec![(0.0, 0.0), (100.0, 0.0), (100.0, 80.0)];
         let b_path: Vec<Pt> = vec![(40.0, -50.0), (40.0, 0.0)];
-        let runs = shared_runs([(a, trunk.as_slice()), (b, b_path.as_slice())], &plans);
-        assert_eq!(runs[&a], vec![vec![(40.0, 0.0), (100.0, 0.0), (100.0, 80.0)]]);
-        assert!(!runs.contains_key(&b), "b's own end is no join on its line");
+        let s = strokes(&[(a, trunk.as_slice()), (b, b_path.as_slice())], &plans, &merges, |e| (0.0, if e == a { 7.0 } else { 0.0 }));
+        let st = |from: f64, to: f64, heavy: bool, dash_from: bool, dash_to: bool| Stroke { from, to, heavy, dash_from, dash_to };
+        // Thin to where b lands, ending on a dash there; heavy from it, a dash starting
+        // at each landing; thin again under the head, ending on a dash at the tip.
+        assert_eq!(s[&a], vec![st(0.0, 54.0, false, false, true), st(54.0, 130.0, true, true, false), st(130.0, 173.0, true, true, false), st(173.0, 180.0, false, false, true)]);
+        // b is all its own and ends by joining: on a whole dash.
+        assert_eq!(s[&b], vec![st(0.0, 50.0, false, false, true)]);
         assert_eq!(sub_path(&trunk, 20.0, 150.0), vec![(20.0, 0.0), (100.0, 0.0), (100.0, 50.0)]);
     }
 

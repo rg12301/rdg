@@ -48,6 +48,7 @@ fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[(f6
 /// [`build_orthogonal_svg_path`] with line jumps at `jumps` (points on this path's
 /// horizontal legs where a vertical leg of another path crosses it), and a square
 /// corner wherever a fillet would cut past a tee of `tees` (a bundle's junction dots).
+#[cfg(test)]
 pub fn build_orthogonal_svg_path_with_jumps(
     p1: (f64, f64),
     p2: (f64, f64),
@@ -60,66 +61,125 @@ pub fn build_orthogonal_svg_path_with_jumps(
     all_points.push(p1);
     all_points.extend_from_slice(waypoints);
     all_points.push(p2);
+    let radii = fillet_radii(&all_points, tees);
+    build_with_radii(&all_points, &radii, jumps, jump_radius)
+}
 
-    let n = all_points.len();
-    if n <= 1 {
-        return String::new();
-    }
-    if n == 2 {
-        let (a, b) = (all_points[0], all_points[1]);
-        let mut d = format!("M {:.1} {:.1}", a.0, a.1);
-        run_with_jumps(&mut d, a, b, jumps, jump_radius);
-        return d;
-    }
-
-    let mut d = format!("M {:.1} {:.1}", all_points[0].0, all_points[0].1);
-    let mut current_pt = all_points[0];
-
-    for i in 1..n - 1 {
-        let prev = current_pt;
-        let corner = all_points[i];
-        let next = all_points[i + 1];
-
-        let d1_x = corner.0 - prev.0;
-        let d1_y = corner.1 - prev.1;
-        let len1 = (d1_x * d1_x + d1_y * d1_y).sqrt();
-
-        let d2_x = next.0 - corner.0;
-        let d2_y = next.1 - corner.1;
-        let len2 = (d2_x * d2_x + d2_y * d2_y).sqrt();
-
+/// The fillet each inner corner of `points` takes, 0 for a square one: it scales with
+/// the legs beside it ([`rdg_render_core::trunk::fillet`]), the first measured from
+/// the previous fillet's end.
+pub fn fillet_radii(points: &[(f64, f64)], tees: &[(f64, f64)]) -> Vec<f64> {
+    let mut radii = Vec::new();
+    let Some(&first) = points.first() else { return radii };
+    let mut current_pt = first;
+    for w in points.windows(3) {
+        let (corner, next) = (w[1], w[2]);
+        let len1 = (corner.0 - current_pt.0).hypot(corner.1 - current_pt.1);
+        let len2 = (next.0 - corner.0).hypot(next.1 - corner.1);
         let r = rdg_render_core::trunk::fillet(len1, len2);
-
         // A corner that holds a tee stays square: a fillet there curves the line away
         // from the dot, and the arrow joining at the dot reads as joining beside it.
         let tee = tees.iter().any(|t| (t.0 - corner.0).hypot(t.1 - corner.1) <= r);
         if r < 1.0 || len1 < 1.0 || len2 < 1.0 || tee {
+            radii.push(0.0);
+            current_pt = corner;
+        } else {
+            radii.push(r);
+            current_pt = (corner.0 + (next.0 - corner.0) / len2 * r, corner.1 + (next.1 - corner.1) / len2 * r);
+        }
+    }
+    radii
+}
+
+/// The path through `points` with the fillet `radii[i]` at inner corner `i` (square
+/// under 1 px), each no longer than the legs beside it: a stroke cut from a longer
+/// line keeps that line's corners (docs section 62).
+pub fn build_with_radii(points: &[(f64, f64)], radii: &[f64], jumps: &[(f64, f64)], jump_radius: f64) -> String {
+    let n = points.len();
+    if n <= 1 {
+        return String::new();
+    }
+    let mut d = format!("M {:.1} {:.1}", points[0].0, points[0].1);
+    let mut current_pt = points[0];
+    for (w, &r) in points.windows(3).zip(radii) {
+        let (corner, next) = (w[1], w[2]);
+        let (d1_x, d1_y) = (corner.0 - current_pt.0, corner.1 - current_pt.1);
+        let len1 = d1_x.hypot(d1_y);
+        let (d2_x, d2_y) = (next.0 - corner.0, next.1 - corner.1);
+        let len2 = d2_x.hypot(d2_y);
+        let r = r.min(len1).min(len2);
+        if r < 1.0 {
             run_with_jumps(&mut d, current_pt, corner, jumps, jump_radius);
             current_pt = corner;
         } else {
-            let u1_x = d1_x / len1;
-            let u1_y = d1_y / len1;
-            let u2_x = d2_x / len2;
-            let u2_y = d2_y / len2;
-
-            let in_pt = (corner.0 - u1_x * r, corner.1 - u1_y * r);
-            let out_pt = (corner.0 + u2_x * r, corner.1 + u2_y * r);
-
-            run_with_jumps(&mut d, current_pt, in_pt, jumps, jump_radius);
+            let in_pt = (corner.0 - d1_x / len1 * r, corner.1 - d1_y / len1 * r);
+            let out_pt = (corner.0 + d2_x / len2 * r, corner.1 + d2_y / len2 * r);
+            // A stroke cut where a fillet begins starts on the curve.
+            if (in_pt.0 - current_pt.0).hypot(in_pt.1 - current_pt.1) > 1e-6 {
+                run_with_jumps(&mut d, current_pt, in_pt, jumps, jump_radius);
+            }
             d.push_str(&format!(" Q {:.1} {:.1} {:.1} {:.1}", corner.0, corner.1, out_pt.0, out_pt.1));
             current_pt = out_pt;
         }
     }
-
-    let last = all_points[n - 1];
-    run_with_jumps(&mut d, current_pt, last, jumps, jump_radius);
-
+    // ...and one cut where a fillet ends stops on it.
+    if n == 2 || (points[n - 1].0 - current_pt.0).hypot(points[n - 1].1 - current_pt.1) > 1e-6 {
+        run_with_jumps(&mut d, current_pt, points[n - 1], jumps, jump_radius);
+    }
     d
+}
+
+/// The length of a path [`build_orthogonal_svg_path_with_jumps`] wrote (`M`, `L`, `Q`
+/// and the jumps' `A`), which a dash pattern laid back from its end needs; each
+/// quadratic is measured as 16 chords.
+pub fn path_length(d: &str) -> f64 {
+    let mut toks = d.split_whitespace();
+    let num = |t: &mut std::str::SplitWhitespace| -> f64 { t.next().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) };
+    let (mut at, mut len) = ((0.0, 0.0), 0.0);
+    while let Some(cmd) = toks.next() {
+        match cmd {
+            "M" => at = (num(&mut toks), num(&mut toks)),
+            "L" => {
+                let p = (num(&mut toks), num(&mut toks));
+                len += (p.0 - at.0).hypot(p.1 - at.1);
+                at = p;
+            }
+            "Q" => {
+                let (c, p) = ((num(&mut toks), num(&mut toks)), (num(&mut toks), num(&mut toks)));
+                let point = |t: f64| ((1.0 - t) * (1.0 - t) * at.0 + 2.0 * t * (1.0 - t) * c.0 + t * t * p.0, (1.0 - t) * (1.0 - t) * at.1 + 2.0 * t * (1.0 - t) * c.1 + t * t * p.1);
+                len += (0..16).map(|k| (point(k as f64 / 16.0), point((k + 1) as f64 / 16.0))).map(|(a, b)| (b.0 - a.0).hypot(b.1 - a.1)).sum::<f64>();
+                at = p;
+            }
+            "A" => {
+                let r = num(&mut toks);
+                for _ in 0..4 {
+                    num(&mut toks);
+                }
+                let p = (num(&mut toks), num(&mut toks));
+                len += 2.0 * r * ((p.0 - at.0).hypot(p.1 - at.1) / (2.0 * r)).min(1.0).asin();
+                at = p;
+            }
+            _ => {}
+        }
+    }
+    len
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_is_measured_along_its_curves_and_jumps() {
+        assert!((path_length("M 0.0 0.0 L 30.0 0.0 L 30.0 40.0") - 70.0).abs() < 1e-9);
+        // A straight quadratic, and a half-circle hop of radius 2 on a 20 px run.
+        assert!((path_length("M 0.0 0.0 Q 5.0 0.0 10.0 0.0") - 10.0).abs() < 1e-9);
+        let hop = path_length("M 0.0 0.0 L 8.0 0.0 A 2.0 2.0 0 0 1 12.0 0.0 L 20.0 0.0");
+        assert!((hop - (16.0 + 2.0 * std::f64::consts::PI)).abs() < 1e-9, "{hop}");
+        // A quarter bend of 14: |B'| = 28·√((1−t)² + t²), whose integral is 22.716.
+        let bend = path_length("M 0.0 0.0 Q 14.0 0.0 14.0 14.0");
+        assert!((bend - 22.716).abs() < 0.01, "{bend}");
+    }
 
     #[test]
     fn a_corner_that_holds_a_tee_is_square() {

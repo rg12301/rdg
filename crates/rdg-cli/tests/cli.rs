@@ -438,11 +438,26 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
     }
     let dio = run_with_stdin(&["-o", "/dev/stdout"], &yaml);
     let xml = String::from_utf8(dio.stdout).unwrap();
-    // Two fan-ins of three: two members each curve into a trunk, their cells ending at
-    // a loose target point; one fan-out of three: two members branch off a trunk from
-    // a loose source point. The trunk overlays (`_trunk<n>`) carry both and the
-    // legend's sample lines are not arrows.
-    let members: Vec<&str> = xml.split("<mxCell ").filter(|c| c.split('>').next().is_some_and(|head| head.contains("edge=\"1\""))).filter(|c| c.starts_with("id=\"e_") && !c.split('"').nth(1).is_some_and(|id| id.contains("_trunk"))).collect();
-    assert_eq!(members.iter().filter(|c| c.contains("as=\"targetPoint\"")).count(), 4, "{xml}");
-    assert_eq!(members.iter().filter(|c| c.contains("as=\"sourcePoint\"")).count(), 2, "{xml}");
+    // Two fan-ins of three: two members each curve into a trunk, ending at a free point
+    // rather than a node; one fan-out of three: two members branch off a trunk from
+    // one. An edge's line is one cell per stroke (`<id>` and `<id>_trunk<n>`, docs
+    // section 62), so ends are counted per edge; the legend's sample lines are not
+    // arrows.
+    let mut edges: std::collections::BTreeMap<&str, (bool, bool)> = std::collections::BTreeMap::new();
+    for cell in xml.split("<mxCell ").filter(|c| c.starts_with("id=\"e_")) {
+        let head = cell.split('>').next().unwrap_or("");
+        if !head.contains("edge=\"1\"") {
+            continue;
+        }
+        let id = cell.split('"').nth(1).unwrap_or("");
+        // A label's leader is no part of the line.
+        if id.ends_with("_leader") {
+            continue;
+        }
+        let entry = edges.entry(id.split("_trunk").next().unwrap_or(id)).or_default();
+        entry.0 |= head.contains(" source=");
+        entry.1 |= head.contains(" target=");
+    }
+    assert_eq!(edges.values().filter(|(_, t)| !t).count(), 4, "{xml}");
+    assert_eq!(edges.values().filter(|(s, _)| !s).count(), 2, "{xml}");
 }

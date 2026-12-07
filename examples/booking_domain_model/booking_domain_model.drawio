@@ -181,14 +181,19 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_event_cancelled_evt_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+        <mxCell id="e_event_cancelled_evt_trunk0" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=none;" edge="1" source="cancelled_evt" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1404.0" y="443.0" as="sourcePoint"/>
-            <mxPoint x="1404.0" y="368.0" as="targetPoint"/>
+            <mxPoint x="1404.0" y="429.0" as="targetPoint"/>
+            <Array as="points">
+            </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_event_cancelled_evt" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.57647;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="cancelled_evt" target="event" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="e_event_cancelled_evt" value="" style="entryX=0.57647;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;strokeWidth=2;startArrow=none;" edge="1" target="event" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1404.0" y="429.0" as="sourcePoint"/>
+            <Array as="points">
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="e_aggregate_event" value="0..*" style="exitX=0.71500;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33529;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="aggregate" target="event" parent="1">
           <mxGeometry x="-0.2000" y="0.0" relative="1" as="geometry"/>
