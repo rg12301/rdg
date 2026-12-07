@@ -484,3 +484,41 @@ fn test_the_titles_bet_judges_the_finished_drawings() {
     };
     assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
 }
+
+/// Two groups side by side keep at least a group's padding through the compaction: on
+/// cicd_environments the pass along the flow slides CI up beside Source (0.02 px apart
+/// across, so the two are not ordered), and the pass across used to keep the gap they
+/// had then, leaving the two borders on one line.
+#[test]
+fn test_side_by_side_groups_keep_a_group_padding_apart() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/cicd_environments/cicd_environments.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_cicd_groups.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // A group's box is the dashed rect with the 10 px corner; (x0, y0, x1, y1).
+    let num = |tag: &str, key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let rects: Vec<(f64, f64, f64, f64)> = svg
+        .split("<rect")
+        .skip(1)
+        .map(|r| r.split('>').next().unwrap_or(""))
+        .filter(|r| r.contains("rx=\"10.0\"") && r.contains("stroke-dasharray=\"6 4\""))
+        .map(|r| (num(r, "x"), num(r, "y"), num(r, "x") + num(r, "width"), num(r, "y") + num(r, "height")))
+        .collect();
+    assert_eq!(rects.len(), 5, "{rects:?}");
+    // The default theme's group padding (`DesignTokens::group_pad`).
+    let gap = 32.0;
+    for (i, a) in rects.iter().enumerate() {
+        for b in &rects[i + 1..] {
+            let holds = |p: &(f64, f64, f64, f64), q: &(f64, f64, f64, f64)| p.0 <= q.0 && p.1 <= q.1 && p.2 >= q.2 && p.3 >= q.3;
+            if holds(a, b) || holds(b, a) {
+                continue;
+            }
+            // Side by side (overlapping in one axis), the borders stand the gap apart in
+            // the other; groups diagonal to each other are not side by side.
+            let (gx, gy) = ((b.0 - a.2).max(a.0 - b.2), (b.1 - a.3).max(a.1 - b.3));
+            assert!(gx.min(gy) >= 0.0 || gx.max(gy) >= gap, "groups {a:?} and {b:?} stand {gx} x {gy} px apart");
+        }
+    }
+}

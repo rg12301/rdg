@@ -40,6 +40,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *draw.io dashes match the SVG*: every dashed style carries `fixDash=1`, so
     draw.io no longer stretches a dash by the stroke width and the heavy trunk
     keeps the thin lines' pattern; docs section 66.
+  - *Groups side by side never touch*: the compactor keeps a group's padding between
+    two groups that stand alongside each other (cicd's CI and Source had shared a
+    border); docs section 67.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

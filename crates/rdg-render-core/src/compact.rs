@@ -4,7 +4,8 @@
 //! scanline finds every pair that overlaps across the axis and orders them along it;
 //! longest-path placement then moves each rectangle as far up (or left) as the ones
 //! before it allow, keeping between two of them the smaller of their current gap and
-//! the spacing their kinds want (node to node, edge to edge, node to edge). Route
+//! the spacing their kinds want (node to node, edge to edge, node to edge), and between
+//! two groups side by side at least a group's padding, opened if they have less. Route
 //! segments along the axis stretch or shrink between the rectangles they join, so no
 //! crossing, bend, port or junction changes: the order of everything that overlaps
 //! across the axis is the order it had. Rectangles that already overlap in both
@@ -65,6 +66,11 @@ struct Spacing {
     node_edge: f64,
     /// Between group borders, and between a border and a node outside it.
     group: f64,
+    /// The least two groups side by side keep, opened if they have less.
+    group_floor: f64,
+    /// Two groups closer than this across the axis are ordered along it, so the pass
+    /// cannot bring one alongside the other closer than `group_floor`.
+    group_reach: f64,
     /// Between a group border and a route: the band the review counts as a hug.
     group_edge: f64,
 }
@@ -158,21 +164,30 @@ struct Border {
 
 /// Ordered pairs of items that overlap across the axis, by a scanline over it, each
 /// with the separation to keep: the smaller of the gap they have and the spacing
-/// their kinds want (`spacing`). Items in one block constrain nothing between them.
-fn scanline_constraints(items: &[Item], root: &[usize], spacing: &dyn Fn(&Item, &Item) -> f64) -> Vec<Constraint> {
+/// their kinds want (`spacing`), and at least the `floor` a pair has, opened if they
+/// have less. Pairs with a floor are ordered too while they stand less than `reach`
+/// apart across the axis, keeping the gap they have. Items in one block constrain
+/// nothing between them.
+fn scanline_constraints(items: &[Item], root: &[usize], spacing: &dyn Fn(&Item, &Item) -> f64, floor: &dyn Fn(&Item, &Item) -> f64, reach: f64) -> Vec<Constraint> {
     let mut order: Vec<usize> = (0..items.len()).collect();
     order.sort_by(|&a, &b| items[a].x0.total_cmp(&items[b].x0).then(a.cmp(&b)));
     let mut active: Vec<usize> = Vec::new();
     let mut out = Vec::new();
     for &i in &order {
-        active.retain(|&j| items[j].x1 + 1e-6 >= items[i].x0);
+        active.retain(|&j| items[j].x1 + reach + 1e-6 >= items[i].x0);
         for &j in &active {
             if root[i] == root[j] || !constrained(&items[i], &items[j]) {
                 continue;
             }
+            let across = items[i].x0 - items[j].x1;
+            if across > 1e-6 && !(across < reach && floor(&items[i], &items[j]) > 0.0) {
+                continue;
+            }
             let (a, b) = if items[j].y1 <= items[i].y0 + 1e-6 { (j, i) } else if items[i].y1 <= items[j].y0 + 1e-6 { (i, j) } else { continue };
             let gap = (items[b].y0 - items[a].y1).max(0.0);
-            out.push(Constraint { a, b, sep: gap.min(spacing(&items[a], &items[b])) });
+            let want = spacing(&items[a], &items[b]);
+            let least = if across > 1e-6 { 0.0 } else { floor(&items[a], &items[b]).min(want) };
+            out.push(Constraint { a, b, sep: gap.min(want).max(least) });
         }
         active.push(i);
     }
@@ -633,7 +648,12 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
     let related = |a: &Item, b: &Item| matches!((a.scope, b.scope), (Some(g), Some(h)) if tree.contains(g, h) || tree.contains(h, g));
     let between = |a: &Item, b: &Item| if (a.kind == Kind::Group || b.kind == Kind::Group) && related(a, b) { 0.0 } else { spacing.between(a.kind, b.kind) };
     let root = blocks.roots();
-    let mut constraints = scanline_constraints(&items, &root, &between);
+    // Two groups side by side keep at least the floor whatever they had: a pass along
+    // the flow may slide a group alongside another (diagonal to it, so not ordered),
+    // and the pass across then opens the gap between them; the passes across come
+    // last, so they do not bring two groups alongside closer than that (`group_reach`).
+    let floor = |a: &Item, b: &Item| if a.kind == Kind::Group && b.kind == Kind::Group && !related(a, b) { spacing.group_floor } else { 0.0 };
+    let mut constraints = scanline_constraints(&items, &root, &between, &floor, spacing.group_reach);
     constraints.extend(extra);
     let follow = if frame.flip { follow_constraints(&items, &root, &routes) } else { Vec::new() };
     let anchor = anchors(&items, &root);
@@ -698,12 +718,14 @@ pub fn compact(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, c
         edge_edge: safe(tokens.channel_pitch()),
         node_edge: safe(tokens.stub_clearance()),
         group: 0.0,
+        group_floor: safe(tokens.group_pad()),
+        group_reach: 0.0,
         group_edge: safe(crate::review::hug_band(tokens)),
     };
     // Along the flow a rank gap floors at the layout's own minimum; across it, siblings
     // keep the node spacing the layout gave them.
     let along = Spacing { node_node: safe(tokens.min_rank_gap()), group: safe(if lr { config.group_gap_x } else { config.group_gap_y }), ..base };
-    let across = Spacing { node_node: safe(f64::from(config.node_spacing)), group: safe(if lr { config.group_gap_y } else { config.group_gap_x }), ..base };
+    let across = Spacing { node_node: safe(f64::from(config.node_spacing)), group: safe(if lr { config.group_gap_y } else { config.group_gap_x }), group_reach: base.group_floor, ..base };
     let mut done: Option<(LayoutResult, Plans)> = None;
     for (spacing, swap, flip) in [(&along, lr, false), (&along, lr, true), (&across, !lr, false), (&across, !lr, true)] {
         let (l, p) = done.as_ref().map_or((layout, plans), |(l, p)| (l, p));
@@ -723,7 +745,7 @@ mod tests {
         Item { x0, x1, y0, y1, kind, scope: None, edge: None }
     }
 
-    const SPACING: Spacing = Spacing { node_node: 40.0, edge_edge: 18.0, node_edge: 24.0, group: 64.0, group_edge: 22.0 };
+    const SPACING: Spacing = Spacing { node_node: 40.0, edge_edge: 18.0, node_edge: 24.0, group: 64.0, group_floor: 0.0, group_reach: 0.0, group_edge: 22.0 };
 
     fn between(a: &Item, b: &Item) -> f64 {
         SPACING.between(a.kind, b.kind)
@@ -740,7 +762,7 @@ mod tests {
             item(300.0, 400.0, 0.0, 50.0, Kind::Node),
         ];
         let root = Blocks((0..items.len()).collect()).roots();
-        let mut c = scanline_constraints(&items, &root, &between);
+        let mut c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         c.sort_by_key(|c| (c.a, c.b));
         assert_eq!(
             c,
@@ -760,7 +782,7 @@ mod tests {
             item(0.0, 100.0, 300.0, 350.0, Kind::Node),
         ];
         let root = Blocks((0..items.len()).collect()).roots();
-        let c = scanline_constraints(&items, &root, &between);
+        let c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         let anchor = anchors(&items, &root);
         let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
         // The segment comes to a node-edge spacing under the first node, the second
@@ -781,7 +803,7 @@ mod tests {
         let mut blocks = Blocks((0..items.len()).collect());
         blocks.union(1, 2);
         let root = blocks.roots();
-        let c = scanline_constraints(&items, &root, &between);
+        let c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         let anchor = anchors(&items, &root);
         let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
         assert_eq!(pos[&1], 90.0, "the node comes to the node-node spacing");
@@ -832,7 +854,7 @@ mod tests {
         let root = blocks.roots();
         let tree = rdg_schema::DiagramPayload { groups: vec![rdg_schema::GroupDef::default()], ..Default::default() }.group_tree();
         let between = |a: &Item, b: &Item| if matches!((a.scope, b.scope), (Some(g), Some(h)) if tree.contains(g, h)) { 0.0 } else { between(a, b) };
-        let mut c = scanline_constraints(&items, &root, &between);
+        let mut c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         c.push(Constraint { a: 0, b: 1, sep: 40.0 });
         c.push(Constraint { a: 1, b: 2, sep: 50.0 });
         let borders = vec![Border { group: 0, top: 0, bottom: 2 }];
@@ -904,7 +926,7 @@ mod tests {
         let route = Route { edge: EdgeIndex::new(0), owner: vec![2, 1, 1, 3], dedup: Vec::new(), pts: vec![(50.0, 300.0), (50.0, 150.0), (250.0, 150.0), (250.0, 300.0)], segs: Vec::new() };
         // The first pass, toward the top: the wall holds the loop a band off itself,
         // the column holds the row where it is, and the loop's legs grow from 150 to 278.
-        let c = scanline_constraints(&items, &root, &between);
+        let c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         let anchor = anchors(&items, &root);
         let pos = place(&items, &root, &anchor, &c, &[], &HashMap::new()).expect("no cycle");
         assert_eq!((pos[&1], pos[&2]), (22.0, 300.0));
@@ -912,7 +934,7 @@ mod tests {
         // row it is joined to down to the node-edge spacing, and the row stays.
         let flipped: Vec<Item> = items.iter().map(|it| Item { y0: -it.y1, y1: -it.y0, ..*it }).collect();
         let route = Route { pts: route.pts.iter().map(|p| (p.0, -p.1)).collect(), ..route };
-        let c = scanline_constraints(&flipped, &root, &between);
+        let c = scanline_constraints(&flipped, &root, &between, &|_, _| 0.0, 0.0);
         let follow = follow_constraints(&flipped, &root, &[route]);
         assert_eq!(follow.len(), 2, "{follow:?}");
         let anchor = anchors(&flipped, &root);
@@ -936,7 +958,7 @@ mod tests {
         blocks.union(0, 1);
         let root = blocks.roots();
         let route = Route { edge: EdgeIndex::new(0), owner: vec![0, 3], dedup: Vec::new(), pts: vec![(50.0, -50.0), (50.0, -100.0)], segs: Vec::new() };
-        let c = scanline_constraints(&items, &root, &between);
+        let c = scanline_constraints(&items, &root, &between, &|_, _| 0.0, 0.0);
         let anchor = anchors(&items, &root);
         // The ordering alone takes the hanging node down to the border and stretches
         // the arrow from 50 to 236; its leg holds it where the row stays.
