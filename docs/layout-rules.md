@@ -3088,3 +3088,40 @@ and heavy lines keep one pattern, as in the SVG. draw.io still cannot offset a d
 `a_bus_label_sits_on_the_stretch_its_members_share` (annotate; also checks the
 compactor's seat is unchanged), `test_every_dash_is_in_px_at_any_stroke_width`
 (drawio).
+
+## 67. Two groups side by side keep a group's padding apart (2026-12-07)
+
+After section 65 cicd's wide variant won the titles bet, and in it the CI group stood
+against the Source group: their borders shared x = 330 over 55 px, so CI's corner ran
+into Source. The compactor (`compact.rs`) orders only pairs that overlap across the
+axis, keeping the smaller of their gap and the spacing their kinds want. In the routed
+wide drawing CI stood 0.02 px across from Source, so the pass along the flow did not
+order them and slid CI up beside Source; the pass across then ordered the pair and
+kept the 0 px it now had.
+
+Two rules, both in `scanline_constraints`:
+
+- **Floor.** Two groups that face each other and are not nested keep at least a
+  group's padding (`tokens.group_pad()`, 32.5 px in the default theme), opened if they
+  have less; a larger gap keeps the old smaller-of rule, so no layout that was already
+  clear moves.
+- **Reach.** In the passes across the flow, which run last, two groups standing less
+  than the floor apart across are ordered too, keeping the gap they have, so a pass
+  cannot bring one alongside the other closer than the floor.
+
+The floor is a fixed token, not the diagram's node spacing: `node_spacing` scales with
+the diagram (youtube's is about 63) and opened pairs that were fine. A first version
+gave side-by-side groups the full group gap (64 px) and also let a route's step close
+fully when nothing held it. That made cicd straighter still, but it moved 20 fixtures
+and flipped youtube's bet to tight, whose Edge / Delivery lines then crossed the group
+and Global CDN. The step rule drove most of youtube's change, and the floor alone
+straightens cicd's revert PR line, so the step rule was dropped.
+
+Measured: 2 fixtures differ. In cicd, Source and CI stand 33 px apart, the revert PR
+line runs straight into Pull request (it jogged before), and budget burnt sits beside
+its line; bends 21 to 18. "same digest" now leaves the registry at the bottom and goes
+round staging, and metrics hops revert PR. In observability, Instrumented services
+sits 32 px under Consumption (it was 23 px). youtube is byte-identical. Over every
+example and doc SVG, group pairs side by side closer than 24 px went from 2 to 0. Test:
+`test_side_by_side_groups_keep_a_group_padding_apart` (cli).
+
