@@ -43,6 +43,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Groups side by side never touch*: the compactor keeps a group's padding between
     two groups that stand alongside each other (cicd's CI and Source had shared a
     border); docs section 67.
+  - *Straight arrows meet faces at their middles*: on the finished drawing a node
+    slides across the flow when that lines a straight arrow up with the middle of
+    the face it holds alone, and only when no spacing, group padding or review
+    count gets worse (cicd's build now stands over lint + audit; 27 fixtures, off-centre
+    faces 174 to 147); docs section 68.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

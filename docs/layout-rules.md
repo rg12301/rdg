@@ -3125,3 +3125,60 @@ sits 32 px under Consumption (it was 23 px). youtube is byte-identical. Over eve
 example and doc SVG, group pairs side by side closer than 24 px went from 2 to 0. Test:
 `test_side_by_side_groups_keep_a_group_padding_apart` (cli).
 
+
+## 68. A straight arrow meets its faces at their middles (2026-12-07)
+
+In cicd the build stage's bus member came straight down into lint + audit 16 px right
+of lint's middle. The compound layout (`compound.rs` `settle_group`) puts each item at
+the weighted mean of its partners' targets: build's mean over pr, unit and lint is 275
+while lint sits at 259, and `snap_to_lines` (section 50) only snaps onto a line the item
+itself asked for, so build stays put. The router then drops the trunk from build's
+middle into the overlap of the two faces, and the compactor carries the arrow and both
+nodes as one rigid block. The same near miss stood on 240 straight route ends over
+the set (more than 3 px off their face's middle; 165 of them alone on their face).
+
+The fix is a pass on the finished drawing, `lineup::line_up_straight_arrows`, first in
+`review::finish`, so each titles variant is lined up before the bet judges it. Only
+there are straightness, bus trunks and port ranges final. Snapping in the layout was
+restricted on purpose (section 50: it cost crossings), and compaction freezes offsets.
+
+- **What it lines up.** A route whose every leg lies on one line, with both ends on node
+  ports (a bus member's end on its trunk is not a port), where an end that holds its
+  face alone is off that face's middle. An end whose face holds other ports keeps its
+  place on the face.
+- **The move.** One of the two nodes slides across the flow (layered layouts keep
+  their rows) so the line meets the lone faces at their middles. When the middles
+  already agree, only the line slides. The node holding fewer straight routes, then
+  fewer ends, moves first.
+- **The rest of the node's routes keep their shape.** A first leg across the move goes
+  with the node and the leg it turns into stretches, keeping its direction and at least
+  a jog. A first leg along the move stretches, keeping at least a stub. Another
+  straight line from the node moves whole only if its far end holds its face alone,
+  stays in the face's port range, and comes no further off that face's middle. A bus
+  member's end on a moved line goes with it.
+- **Clearances.** The moved box keeps node spacing (or the gap it had, if less) from
+  every node. It stays within its groups' padding (or as far as their content already
+  reaches), keeps a group's padding from groups it is not in, and comes onto no title
+  it was not already on. Every changed route keeps its clearance from the boxes it
+  passes.
+- **The judge.** A move is kept only when the summed distance from lone faces'
+  middles drops, no count the review takes (crossings, bends, hugs, hooks, off-centre
+  faces, anomalies and the rest) rises, and stubs and hugs get no tighter.
+
+A first version let a followed straight line drift off its far face's middle. In iot
+that lined up gateway → lb but pushed lb → mqtt 6 px off a centred end, so the
+followed-line rule was added.
+
+Measured over the 54 harness drawings: off-centre faces 174 to 147, overbent arrows 79
+to 77, excess bends 102 to 99, hooks 83 to 81. Crossings, bends, hugs, close
+parallels, foreign crossings, titles room, width and height are unchanged. Box slack
+goes 5077 to 5080 and total length rises 0.25 % (288761 to 289471). Straight ends more
+than 3 px off their face's middle: 240 to 184 (alone on their face: 165 to 109).
+27 fixtures change and no titles bet flips. cicd's build now stands over lint, SLO
+monitor's line runs straight into rollout, and revert PR meets pull request at its
+middle. In the ER and class diagrams a child box now stands under its parent
+(questions under quizzes, books under publishers, Channel under Message, NativePlugin
+under NativeLoader). Some ends stay off: cicd's publish into the registry (the
+registry is held by the CI group's padding and lint by the build line), staging's
+deploy → e2e → approve (the group's left bound, and perf gate's spacing) and iot's
+gateway → lb. Test: `test_a_straight_arrow_meets_a_lone_face_at_its_middle` (cli).

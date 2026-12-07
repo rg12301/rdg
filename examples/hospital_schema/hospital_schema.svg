@@ -5,8 +5,8 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Hospital schema</text>
   <path d="M 530.0 203.0 L 530.0 256.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 754.0 203.0 L 754.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 612.0 158.0 L 583.2 158.0 Q 572.0 158.0 572.0 146.8 L 572.0 105.0 Q 572.0 91.0 558.0 91.0 L 362.0 91.0 Q 348.0 91.0 348.0 105.0 L 348.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 816.0 203.0 L 816.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 736.0 158.0 L 586.0 158.0 Q 572.0 158.0 572.0 144.0 L 572.0 105.0 Q 572.0 91.0 558.0 91.0 L 362.0 91.0 Q 348.0 91.0 348.0 105.0 L 348.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 579.0 382.0 L 579.0 431.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 368.0 373.0 L 368.0 488.0 Q 368.0 502.0 382.0 502.0 L 475.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 796.0 373.0 L 796.0 488.0 Q 796.0 502.0 782.0 502.0 L 645.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
@@ -44,12 +44,12 @@
   <text x="748.0" y="323.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
   <text x="748.0" y="341.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">role TEXT</text>
   <text x="748.0" y="359.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">department_id UUID FK</text>
-  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="612.0" y="113.0" width="160.0" height="90.0" rx="6.0"/>
-  <text x="692.0" y="131.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">departments</text>
-  <line x1="612.0" y1="141.0" x2="772.0" y2="141.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="624.0" y="153.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
-  <text x="624.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
-  <text x="624.0" y="189.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">floor INT</text>
+  <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="736.0" y="113.0" width="160.0" height="90.0" rx="6.0"/>
+  <text x="816.0" y="131.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">departments</text>
+  <line x1="736.0" y1="141.0" x2="896.0" y2="141.0" stroke="#7c3aed" stroke-opacity="0.4"/>
+  <text x="748.0" y="153.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">id UUID PK</text>
+  <text x="748.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">name TEXT</text>
+  <text x="748.0" y="189.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">floor INT</text>
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="288.0" y="265.0" width="160.0" height="108.0" rx="6.0"/>
   <text x="368.0" y="283.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">wards</text>
   <line x1="288.0" y1="293.0" x2="448.0" y2="293.0" stroke="#7c3aed" stroke-opacity="0.4"/>
