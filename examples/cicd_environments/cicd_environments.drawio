@@ -204,7 +204,7 @@
           <mxGeometry x="-0.2000" y="19.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_pr_build" value="trigger" style="exitX=0.25962;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="pr" target="build" parent="1">
-          <mxGeometry x="-0.2759" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.2759" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="262.0" y="385.0"/>
             </Array>
@@ -218,6 +218,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="e_build_lint_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="262.0" y="547.0" as="sourcePoint"/>
+            <mxPoint x="262.0" y="565.0" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_build_lint" value="" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.65385;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="build" target="lint" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
@@ -227,6 +233,12 @@
             <Array as="points">
               <mxPoint x="100.0" y="686.0"/>
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_lint_image_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="246.0" y="686.0" as="sourcePoint"/>
+            <mxPoint x="246.0" y="719.8" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_lint_image" value="publish" style="exitX=0.50000;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.64865;entryY=0.09957;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="lint" target="image" parent="1">
@@ -250,11 +262,17 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_dev_smoke_stg_deploy" value="promote" style="exitX=0.23958;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.70833;entryY=0.19444;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="dev_smoke" target="stg_deploy" parent="1">
-          <mxGeometry x="0.2290" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="0.2709" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="406.0" y="759.0"/>
               <mxPoint x="406.0" y="964.0"/>
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_stg_deploy_stg_e2e_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="166.0" y="1028.0" as="sourcePoint"/>
+            <mxPoint x="166.0" y="1046.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_stg_deploy_stg_e2e" value="" style="exitX=0.48333;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.75000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="stg_deploy" target="stg_e2e" parent="1">
@@ -266,6 +284,12 @@
             <Array as="points">
               <mxPoint x="268.0" y="1046.0"/>
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_stg_e2e_approve_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="146.0" y="1167.0" as="sourcePoint"/>
+            <mxPoint x="146.0" y="1191.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_stg_e2e_approve" value="report" style="exitX=0.51190;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.34677;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="stg_e2e" target="approve" parent="1">
@@ -286,7 +310,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_approve_canary" value="approve" style="exitX=0.50806;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.63095;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="approve" target="canary" parent="1">
-          <mxGeometry x="-0.0887" y="11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.6085" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="166.0" y="1345.0"/>
               <mxPoint x="230.0" y="1345.0"/>
@@ -294,7 +318,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_canary_slo" value="metrics" style="exitX=0.79762;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.23958;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="canary" target="slo" parent="1">
-          <mxGeometry x="-0.3808" y="11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.2597" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="285.0" y="1449.0"/>
               <mxPoint x="285.0" y="1352.0"/>
@@ -304,7 +328,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_slo_prod_rollout" value="budget ok" style="exitX=0.63542;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.32692;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="slo" target="prod_rollout" parent="1">
-          <mxGeometry x="0.0000" y="34.0" relative="1" as="geometry"/>
+          <mxGeometry x="0.4187" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_slo_rollback" value="budget burnt" style="exitX=0.23958;exitY=0.53571;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.76316;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#dc2626;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#dc2626;" edge="1" source="slo" target="rollback" parent="1">
           <mxGeometry x="0.6998" y="-43.0" relative="1" as="geometry">
@@ -314,11 +338,11 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_pr_rollback" value="revert PR" style="exitX=0.82895;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.74038;entryY=0.06944;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="rollback" target="pr" parent="1">
-          <mxGeometry x="-0.7596" y="11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.7745" y="11.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="494.0" y="1449.0"/>
-              <mxPoint x="494.0" y="1334.0"/>
-              <mxPoint x="611.0" y="1334.0"/>
+              <mxPoint x="494.0" y="1344.0"/>
+              <mxPoint x="611.0" y="1344.0"/>
               <mxPoint x="611.0" y="365.0"/>
             </Array>
           </mxGeometry>
@@ -332,7 +356,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_image_canary" value="same digest" style="exitX=0.32602;exitY=0.57955;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.20238;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="image" target="canary" parent="1">
-          <mxGeometry x="-0.8119" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.8119" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="48.0" y="769.0"/>
               <mxPoint x="48.0" y="1449.0"/>

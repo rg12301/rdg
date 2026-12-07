@@ -888,6 +888,77 @@ fn covered(others: &[Vec<Pt>], bus_horizontal: bool, a: Pt, b: Pt) -> bool {
     })
 }
 
+/// Arc length along `path` to a point on it — inside a segment, or at a vertex that is
+/// not an end of the path; `None` off the line.
+pub fn arc_on_path(path: &[Pt], p: Pt) -> Option<f64> {
+    let near = |q: Pt| (q.0 - p.0).abs() < 0.5 && (q.1 - p.1).abs() < 0.5;
+    let mut s = 0.0;
+    for (k, w) in path.windows(2).enumerate() {
+        let (a, b) = (w[0], w[1]);
+        let on_x = (a.0 - b.0).abs() < 0.5 && (a.0 - p.0).abs() < 0.5 && p.1 >= a.1.min(b.1) - 0.5 && p.1 <= a.1.max(b.1) + 0.5;
+        let on_y = (a.1 - b.1).abs() < 0.5 && (a.1 - p.1).abs() < 0.5 && p.0 >= a.0.min(b.0) - 0.5 && p.0 <= a.0.max(b.0) + 0.5;
+        let inside = (!near(a) && !near(b)) || (near(a) && k > 0) || (near(b) && k + 2 < path.len());
+        if (on_x || on_y) && inside {
+            return Some(s + (p.0 - a.0).hypot(p.1 - a.1));
+        }
+        s += (b.0 - a.0).hypot(b.1 - a.1);
+    }
+    None
+}
+
+/// The part of `path` between arc lengths `from` and `to`.
+pub fn sub_path(path: &[Pt], from: f64, to: f64) -> Vec<Pt> {
+    let mut out: Vec<Pt> = Vec::new();
+    let mut s = 0.0;
+    for w in path.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let len = (b.0 - a.0).hypot(b.1 - a.1);
+        let at = |d: f64| {
+            let t = (d / len).clamp(0.0, 1.0);
+            (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+        };
+        if len > 0.0 && s + len > from && s < to {
+            if out.is_empty() {
+                out.push(at(from - s));
+            }
+            out.push(at(to - s));
+        }
+        s += len;
+    }
+    out.dedup_by(|p, q| (p.0 - q.0).abs() < 0.5 && (p.1 - q.1).abs() < 0.5);
+    out
+}
+
+/// The stretch of each edge's line its bundle shares: from its source to the farthest
+/// dot a member branches off at, and from the nearest dot a member joins at to its
+/// target. Drawn heavier, the trunk reads as the bundle's main line and the branches
+/// as its parts (docs section 58). A member's run past another's join is shared too.
+pub fn shared_runs<'a>(paths: impl IntoIterator<Item = (EdgeIndex, &'a [Pt])>, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>) -> HashMap<EdgeIndex, Vec<Vec<Pt>>> {
+    let mut out = HashMap::new();
+    for (e, path) in paths {
+        let (mut branch_to, mut join_from): (Option<f64>, Option<f64>) = (None, None);
+        for p in plans.iter().filter(|(o, _)| **o != e).map(|(_, p)| p) {
+            if let Some(s) = p.start.and_then(|t| arc_on_path(path, t)) {
+                branch_to = Some(branch_to.map_or(s, |v| v.max(s)));
+            }
+            if let Some(s) = p.junction.and_then(|t| arc_on_path(path, t)) {
+                join_from = Some(join_from.map_or(s, |v| v.min(s)));
+            }
+        }
+        let total: f64 = path.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let runs: Vec<Vec<Pt>> = [branch_to.map(|s| (0.0, s)), join_from.map(|s| (s, total))]
+            .into_iter()
+            .flatten()
+            .map(|(a, b)| sub_path(path, a, b))
+            .filter(|r| r.len() >= 2)
+            .collect();
+        if !runs.is_empty() {
+            out.insert(e, runs);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1060,5 +1131,20 @@ mod tests {
         // A member further along the bus runs past the drop: the piece is drawn already.
         let past = vec![vec![(300.0, 20.0), (100.0, 20.0), (100.0, 80.0)]];
         assert!(covered(&past, true, (300.0, 20.0), (200.0, 20.0)));
+    }
+
+    #[test]
+    fn a_trunk_is_shared_from_the_first_join_to_the_target() {
+        // Trunk a: (0,0) right to (100,0), down to (100,80). Member b joins it at
+        // (40,0), member c at (100,30): the shared run is from (40,0) on.
+        let plan = |junction: Option<Pt>| EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction, start: None };
+        let (a, b, c) = (EdgeIndex::new(0), EdgeIndex::new(1), EdgeIndex::new(2));
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(a, plan(None)), (b, plan(Some((40.0, 0.0)))), (c, plan(Some((100.0, 30.0))))].into_iter().collect();
+        let trunk: Vec<Pt> = vec![(0.0, 0.0), (100.0, 0.0), (100.0, 80.0)];
+        let b_path: Vec<Pt> = vec![(40.0, -50.0), (40.0, 0.0)];
+        let runs = shared_runs([(a, trunk.as_slice()), (b, b_path.as_slice())], &plans);
+        assert_eq!(runs[&a], vec![vec![(40.0, 0.0), (100.0, 0.0), (100.0, 80.0)]]);
+        assert!(!runs.contains_key(&b), "b's own end is no join on its line");
+        assert_eq!(sub_path(&trunk, 20.0, 150.0), vec![(20.0, 0.0), (100.0, 0.0), (100.0, 50.0)]);
     }
 }

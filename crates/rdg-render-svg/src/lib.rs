@@ -329,6 +329,7 @@ pub fn render_svg(
         .flat_map(|(p, e)| [p.start.map(|_| e.pts[0]), p.junction.map(|_| e.pts[e.pts.len() - 1])])
         .flatten()
         .collect();
+    let runs = rdg_render_core::trunk::shared_runs(edges.iter().map(|(i, e)| (*i, e.pts.as_slice())), edge_plans);
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
         let jumps: Vec<(f64, f64)> = if jumps_on {
@@ -336,6 +337,22 @@ pub fn render_svg(
         } else {
             Vec::new()
         };
+        // The stretch of the line its bundle shares, heavier and under the line, short
+        // of an arrowhead by the head's length (docs section 58).
+        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5;
+        for r in runs.get(&e_idx).map_or(&[][..], Vec::as_slice) {
+            let total: f64 = r.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+            let head = if e.head.is_some() && near(r[r.len() - 1], e.pts[e.pts.len() - 1]) { theme.edge.head_size } else { 0.0 };
+            let tail = if e.tail.is_some() && near(r[0], e.pts[0]) { theme.edge.head_size } else { 0.0 };
+            let r = rdg_render_core::trunk::sub_path(r, tail, total - head);
+            if r.len() < 2 {
+                continue;
+            }
+            let d = path::build_orthogonal_svg_path_with_jumps(r[0], r[r.len() - 1], &r[1..r.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
+            let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * theme.edge.trunk_width))];
+            attrs.extend(dash_attr(e.look.dash.as_deref()));
+            el(&mut w, "path", &attrs)?;
+        }
         let d = path::build_orthogonal_svg_path_with_jumps(e.pts[0], e.pts[e.pts.len() - 1], &e.pts[1..e.pts.len() - 1], &jumps, tokens.px(path::JUMP_RADIUS), &tees);
         let mut attrs = vec![
             ("d", d),
@@ -372,7 +389,7 @@ pub fn render_svg(
     }
 
     // --- Edge labels and flow badges, on top ---------------------------------------------
-    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens);
+    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     for (edge_idx, e) in &edges {
         let Some(spot) = annotations.labels.get(edge_idx) else { continue };
         if annotations.folded.contains(edge_idx) {

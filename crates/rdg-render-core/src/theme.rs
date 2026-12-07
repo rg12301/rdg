@@ -289,6 +289,10 @@ pub struct EdgeBase {
     pub rounded: bool,
     /// Draw a hop where edges cross.
     pub line_jumps: bool,
+    /// Stroke of the stretch of a bundle's line its members share (the trunk between
+    /// the source and the last branch, or the first join and the target), as a
+    /// multiple of the edge's width.
+    pub trunk_width: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

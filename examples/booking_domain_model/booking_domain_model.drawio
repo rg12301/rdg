@@ -89,7 +89,7 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_booking_allocation" value="1..*" style="exitX=1.00000;exitY=0.56000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.48750;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=1;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="booking" target="allocation" parent="1">
-          <mxGeometry x="-0.8713" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.7660" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="832.0" y="336.0"/>
             </Array>
@@ -114,7 +114,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_allocation_room" value="refers to" style="exitX=0.62500;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.33333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="allocation" target="room" parent="1">
-          <mxGeometry x="-0.7133" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.3164" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="854.0" y="598.0"/>
               <mxPoint x="1261.0" y="598.0"/>
@@ -123,7 +123,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_hotel_room" value="1..*" style="exitX=1.00000;exitY=0.71930;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.12222;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=1;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="hotel" target="room" parent="1">
-          <mxGeometry x="-0.8652" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.5847" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1280.0" y="352.0"/>
               <mxPoint x="1280.0" y="630.0"/>
@@ -131,7 +131,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_hotel_policy" value="0..*" style="exitX=0.50000;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.38800;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="hotel" target="policy" parent="1">
-          <mxGeometry x="-0.4419" y="19.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.2209" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_room_room_type" value="" style="exitX=0.50000;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="room" target="room_type" parent="1">
           <mxGeometry relative="1" as="geometry"/>
@@ -180,11 +180,17 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="e_event_cancelled_evt_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1404.0" y="443.0" as="sourcePoint"/>
+            <mxPoint x="1404.0" y="368.0" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_event_cancelled_evt" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.57647;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="cancelled_evt" target="event" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_aggregate_event" value="0..*" style="exitX=0.71500;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33529;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="aggregate" target="event" parent="1">
-          <mxGeometry x="-0.4000" y="19.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.2000" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="diagram_header_rule" value="" style="line;strokeWidth=1;strokeColor=#d0d5de;html=1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="24.0" y="66.0" width="1700.0" height="2.0" as="geometry"/>

@@ -27,6 +27,7 @@
   <text x="499.0" y="1476.9" font-size="11" font-weight="bold" fill="#94a3b8">Observability</text>
   <rect x="884.0" y="1457.0" width="477.0" height="152.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="896.0" y="1476.9" font-size="11" font-weight="bold" fill="#94a3b8">Third parties</text>
+  <path d="M 1367.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1367.0 246.0 L 1367.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="1559.0" cy="296.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1211.0 246.0 L 1211.0 282.0 Q 1211.0 296.0 1225.0 296.0 L 1367.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
@@ -34,16 +35,20 @@
   <path d="M 1739.0 201.0 L 1701.0 201.0 Q 1687.0 201.0 1687.0 215.0 L 1687.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1739.0 181.0 L 1675.0 181.0 Q 1661.0 181.0 1661.0 195.0 L 1661.0 282.0 Q 1661.0 296.0 1647.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="1559.0" cy="296.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1559.0 296.0 L 1559.0 378.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1559.0 234.0 L 1559.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1550.0 463.0 L 1550.0 505.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1550.0 595.0 L 1550.0 645.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1524.0 528.0 L 1319.0 528.0 Q 1305.0 528.0 1305.0 542.0 L 1305.0 803.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1524.0 528.0 L 1319.0 528.0 Q 1305.0 528.0 1305.0 542.0 L 1305.0 954.0 Q 1305.0 968.0 1291.0 968.0 L 1209.0 968.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 979.0 803.0 L 870.0 803.0 Q 856.0 803.0 856.0 817.0 L 856.0 963.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="979.0" cy="803.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1305.0 803.0 L 1003.0 803.0 A 5.0 5.0 0 0 0 993.0 803.0 L 979.0 803.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1305.0 803.0 L 1003.0 803.0 A 5.0 5.0 0 0 0 993.0 803.0 L 979.0 803.0 L 979.0 1094.0 Q 979.0 1108.0 965.0 1108.0 L 871.0 1108.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1305.0" cy="803.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1785.0 785.0 L 1958.0 785.0 Q 1972.0 785.0 1972.0 799.0 L 1972.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1785.0" cy="785.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1305.0 785.0 L 1389.0 785.0 A 5.0 5.0 0 0 1 1399.0 785.0 L 1420.0 785.0 A 5.0 5.0 0 0 1 1430.0 785.0 L 1785.0 785.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1305.0 785.0 L 1389.0 785.0 A 5.0 5.0 0 0 1 1399.0 785.0 L 1420.0 785.0 A 5.0 5.0 0 0 1 1430.0 785.0 L 1785.0 785.0 L 1785.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1305.0" cy="785.0" r="3.2" fill="#8b95a5"/>
   <path d="M 1197.0 246.0 L 1197.0 490.2" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
@@ -243,67 +248,68 @@
   <rect x="1265.0" y="1505.0" width="44.0" height="44.0" rx="10.0" fill="#64748b"/><svg class="node-tech-icon" x="1274.7" y="1514.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg><text x="1287.0" y="1571.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Twilio</tspan>
   </text>
-  <rect x="1691.0" y="243.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1712.0" y="254.5" text-anchor="middle" font-size="10" fill="#8b95a5">static</text>
-  <rect x="1563.0" y="250.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1581.0" y="261.5" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS</text>
+  <rect x="1666.0" y="313.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1687.0" y="324.5" text-anchor="middle" font-size="10" fill="#8b95a5">static</text>
+  <rect x="1541.0" y="315.8" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1559.0" y="327.0" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS</text>
   <rect x="1554.0" y="607.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1587.0" y="618.5" text-anchor="middle" font-size="10" fill="#8b95a5">verify JWT</text>
-  <rect x="1455.8" y="508.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1470.8" y="519.8" text-anchor="middle" font-size="10" fill="#8b95a5">gRPC</text>
-  <rect x="1201.0" y="321.1" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1243.0" y="332.4" text-anchor="middle" font-size="10" fill="#ea580c">location ping</text>
-  <rect x="1300.0" y="990.2" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1345.0" y="1001.5" text-anchor="middle" font-size="10" fill="#8b95a5">request driver</text>
-  <rect x="1451.0" y="1292.0" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1496.0" y="1303.2" text-anchor="middle" font-size="10" fill="#7c3aed">nearby drivers</text>
+  <rect x="1455.8" y="520.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1470.8" y="531.5" text-anchor="middle" font-size="10" fill="#8b95a5">gRPC</text>
+  <rect x="1155.0" y="321.1" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1197.0" y="332.4" text-anchor="middle" font-size="10" fill="#ea580c">location ping</text>
+  <rect x="1251.0" y="999.2" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1296.0" y="1010.5" text-anchor="middle" font-size="10" fill="#8b95a5">request driver</text>
+  <rect x="1441.0" y="1222.8" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1486.0" y="1234.0" text-anchor="middle" font-size="10" fill="#7c3aed">nearby drivers</text>
   <rect x="1226.0" y="1205.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1259.0" y="1216.5" text-anchor="middle" font-size="10" fill="#8b95a5">offer trip</text>
   <line x1="1354.6" y1="1268.0" x2="1354.6" y2="1240.0" stroke="#ea580c" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="1321.6" y="1224.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1354.6" y="1235.8" text-anchor="middle" font-size="10" fill="#ea580c">push offer</text>
-  <rect x="1099.8" y="992.0" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1111.8" y="1003.2" text-anchor="middle" font-size="10" fill="#8b95a5">ETA</text>
-  <rect x="389.1" y="1046.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="413.1" y="1057.8" text-anchor="middle" font-size="10" fill="#8b95a5">predict</text>
-  <rect x="1109.0" y="1209.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1130.0" y="1220.5" text-anchor="middle" font-size="10" fill="#8b95a5">routes</text>
+  <rect x="1082.0" y="999.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1094.0" y="1010.5" text-anchor="middle" font-size="10" fill="#8b95a5">ETA</text>
+  <rect x="389.1" y="1058.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="413.1" y="1069.5" text-anchor="middle" font-size="10" fill="#8b95a5">predict</text>
+  <rect x="1084.0" y="1219.1" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1105.0" y="1230.4" text-anchor="middle" font-size="10" fill="#8b95a5">routes</text>
   <rect x="204.0" y="1658.0" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="231.0" y="1669.2" text-anchor="middle" font-size="10" fill="#7c3aed">features</text>
-  <rect x="1037.0" y="972.0" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1055.0" y="983.2" text-anchor="middle" font-size="10" fill="#8b95a5">quote</text>
+  <rect x="1037.0" y="960.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1055.0" y="971.5" text-anchor="middle" font-size="10" fill="#8b95a5">quote</text>
   <rect x="783.2" y="1083.0" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="816.2" y="1094.2" text-anchor="middle" font-size="10" fill="#8b95a5">multiplier</text>
-  <rect x="539.3" y="1108.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="560.3" y="1119.8" text-anchor="middle" font-size="10" fill="#7c3aed">demand</text>
-  <rect x="1138.0" y="826.5" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1174.0" y="837.8" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
-  <rect x="779.4" y="1195.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="797.4" y="1206.8" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
-  <rect x="959.0" y="1140.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="980.0" y="1151.3" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
-  <rect x="850.0" y="1215.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="871.0" y="1226.5" text-anchor="middle" font-size="10" fill="#8b95a5">top up</text>
-  <rect x="727.1" y="499.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="769.1" y="510.8" text-anchor="middle" font-size="10" fill="#ea580c">TripCompleted</text>
-  <rect x="721.0" y="968.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="745.0" y="979.8" text-anchor="middle" font-size="10" fill="#8b95a5">capture</text>
-  <rect x="1020.8" y="580.5" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1056.8" y="591.8" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
-  <rect x="1570.0" y="1228.9" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1582.0" y="1240.1" text-anchor="middle" font-size="10" fill="#8b95a5">SMS</text>
-  <rect x="1610.4" y="521.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1637.4" y="532.8" text-anchor="middle" font-size="10" fill="#7c3aed">sessions</text>
-  <rect x="1333.4" y="634.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1354.4" y="645.8" text-anchor="middle" font-size="10" fill="#7c3aed">upsert</text>
-  <rect x="763.7" y="614.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="790.7" y="625.8" text-anchor="middle" font-size="10" fill="#7c3aed">features</text>
+  <rect x="539.3" y="1120.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="560.3" y="1131.5" text-anchor="middle" font-size="10" fill="#7c3aed">demand</text>
+  <rect x="1100.4" y="838.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1136.4" y="849.5" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
+  <rect x="779.4" y="1207.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="797.4" y="1218.5" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
+  <rect x="984.0" y="1365.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1005.0" y="1376.7" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
+  <line x1="846.0" y1="1223.0" x2="862.0" y2="1223.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
+  <rect x="862.0" y="1215.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="883.0" y="1226.5" text-anchor="middle" font-size="10" fill="#8b95a5">top up</text>
+  <rect x="727.1" y="511.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="769.1" y="522.5" text-anchor="middle" font-size="10" fill="#ea580c">TripCompleted</text>
+  <rect x="731.0" y="1000.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="755.0" y="1011.5" text-anchor="middle" font-size="10" fill="#8b95a5">capture</text>
+  <rect x="1030.8" y="592.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1066.8" y="603.5" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
+  <rect x="1554.0" y="1228.9" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1566.0" y="1240.1" text-anchor="middle" font-size="10" fill="#8b95a5">SMS</text>
+  <rect x="1610.4" y="533.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1637.4" y="544.5" text-anchor="middle" font-size="10" fill="#7c3aed">sessions</text>
+  <rect x="1323.5" y="646.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1344.5" y="657.5" text-anchor="middle" font-size="10" fill="#7c3aed">upsert</text>
+  <rect x="763.7" y="626.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="790.7" y="637.5" text-anchor="middle" font-size="10" fill="#7c3aed">features</text>
   <rect x="1054.4" y="678.0" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1078.4" y="689.2" text-anchor="middle" font-size="10" fill="#7c3aed">parquet</text>
-  <rect x="1128.0" y="1069.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1149.0" y="1080.5" text-anchor="middle" font-size="10" fill="#ea580c">traces</text>
-  <rect x="731.0" y="1152.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="752.0" y="1163.2" text-anchor="middle" font-size="10" fill="#ea580c">traces</text>
+  <rect x="1045.1" y="1425.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1066.1" y="1436.5" text-anchor="middle" font-size="10" fill="#ea580c">traces</text>
+  <rect x="703.0" y="1160.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="724.0" y="1171.3" text-anchor="middle" font-size="10" fill="#ea580c">traces</text>
   <rect x="644.0" y="1598.8" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="668.0" y="1610.0" text-anchor="middle" font-size="10" fill="#8b95a5">metrics</text>
   <rect x="579.0" y="1579.8" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>

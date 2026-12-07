@@ -171,6 +171,15 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     no border (ride_hailing's arrows into trip-service landed 5 px under its corner;
     170 → 120 corner ends over the fixtures, every other count unchanged); docs
     section 57.
+  - *A bundle's trunk is drawn heavier*: the stretch of a bus its members share (from
+    the source to the last branch, or the first join to the target) is drawn at
+    `edge.trunk_width` times the edge's width (1.6 in the light theme), a ladder
+    thickening rung by rung, so the trunk reads as the main line and the branches as
+    its parts; SVG and draw.io; docs section 58.
+  - *A label sits on its line*: the spot on the line itself, the background masking
+    the stroke, is now the first choice where the leg shows on both sides of the
+    label; beside the line is the fallback, then a leader. The layout keeps the room
+    a label beside its line takes, so no box or route moves; docs section 59.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products

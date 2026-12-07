@@ -58,15 +58,15 @@
   <text x="144.0" y="308.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StripeProcessor</text>
   <line x1="24.0" y1="318.0" x2="264.0" y2="318.0" stroke="#94a3b8" stroke-opacity="0.4"/>
   <text x="36.0" y="330.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ process(txn: Transaction): Result</text>
-  <rect x="940.0" y="114.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="973.0" y="125.8" text-anchor="middle" font-size="10" fill="#8b95a5">implements</text>
-  <rect x="130.0" y="114.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="154.0" y="125.8" text-anchor="middle" font-size="10" fill="#8b95a5">extends</text>
+  <rect x="902.0" y="126.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="935.0" y="137.5" text-anchor="middle" font-size="10" fill="#8b95a5">implements</text>
+  <rect x="157.0" y="126.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="181.0" y="137.5" text-anchor="middle" font-size="10" fill="#8b95a5">extends</text>
   <rect x="436.0" y="374.4" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="469.0" y="385.7" text-anchor="middle" font-size="10" fill="#8b95a5">has amount</text>
   <rect x="368.0" y="193.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="398.0" y="204.5" text-anchor="middle" font-size="10" fill="#8b95a5">processes</text>
-  <rect x="597.2" y="205.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="624.2" y="216.8" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
+  <rect x="597.2" y="217.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="624.2" y="228.5" text-anchor="middle" font-size="10" fill="#8b95a5">produces</text>
   <line x1="24.0" y1="67.0" x2="1088.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

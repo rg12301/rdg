@@ -97,7 +97,7 @@ pub fn edge_style(theme: &Theme, e: &ResolvedEdge) -> String {
 
 /// [`edge_style`] with line jumps on or off (see `routing::JUMPS_FROM_CROSSINGS`).
 pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
-    let dash = e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"));
+    let dash = dash_style(e);
     let tail = match &e.tail {
         Some(t) => format!("startArrow={t};startFill={};startSize={};", u8::from(e.tail_fill), theme.edge.head_size),
         None => "startArrow=none;".to_string(),
@@ -118,6 +118,23 @@ pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
         theme.edge_label.background,
         e.font.as_deref().unwrap_or(&theme.font.family),
         e.label_size,
+    )
+}
+
+fn dash_style(e: &ResolvedEdge) -> String {
+    e.dash.as_deref().map_or("dashed=0;".to_string(), |d| format!("dashed=1;dashPattern={d};"))
+}
+
+/// The heavier line under the stretch of an edge its bundle shares: its line, no
+/// arrowheads (docs section 58).
+pub fn trunk_style(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
+    format!(
+        "edgeStyle=none;html=1;rounded={};jumpStyle={};jumpSize=6;strokeColor={};strokeWidth={};{}endArrow=none;startArrow=none;",
+        u8::from(theme.edge.rounded),
+        if jumps { "arc" } else { "none" },
+        e.color,
+        e.width * theme.edge.trunk_width,
+        dash_style(e),
     )
 }
 

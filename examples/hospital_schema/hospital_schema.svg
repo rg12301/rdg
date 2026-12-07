@@ -137,8 +137,8 @@
   <text x="766.5" y="493.8" text-anchor="middle" font-size="10" fill="#8b95a5">attends</text>
   <rect x="820.0" y="389.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="847.0" y="400.5" text-anchor="middle" font-size="10" fill="#8b95a5">performs</text>
-  <rect x="906.0" y="299.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="930.0" y="310.8" text-anchor="middle" font-size="10" fill="#8b95a5">records</text>
+  <rect x="924.0" y="311.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="948.0" y="322.5" text-anchor="middle" font-size="10" fill="#8b95a5">records</text>
   <rect x="724.0" y="753.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="754.0" y="764.3" text-anchor="middle" font-size="10" fill="#8b95a5">billed as</text>
   <line x1="24.0" y1="67.0" x2="1080.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>

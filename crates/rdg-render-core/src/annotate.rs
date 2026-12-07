@@ -448,6 +448,15 @@ fn segment_spans(path: &[Pt]) -> Vec<(f64, f64)> {
     out
 }
 
+/// Where a label goes first when its leg has the room: on its line, the drawing's
+/// seat (docs section 59), or beside it, the room the layout keeps for it — a label's
+/// seat is a drawing choice and moves no box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seat {
+    OnLine,
+    Beside,
+}
+
 /// Places every edge's label and flow-number badge. Deterministic: badges first (they
 /// hug their source, so they get first pick of the space there), in step order; then
 /// labels shortest-path-first (fewest options), followed by one refinement sweep where
@@ -457,6 +466,7 @@ pub fn place_edge_annotations(
     layout: &LayoutResult,
     edge_plans: &HashMap<EdgeIndex, EdgeRoutingPlan>,
     tokens: &DesignTokens,
+    seat: Seat,
 ) -> EdgeAnnotations {
     let px = |units: f64| tokens.px(units);
     let mut out = EdgeAnnotations::default();
@@ -742,13 +752,18 @@ pub fn place_edge_annotations(
         if let Some(three) = wrapped_in_three(text) {
             variants.push((three, 110.0));
         }
-        // Distance between the line and the near edge of the box: snug beside the
-        // line, else centred on the line itself with the background masking the
-        // stroke. Further out only with a leader line (see `LabelSpot::leader`), and
-        // at a price: a label a lane away reads as orphaned without one.
+        // Distance between the line and the near edge of the box: on the line itself,
+        // the background masking the stroke, where the leg shows on both sides of the
+        // box (docs section 59), or snug beside the line — the seat says which comes
+        // first. Further out only with a leader line (see `LabelSpot::leader`), and at
+        // a price: a label a lane away reads as orphaned without one.
         const ON_LINE: f64 = -1.0;
         let leader_from = px(LEADER_FROM);
-        let gaps = [(px(0.5), 0.0), (ON_LINE, 45.0), (leader_from, 90.0), (leader_from + px(1.5), 110.0), (leader_from + px(3.0), 130.0)];
+        let (first, second) = match seat {
+            Seat::OnLine => (ON_LINE, px(0.5)),
+            Seat::Beside => (px(0.5), ON_LINE),
+        };
+        let gaps = [(first, 0.0), (second, 45.0), (leader_from, 90.0), (leader_from + px(1.5), 110.0), (leader_from + px(3.0), 130.0)];
         let mut best: Option<(f64, LabelSpot)> = None;
         let spans = segment_spans(path);
         let longest = spans.iter().map(|(a, b)| b - a).fold(0.0, f64::max);
@@ -779,6 +794,10 @@ pub fn place_edge_annotations(
                     for &(gap, gap_pen) in &gaps {
                         // Perpendicular distance from the line to the label centre.
                         let on_line = gap == ON_LINE;
+                        let half_along = if horizontal { w } else { h } / 2.0;
+                        if on_line && (s - half_along < lo || s + half_along > hi) {
+                            continue;
+                        }
                         let off = if on_line { 0.0 } else if horizontal { h / 2.0 + gap } else { w / 2.0 + gap };
                         for (k, sign) in [(0.0, 1.0), (2.0, -1.0)] {
                             if on_line && sign < 0.0 {
@@ -992,7 +1011,7 @@ mod tests {
             .edge_indices()
             .map(|e| (e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction: None, start: None }))
             .collect();
-        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens);
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
         let e = compiled.graph.edge_indices().find(|&e| compiled.graph[e].label.is_some()).unwrap();
         let spot = &ann.labels[&e];
         assert!(spot.on_line || spot.leader, "the label on its line or on a leader: {spot:?}");
@@ -1014,7 +1033,7 @@ mod tests {
         let cfg = rdg_layout::LayoutConfig::default();
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
         let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
-        let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens, Seat::OnLine);
         let path_of = |e| edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();
         for e in compiled.graph.edge_indices() {
             let data = &compiled.graph[e];
@@ -1032,7 +1051,7 @@ mod tests {
     #[test]
     fn a_badge_keeps_its_air_from_every_node_and_a_short_arrow_has_no_end_badge() {
         let (c, l, p, t) = compile();
-        let ann = place_edge_annotations(&c, &l, &p, &t);
+        let ann = place_edge_annotations(&c, &l, &p, &t, Seat::OnLine);
         assert!(ann.end_badges.is_empty(), "{:?}", ann.end_badges);
         for e in c.graph.edge_indices() {
             let b = ann.badges[&e];
@@ -1058,7 +1077,7 @@ mod tests {
         let cfg = rdg_layout::LayoutConfig { rank_spacing: rdg_layout::DesignTokens::default().px(END_BADGE_FROM) as u32 + 100, ..Default::default() };
         let layout = rdg_layout::compute_layout(&compiled, &cfg).unwrap();
         let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, crate::routing::RoutingAlgorithm::CornerHeuristic, &cfg.tokens, 0.0);
-        let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens);
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &cfg.tokens, Seat::OnLine);
         let e = compiled.graph.edge_indices().next().unwrap();
         let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &cfg.tokens).unwrap();
         assert!(path_len(&path) >= cfg.tokens.px(END_BADGE_FROM), "{}", path_len(&path));
@@ -1071,9 +1090,9 @@ mod tests {
     }
 
     #[test]
-    fn labels_and_badges_stay_off_their_own_line() {
+    fn a_badge_stays_off_its_own_line_and_its_label() {
         let (c, l, p, t) = compile();
-        let ann = place_edge_annotations(&c, &l, &p, &t);
+        let ann = place_edge_annotations(&c, &l, &p, &t, Seat::OnLine);
         assert_eq!(ann.labels.len(), 2);
         assert_eq!(ann.badges.len(), 2);
         for e in c.graph.edge_indices() {
@@ -1083,10 +1102,39 @@ mod tests {
             let (bw, bh) = badge_size(c.graph[e].step.as_deref().unwrap(), &t);
             let br = (b.0 - bw / 2.0, b.1 - bh / 2.0, bw, bh);
             for w in path.windows(2) {
-                assert_eq!(clip_len(w[0], w[1], lr), 0.0, "label on its own line");
                 assert_eq!(clip_len(w[0], w[1], br), 0.0, "badge on its own line");
             }
             assert_eq!(overlap_area(lr, br), 0.0);
         }
+    }
+
+    #[test]
+    fn a_label_sits_on_its_own_line_where_the_leg_shows_on_both_sides() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a"), node("b")],
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), label: Some("attends".into()), ..Default::default() }],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        positions.insert(compiled.node_map["a"], rdg_layout::NodeLayout { x: 100.0, y: 0.0, width: 10.0, height: 20.0 });
+        positions.insert(compiled.node_map["b"], rdg_layout::NodeLayout { x: 100.0, y: 200.0, width: 10.0, height: 20.0 });
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        let e = compiled.graph.edge_indices().next().unwrap();
+        let plan = EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 100.0, corridor_x: 0.0, waypoints: vec![], corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(e, plan)].into_iter().collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        let spot = &ann.labels[&e];
+        let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &tokens).unwrap();
+        // A 180 px straight drop: the label sits on it, the line through the box and
+        // showing above and below.
+        assert!(spot.on_line && !spot.leader, "{spot:?}");
+        let lr = spot.rect();
+        let through: f64 = path.windows(2).map(|w| clip_len(w[0], w[1], lr)).sum();
+        assert!((through - lr.3).abs() < 1e-6, "the line runs through the label: {spot:?} {path:?}");
+        assert!(spot.along > lr.3 / 2.0 + tokens.px(BEND_CLEAR) && spot.along < path_len(&path) - lr.3 / 2.0 - tokens.px(BEND_CLEAR), "{spot:?}");
     }
 }

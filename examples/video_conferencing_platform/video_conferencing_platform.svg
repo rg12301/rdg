@@ -21,6 +21,7 @@
   <circle cx="299.0" cy="296.0" r="3.2" fill="#8b95a5"/>
   <path d="M 458.0 246.0 L 458.0 282.0 Q 458.0 296.0 444.0 296.0 L 385.0 296.0 A 5.0 5.0 0 0 0 375.0 296.0 L 299.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <circle cx="299.0" cy="296.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 299.0 296.0 L 299.0 380.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 299.0 234.0 L 299.0 387.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 121.0 181.0 L 38.0 181.0 Q 24.0 181.0 24.0 195.0 L 24.0 878.0 Q 24.0 892.0 38.0 892.0 L 155.0 892.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 503.0 181.0 L 628.0 181.0 Q 642.0 181.0 642.0 195.0 L 642.0 918.0 Q 642.0 932.0 628.0 932.0 L 441.0 932.0 A 5.0 5.0 0 0 0 431.0 932.0 L 391.0 932.0 A 5.0 5.0 0 0 0 381.0 932.0 L 205.0 932.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -161,38 +162,38 @@
   <text x="265.0" y="261.5" text-anchor="middle" font-size="10" fill="#8b95a5">WebSocket</text>
   <rect x="28.0" y="161.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="43.0" y="172.8" text-anchor="middle" font-size="10" fill="#8b95a5">SRTP</text>
-  <rect x="550.2" y="161.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="565.2" y="172.8" text-anchor="middle" font-size="10" fill="#8b95a5">SRTP</text>
-  <rect x="372.0" y="161.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="390.0" y="172.8" text-anchor="middle" font-size="10" fill="#8b95a5">relay</text>
-  <rect x="821.0" y="694.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="851.0" y="705.2" text-anchor="middle" font-size="10" fill="#8b95a5">SIP trunk</text>
+  <rect x="550.2" y="173.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="565.2" y="184.5" text-anchor="middle" font-size="10" fill="#8b95a5">SRTP</text>
+  <rect x="362.0" y="192.7" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="380.0" y="203.9" text-anchor="middle" font-size="10" fill="#8b95a5">relay</text>
+  <rect x="831.0" y="607.3" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="861.0" y="618.6" text-anchor="middle" font-size="10" fill="#8b95a5">SIP trunk</text>
   <rect x="282.0" y="489.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="300.0" y="500.5" text-anchor="middle" font-size="10" fill="#8b95a5">token</text>
-  <rect x="340.8" y="550.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="355.8" y="561.8" text-anchor="middle" font-size="10" fill="#8b95a5">SAML</text>
+  <rect x="340.8" y="562.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="355.8" y="573.5" text-anchor="middle" font-size="10" fill="#8b95a5">SAML</text>
   <rect x="357.9" y="392.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="372.9" y="403.8" text-anchor="middle" font-size="10" fill="#8b95a5">join</text>
-  <rect x="531.8" y="648.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="546.8" y="659.8" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
-  <rect x="1033.0" y="738.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1051.0" y="749.5" text-anchor="middle" font-size="10" fill="#8b95a5">OAuth</text>
-  <rect x="560.6" y="800.0" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="587.6" y="811.2" text-anchor="middle" font-size="10" fill="#8b95a5">allocate</text>
-  <rect x="717.0" y="993.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="762.0" y="1004.8" text-anchor="middle" font-size="10" fill="#ea580c">MeetingStarted</text>
+  <rect x="512.0" y="503.1" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="527.0" y="514.3" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
+  <rect x="1011.0" y="609.7" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1029.0" y="620.9" text-anchor="middle" font-size="10" fill="#8b95a5">OAuth</text>
+  <rect x="362.4" y="788.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="389.4" y="799.5" text-anchor="middle" font-size="10" fill="#8b95a5">allocate</text>
+  <rect x="668.0" y="1022.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="713.0" y="1034.2" text-anchor="middle" font-size="10" fill="#ea580c">MeetingStarted</text>
   <rect x="185.0" y="989.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="203.0" y="1000.5" text-anchor="middle" font-size="10" fill="#8b95a5">media</text>
-  <rect x="348.2" y="892.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="366.2" y="903.8" text-anchor="middle" font-size="10" fill="#8b95a5">audio</text>
+  <rect x="368.0" y="953.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="386.0" y="964.8" text-anchor="middle" font-size="10" fill="#8b95a5">audio</text>
   <rect x="46.5" y="916.0" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="64.5" y="927.2" text-anchor="middle" font-size="10" fill="#8b95a5">audio</text>
   <rect x="423.0" y="1490.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="456.0" y="1501.5" text-anchor="middle" font-size="10" fill="#8b95a5">transcript</text>
-  <rect x="576.0" y="1535.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="600.0" y="1546.5" text-anchor="middle" font-size="10" fill="#7c3aed">summary</text>
-  <rect x="502.0" y="293.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="517.0" y="304.8" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
+  <rect x="548.0" y="1318.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="572.0" y="1329.7" text-anchor="middle" font-size="10" fill="#7c3aed">summary</text>
+  <rect x="482.0" y="278.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="497.0" y="290.0" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
   <text x="1205.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="419.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
   <text x="445.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>

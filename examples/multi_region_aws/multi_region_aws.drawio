@@ -126,7 +126,7 @@
           <mxGeometry x="48" y="417" width="140" height="70" as="geometry"/>
         </mxCell>
         <mxCell id="e_users_route53" value="DNS" style="exitX=0.50000;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="users" target="route53" parent="1">
-          <mxGeometry x="-0.6308" y="16.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.4906" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_route53_alb1" value="" style="exitX=0.26852;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.65278;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="route53" target="alb1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -173,7 +173,7 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_rds1_rds2" value="async&lt;br&gt;replication" style="exitX=0.87857;exitY=0.03963;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.55714;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="rds1" target="rds2" parent="1">
-          <mxGeometry x="0.0989" y="18.5" relative="1" as="geometry">
+          <mxGeometry x="0.0989" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="431.0" y="869.0"/>
             </Array>
