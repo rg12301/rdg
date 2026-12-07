@@ -69,6 +69,7 @@ edge:
   head_size: 7
   rounded: true
   line_jumps: true
+  trunk_width: 1.6         # a bundle's shared stretch, as a multiple of width
 
 edge_label:
   color: "#5b6474"

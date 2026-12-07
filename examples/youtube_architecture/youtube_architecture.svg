@@ -14,7 +14,7 @@
   <rect x="385.0" y="911.0" width="699.0" height="336.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="397.0" y="930.9" font-size="11" font-weight="bold" fill="#94a3b8">Data Stores</text>
   <path d="M 386.0 181.0 L 417.0 181.0 Q 429.0 181.0 429.0 193.0 L 429.0 284.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 519.0 234.0 L 519.0 295.0 Q 519.0 309.0 505.0 309.0 L 435.0 309.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 520.0 234.0 L 520.0 295.0 Q 520.0 309.0 506.0 309.0 L 435.0 309.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 361.0 234.0 L 361.0 247.7 Q 361.0 253.0 355.7 253.0 L 322.1 253.0 Q 309.0 253.0 309.0 266.1 L 309.0 492.0 Q 309.0 506.0 323.0 506.0 L 608.0 506.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 543.0 181.0 L 663.0 181.0 Q 677.0 181.0 677.0 195.0 L 677.0 402.5 Q 677.0 412.0 667.5 412.0 L 649.9 412.0 Q 643.0 412.0 643.0 418.9 L 643.0 501.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 658.0 515.0 L 1018.0 515.0 Q 1032.0 515.0 1032.0 529.0 L 1032.0 621.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -110,22 +110,20 @@
     <tspan>view_events</tspan>
   </text>
   <text x="856.0" y="1209.3" text-anchor="middle" font-size="10" fill="#5b6474">[Kafka]</text>
-  <rect x="393.0" y="235.6" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="429.0" y="246.4" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS video</text>
-  <text x="429.0" y="260.9" text-anchor="middle" font-size="10" fill="#8b95a5">playback</text>
-  <rect x="473.0" y="313.0" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="509.0" y="323.8" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS video</text>
-  <text x="509.0" y="338.2" text-anchor="middle" font-size="10" fill="#8b95a5">playback</text>
-  <rect x="321.0" y="257.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="351.0" y="268.2" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS API</text>
-  <rect x="597.0" y="161.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="627.0" y="172.8" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS API</text>
+  <rect x="366.0" y="232.5" width="126.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="429.0" y="243.8" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS video playback</text>
+  <rect x="457.0" y="258.4" width="126.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="520.0" y="269.7" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS video playback</text>
+  <rect x="279.0" y="391.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="309.0" y="402.4" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS API</text>
+  <rect x="597.0" y="173.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="627.0" y="184.5" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS API</text>
   <rect x="686.9" y="539.0" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="701.9" y="550.2" text-anchor="middle" font-size="10" fill="#8b95a5">gRPC</text>
-  <rect x="953.0" y="626.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="965.0" y="637.8" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
-  <rect x="399.0" y="626.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="432.0" y="637.8" text-anchor="middle" font-size="10" fill="#8b95a5">PUT object</text>
+  <rect x="934.0" y="658.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="946.0" y="669.5" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
+  <rect x="399.0" y="638.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="432.0" y="649.5" text-anchor="middle" font-size="10" fill="#8b95a5">PUT object</text>
   <rect x="85.0" y="648.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="121.0" y="659.5" text-anchor="middle" font-size="10" fill="#ea580c">enqueue job</text>
   <rect x="146.0" y="965.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -134,18 +132,18 @@
   <text x="379.8" y="1024.2" text-anchor="middle" font-size="10" fill="#8b95a5">PUT segments</text>
   <rect x="146.0" y="1105.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="167.0" y="1116.5" text-anchor="middle" font-size="10" fill="#8b95a5">invoke</text>
-  <rect x="262.0" y="1171.0" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="304.0" y="1182.2" text-anchor="middle" font-size="10" fill="#8b95a5">PUT thumbnail</text>
-  <rect x="753.2" y="626.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="765.2" y="637.8" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
-  <rect x="799.6" y="752.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="823.6" y="763.8" text-anchor="middle" font-size="10" fill="#8b95a5">GET/SET</text>
+  <rect x="272.0" y="1139.4" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="314.0" y="1150.7" text-anchor="middle" font-size="10" fill="#8b95a5">PUT thumbnail</text>
+  <rect x="704.0" y="753.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="716.0" y="764.5" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
+  <rect x="790.9" y="764.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="814.9" y="775.5" text-anchor="middle" font-size="10" fill="#8b95a5">GET/SET</text>
   <rect x="561.0" y="760.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="579.0" y="771.8" text-anchor="middle" font-size="10" fill="#8b95a5">query</text>
   <rect x="610.0" y="804.0" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="622.0" y="815.2" text-anchor="middle" font-size="10" fill="#8b95a5">GET</text>
-  <rect x="875.0" y="747.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="899.0" y="758.5" text-anchor="middle" font-size="10" fill="#ea580c">publish</text>
+  <rect x="847.0" y="797.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="871.0" y="808.5" text-anchor="middle" font-size="10" fill="#ea580c">publish</text>
   <rect x="285.6" y="951.5" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="324.6" y="962.8" text-anchor="middle" font-size="10" fill="#8b95a5">origin fetch</text>
   <text x="1076.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>

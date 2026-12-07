@@ -68,7 +68,7 @@ pub fn content_bounds(
     }
     // Labels and flow badges sit wherever the annotation scorer put them — possibly
     // beside an outer leg of a path — so that, not the path midpoint, bounds them.
-    let ann = crate::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens);
+    let ann = crate::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, crate::annotate::Seat::OnLine);
     for spot in ann.labels.values() {
         let (x, y, w, h) = spot.rect();
         b.add_rect(x, y, w, h);

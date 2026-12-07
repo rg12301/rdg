@@ -2805,3 +2805,43 @@ corner ends 170 → 120; the arrows into trip-service now meet its faces a pitch
 under the corner. The ends that remain at a corner are those with no room: three
 ports on one face, a leg that carries a junction, or a slide that would cross a
 line or close on one.
+
+## 58. A bundle's trunk is drawn heavier (2026-12-07)
+
+A bus drawn at one weight throughout reads as one more line among its branches: the
+eye has to find the dots to tell the trunk from a member. The stretch of a line its
+bundle shares — from the source to the farthest dot a member branches off at, and
+from the nearest dot a member joins at to the target — is now drawn under the line
+at `edge.trunk_width` times the edge's width (1.6 in the light theme), with the
+same dash. A member's run past another member's join is shared too, so a ladder
+thickens rung by rung toward the trunk, and the trunk's own run before its first
+join (one flow) stays at the edge's width. The heavier line stops a head's length
+short of an arrowhead, so it never shows beside the head. `trunk::shared_runs`
+finds the runs from the finished routes (a dot on a line: inside a segment, or at a
+vertex that is not the path's end, the test `review::dangling_junctions` uses); the
+SVG draws them as extra paths before the edge, the draw.io file as extra edge cells
+(`<id>_trunk<n>`, no arrowheads, unrounded at a dot) under it. Nothing in the
+layout or the routes changes: the measurement is identical to the tip.
+
+## 59. A label sits on its line (2026-12-07)
+
+A label beside its line, with a dotted line and a bend near it, reads as loose text:
+observability's "investigate" stood above the on-call engineer's dotted arrow with
+the line turning under it. The placer scored the spot on the line itself (the
+background masking the stroke) at 45 more than the spot beside it (section 46); it
+is now the first choice, where the leg shows on both sides of the box — the box's
+half-length along the leg inside the bend and end clearances (section 46's 10 px
+from a bend) — and the spot beside the line costs the 45 instead, ahead of the
+leaders. On a vertical leg the box straddles the line; on a short leg, or one whose
+ends are bends, the label stays beside it, so a label never hides a whole leg.
+
+The first version let the compaction pass see the new seats and 35 of 54 layouts
+moved (crossings 193 → 197, cicd_environments 1 → 4 with a new loop, video
+conferencing 92 px taller with a new border hug): a label on its line holds less
+room beside the line, the compactor pulled boxes into it, and the routes re-rolled.
+The seat is a drawing choice and must move no box, so `annotate::Seat` says which
+spot comes first: the compactor keeps the room a label beside its line takes
+(`Seat::Beside`), the drawing seats it on the line (`Seat::OnLine`). Measured: every
+count and every route identical to the tip; canvas width −66 px over the set (a
+label no longer stands past the last node), floating labels 2 → 1 (ride_hailing's
+"multiplier" is on its line now).

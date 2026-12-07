@@ -501,9 +501,11 @@ impl<'a> Builder<'a> {
     /// Labels and badges hold their room. A label's room is its ownership band too (no
     /// other arrow within a lane of it past its own line, see `annotate`), since it is
     /// placed afresh after the pass; one beside a segment across the axis moves with
-    /// it, one beside a stretching segment stays between that segment's ends.
+    /// it, one beside a stretching segment stays between that segment's ends. The room
+    /// is a label's seat beside its line, whatever seat the drawing gives it: the seat
+    /// moves no box (docs section 59).
     fn annotations(&mut self, plans: &Plans, lane: f64) {
-        let ann = crate::annotate::place_edge_annotations(self.compiled, self.layout, plans, self.tokens);
+        let ann = crate::annotate::place_edge_annotations(self.compiled, self.layout, plans, self.tokens, crate::annotate::Seat::Beside);
         // A label's anchor is on its line (a label on a leader stands off every line and
         // is placed afresh); its band is a lane past the gap to its own line, or a lane
         // for one on a leader. A badge sits beside its line and holds its box alone.

@@ -336,14 +336,15 @@ pub fn render_drawio(
 
     // Label and flow-badge spots come from the shared scorer so draw.io and SVG agree
     // (see `rdg_render_core::annotate`).
-    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens);
+    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     // Line jumps when the diagram has crossings to spare, the same rule the SVG uses.
-    let drawn: Vec<Vec<(f64, f64)>> = compiled
+    let drawn: Vec<(EdgeIndex, Vec<(f64, f64)>)> = compiled
         .graph
         .edge_indices()
-        .filter_map(|e| rdg_render_core::annotate::edge_polyline(compiled, layout, e, edge_plans.get(&e), tokens))
+        .filter_map(|e| rdg_render_core::annotate::edge_polyline(compiled, layout, e, edge_plans.get(&e), tokens).map(|p| (e, p)))
         .collect();
-    let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a], &drawn[b]).len()).sum::<usize>()).sum();
+    let crossing_count: usize = (0..drawn.len()).map(|a| (a + 1..drawn.len()).map(|b| rdg_render_core::polish::crossing_points(&drawn[a].1, &drawn[b].1).len()).sum::<usize>()).sum();
+    let runs = rdg_render_core::trunk::shared_runs(drawn.iter().map(|(e, p)| (*e, p.as_slice())), edge_plans);
     let jumps_on = theme.edge.line_jumps || crossing_count >= rdg_render_core::routing::JUMPS_FROM_CROSSINGS;
 
     // Every junction dot: an edge that turns on one is drawn with square corners, since
@@ -406,6 +407,59 @@ pub fn render_drawio(
         // Line, arrowheads and label type from the theme's look for this edge style,
         // with the edge's own overrides; `style_extra` is appended verbatim.
         let look = edge_look(theme, edge_data);
+        // The stretch of the line its bundle shares, heavier and under the line, short
+        // of an arrowhead by the head's length (docs section 58).
+        if let Some((_, path)) = drawn.iter().find(|(e, _)| *e == edge_idx) {
+            let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5;
+            for (i, r) in runs.get(&edge_idx).map_or(&[][..], Vec::as_slice).iter().enumerate() {
+                let total: f64 = r.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+                let has_head = plan.is_none_or(|p| p.junction.is_none()) && look.head != "none";
+                let has_tail = plan.is_none_or(|p| p.start.is_none()) && look.tail.is_some();
+                let head = if has_head && near(r[r.len() - 1], path[path.len() - 1]) { theme.edge.head_size } else { 0.0 };
+                let tail = if has_tail && near(r[0], path[0]) { theme.edge.head_size } else { 0.0 };
+                let r = rdg_render_core::trunk::sub_path(r, tail, total - head);
+                if r.len() < 2 {
+                    continue;
+                }
+                let mut style = style::trunk_style(theme, &look, jumps_on);
+                if r[1..r.len() - 1].iter().any(|w| tees.iter().any(|t| near(*t, *w))) {
+                    style.push_str("rounded=0;");
+                }
+                let mut cell = BytesStart::new("mxCell");
+                let run_id = format!("{edge_id}_trunk{i}");
+                cell.push_attribute(("id", run_id.as_str()));
+                cell.push_attribute(("value", ""));
+                cell.push_attribute(("style", style.as_str()));
+                cell.push_attribute(("edge", "1"));
+                cell.push_attribute(("parent", "1"));
+                w.write_event(Event::Start(cell))?;
+                let mut geo = BytesStart::new("mxGeometry");
+                geo.push_attribute(("relative", "1"));
+                geo.push_attribute(("as", "geometry"));
+                w.write_event(Event::Start(geo))?;
+                for (p, which) in [(r[0], "sourcePoint"), (r[r.len() - 1], "targetPoint")] {
+                    let mut pt = BytesStart::new("mxPoint");
+                    pt.push_attribute(("x", format!("{:.1}", p.0).as_str()));
+                    pt.push_attribute(("y", format!("{:.1}", p.1).as_str()));
+                    pt.push_attribute(("as", which));
+                    w.write_event(Event::Empty(pt))?;
+                }
+                if r.len() > 2 {
+                    let mut arr = BytesStart::new("Array");
+                    arr.push_attribute(("as", "points"));
+                    w.write_event(Event::Start(arr))?;
+                    for &(wx, wy) in &r[1..r.len() - 1] {
+                        let mut pt = BytesStart::new("mxPoint");
+                        pt.push_attribute(("x", format!("{wx:.1}").as_str()));
+                        pt.push_attribute(("y", format!("{wy:.1}").as_str()));
+                        w.write_event(Event::Empty(pt))?;
+                    }
+                    w.write_event(Event::End(BytesEnd::new("Array")))?;
+                }
+                w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
+                w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+            }
+        }
         let edge_style = format!(
             "{exit_attr}{entry_attr}{}{}",
             style::edge_style_with(theme, &look, jumps_on),

@@ -124,6 +124,12 @@
         <mxCell id="step_e_gateway_users" value="2" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="222" y="425" width="18" height="18" as="geometry"/>
         </mxCell>
+        <mxCell id="e_gateway_users_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="245.0" y="418.0" as="sourcePoint"/>
+            <mxPoint x="245.0" y="473.0" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_gateway_users" value="gRPC" style="exitX=0.56250;exitY=1.06000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.37500;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="gateway" target="users" parent="1">
           <mxGeometry x="-0.4000" y="19.0" relative="1" as="geometry"/>
         </mxCell>
@@ -139,16 +145,31 @@
           <mxGeometry x="422" y="595" width="18" height="18" as="geometry"/>
         </mxCell>
         <mxCell id="e_orders_db" value="SQL" style="exitX=0.62500;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30000;entryY=0.04872;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="orders" target="db" parent="1">
-          <mxGeometry x="-0.6010" y="16.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.3005" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="step_e_orders_bus" value="4" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="365" y="643" width="18" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="e_orders_bus" value="publish" style="exitX=0.15000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.90000;entryY=0.36364;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="orders" target="bus" parent="1">
-          <mxGeometry x="0.0169" y="-28.0" relative="1" as="geometry">
+        <mxCell id="e_orders_bus_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=2;dashed=1;dashPattern=6 4;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="388.0" y="624.0" as="sourcePoint"/>
+            <mxPoint x="365.0" y="736.0" as="targetPoint"/>
             <Array as="points">
               <mxPoint x="388.0" y="736.0"/>
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_orders_bus" value="publish" style="exitX=0.15000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.90000;entryY=0.36364;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="orders" target="bus" parent="1">
+          <mxGeometry x="0.0169" y="0.0" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="388.0" y="736.0"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_users_bus_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=2;dashed=1;dashPattern=6 4;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="259.0" y="624.0" as="sourcePoint"/>
+            <mxPoint x="388.0" y="624.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_users_bus" value="" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.74000;entryY=0.07273;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;endArrow=oval;endFill=1;endSize=4;" edge="1" source="users" parent="1">
@@ -176,6 +197,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="e_users_metrics_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=2.8000000000000003;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="245.0" y="606.0" as="sourcePoint"/>
+            <mxPoint x="67.0" y="606.0" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_users_metrics" value="" style="exitX=0.37500;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.64643;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;rounded=0;endArrow=oval;endFill=1;endSize=4;" edge="1" source="users" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="67.0" y="606.0" as="targetPoint"/>
@@ -187,8 +214,17 @@
         <mxCell id="step_e_billing_metrics" value="5" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="44" y="625" width="18" height="18" as="geometry"/>
         </mxCell>
+        <mxCell id="e_billing_metrics_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=2.8000000000000003;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="67.0" y="606.0" as="sourcePoint"/>
+            <mxPoint x="129.0" y="723.0" as="targetPoint"/>
+            <Array as="points">
+              <mxPoint x="67.0" y="723.0"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_billing_metrics" value="scrape" style="exitX=0.34677;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.32143;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="billing" target="metrics" parent="1">
-          <mxGeometry x="-0.3382" y="25.0" relative="1" as="geometry">
+          <mxGeometry x="-0.3382" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="67.0" y="723.0"/>
             </Array>

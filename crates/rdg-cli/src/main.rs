@@ -402,7 +402,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
         eprintln!("metrics: final");
     }
     let m = rdg_render_core::review::spacing_metrics(&compiled, layout_result, edge_plans, &layout_config.tokens);
-    let ann = rdg_render_core::annotate::place_edge_annotations(&compiled, layout_result, edge_plans, &layout_config.tokens);
+    let ann = rdg_render_core::annotate::place_edge_annotations(&compiled, layout_result, edge_plans, &layout_config.tokens, rdg_render_core::annotate::Seat::OnLine);
     if layout_result.sequence_info.is_none() {
         let (width, height) = rdg_render_core::canvas::content_bounds(&compiled, layout_result, edge_plans, &layout_config.tokens)
             .map_or((0.0, 0.0), |b| rdg_render_core::canvas::canvas_size(&b));

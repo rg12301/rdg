@@ -56,6 +56,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="e_base_sms_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=0;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="825.0" y="532.0" as="sourcePoint"/>
+            <mxPoint x="825.0" y="514.0" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_base_sms" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="sms" target="base" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
@@ -68,7 +74,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_message_recipient" value="to" style="exitX=1.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=1;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="message" target="recipient" parent="1">
-          <mxGeometry x="-0.6792" y="14.0" relative="1" as="geometry">
+          <mxGeometry x="-0.5856" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="459.0" y="284.0"/>
               <mxPoint x="459.0" y="443.0"/>
@@ -79,14 +85,14 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_message_template" value="rendered from" style="exitX=0.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="message" target="template" parent="1">
-          <mxGeometry x="-0.6080" y="-11.8" relative="1" as="geometry">
+          <mxGeometry x="-0.4644" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="114.0" y="284.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_dispatcher_notifier" value="1..*" style="exitX=0.70952;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.26087;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=none;endFill=1;endSize=7;startArrow=diamond;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="dispatcher" target="notifier" parent="1">
-          <mxGeometry x="-0.3333" y="19.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.1111" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_dispatcher_message" value="" style="exitX=0.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="dispatcher" target="message" parent="1">
           <mxGeometry relative="1" as="geometry">
