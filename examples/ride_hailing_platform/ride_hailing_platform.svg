@@ -28,29 +28,22 @@
   <rect x="884.0" y="1457.0" width="477.0" height="152.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="896.0" y="1476.9" font-size="11" font-weight="bold" fill="#94a3b8">Third parties</text>
   <path d="M 1367.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 1367.0 246.0 L 1367.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="1559.0" cy="296.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1211.0 246.0 L 1211.0 282.0 Q 1211.0 296.0 1225.0 296.0 L 1367.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="1367.0" cy="296.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1367.0 246.0 L 1367.0 282.0 Q 1367.0 296.0 1381.0 296.0 L 1545.0 296.0 Q 1559.0 296.0 1559.0 310.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 1211.0 246.0 L 1211.0 282.0 Q 1211.0 296.0 1225.0 296.0 L 1353.0 296.0 Q 1367.0 296.0 1381.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1739.0 201.0 L 1701.0 201.0 Q 1687.0 201.0 1687.0 215.0 L 1687.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 1739.0 181.0 L 1675.0 181.0 Q 1661.0 181.0 1661.0 195.0 L 1661.0 282.0 Q 1661.0 296.0 1647.0 296.0 L 1559.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <circle cx="1559.0" cy="296.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1739.0 181.0 L 1675.0 181.0 Q 1661.0 181.0 1661.0 195.0 L 1661.0 282.0 Q 1661.0 296.0 1647.0 296.0 L 1573.0 296.0 Q 1559.0 296.0 1559.0 310.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1559.0 296.0 L 1559.0 378.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1559.0 234.0 L 1559.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1550.0 463.0 L 1550.0 505.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1550.0 595.0 L 1550.0 645.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1524.0 528.0 L 1319.0 528.0 Q 1305.0 528.0 1305.0 542.0 L 1305.0 803.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 1524.0 528.0 L 1319.0 528.0 Q 1305.0 528.0 1305.0 542.0 L 1305.0 954.0 Q 1305.0 968.0 1291.0 968.0 L 1209.0 968.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 979.0 803.0 L 870.0 803.0 Q 856.0 803.0 856.0 817.0 L 856.0 963.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="979.0" cy="803.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 993.0 803.0 Q 979.0 803.0 965.0 803.0 L 870.0 803.0 Q 856.0 803.0 856.0 817.0 L 856.0 963.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1305.0 803.0 L 1003.0 803.0 A 5.0 5.0 0 0 0 993.0 803.0 L 979.0 803.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 1305.0 803.0 L 1003.0 803.0 A 5.0 5.0 0 0 0 993.0 803.0 L 979.0 803.0 L 979.0 1094.0 Q 979.0 1108.0 965.0 1108.0 L 871.0 1108.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="1305.0" cy="803.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1785.0 785.0 L 1958.0 785.0 Q 1972.0 785.0 1972.0 799.0 L 1972.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="1785.0" cy="785.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1305.0 789.0 Q 1305.0 803.0 1291.0 803.0 L 993.0 803.0 Q 979.0 803.0 979.0 817.0 L 979.0 1094.0 Q 979.0 1108.0 965.0 1108.0 L 871.0 1108.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1771.0 785.0 Q 1785.0 785.0 1799.0 785.0 L 1958.0 785.0 Q 1972.0 785.0 1972.0 799.0 L 1972.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1305.0 785.0 L 1389.0 785.0 A 5.0 5.0 0 0 1 1399.0 785.0 L 1420.0 785.0 A 5.0 5.0 0 0 1 1430.0 785.0 L 1785.0 785.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
-  <path d="M 1305.0 785.0 L 1389.0 785.0 A 5.0 5.0 0 0 1 1399.0 785.0 L 1420.0 785.0 A 5.0 5.0 0 0 1 1430.0 785.0 L 1785.0 785.0 L 1785.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="1305.0" cy="785.0" r="3.2" fill="#8b95a5"/>
+  <path d="M 1305.0 771.0 Q 1305.0 785.0 1319.0 785.0 L 1389.0 785.0 A 5.0 5.0 0 0 1 1399.0 785.0 L 1420.0 785.0 A 5.0 5.0 0 0 1 1430.0 785.0 L 1771.0 785.0 Q 1785.0 785.0 1785.0 799.0 L 1785.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1197.0 246.0 L 1197.0 490.2" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 1209.0 988.0 L 1282.0 988.0 Q 1296.0 988.0 1296.0 1002.0 L 1296.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1316.0 1193.0 L 1316.0 1206.0 Q 1316.0 1211.0 1321.0 1211.0 L 1417.0 1211.0 A 5.0 5.0 0 0 1 1427.0 1211.0 L 1472.0 1211.0 Q 1486.0 1211.0 1486.0 1225.0 L 1486.0 1274.0 Q 1486.0 1288.0 1500.0 1288.0 L 1561.0 1288.0 A 5.0 5.0 0 0 1 1571.0 1288.0 L 1649.0 1288.0 Q 1663.0 1288.0 1663.0 1302.0 L 1663.0 1664.2 Q 1663.0 1674.0 1672.8 1674.0 L 1698.0 1674.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>

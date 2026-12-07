@@ -2773,6 +2773,10 @@ its two straight legs. The draw.io edge that turns on a tee is written `rounded=
 (mxGraph rounds a whole edge or none). The routing is untouched: the harness reads
 the same numbers, and twelve fixtures change only at those corners.
 
+Since section 60 a member curves into the line it joins and the dot is gone; the
+corner it lands on stays square, so the curve meets a straight leg. The rule holds
+for the dots that remain: a member that meets its line head-on.
+
 ## 57. An arrowhead stands a pitch in from a tile's corner (2026-12-07)
 
 ride_hailing's arrow into trip-service's right face landed 5 px under the tile's top
@@ -2845,3 +2849,54 @@ spot comes first: the compactor keeps the room a label beside its line takes
 count and every route identical to the tip; canvas width −66 px over the set (a
 label no longer stands past the last node), floating labels 2 → 1 (ride_hailing's
 "multiplier" is on its line now).
+
+## 60. A member curves into the line it joins (2026-12-07)
+
+The user looked at observability's OTLP bus — five dashed members ending at dots on
+a spine, the trunk leaving by a stub and a step — and asked for something cleaner.
+A dot marks a join the way a wiring diagram does; a diagram reads a join from the
+line's shape. A member now bends into the line it joins: its last leg (first, for a
+fan-out's start) turns through a quarter circle of up to 14 px onto the joined line
+in the flow's direction, and the dot is not drawn. `trunk::merge` finds the bend
+from the finished routes: the tee, the member's own direction at it, and the joined
+line's direction away from the tee downstream (upstream at a start), with the
+radius capped by half the member's leg and by the room to the joined line's next
+corner less that corner's fillet, so the curve never runs past a corner (auth's
+jog in observability did, on the first try). A member that meets its line head-on
+(the joined line continuing straight through the tee against it) keeps its dot:
+there is no direction to curve to. A member on the line's own axis gets a straight
+continuation, the curve degenerate; it simply flows on.
+
+The SVG path starts (`M from Q tee to`) or ends (`Q tee to`) with the curve and
+the circle is left out when a merge exists; the draw.io edge gets `sourcePoint` /
+`targetPoint` at the curve's far end, the tee as a waypoint, and `endArrow=none`
+instead of the oval. The fillet rule (section 7) moved into render-core
+(`trunk::fillet`) so the merge room and the path builder agree. The trunk overlay
+(section 58) scales the dash with its weight (`6 4` × 1.6) so the heavier line
+keeps the same rhythm. Nothing in the routes changes: dots over the fixtures 61 →
+0, every count identical.
+
+## 61. A trunk's step folds onto the rung line (2026-12-07)
+
+The same bus, after the curves: the trunk (auth → otel-agent) ran 18 px past the
+spine, stepped up 25 px, and ran in — a stub and a jog beside the spine the members
+share. The trunk was routed before its members joined it, with its port spread for
+six arrows into the agent's mark, so its leg past the border sits a lane beyond
+the rung line and the step comes after. Straightening the entry is not an answer:
+the trunk's own line (y 524) misses the mark's face (the captioned mark's port
+range, section 57) and would hit the caption; a straightening pass tried first
+changed nothing on any fixture and was dropped.
+
+`trunk::fold_trunk` runs once per bundle after its members joined: when the
+trunk's route past the border is exactly a leg, a step across and a leg in, and the
+leg's end lies within a lane past the farthest rung line its members tee at, the
+two corners move back to the rung line — the trunk turns where the members join and
+runs along the spine to its port's line. A member whose piece ran along the spine
+past the new turn now ends at it (catalog's junction moved from the trunk's old
+line to the turn); a member whose drop lies inside the turn would leave a piece
+hanging, so such a bundle is left alone. The leg along the spine must be covered by
+a member's piece or be clear; the leg in must clip no node or title, keep its lane,
+and the folded step must cross no more than the old. Measured r51a → r51c: one
+fixture changes (observability, length −35 px, width −2), every count identical;
+the step on every other bundled trunk is two lanes or more past its rung line
+(booking 36, multiplayer 21 to 54, ride_hailing up to 275) and stays as it is.

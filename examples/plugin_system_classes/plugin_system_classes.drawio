@@ -146,7 +146,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_loader_wasm_loader_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=1;dashPattern=6 4;endArrow=none;startArrow=none;" edge="1" parent="1">
+        <mxCell id="e_loader_wasm_loader_trunk0" value="" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=2;dashed=1;dashPattern=9.6 6.4;endArrow=none;startArrow=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="352.0" y="543.0" as="sourcePoint"/>
             <mxPoint x="435.0" y="445.0" as="targetPoint"/>
@@ -162,11 +162,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_loader_native_loader" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.12000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=oval;endFill=1;endSize=4;" edge="1" source="native_loader" parent="1">
+        <mxCell id="e_loader_native_loader" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000;entryY=0.12000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;endArrow=none;" edge="1" source="native_loader" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="352.0" y="543.0" as="targetPoint"/>
+            <mxPoint x="352.0" y="529.0" as="targetPoint"/>
             <Array as="points">
               <mxPoint x="114.0" y="543.0"/>
+              <mxPoint x="352.0" y="543.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
