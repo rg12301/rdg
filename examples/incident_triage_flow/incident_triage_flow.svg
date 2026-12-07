@@ -11,7 +11,7 @@
   <path d="M 777.0 494.0 L 808.0 494.0 Q 820.0 494.0 820.0 506.0 L 820.0 1396.0 Q 820.0 1410.0 806.0 1410.0 L 722.0 1410.0 Q 717.0 1410.0 717.0 1405.0 L 717.0 1392.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 503.0 519.0 L 503.0 572.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 503.0 672.0 L 503.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 363.0 622.0 L 283.0 622.0 Q 269.0 622.0 269.0 636.0 L 269.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 363.0 622.0 L 223.0 622.0 Q 209.0 622.0 209.0 636.0 L 209.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 643.0 622.0 L 698.0 622.0 Q 712.0 622.0 712.0 636.0 L 712.0 720.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 503.0 770.0 L 503.0 853.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 209.0 770.0 L 209.0 818.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -55,8 +55,8 @@
   <text x="503.0" y="626.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Severity?</tspan>
   </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="179.0" y="720.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="269.0" y="749.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="119.0" y="720.0" width="180.0" height="50.0" rx="6.0"/>
+  <text x="209.0" y="749.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Page primary on-call</tspan>
   </text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="423.0" y="720.0" width="160.0" height="50.0" rx="6.0"/>

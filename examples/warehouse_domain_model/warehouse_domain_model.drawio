@@ -60,7 +60,7 @@
           <mxGeometry x="620" y="725" width="160" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="picking" value="&lt;table style=&quot;width:100%;border-collapse:collapse;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;line-height:1.35;&quot;&gt;&lt;tr style=&quot;background:rgba(148,163,184,0.120);&quot;&gt;&lt;td colspan=&quot;2&quot; style=&quot;padding:5.9px 12.0px;border-bottom:1px solid #9aa3b2;text-align:center;color:#111827;font-size:12px;&quot;&gt;&lt;b&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br/&gt;PickingStrategy&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;&quot;&gt;&lt;td colspan=&quot;2&quot; style=&quot;padding:2.2px 12.0px;text-align:left;font-family:JetBrains Mono, ui-monospace, Menlo, monospace;font-size:10px;color:#111827;&quot;&gt;+ plan(order: Order): PickList&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;fillOpacity=100;strokeColor=#94a3b8;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;spacingTop=0;spacingBottom=0;spacingLeft=0;spacingRight=0;overflow=hidden;verticalAlign=top;" vertex="1" parent="1">
-          <mxGeometry x="241" y="112" width="210" height="68" as="geometry"/>
+          <mxGeometry x="260" y="112" width="210" height="68" as="geometry"/>
         </mxCell>
         <mxCell id="fifo" value="&lt;table style=&quot;width:100%;border-collapse:collapse;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;line-height:1.35;&quot;&gt;&lt;tr style=&quot;background:rgba(148,163,184,0.120);&quot;&gt;&lt;td colspan=&quot;2&quot; style=&quot;padding:5.9px 12.0px;border-bottom:1px solid #9aa3b2;text-align:center;color:#111827;font-size:12px;&quot;&gt;&lt;b&gt;FifoPicking&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;&quot;&gt;&lt;td colspan=&quot;2&quot; style=&quot;padding:2.2px 12.0px;text-align:left;font-family:JetBrains Mono, ui-monospace, Menlo, monospace;font-size:10px;color:#111827;&quot;&gt;+ plan(order: Order): PickList&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#ffffff;fillOpacity=100;strokeColor=#94a3b8;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;spacingTop=0;spacingBottom=0;spacingLeft=0;spacingRight=0;overflow=hidden;verticalAlign=top;" vertex="1" parent="1">
           <mxGeometry x="526" y="277" width="210" height="54" as="geometry"/>
@@ -169,7 +169,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_picking_fefo" value="" style="entryX=0.59048;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;strokeWidth=2;startArrow=none;" edge="1" target="picking" parent="1">
+        <mxCell id="e_picking_fefo" value="" style="entryX=0.50000;entryY=1.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=block;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;strokeWidth=2;startArrow=none;" edge="1" target="picking" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="365.0" y="253.0" as="sourcePoint"/>
             <Array as="points">
@@ -233,7 +233,7 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_picking_pick_list" value="creates" style="exitX=0.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="picking" target="pick_list" parent="1">
-          <mxGeometry x="-0.5831" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.6119" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="114.0" y="146.0"/>
             </Array>

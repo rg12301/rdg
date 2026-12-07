@@ -7,6 +7,7 @@
 pub mod annotate;
 pub mod canvas;
 pub mod frame;
+pub mod lineup;
 pub mod look;
 pub mod channels;
 pub mod compact;
