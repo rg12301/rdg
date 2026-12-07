@@ -15,14 +15,14 @@
   <text x="99.0" y="150.9" font-size="11" font-weight="bold" fill="#94a3b8">Consumption</text>
   <path d="M 182.0 364.0 L 209.8 364.0 Q 219.0 364.0 219.0 354.8 L 219.0 337.7 Q 219.0 331.0 225.7 331.0 L 370.0 331.0 Q 384.0 331.0 384.0 345.0 L 384.0 390.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="384.0" cy="390.0" r="3.2" fill="#ea580c"/>
-  <path d="M 182.0 471.0 L 370.0 471.0 Q 384.0 471.0 384.0 485.0 L 384.0 524.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M 182.0 471.0 L 384.0 471.0 L 384.0 524.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="384.0" cy="524.0" r="3.2" fill="#ea580c"/>
-  <path d="M 182.0 623.0 L 370.0 623.0 Q 384.0 623.0 384.0 609.0 L 384.0 524.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M 182.0 623.0 L 384.0 623.0 L 384.0 524.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="384.0" cy="524.0" r="3.2" fill="#ea580c"/>
   <path d="M 311.0 524.0 L 395.0 524.0 Q 402.0 524.0 402.0 517.0 L 402.0 504.0 Q 402.0 499.0 407.0 499.0 L 517.0 499.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)"/>
   <path d="M 311.0 673.0 L 370.0 673.0 Q 384.0 673.0 384.0 659.0 L 384.0 623.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="384.0" cy="623.0" r="3.2" fill="#ea580c"/>
-  <path d="M 311.0 390.0 L 370.0 390.0 Q 384.0 390.0 384.0 404.0 L 384.0 471.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M 311.0 390.0 L 384.0 390.0 L 384.0 471.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <circle cx="384.0" cy="471.0" r="3.2" fill="#ea580c"/>
   <path d="M 567.0 499.0 L 738.0 499.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)"/>
   <path d="M 788.0 479.0 L 1140.0 479.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>

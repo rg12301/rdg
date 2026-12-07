@@ -34,7 +34,7 @@
   <path d="M 1186.0 666.0 L 1186.0 860.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1186.0 741.0 L 1944.0 741.0 Q 1958.0 741.0 1958.0 755.0 L 1958.0 869.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1186.0" cy="741.0" r="3.2" fill="#8b95a5"/>
-  <path d="M 1186.0 741.0 L 842.0 741.0 Q 828.0 741.0 828.0 755.0 L 828.0 869.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 1186.0 741.0 L 828.0 741.0 L 828.0 869.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="1186.0" cy="741.0" r="3.2" fill="#8b95a5"/>
   <path d="M 648.0 959.0 L 648.0 1020.0 Q 648.0 1034.0 662.0 1034.0 L 773.0 1034.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 608.0 869.0 L 608.0 755.0 Q 608.0 741.0 594.0 741.0 L 288.0 741.0 Q 274.0 741.0 274.0 755.0 L 274.0 854.0 Q 274.0 868.0 260.0 868.0 L 172.0 868.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>

@@ -161,6 +161,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     at either end, so a one-bend route leaving its node by 14 px loses to the two-bend
     route that leaves it properly (ml_training_pipeline's "trials" arrow is now a
     straight line); docs section 55.
+  - *A corner that holds a tee is square*: a junction dot on a bus sits where a line
+    turns, and the corner's fillet curved the line away from the dot; such a corner
+    now keeps its two straight legs in SVG, and the draw.io edge is written unrounded;
+    docs section 56.
   - *Four more bundled fixtures*: an observability platform (left-to-right, a six-way
     fan-in and dotted feedback lines), a CI/CD pipeline across environments, edge
     delivery through cache tiers, and a data mesh with cross-domain products
