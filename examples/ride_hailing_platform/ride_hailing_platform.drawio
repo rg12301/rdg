@@ -745,10 +745,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_trip_events_invoicing" value="TripCompleted" style="exitX=0.16667;exitY=0.36364;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.58333;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="trip_events" target="invoicing" parent="1">
-          <mxGeometry x="-0.6900" y="0.0" relative="1" as="geometry">
+        <mxCell id="e_trip_events_invoicing" value="TripCompleted" style="exitX=0.16667;exitY=0.36364;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50119;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="trip_events" target="invoicing" parent="1">
+          <mxGeometry x="-0.6936" y="0.0" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="663.0" y="519.0"/>
+              <mxPoint x="652.2" y="519.0"/>
             </Array>
           </mxGeometry>
         </mxCell>

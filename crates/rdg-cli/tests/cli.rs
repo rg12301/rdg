@@ -664,6 +664,84 @@ fn test_a_lined_up_arrow_keeps_off_a_group_title() {
     }
 }
 
+/// The title a lined-up arrow keeps off is the text as drawn, not the router's wider
+/// title zone: on k8s_deployment the cloud load balancer's arrow came straight down into
+/// ingress-nginx 15 px right of its middle; slid onto the middle it passes 7 px right of
+/// the end of the "ns: ingress" title, inside the zone but clear of the text.
+#[test]
+fn test_a_lined_up_arrow_passes_beside_a_group_title() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/k8s_deployment/k8s_deployment.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_k8s_lineup_title.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let num = |tag: &str, key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    // ingress-nginx's tile is the last rect drawn before its name.
+    let tile = svg[..svg.find(">ingress-nginx<").expect("ingress-nginx's name")].rsplit("<rect").next().unwrap();
+    let (x0, top, w) = (num(tile, "x"), num(tile, "y"), num(tile, "width"));
+    // The title's text, in a monospace face (0.6 em a character).
+    let title = svg[..svg.find(">ns: ingress</text>").expect("the ingress title")].rsplit("<text").next().unwrap();
+    let (tx, ty, size) = (num(title, "x"), num(title, "y"), num(title, "font-size"));
+    let text = (tx, ty - size, tx + "ns: ingress".len() as f64 * 0.6 * size, ty + 3.0);
+    // The arrow into ingress-nginx: one vertical line ending on the tile's top.
+    let lines: Vec<Vec<f64>> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter_map(|p| {
+            let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let [.., x, y] = n[..] else { return None };
+            ((y - top).abs() < 0.5 && x > x0 && x < x0 + w).then_some(n)
+        })
+        .collect();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let n = &lines[0];
+    assert!(n.len() == 4 && n[0] == n[2], "the arrow into ingress-nginx bends: {n:?}");
+    assert!((n[0] - (x0 + w / 2.0)).abs() <= 1.0, "the arrow meets ingress-nginx's top at {} against its middle {}", n[0], x0 + w / 2.0);
+    let crosses = n[0] > text.0 && n[0] < text.2 && n[1].min(n[3]) < text.3 && n[1].max(n[3]) > text.1;
+    assert!(!crosses, "the arrow at x {} crosses the ns: ingress title {text:?}", n[0]);
+}
+
+/// Every straight leg stays straight through the pixel snap: on healthcare_records_platform
+/// three arrows whose snap was refused kept their ports as fractions of node boxes the
+/// snap had moved, so each first or last leg ran a fraction of a pixel out of line.
+#[test]
+fn test_no_leg_slants_by_a_fraction_of_a_pixel() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/healthcare_records_platform/healthcare_records_platform.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_healthcare_slant.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    for d in svg.split("<path d=\"M ").skip(1).filter_map(|p| p.split('"').next()) {
+        // Each line command's two ends: off by under a pixel on one axis while running on
+        // along the other is a slant.
+        let (mut prev, mut nums, mut cmd) = (None::<(f64, f64)>, Vec::new(), "M");
+        for t in d.split(' ') {
+            if matches!(t, "L" | "Q" | "A") {
+                cmd = t;
+                continue;
+            }
+            let Ok(v) = t.parse::<f64>() else { break };
+            nums.push(v);
+            let want = match cmd {
+                "Q" => 4,
+                "A" => 7,
+                _ => 2,
+            };
+            if nums.len() == want {
+                let p = (nums[want - 2], nums[want - 1]);
+                if let (Some(a), "L") = (prev, cmd) {
+                    let (dx, dy) = ((p.0 - a.0).abs(), (p.1 - a.1).abs());
+                    assert!(!((dx > 0.01 && dx < 1.0 && dy > 2.0) || (dy > 0.01 && dy < 1.0 && dx > 2.0)), "the leg {a:?} -> {p:?} of M {d} slants");
+                }
+                prev = Some(p);
+                nums.clear();
+            }
+        }
+    }
+}
+
 /// A column slides as one, and the group the compactor sized grows round it, to let a
 /// straight arrow meet a face at its middle: on cicd_environments the publish arrow came
 /// straight down from lint + audit into the Container registry 22 px right of the

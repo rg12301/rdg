@@ -62,6 +62,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     straight arrow slides along the face it shares onto the middle of the face it
     holds alone, a port pitch from the shared face's other ports (booking's
     DomainEvent); docs section 71.
+  - *A title is its text; snapped lines stay straight*: lined-up arrows may pass
+    beside a group title's text, not just beside its wider routing zone (k8s,
+    hybrid, video, multi-region arrows now meet their middles), and an arrow the
+    pixel snap leaves alone no longer slants by a fraction of a pixel at its ends;
+    docs section 72.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
