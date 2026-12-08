@@ -53,6 +53,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     group box fixed by compaction grows round a node moved past its padding (cicd's
     publish arrow now meets the Container registry's middle; 20 fixtures, off-centre
     faces 147 to 137); docs section 69.
+  - *Bent arrows meet faces at their middles too*: a bent arrow's end that holds its
+    face alone slides along the face onto its middle, its last leg moving and the leg
+    before stretching, with no node moved (cicd's unit tests branch, promote and
+    metrics; 27 fixtures, off-centre faces 137 to 116); a lined-up line no longer
+    runs through a group title (lld, hld); docs section 70.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

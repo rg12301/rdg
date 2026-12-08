@@ -1419,7 +1419,7 @@ pub fn compute_reviewed_layout(
     // with wide titles, each compacted and finished, and the one that reads better wins
     // (its plan score, the anomalies left, and a charge per px of room under titles).
     // Judged before compaction, the bet chose drawings that compaction then made worse.
-    // Straight arrows are lined up (docs section 69) on the winner alone: the pass moves
+    // Arrows are lined up (docs section 69) on the winner alone: the pass moves
     // nodes a few px, and a variant that happened to admit more such moves won bets.
     let routed = |config: &LayoutConfig| -> Result<Routed> { Ok(compacted(compiled, compute_reviewed_layout_with(compiled, config, max_passes, decision)?, decision)) };
     let tight = routed(base_config)?;
@@ -1488,7 +1488,7 @@ fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecis
     if then < now { Routed { layout, edge_plans, ..routed } } else { routed }
 }
 
-/// Straight arrows lined up (when `line_up`), final polish (small guarded port/waypoint
+/// Arrows lined up (when `line_up`), final polish (small guarded port/waypoint
 /// adjustments), whole-pixel geometry, and the canvas margin. Polish runs before
 /// `finalize_canvas` (which shifts everything onto the margin) so any geometry it
 /// touches is covered by that translation, and before
@@ -1498,7 +1498,7 @@ fn compacted(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecis
 fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision, line_up: bool) -> ReviewedLayout {
     let Routed { mut layout, mut edge_plans, passes, config } = routed;
     if line_up {
-        crate::lineup::line_up_straight_arrows(compiled, &mut layout, &mut edge_plans, f64::from(config.node_spacing), &config.tokens);
+        crate::lineup::line_up_arrows(compiled, &mut layout, &mut edge_plans, f64::from(config.node_spacing), &config.tokens);
     }
     crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens);
     let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);

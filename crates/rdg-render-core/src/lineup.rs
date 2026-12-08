@@ -1,4 +1,4 @@
-//! A straight arrow meets the faces it holds alone at their middles (docs section 68).
+//! An arrow meets the faces it holds alone at their middles (docs sections 68 to 70).
 //!
 //! An arrow whose every leg lies on one line between two nodes (a bus trunk included)
 //! reads as a near miss when it meets a face off the face's middle: placement left the
@@ -13,8 +13,19 @@
 //! to keep its padding round a node moved past it. A move is kept only when the moved
 //! boxes keep their spacing from other nodes, a grown group keeps a group's padding
 //! from its neighbours, nothing comes onto a title, every route keeps its clearance
-//! from the boxes and the other routes it passes, and the drawing counts no more of
-//! any defect the review measures.
+//! from the boxes and the other routes it passes and comes onto no group title it kept
+//! off, and the drawing counts no more of any defect the review measures.
+//!
+//! A bent arrow meets a face it holds alone where the search router put its port: the
+//! router offers a face's whole port range (its middle and slots out to its ends) and
+//! takes the pin that shortens the route, so an arrow coming from one side lands on the
+//! near end of the range, and the corner slide (`spread::slide_corner_ends`) only brings
+//! it a pitch in. Then, with no node moving, the end slides to the face's middle: the
+//! leg into the face moves with it and the leg it turns from stretches, keeping its
+//! direction and at least a jog (a stub, when it is the far end's own leg); a leg that
+//! shrinks to nothing takes its two bends with it when the legs either side run on as
+//! one line. A bus member's own drop moves, its trunk and joint stay. The same
+//! clearances and the same judge keep the slide.
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,6 +66,16 @@ fn set(p: &mut Pt, ax: usize, v: f64) {
     } else {
         p.1 = v;
     }
+}
+
+/// The axis a face runs along (0: a top or bottom face, along x).
+fn face_axis(side: Side) -> usize {
+    if matches!(side, Side::Top | Side::Bottom) { 0 } else { 1 }
+}
+
+/// End `j` of a route (0: its start).
+fn end_point(pts: &[Pt], j: usize) -> Pt {
+    if j == 0 { pts[0] } else { pts[pts.len() - 1] }
 }
 
 /// The axis a straight route's points share a coordinate on (0: one vertical line),
@@ -122,18 +143,25 @@ fn centres(compiled: &CompiledGraph, layout: &LayoutResult, r: &Route, tokens: &
     })
 }
 
-/// How far, summed, the straight routes between two nodes run from the middles of the
-/// faces they hold alone: what the pass lowers.
+/// How far, summed, the ends of straight routes between two nodes and of bent routes
+/// run from the middles of the faces they hold alone: what the pass lowers.
 fn misalignment(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> f64 {
     let routes = routes_of(compiled, layout, plans);
     let ports = face_ports(&routes);
     let mut sum = 0.0;
-    for r in routes.iter().filter(|r| r.port[0] && r.port[1]) {
-        let Some(ax) = straight_axis(&r.pts) else { continue };
+    for r in &routes {
+        let straight = straight_axis(&r.pts);
+        if straight.is_some() && !(r.port[0] && r.port[1]) {
+            continue;
+        }
         let c = centres(compiled, layout, r, tokens);
         for (j, cj) in c.iter().enumerate() {
-            if ports.get(&(r.ends[j], r.sides[j])) == Some(&1) {
-                sum += (at(r.pts[0], ax) - cj).abs();
+            if r.port[j] && ports.get(&(r.ends[j], r.sides[j])) == Some(&1) {
+                let v = match straight {
+                    Some(ax) => at(r.pts[0], ax),
+                    None => at(end_point(&r.pts, j), face_axis(r.sides[j])),
+                };
+                sum += (v - cj).abs();
             }
         }
     }
@@ -167,10 +195,9 @@ fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, token
     (counts, m.short_stubs + m.hug_tightness)
 }
 
-/// Lines up straight arrows with the middles of the faces they hold alone (see the
-/// module doc). Runs on the finished drawing; moves a node only across the flow of a
-/// layered layout.
-pub fn line_up_straight_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &mut Plans, node_spacing: f64, tokens: &DesignTokens) {
+/// Lines up arrows with the middles of the faces they hold alone (see the module doc).
+/// Runs on the finished drawing; moves a node only across the flow of a layered layout.
+pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &mut Plans, node_spacing: f64, tokens: &DesignTokens) {
     if layout.sequence_info.is_some() || plans.is_empty() {
         return;
     }
@@ -190,9 +217,8 @@ pub fn line_up_straight_arrows(compiled: &CompiledGraph, layout: &mut LayoutResu
                 let Some((l2, p2)) = moved(compiled, &start, layout, plans, &routes, &ports, i, m, d, line, node_spacing, tokens) else {
                     continue;
                 };
-                let after = defects(compiled, &l2, &p2, tokens);
-                let off2 = misalignment(compiled, &l2, &p2, tokens);
-                let no_worse = off2 < off - TOL && after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6;
+                let (after, off2) = (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens));
+                let no_worse = better(&after, off2, &score, off);
                 if switches::debug(Topic::Spread) {
                     let r = &routes[i];
                     eprintln!(
@@ -214,6 +240,51 @@ pub fn line_up_straight_arrows(compiled: &CompiledGraph, layout: &mut LayoutResu
         }
         break;
     }
+    // Then a bent arrow's end that holds its face alone slides to the face's middle: the
+    // leg into the face moves with it and the leg it turns from stretches; no node moves.
+    let mut tried: HashSet<(EdgeIndex, usize)> = HashSet::new();
+    'bent: loop {
+        let routes = routes_of(compiled, layout, plans);
+        let ports = face_ports(&routes);
+        for (i, r) in routes.iter().enumerate() {
+            if straight_axis(&r.pts).is_some() {
+                continue;
+            }
+            for (j, c) in centres(compiled, layout, r, tokens).into_iter().enumerate() {
+                if !r.port[j] || ports.get(&(r.ends[j], r.sides[j])) != Some(&1) || !tried.insert((r.edge, j)) {
+                    continue;
+                }
+                let d = c - at(end_point(&r.pts, j), face_axis(r.sides[j]));
+                if d.abs() <= TOL {
+                    continue;
+                }
+                let Ok((l2, p2)) = moved_with(compiled, &start, layout, plans, &routes, &ports, i, &[], d, Shift::End(j), node_spacing, tokens) else {
+                    continue;
+                };
+                let (after, off2) = (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens));
+                let no_worse = better(&after, off2, &score, off);
+                if switches::debug(Topic::Spread) {
+                    let end = if j == 0 { "start" } else { "end" };
+                    eprintln!("lineup: {} -> {} slides its {end} by {d:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if no_worse { "kept" } else { "worse" });
+                }
+                if no_worse {
+                    *layout = l2;
+                    *plans = p2;
+                    score = after;
+                    off = off2;
+                    continue 'bent;
+                }
+            }
+        }
+        break;
+    }
+}
+
+/// Whether a move's drawing, with `after` defects and `off` misalignment, lowers the
+/// misalignment of the drawing it replaces (`score`, `was`) and counts no more of any
+/// defect.
+fn better(after: &(Vec<usize>, f64), off: f64, score: &(Vec<usize>, f64), was: f64) -> bool {
+    off < was - TOL && after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6
 }
 
 /// The moves that would line up route `i` (straight, both ends on node faces), best
@@ -282,6 +353,44 @@ fn move_end(pts: &mut [Pt], j: usize, ax: usize, d: f64, stub: f64, jog: f64) ->
     (after * before > 0.0 && after.abs() >= before.abs().min(floor) - 1e-6).then_some(())
 }
 
+/// The route through `pts` with end `j` slid `d` along axis `ax` (its face): the leg into
+/// the face moves with the end and the leg it turns from stretches ([`move_end`]), the
+/// far end's own leg keeping a stub's length. A stretched leg that shrinks to nothing
+/// takes its two bends with it when the legs either side then run on as one line.
+fn slid(pts: &[Pt], j: usize, ax: usize, d: f64, stub: f64, jog: f64) -> Option<Vec<Pt>> {
+    let n = pts.len();
+    let far = |p: &[Pt]| if j == 0 { seg_len(p[p.len() - 2], p[p.len() - 1]) } else { seg_len(p[0], p[1]) };
+    let mut out = pts.to_vec();
+    if move_end(&mut out, j, ax, d, stub, jog).is_some() {
+        return (far(&out) >= far(pts).min(stub) - 1e-6).then_some(out);
+    }
+    // Else the stretched leg may have shrunk to nothing: `run` points stand on the leg
+    // into the face, the stretched leg's far point comes after them.
+    let idx = |k: usize| if j == 0 { k } else { n - 1 - k };
+    let end = at(pts[idx(0)], ax);
+    let run = (1..n).take_while(|&k| (at(pts[idx(k)], ax) - end).abs() < TOL).count();
+    if run == 0 || run + 2 >= n || (at(pts[idx(run + 1)], ax) - (at(pts[idx(run)], ax) + d)).abs() >= TOL {
+        return None;
+    }
+    // The leg before it and the moved leg run on one way across the axis.
+    let (before, moved) = (at(pts[idx(run + 1)], 1 - ax) - at(pts[idx(run + 2)], 1 - ax), at(pts[idx(run - 1)], 1 - ax) - at(pts[idx(run)], 1 - ax));
+    if before * moved <= 0.0 {
+        return None;
+    }
+    let line = at(pts[idx(run + 1)], ax);
+    let mut out: Vec<Pt> = (0..n).filter(|&k| k != idx(run) && k != idx(run + 1)).map(|k| pts[k]).collect();
+    let m = out.len();
+    for k in 0..run {
+        let p = &mut out[if j == 0 { k } else { m - 1 - k }];
+        set(p, ax, line);
+    }
+    Some(out)
+}
+
+fn seg_len(a: Pt, b: Pt) -> f64 {
+    (a.0 - b.0).abs() + (a.1 - b.1).abs()
+}
+
 /// Where a point on segment `k` of a route lands when the route's points move from
 /// `old` to `new`: with the segment when it moved whole, in place when it only
 /// stretched and still covers the point; `None` when it no longer does.
@@ -294,13 +403,21 @@ fn follow(t: Pt, old: &[Pt], new: &[Pt], k: usize) -> Option<Pt> {
     (t.0 >= x0 - TOL && t.0 <= x1 + TOL && t.1 >= y0 - TOL && t.1 <= y1 + TOL).then_some(t)
 }
 
+/// Whether `t` lies on the segment from `a` to `b`.
+fn on_segment(t: Pt, a: Pt, b: Pt) -> bool {
+    let (x0, y0, x1, y1) = seg_bounds(a, b);
+    t.0 >= x0 - TOL && t.0 <= x1 + TOL && t.1 >= y0 - TOL && t.1 <= y1 + TOL
+}
+
+/// Whether `t` lies on the route through `pts`.
+fn on_route(t: Pt, pts: &[Pt]) -> bool {
+    pts.windows(2).any(|w| on_segment(t, w[0], w[1]))
+}
+
 /// The segment of `pts` that `t` lies on, preferring one whose two ends moved alike
 /// between `pts` and `new` (a junction at a corner goes with the leg that moved whole).
 fn host_segment(t: Pt, pts: &[Pt], new: &[Pt]) -> Option<usize> {
-    let on = |k: usize| {
-        let (x0, y0, x1, y1) = seg_bounds(pts[k], pts[k + 1]);
-        t.0 >= x0 - TOL && t.0 <= x1 + TOL && t.1 >= y0 - TOL && t.1 <= y1 + TOL
-    };
+    let on = |k: usize| on_segment(t, pts[k], pts[k + 1]);
     let whole = |k: usize| {
         let (a, b) = ((new[k].0 - pts[k].0, new[k].1 - pts[k].1), (new[k + 1].0 - pts[k + 1].0, new[k + 1].1 - pts[k + 1].1));
         (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9
@@ -332,7 +449,7 @@ fn moved(
     let anchor = routes[i].ends[1 - m];
     let mut moving = vec![routes[i].ends[m]];
     loop {
-        match moved_with(compiled, start, layout, plans, routes, ports, i, &moving, d, line, node_spacing, tokens) {
+        match moved_with(compiled, start, layout, plans, routes, ports, i, &moving, d, Shift::Line(line), node_spacing, tokens) {
             Ok(out) => return Some(out),
             Err(Some(n)) if n != anchor && !moving.contains(&n) && moving.len() < MAX_COLUMN => moving.push(n),
             Err(_) => return None,
@@ -343,8 +460,19 @@ fn moved(
 /// The most nodes a column move takes along.
 const MAX_COLUMN: usize = 6;
 
-/// [`moved`] for a given set of moving nodes; `Err(Some(n))` when a straight line from
-/// a moving node to `n` cannot follow the move unless `n` moves too.
+/// How route `i` changes in a move.
+#[derive(Clone, Copy)]
+enum Shift {
+    /// The straight route runs at this coordinate across its line, its `moving` nodes
+    /// moved.
+    Line(f64),
+    /// End `j` of the bent route slides along its face, no node moving.
+    End(usize),
+}
+
+/// [`moved`] for a given set of moving nodes, or one bent route's end slid along its
+/// face ([`Shift::End`]); `Err(Some(n))` when a straight line from a moving node to `n`
+/// cannot follow the move unless `n` moves too.
 #[allow(clippy::too_many_arguments)]
 fn moved_with(
     compiled: &CompiledGraph,
@@ -356,13 +484,16 @@ fn moved_with(
     i: usize,
     moving: &[NodeIndex],
     d: f64,
-    line: f64,
+    shift: Shift,
     node_spacing: f64,
     tokens: &DesignTokens,
 ) -> Result<(LayoutResult, Plans), Option<NodeIndex>> {
-    let ax = straight_axis(&routes[i].pts).ok_or(None)?;
+    let ax = match shift {
+        Shift::Line(_) => straight_axis(&routes[i].pts).ok_or(None)?,
+        Shift::End(j) => face_axis(routes[i].sides[j]),
+    };
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
-    let shifts = d.abs() >= TOL;
+    let shifts = d.abs() >= TOL && !moving.is_empty();
     let mut l2 = layout.clone();
     if shifts {
         for &x in moving {
@@ -378,18 +509,23 @@ fn moved_with(
             }
         }
     }
-    // The line runs inside both faces' port ranges.
-    for j in 0..2 {
-        let n = routes[i].ends[j];
-        let (lo, hi) = face_range(compiled, n, routes[i].sides[j], &l2.positions[&n], tokens);
-        if line < lo - TOL || line > hi + TOL {
-            return Err(None);
-        }
-    }
     let mut pts: Vec<Vec<Pt>> = routes.iter().map(|r| r.pts.clone()).collect();
     let mut changed = vec![false; routes.len()];
-    for p in &mut pts[i] {
-        set(p, ax, line);
+    match shift {
+        Shift::Line(line) => {
+            // The line runs inside both faces' port ranges.
+            for j in 0..2 {
+                let n = routes[i].ends[j];
+                let (lo, hi) = face_range(compiled, n, routes[i].sides[j], &l2.positions[&n], tokens);
+                if line < lo - TOL || line > hi + TOL {
+                    return Err(None);
+                }
+            }
+            for p in &mut pts[i] {
+                set(p, ax, line);
+            }
+        }
+        Shift::End(j) => pts[i] = slid(&routes[i].pts, j, ax, d, stub, jog).ok_or(None)?,
     }
     changed[i] = true;
     if shifts {
@@ -452,7 +588,11 @@ fn moved_with(
                 if (pts[k][end].0 - t.0).abs() > 1e-9 || (pts[k][end].1 - t.1).abs() > 1e-9 {
                     continue;
                 }
-                let Some(h) = (0..routes.len()).find(|&h| h != k && changed[h] && host_segment(t, &routes[h].pts, &pts[h]).is_some()) else { continue };
+                let Some(h) = (0..routes.len()).find(|&h| h != k && changed[h] && on_route(t, &routes[h].pts)) else { continue };
+                // A route that merged two bends away no longer has the leg the end sat on.
+                if pts[h].len() != routes[h].pts.len() {
+                    return Err(None);
+                }
                 let Some(seg) = host_segment(t, &routes[h].pts, &pts[h]) else { return Err(None) };
                 let Some(t2) = follow(t, &routes[h].pts, &pts[h], seg) else { return Err(None) };
                 let delta = (t2.0 - t.0, t2.1 - t.1);
@@ -504,6 +644,14 @@ fn moved_with(
             if apart(&pts[k], &pts[q]) < apart(&r.pts, &o.pts).min(pitch) - 1e-6 {
                 return Err(None);
             }
+        }
+    }
+    // And comes onto no group title it kept off.
+    let (z1, z2) = (crate::routing::compute_group_title_zones(compiled, layout, tokens), crate::routing::compute_group_title_zones(compiled, &l2, tokens));
+    let crosses = |ps: &[Pt], z: &crate::routing::GroupTitleZone| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.max_x && b.2 > z.min_x && b.1 < z.max_y && b.3 > z.min_y);
+    for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
+        if z1.iter().zip(&z2).any(|(a, b)| crosses(&pts[k], b) && !crosses(&r.pts, a)) {
+            return Err(None);
         }
     }
     let mut p2 = plans.clone();

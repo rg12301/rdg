@@ -6,7 +6,7 @@
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Hospital schema</text>
   <path d="M 530.0 203.0 L 530.0 256.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 856.0 203.0 L 856.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
-  <path d="M 776.0 158.0 L 618.0 158.0 Q 604.0 158.0 604.0 144.0 L 604.0 105.0 Q 604.0 91.0 590.0 91.0 L 362.0 91.0 Q 348.0 91.0 348.0 105.0 L 348.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
+  <path d="M 776.0 158.0 L 618.0 158.0 Q 604.0 158.0 604.0 144.0 L 604.0 105.0 Q 604.0 91.0 590.0 91.0 L 382.0 91.0 Q 368.0 91.0 368.0 105.0 L 368.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 592.0 382.0 L 592.0 431.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 368.0 373.0 L 368.0 488.0 Q 368.0 502.0 382.0 502.0 L 507.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
   <path d="M 836.0 373.0 L 836.0 488.0 Q 836.0 502.0 822.0 502.0 L 677.0 502.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-one-1)"/>
