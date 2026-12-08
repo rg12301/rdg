@@ -44,7 +44,10 @@
 //! row middles, in order and a pitch apart, or stay when they do not fit; and a face
 //! such a port holds alone has its middle on the nearest row when the face's own middle
 //! falls on a divider or the title band (docs section 76). Every port stays on the
-//! straight part of the face, a quarter pitch clear of a rounded corner's curve. A move
+//! straight part of the face, a quarter pitch clear of a rounded corner's curve; the
+//! ports of a state's face that reach far onto its curve move along together onto the
+//! straight part, or as far toward it as passes, down to where the curve has turned 20
+//! degrees (docs section 80). A move
 //! is kept when the shared faces' ports stand nearer their middles in all, no lone face
 //! moves off its middle, the judge counts no more, and in the finished drawing no label goes onto a
 //! leader, comes a quarter pitch nearer a node box, another label or another line, or
@@ -376,7 +379,8 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
             let shift = mid - ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64;
             let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
             let along: Vec<f64> = ps.iter().map(|p| p.0 + shift).collect();
-            for to in [even, along] {
+            let onto = onto_straight(compiled, n, side, &layout.positions[&n], &ps, tokens);
+            for (to, ranged) in [(even, true), (along, true)].into_iter().chain(onto.into_iter().map(|to| (to, false))) {
                 // A port on a table's side names a row: it goes to the nearest free row.
                 let Some(to) = (match &rows {
                     Some(rows) => snap_to_rows(&to, rows, tokens.min_port_pitch()),
@@ -384,7 +388,7 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
                 }) else {
                     continue;
                 };
-                if to.iter().zip(&ps).all(|(t, p)| (t - p.0).abs() < TOL) || to.iter().any(|t| *t < lo - TOL || *t > hi + TOL) {
+                if to.iter().zip(&ps).all(|(t, p)| (t - p.0).abs() < TOL) || (ranged && to.iter().any(|t| *t < lo - TOL || *t > hi + TOL)) {
                     continue;
                 }
                 let Some((l2, p2)) = balanced(compiled, &start, layout, plans, &ps, &to, node_spacing, tokens) else {
@@ -498,6 +502,43 @@ fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, 
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
     out
+}
+
+/// The curve of a pill's corner turned this far from the face reads as the face: an
+/// arrow meeting it there stands within this of square (docs section 80).
+const SQUARE_DEG: f64 = 20.0;
+
+/// For a pill face whose ports `ps` (ascending) reach so far onto its rounded ends that
+/// an arrow meets the curve more than [`SQUARE_DEG`] off square: the ports moved along
+/// together, keeping their pitch, onto the face's straight part (centred on it when
+/// they span more than it does), then each shorter move, half a pixel at a time, down to
+/// the one that leaves the farthest end where the curve has turned [`SQUARE_DEG`]. The
+/// judge keeps the longest that passes. A face's lone port is the corner slide's.
+fn onto_straight(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, ps: &[(f64, usize, usize)], tokens: &DesignTokens) -> Vec<Vec<f64>> {
+    if !matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Pill) {
+        return Vec::new();
+    }
+    let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+    let r = crate::style::pill_radius(nl).min(len / 2.0);
+    let (s_lo, s_hi) = (start + r, start + len - r);
+    let (first, last) = (ps[0].0, ps[ps.len() - 1].0);
+    // How far the farthest end stands onto a curve, with the ports moved by `d`.
+    let over = |d: f64| (s_lo - first - d).max(last + d - s_hi).max(0.0);
+    let square = r * SQUARE_DEG.to_radians().sin();
+    if over(0.0) <= square + TOL {
+        return Vec::new();
+    }
+    let full = if last - first <= s_hi - s_lo {
+        if first < s_lo { s_lo - first } else { s_hi - last }
+    } else {
+        (s_lo + s_hi - first - last) / 2.0
+    };
+    let floor = over(full).max(square);
+    (0..)
+        .map(|k| full - full.signum() * k as f64 * TOL)
+        .take_while(|d| d * full > 0.0 && over(*d) <= floor + 1e-9)
+        .map(|d| ps.iter().map(|p| p.0 + d).collect())
+        .collect()
 }
 
 /// How far, summed over the faces several ports share, the middle of each face's ports
