@@ -3330,5 +3330,6 @@ moving the rest: 120.
 Measured over the 54 harness drawings: off-centre faces 116 to 115, length −9 px;
 everything else unchanged; 4 drawings change. What remains in the class and ER
 diagrams is the fan-out floor, which only an added bend or a looser count (a symmetric
-port pair on a shared face read as centred) would move. Test:
+port pair on a shared face read as centred) would move. Decision (2026-12-08): a
+fan-out keeps its straight arrows; a child is not centred at the cost of a bend. Test:
 `test_a_straight_arrow_slides_onto_a_lone_face_middle` (cli).
