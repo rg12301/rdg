@@ -147,8 +147,8 @@
   <text x="504.0" y="258.3" text-anchor="middle" font-size="10" fill="#8b95a5">bid request</text>
   <rect x="268.0" y="618.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="292.0" y="629.5" text-anchor="middle" font-size="10" fill="#8b95a5">display</text>
-  <rect x="336.0" y="572.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="354.0" y="583.5" text-anchor="middle" font-size="10" fill="#8b95a5">video</text>
+  <rect x="310.5" y="521.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="328.5" y="532.8" text-anchor="middle" font-size="10" fill="#8b95a5">video</text>
   <rect x="203.0" y="802.1" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="227.0" y="813.3" text-anchor="middle" font-size="10" fill="#7c3aed">profile</text>
   <rect x="99.0" y="780.1" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>

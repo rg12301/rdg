@@ -3534,3 +3534,34 @@ plugin and warehouse ports moved from a title band onto a row, which the review'
 count reads as off the face middle; tcp −1). 13 drawings change. Tests:
 `test_a_table_side_port_sits_on_a_row`, `test_an_arrow_end_meets_a_pill_outline`
 (cli), `test_field_row_middles_follow_the_drawn_rows` (layout).
+
+## 77. A label keeps off a caption's text (2026-12-08)
+
+Arrow labels kept 2 px from node boxes (`inflate(r, 2.0)` in `Scene::cost`). Beside a
+bordered box or table that reads fine: the border separates the two. The caption under
+a logo, tile or flowchart mark has no border, so a label beside or under it reads as
+another line of it. A census of the 54 drawings found 15 such labels in 11 drawings,
+standing level beside a caption within 18 px or above or below one within 12 px
+(youtube's "HTTPS video playback" 6 px over "Web client", kubernetes' "DNS resolve",
+architecture's "HTTPS / GraphQL" over the mobile client's caption, marketplace's
+"charge", netflix's "SQL"); about 40 labels under a caption at 18.5 px read fine.
+
+A drawn label now keeps a lane (18 px) from a caption's text when level beside it and
+1.5 units (12 px) when above or below it; a label diagonal to a caption, a corner
+apart, reads apart and pays nothing. The caption box is the name, detail and
+technology lines under the mark, from the mark plus the caption gap, in the node's own
+font size. The rule is a placement cost (`Scene::near_caption`) on the drawing seat
+only: the compactor's seat (`Seat::Beside`), which reserves room for labels, is
+unchanged, so no box moves.
+
+Measured and dropped: a square lane round the label (29 labels moved, "manifests" and
+"ERP calls" onto leaders, labels jumping 100 to 600 px); a lane both ways; 8 px over
+and under (left "manifests" and "SQL" at 12 px). A cost for a label lined up with
+another arrow's leg fixed tcp's "active open / SYN", which reads as the close/timeout
+leg's, but every label cost feeds the lineup's label check (section 75), so lineup
+decisions changed in four drawings: tcp is left for its own round.
+
+Measured over the 54 harness drawings: every count, width and height unchanged; 16
+labels move in 11 drawings, all judged better or the same; two arrows move 9 px through
+the lineup (ride hailing's traces, edge CDN's manifests). Test:
+`test_a_label_keeps_off_a_caption` (cli).

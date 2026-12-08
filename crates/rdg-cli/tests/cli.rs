@@ -956,3 +956,50 @@ fn test_an_arrow_end_meets_a_pill_outline() {
         }
     }
 }
+
+/// A label keeps off the caption under a logo or tile, which has no border to tell the
+/// two apart (docs section 77): a lane when level beside it, 1.5 units above or below.
+/// On youtube "HTTPS video playback" sat 6 px over Global CDN's name and "gRPC" 13 px
+/// beside API Gateway's, on kubernetes "DNS resolve" 6 px under CoreDNS's.
+#[test]
+fn test_a_label_keeps_off_a_caption() {
+    let t = rdg_layout::DesignTokens::default();
+    // The SVG's text boxes differ from the layout's by a few tenths.
+    let (beside, over) = (t.channel_pitch() - 1.0, t.px(1.5) - 1.0);
+    for name in ["youtube_architecture", "kubernetes_cluster"] {
+        let svg = render_example(name);
+        // A caption is the run of text lines straight after a logo's or tile's icon, each
+        // line centred on its x with its baseline 0.75 down its line height.
+        let mut captions = Vec::new();
+        for icon in svg.split("class=\"node-tech-icon\"").skip(1) {
+            let Some((_, mut rest)) = icon.split_once("</svg>") else { continue };
+            let mut b = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+            while let Some(line) = rest.trim_start().strip_prefix("<text") {
+                let (tag, body) = line.split_once('>').unwrap();
+                let (body, after) = body.split_once("</text>").unwrap();
+                let text: String = body.split('<').map(|s| s.split_once('>').map_or(s, |(_, t)| t)).collect();
+                let (x, y, fs) = (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "font-size").unwrap());
+                let (w, lh) = (text.trim().chars().count() as f64 * t.char_width(fs), t.line_height(fs));
+                b = (b.0.min(x - w / 2.0), b.1.min(y - 0.75 * lh), b.2.max(x + w / 2.0), b.3.max(y + 0.25 * lh));
+                rest = after;
+            }
+            if b.0 < b.2 {
+                captions.push(b);
+            }
+        }
+        assert!(!captions.is_empty(), "{name}: no captions found");
+        // A label is its text over a 2 px-cornered backdrop.
+        for seg in svg.split("<rect").skip(1) {
+            let (tag, rest) = seg.split_once('>').unwrap();
+            let Some(text) = rest.trim_start().strip_prefix("<text").filter(|_| attr(tag, "rx") == Some(2.0)) else { continue };
+            let label = text.split_once('>').and_then(|(_, s)| s.split_once('<')).map_or("", |(l, _)| l);
+            let (x, y) = (attr(tag, "x").unwrap(), attr(tag, "y").unwrap());
+            let (x1, y1) = (x + attr(tag, "width").unwrap(), y + attr(tag, "height").unwrap());
+            for c in &captions {
+                let (gx, gy) = ((c.0 - x1).max(x - c.2), (c.1 - y1).max(y - c.3));
+                assert!(gy >= 0.0 || gx >= beside, "{name}: {label:?} stands {gx:.1} px beside a caption");
+                assert!(gx >= 0.0 || gy >= over, "{name}: {label:?} stands {gy:.1} px above or below a caption");
+            }
+        }
+    }
+}

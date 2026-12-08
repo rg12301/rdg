@@ -233,6 +233,12 @@ struct Scene {
     lane: f64,
     /// A label this far or further from its line gets a leader line to it.
     leader_from: f64,
+    /// The captions under logo, tile and marker nodes: text with no border round it,
+    /// which a label beside or under it would read as part of.
+    captions: Vec<Rect>,
+    /// How far a drawn label keeps from a caption level beside it and above or below it
+    /// (zero for the compactor's room, so the rule moves no box).
+    caption_air: (f64, f64),
 }
 
 // Penalty weights. Anything that makes text unreadable or ambiguous (sitting on a box,
@@ -262,6 +268,8 @@ const SPAN_PAD: f64 = 8.0;
 const BEND_CLEAR: f64 = 1.25;
 /// A label this far or further from its line gets a leader line to it.
 const LEADER_FROM: f64 = 2.0;
+/// A drawn label keeps this far above or below a caption (beside it, a lane).
+const CAPTION_AIR_OVER: f64 = 1.5;
 /// A badge nearer another arrow's line than its own, by less than this margin, reads
 /// as that arrow's number.
 const BADGE_OWN_MARGIN: f64 = 0.75;
@@ -404,6 +412,14 @@ impl Scene {
         self.borders.iter().all(|&(a, b)| clip_len(a, b, padded) == 0.0) && self.titles.iter().all(|&t| overlap_area(padded, t) == 0.0)
     }
 
+    /// What a label at `r` costs for sitting within [`Scene::caption_air`] of a caption:
+    /// level beside it or straight above or below it (a corner apart reads apart).
+    fn near_caption(&self, r: Rect) -> f64 {
+        let (h, v) = self.caption_air;
+        let (beside, over) = ((r.0 - h, r.1, r.2 + 2.0 * h, r.3), (r.0, r.1 - v, r.2, r.3 + 2.0 * v));
+        self.captions.iter().map(|&t| W_AREA * (overlap_area(beside, t) + overlap_area(over, t))).sum()
+    }
+
     /// Nearest foreign line to `r`, and the distance to the edge's own line.
     fn ownership(&self, r: Rect, own: EdgeIndex) -> (f64, f64) {
         let (mut foreign, mut own_d) = (f64::MAX, f64::MAX);
@@ -457,7 +473,8 @@ fn segment_spans(path: &[Pt]) -> Vec<(f64, f64)> {
 
 /// Where a label goes first when its leg has the room: on its line, the drawing's
 /// seat (docs section 59), or beside it, the room the layout keeps for it — a label's
-/// seat is a drawing choice and moves no box.
+/// seat is a drawing choice and moves no box. The drawing seat also keeps a label off
+/// the captions under logo, tile and marker nodes (docs section 77).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seat {
     OnLine,
@@ -517,7 +534,14 @@ pub fn place_edge_annotations(
         }
     }
     let sources: HashMap<EdgeIndex, NodeIndex> = paths.iter().filter_map(|(e, _)| resolve_edge_layout(compiled, layout, *e).map(|(s, ..)| (*e, s))).collect();
-    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane: tokens.channel_pitch().max(10.0), leader_from: tokens.px(LEADER_FROM) };
+    let captions = compiled
+        .graph
+        .node_indices()
+        .filter_map(|n| caption_rect(&compiled.graph[n], layout.positions.get(&n)?, tokens))
+        .collect();
+    let lane = tokens.channel_pitch().max(10.0);
+    let caption_air = if seat == Seat::OnLine { (lane, tokens.px(CAPTION_AIR_OVER)) } else { (0.0, 0.0) };
+    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air };
 
     // --- Badges ---------------------------------------------------------------
     // A badge sits beside its arrow's first stretch, as near the source as the scene
@@ -857,7 +881,7 @@ pub fn place_edge_annotations(
                             if within.is_some() && !scene.clear_of_groups(spot.rect()) {
                                 continue;
                             }
-                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft;
+                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect());
                             // A spot beside the line that another line comes nearer
                             // to than the attachment allows would float: dearer than
                             // the line itself or a leader.
@@ -932,6 +956,26 @@ pub fn place_edge_annotations(
     out
 }
 
+/// Where the caption under a logo, tile or flowchart mark is drawn: its name, detail
+/// and technology lines (`None` for a node with no mark or no text).
+fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &DesignTokens) -> Option<Rect> {
+    let t = match nd.font_size {
+        Some(fs) => DesignTokens { font_size: fs, detail_font_size: fs * tokens.detail_font_size / tokens.font_size, ..*tokens },
+        None => *tokens,
+    };
+    let mark = rdg_layout::caption_mark(nd, &t)?;
+    let lines = rdg_layout::node_lines(nd, t.wrap_chars_normal);
+    let lines = lines.iter().filter(|l| !l.text.trim().is_empty());
+    let font = |l: &rdg_layout::LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
+    let mut w = lines.clone().map(|l| rdg_layout::strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
+    let mut h: f64 = lines.map(|l| t.line_height(font(l))).sum();
+    if let Some(tech) = nd.technology.as_deref().filter(|tech| !nd.label.contains(tech)) {
+        w = w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
+        h += t.line_height(t.detail_font_size);
+    }
+    (h > 0.0).then(|| (nl.x + (nl.width - w) / 2.0, nl.y + mark + rdg_layout::caption_gap(&t), w, h))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -970,6 +1014,8 @@ mod tests {
             paths: vec![(e0, vec![(0.0, 100.0), (300.0, 100.0)]), (e1, vec![(0.0, 118.0), (300.0, 118.0)])],
             placed: vec![],
             lane: 18.0, leader_from: 16.0,
+            captions: vec![],
+            caption_air: (0.0, 0.0),
         };
         let (w, h) = (40.0, 12.0);
         let above = (130.0, 118.0 - 4.0 - h, w, h);
