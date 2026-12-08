@@ -22,7 +22,7 @@
   <path d="M 769.0 303.0 L 878.0 303.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 942.0 303.0 L 1052.3 303.0 Q 1059.0 303.0 1059.0 309.7 L 1059.0 322.2 Q 1059.0 327.0 1063.8 327.0 L 1423.0 327.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1353.0 383.0 L 1423.0 383.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 1508.0 391.0 L 1508.0 424.1 Q 1508.0 437.0 1520.9 437.0 L 1660.0 437.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 1508.0 391.0 L 1508.0 422.7 Q 1508.0 435.0 1520.3 435.0 L 1660.0 435.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1593.0 355.0 L 1680.0 355.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1800.0 349.0 L 1959.0 349.0 Q 1973.0 349.0 1973.0 363.0 L 1973.0 392.5 Q 1973.0 404.0 1984.5 404.0 L 2029.0 404.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 2189.0 404.0 L 2237.0 404.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
@@ -106,8 +106,8 @@
   <text x="1189.0" y="330.5" text-anchor="middle" font-size="10" fill="#7c3aed">training set</text>
   <rect x="1356.0" y="363.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1377.0" y="374.8" text-anchor="middle" font-size="10" fill="#8b95a5">trials</text>
-  <rect x="1523.5" y="429.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1547.5" y="440.5" text-anchor="middle" font-size="10" fill="#8b95a5">metrics</text>
+  <rect x="1523.5" y="427.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1547.5" y="438.5" text-anchor="middle" font-size="10" fill="#8b95a5">metrics</text>
   <rect x="1596.8" y="335.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1626.8" y="346.8" text-anchor="middle" font-size="10" fill="#8b95a5">candidate</text>
   <rect x="1826.8" y="341.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>

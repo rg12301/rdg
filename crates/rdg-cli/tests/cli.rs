@@ -554,6 +554,85 @@ fn test_a_straight_arrow_meets_a_lone_face_at_its_middle() {
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the arrow meets lint's top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
 
+/// A bent arrow meets the face it holds alone at the face's middle: on
+/// cicd_environments build's bus branch turned left at its joint and dropped into unit
+/// tests 11 px right of the tile's middle, where the search router had put its port at
+/// the near end of the face; the lineup pass slides the drop onto the middle, the leg
+/// from the joint stretching.
+#[test]
+fn test_a_bent_arrow_meets_a_lone_face_at_its_middle() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/cicd_environments/cicd_environments.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_cicd_lineup_bent.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // unit tests' tile is the last rect drawn before its name.
+    let head = &svg[..svg.find("unit tests").expect("unit tests' name")];
+    let tile = head.rsplit("<rect").next().unwrap();
+    let num = |key: &str| -> f64 { tile.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let (x0, top, w) = (num("x"), num("y"), num("width"));
+    // The branch into unit tests ends on the tile's top: its path's last point.
+    let ends: Vec<f64> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter_map(|p| {
+            let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let [.., x, y] = n[..] else { return None };
+            ((y - top).abs() < 0.5 && x > x0 && x < x0 + w).then_some(x)
+        })
+        .collect();
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the branch meets unit tests' top at {} against its middle {}", ends[0], x0 + w / 2.0);
+}
+
+/// Lining arrows up brings no line onto a group title it kept off: on docs/lld the
+/// raw YAML arrow into DiagramPayload, slid onto its middle, ran down through the
+/// crates/rdg-schema title.
+#[test]
+fn test_a_lined_up_arrow_keeps_off_a_group_title() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/lld.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_lld_lineup_title.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The title's two lines, in a monospace face (0.6 em a character).
+    let line = |text: &str| -> (f64, f64, f64) {
+        let tag = svg[..svg.find(&format!(">{text}</text>")).expect("a title line")].rsplit("<text").next().unwrap();
+        let num = |key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+        (num("x"), num("y"), num("font-size"))
+    };
+    let ((x, top, size), (_, bottom, _)) = (line("crates/rdg-schema"), line("(Schema &amp; Presets)"));
+    let title = (x, top - size, x + "(Schema & Presets)".len() as f64 * 0.6 * size, bottom + 3.0);
+    // Every drawn line's points (a curve's control point stands at its corner).
+    for d in svg.split("<path d=\"M ").skip(1).filter_map(|p| p.split('"').next()) {
+        let (mut pts, mut nums, mut want) = (Vec::new(), Vec::new(), 2);
+        for t in std::iter::once("M").chain(d.split(' ')) {
+            match t {
+                "M" | "L" => want = 2,
+                "Q" => want = 4,
+                "A" => want = 7,
+                _ => {
+                    nums.push(t.parse::<f64>().expect("a path number"));
+                    if nums.len() == want {
+                        if want == 4 {
+                            pts.push((nums[0], nums[1]));
+                        }
+                        pts.push((nums[want - 2], nums[want - 1]));
+                        nums.clear();
+                    }
+                }
+            }
+        }
+        for w in pts.windows(2) {
+            let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+            let crosses = x0.min(x1) < title.2 && x0.max(x1) > title.0 && y0.min(y1) < title.3 && y0.max(y1) > title.1;
+            assert!(!crosses, "the line M {d} crosses the crates/rdg-schema title {title:?}");
+        }
+    }
+}
+
 /// A column slides as one, and the group the compactor sized grows round it, to let a
 /// straight arrow meet a face at its middle: on cicd_environments the publish arrow came
 /// straight down from lint + audit into the Container registry 22 px right of the

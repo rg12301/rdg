@@ -3137,7 +3137,7 @@ middle into the overlap of the two faces, and the compactor carries the arrow an
 nodes as one rigid block. The same near miss stood on 240 straight route ends over
 the set (more than 3 px off their face's middle; 165 of them alone on their face).
 
-The fix is a pass on the finished drawing, `lineup::line_up_straight_arrows`, first in
+The fix is a pass on the finished drawing, `lineup::line_up_straight_arrows` (since section 70 `line_up_arrows`), first in
 `review::finish`, so each titles variant is lined up before the bet judges it (since section 69 the bet judges the variants without it and the pass lines up the winner only). Only
 there are straightness, bus trunks and port ranges final. Snapping in the layout was
 restricted on purpose (section 50: it cost crossings), and compaction freezes offsets.
@@ -3244,3 +3244,50 @@ column (growing staging left hugs the same-digest route, and pushing perf gate r
 grows staging into the metrics route) and every bent or shared end (a bent last leg's
 slide is not tried). Test: `test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle`
 (cli).
+
+## 70. A bent arrow meets a face it holds alone at its middle; no lined-up arrow crosses a title (2026-12-08)
+
+Section 69 left every bent route end where the router put it, and 126 of them sat more
+than 3 px off the middle of a face they held alone (cicd's build → unit tests branch,
+"promote" and "metrics"; fintech's balances and token check; 14 in healthcare). The
+offsets came in two sizes, and both come from the router. The search router
+(`ortho.rs`, `face_fracs`) offers a face's whole port range as pins, its middle and
+evenly spaced slots out to its ends, and takes whichever pin makes the route shortest,
+so an arrow arriving from one side lands at the near end of the range, about 20 px off
+on a 64 px mark. `spread::slide_corner_ends` later moves an end within a pitch of the
+corner one pitch inwards, to about 11 px. Changing the search re-routes most drawings
+(its costs are full of ties), so the fix is on the finished drawing, in the lineup pass
+(`lineup::line_up_arrows`, was `line_up_straight_arrows`):
+
+- **A bent end slides to its face's middle.** After the straight arrows are lined up,
+  each bent route's end that holds its face alone slides along the face onto its
+  middle. No node moves: the leg into the face moves with the end and the leg it turns
+  from stretches or shrinks (`move_end`). A bus member's own drop moves, never the
+  trunk or the joint dot; when the slid route is the trunk itself the members' dot
+  moves with the leg it sits on. The slide is refused when a stretched leg would turn
+  back or fall short of a jog, or leave the far end's own leg shorter than a stub.
+  Labels are placed after the pass and follow their legs.
+- **A lined-up arrow keeps off group titles.** A move, of a straight line or a bent
+  end, is refused when it brings a route onto a group's title zone it kept off.
+  Section 68 had no such check: lld's "raw YAML" and "NodeDef / EdgeDef" lines and
+  hld's YAML → rdg line moved onto their faces' middles straight through the
+  crates/rdg-schema, crates/rdg-graph and "rdg Compilation Pipeline" titles. They are
+  back beside them. The zone is the title's box, a little wider than its text, so
+  four straight moves that cleared the text by 8 to 11 px are refused too (k8s
+  lb → ingress, hybrid alb_b → app_b1 and app_b1 → db_replica, video TURN → sfu).
+- **What the pass lowers counts bent ends too.** The summed off-middle distance now
+  includes bent ends alone on their face; a move is kept, as before, only when that
+  sum drops and no count the review keeps rises.
+
+Measured over the 54 harness drawings: off-centre faces 137 to 116, border hugs 11 to
+10, micro jogs 1 to 0, length +0.38 %; crossings, bends, overbent arrows, close
+parallels, width and height unchanged. 27 fixtures change: fintech 7 off-centre faces
+to 3, healthcare 8 to 4, ride hailing 7 to 2, social graph 3 to 0, youtube 5 to 3,
+video conferencing 4 to 2; lld 3 to 7 and hld 3 to 5 as their lines leave the titles.
+Bent ends more than 3 px off: 126 to 45. Still off, each tried and refused: 12 the
+review judged worse (hospital admissions → lab orders, healthcare patient service →
+ehr), 11 that would come onto a title (lld's ±64 px backend arrows, multi-region's
+route53 drops through "public subnet"), 11 too close to a box, 6 whose stretched leg
+would turn back (fintech payment orchestrator → SWIFT), 4 too close to another route,
+1 bus end. Tests: `test_a_bent_arrow_meets_a_lone_face_at_its_middle` and
+`test_a_lined_up_arrow_keeps_off_a_group_title` (cli).
