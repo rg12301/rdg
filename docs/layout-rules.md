@@ -3629,3 +3629,43 @@ the rest have no overlap of port ranges when routed (compaction and lineup make 
 later), or the shared range is a pitch from another arrow's port on the face
 (incident's Ticket and Attach into Close, a merge). Test:
 `test_a_card_under_another_meets_it_by_a_straight_line` (cli).
+
+## 80. The arrows on a crowded state face move onto its straight part together (2026-12-08)
+
+Section 76 slid an arrow end on a state pill's curve onto the face's straight part, one
+end at a time, as far as the port pitch and the leg clearance allow. On a crowded face
+the neighbour's leg holds the end back, and three ends still met a curve at a slant,
+which reads as a glancing touch: tcp's "close / timeout" entered CLOSED's lower-left
+curve 42° off square and left SYN_SENT's top on its curve at 29°, and document
+approval's "reject" left Technical review's curve at 22°. A pill's side face is mostly
+curve (a 92 px CLOSED has 18 px of straight side for three arrows), so the ends cannot
+all fit at the pitch.
+
+The lineup's shared-face stage (section 75), which spreads a face's ports round its
+middle, now also tries, for a state's face whose ports reach so far onto a curve that
+an arrow meets it more than 20° off square, the ports moved along together, keeping
+their pitch: onto the straight part, or centred on it when they span more than it does.
+Each end moves as in section 75 (a bent end slides its leg; a straight line only where
+its far face lets it). When the judge refuses the full move, shorter ones follow, half
+a pixel at a time, down to the one that leaves the farthest end where the curve has
+turned 20°; the longest that passes is kept. The judge is section 75's: the shared
+faces' ports stand nearer their middles, no defect count rises, and no label goes onto
+a leader or comes nearer a box, a label or a line. A face's lone port stays the corner
+slide's (section 76).
+
+Measured and dropped: the same block move in the final corner slide, unjudged. It put
+every end square (tcp 15°, document approval 4°), but tcp's "active open / SYN" went
+onto a leader across the arrow to the final state and "close / timeout" stood 4 px
+from "passive open", reading as one line of text; and since the lineup's label check
+runs the corner slide, it also changed two shared-face choices (order's Cancelled,
+tcp's SYN_SENT centred). Steps down only to a quarter pitch onto the curve (about 8°):
+the judge refused every one on tcp's SYN_SENT ("close / timeout" again beside "passive
+open") and on Technical review ("reject" 2 px from its box).
+
+Measured over the 54 harness drawings: ends meeting a pill's curve more than 20° off
+square 3 to 0 (CLOSED's three left ends at 15°, 0° and 14°; SYN_SENT's "close /
+timeout" 18°; "reject" 16°, with the arrow into Technical review's left face 7 px
+above its middle); every count, width and height unchanged; length +54 px; smallest
+port pitch on document approval 18 to 22 px. Two drawings change, both better: tcp
+(both labels keep their seats beside their lines) and document approval. Test:
+`test_an_arrow_meets_a_crowded_pill_face_near_square` (cli).

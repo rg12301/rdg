@@ -980,6 +980,45 @@ fn test_an_arrow_end_meets_a_pill_outline() {
     }
 }
 
+/// The arrows on a crowded state face meet its outline near square (docs section 80):
+/// on tcp the "close / timeout" arrow met CLOSED's lower curve 42 degrees off square and
+/// left SYN_SENT's top on its curve at 29, where neighbours on the face held its end
+/// back; on document approval "reject" left Technical review's curve at 22.
+#[test]
+fn test_an_arrow_meets_a_crowded_pill_face_near_square() {
+    for name in ["tcp_connection_states", "document_approval_states", "order_state_machine"] {
+        let svg = render_example(name);
+        // Each end of every path with the point its last leg comes from.
+        let ends: Vec<((f64, f64), (f64, f64))> = svg
+            .split("<path d=\"")
+            .skip(1)
+            .filter_map(|p| {
+                let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+                let k = n.len();
+                (k >= 4).then(|| [((n[0], n[1]), (n[2], n[3])), ((n[k - 2], n[k - 1]), (n[k - 4], n[k - 3]))])
+            })
+            .flatten()
+            .collect();
+        for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
+            let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
+            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+                continue;
+            }
+            for &((ex, ey), (px, py)) in &ends {
+                let (cx, cy) = (ex.clamp(x + r, x + w - r), ey.clamp(y + r, y + h - r));
+                let (dx, dy) = (ex - cx, ey - cy);
+                // Only ends on a curve: there the outline's normal points from the corner's centre.
+                if (dx.hypot(dy) - r).abs() > 1.0 || dx.abs() < 1e-6 || dy.abs() < 1e-6 {
+                    continue;
+                }
+                let (lx, ly) = (ex - px, ey - py);
+                let tilt = ((lx * dx + ly * dy).abs() / (lx.hypot(ly) * dx.hypot(dy))).acos().to_degrees();
+                assert!(tilt <= 20.0, "{name}: the arrow end at ({ex}, {ey}) meets the pill at ({x}, {y}) {tilt:.0} degrees off square");
+            }
+        }
+    }
+}
+
 /// A label keeps off the caption under a logo or tile, which has no border to tell the
 /// two apart (docs section 77): a lane when level beside it, 1.5 units above or below.
 /// On youtube "HTTPS video playback" sat 6 px over Global CDN's name and "gRPC" 13 px

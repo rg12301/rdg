@@ -96,6 +96,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     other (or side by side) whose facing faces share a port range are joined by one
     straight line through the overlap, whatever faces the search took (plugin's
     MetricsPlugin to Handler, compiler's FunctionDecl to Item); docs section 79.
+  - *The arrows on a crowded state face move onto its straight part together*: where
+    a state's face is too short for its arrows to slide off its rounded corner one at
+    a time, they move along together as far as the labels allow, so no arrow meets the
+    curve more than 20° off square (tcp's CLOSED and SYN_SENT, document approval's
+    Technical review); docs section 80.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
