@@ -5,9 +5,11 @@
 //! two nodes a few pixels apart across the line, and the router drew the line through
 //! the overlap of their faces. On the finished drawing, after every layout, router and
 //! compaction choice, one of the two nodes slides across the flow onto the other's
-//! middle (or the line slides onto both middles, when they already agree), with every
-//! other route at the moved node keeping its shape: the leg that leaves the node moves
-//! with it and the leg it turns into stretches. A node joined to the moved one by
+//! middle (or the line slides onto both middles, when they already agree; or, when no
+//! node can move, along a face that holds other ports too onto the middle of the face
+//! it holds alone, a pitch from those ports), with every other route at the moved node
+//! keeping its shape: the leg that leaves the node moves with it and the leg it turns
+//! into stretches. A node joined to the moved one by
 //! another straight line, or standing in the way of the move, moves with it (docs
 //! section 69), so a column slides as one. A group whose box the compactor fixed grows
 //! to keep its padding round a node moved past it. A move is kept only when the moved
@@ -290,7 +292,8 @@ fn better(after: &(Vec<usize>, f64), off: f64, score: &(Vec<usize>, f64), was: f
 /// The moves that would line up route `i` (straight, both ends on node faces), best
 /// first: which end's node moves (`0` source, `1` target), by how much across the line,
 /// and where the line then runs. An end lines up when it holds its face alone; an end
-/// whose face holds other ports keeps its port where it is on the face.
+/// whose face holds other ports keeps its port where it is on the face, but for the
+/// last move, in which no node moves and the line slides along that face.
 fn options(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Route], i: usize, face_ports: &HashMap<(NodeIndex, Side), usize>, tokens: &DesignTokens) -> Vec<(usize, f64, f64)> {
     let r = &routes[i];
     let Some(ax) = straight_axis(&r.pts) else { return Vec::new() };
@@ -327,7 +330,10 @@ fn options(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Route], i:
         out.push((m, d, to, held(r.ends[m])));
     }
     out.sort_by_key(|a| a.3);
-    out.into_iter().map(|(m, d, to, _)| (m, d, to)).collect()
+    // Last, with no node moving, the line slides onto the middle of the face it holds
+    // alone when the face at its other end, which holds other ports too, reaches there.
+    let slide = (0..2).find(|&j| alone[j] && !alone[1 - j]).map(|j| (j, 0.0, centre[j]));
+    out.into_iter().map(|(m, d, to, _)| (m, d, to)).chain(slide).collect()
 }
 
 /// Moves end `j` of `pts` by `d` along axis `ax`, the rest of the route keeping its
@@ -518,6 +524,21 @@ fn moved_with(
                 let n = routes[i].ends[j];
                 let (lo, hi) = face_range(compiled, n, routes[i].sides[j], &l2.positions[&n], tokens);
                 if line < lo - TOL || line > hi + TOL {
+                    return Err(None);
+                }
+            }
+            // An end that slides along its face keeps a pitch (or the gap it had, if
+            // less) from the face's other ports.
+            let was = at(routes[i].pts[0], ax);
+            for (j, &n) in routes[i].ends.iter().enumerate() {
+                let now = line - if moving.contains(&n) { d } else { 0.0 };
+                let crowds = |q: &Route| {
+                    (0..2).any(|e| q.port[e] && q.ends[e] == n && q.sides[e] == routes[i].sides[j] && {
+                        let c = at(end_point(&q.pts, e), ax);
+                        (now - c).abs() < (was - c).abs().min(tokens.min_port_pitch()) - 1e-6
+                    })
+                };
+                if (now - was).abs() >= TOL && routes.iter().enumerate().any(|(q, x)| q != i && crowds(x)) {
                     return Err(None);
                 }
             }

@@ -586,6 +586,37 @@ fn test_a_bent_arrow_meets_a_lone_face_at_its_middle() {
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the branch meets unit tests' top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
 
+/// A straight arrow slides along a shared face onto the middle of the face it holds
+/// alone: on booking_domain_model AggregateRoot's events aggregation came down into
+/// DomainEvent 28 px left of its middle, AggregateRoot's bottom also holding the
+/// inheritance from Hotel; no node can move there, but the line can.
+#[test]
+fn test_a_straight_arrow_slides_onto_a_lone_face_middle() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/booking_domain_model/booking_domain_model.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_booking_lineup_slide.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // DomainEvent's box is the last rect drawn before its name.
+    let head = &svg[..svg.find(">DomainEvent<").expect("DomainEvent's name")];
+    let tile = head.rsplit("<rect").next().unwrap();
+    let num = |key: &str| -> f64 { tile.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let (x0, top, w) = (num("x"), num("y"), num("width"));
+    // The aggregation ends on the box's top: its path's last point.
+    let ends: Vec<f64> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter_map(|p| {
+            let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let [.., x, y] = n[..] else { return None };
+            ((y - top).abs() < 0.5 && x > x0 && x < x0 + w).then_some(x)
+        })
+        .collect();
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the aggregation meets DomainEvent's top at {} against its middle {}", ends[0], x0 + w / 2.0);
+}
+
 /// Lining arrows up brings no line onto a group title it kept off: on docs/lld the
 /// raw YAML arrow into DiagramPayload, slid onto its middle, ran down through the
 /// crates/rdg-schema title.

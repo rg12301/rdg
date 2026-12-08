@@ -3291,3 +3291,44 @@ route53 drops through "public subnet"), 11 too close to a box, 6 whose stretched
 would turn back (fintech payment orchestrator → SWIFT), 4 too close to another route,
 1 bus end. Tests: `test_a_bent_arrow_meets_a_lone_face_at_its_middle` and
 `test_a_lined_up_arrow_keeps_off_a_group_title` (cli).
+
+## 71. A straight arrow slides along a shared face onto a lone face's middle; why fan-outs stay off (2026-12-08)
+
+Section 70 left 116 off-centre faces, most in the class and ER diagrams (compiler 14,
+warehouse 11, booking 11, plugin 9, hospital 8). Asking the lineup pass why each
+straight end stayed put showed that most are not near misses but fan-outs. The layered
+sweep (`straighten_layers`) puts a box at the mean of its partners, so a parent stands
+between its two or three children, and the router draws each arrow straight through
+the overlap of the two faces at the end of the port range. In 32 of the 148 straight
+ends off a lone face's middle, that middle lies outside the parent's port range
+altogether: two children 160 to 210 px wide cannot both stand under a parent's range of
+120 to 190 px. Lining one up needs a bend, and moving a child hits its sibling at the
+node spacing. The rest are held by local floors (a jog or stub that would fall short,
+a route that would pass too close to a box, a push that would cascade), and 28 of the
+116 are faces holding several ports, which the pass does not move.
+
+One case was within reach. A straight arrow that holds one face alone and shares the
+face at its other end, when neither node can move to line it up, now slides along the
+shared face onto the lone face's middle: the last option the pass tries for it. The
+shared face's port range has to reach there, and the moved port keeps a port pitch (or
+the gap it had, if less) from that face's other ports. The same clearances, title check
+and judge apply. booking's AggregateRoot → DomainEvent now meets DomainEvent at its
+middle; warehouse's Order → OrderLine and learning's enrolments → payments do too, but
+the parent's face becomes the off-centre one there, so the count stays; healthcare's
+de-identification → research lake meets the lake's middle.
+
+Measured and dropped: judging the port range by "no further out than before" (ports
+sit 1 to 3 px past the range after compaction), letting an inner jog turn the other
+way, letting a Z whose jog would shrink run straight, retrying the pass's edges after
+each kept move: no change. A 40-node column: warehouse −1 off-centre face, overbent +1.
+Lining a box up with its median partner instead of the mean, in the sweep: off-centre
+116 to 106 but bends +2 (compiler +7, hospital +3), overbent +4, close +2; as a review
+bet it picked notification and plugin, not the class diagrams, for 117. Sliding before
+the node moves pre-empted a better move (payment 0 to 2); a partial slide with the node
+moving the rest: 120.
+
+Measured over the 54 harness drawings: off-centre faces 116 to 115, length −9 px;
+everything else unchanged; 4 drawings change. What remains in the class and ER
+diagrams is the fan-out floor, which only an added bend or a looser count (a symmetric
+port pair on a shared face read as centred) would move. Test:
+`test_a_straight_arrow_slides_onto_a_lone_face_middle` (cli).
