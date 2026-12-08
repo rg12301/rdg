@@ -92,6 +92,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     with a different arrow's horizontal leg ending just short of it, where it read as
     that arrow's label (tcp's "active open / SYN"; 6 drawings, labels only); docs
     section 78.
+  - *A card under another meets it by a straight line*: two nodes one above the
+    other (or side by side) whose facing faces share a port range are joined by one
+    straight line through the overlap, whatever faces the search took (plugin's
+    MetricsPlugin to Handler, compiler's FunctionDecl to Item); docs section 79.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
