@@ -71,6 +71,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its title's extra room only beside a node an arrow enters from above, so cicd's
     staging column lines up and both its buses meet their tiles' middles; docs
     section 73.
+  - *A blocked bent end slides part way*: when a clearance stops a bent arrow's end
+    short of its face's middle, it slides as far as every check allows if that
+    leaves it within half a port pitch, and a moved leg keeps off group borders
+    (ride's ETA, youtube's publish, fintech's identity arrows); docs section 74.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

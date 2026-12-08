@@ -586,6 +586,37 @@ fn test_a_bent_arrow_meets_a_lone_face_at_its_middle() {
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the branch meets unit tests' top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
 
+/// A bent end whose slide onto its face's middle would cut the leg before it under a
+/// stub slides as far as the stub allows: on ride_hailing_platform trip-service's ETA
+/// arrow came down into eta-service 11 px left of its middle, the full slide leaving
+/// the leg out of trip-service 17 px long.
+#[test]
+fn test_a_bent_end_slides_part_way_to_a_lone_face_middle() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ride_hailing_platform/ride_hailing_platform.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_ride_lineup_partial.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // eta-service's tile is the last rect drawn before its name.
+    let head = &svg[..svg.find("eta-service").expect("eta-service's name")];
+    let tile = head.rsplit("<rect").next().unwrap();
+    let num = |key: &str| -> f64 { tile.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let (x0, top, w) = (num("x"), num("y"), num("width"));
+    // The ETA arrow ends on the tile's top: its path's last point.
+    let ends: Vec<f64> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter_map(|p| {
+            let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let [.., x, y] = n[..] else { return None };
+            ((y - top).abs() < 0.5 && x > x0 && x < x0 + w).then_some(x)
+        })
+        .collect();
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    assert!((ends[0] - (x0 + w / 2.0)).abs() <= 4.0, "the ETA arrow meets eta-service's top at {} against its middle {}", ends[0], x0 + w / 2.0);
+}
+
 /// A straight arrow slides along a shared face onto the middle of the face it holds
 /// alone: on booking_domain_model AggregateRoot's events aggregation came down into
 /// DomainEvent 28 px left of its middle, AggregateRoot's bottom also holding the
