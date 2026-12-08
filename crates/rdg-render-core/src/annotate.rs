@@ -239,6 +239,10 @@ struct Scene {
     /// How far a drawn label keeps from a caption level beside it and above or below it
     /// (zero for the compactor's room, so the rule moves no box).
     caption_air: (f64, f64),
+    /// How far short of a drawn label another arrow's horizontal leg may end and still
+    /// read on into it, and how far above or below the label it still counts as level
+    /// (zero for the compactor's room, so the rule moves no box; see [`Scene::in_line`]).
+    in_line_room: (f64, f64),
 }
 
 // Penalty weights. Anything that makes text unreadable or ambiguous (sitting on a box,
@@ -285,6 +289,14 @@ const BADGE_ON_LINE: f64 = 45.0;
 /// A label spot beside its line that another line would make float (see
 /// `Scene::attached_from`): dearer than the line itself or a leader.
 const W_FLOATING: f64 = 150.0;
+/// A label level with another arrow's horizontal leg that ends within this of it (two
+/// lanes) reads on from that leg as its label, whatever lies between.
+const IN_LINE_REACH: f64 = 4.5;
+/// A leg this near the label's top or bottom still runs into the text.
+const IN_LINE_AIR: f64 = 0.5;
+/// Such a label is still nearest its own line (the attachment test holds): the rule buys
+/// a short drift along that line, never a wrap, a leader or the other seat.
+const W_IN_LINE: f64 = 10.0;
 /// Air a badge keeps from every node box (beyond the 2 px of any annotation).
 const BADGE_NODE_AIR: f64 = 1.0;
 /// Badges of arrows leaving one face of one node line up: per px their distances
@@ -420,6 +432,21 @@ impl Scene {
         self.captions.iter().map(|&t| W_AREA * (overlap_area(beside, t) + overlap_area(over, t))).sum()
     }
 
+    /// What a label at `r` costs for standing level with another arrow's horizontal leg
+    /// that ends a little short of it ([`Scene::in_line_room`]): text reads along the
+    /// line, so the eye runs on from the leg into the label, which then names that arrow
+    /// (good continuation), whatever lies in the gap.
+    fn in_line(&self, r: Rect, own: EdgeIndex) -> f64 {
+        let (reach, air) = self.in_line_room;
+        let hit = reach > 0.0
+            && self.paths.iter().filter(|(e, _)| *e != own).flat_map(|(_, p)| p.windows(2)).any(|w| {
+                let (a, b) = (w[0], w[1]);
+                let gap = (a.0.min(b.0) - (r.0 + r.2)).max(r.0 - a.0.max(b.0));
+                (a.1 - b.1).abs() < 0.5 && a.1 > r.1 - air && a.1 < r.1 + r.3 + air && (0.0..=reach).contains(&gap)
+            });
+        if hit { W_IN_LINE } else { 0.0 }
+    }
+
     /// Nearest foreign line to `r`, and the distance to the edge's own line.
     fn ownership(&self, r: Rect, own: EdgeIndex) -> (f64, f64) {
         let (mut foreign, mut own_d) = (f64::MAX, f64::MAX);
@@ -541,7 +568,8 @@ pub fn place_edge_annotations(
         .collect();
     let lane = tokens.channel_pitch().max(10.0);
     let caption_air = if seat == Seat::OnLine { (lane, tokens.px(CAPTION_AIR_OVER)) } else { (0.0, 0.0) };
-    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air };
+    let in_line_room = if seat == Seat::OnLine { (tokens.px(IN_LINE_REACH), tokens.px(IN_LINE_AIR)) } else { (0.0, 0.0) };
+    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air, in_line_room };
 
     // --- Badges ---------------------------------------------------------------
     // A badge sits beside its arrow's first stretch, as near the source as the scene
@@ -882,6 +910,11 @@ pub fn place_edge_annotations(
                                 continue;
                             }
                             let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect());
+                            // On its line or on a leader, the label's own line is what
+                            // the eye follows from it.
+                            if !on_line && !spot.leader {
+                                cost += scene.in_line(spot.rect(), *edge_idx);
+                            }
                             // A spot beside the line that another line comes nearer
                             // to than the attachment allows would float: dearer than
                             // the line itself or a leader.
@@ -1016,6 +1049,7 @@ mod tests {
             lane: 18.0, leader_from: 16.0,
             captions: vec![],
             caption_air: (0.0, 0.0),
+            in_line_room: (0.0, 0.0),
         };
         let (w, h) = (40.0, 12.0);
         let above = (130.0, 118.0 - 4.0 - h, w, h);

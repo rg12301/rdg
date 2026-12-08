@@ -257,8 +257,8 @@
   <line x1="639.0" y1="878.0" x2="639.0" y2="862.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="609.0" y="846.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="639.0" y="857.8" text-anchor="middle" font-size="10" fill="#8b95a5">authorize</text>
-  <rect x="763.2" y="878.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="787.2" y="889.8" text-anchor="middle" font-size="10" fill="#8b95a5">reserve</text>
+  <rect x="773.1" y="878.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="797.1" y="889.8" text-anchor="middle" font-size="10" fill="#8b95a5">reserve</text>
   <rect x="746.1" y="922.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="767.1" y="933.2" text-anchor="middle" font-size="10" fill="#8b95a5">create</text>
   <rect x="1647.7" y="1521.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>

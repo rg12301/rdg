@@ -88,6 +88,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     above or below the unbordered caption under a logo or tile, so it no longer reads
     as a line of the node's name (16 labels in 11 drawings; no box moves); docs
     section 77.
+  - *A label does not continue another arrow's leg*: a label no longer stands level
+    with a different arrow's horizontal leg ending just short of it, where it read as
+    that arrow's label (tcp's "active open / SYN"; 6 drawings, labels only); docs
+    section 78.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

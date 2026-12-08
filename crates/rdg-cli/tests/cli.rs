@@ -1003,3 +1003,54 @@ fn test_a_label_keeps_off_a_caption() {
         }
     }
 }
+
+/// A label does not stand level with another arrow's horizontal leg that ends a little
+/// short of it: read along the line, the text continues that leg and names it. On
+/// tcp_connection_states "active open / SYN" sat beside its own drop at exactly the
+/// height of the "close / timeout" arrow's leg into CLOSED, 22 px further on.
+#[test]
+fn test_a_label_does_not_continue_another_arrows_leg() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_label_in_line.svg");
+    let yaml = "diagram_type: state
+nodes:
+  - {id: closed, label: CLOSED, type: state}
+  - {id: syn_sent, label: SYN_SENT, type: state}
+  - {id: end, label: \"\", type: end}
+edges:
+  - {from: closed, to: syn_sent, label: \"active open / SYN\"}
+  - {from: syn_sent, to: closed, label: \"close / timeout\"}
+  - {from: closed, to: end}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The label's 2 px-cornered backdrop is the rect drawn just before its text.
+    let head = &svg[..svg.find("active open / SYN").expect("the label")];
+    let tag = head.rsplit("<rect").next().unwrap();
+    let (x, y, w, h) = (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    // "close / timeout" is the one arrow drawn upwards (SYN_SENT is under CLOSED); its
+    // corners are the points of its M and L steps and the control points of its rounded
+    // turns (Q).
+    let t = rdg_layout::DesignTokens::default();
+    let (air, reach) = (t.px(0.5), t.px(4.5));
+    for d in svg.split("<path d=\"").skip(1).map(|p| p.split('"').next().unwrap()) {
+        let tokens: Vec<&str> = d.split(' ').collect();
+        let mut pts = Vec::new();
+        let mut i = 0;
+        while i < tokens.len() {
+            if let (Some(px), Some(py)) = (tokens.get(i + 1).and_then(|v| v.parse::<f64>().ok()), tokens.get(i + 2).and_then(|v| v.parse::<f64>().ok())) {
+                pts.push((px, py));
+            }
+            i += if tokens[i] == "Q" { 5 } else { 3 };
+        }
+        if pts.len() < 2 || pts[pts.len() - 1].1 >= pts[0].1 {
+            continue;
+        }
+        for s in pts.windows(2).filter(|s| (s[0].1 - s[1].1).abs() < 0.5) {
+            let gap = (s[0].0.min(s[1].0) - (x + w)).max(x - s[0].0.max(s[1].0));
+            let level = s[0].1 > y - air && s[0].1 < y + h + air;
+            assert!(!(level && (0.0..=reach).contains(&gap)), "\"active open / SYN\" at y {y}..{} stands level with a leg of \"close / timeout\" at y {} ending {gap:.1} px short of it", y + h, s[0].1);
+        }
+    }
+}

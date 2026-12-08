@@ -215,8 +215,8 @@
   <text x="565.9" y="1057.5" text-anchor="middle" font-size="10" fill="#8b95a5">accruals</text>
   <rect x="772.0" y="640.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="787.0" y="651.5" text-anchor="middle" font-size="10" fill="#7c3aed">read</text>
-  <rect x="1122.0" y="965.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1140.0" y="977.1" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
+  <rect x="1122.0" y="976.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1140.0" y="987.5" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
   <rect x="1327.0" y="898.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1348.0" y="909.3" text-anchor="middle" font-size="10" fill="#8b95a5">screen</text>
   <rect x="1368.9" y="857.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
