@@ -3333,3 +3333,45 @@ diagrams is the fan-out floor, which only an added bend or a looser count (a sym
 port pair on a shared face read as centred) would move. Decision (2026-12-08): a
 fan-out keeps its straight arrows; a child is not centred at the cost of a bend. Test:
 `test_a_straight_arrow_slides_onto_a_lone_face_middle` (cli).
+
+## 72. The lineup measures a title by its text; a refused pixel snap keeps the drawn line (2026-12-08)
+
+Two leftovers of sections 69 and 70, and one older flaw they exposed.
+
+- **Overbent in hybrid and learning is a count, not a bend.** Section 69 raised the
+  overbent arrows from 77 to 79. Neither arrow changed: hybrid's NAT gateway move left
+  WAF → ALB as it was but moved the NAT box 16 px further from a one-bend route the
+  review checks for, so that route now counts as free and the drawn two-bend route as
+  one bend too many; learning's instructors/courses column opened room for users →
+  enrolments the same way. Adding overbent and excess bends to the lineup's judge
+  refuses exactly those three moves and undoes both pictures (hybrid's egress arrow
+  back 16 px off batch worker's middle, learning's instructors / courses / modules
+  column staggered), so the judge stays as it is. Taking the simpler route a move
+  opens would be a re-route after the lineup.
+- **A title is its text.** Section 70 refused a lineup move that brought a route onto
+  a group's title zone, the router's box from the group's left border to a unit past
+  the text. Lines that stayed 7 px clear of the text were refused with it (k8s
+  lb → ingress, hybrid alb_b → app_b1, video TURN → SFU, multi-region's route53
+  drops). The lineup now measures a title by its text as drawn: from the title inset,
+  `title_text_width` wide with its icon, as many lines high as are drawn, widened by
+  half a unit, the gap an edge label keeps from its line. A move is refused only when
+  it brings a route that clear of that box into it. The router's zone is unchanged.
+  Correction to section 70: hybrid app_b1 → db_replica does touch "data subnet"
+  (0.35 px past the text's end) and stays refused.
+- **A refused pixel snap keeps the drawn line.** `polish::snap_to_pixels` rounds every
+  node box to whole pixels and then snaps each edge; an edge whose snap is refused
+  (a port off its face, a leg off the axis, a clip of a box or title zone) kept its
+  waypoints but kept its ports as fractions of a box that had just moved by up to
+  half a pixel, so its first or last leg came out slanted by a fraction of a pixel (5
+  such legs at section 71, in healthcare and observability; 12 with the title change,
+  whose lines now pass inside the router's zone, which the snap counts as a clip). A
+  refused edge now has its port fractions re-expressed on the snapped boxes from its
+  old end points, so each port stays on the leg it starts.
+
+Measured over the 54 harness drawings: 9 drawings change; every count unchanged,
+length +27 px; legs slanted by under a pixel 5 to 0. k8s's lb → ingress-nginx and
+the ingress → web branch, hybrid's region-B ALB → app (standby) and its failover end,
+video's TURN relay over the SFU, and multi-region's two route53 drops meet their
+middles. Off-centre faces stay 115 (these faces are not among the ones the count
+flags). Tests: `test_a_lined_up_arrow_passes_beside_a_group_title`,
+`test_no_leg_slants_by_a_fraction_of_a_pixel` (cli).

@@ -59,7 +59,7 @@ pub fn group_icon_size(tokens: &DesignTokens) -> (f64, f64) {
 }
 
 /// Width of the title text plus its icon.
-fn title_text_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
+pub fn title_text_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
     let font = tokens.group_title_font_size;
     let (icon, gap) = group_icon_size(tokens);
     let icon_w = if group.resolved_icon().is_some() { icon + gap } else { 0.0 };

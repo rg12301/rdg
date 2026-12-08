@@ -15,8 +15,8 @@
 //! to keep its padding round a node moved past it. A move is kept only when the moved
 //! boxes keep their spacing from other nodes, a grown group keeps a group's padding
 //! from its neighbours, nothing comes onto a title, every route keeps its clearance
-//! from the boxes and the other routes it passes and comes onto no group title it kept
-//! off, and the drawing counts no more of any defect the review measures.
+//! from the boxes and the other routes it passes and comes onto no group title's text
+//! it kept off, and the drawing counts no more of any defect the review measures.
 //!
 //! A bent arrow meets a face it holds alone where the search router put its port: the
 //! router offers a face's whole port range (its middle and slots out to its ends) and
@@ -668,8 +668,8 @@ fn moved_with(
         }
     }
     // And comes onto no group title it kept off.
-    let (z1, z2) = (crate::routing::compute_group_title_zones(compiled, layout, tokens), crate::routing::compute_group_title_zones(compiled, &l2, tokens));
-    let crosses = |ps: &[Pt], z: &crate::routing::GroupTitleZone| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.max_x && b.2 > z.min_x && b.1 < z.max_y && b.3 > z.min_y);
+    let (z1, z2) = (title_texts(compiled, layout, tokens), title_texts(compiled, &l2, tokens));
+    let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1));
     for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
         if z1.iter().zip(&z2).any(|(a, b)| crosses(&pts[k], b) && !crosses(&r.pts, a)) {
             return Err(None);
@@ -702,6 +702,24 @@ fn moved_with(
         plan.waypoints = ps[1..ps.len() - 1].to_vec();
     }
     Ok((l2, p2))
+}
+
+/// Each group's title text as the renderer draws it (its icon first, when it has one),
+/// widened by the air an edge label keeps from its line: what a moved route keeps off.
+/// The router's title zone (`routing::compute_group_title_zones`) reaches a unit further
+/// past the text, which would refuse lines that clear the text.
+fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let ((ix, iy), air, lh) = (groups::group_title_inset(tokens), tokens.px(0.5), tokens.line_height(tokens.group_title_font_size));
+    groups::group_rects(compiled, layout, tokens)
+        .into_iter()
+        .enumerate()
+        .map(|(g, r)| {
+            let (x, y, _, _) = r?;
+            let (group, wrapped) = (&compiled.groups[g], layout.group_title_wrapped.contains(&g));
+            let lines = groups::group_title_lines(group, tokens, wrapped).len() as f64;
+            Some((x + ix - air, y + iy - air, x + ix + groups::title_text_width(group, tokens, wrapped) + air, y + iy + lines * lh + air))
+        })
+        .collect()
 }
 
 /// Sets each fixed group box (the compactor's) to its box in `before` (the drawing

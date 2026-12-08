@@ -993,44 +993,55 @@ pub fn snap_to_pixels(
             snapped += 1;
             continue;
         }
-        let (Some(exit), Some(entry)) = (frac(p1, plan.src_side, src_nl), frac(p2, plan.dst_side, dst_nl)) else {
-            continue;
-        };
-        let mut np = plan.clone();
-        np.exit_port = exit;
-        np.entry_port = entry;
-        np.waypoints = r[1..n - 1].to_vec();
+        let tried = 'snap: {
+            let (Some(exit), Some(entry)) = (frac(p1, plan.src_side, src_nl), frac(p2, plan.dst_side, dst_nl)) else {
+                break 'snap None;
+            };
+            let mut np = plan.clone();
+            np.exit_port = exit;
+            np.entry_port = entry;
+            np.waypoints = r[1..n - 1].to_vec();
 
-        // The port must land exactly on its face (it does by construction for the face
-        // coordinate; verify), and the path must still be clean.
-        if (port_point(src_nl, np.src_side, exit).0 - p1.0).abs() > 1e-6
-            || (port_point(src_nl, np.src_side, exit).1 - p1.1).abs() > 1e-6
-            || (port_point(dst_nl, np.dst_side, entry).0 - p2.0).abs() > 1e-6
-            || (port_point(dst_nl, np.dst_side, entry).1 - p2.1).abs() > 1e-6
-        {
-            continue;
+            // The port must land exactly on its face (it does by construction for the face
+            // coordinate; verify), and the path must still be clean.
+            if (port_point(src_nl, np.src_side, exit).0 - p1.0).abs() > 1e-6
+                || (port_point(src_nl, np.src_side, exit).1 - p1.1).abs() > 1e-6
+                || (port_point(dst_nl, np.dst_side, entry).0 - p2.0).abs() > 1e-6
+                || (port_point(dst_nl, np.dst_side, entry).1 - p2.1).abs() > 1e-6
+            {
+                break 'snap None;
+            }
+            let mut pts = vec![p1];
+            pts.extend_from_slice(&np.waypoints);
+            pts.push(p2);
+            if pts.windows(2).any(|w| orientation(w[0], w[1]).is_none() && seg_len(w[0], w[1]) > TOL) {
+                break 'snap None;
+            }
+            let mut obs: Vec<ObstacleRect> = obstacles
+                .iter()
+                .filter(|(n, _)| *n != s_idx && *n != d_idx)
+                .map(|(_, r)| r.clone())
+                .collect();
+            obs.extend(titles.iter().map(|t| ObstacleRect { x: t.min_x, y: t.min_y, w: t.max_x - t.min_x, h: t.max_y - t.min_y }));
+            let src_rect = ObstacleRect { x: src_nl.x, y: src_nl.y, w: src_nl.width, h: src_nl.height };
+            let dst_rect = ObstacleRect { x: dst_nl.x, y: dst_nl.y, w: dst_nl.width, h: dst_nl.height };
+            if first_clipping_segment(p1, &np.waypoints, p2, &obs, crate::routing::clip_margin(tokens)).is_some()
+                || !path_respects_faces(p1, np.src_side, &np.waypoints, p2, np.dst_side, &src_rect, &dst_rect)
+            {
+                break 'snap None;
+            }
+            Some(np)
+        };
+        if let Some(np) = tried {
+            edge_plans.insert(e, np);
+            snapped += 1;
+        } else if let (Some(exit), Some(entry), Some(plan)) = (frac(old[0], plan.src_side, src_nl), frac(old[n - 1], plan.dst_side, dst_nl), edge_plans.get_mut(&e)) {
+            // The edge keeps its geometry, its ports re-expressed on the snapped boxes:
+            // a port kept as a fraction of a box that moved would slide off the line of
+            // the leg it starts, slanting it by up to half a pixel.
+            plan.exit_port = exit;
+            plan.entry_port = entry;
         }
-        let mut pts = vec![p1];
-        pts.extend_from_slice(&np.waypoints);
-        pts.push(p2);
-        if pts.windows(2).any(|w| orientation(w[0], w[1]).is_none() && seg_len(w[0], w[1]) > TOL) {
-            continue;
-        }
-        let mut obs: Vec<ObstacleRect> = obstacles
-            .iter()
-            .filter(|(n, _)| *n != s_idx && *n != d_idx)
-            .map(|(_, r)| r.clone())
-            .collect();
-        obs.extend(titles.iter().map(|t| ObstacleRect { x: t.min_x, y: t.min_y, w: t.max_x - t.min_x, h: t.max_y - t.min_y }));
-        let src_rect = ObstacleRect { x: src_nl.x, y: src_nl.y, w: src_nl.width, h: src_nl.height };
-        let dst_rect = ObstacleRect { x: dst_nl.x, y: dst_nl.y, w: dst_nl.width, h: dst_nl.height };
-        if first_clipping_segment(p1, &np.waypoints, p2, &obs, crate::routing::clip_margin(tokens)).is_some()
-            || !path_respects_faces(p1, np.src_side, &np.waypoints, p2, np.dst_side, &src_rect, &dst_rect)
-        {
-            continue;
-        }
-        edge_plans.insert(e, np);
-        snapped += 1;
     }
     snapped
 }
