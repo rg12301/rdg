@@ -623,7 +623,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_events_ranking" value="results" style="exitX=0.23178;exitY=0.57955;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29839;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="events" target="ranking" parent="1">
-          <mxGeometry x="-0.9285" y="23.8" relative="1" as="geometry">
+          <mxGeometry x="-0.9417" y="47.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="24.0" y="1654.0"/>
               <mxPoint x="24.0" y="979.0"/>
@@ -632,8 +632,8 @@
         </mxCell>
         <mxCell id="e_events_ranking_leader" value="" style="edgeStyle=none;html=1;endArrow=none;startArrow=none;strokeColor=#ea580c;strokeWidth=0.6;opacity=80;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="343.3" y="1654.0" as="sourcePoint"/>
-            <mxPoint x="343.3" y="1670.0" as="targetPoint"/>
+            <mxPoint x="353.3" y="1654.0" as="sourcePoint"/>
+            <mxPoint x="353.3" y="1694.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_store_svc_platform_store" value="receipts" style="exitX=0.72321;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="store_svc" target="platform_store" parent="1">

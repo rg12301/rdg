@@ -263,8 +263,8 @@
   <text x="767.1" y="933.2" text-anchor="middle" font-size="10" fill="#8b95a5">create</text>
   <rect x="1647.7" y="1521.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1665.7" y="1532.5" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
-  <rect x="1611.0" y="1561.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1632.0" y="1572.2" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
+  <rect x="1611.0" y="1599.9" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1632.0" y="1611.2" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
   <rect x="1546.0" y="1616.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1561.0" y="1627.5" text-anchor="middle" font-size="10" fill="#8b95a5">post</text>
   <rect x="1092.9" y="1054.0" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>

@@ -104,8 +104,8 @@
   <text x="393.0" y="430.9" text-anchor="middle" font-size="10" fill="#8b95a5">origin pull</text>
   <rect x="583.0" y="415.9" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="604.0" y="427.1" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
-  <rect x="660.6" y="405.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="672.6" y="416.8" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
+  <rect x="698.9" y="405.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="710.9" y="416.8" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
   <rect x="834.0" y="404.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="864.0" y="415.5" text-anchor="middle" font-size="10" fill="#8b95a5">SQL retry</text>
   <rect x="705.9" y="448.0" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>

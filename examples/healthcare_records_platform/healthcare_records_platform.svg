@@ -170,8 +170,8 @@
   <text x="589.3" y="290.3" text-anchor="middle" font-size="10" fill="#8b95a5">HL7 ORU</text>
   <rect x="712.0" y="278.4" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="736.0" y="289.7" text-anchor="middle" font-size="10" fill="#8b95a5">HL7 RDE</text>
-  <rect x="208.8" y="435.0" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="244.8" y="446.2" text-anchor="middle" font-size="10" fill="#8b95a5">scope check</text>
+  <rect x="206.5" y="435.0" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="242.5" y="446.2" text-anchor="middle" font-size="10" fill="#8b95a5">scope check</text>
   <rect x="405.0" y="1051.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="429.0" y="1062.8" text-anchor="middle" font-size="10" fill="#7c3aed">reports</text>
   <line x1="643.0" y1="910.0" x2="643.0" y2="882.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>

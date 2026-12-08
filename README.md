@@ -84,6 +84,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     side of an ER table or class box lands on a row's middle, never a divider or the
     title band, and an arrow into a state's pill meets its drawn curve; docs
     section 76.
+  - *A label keeps off a caption*: an arrow label keeps a lane beside and 12 px
+    above or below the unbordered caption under a logo or tile, so it no longer reads
+    as a line of the node's name (16 labels in 11 drawings; no box moves); docs
+    section 77.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
