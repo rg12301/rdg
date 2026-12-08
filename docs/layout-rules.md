@@ -3408,3 +3408,41 @@ Measured over the 54 harness drawings: off-centre faces 115 to 114, box slack �
 length +59 px (the wider approve jog); every other count, width and height unchanged.
 3 drawings change. Test: `test_a_bus_meets_its_faces_at_their_middles_in_a_titled_group`
 (cli).
+
+## 74. A refused bent end slides part way; a moved leg keeps off group borders (2026-12-08)
+
+Section 70 left 45 bent ends alone on their face more than 3 px off its middle; the
+narrower title check and group growth of sections 72 and 73 freed 8. A census of the
+37 left, each retried at the end of the pass for its refusal: 12 the judge scored
+worse, every one for a real defect (6 border hugs, 3 legs landing about 10 px from
+another route's bend or line, one through another route, one on top of another
+route, one across a foreign group); 11 a node box (the moved leg would pass 0 to
+5 px from a box or through it; the router keeps the same 24 px); 6 whose stretched
+leg would turn back or fall short; 4 another route; 3 lld's titles; 1 a bus end.
+
+- **A partial slide.** An end more than a port pitch off whose full slide breaks a
+  clearance now slides as far toward the middle as still passes every check and the
+  judge, in half-pixel steps, but only when that leaves it within half a pitch. A
+  slide the judge refused is not tried shorter: adtech's pacing → budget cache,
+  shortened, stopped exactly on the near-bend threshold and drew a crossing's hop
+  almost on another arrow's corner. A partial slide that would lengthen the leg
+  leaving the other node is refused too: that leg's bend only moves out along the
+  other node, and with it the arrow's label. Marketplace's web → CDN, slid part way,
+  stretched the leg under Web by 6 px, enough for "static" to leave the long leg for
+  a spot beside Web's own title, for an end still 5 px off.
+- **A moved leg keeps off group borders.** A changed route may not run along a group
+  border closer than the review's hug band, or than it already did. The partial for
+  observability's feature flags → recommend ran the dotted line on the Storage group's
+  corner for 20 px, too short for the hug count to see.
+
+Measured and dropped: a two-leg slide for turn-backs (fintech's payment orchestrator →
+SWIFT, the one case it reached, then passes 19 px from the sanctions label); partial
+reach limits of 4, 8 and 16 px (1, 8 and 10 ends move; past 8 the moves are slivers);
+keeping a label 6 to 18 px from nodes level with it (labels move in 25 to 31 drawings,
+because the compactor reserves label room the same way: its own round).
+
+Measured over the 54 harness drawings: off-centre faces 114 to 112, length −10 px;
+every other count, width and height unchanged; 3 drawings change. ride's trip service →
+ETA comes to 3 px off eta-service's middle (was 11), youtube's publish to 4.5 (19.7),
+fintech's identity → customers to 5 (17.9). Test:
+`test_a_bent_end_slides_part_way_to_a_lone_face_middle` (cli).

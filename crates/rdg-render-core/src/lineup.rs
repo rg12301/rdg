@@ -15,8 +15,9 @@
 //! to keep its padding round a node moved past it. A move is kept only when the moved
 //! boxes keep their spacing from other nodes, a grown group keeps a group's padding
 //! from its neighbours, nothing comes onto a title, every route keeps its clearance
-//! from the boxes and the other routes it passes and comes onto no group title's text
-//! it kept off, and the drawing counts no more of any defect the review measures.
+//! from the boxes, the group borders and the other routes it passes and comes onto no
+//! group title's text it kept off, and the drawing counts no more of any defect the
+//! review measures.
 //!
 //! A bent arrow meets a face it holds alone where the search router put its port: the
 //! router offers a face's whole port range (its middle and slots out to its ends) and
@@ -27,7 +28,11 @@
 //! direction and at least a jog (a stub, when it is the far end's own leg); a leg that
 //! shrinks to nothing takes its two bends with it when the legs either side run on as
 //! one line. A bus member's own drop moves, its trunk and joint stay. The same
-//! clearances and the same judge keep the slide.
+//! clearances and the same judge keep the slide; an end more than a port pitch off
+//! whose slide breaks a clearance slides as far as passes, when that leaves it within
+//! half a pitch of the middle and the leg leaving the other node no longer: grown, that
+//! leg only pushes its bend out along the other node, and the arrow's label toward the
+//! node's name, for an end still off the middle.
 
 use std::collections::{HashMap, HashSet};
 
@@ -260,26 +265,46 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
                 if d.abs() <= TOL {
                     continue;
                 }
-                let Ok((l2, p2)) = moved_with(compiled, &start, layout, plans, &routes, &ports, i, &[], d, Shift::End(j), node_spacing, tokens) else {
-                    continue;
-                };
-                let (after, off2) = (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens));
-                let no_worse = better(&after, off2, &score, off);
-                if switches::debug(Topic::Spread) {
-                    let end = if j == 0 { "start" } else { "end" };
-                    eprintln!("lineup: {} -> {} slides its {end} by {d:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if no_worse { "kept" } else { "worse" });
-                }
-                if no_worse {
-                    *layout = l2;
-                    *plans = p2;
-                    score = after;
-                    off = off2;
-                    continue 'bent;
+                // An end more than a port pitch off whose full slide breaks a clearance goes
+                // as far toward the middle as passes, when that brings it within half a
+                // pitch and leaves the other node's own leg no longer; a full slide the judge
+                // refuses is not tried shorter.
+                let pitch = tokens.min_port_pitch();
+                let steps = if d.abs() > pitch { (pitch / 2.0 / TOL) as usize } else { 0 };
+                for dd in (0..=steps).map(|k| d - d.signum() * k as f64 * TOL) {
+                    let Ok((l2, p2)) = moved_with(compiled, &start, layout, plans, &routes, &ports, i, &[], dd, Shift::End(j), node_spacing, tokens) else {
+                        continue;
+                    };
+                    if dd != d && routes_of(compiled, &l2, &p2).iter().any(|o| o.edge == r.edge && far_leg(&o.pts, j) > far_leg(&r.pts, j) + TOL) {
+                        continue;
+                    }
+                    let (after, off2) = (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens));
+                    let no_worse = better(&after, off2, &score, off);
+                    if switches::debug(Topic::Spread) {
+                        let end = if j == 0 { "start" } else { "end" };
+                        eprintln!("lineup: {} -> {} slides its {end} by {dd:.1} of {d:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if no_worse { "kept" } else { "worse" });
+                    }
+                    if no_worse {
+                        *layout = l2;
+                        *plans = p2;
+                        score = after;
+                        off = off2;
+                        continue 'bent;
+                    }
+                    if dd == d {
+                        break;
+                    }
                 }
             }
         }
         break;
     }
+}
+
+/// Length of the leg leaving the end of `pts` other than `j`.
+fn far_leg(pts: &[Pt], j: usize) -> f64 {
+    let n = pts.len();
+    if j == 1 { seg_len(pts[0], pts[1]) } else { seg_len(pts[n - 1], pts[n - 2]) }
 }
 
 /// Whether a move's drawing, with `after` defects and `off` misalignment, lowers the
@@ -668,6 +693,14 @@ fn moved_with(
             }
         }
     }
+    // And runs along no group border closer than the review's hug band, or than it did.
+    let (g1, g2) = (groups::group_rects(compiled, layout, tokens), groups::group_rects(compiled, &l2, tokens));
+    let band = crate::review::hug_band(tokens);
+    for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
+        if g1.iter().zip(&g2).any(|(a, b)| a.zip(*b).is_some_and(|(a, b)| border_gap(&pts[k], b) < border_gap(&r.pts, a).min(band) - 1e-6)) {
+            return Err(None);
+        }
+    }
     // And comes onto no group title it kept off.
     let (z1, z2) = (title_texts(compiled, layout, tokens), title_texts(compiled, &l2, tokens));
     let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1));
@@ -703,6 +736,23 @@ fn moved_with(
         plan.waypoints = ps[1..ps.len() - 1].to_vec();
     }
     Ok((l2, p2))
+}
+
+/// How near a leg of `pts` running along a border of the group box `(x, y, w, h)`, and
+/// beside it for more than a point, comes to that border.
+fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
+    let lines = [(1, y, x, x + w), (1, y + h, x, x + w), (0, x, y, y + h), (0, x + w, y, y + h)];
+    let mut gap = f64::INFINITY;
+    for s in pts.windows(2) {
+        for &(ax, c, lo, hi) in &lines {
+            // A leg along the border holds coordinate `ax` and runs along the other.
+            let (a, b) = (at(s[0], 1 - ax), at(s[1], 1 - ax));
+            if (at(s[0], ax) - at(s[1], ax)).abs() < TOL && a.max(b).min(hi) - a.min(b).max(lo) > TOL {
+                gap = gap.min((at(s[0], ax) - c).abs());
+            }
+        }
+    }
+    gap
 }
 
 /// Each group's title text as the renderer draws it (its icon first, when it has one),
