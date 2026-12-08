@@ -648,6 +648,38 @@ fn test_a_straight_arrow_slides_onto_a_lone_face_middle() {
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the aggregation meets DomainEvent's top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
 
+/// The ports of a face several arrows share spread round its middle: on
+/// document_approval_states the three arrows at Changes requested's top met it 46 and
+/// 18 px left of its middle and 1 px right, all bunched to the left.
+#[test]
+fn test_shared_face_ports_spread_round_its_middle() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/document_approval_states/document_approval_states.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_document_lineup_shared.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The state's box is the last rect drawn before its name.
+    let head = &svg[..svg.find(">Changes requested<").expect("the state's name")];
+    let tile = head.rsplit("<rect").next().unwrap();
+    let num = |key: &str| -> f64 { tile.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    let (x0, top, w) = (num("x"), num("y"), num("width"));
+    // Every path that starts or ends on the box's top.
+    let ends: Vec<f64> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .flat_map(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            [(n[0], n[1]), (n[n.len() - 2], n[n.len() - 1])]
+        })
+        .filter(|&(x, y)| (y - top).abs() < 0.5 && x > x0 && x < x0 + w)
+        .map(|(x, _)| x)
+        .collect();
+    assert_eq!(ends.len(), 3, "{ends:?}");
+    let mean = ends.iter().sum::<f64>() / 3.0;
+    assert!((mean - (x0 + w / 2.0)).abs() <= 2.0, "the ports at Changes requested's top {ends:?} centre on {mean} against its middle {}", x0 + w / 2.0);
+}
+
 /// Lining arrows up brings no line onto a group title it kept off: on docs/lld the
 /// raw YAML arrow into DiagramPayload, slid onto its middle, ran down through the
 /// crates/rdg-schema title.

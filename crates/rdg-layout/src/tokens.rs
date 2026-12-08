@@ -113,6 +113,8 @@ pub struct DesignTokens {
     pub badge_font_size: f64,
     /// Depth of a database cylinder's elliptical cap, px.
     pub cylinder_cap: f64,
+    /// Corner radius of a node's box, px.
+    pub node_corner_radius: f64,
 
     // -- Spacing scale ----------------------------------------------------------------
     /// The base spacing unit, in pixels. Nearly every padding, margin, gap, and
@@ -312,6 +314,7 @@ impl Default for DesignTokens {
             badge_radius: 9.0,
             badge_font_size: 9.0,
             cylinder_cap: 8.0,
+            node_corner_radius: 6.0,
 
             unit: 8.0,
             margin_x_units: 3.0,

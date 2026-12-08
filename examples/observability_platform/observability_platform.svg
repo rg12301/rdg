@@ -23,14 +23,14 @@
   <path d="M 283.0 403.0 L 352.0 403.0 Q 366.0 403.0 366.0 417.0 L 366.0 522.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.3"/>
   <path d="M 524.0 522.0 L 693.0 522.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)"/>
   <path d="M 743.0 502.0 L 1095.0 502.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 743.0 520.0 L 929.0 520.0 Q 943.0 520.0 943.0 534.0 L 943.0 562.8 Q 943.0 574.0 954.2 574.0 L 1095.0 574.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 743.0 522.0 L 929.0 522.0 Q 943.0 522.0 943.0 536.0 L 943.0 563.4 Q 943.0 574.0 953.6 574.0 L 1095.0 574.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 743.0 542.0 L 909.0 542.0 Q 923.0 542.0 923.0 556.0 L 923.0 651.0 Q 923.0 665.0 937.0 665.0 L 1095.0 665.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1193.0 224.5 L 1133.7 224.5 Q 1119.7 224.5 1119.7 238.5 L 1119.7 458.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1218.0 258.0 L 1218.0 560.0 Q 1218.0 574.0 1204.0 574.0 L 1145.0 574.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1243.0 205.0 L 1268.2 205.0 Q 1278.0 205.0 1278.0 214.8 L 1278.0 651.0 Q 1278.0 665.0 1264.0 665.0 L 1145.0 665.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1095.0 474.0 L 953.0 474.0 Q 939.0 474.0 939.0 460.0 L 939.0 239.0 Q 939.0 225.0 925.0 225.0 L 168.0 225.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)"/>
   <path d="M 168.0 205.0 L 1004.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)"/>
-  <path d="M 1054.0 185.0 L 1111.9 185.0 Q 1120.0 185.0 1120.0 176.9 L 1120.0 161.8 Q 1120.0 156.0 1125.8 156.0 L 1337.0 156.0 Q 1351.0 156.0 1351.0 170.0 L 1351.0 392.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 1054.0 185.0 L 1111.9 185.0 Q 1120.0 185.0 1120.0 176.9 L 1120.0 161.8 Q 1120.0 156.0 1125.8 156.0 L 1334.0 156.0 Q 1348.0 156.0 1348.0 170.0 L 1348.0 392.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1370.0 392.0 L 1370.0 122.0 Q 1370.0 108.0 1356.0 108.0 L 38.0 108.0 Q 24.0 108.0 24.0 122.0 L 24.0 375.0 Q 24.0 389.0 38.0 389.0 L 104.0 389.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1334.0 397.0 L 1283.0 397.0 A 5.0 5.0 0 0 0 1273.0 397.0 L 1223.0 397.0 A 5.0 5.0 0 0 0 1213.0 397.0 L 1174.7 397.0 Q 1168.0 397.0 1168.0 390.3 L 1168.0 377.8 Q 1168.0 373.0 1163.2 373.0 L 1124.7 373.0 A 5.0 5.0 0 0 0 1114.7 373.0 L 944.0 373.0 A 5.0 5.0 0 0 0 934.0 373.0 L 371.0 373.0 A 5.0 5.0 0 0 0 361.0 373.0 L 283.0 373.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1054.0 205.0 L 1193.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
@@ -130,8 +130,8 @@
   <text x="1024.1" y="477.5" text-anchor="middle" font-size="10" fill="#8b95a5">rules</text>
   <rect x="206.9" y="185.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="221.9" y="196.8" text-anchor="middle" font-size="10" fill="#8b95a5">page</text>
-  <rect x="1138.4" y="148.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1168.4" y="159.5" text-anchor="middle" font-size="10" fill="#8b95a5">flip flag</text>
+  <rect x="1139.6" y="148.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1169.6" y="159.5" text-anchor="middle" font-size="10" fill="#8b95a5">flip flag</text>
   <rect x="1374.0" y="360.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1407.0" y="371.5" text-anchor="middle" font-size="10" fill="#8b95a5">poll flags</text>
   <rect x="1026.0" y="365.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>

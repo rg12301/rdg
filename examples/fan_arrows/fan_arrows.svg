@@ -14,10 +14,10 @@
   <path d="M 388.0 588.0 L 388.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <path d="M 388.0 624.0 L 388.0 727.6 Q 388.0 736.0 379.6 736.0 L 365.0 736.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4"/>
   <path d="M 365.0 736.0 L 358.0 736.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" marker-end="url(#marker-open-2)"/>
-  <path d="M 259.0 588.0 L 259.0 613.9 Q 259.0 624.0 269.1 624.0 L 388.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="4.8"/>
+  <path d="M 266.0 588.0 L 266.0 613.9 Q 266.0 624.0 276.1 624.0 L 388.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="1.8"/>
   <path d="M 86.0 588.0 L 86.0 613.9 Q 86.0 624.0 96.1 624.0 L 388.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="1.8"/>
-  <path d="M 405.0 523.0 L 338.0 523.0 Q 324.0 523.0 324.0 537.0 L 324.0 592.0 Q 324.0 606.0 310.0 606.0 L 264.0 606.0 A 5.0 5.0 0 0 0 254.0 606.0 L 91.0 606.0 A 5.0 5.0 0 0 0 81.0 606.0 L 67.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-  <path d="M 245.0 588.0 L 245.0 601.0 Q 245.0 606.0 240.0 606.0 L 91.0 606.0 A 5.0 5.0 0 0 0 81.0 606.0 L 67.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 405.0 523.0 L 338.0 523.0 Q 324.0 523.0 324.0 537.0 L 324.0 592.0 Q 324.0 606.0 310.0 606.0 L 271.0 606.0 A 5.0 5.0 0 0 0 261.0 606.0 L 91.0 606.0 A 5.0 5.0 0 0 0 81.0 606.0 L 67.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 252.0 588.0 L 252.0 601.0 Q 252.0 606.0 247.0 606.0 L 91.0 606.0 A 5.0 5.0 0 0 0 81.0 606.0 L 67.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 67.0 588.0 L 67.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 67.0 606.0 L 67.0 709.0 Q 67.0 723.0 81.0 723.0 L 129.0 723.0" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
   <path d="M 129.0 723.0 L 136.0 723.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>

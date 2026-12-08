@@ -606,6 +606,7 @@ impl Theme {
         t.badge_radius = self.badge.radius;
         t.badge_font_size = self.font.badge_size;
         t.cylinder_cap = self.node.cylinder_cap;
+        t.node_corner_radius = self.node.corner_radius;
     }
 }
 

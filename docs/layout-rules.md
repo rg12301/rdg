@@ -3446,3 +3446,52 @@ every other count, width and height unchanged; 3 drawings change. ride's trip se
 ETA comes to 3 px off eta-service's middle (was 11), youtube's publish to 4.5 (19.7),
 fintech's identity → customers to 5 (17.9). Test:
 `test_a_bent_end_slides_part_way_to_a_lone_face_middle` (cli).
+
+## 75. The arrows on a shared face spread round its middle (2026-12-08)
+
+Sections 68 to 74 line up arrows on faces they hold alone. A face two or more arrows
+share kept the ports the router and the corner slide gave it: 176 shared faces over
+the set had their ports' centre more than a quarter pitch off the face's middle
+(ride hailing 15, social graph 12, hospital 8; document approval's Changes requested
+took three arrows at −46, −18 and +1 px from its middle).
+
+A third stage of the lineup pass now spreads them, last, after the lone-face stages,
+so their decisions are untouched. The ports of a shared face spread round its middle
+keeping their order: evenly at their present spread, or else moved along together. No
+node moves, and each end moves as before: a bent end slides its leg (section 70), a
+straight line moves whole only when the face at its other end lets it (a pitch clear
+of that face's other ports, and no further off its middle when it holds the line
+alone; section 71), a bus member's line stays. So a fan-out keeps its straight arrows
+and no arrow gains a bend. A move is kept only when the shared faces' ports end up
+nearer their middles in all, no lone face moves off its middle, the judge counts no
+more of anything, and in the finished drawing (corner ends slid, boxes snapped) no
+label goes onto a leader or floats, comes more than a quarter pitch nearer a node box,
+another label or another line than it was, or ends nearer another line than its own.
+
+Two kinds of face are left as routed:
+
+- **A rounded face's corners.** A state's pill is drawn with a corner radius of
+  0.4 of its height, so its side face is straight over a fifth of it; the port range
+  (12 % to 88 %) reaches into the curve. The stage keeps its ports on the straight part,
+  the corner radius (`node_corner_radius` for a card, 6 px by default) plus a quarter
+  pitch from each end. tcp's CLOSED and document approval's Technical review, whose two
+  or three side ports do not fit there, stay as they were; the router itself still
+  uses the wider range (8 arrow ends over tcp, order and document approval sit within a
+  corner radius of a pill's end: a router change for another round).
+- **A table's sides.** A port on the side of a table or class box reads as pointing at
+  a row; spread evenly it can land on a row divider (learning's enrolments). Nothing
+  anchors a port to a row, so the stage leaves the left and right faces of a node with
+  field rows alone. It costs three balances that read better (plugin's MetricsPlugin,
+  warehouse's StockItem and booking's Room, where HEAD's ports sit near a corner or a
+  divider); a rule that keeps a side port on a row's middle would bring them back.
+
+Measured and dropped: judging straight moves by the summed lone-face distance (it let
+booking's StayPeriod line trade from 92 to 120 px off its middle); a label check with
+no slack (refused moves for sub-pixel noise); checking labels before the pixel snap,
+which re-seats them (a tcp label jumped 55 px).
+
+Measured over the 54 harness drawings: lopsided shared faces 176 to about 96;
+off-centre faces 112 to 110 (deep nesting 1 to 0, ride 2 to 1); width −25 px
+(document approval −11, order state −14); length −33 px; every other count and the
+height unchanged. 24 drawings change. Test:
+`test_shared_face_ports_spread_round_its_middle` (cli).
