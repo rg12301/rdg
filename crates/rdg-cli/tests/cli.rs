@@ -874,3 +874,85 @@ fn test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle() {
         assert!((x - (x0 + w / 2.0)).abs() <= 1.0, "the publish arrow meets the registry at {x} against its middle {}", x0 + w / 2.0);
     }
 }
+
+/// Renders example `name` to SVG with the native engine.
+fn render_example(name: &str) -> String {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{name}/{name}.yaml"));
+    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_ports.svg"));
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    svg
+}
+
+/// Both ends of every drawn path.
+fn path_ends(svg: &str) -> Vec<(f64, f64)> {
+    svg.split("<path d=\"")
+        .skip(1)
+        .flat_map(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            [(n[0], n[1]), (n[n.len() - 2], n[n.len() - 1])]
+        })
+        .collect()
+}
+
+/// A number attribute of an SVG tag.
+fn attr(tag: &str, key: &str) -> Option<f64> {
+    tag.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok())
+}
+
+/// A port on a table's or class's side names a row, so it sits on a row's middle, never
+/// on a divider or the title band (docs section 76): on warehouse StockItem's lower right
+/// port stood on its fields/methods divider, on booking a left port of Room just under
+/// the title band's line. A face holding more ports than rows (plugin's MetricsPlugin)
+/// keeps them as routed.
+#[test]
+fn test_a_table_side_port_sits_on_a_row() {
+    let band = rdg_layout::DesignTokens::default().field_row_height() / 4.0;
+    for name in ["warehouse_domain_model", "booking_domain_model", "plugin_system_classes"] {
+        let svg = render_example(name);
+        let ends = path_ends(&svg);
+        // A card is a box followed by a divider across its width; its rows are the
+        // left-aligned texts up to the next box, each middle 0.35 em over its baseline.
+        for card in svg.split("<rect ").skip(1) {
+            let tag = card.split('>').next().unwrap();
+            let (Some(x), Some(y), Some(w), Some(h)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height")) else { continue };
+            if !card.contains(&format!("<line x1=\"{x:.1}\" y1=")) || !card.contains(&format!(" x2=\"{:.1}\"", x + w)) {
+                continue;
+            }
+            let rows: Vec<f64> = card.split("<text").skip(1).filter(|t| t.contains("text-anchor=\"start\"")).filter_map(|t| Some(attr(t, "y")? - 0.35 * attr(t, "font-size")?)).collect();
+            for side in [x, x + w] {
+                let ports: Vec<f64> = ends.iter().filter(|e| (e.0 - side).abs() < 0.5 && e.1 > y && e.1 < y + h).map(|e| e.1).collect();
+                if ports.len() > rows.len() {
+                    continue;
+                }
+                for p in &ports {
+                    assert!(rows.iter().any(|r| (p - r).abs() <= band), "{name}: the port at ({side}, {p}) on the card at y={y} is off its rows {rows:?}");
+                }
+            }
+        }
+    }
+}
+
+/// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
+/// arrow stopped 8 px short of CLOSED's rounded end, in the empty corner of its box.
+#[test]
+fn test_an_arrow_end_meets_a_pill_outline() {
+    for name in ["tcp_connection_states", "order_state_machine", "document_approval_states"] {
+        let svg = render_example(name);
+        let ends = path_ends(&svg);
+        for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
+            let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
+            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+                continue;
+            }
+            for &(ex, ey) in &ends {
+                // How far the end stands outside the pill's outline.
+                let (cx, cy) = (ex.clamp(x + r, x + w - r), ey.clamp(y + r, y + h - r));
+                let gap = (ex - cx).hypot(ey - cy) - r;
+                assert!(!(1.0..12.0).contains(&gap), "{name}: the arrow end at ({ex}, {ey}) stops {gap:.1} px short of the pill at ({x}, {y})");
+            }
+        }
+    }
+}

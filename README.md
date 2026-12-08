@@ -80,6 +80,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     node moved and no bend added; a state's rounded corners and a table's sides are
     left as routed (24 drawings, lopsided shared faces 176 to about 96); docs
     section 75.
+  - *A table's side port names a row; arrows meet rounded states*: an arrow on the
+    side of an ER table or class box lands on a row's middle, never a divider or the
+    title band, and an arrow into a state's pill meets its drawn curve; docs
+    section 76.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

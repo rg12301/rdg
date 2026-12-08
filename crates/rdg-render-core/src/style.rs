@@ -35,6 +35,13 @@ pub enum Outline {
     /// a logo node (its invisible halo) or a flowchart marker. Arrows start and end on
     /// the mark; only the bottom face is the box's own (under the caption).
     Captioned { mark: f64, shape: MarkShape },
+    /// A state's pill: a box whose corners are quarter circles of [`pill_radius`].
+    Pill,
+}
+
+/// Corner radius of the pill both renderers draw for a state (draw.io's `arcSize=40`).
+pub fn pill_radius(nl: &rdg_layout::NodeLayout) -> f64 {
+    (nl.height * 0.4).min(nl.width / 2.0)
 }
 
 /// How far apart the ports on a [`Outline::Captioned`] mark's face sit: three across
@@ -67,6 +74,7 @@ pub fn outline_of(nd: &rdg_graph::NodeData, tokens: &rdg_layout::DesignTokens) -
         Some("cylinder") => Outline::Cylinder { cap: tokens.cylinder_cap },
         Some("ellipse") => Outline::Ellipse,
         Some("diamond") => Outline::Diamond,
+        Some("rounded") => Outline::Pill,
         Some(_) => Outline::Rect,
         None => outline_for(&nd.node_type, tokens.cylinder_cap),
     }

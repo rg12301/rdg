@@ -788,9 +788,10 @@ fn write_back(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
 /// An arrow end on a square mark within a port pitch of the mark's corner moves a
 /// pitch in from the corner when the face has the room and the move is clear
 /// ([`clear_move`]): the search spreads ports to the mark's edges, and an arrowhead
-/// at the corner reads as missing the face. Runs once on the finished drawing, after
-/// every layout and router choice, so it moves ports and decides nothing (docs
-/// section 57).
+/// at the corner reads as missing the face. An end on a state pill's curve moves onto
+/// the face's straight part the same way, as far as the room allows (docs section 76).
+/// Runs once on the finished drawing, after every layout and router choice, so it
+/// moves ports and decides nothing (docs section 57).
 pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
     if switches::no_spread() {
         return;
@@ -836,16 +837,25 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
             }
             let port = ends.ports[l.path][which];
             let nl = &layout.positions[&port.node];
-            let crate::style::Outline::Captioned { mark, shape: crate::style::MarkShape::Square } = crate::style::outline_of(&compiled.graph[port.node], tokens) else { continue };
-            let (lo, hi) = match port.side {
-                Side::Top => {
-                    let cx = nl.x + nl.width / 2.0;
-                    (cx - mark / 2.0, cx + mark / 2.0)
+            let (lo, hi, in_from_corner) = match crate::style::outline_of(&compiled.graph[port.node], tokens) {
+                crate::style::Outline::Captioned { mark, shape: crate::style::MarkShape::Square } => {
+                    let (lo, hi) = match port.side {
+                        Side::Top => {
+                            let cx = nl.x + nl.width / 2.0;
+                            (cx - mark / 2.0, cx + mark / 2.0)
+                        }
+                        Side::Left | Side::Right => (nl.y, nl.y + mark),
+                        Side::Bottom => continue,
+                    };
+                    (lo, hi, ends.pitch[l.path][which])
                 }
-                Side::Left | Side::Right => (nl.y, nl.y + mark),
-                Side::Bottom => continue,
+                // A pill's end on its curve slides onto the face's straight part.
+                crate::style::Outline::Pill => {
+                    let (start, len) = if matches!(port.side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+                    (start, start + len, crate::style::pill_radius(nl).min(len / 2.0))
+                }
+                _ => continue,
             };
-            let in_from_corner = ends.pitch[l.path][which];
             let want = l.at.clamp(lo + in_from_corner, hi - in_from_corner).clamp(l.range.0, l.range.1).round();
             if (want - l.at).abs() < 0.5 {
                 continue;

@@ -58,8 +58,8 @@ pub fn port_point(nl: &NodeLayout, side: Side, port_frac: f64) -> (f64, f64) {
 
 /// Where an arrow attached at `port_frac` along `side` actually meets the node's drawn
 /// `outline` — the bounding-box point [`port_point`] gives, pushed inward along the face
-/// normal onto the curve for round shapes, so arrows touch an ellipse or a cylinder cap
-/// instead of stopping in the empty corner of its bounding box.
+/// normal onto the curve for round shapes, so arrows touch an ellipse, a cylinder cap or
+/// a pill's rounded end instead of stopping in the empty corner of its bounding box.
 pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side, port_frac: f64, caption_clearance: f64) -> (f64, f64) {
     use crate::style::{MarkShape, Outline};
     let (x, y) = port_point(nl, side, port_frac);
@@ -73,6 +73,15 @@ pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side,
     // Inward depth from the bounding box to the outline.
     let depth = match (outline, side) {
         (Outline::Rect, _) => 0.0,
+        (Outline::Pill, _) => {
+            let r = crate::style::pill_radius(nl);
+            let (along, lo, len) = match side {
+                Side::Top | Side::Bottom => (x, nl.x, nl.width),
+                Side::Left | Side::Right => (y, nl.y, nl.height),
+            };
+            let u = (r - (along - lo).min(lo + len - along)).max(0.0);
+            r - (r * r - u * u).max(0.0).sqrt()
+        }
         (Outline::Ellipse, Side::Top | Side::Bottom) => ry * (1.0 - (1.0 - t * t).sqrt()),
         (Outline::Ellipse, _) => rx * (1.0 - (1.0 - t * t).sqrt()),
         (Outline::Diamond, Side::Top | Side::Bottom) => ry * t.abs(),

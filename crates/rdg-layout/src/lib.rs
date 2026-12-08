@@ -27,7 +27,7 @@ pub use sequence::{
 pub use tokens::DesignTokens;
 pub use wrap::{
     estimate_node_box, estimate_node_size, estimate_node_size_with_details, estimate_node_size_with_fields,
-    explicit_lines, field_compartment_split, field_row, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
+    explicit_lines, field_compartment_split, field_row, field_row_middles, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
     strip_markdown_tokens, wrap_label,
 };
 

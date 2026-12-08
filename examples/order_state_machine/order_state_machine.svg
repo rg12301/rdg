@@ -19,7 +19,7 @@
   <path d="M 254.0 924.0 L 254.0 972.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 1022.0 L 254.0 1070.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 1120.0 L 254.0 1168.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 314.0 192.0 L 454.0 192.0 Q 468.0 192.0 468.0 206.0 L 468.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 314.0 192.0 L 443.0 192.0 Q 457.0 192.0 457.0 206.0 L 457.0 564.3" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 329.0 301.0 L 425.0 301.0 Q 439.0 301.0 439.0 315.0 L 439.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 314.0 494.0 L 406.0 494.0 Q 420.0 494.0 420.0 508.0 L 420.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 408.0 636.0 L 408.0 1081.0 Q 408.0 1095.0 394.0 1095.0 L 314.0 1095.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -113,8 +113,8 @@
   <text x="309.0" y="947.1" text-anchor="middle" font-size="10" fill="#8b95a5">customer returns</text>
   <rect x="258.0" y="1033.8" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="300.0" y="1045.1" text-anchor="middle" font-size="10" fill="#8b95a5">item received</text>
-  <rect x="347.0" y="184.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="368.0" y="195.5" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
+  <rect x="346.7" y="184.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="367.7" y="195.5" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
   <rect x="360.5" y="293.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="381.5" y="304.5" text-anchor="middle" font-size="10" fill="#8b95a5">cancel</text>
   <rect x="338.0" y="479.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
