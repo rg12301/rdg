@@ -58,6 +58,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     before stretching, with no node moved (cicd's unit tests branch, promote and
     metrics; 27 fixtures, off-centre faces 137 to 116); a lined-up line no longer
     runs through a group title (lld, hld); docs section 70.
+  - *A straight arrow slides along a shared face*: when neither node can move, a
+    straight arrow slides along the face it shares onto the middle of the face it
+    holds alone, a port pitch from the shared face's other ports (booking's
+    DomainEvent); docs section 71.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
