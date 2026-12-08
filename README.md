@@ -101,6 +101,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     a time, they move along together as far as the labels allow, so no arrow meets the
     curve more than 20° off square (tcp's CLOSED and SYN_SENT, document approval's
     Technical review); docs section 80.
+  - *A bent arrow whose nodes come to overlap goes straight*: when compaction or the
+    lineup leaves two nodes one above the other (or side by side) with their facing
+    faces overlapping, a bent arrow between them becomes the straight line through the
+    overlap, a pitch clear of the faces' other ports, when the judge counts nothing
+    more (data mesh's crm to sales, iot's digital-twin to latest state, multiplayer's
+    game events to anti-cheat, warehouse's PickList to User); docs section 81.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through
