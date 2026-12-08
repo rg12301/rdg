@@ -67,6 +67,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     hybrid, video, multi-region arrows now meet their middles), and an arrow the
     pixel snap leaves alone no longer slants by a fraction of a pixel at its ends;
     docs section 72.
+  - *A group keeps title room only where it is needed*: a box the lineup grows keeps
+    its title's extra room only beside a node an arrow enters from above, so cicd's
+    staging column lines up and both its buses meet their tiles' middles; docs
+    section 73.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

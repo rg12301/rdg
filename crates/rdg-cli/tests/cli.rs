@@ -742,6 +742,41 @@ fn test_no_leg_slants_by_a_fraction_of_a_pixel() {
     }
 }
 
+/// A group keeps the room its title asked for only left of the nodes an arrow enters over
+/// the title: on cicd_environments the staging bus from deploy staging came down into e2e
+/// suite 13 px right of its middle, and the report join from e2e suite into Release
+/// manager 20 px left of the manager's middle. Lining either up grew the staging box by
+/// the 16 px its title had pushed the content right, up against the same-digest arrow
+/// outside it, though no arrow enters staging from above.
+#[test]
+fn test_a_bus_meets_its_faces_at_their_middles_in_a_titled_group() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/cicd_environments/cicd_environments.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_cicd_staging_bus.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let num = |tag: &str, key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
+    for name in ["e2e suite", "Release manager"] {
+        // A node's tile is the last rounded rect drawn before its name (its icon may hold rects).
+        let tile = svg[..svg.find(&format!(">{name}<")).expect("the node's name")].rsplit("<rect").find(|t| t.contains("rx=\"10.0\"")).unwrap();
+        let (x0, top, w) = (num(tile, "x"), num(tile, "y"), num(tile, "width"));
+        let ends: Vec<f64> = svg
+            .split("<path d=\"")
+            .skip(1)
+            .filter_map(|p| {
+                let n: Vec<f64> = p.split('"').next()?.split(' ').filter_map(|t| t.parse().ok()).collect();
+                let [.., x, y] = n[..] else { return None };
+                ((y - top).abs() < 0.5 && x > x0 && x < x0 + w).then_some(x)
+            })
+            .collect();
+        assert!(!ends.is_empty(), "no arrow ends on {name}");
+        for x in ends {
+            assert!((x - (x0 + w / 2.0)).abs() <= 1.0, "the bus meets {name} at {x} against its middle {}", x0 + w / 2.0);
+        }
+    }
+}
+
 /// A column slides as one, and the group the compactor sized grows round it, to let a
 /// straight arrow meet a face at its middle: on cicd_environments the publish arrow came
 /// straight down from lint + audit into the Container registry 22 px right of the

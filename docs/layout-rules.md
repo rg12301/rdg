@@ -3375,3 +3375,36 @@ video's TURN relay over the SFU, and multi-region's two route53 drops meet their
 middles. Off-centre faces stay 115 (these faces are not among the ones the count
 flags). Tests: `test_a_lined_up_arrow_passes_beside_a_group_title`,
 `test_no_leg_slants_by_a_fraction_of_a_pixel` (cli).
+
+## 73. A grown group keeps title room only where an arrow enters from above (2026-12-08)
+
+cicd's staging column stayed lopsided through sections 68 to 72: deploy staging stood
+left of e2e suite, the "report" join came into Release manager 20 px left of its
+middle. The lineup did try the four moves that would fix it (each bus's straight line
+has a port at both ends), and every one passed its clearances, but the judge refused
+each for one border hug: moving deploy staging or Release manager left grew the
+staging box 16 px further than its padding, to within 19 to 21 px of the "same digest"
+route, and moving e2e right pushed perf gate and grew staging against the "metrics"
+route. The judge was right about the hugs; the extra 16 px was the flaw.
+`grow_groups` (section 69) kept the layout's title shift (`group_title_shift`) as
+padding to the left of every node. That shift only exists so an arrow coming into a
+top-row node from above passes beside the group's title; in staging no arrow comes in
+from above ("promote" enters deploy staging's side, the bus lines come from inside).
+
+The rule now: a group the compactor sized keeps the room its title asked for only to
+the left of a node that an arrow from outside the group enters over its top face; any
+other node needs the group's padding alone. Titles are still checked directly
+(section 72), so no route comes onto a title's text. deploy staging and Release
+manager slide 26 and 20 px left, staging grows 4 px, and both buses meet e2e suite and
+Release manager at their middles. Release manager → canary keeps its S-bend, with a
+wider jog: canary under the column would run "approve" through the production title,
+a column right of it grows staging into the metrics route, and centring the column
+over e2e and perf gate costs a bend in each bus (the fan-out decision of section 71).
+healthcare's Interoperability box gives back 19 px it had grown for terminology-service,
+so its HL7 ORU line now passes 10 px beside the title's text; kubernetes' data
+namespace gives back 4 px.
+
+Measured over the 54 harness drawings: off-centre faces 115 to 114, box slack −3,
+length +59 px (the wider approve jog); every other count, width and height unchanged.
+3 drawings change. Test: `test_a_bus_meets_its_faces_at_their_middles_in_a_titled_group`
+(cli).

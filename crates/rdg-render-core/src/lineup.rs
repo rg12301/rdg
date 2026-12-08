@@ -635,7 +635,8 @@ fn moved_with(
         }
     }
     if shifts {
-        grow_groups(compiled, start, &mut l2, tokens);
+        let fed: Vec<(NodeIndex, NodeIndex)> = routes.iter().flat_map(|r| (0..2).filter(|&j| r.port[j] && r.sides[j] == Side::Top).map(|j| (r.ends[j], r.ends[1 - j]))).collect();
+        grow_groups(compiled, start, &mut l2, &fed, tokens);
         box_fits(compiled, layout, &l2, moving, ax, d, node_spacing, tokens)?;
     }
     // Every route keeps its clearance from the boxes it passes (its own ends' aside).
@@ -725,8 +726,11 @@ fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignT
 /// Sets each fixed group box (the compactor's) to its box in `before` (the drawing
 /// before the pass), widened by as much as a moved node or a widened inner group now
 /// reaches past its padding, so the group keeps its padding round its content and gives
-/// back what an earlier move took; a box that follows its content needs nothing.
-fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, tokens: &DesignTokens) {
+/// back what an earlier move took; a box that follows its content needs nothing. The
+/// room the layout left for the title (`group_title_shift`) is kept only left of a node
+/// an arrow from outside the group enters over its top face, past the title (`fed`: each
+/// top-face port's node and the arrow's other end).
+fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, fed: &[(NodeIndex, NodeIndex)], tokens: &DesignTokens) {
     let Some(mut fixed) = after.fixed_group_rects.clone() else { return };
     let rects = groups::group_rects(compiled, before, tokens);
     let ext = |r: (f64, f64, f64, f64)| (r.0, r.1, r.0 + r.2, r.1 + r.3);
@@ -735,11 +739,15 @@ fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut Layo
         // The content's reach before and after, and the padding in from the border.
         let mut hull = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
         let mut now = hull;
+        let (mut fed_hull, mut fed_now) = (f64::INFINITY, f64::INFINITY);
         let add = |h: &mut (f64, f64, f64, f64), b: (f64, f64, f64, f64)| *h = (h.0.min(b.0), h.1.min(b.1), h.2.max(b.2), h.3.max(b.3));
         for n in &compiled.group_nodes[g] {
             if let (Some(a), Some(b)) = (before.positions.get(n), after.positions.get(n)) {
                 add(&mut hull, bounds(a));
                 add(&mut now, bounds(b));
+                if fed.iter().any(|&(m, o)| m == *n && !compiled.group_of(o).is_some_and(|h| compiled.group_tree.contains(g, h))) {
+                    (fed_hull, fed_now) = (fed_hull.min(a.x), fed_now.min(b.x));
+                }
             }
         }
         for c in compiled.group_tree.children(g) {
@@ -750,8 +758,9 @@ fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut Layo
         }
         let gp = groups::group_padding(tokens, &compiled.groups[g], hull.2 - hull.0, hull.3 - hull.1, before.group_title_wrapped.contains(&g));
         let shift = before.group_title_shift.get(&g).copied().unwrap_or(0.0);
-        let inner = (hull.0.min(r1.0 + gp.left + shift), hull.1.min(r1.1 + gp.top), hull.2.max(r1.2 - gp.right), hull.3.max(r1.3 - gp.bottom));
-        let grown = (r1.0 + (now.0 - inner.0).min(0.0), r1.1 + (now.1 - inner.1).min(0.0), r1.2 + (now.2 - inner.2).max(0.0), r1.3 + (now.3 - inner.3).max(0.0));
+        let inner = (hull.0.min(r1.0 + gp.left), hull.1.min(r1.1 + gp.top), hull.2.max(r1.2 - gp.right), hull.3.max(r1.3 - gp.bottom));
+        let left = (now.0 - inner.0).min(fed_now - fed_hull.min(r1.0 + gp.left + shift));
+        let grown = (r1.0 + left.min(0.0), r1.1 + (now.1 - inner.1).min(0.0), r1.2 + (now.2 - inner.2).max(0.0), r1.3 + (now.3 - inner.3).max(0.0));
         fixed[g] = Some((grown.0, grown.1, grown.2 - grown.0, grown.3 - grown.1));
     }
     after.fixed_group_rects = Some(fixed);
