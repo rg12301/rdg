@@ -426,6 +426,9 @@ struct Router<'a> {
     grid: Grid,
     tokens: &'a DesignTokens,
     clearance: f64,
+    /// How far out of its face a pin's grid point stands (`clearance` plus the grid
+    /// offset): two faces closer than twice this have no pins for each other.
+    grid_clearance: f64,
     /// Minimum distance between two ports on one face.
     pitch: f64,
     /// How far from a node's face the along-node band reaches (see `Grid::near_vnode`).
@@ -1183,7 +1186,7 @@ pub fn route_orthogonal_with(
         }
     }
     let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, vborder_gap, hborder_gap, border_lane, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
-    let router = Router { grid, tokens, clearance, pitch, node_zone, w: Weights::load() };
+    let router = Router { grid, tokens, clearance, grid_clearance, pitch, node_zone, w: Weights::load() };
 
     // The icon's span on each face (the box of a captioned node is as wide as its
     // caption), for the hook test below.
@@ -1625,30 +1628,36 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         let cur_hugs = border_hugs(&paths[pi].1);
         let cur_len: f64 = paths[pi].1.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
 
-        let mut candidates: Vec<Vec<Pt>> = Vec::new();
+        let sides = (paths[pi].2.side, paths[pi].3.side);
+        // A route's points and the faces its two ends leave and enter.
+        type Candidate = (Vec<Pt>, (Side, Side));
+        let mut candidates: Vec<Candidate> = Vec::new();
         // Straight.
-        candidates.push(vec![p0, pn]);
+        candidates.push((vec![p0, pn], sides));
+        // A face's port range in absolute coordinates along it.
+        let range = |node: NodeIndex, side: Side| -> (f64, f64) {
+            let nl = &layout.positions[&node];
+            let outline = crate::style::outline_of(&compiled.graph[node], router.tokens);
+            let (lo, hi) = port_range(&outline, side, nl);
+            if matches!(side, Side::Top | Side::Bottom) { (nl.x + lo * nl.width, nl.x + hi * nl.width) } else { (nl.y + lo * nl.height, nl.y + hi * nl.height) }
+        };
+        let along_face = |side: Side, p: Pt| if matches!(side, Side::Top | Side::Bottom) { p.0 } else { p.1 };
+        // Whether another route holds a port within a pitch of `at` on this face.
+        let taken = |node: NodeIndex, side: Side, at: f64| {
+            paths.iter().enumerate().any(|(qi, (_, q, qs, qd))| {
+                qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == node && pp.side == side && (along_face(side, *qport) - at).abs() < router.pitch)
+            })
+        };
         // Straight on a line both faces can hold, the two ports slid to it: a Z
         // between two nearly aligned ports is a jog the reader sees, where both
         // faces had a port in reach of one line. The line is the ports' middle,
         // within both faces' port ranges, a pitch clear of the faces' other ports.
         if out_dir == in_dir && !matches!(paths[pi].2.side, Side::Top | Side::Bottom) == !matches!(paths[pi].3.side, Side::Top | Side::Bottom) {
-            let range = |pin: &Pin| -> (f64, f64) {
-                let nl = &layout.positions[&pin.node];
-                let outline = crate::style::outline_of(&compiled.graph[pin.node], router.tokens);
-                let (lo, hi) = port_range(&outline, pin.side, nl);
-                if matches!(pin.side, Side::Top | Side::Bottom) { (nl.x + lo * nl.width, nl.x + hi * nl.width) } else { (nl.y + lo * nl.height, nl.y + hi * nl.height) }
-            };
-            let (rs, rd) = (range(&paths[pi].2), range(&paths[pi].3));
+            let (rs, rd) = (range(paths[pi].2.node, paths[pi].2.side), range(paths[pi].3.node, paths[pi].3.side));
             let (lo, hi) = (rs.0.max(rd.0), rs.1.min(rd.1));
             let vertical = matches!(paths[pi].2.side, Side::Top | Side::Bottom);
             let along = |p: Pt| if vertical { p.0 } else { p.1 };
             if hi > lo + 1.0 && rs.1 > rs.0 + 1e-6 && rd.1 > rd.0 + 1e-6 && (along(p0) - along(pn)).abs() > 0.5 {
-                let taken = |pin: &Pin, at: f64| {
-                    paths.iter().enumerate().any(|(qi, (_, q, qs, qd))| {
-                        qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == pin.node && pp.side == pin.side && (along(*qport) - at).abs() < router.pitch)
-                    })
-                };
                 // The ports' middle first, then the line through either port (one end
                 // stays where the face's other ports let it), the shared range's ends
                 // and a pitch off each port the two faces already hold, nearest the
@@ -1668,15 +1677,64 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
                 // A port that stays where it is takes nothing.
                 let stays = |pin: &Pin, at: f64| (along(pin.port) - at).abs() < 0.01;
-                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin, at))) {
+                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin.node, pin.side, at))) {
                     let (a, b) = if vertical { ((at, p0.1), (at, pn.1)) } else { ((p0.0, at), (pn.0, at)) };
-                    candidates.push(vec![a, b]);
+                    candidates.push((vec![a, b], sides));
+                }
+            }
+        }
+        // Straight between the faces two nodes turn to each other, whichever faces the
+        // search took: one above the other (or side by side) with port ranges that
+        // overlap, the line runs through the overlap. The search prices two ports off
+        // their faces' middles above a bend, but a reader sees the bends. The line is the
+        // overlap's middle, else a pitch clear of the faces' other ports, nearest the
+        // middle first; never under a caption, never between faces too close for the
+        // search to have pins there, never against a port the author named.
+        let (sn, dn) = (paths[pi].2.node, paths[pi].3.node);
+        let (ra, rb) = (Rect::of(&layout.positions[&sn]), Rect::of(&layout.positions[&dn]));
+        let reach = 2.0 * router.grid_clearance;
+        let facing = if rb.y0 - ra.y1 >= reach {
+            Some((Side::Bottom, Side::Top))
+        } else if ra.y0 - rb.y1 >= reach {
+            Some((Side::Top, Side::Bottom))
+        } else if rb.x0 - ra.x1 >= reach {
+            Some((Side::Right, Side::Left))
+        } else if ra.x0 - rb.x1 >= reach {
+            Some((Side::Left, Side::Right))
+        } else {
+            None
+        };
+        let under_caption = |node: NodeIndex, side: Side| side == Side::Bottom && matches!(crate::style::outline_of(&compiled.graph[node], router.tokens), crate::style::Outline::Captioned { .. });
+        let data = &compiled.graph[paths[pi].0];
+        let named = |port: &Option<String>, side: Side| port.as_deref().and_then(Side::parse).is_none_or(|p| p == side);
+        if let Some((fs, fd)) = facing.filter(|&f| f != sides && !under_caption(sn, f.0) && !under_caption(dn, f.1) && named(&data.source_port, f.0) && named(&data.target_port, f.1)) {
+            let (rs, rd) = (range(sn, fs), range(dn, fd));
+            let (lo, hi) = (rs.0.max(rd.0), rs.1.min(rd.1));
+            if hi > lo + 1.0 {
+                let mid = (lo + hi) / 2.0;
+                let mut ats = vec![mid, lo, hi];
+                for (qi, (_, q, qs, qd)) in paths.iter().enumerate() {
+                    for (pp, qport) in [(qs, q[0]), (qd, q[q.len() - 1])] {
+                        if qi != pi && [(sn, fs), (dn, fd)].contains(&(pp.node, pp.side)) {
+                            ats.extend([along_face(fs, qport) - router.pitch, along_face(fs, qport) + router.pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
+                        }
+                    }
+                }
+                ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
+                if let Some(at) = ats.into_iter().find(|&at| !taken(sn, fs, at) && !taken(dn, fd, at)) {
+                    let end = |r: &Rect, side: Side| match side {
+                        Side::Top => (at, r.y0),
+                        Side::Bottom => (at, r.y1),
+                        Side::Left => (r.x0, at),
+                        Side::Right => (r.x1, at),
+                    };
+                    candidates.push((vec![end(&ra, fs), end(&rb, fd)], (fs, fd)));
                 }
             }
         }
         // L: one corner.
-        candidates.push(vec![p0, (p0.0, pn.1), pn]);
-        candidates.push(vec![p0, (pn.0, p0.1), pn]);
+        candidates.push((vec![p0, (p0.0, pn.1), pn], sides));
+        candidates.push((vec![p0, (pn.0, p0.1), pn], sides));
         // Z / U: the middle leg on a grid line (faces parallel). Three bends: the two
         // middle legs on grid lines (faces at right angles, or a detour round a box) —
         // only grid lines near the route's own extent, and only for a route with more
@@ -1690,11 +1748,11 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
         if horizontal_out == horizontal_in {
             if horizontal_out {
                 for &x in &near_xs {
-                    candidates.push(vec![p0, (x, p0.1), (x, pn.1), pn]);
+                    candidates.push((vec![p0, (x, p0.1), (x, pn.1), pn], sides));
                 }
             } else {
                 for &y in &near_ys {
-                    candidates.push(vec![p0, (p0.0, y), (pn.0, y), pn]);
+                    candidates.push((vec![p0, (p0.0, y), (pn.0, y), pn], sides));
                 }
             }
         }
@@ -1702,13 +1760,13 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             if horizontal_out {
                 for &x in &near_xs {
                     for &y in &near_ys {
-                        candidates.push(vec![p0, (x, p0.1), (x, y), (pn.0, y), pn]);
+                        candidates.push((vec![p0, (x, p0.1), (x, y), (pn.0, y), pn], sides));
                     }
                 }
             } else {
                 for &y in &near_ys {
                     for &x in &near_xs {
-                        candidates.push(vec![p0, (p0.0, y), (x, y), (x, pn.1), pn]);
+                        candidates.push((vec![p0, (p0.0, y), (x, y), (x, pn.1), pn], sides));
                     }
                 }
             }
@@ -1728,15 +1786,16 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 for q in &mut cand[from..from + 2] {
                     if step_horizontal { q.0 = to.0 } else { q.1 = to.1 }
                 }
-                candidates.push(cand);
+                candidates.push((cand, sides));
             }
         }
-        let mut best: Option<(usize, usize, f64, Vec<Pt>)> = None;
+        let mut best: Option<(usize, usize, f64, Candidate)> = None;
         // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
         let mut rejected = [0usize; 8];
         let n_cand = candidates.len();
-        for cand in candidates {
+        for (cand, (cs, cd)) in candidates {
             let cand = simplify(cand);
+            let (out_dir, in_dir) = (Dir::out_of(cs), Dir::out_of(cd).opposite());
             if cand.len() < 2 {
                 continue;
             }
@@ -1780,14 +1839,16 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             }
             let key = (b, c, len);
             if best.as_ref().is_none_or(|(bb, bc, bl, _)| (key.0, key.1) < (*bb, *bc) || ((key.0, key.1) == (*bb, *bc) && key.2 < *bl - 1e-6)) {
-                best = Some((b, c, len, cand));
+                best = Some((b, c, len, (cand, (cs, cd))));
             }
         }
         if switches::debug(Topic::Ortho) {
             let (s, d) = compiled.graph.edge_endpoints(paths[pi].0).expect("a routed edge is in the graph");
             eprintln!("simplify {} -> {}: {cur_bends} bends, {n_cand} candidates, rejected [bends,legs,jog,blocked,lane,cross,len,hugs]={rejected:?}, kept={}", compiled.graph[s].id, compiled.graph[d].id, best.as_ref().map_or("none".to_string(), |(b, _, _, _)| b.to_string()));
         }
-        if let Some((_, _, _, cand)) = best {
+        if let Some((_, _, _, (cand, (cs, cd)))) = best {
+            paths[pi].2.side = cs;
+            paths[pi].3.side = cd;
             paths[pi].2.port = cand[0];
             paths[pi].3.port = cand[cand.len() - 1];
             paths[pi].1 = cand;
@@ -2229,7 +2290,7 @@ mod tests {
             reserved_v: vec![false; 18],
             reserved_h: vec![false; 18],
         };
-        let router = Router { grid, tokens: &tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() };
+        let router = Router { grid, tokens: &tokens, clearance: tokens.stub_clearance(), grid_clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() };
         simplify_routes(&mut paths, &obstacles, &[], &router, &c, &l);
         assert_eq!(paths[0].1, vec![(160.0, 160.0), (160.0, 500.0)], "{:?}", paths[0].1);
     }
@@ -2258,7 +2319,7 @@ mod tests {
             reserved_v: vec![false; n],
             reserved_h: vec![false; n],
         };
-        Router { grid, tokens, clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() }
+        Router { grid, tokens, clearance: tokens.stub_clearance(), grid_clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() }
     }
 
     #[test]

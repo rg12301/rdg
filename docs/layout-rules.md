@@ -3595,3 +3595,37 @@ Measured over the 54 harness drawings: every count, width, height and length
 unchanged; labels move in 6 drawings (tcp, lakehouse and netflix better; fintech,
 ride hailing and marketplace the same or slightly better). Test:
 `test_a_label_does_not_continue_another_arrows_leg` (cli).
+
+## 79. A card under another meets it by a straight line (2026-12-08)
+
+In plugin, MetricsPlugin stood under Handler with 57 px of their widths in common, yet
+"MetricsPlugin realizes Handler" left MetricsPlugin's right face at its title band and
+turned up into the middle of Handler's bottom: one bend where none was needed, and a
+second port on a face with one row, so the arrow to Plugin could not sit on the row
+(section 76 leaves a face with more ports than rows as routed). The search priced the
+straight line's two ports, each 40 to 60 px off its face's middle (off-centre weight
+about 2 per px, 230 together), above a bend and a side exit (75 plus the centred
+ports, 165 together). The simplification (section 17) tried straight lines only
+between the faces the search took.
+
+It now also tries the straight line between the faces two nodes turn to each other,
+whichever faces the search took: when one node stands wholly above the other (or wholly
+beside it) and the two facing faces' port ranges overlap, the line runs through the
+overlap's middle, else a pitch clear of the ports the two faces already hold, nearest
+the middle first, never out of a captioned node's bottom (under its caption), never
+between faces closer than the search's pins reach (twice its clearance plus the grid
+offset) and never against a port the author named (`source_port`/`target_port`). The
+candidate passes the simplification's usual tests (clear of boxes, no lane shared, no
+new crossing, hugs, length), and when kept, the route's two faces change with it. The
+lineup (section 68) then slides MetricsPlugin onto Handler's middle, and the arrow to
+Plugin takes MetricsPlugin's right face alone, on its row.
+
+Over the 54 drawings two change, both better: plugin (bends 17 to 16, overbent 3 to 2,
+loops 1 to 0) and compiler (FunctionDecl left its left face and joined StructDecl's
+bus into Item with a hook; both now rise straight into Item's bottom, bends 12 to 10,
+off-centre ports 14 to 17 as two arrows share Item's bottom). Every other count is
+unchanged. Of the 13 arrows the review counts as bent where a straight line would do,
+the rest have no overlap of port ranges when routed (compaction and lineup make it
+later), or the shared range is a pitch from another arrow's port on the face
+(incident's Ticket and Attach into Close, a merge). Test:
+`test_a_card_under_another_meets_it_by_a_straight_line` (cli).

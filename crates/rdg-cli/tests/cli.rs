@@ -905,8 +905,7 @@ fn attr(tag: &str, key: &str) -> Option<f64> {
 /// A port on a table's or class's side names a row, so it sits on a row's middle, never
 /// on a divider or the title band (docs section 76): on warehouse StockItem's lower right
 /// port stood on its fields/methods divider, on booking a left port of Room just under
-/// the title band's line. A face holding more ports than rows (plugin's MetricsPlugin)
-/// keeps them as routed.
+/// the title band's line. A face holding more ports than rows keeps them as routed.
 #[test]
 fn test_a_table_side_port_sits_on_a_row() {
     let band = rdg_layout::DesignTokens::default().field_row_height() / 4.0;
@@ -933,6 +932,30 @@ fn test_a_table_side_port_sits_on_a_row() {
             }
         }
     }
+}
+
+/// Two cards one above the other whose faces overlap across the flow are joined by one
+/// straight line through the overlap, whatever faces the search took: on plugin
+/// "MetricsPlugin realizes Handler" left MetricsPlugin's right face at its title band and
+/// turned up into Handler's bottom, a bend where the cards share a column.
+#[test]
+fn test_a_card_under_another_meets_it_by_a_straight_line() {
+    let svg = render_example("plugin_system_classes");
+    // A card's box is the last rect drawn before its name.
+    let card = |name: &str| {
+        let head = &svg[..svg.find(&format!(">{name}<")).expect("the card's name")];
+        let tag = head.rsplit("<rect ").next().unwrap().split('>').next().unwrap();
+        (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap())
+    };
+    let (top, low) = (card("Handler"), card("MetricsPlugin"));
+    let (x0, x1) = (top.0.max(low.0), (top.0 + top.2).min(low.0 + low.2));
+    assert!(x1 > x0 && top.1 + top.3 < low.1, "Handler {top:?} no longer stands over MetricsPlugin {low:?}");
+    let straight = svg.split("<path d=\"").skip(1).any(|p| {
+        let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+        let [ax, ay, bx, by] = n[..] else { return false };
+        (ax - bx).abs() < 0.5 && (x0..=x1).contains(&ax) && ay.min(by) < top.1 + top.3 + 15.0 && ay.max(by) > low.1 - 15.0
+    });
+    assert!(straight, "no straight line joins Handler {top:?} and MetricsPlugin {low:?}");
 }
 
 /// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
