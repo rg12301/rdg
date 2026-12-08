@@ -77,8 +77,8 @@
   </text>
   <rect x="286.0" y="286.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="325.0" y="297.5" text-anchor="middle" font-size="10" fill="#8b95a5">passive open</text>
-  <rect x="81.0" y="239.6" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="135.0" y="250.8" text-anchor="middle" font-size="10" fill="#8b95a5">active open / SYN</text>
+  <rect x="81.0" y="258.2" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="135.0" y="269.5" text-anchor="middle" font-size="10" fill="#8b95a5">active open / SYN</text>
   <rect x="329.0" y="391.9" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="371.0" y="403.1" text-anchor="middle" font-size="10" fill="#8b95a5">SYN / SYN+ACK</text>
   <rect x="171.1" y="437.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>

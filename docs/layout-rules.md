@@ -3565,3 +3565,33 @@ Measured over the 54 harness drawings: every count, width and height unchanged; 
 labels move in 11 drawings, all judged better or the same; two arrows move 9 px through
 the lineup (ride hailing's traces, edge CDN's manifests). Test:
 `test_a_label_keeps_off_a_caption` (cli).
+
+## 78. A label does not continue another arrow's leg (2026-12-08)
+
+Text reads along its line, so the eye runs from a horizontal leg straight on into a
+label standing level with it a little further along, and the label then names that
+leg's arrow, whatever lies in the gap. In tcp, "active open / SYN" (CLOSED to
+SYN_SENT) sat beside its own drop at exactly the height of the close/timeout leg
+ending 31 px short of it; lakehouse's right "schedule", netflix's "gRPC" (level with
+"GET manifest"'s leg) and 19 more labels in 15 drawings did the same. The nearest-gap
+checks (section 77 and before) never saw it: the label was still nearest its own line.
+
+A drawn label beside its line now pays a small cost (`Scene::in_line`, weight 10) when
+another arrow's horizontal leg runs level with it (within its height plus half a unit
+above or below) and ends 0 to 4.5 units (two lanes) short of it. A label on its own
+line or on a leader is exempt: there the eye follows the label's own line. The weight
+only buys a short move along the label's own line, never a wrap, a leader or the other
+side, and the rule is on the drawing seat only, so the compactor's room and every box
+stay put. Section 77's note that such a cost changed lineup decisions held for a large
+weight; at this weight no route moves.
+
+Measured and dropped: weights 150 and 45 (netflix "gRPC", cicd "publish" and the
+architecture's "POST /v1/charge" onto leaders or wrapped); an 8 px level margin (the
+architecture's "HTTPS / GraphQL" onto a leader). Ten labels stay in line where no
+cheap spot exists (the architecture's two, netflix "charge" and "origin pull",
+multiplayer, warehouse, data mesh, adtech, ecommerce).
+
+Measured over the 54 harness drawings: every count, width, height and length
+unchanged; labels move in 6 drawings (tcp, lakehouse and netflix better; fintech,
+ride hailing and marketplace the same or slightly better). Test:
+`test_a_label_does_not_continue_another_arrows_leg` (cli).
