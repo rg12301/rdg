@@ -15,7 +15,7 @@
   <path d="M 211.0 726.0 L 128.0 726.0 Q 114.0 726.0 114.0 740.0 L 114.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 351.0 874.0 L 351.0 922.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 874.0 L 114.0 958.0 Q 114.0 972.0 128.0 972.0 L 211.0 972.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 557.0 874.0 L 557.0 1081.0 Q 557.0 1095.0 543.0 1095.0 L 416.0 1095.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 557.0 874.0 L 557.0 1082.0 Q 557.0 1096.0 543.0 1096.0 L 416.0 1096.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 351.0 1022.0 L 351.0 1070.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 211.0 972.0 L 178.6 972.0 Q 166.0 972.0 166.0 984.6 L 166.0 1078.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 351.0 1142.0 L 351.0 1190.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -23,7 +23,7 @@
   <path d="M 211.0 1250.0 L 175.7 1250.0 Q 162.0 1250.0 162.0 1263.7 L 162.0 1358.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 351.0 1411.0 L 351.0 1462.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 351.0 1512.0 L 351.0 1560.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 491.0 1250.0 L 508.3 1250.0 Q 515.0 1250.0 515.0 1243.3 L 515.0 1129.0 Q 515.0 1115.0 501.0 1115.0 L 416.0 1115.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 491.0 1250.0 L 508.3 1250.0 Q 515.0 1250.0 515.0 1243.3 L 515.0 1130.0 Q 515.0 1116.0 501.0 1116.0 L 416.0 1116.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="351.0" cy="122.0" r="12.0" fill="#111827"/>
   <text x="351.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Application received</tspan>

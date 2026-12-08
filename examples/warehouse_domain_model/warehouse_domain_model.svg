@@ -4,10 +4,10 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Warehouse management domain model</text>
-  <path d="M 1200.0 304.0 L 1105.0 304.0 Q 1091.0 304.0 1091.0 290.0 L 1091.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 1200.0 304.0 L 1078.0 304.0 Q 1064.0 304.0 1064.0 290.0 L 1064.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 1065.0 788.0 L 1426.0 788.0 Q 1440.0 788.0 1440.0 774.0 L 1440.0 160.0 Q 1440.0 146.0 1426.0 146.0 L 1126.0 146.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 972.0 304.0 L 1020.0 304.0 Q 1034.0 304.0 1034.0 290.0 L 1034.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 887.0 600.0 L 955.0 600.0 A 5.0 5.0 0 0 1 965.0 600.0 L 996.0 600.0 Q 1010.0 600.0 1010.0 586.0 L 1010.0 337.0 Q 1010.0 323.0 1024.0 323.0 L 1051.4 323.0 Q 1062.0 323.0 1062.0 312.4 L 1062.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 972.0 304.0 L 997.2 304.0 Q 1007.0 304.0 1007.0 294.2 L 1007.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 887.0 600.0 L 955.0 600.0 A 5.0 5.0 0 0 1 965.0 600.0 L 996.0 600.0 Q 1010.0 600.0 1010.0 586.0 L 1010.0 330.3 Q 1010.0 323.0 1017.3 323.0 L 1030.8 323.0 Q 1036.0 323.0 1036.0 317.8 L 1036.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 871.0 249.0 L 871.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 781.0 552.0 L 781.0 213.2 Q 781.0 204.0 771.8 204.0 L 754.7 204.0 Q 748.0 204.0 748.0 197.3 L 748.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 904.0 427.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>

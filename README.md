@@ -75,6 +75,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     short of its face's middle, it slides as far as every check allows if that
     leaves it within half a port pitch, and a moved leg keeps off group borders
     (ride's ETA, youtube's publish, fintech's identity arrows); docs section 74.
+  - *Arrows on a shared face spread round its middle*: the ports of a face two or
+    more arrows share now sit evenly round its middle, keeping their order, with no
+    node moved and no bend added; a state's rounded corners and a table's sides are
+    left as routed (24 drawings, lopsided shared faces 176 to about 96); docs
+    section 75.
 
 - **v1.7.0 — the review judges the page, one dot per bus**:
   - *Page shape and size count*: every whole-layout choice (side columns, pass-through

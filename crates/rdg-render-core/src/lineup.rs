@@ -33,6 +33,19 @@
 //! half a pitch of the middle and the leg leaving the other node no longer: grown, that
 //! leg only pushes its bend out along the other node, and the arrow's label toward the
 //! node's name, for an end still off the middle.
+//!
+//! Last, the ports of a face several arrows share spread round its middle, keeping their
+//! order: evenly at their present spread, or else moved along together. Each end moves
+//! as above, a bent one sliding its leg, a straight line moving whole only when the face
+//! at its other end lets it (a pitch clear of that face's other ports, and no further off
+//! its middle when it holds the line alone; a bus's line stays), so a fan-out keeps its
+//! straight arrows and no arrow gains a bend. The side faces of a node with field rows
+//! (a table, a class) stay as routed. Every port stays on the straight part of
+//! the face, a quarter pitch clear of a rounded corner's curve. A move is kept when the
+//! shared faces' ports stand nearer their middles in all, no lone face moves off its
+//! middle, the judge counts no more, and in the finished drawing no label goes onto a
+//! leader, comes a quarter pitch nearer a node box, another label or another line, or
+//! comes nearer another line than its own.
 
 use std::collections::{HashMap, HashSet};
 
@@ -96,6 +109,22 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
     let (lo, hi) = crate::ortho::port_range(&crate::style::outline_of(&compiled.graph[n], tokens), side, nl);
     let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
     (start + lo.min(hi) * len, start + lo.max(hi) * len)
+}
+
+/// The part of `face_range` an arrow meets square: clear of a rounded corner's curve
+/// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
+fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
+    let (lo, hi) = face_range(compiled, n, side, nl, tokens);
+    let nd = &compiled.graph[n];
+    let r = match nd.shape.as_deref() {
+        // The pill both renderers draw for a state.
+        Some("rounded") => (nl.height * 0.4).min(nl.width / 2.0),
+        _ if crate::style::outline_of(nd, tokens) == crate::style::Outline::Rect => tokens.node_corner_radius,
+        _ => 0.0,
+    };
+    let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+    let clear = r + tokens.min_port_pitch() / 4.0;
+    (lo.max(start + clear), hi.min(start + len - clear))
 }
 
 fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
@@ -299,6 +328,164 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+    // Last, the ports of a face several arrows share spread round its middle: evenly,
+    // keeping their spread and order, or else moved along together; no node moves.
+    let mut tried: HashSet<(NodeIndex, Side)> = HashSet::new();
+    let mut lop = lopsided(compiled, layout, plans, tokens);
+    let mut air = label_air(compiled, layout, plans, tokens);
+    'shared: loop {
+        let routes = routes_of(compiled, layout, plans);
+        let ports = face_ports(&routes);
+        // A port on a table's side reads as naming a row: one moved onto a row's divider
+        // reads as a mistake, so those faces stay as routed.
+        let rows = |(n, side): (NodeIndex, Side)| matches!(side, Side::Left | Side::Right) && !compiled.graph[n].fields.is_empty();
+        let mut faces: Vec<(NodeIndex, Side)> = ports.iter().filter(|(k, c)| **c >= 2 && !tried.contains(*k) && !rows(**k)).map(|(k, _)| *k).collect();
+        faces.sort_by_key(|&(n, side)| (n.index(), side as u8));
+        for (n, side) in faces {
+            tried.insert((n, side));
+            let (lo, hi) = face_range(compiled, n, side, &layout.positions[&n], tokens);
+            let mid = (lo + hi) / 2.0;
+            let (lo, hi) = straight_range(compiled, n, side, &layout.positions[&n], tokens);
+            let ps = shared_ports(&routes, n, side);
+            let (first, last) = (ps[0].0, ps[ps.len() - 1].0);
+            let gap = (last - first) / (ps.len() - 1) as f64;
+            let shift = mid - ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64;
+            let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
+            let along: Vec<f64> = ps.iter().map(|p| p.0 + shift).collect();
+            for to in [even, along] {
+                if to.iter().zip(&ps).all(|(t, p)| (t - p.0).abs() < TOL) || to.iter().any(|t| *t < lo - TOL || *t > hi + TOL) {
+                    continue;
+                }
+                let Some((l2, p2)) = balanced(compiled, &start, layout, plans, &ps, &to, node_spacing, tokens) else {
+                    continue;
+                };
+                let (after, off2, lop2) = (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens), lopsided(compiled, &l2, &p2, tokens));
+                let air2 = label_air(compiled, &l2, &p2, tokens);
+                let no_worse = lop2 < lop - TOL && off2 <= off + 1e-6 && after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6 && labels_keep(&air, &air2, tokens);
+                if switches::debug(Topic::Spread) {
+                    eprintln!("lineup: {}.{side:?} spreads its {} ports round its middle: {}", compiled.graph[n].id, ps.len(), if no_worse { "kept" } else { "worse" });
+                }
+                if no_worse {
+                    *layout = l2;
+                    *plans = p2;
+                    score = after;
+                    off = off2;
+                    lop = lop2;
+                    air = air2;
+                    continue 'shared;
+                }
+            }
+        }
+        break;
+    }
+}
+
+/// Where the drawing's edge labels would go: how many stand off their line on a leader,
+/// and how near each comes to a node box, to another label, to its own line and to the
+/// nearest other line.
+fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> Air {
+    // As the finished drawing will have them: its corner ends slid and its boxes on
+    // whole pixels, which can send a label to another spot.
+    let (mut layout, mut plans) = (layout.clone(), plans.clone());
+    crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens);
+    crate::polish::snap_to_pixels(compiled, &mut layout, &mut plans, tokens);
+    let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::OnLine);
+    let routes = routes_of(compiled, &layout, &plans);
+    let ext = |(x, y, w, h): (f64, f64, f64, f64)| (x, y, x + w, y + h);
+    let gaps = ann
+        .labels
+        .iter()
+        .map(|(e, spot)| {
+            let r = ext(spot.rect());
+            let node = layout.positions.values().map(|nl| rect_gap(r, bounds(nl))).fold(f64::INFINITY, f64::min);
+            let label = ann.labels.iter().filter(|(o, _)| *o != e).map(|(_, o)| rect_gap(r, ext(o.rect()))).fold(f64::INFINITY, f64::min);
+            let line = |own: bool| routes.iter().filter(|q| (q.edge == *e) == own).flat_map(|q| q.pts.windows(2)).map(|w| rect_gap(r, seg_bounds(w[0], w[1]))).fold(f64::INFINITY, f64::min);
+            (*e, [node, label, line(true), line(false)])
+        })
+        .collect();
+    (ann.labels.values().filter(|l| l.leader).count() + ann.floating.len(), gaps)
+}
+
+/// Per drawing, the labels on a leader or floating; per label, its gaps to the nearest
+/// node box, other label, its own line and other line ([`label_air`]).
+type Air = (usize, HashMap<EdgeIndex, [f64; 4]>);
+
+/// Whether the labels of `after` keep what those of `before` had: no more on a leader or
+/// floating; none more than a quarter pitch nearer a node box, another label or another
+/// line than it was, or than a stub's clearance; and none nearer another line than its
+/// own that was not so already, since a reader could not tell which line it names.
+fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
+    // A label moves a little whenever its line does: only a quarter pitch nearer counts.
+    let (room, slack) = (tokens.stub_clearance(), tokens.min_port_pitch() / 4.0);
+    let keeps = |a: &[f64; 4], b: &[f64; 4]| [0, 1, 3].iter().all(|&k| a[k] >= b[k].min(room) - slack) && (a[3] >= a[2] || b[3] < b[2]);
+    after.0 <= before.0 && after.1.iter().all(|(e, a)| before.1.get(e).is_none_or(|b| keeps(a, b)))
+}
+
+/// The ports on face `side` of node `n`, in order along the face: where each sits along
+/// it, its route and the route's end.
+fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, usize)> {
+    let mut out: Vec<(f64, usize, usize)> = Vec::new();
+    for (i, r) in routes.iter().enumerate() {
+        for j in 0..2 {
+            if r.port[j] && r.ends[j] == n && r.sides[j] == side {
+                out.push((at(end_point(&r.pts, j), face_axis(side)), i, j));
+            }
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+/// How far, summed over the faces several ports share, the middle of each face's ports
+/// stands off the face's middle.
+fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> f64 {
+    let routes = routes_of(compiled, layout, plans);
+    face_ports(&routes)
+        .into_iter()
+        .filter(|(_, c)| *c >= 2)
+        .map(|((n, side), _)| {
+            let (lo, hi) = face_range(compiled, n, side, &layout.positions[&n], tokens);
+            let ps = shared_ports(&routes, n, side);
+            (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs()
+        })
+        .sum()
+}
+
+/// The drawing with the ports `ps` of one face moved along it to `to`, each by the move
+/// of section 70 (a bent end) or 71 (a straight line, whose far face has to take it),
+/// the ports moving outward first so none passes another; `None` when one is refused.
+/// A straight arrow from a bus stays.
+#[allow(clippy::too_many_arguments)]
+fn balanced(compiled: &CompiledGraph, start: &LayoutResult, layout: &LayoutResult, plans: &Plans, ps: &[(f64, usize, usize)], to: &[f64], node_spacing: f64, tokens: &DesignTokens) -> Option<(LayoutResult, Plans)> {
+    let first = routes_of(compiled, layout, plans);
+    let mut order: Vec<usize> = (0..ps.len()).filter(|&k| (to[k] - ps[k].0).abs() >= TOL).collect();
+    order.sort_by(|&a, &b| {
+        let (da, db) = (to[a] - ps[a].0, to[b] - ps[b].0);
+        (da > 0.0).cmp(&(db > 0.0)).then(if da > 0.0 { ps[b].0.total_cmp(&ps[a].0) } else { ps[a].0.total_cmp(&ps[b].0) })
+    });
+    let (mut l, mut p) = (layout.clone(), plans.clone());
+    for k in order {
+        let (from, i0, j) = ps[k];
+        let routes = routes_of(compiled, &l, &p);
+        let ports = face_ports(&routes);
+        let i = routes.iter().position(|r| r.edge == first[i0].edge)?;
+        let r = &routes[i];
+        let shift = match straight_axis(&r.pts) {
+            Some(_) if !(r.port[0] && r.port[1]) => return None,
+            Some(_) => {
+                // The far end, when it holds its face alone, comes no further off its middle.
+                let o = 1 - j;
+                let mid = centres(compiled, &l, r, tokens)[o];
+                if ports.get(&(r.ends[o], r.sides[o])) == Some(&1) && (to[k] - mid).abs() > (from - mid).abs() + TOL {
+                    return None;
+                }
+                Shift::Line(to[k])
+            }
+            None => Shift::End(j),
+        };
+        (l, p) = moved_with(compiled, start, &l, &p, &routes, &ports, i, &[], to[k] - from, shift, node_spacing, tokens).ok()?;
+    }
+    Some((l, p))
 }
 
 /// Length of the leg leaving the end of `pts` other than `j`.
