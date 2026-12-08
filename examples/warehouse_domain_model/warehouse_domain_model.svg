@@ -9,13 +9,13 @@
   <path d="M 972.0 304.0 L 997.2 304.0 Q 1007.0 304.0 1007.0 294.2 L 1007.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 887.0 607.0 L 955.0 607.0 A 5.0 5.0 0 0 1 965.0 607.0 L 996.0 607.0 Q 1010.0 607.0 1010.0 593.0 L 1010.0 330.3 Q 1010.0 323.0 1017.3 323.0 L 1030.8 323.0 Q 1036.0 323.0 1036.0 317.8 L 1036.0 201.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 871.0 249.0 L 871.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 781.0 552.0 L 781.0 213.2 Q 781.0 204.0 771.8 204.0 L 754.7 204.0 Q 748.0 204.0 748.0 197.3 L 748.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 782.0 552.0 L 782.0 180.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 904.0 427.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 904.0 402.0 L 904.0 366.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 904.0 366.0 L 904.0 359.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 678.0 427.0 L 678.0 409.0 Q 678.0 402.0 685.0 402.0 L 776.0 402.0 A 5.0 5.0 0 0 1 786.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 678.0 427.0 L 678.0 409.0 Q 678.0 402.0 685.0 402.0 L 777.0 402.0 A 5.0 5.0 0 0 1 787.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1120.0 427.0 L 1120.0 409.0 Q 1120.0 402.0 1113.0 402.0 L 1015.0 402.0 A 5.0 5.0 0 0 0 1005.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 402.0 427.0 L 402.0 409.0 Q 402.0 402.0 409.0 402.0 L 776.0 402.0 A 5.0 5.0 0 0 1 786.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 402.0 427.0 L 402.0 409.0 Q 402.0 402.0 409.0 402.0 L 777.0 402.0 A 5.0 5.0 0 0 1 787.0 402.0 L 794.0 402.0 A 5.0 5.0 0 0 1 804.0 402.0 L 904.0 402.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 650.0 277.0 L 650.0 259.7 Q 650.0 253.0 643.3 253.0 L 365.0 253.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.5"/>
   <path d="M 365.0 277.0 L 365.0 253.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="2.0"/>
   <path d="M 365.0 253.0 L 365.0 187.0" fill="none" stroke="#8b95a5" stroke-width="2.0" stroke-dasharray="6 4"/>
@@ -33,8 +33,8 @@
   <path d="M 829.0 648.0 L 829.0 872.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 718.0 499.0 L 718.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 260.0 163.0 L 128.0 163.0 Q 114.0 163.0 114.0 177.0 L 114.0 268.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 114.0 340.0 L 114.0 587.7 Q 114.0 600.0 126.3 600.0 L 158.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 322.0 463.0 L 252.0 463.0 Q 238.0 463.0 238.0 477.0 L 238.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 114.0 340.0 L 114.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
+  <path d="M 322.0 463.0 L 181.0 463.0 Q 167.0 463.0 167.0 477.0 L 167.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <circle cx="904.0" cy="402.0" r="3.2" fill="#8b95a5"/>
   <circle cx="365.0" cy="253.0" r="3.2" fill="#8b95a5"/>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="946.0" y="91.0" width="180.0" height="110.0" rx="6.0"/>
@@ -187,13 +187,13 @@
   <text x="192.0" y="308.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;PickTask&gt;</text>
   <text x="36.0" y="326.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- assignee</text>
   <text x="192.0" y="326.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">User</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="158.0" y="564.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="238.0" y="582.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">User</text>
-  <line x1="158.0" y1="592.0" x2="318.0" y2="592.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="170.0" y="604.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="306.0" y="604.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="170.0" y="622.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- role</text>
-  <text x="306.0" y="622.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Role</text>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="87.0" y="564.0" width="160.0" height="72.0" rx="6.0"/>
+  <text x="167.0" y="582.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">User</text>
+  <line x1="87.0" y1="592.0" x2="247.0" y2="592.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="99.0" y="604.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="235.0" y="604.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="99.0" y="622.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- role</text>
+  <text x="235.0" y="622.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Role</text>
   <rect x="1285.0" y="375.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1300.0" y="387.0" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
   <rect x="1293.0" y="599.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -212,9 +212,9 @@
   <text x="829.0" y="685.3" text-anchor="middle" font-size="10" fill="#8b95a5">allocates</text>
   <rect x="184.0" y="155.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="208.0" y="166.5" text-anchor="middle" font-size="10" fill="#8b95a5">creates</text>
-  <rect x="87.0" y="366.1" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="87.0" y="366.0" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="114.0" y="377.3" text-anchor="middle" font-size="10" fill="#8b95a5">assignee</text>
-  <rect x="211.0" y="474.8" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="238.0" y="486.1" text-anchor="middle" font-size="10" fill="#8b95a5">approver</text>
+  <rect x="243.1" y="455.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="270.1" y="466.5" text-anchor="middle" font-size="10" fill="#8b95a5">approver</text>
   <line x1="24.0" y1="67.0" x2="1440.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

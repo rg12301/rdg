@@ -3669,3 +3669,53 @@ above its middle); every count, width and height unchanged; length +54 px; small
 port pitch on document approval 18 to 22 px. Two drawings change, both better: tcp
 (both labels keep their seats beside their lines) and document approval. Test:
 `test_an_arrow_meets_a_crowded_pill_face_near_square` (cli).
+
+## 81. A bent arrow whose nodes come to overlap goes straight (2026-12-08)
+
+Section 79 offers the router's simplification a straight line between the faces two
+nodes turn to each other, but only where those faces' port ranges overlap when the
+routes are drawn. Compaction and the lineup (sections 68 to 75) move boxes after that,
+and on the finished drawings the review still counted 11 arrows bent where a straight
+line would do: data mesh's crm into sales (a 127 px C round the left of two nodes
+stacked in one column), iot's digital-twin "read" latest state (a 25 px step), multiplayer's
+game events into anti-cheat (a 24 px Z), warehouse's PickList "assignee" User (down and
+into User's left face, 22 px of widths in common), and seven more.
+
+The lineup now starts with a stage on the finished drawing: a bent arrow whose two
+nodes stand one wholly above the other (or wholly beside it), with the straight parts
+of the faces they turn to each other overlapping, becomes the straight line through
+the overlap. The line goes nearest the two faces' middles, else at the overlap's ends
+or a pitch off a port the two faces hold, always a pitch clear of those ports; never
+into a captioned node's bottom (under its caption) and never against a port the author
+named. A bus trunk stays (its members' joints sit on its legs). The move keeps the
+lineup's clearances (boxes, other routes, group borders, title text), and the judge
+keeps it when the bends fall, no other count the review keeps rises, and no label goes
+onto a leader or nearer a box, a label or a line. When the line alone lands so far off
+a face's middle that the off-centre count rises, the node move that lines it up there
+(section 68's) is tried with it. The later stages then centre the line where they can.
+
+Left bent, and why: adtech's bidder (video) into creative-service (the line crosses
+the "Campaign services" title text); marketplace's Partner API clients into WAF (a bus
+trunk another arrow joins); edge CDN's shield "miss" waf and fintech's Branch teller UI
+into API gateway (the overlap lies on the far side of another arrow's port on the same
+face, so the line crosses that arrow); incident's Ticket into Close, observability's
+feature-flags "poll flags" recommend and youtube's Mobile App into API Gateway (the
+overlap is within a pitch of another arrow's port: a merge).
+
+Measured and dropped: section 79's rule against leaving a captioned node's bottom
+(the search prices that exit as a bend) kept data mesh's crm and multiplayer's game
+events bent (bends +4, hooks +2); the line is drawn below the caption anyway, as the
+search's own exits there are. The straight line alone, without the node move, left
+warehouse's assignee bent (the line would run 66 px off User's middle, an off-centre
+face the judge refuses; bends +1, hooks +1).
+
+Measured: the four arrows above go straight, and warehouse's Order into Auditable,
+a Z with a 33 px step, goes straight too once User has moved. Over the 54 harness
+drawings bends 950 to 941, overbent 77 to 73, excess bends 99 to 92, near-straight
+17 to 13, hooks 81 to 78, length -271 px; crossings, close pairs, off-centre faces,
+widths and heights unchanged; run time 19.5 to 20.4 s. Four drawings change, all
+better: data mesh (crm slides onto sales' middle), iot (digital-twin slides onto latest
+state's middle), multiplayer (the line runs 12 px off both middles, where the judge
+refused moving either node) and warehouse (User slides under PickList; its approver
+arrow takes User's top middle). Test:
+`test_a_bent_arrow_between_cards_that_come_to_overlap_goes_straight` (cli).

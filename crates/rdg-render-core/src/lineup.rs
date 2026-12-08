@@ -1,5 +1,14 @@
 //! An arrow meets the faces it holds alone at their middles (docs sections 68 to 70).
 //!
+//! First, a bent arrow whose two nodes the finished drawing puts one wholly above the
+//! other (or wholly beside it), with the straight parts of the faces they turn to each
+//! other overlapping, becomes the straight line through the overlap, nearest the two
+//! faces' middles and a pitch clear of the other ports on those faces (docs section
+//! 81): compaction and the moves below make such overlaps after the routers chose the
+//! bends. The same clearances keep it as keep a move, and the judge too, with the
+//! bends fewer; when the line lands too far off a face's middle for the judge, the node
+//! move that lines it up comes with it.
+//!
 //! An arrow whose every leg lies on one line between two nodes (a bus trunk included)
 //! reads as a near miss when it meets a face off the face's middle: placement left the
 //! two nodes a few pixels apart across the line, and the router drew the line through
@@ -266,10 +275,11 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
     if layout.sequence_info.is_some() || plans.is_empty() {
         return;
     }
+    let start = layout.clone();
+    straighten(compiled, &start, layout, plans, node_spacing, tokens);
     let mut score = defects(compiled, layout, plans, tokens);
     let mut off = misalignment(compiled, layout, plans, tokens);
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
-    let start = layout.clone();
     'search: loop {
         let routes = routes_of(compiled, layout, plans);
         let ports = face_ports(&routes);
@@ -413,6 +423,104 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+}
+
+/// First, a bent arrow between two nodes whose facing faces now overlap (compaction or
+/// an earlier move put one wholly above or beside the other) becomes the straight line
+/// through the overlap ([`straight_lines`]), when no defect count rises and the labels
+/// keep their air; or, when the line alone lands too far off a face's middle, together
+/// with the node move that lines it up there (the moves of [`options`]).
+fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut LayoutResult, plans: &mut Plans, node_spacing: f64, tokens: &DesignTokens) {
+    let mut tried: HashSet<EdgeIndex> = HashSet::new();
+    'straight: loop {
+        let score = defects(compiled, layout, plans, tokens);
+        let air = label_air(compiled, layout, plans, tokens);
+        let keeps = |l2: &LayoutResult, p2: &Plans| {
+            let after = defects(compiled, l2, p2, tokens);
+            after.0[2] < score.0[2] && after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6 && labels_keep(&air, &label_air(compiled, l2, p2, tokens), tokens)
+        };
+        let routes = routes_of(compiled, layout, plans);
+        let ports = face_ports(&routes);
+        for (i, r) in routes.iter().enumerate() {
+            if straight_axis(&r.pts).is_some() || !r.port[0] || !r.port[1] || !tried.insert(r.edge) {
+                continue;
+            }
+            let Some((sides, ats)) = straight_lines(compiled, layout, &routes, i, tokens) else { continue };
+            for at in ats {
+                let Ok((l2, p2)) = moved_with(compiled, start, layout, plans, &routes, &ports, i, &[], 0.0, Shift::Straight(sides, at), node_spacing, tokens) else {
+                    continue;
+                };
+                let mut kept = keeps(&l2, &p2).then_some((l2.clone(), p2.clone()));
+                if kept.is_none() {
+                    let routes2 = routes_of(compiled, &l2, &p2);
+                    let ports2 = face_ports(&routes2);
+                    let Some(i2) = routes2.iter().position(|q| q.edge == r.edge) else { continue };
+                    kept = options(compiled, &l2, &routes2, i2, &ports2, tokens)
+                        .into_iter()
+                        .filter_map(|(m, d, line)| moved(compiled, start, &l2, &p2, &routes2, &ports2, i2, m, d, line, node_spacing, tokens))
+                        .find(|(l3, p3)| keeps(l3, p3));
+                }
+                if switches::debug(Topic::Spread) {
+                    eprintln!("lineup: {} -> {} straight at {at:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
+                }
+                if let Some((l2, p2)) = kept {
+                    *layout = l2;
+                    *plans = p2;
+                    continue 'straight;
+                }
+            }
+        }
+        break;
+    }
+}
+
+/// The faces route `i`'s two nodes turn to each other, when one stands wholly above the
+/// other (or wholly beside it) and the straight parts of those faces overlap, and where
+/// a straight line between them may run, best first: on the overlap nearest the two
+/// faces' middles, then its ends and a pitch off each port the faces hold, every one a
+/// pitch clear of those ports. Never into a captioned node's bottom (under its caption)
+/// and never against a port the author named.
+fn straight_lines(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Route], i: usize, tokens: &DesignTokens) -> Option<([Side; 2], Vec<f64>)> {
+    let r = &routes[i];
+    let [s, d] = r.ends;
+    let (a, b) = (bounds(&layout.positions[&s]), bounds(&layout.positions[&d]));
+    let sides = if a.3 < b.1 {
+        [Side::Bottom, Side::Top]
+    } else if b.3 < a.1 {
+        [Side::Top, Side::Bottom]
+    } else if a.2 < b.0 {
+        [Side::Right, Side::Left]
+    } else if b.2 < a.0 {
+        [Side::Left, Side::Right]
+    } else {
+        return None;
+    };
+    let data = &compiled.graph[r.edge];
+    let named = |port: &Option<String>, side: Side| port.as_deref().and_then(Side::parse).is_none_or(|p| p == side);
+    let captioned = matches!(crate::style::outline_of(&compiled.graph[d], tokens), crate::style::Outline::Captioned { .. });
+    if !named(&data.source_port, sides[0]) || !named(&data.target_port, sides[1]) || (sides[1] == Side::Bottom && captioned) {
+        return None;
+    }
+    let ranges = [0, 1].map(|j| straight_range(compiled, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
+    let (lo, hi) = (ranges[0].0.max(ranges[1].0), ranges[0].1.min(ranges[1].1));
+    if hi < lo {
+        return None;
+    }
+    let pitch = tokens.min_port_pitch();
+    let ax = face_axis(sides[0]);
+    let others: Vec<f64> = routes
+        .iter()
+        .enumerate()
+        .filter(|(q, _)| *q != i)
+        .flat_map(|(_, q)| (0..2).filter(move |&e| q.port[e] && (0..2).any(|j| q.ends[e] == r.ends[j] && q.sides[e] == sides[j])).map(move |e| at(end_point(&q.pts, e), ax)))
+        .collect();
+    let middles = [0, 1].map(|j| face_middle(compiled, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
+    let aim = ((middles[0] + middles[1]) / 2.0).clamp(lo, hi);
+    let mut ats: Vec<f64> = [aim, middles[0].clamp(lo, hi), middles[1].clamp(lo, hi), lo, hi].into_iter().chain(others.iter().flat_map(|o| [o - pitch, o + pitch])).filter(|x| (lo - 1e-6..=hi + 1e-6).contains(x)).collect();
+    ats.retain(|x| others.iter().all(|o| (x - o).abs() >= pitch - 1e-6));
+    ats.sort_by(|x, y| (x - aim).abs().total_cmp(&(y - aim).abs()));
+    ats.dedup_by(|x, y| (*x - *y).abs() < TOL);
+    (!ats.is_empty()).then_some((sides, ats))
 }
 
 /// Where the drawing's edge labels would go: how many stand off their line on a leader,
@@ -791,6 +899,9 @@ enum Shift {
     Line(f64),
     /// End `j` of the bent route slides along its face, no node moving.
     End(usize),
+    /// The bent route becomes the straight line between these faces of its two nodes,
+    /// at this coordinate along them, no node moving.
+    Straight([Side; 2], f64),
 }
 
 /// [`moved`] for a given set of moving nodes, or one bent route's end slid along its
@@ -814,6 +925,7 @@ fn moved_with(
     let ax = match shift {
         Shift::Line(_) => straight_axis(&routes[i].pts).ok_or(None)?,
         Shift::End(j) => face_axis(routes[i].sides[j]),
+        Shift::Straight(sides, _) => face_axis(sides[0]),
     };
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
     let shifts = d.abs() >= TOL && !moving.is_empty();
@@ -833,6 +945,7 @@ fn moved_with(
         }
     }
     let mut pts: Vec<Vec<Pt>> = routes.iter().map(|r| r.pts.clone()).collect();
+    let mut sides: Vec<[Side; 2]> = routes.iter().map(|r| r.sides).collect();
     let mut changed = vec![false; routes.len()];
     match shift {
         Shift::Line(line) => {
@@ -864,6 +977,17 @@ fn moved_with(
             }
         }
         Shift::End(j) => pts[i] = slid(&routes[i].pts, j, ax, d, stub, jog).ok_or(None)?,
+        Shift::Straight(faces, line) => {
+            sides[i] = faces;
+            pts[i] = [0, 1]
+                .map(|j| {
+                    let nl = &l2.positions[&routes[i].ends[j]];
+                    let mut p = crate::routing::port_point(nl, faces[j], 0.5);
+                    set(&mut p, ax, line);
+                    p
+                })
+                .to_vec();
+        }
     }
     changed[i] = true;
     if shifts {
@@ -1015,13 +1139,14 @@ fn moved_with(
                 Side::Left | Side::Right => (q.1 - nl.y) / nl.height,
             }
         };
+        [plan.src_side, plan.dst_side] = sides[k];
         if r.port[0] {
-            plan.exit_port = frac(r.ends[0], r.sides[0], ps[0]);
+            plan.exit_port = frac(r.ends[0], sides[k][0], ps[0]);
         } else {
             plan.start = Some(ps[0]);
         }
         if r.port[1] {
-            plan.entry_port = frac(r.ends[1], r.sides[1], ps[ps.len() - 1]);
+            plan.entry_port = frac(r.ends[1], sides[k][1], ps[ps.len() - 1]);
         } else {
             plan.junction = Some(ps[ps.len() - 1]);
         }

@@ -29,12 +29,12 @@
   <path d="M 1459.0 413.0 L 1596.3 413.0 Q 1610.0 413.0 1610.0 426.7 L 1610.0 452.1 Q 1610.0 462.0 1619.9 462.0 L 1683.0 462.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 1459.0 680.0 L 1579.0 680.0 Q 1593.0 680.0 1593.0 694.0 L 1593.0 744.0 Q 1593.0 758.0 1607.0 758.0 L 2264.8 758.0 Q 2276.0 758.0 2276.0 746.8 L 2276.0 726.1 Q 2276.0 718.0 2284.1 718.0 L 2363.6 718.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1434.0 745.0 L 1434.0 806.0 Q 1434.0 820.0 1448.0 820.0 L 2497.0 820.0 Q 2511.0 820.0 2511.0 806.0 L 2511.0 614.0 Q 2511.0 600.0 2497.0 600.0 L 2426.0 600.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 2161.0 625.0 L 2251.0 625.0 Q 2258.0 625.0 2258.0 618.0 L 2258.0 605.0 Q 2258.0 600.0 2263.0 600.0 L 2362.0 600.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 2136.0 600.0 L 2136.0 553.0 Q 2136.0 539.0 2150.0 539.0 L 2244.0 539.0 Q 2258.0 539.0 2258.0 525.0 L 2258.0 488.0 Q 2258.0 474.0 2272.0 474.0 L 2362.0 474.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 2161.0 600.0 L 2362.0 600.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
+  <path d="M 2136.0 575.0 L 2136.0 549.1 Q 2136.0 539.0 2146.1 539.0 L 2244.0 539.0 Q 2258.0 539.0 2258.0 525.0 L 2258.0 488.0 Q 2258.0 474.0 2272.0 474.0 L 2362.0 474.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 2161.0 455.0 L 2368.3 455.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 2136.0 326.0 L 2136.0 308.7 Q 2136.0 302.0 2129.3 302.0 L 1228.0 302.0 A 5.0 5.0 0 0 0 1218.0 302.0 L 1151.0 302.0 A 5.0 5.0 0 0 0 1141.0 302.0 L 924.0 302.0 Q 910.0 302.0 910.0 316.0 L 910.0 343.4 Q 910.0 354.0 899.4 354.0 L 798.7 354.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 2111.0 194.0 L 1151.0 194.0 A 5.0 5.0 0 0 0 1141.0 194.0 L 787.0 194.0 Q 773.0 194.0 773.0 208.0 L 773.0 341.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 2015.0 473.0 L 2015.0 611.0 Q 2015.0 625.0 2029.0 625.0 L 2111.0 625.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 2015.0 473.0 L 2015.0 586.0 Q 2015.0 600.0 2029.0 600.0 L 2111.0 600.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1887.0 473.0 L 2015.0 473.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 2015.0 473.0 L 2111.0 473.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 2015.0 473.0 L 2015.0 365.0 Q 2015.0 351.0 2029.0 351.0 L 2111.0 351.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -79,10 +79,10 @@
     <tspan>device-registry</tspan>
   </text>
   <text x="2136.0" y="510.3" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
-  <rect x="2114.0" y="600.0" width="44.0" height="44.0" rx="10.0" fill="#059669"/><svg class="node-tech-icon" x="2123.7" y="609.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></g></svg><text x="2136.0" y="666.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect x="2114.0" y="575.0" width="44.0" height="44.0" rx="10.0" fill="#059669"/><svg class="node-tech-icon" x="2123.7" y="584.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></g></svg><text x="2136.0" y="641.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>digital-twin</tspan>
   </text>
-  <text x="2136.0" y="680.3" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
+  <text x="2136.0" y="655.3" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
   <rect x="2114.0" y="326.0" width="44.0" height="44.0" rx="10.0" fill="#059669"/><svg class="node-tech-icon" x="2123.7" y="335.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></g></svg><text x="2136.0" y="392.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>ota-updates</tspan>
   </text>
@@ -130,8 +130,8 @@
   <text x="1522.0" y="416.5" text-anchor="middle" font-size="10" fill="#ea580c">alert</text>
   <rect x="1413.0" y="774.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1434.0" y="786.0" text-anchor="middle" font-size="10" fill="#7c3aed">latest</text>
-  <rect x="2194.5" y="617.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2209.5" y="628.5" text-anchor="middle" font-size="10" fill="#7c3aed">read</text>
+  <rect x="2198.7" y="592.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="2213.7" y="603.5" text-anchor="middle" font-size="10" fill="#7c3aed">read</text>
   <rect x="2069.1" y="294.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="2096.1" y="305.5" text-anchor="middle" font-size="10" fill="#ea580c">firmware</text>
   <rect x="1983.4" y="174.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>

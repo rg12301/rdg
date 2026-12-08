@@ -958,6 +958,30 @@ fn test_a_card_under_another_meets_it_by_a_straight_line() {
     assert!(straight, "no straight line joins Handler {top:?} and MetricsPlugin {low:?}");
 }
 
+/// A bent arrow between two cards that the finished drawing puts one over the other
+/// becomes a straight line (docs section 81): on warehouse, "PickList has assignee User"
+/// ran down from PickList's bottom and turned into User's left face, though compaction
+/// left the two cards with widths in common.
+#[test]
+fn test_a_bent_arrow_between_cards_that_come_to_overlap_goes_straight() {
+    let svg = render_example("warehouse_domain_model");
+    // A card's box is the last rect drawn before its bold name.
+    let card = |name: &str| {
+        let head = &svg[..svg.find(&format!("font-weight=\"bold\" fill=\"#111827\">{name}<")).expect("the card's name")];
+        let tag = head.rsplit("<rect ").next().unwrap().split('>').next().unwrap();
+        (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap())
+    };
+    let (top, low) = (card("PickList"), card("User"));
+    let (x0, x1) = (top.0.max(low.0), (top.0 + top.2).min(low.0 + low.2));
+    assert!(x1 > x0 && top.1 + top.3 < low.1, "PickList {top:?} no longer stands over User {low:?}");
+    let straight = svg.split("<path d=\"").skip(1).any(|p| {
+        let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+        let [ax, ay, bx, by] = n[..] else { return false };
+        (ax - bx).abs() < 0.5 && (x0..=x1).contains(&ax) && ay.min(by) < top.1 + top.3 + 15.0 && ay.max(by) > low.1 - 15.0
+    });
+    assert!(straight, "no straight line joins PickList {top:?} and User {low:?}");
+}
+
 /// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
 /// arrow stopped 8 px short of CLOSED's rounded end, in the empty corner of its box.
 #[test]
