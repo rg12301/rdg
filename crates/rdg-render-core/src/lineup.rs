@@ -39,11 +39,14 @@
 //! as above, a bent one sliding its leg, a straight line moving whole only when the face
 //! at its other end lets it (a pitch clear of that face's other ports, and no further off
 //! its middle when it holds the line alone; a bus's line stays), so a fan-out keeps its
-//! straight arrows and no arrow gains a bend. The side faces of a node with field rows
-//! (a table, a class) stay as routed. Every port stays on the straight part of
-//! the face, a quarter pitch clear of a rounded corner's curve. A move is kept when the
-//! shared faces' ports stand nearer their middles in all, no lone face moves off its
-//! middle, the judge counts no more, and in the finished drawing no label goes onto a
+//! straight arrows and no arrow gains a bend. On a side face of a node with field rows
+//! (a table, a class) a port reads as naming a row, so the ports go to the nearest free
+//! row middles, in order and a pitch apart, or stay when they do not fit; and a face
+//! such a port holds alone has its middle on the nearest row when the face's own middle
+//! falls on a divider or the title band (docs section 76). Every port stays on the
+//! straight part of the face, a quarter pitch clear of a rounded corner's curve. A move
+//! is kept when the shared faces' ports stand nearer their middles in all, no lone face
+//! moves off its middle, the judge counts no more, and in the finished drawing no label goes onto a
 //! leader, comes a quarter pitch nearer a node box, another label or another line, or
 //! comes nearer another line than its own.
 
@@ -115,11 +118,9 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
 /// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
 fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
     let (lo, hi) = face_range(compiled, n, side, nl, tokens);
-    let nd = &compiled.graph[n];
-    let r = match nd.shape.as_deref() {
-        // The pill both renderers draw for a state.
-        Some("rounded") => (nl.height * 0.4).min(nl.width / 2.0),
-        _ if crate::style::outline_of(nd, tokens) == crate::style::Outline::Rect => tokens.node_corner_radius,
+    let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
+        crate::style::Outline::Pill => crate::style::pill_radius(nl),
+        crate::style::Outline::Rect => tokens.node_corner_radius,
         _ => 0.0,
     };
     let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
@@ -171,12 +172,19 @@ fn face_ports(routes: &[Route]) -> HashMap<(NodeIndex, Side), usize> {
     out
 }
 
-/// Each end's face middle (the middle of its port range).
+/// Each end's face middle ([`face_middle`]).
 fn centres(compiled: &CompiledGraph, layout: &LayoutResult, r: &Route, tokens: &DesignTokens) -> [f64; 2] {
-    [0, 1].map(|j| {
-        let (lo, hi) = face_range(compiled, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens);
-        (lo + hi) / 2.0
-    })
+    [0, 1].map(|j| face_middle(compiled, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens))
+}
+
+/// Where an arrow holding face `side` of node `n` alone meets it: the middle of its port
+/// range, or on a table's side, when that middle is off a row's middle half (on a
+/// divider or the title band), the nearest row middle.
+fn face_middle(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
+    let (lo, hi) = face_range(compiled, n, side, nl, tokens);
+    let mid = (lo + hi) / 2.0;
+    let near = row_middles(compiled, n, side, nl, tokens).and_then(|rows| rows.into_iter().min_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs())));
+    near.filter(|m| (m - mid).abs() > tokens.field_row_height() / 4.0).unwrap_or(mid)
 }
 
 /// How far, summed, the ends of straight routes between two nodes and of bent routes
@@ -224,11 +232,29 @@ fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, token
         m.loops,
         m.hooks,
         m.zigzags,
-        m.off_centre_faces,
+        // A table's side whose port sits on the row its middle names is centred here
+        // (saturating: the review also counts self-loops' ports, which routes leave out).
+        m.off_centre_faces.saturating_sub(on_row_middles(compiled, layout, plans, tokens)),
         m.near_straight,
         anomalies,
     ];
     (counts, m.short_stubs + m.hug_tightness)
+}
+
+/// How many table sides the review counts off-centre (no port within a pitch of the
+/// face's middle) hold a port within a pitch of the row middle [`face_middle`] names.
+fn on_row_middles(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> usize {
+    let routes = routes_of(compiled, layout, plans);
+    let near = |ps: &[(f64, usize, usize)], m: f64| ps.iter().any(|p| (p.0 - m).abs() <= tokens.min_port_pitch() + 0.5);
+    face_ports(&routes)
+        .into_keys()
+        .filter(|&(n, side)| {
+            let nl = &layout.positions[&n];
+            let (lo, hi) = face_range(compiled, n, side, nl, tokens);
+            let ps = shared_ports(&routes, n, side);
+            row_middles(compiled, n, side, nl, tokens).is_some() && !near(&ps, (lo + hi) / 2.0) && near(&ps, face_middle(compiled, n, side, nl, tokens))
+        })
+        .count()
 }
 
 /// Lines up arrows with the middles of the faces they hold alone (see the module doc).
@@ -336,16 +362,14 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
     'shared: loop {
         let routes = routes_of(compiled, layout, plans);
         let ports = face_ports(&routes);
-        // A port on a table's side reads as naming a row: one moved onto a row's divider
-        // reads as a mistake, so those faces stay as routed.
-        let rows = |(n, side): (NodeIndex, Side)| matches!(side, Side::Left | Side::Right) && !compiled.graph[n].fields.is_empty();
-        let mut faces: Vec<(NodeIndex, Side)> = ports.iter().filter(|(k, c)| **c >= 2 && !tried.contains(*k) && !rows(**k)).map(|(k, _)| *k).collect();
+        let mut faces: Vec<(NodeIndex, Side)> = ports.iter().filter(|(k, c)| **c >= 2 && !tried.contains(*k)).map(|(k, _)| *k).collect();
         faces.sort_by_key(|&(n, side)| (n.index(), side as u8));
         for (n, side) in faces {
             tried.insert((n, side));
             let (lo, hi) = face_range(compiled, n, side, &layout.positions[&n], tokens);
             let mid = (lo + hi) / 2.0;
             let (lo, hi) = straight_range(compiled, n, side, &layout.positions[&n], tokens);
+            let rows = row_middles(compiled, n, side, &layout.positions[&n], tokens);
             let ps = shared_ports(&routes, n, side);
             let (first, last) = (ps[0].0, ps[ps.len() - 1].0);
             let gap = (last - first) / (ps.len() - 1) as f64;
@@ -353,6 +377,13 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
             let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
             let along: Vec<f64> = ps.iter().map(|p| p.0 + shift).collect();
             for to in [even, along] {
+                // A port on a table's side names a row: it goes to the nearest free row.
+                let Some(to) = (match &rows {
+                    Some(rows) => snap_to_rows(&to, rows, tokens.min_port_pitch()),
+                    None => Some(to),
+                }) else {
+                    continue;
+                };
                 if to.iter().zip(&ps).all(|(t, p)| (t - p.0).abs() < TOL) || to.iter().any(|t| *t < lo - TOL || *t > hi + TOL) {
                     continue;
                 }
@@ -419,6 +450,39 @@ fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
     let (room, slack) = (tokens.stub_clearance(), tokens.min_port_pitch() / 4.0);
     let keeps = |a: &[f64; 4], b: &[f64; 4]| [0, 1, 3].iter().all(|&k| a[k] >= b[k].min(room) - slack) && (a[3] >= a[2] || b[3] < b[2]);
     after.0 <= before.0 && after.1.iter().all(|(e, a)| before.1.get(e).is_none_or(|b| keeps(a, b)))
+}
+
+/// The middles of the field rows on face `side` of node `n` within its straight part, in
+/// drawing coordinates: a port on a table's or class's side reads as naming a row, so it
+/// sits on one, never on a divider or the title band. `None` for a face with no rows.
+fn row_middles(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> Option<Vec<f64>> {
+    let nd = &compiled.graph[n];
+    if nd.fields.is_empty() || !matches!(side, Side::Left | Side::Right) {
+        return None;
+    }
+    let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
+    Some(rdg_layout::field_row_middles(nd, tokens).into_iter().map(|m| nl.y + m).filter(|m| *m >= lo - TOL && *m <= hi + TOL).collect())
+}
+
+/// The row middles `rows` (ascending) nearest, summed, to the targets `to` (ascending):
+/// one port a row, in order and at least `pitch` apart; `None` when they do not fit.
+fn snap_to_rows(to: &[f64], rows: &[f64], pitch: f64) -> Option<Vec<f64>> {
+    // best[r]: the targets placed so far with the last on row r, at their least summed
+    // distance.
+    let mut best: Vec<Option<(f64, Vec<f64>)>> = Vec::new();
+    for (k, t) in to.iter().enumerate() {
+        best = rows
+            .iter()
+            .map(|&m| {
+                let before = if k == 0 { Some((0.0, Vec::new())) } else { rows.iter().zip(&best).filter(|(q, _)| m - **q >= pitch - 1e-6).filter_map(|(_, b)| b.clone()).min_by(|a, b| a.0.total_cmp(&b.0)) };
+                before.map(|(c, mut at)| {
+                    at.push(m);
+                    (c + (t - m).abs(), at)
+                })
+            })
+            .collect();
+    }
+    best.into_iter().flatten().min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
 }
 
 /// The ports on face `side` of node `n`, in order along the face: where each sits along
@@ -790,7 +854,7 @@ fn moved_with(
                     }
                     let (lo, hi) = face_range(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     let (from, to) = (at(r.pts[0], ax), at(r.pts[0], ax) + d);
-                    let mid = (lo + hi) / 2.0;
+                    let mid = face_middle(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     if ports.get(&(r.ends[o], r.sides[o])) != Some(&1) || to < lo - TOL || to > hi + TOL || (to - mid).abs() > (from - mid).abs() + TOL {
                         return Err(Some(r.ends[o]));
                     }

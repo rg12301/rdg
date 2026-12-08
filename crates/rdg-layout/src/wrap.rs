@@ -208,6 +208,29 @@ pub fn field_compartment_split(rows: &[FieldRow<'_>]) -> Option<usize> {
     (first_op > 0).then_some(first_op)
 }
 
+/// Each field row's middle on a table or class card, measured down from the card's top,
+/// as both renderers draw the card: a «stereotype» line, the title header, then the rows,
+/// a divider before a class's operations (the `field_*` tokens).
+pub fn field_row_middles(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Vec<f64> {
+    let lower = nd.node_type.to_ascii_lowercase();
+    let cleaned: Vec<String> = nd.fields.iter().map(|f| strip_markdown_tokens(f)).collect();
+    let rows: Vec<FieldRow> = cleaned.iter().map(|c| field_row(c)).collect();
+    let is_class = matches!(lower.as_str(), "class" | "interface" | "abstract_class" | "struct");
+    let split = if is_class { field_compartment_split(&rows) } else { None };
+    let stereotype = matches!(lower.as_str(), "interface" | "abstract_class");
+    let mut y = tokens.field_header_height() + if stereotype { tokens.field_stereotype_height() } else { 0.0 };
+    (0..rows.len())
+        .map(|i| {
+            if split == Some(i) {
+                y += tokens.field_divider_height();
+            }
+            let middle = y + tokens.field_row_height() / 2.0;
+            y += tokens.field_row_height();
+            middle
+        })
+        .collect()
+}
+
 pub fn strip_markdown_tokens(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let chars: Vec<char> = text.chars().collect();
@@ -521,6 +544,16 @@ mod tests {
         let (_, h) = estimate_node_size_with_fields("users", "table", &fields[..2], 100.0, 40.0, None, None, &t);
         let expected = t.field_header_height() + 2.0 * t.field_row_height() + t.field_bottom_pad();
         assert!((h - expected.round()).abs() < 0.5, "{h} vs {expected}");
+    }
+
+    #[test]
+    fn test_field_row_middles_follow_the_drawn_rows() {
+        let t = DesignTokens::default();
+        let mut nd = node_data("Txn");
+        nd.node_type = "class".into();
+        nd.fields = ["- id: UUID", "- amount: Money", "+ render(): String"].iter().map(|s| s.to_string()).collect();
+        let (head, row, div) = (t.field_header_height(), t.field_row_height(), t.field_divider_height());
+        assert_eq!(field_row_middles(&nd, &t), [head + row / 2.0, head + 1.5 * row, head + 2.5 * row + div]);
     }
 
     fn roles(lines: &[LabelLine]) -> Vec<bool> {

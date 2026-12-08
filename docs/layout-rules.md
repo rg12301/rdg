@@ -3495,3 +3495,42 @@ off-centre faces 112 to 110 (deep nesting 1 to 0, ride 2 to 1); width −25 px
 (document approval −11, order state −14); length −33 px; every other count and the
 height unchanged. 24 drawings change. Test:
 `test_shared_face_ports_spread_round_its_middle` (cli).
+
+## 76. A table's side port names a row; an arrow meets a state's rounded outline (2026-12-08)
+
+Two port defects section 75 stepped round.
+
+- **A table's side port sits on a row.** A port on the side of an ER table or a class
+  box reads as pointing at a row, but nothing placed it on one: ports are face
+  fractions, so they landed on row dividers, on the title band's underline or in the
+  corner curve (29 of 37 table side faces had a port off its rows). The row positions
+  lived only in the renderer; `rdg_layout::field_row_middles` now gives each row's
+  middle from the tokens (header, stereotype line, compartment divider, row height).
+  The lineup's shared-face stage handles a table's side face again, but moves its
+  ports to the nearest free row middles, in order and at least a port pitch apart,
+  leaving the face as routed when they do not fit. A lone port whose face middle falls
+  on a divider or the title band (an odd number of rows, or one) goes to the nearest
+  row middle instead. A port never sits on a divider, the title band or the corner
+  curve. The lineup's judge does not count a table side face whose port is on a row
+  middle as off-centre; the review's own count still does (making it row-aware moved
+  booking's layout: crossings +1, width +126).
+- **An arrow meets a state's rounded outline.** State pills were treated as
+  rectangles: the router's port range (12 % to 88 % of the face) reaches into the
+  curve, since a tcp pill's straight side is 18 px, and the arrow end stopped at the
+  box edge, up to 8 px short of the drawn curve. A new `Outline::Pill` (corner radius
+  min(0.4 height, width/2)) sets an end on the curve in by the curve's depth, so it
+  meets the drawn outline, and `spread::slide_corner_ends` slides an end on the curve
+  onto the face's straight part as far as the port pitch and leg clearance allow. The
+  router's range is unchanged: a strict straight-part range cost 5 bends, and every
+  narrower range reshuffled tcp's layout (a crossing, a floating label).
+
+Measured over the 54 harness drawings: table side faces with a port off its rows 8 of
+37 faces to 1 (plugin's MetricsPlugin, two ports on a one-row box, stays as routed);
+pill ends short of the outline by more than a pixel 5 to 0; ends meeting a pill's curve
+more than 20° off square 4 to 3 (crowded faces: tcp's CLOSED and SYN_SENT, document
+approval's Technical review). Crossings, bends, hugs, close parallels and width
+unchanged; height −4 px (tcp), length −42 px; off-centre faces 110 to 112 (booking,
+plugin and warehouse ports moved from a title band onto a row, which the review's
+count reads as off the face middle; tcp −1). 13 drawings change. Tests:
+`test_a_table_side_port_sits_on_a_row`, `test_an_arrow_end_meets_a_pill_outline`
+(cli), `test_field_row_middles_follow_the_drawn_rows` (layout).
