@@ -959,6 +959,19 @@ fn test_a_table_side_port_sits_on_a_row() {
 
 /// Two cards one above the other whose faces overlap across the flow are joined by one
 /// straight line through the overlap, whatever faces the search took: on plugin
+/// lld's review loop sends "pass: clean" to both backends down one line that parts
+/// below it: the text was written twice, once beside the shared line for each arrow.
+#[test]
+fn test_two_arrows_that_leave_as_one_line_say_their_label_once() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/lld.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_lld_label_once.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    assert_eq!(svg.matches(">pass: clean<").count(), 1, "the shared line says its label once");
+}
+
 /// "MetricsPlugin realizes Handler" left MetricsPlugin's right face at its title band and
 /// turned up into Handler's bottom, a bend where the cards share a column.
 #[test]

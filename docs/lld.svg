@@ -205,12 +205,9 @@
   <text x="783.0" y="819.3" text-anchor="middle" font-size="10" fill="#7c3aed">icon badges</text>
   <rect x="747.0" y="932.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="795.0" y="943.5" text-anchor="middle" font-size="10" fill="#8b95a5">EdgeRoutingPlan</text>
-  <line x1="743.0" y1="1227.1" x2="771.0" y2="1227.1" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="771.0" y="1219.4" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="807.0" y="1230.6" text-anchor="middle" font-size="10" fill="#8b95a5">pass: clean</text>
-  <line x1="743.0" y1="1227.0" x2="715.0" y2="1227.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="643.0" y="1219.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="679.0" y="1230.5" text-anchor="middle" font-size="10" fill="#8b95a5">pass: clean</text>
+  <line x1="743.0" y1="1227.0" x2="771.0" y2="1227.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
+  <rect x="771.0" y="1219.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="807.0" y="1230.5" text-anchor="middle" font-size="10" fill="#8b95a5">pass: clean</text>
   <rect x="598.0" y="1411.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="628.0" y="1422.3" text-anchor="middle" font-size="10" fill="#8b95a5">write XML</text>
   <rect x="910.0" y="1411.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>

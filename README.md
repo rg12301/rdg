@@ -28,6 +28,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — fixes**:
+  - *Two arrows that leave as one line say their label once*: two arrows of one node
+    with the same text, drawn down one line before they part, write it once on the
+    stretch they share instead of once beside it for each (lld's "pass: clean");
+    arrows drawn apart keep a label each; docs section 83.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -320,6 +320,25 @@ pub fn shared_prefix_len(a: &[Pt], b: &[Pt]) -> f64 {
     a[..common].windows(2).map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt()).sum()
 }
 
+/// Length two paths run together from their first point, drawn as one line: unlike
+/// [`shared_prefix_len`] it counts a common leg that one of them carries further.
+fn shared_run(a: &[Pt], b: &[Pt]) -> f64 {
+    let same = |p: Pt, q: Pt| (p.0 - q.0).abs() < 0.5 && (p.1 - q.1).abs() < 0.5;
+    let mut run = 0.0;
+    for (wa, wb) in a.windows(2).zip(b.windows(2)) {
+        let (la, lb) = ((wa[1].0 - wa[0].0).hypot(wa[1].1 - wa[0].1), (wb[1].0 - wb[0].0).hypot(wb[1].1 - wb[0].1));
+        let along = ((wa[1].0 - wa[0].0) * (wb[1].0 - wb[0].0) + (wa[1].1 - wa[0].1) * (wb[1].1 - wb[0].1)) / (la * lb);
+        if !same(wa[0], wb[0]) || la <= 0.0 || lb <= 0.0 || along < 0.999 {
+            break;
+        }
+        run += la.min(lb);
+        if !same(wa[1], wb[1]) {
+            break;
+        }
+    }
+    run
+}
+
 /// Distance from segment `a→b` to rect `r` (0 when they touch).
 fn seg_rect_dist(a: Pt, b: Pt, r: Rect) -> f64 {
     let gap = |lo: f64, hi: f64, p0: f64, p1: f64| (lo - p1).max(p0 - hi).max(0.0);
@@ -736,8 +755,31 @@ pub fn place_edge_annotations(
     }
     let mut fan_keys: Vec<_> = fans.keys().cloned().collect();
     fan_keys.sort_by(|a, b| a.0.index().cmp(&b.0.index()).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+    // Two arrows of one node with the same text whose lines leave (or arrive) as one
+    // read as a line that parts: the text is said once, on the stretch they share. Two
+    // arrows drawn apart keep a label each, or the bare one misreads (docs section 28).
+    let mut together: HashMap<EdgeIndex, (f64, f64)> = HashMap::new();
     for key in fan_keys {
         let members = &fans[&key];
+        if let &[a, b] = members.as_slice() {
+            if out.folded.contains(&scene.paths[a].0) || out.folded.contains(&scene.paths[b].0) {
+                continue;
+            }
+            let (pa, pb) = (&scene.paths[a].1, &scene.paths[b].1);
+            let (ra, rb): (Vec<Pt>, Vec<Pt>) = (pa.iter().rev().copied().collect(), pb.iter().rev().copied().collect());
+            let (run, from) = if key.1 { (shared_run(pa, pb), pa.as_slice()) } else { (shared_run(&ra, &rb), ra.as_slice()) };
+            let Some(dir) = from.get(1).map(|q| (q.0 - from[0].0, q.1 - from[0].1)) else { continue };
+            let (w, h) = edge_label_size(&key.2, tokens);
+            let along = if dir.0.abs() >= dir.1.abs() { w } else { h };
+            // Room for the text clear of both bends and of the end `place` keeps clear.
+            if run < along + 2.0 * tokens.px(BEND_CLEAR) + 14.0 {
+                continue;
+            }
+            let total = path_len(pa);
+            together.insert(scene.paths[a].0, if key.1 { (0.0, run) } else { (total - run, total) });
+            out.folded.insert(scene.paths[b].0);
+            continue;
+        }
         if members.len() < 3 {
             continue;
         }
@@ -775,6 +817,7 @@ pub fn place_edge_annotations(
                 let heavy = st.iter().filter(|s| s.heavy);
                 Some((e, (heavy.clone().map(|s| s.from).reduce(f64::min)?, heavy.map(|s| s.to).reduce(f64::max)?)))
             })
+            .chain(together)
             .collect()
     };
 

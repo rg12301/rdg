@@ -3752,3 +3752,20 @@ ride hailing (Partner integrations' trunk drops straight onto WAF's middle); com
 (users-service stands under api-gateway, at a wider canvas). Same: notification (the
 Message-Channel line is lined up by moving Channel instead of Message, a 9 px wider
 canvas). Test: `test_bundled_diagrams_keep_arrows_and_ports_readable` (cli), through `split_bus_dots`.
+
+## 83. Two arrows that leave as one line say their label once (2026-12-14)
+
+lld's review loop sends "pass: clean" to both backends: two arrows out of its bottom
+corner, drawn down one line for 58 px before they part. Section 28 folds a repeated
+label only at three arrows, because two arrows drawn apart (two transitions into one
+state) misread when one of them goes bare; so the shared line carried the text twice,
+on leaders either side of it. Two arrows of one node with the same text now say it
+once when their lines run together from that node (or into it) for at least the
+label's length along the line plus the bend and end clearances: the text stands on
+the stretch they share, where it names both. Arrows that part sooner keep a label
+each, as before. The stretch is held only for the drawn label, like a bus's (section
+66), so no box moves for it.
+
+Measured over the bundled drawings: one drawing changes, lld (one "pass: clean",
+beside the shared line under the review loop); every other output is byte-identical.
+Test: `test_two_arrows_that_leave_as_one_line_say_their_label_once` (cli).
