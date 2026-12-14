@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — fixes**:
+- **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
     pixel snap takes the trunk's line, so a slid trunk no longer leaves a second dot
