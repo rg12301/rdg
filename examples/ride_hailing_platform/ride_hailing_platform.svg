@@ -55,7 +55,7 @@
   <path d="M 856.0 1053.0 L 856.0 1071.7 Q 856.0 1079.0 848.7 1079.0 L 760.0 1079.0 A 5.0 5.0 0 0 0 750.0 1079.0 L 644.7 1079.0 Q 638.0 1079.0 638.0 1085.7 L 638.0 1103.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 613.0 1128.0 L 459.0 1128.0 Q 445.0 1128.0 445.0 1142.0 L 445.0 1658.0 Q 445.0 1672.0 431.0 1672.0 L 358.0 1672.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 1203.0 1053.0 L 1203.0 1401.0 Q 1203.0 1415.0 1217.0 1415.0 L 1570.0 1415.0 A 5.0 5.0 0 0 1 1580.0 1415.0 L 1658.0 1415.0 A 5.0 5.0 0 0 1 1668.0 1415.0 L 1704.0 1415.0 Q 1718.0 1415.0 1718.0 1429.0 L 1718.0 1506.6" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 1184.0 963.0 L 1184.0 860.0 Q 1184.0 846.0 1170.0 846.0 L 1030.0 846.0 Q 1023.0 846.0 1023.0 839.0 L 1023.0 826.0 Q 1023.0 821.0 1018.0 821.0 L 1003.6 821.0 Q 998.0 821.0 998.0 815.4 L 998.0 523.0 Q 998.0 509.0 984.0 509.0 L 932.4 509.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 1184.0 963.0 L 1184.0 835.0 Q 1184.0 821.0 1170.0 821.0 L 1012.0 821.0 Q 998.0 821.0 998.0 807.0 L 998.0 523.0 Q 998.0 509.0 984.0 509.0 L 932.4 509.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 827.0 1193.0 L 827.0 1208.8 Q 827.0 1215.0 820.8 1215.0 L 720.0 1215.0 A 5.0 5.0 0 0 0 710.0 1215.0 L 468.0 1215.0 A 5.0 5.0 0 0 0 458.0 1215.0 L 450.0 1215.0 A 5.0 5.0 0 0 0 440.0 1215.0 L 340.0 1215.0 Q 326.0 1215.0 326.0 1229.0 L 326.0 1505.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 871.0 1138.0 L 988.0 1138.0 Q 1002.0 1138.0 1002.0 1152.0 L 1002.0 1505.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 866.0 1193.0 L 866.0 1206.7 Q 866.0 1212.0 871.3 1212.0 L 901.3 1212.0 Q 913.0 1212.0 913.0 1223.7 L 913.0 1401.6 Q 913.0 1415.0 899.6 1415.0 L 874.7 1415.0 Q 865.0 1415.0 865.0 1424.7 L 865.0 1618.0 Q 865.0 1632.0 879.0 1632.0 L 1370.0 1632.0 Q 1384.0 1632.0 1384.0 1618.0 L 1384.0 1541.0 Q 1384.0 1527.0 1398.0 1527.0 L 1480.6 1527.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
@@ -274,8 +274,8 @@
   <text x="697.5" y="1094.2" text-anchor="middle" font-size="10" fill="#8b95a5">multiplier</text>
   <rect x="539.3" y="1120.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="560.3" y="1131.5" text-anchor="middle" font-size="10" fill="#7c3aed">demand</text>
-  <rect x="1100.4" y="838.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1136.4" y="849.5" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
+  <rect x="1148.0" y="921.4" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1184.0" y="932.7" text-anchor="middle" font-size="10" fill="#ea580c">TripUpdated</text>
   <rect x="779.4" y="1207.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="797.4" y="1218.5" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
   <rect x="981.0" y="1365.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>

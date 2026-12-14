@@ -689,11 +689,9 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_trip_svc_trip_events" value="TripUpdated" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.81664;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;" edge="1" source="trip_svc" target="trip_events" parent="1">
-          <mxGeometry x="-0.5334" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.9041" y="-0.0" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1184.0" y="846.0"/>
-              <mxPoint x="1023.0" y="846.0"/>
-              <mxPoint x="1023.0" y="821.0"/>
+              <mxPoint x="1184.0" y="821.0"/>
               <mxPoint x="998.0" y="821.0"/>
               <mxPoint x="998.0" y="509.0"/>
             </Array>

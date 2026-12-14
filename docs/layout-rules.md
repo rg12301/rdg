@@ -3769,3 +3769,31 @@ each, as before. The stretch is held only for the drawn label, like a bus's (sec
 Measured over the bundled drawings: one drawing changes, lld (one "pass: clean",
 beside the shared line under the review loop); every other output is byte-identical.
 Test: `test_two_arrows_that_leave_as_one_line_say_their_label_once` (cli).
+
+## 84. A bent arrow drops a step a moved box no longer needs (2026-12-14)
+
+The search router steps a leg sideways round a box's inflated outline; compaction then
+moves the box aside but keeps every route's shape, so the step survives where the
+straight continuation is now clear. ride hailing's "TripUpdated" from trip-service to
+trip-events stepped 25 px across inside the streaming backbone, five bends where three
+do; youtube's "query" from the recommendation service steps 24 px under video_blobs
+(the two-bend route had been blocked by 1 px before compaction moved video_blobs left).
+
+The lineup now drops such a step: two bends that only shift a leg sideways between two
+legs running the same way. One of the two legs moves onto the other's line, never an
+end's own leg, so no port moves; the leg beyond it stretches, keeping its direction
+and at least a jog (a stub when it is an end leg). It is judged as a straight line is
+(section 81): bends fall, no defect count rises, every clearance holds, labels keep
+their air. It runs after the node moves of the lineup and before the bent-end slides;
+run before the node moves it blocked marketplace's shipping move (the straightened
+arrow ran 19 px from shipping's caption).
+
+Measured over the 54 harness drawings: bends 941 to 939, border hugs 10 to 9, zigzags
+34 to 33, excess 92 to 90; crossings, off-centre, hooks, length and size unchanged.
+One drawing changes, ride hailing (better: "TripUpdated" five bends to three, its label
+on the leg above trip-service). youtube's "query" stays stepped: without the step its
+label moves onto the long leg 14 px from "GET", under the labels' floor of a stub less
+a quarter pitch (20 px), and the judge refuses it. Its "GET" keeps four bends, the
+fewest round the video_metadata table into Metadata Cache's top (the three-bend entry
+into the side face is a hook, section 23). Test:
+`test_a_bent_arrow_drops_a_step_between_legs_that_run_on` (cli).

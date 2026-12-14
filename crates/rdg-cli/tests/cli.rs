@@ -1018,6 +1018,33 @@ fn test_a_bent_arrow_between_cards_that_come_to_overlap_goes_straight() {
     assert!(straight, "no straight line joins PickList {top:?} and User {low:?}");
 }
 
+/// A bent arrow drops a step that the compaction left needless: on ride hailing,
+/// "trip-service TripUpdated trip-events" ran up from trip-service, stepped 25 px aside
+/// under a box the compaction had since moved away, and ran on up the same way (five
+/// bends where three do).
+#[test]
+fn test_a_bent_arrow_drops_a_step_between_legs_that_run_on() {
+    let svg = render_example("ride_hailing_platform");
+    // A tile is the last placed rect drawn before its caption (its glyph may hold rects).
+    let head = &svg[..svg.find("<tspan>trip-service<").expect("the tile's caption")];
+    let (x, y, w) = head
+        .rsplit("<rect ")
+        .map(|t| format!(" {}", t.split('>').next().unwrap()))
+        .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
+        .expect("trip-service's tile");
+    // The async (dashed) arrow that leaves the tile's top.
+    let path = svg
+        .split("<path d=\"")
+        .skip(1)
+        .find(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            p.split('>').next().unwrap().contains("stroke-dasharray") && (n[1] - y).abs() < 0.5 && (x..=x + w).contains(&n[0]) && n[3] < y
+        })
+        .expect("the TripUpdated arrow leaves trip-service's top");
+    let bends = path.split('"').next().unwrap().matches(" Q ").count();
+    assert!(bends <= 3, "the arrow keeps a needless step: {bends} bends in {}", path.split('"').next().unwrap());
+}
+
 /// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
 /// arrow stopped 8 px short of CLOSED's rounded end, in the empty corner of its box.
 #[test]

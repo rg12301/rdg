@@ -28,6 +28,12 @@
 //! group title's text it kept off, and the drawing counts no more of any defect the
 //! review measures.
 //!
+//! Then a bent arrow loses a step: two bends that only shift a leg sideways between two
+//! legs running on the same way, where the router stepped round a box that compaction
+//! has since moved aside. One of the two legs (never an end's own) moves across onto the
+//! other's line and the leg beyond it stretches; it is kept on the same terms as a
+//! straight line above, with fewer bends.
+//!
 //! A bent arrow meets a face it holds alone where the search router put its port: the
 //! router offers a face's whole port range (its middle and slots out to its ends) and
 //! takes the pin that shortens the route, so an arrow coming from one side lands on the
@@ -276,7 +282,7 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         return;
     }
     let start = layout.clone();
-    straighten(compiled, &start, layout, plans, node_spacing, tokens);
+    straighten(compiled, &start, layout, plans, false, node_spacing, tokens);
     let mut score = defects(compiled, layout, plans, tokens);
     let mut off = misalignment(compiled, layout, plans, tokens);
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
@@ -315,6 +321,11 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+    // Then a bent arrow loses a step between two legs that run on the same way, now the
+    // nodes stand where the moves above put them; no node moves.
+    straighten(compiled, &start, layout, plans, true, node_spacing, tokens);
+    let mut score = defects(compiled, layout, plans, tokens);
+    let mut off = misalignment(compiled, layout, plans, tokens);
     // Then a bent arrow's end that holds its face alone slides to the face's middle: the
     // leg into the face moves with it and the leg it turns from stretches; no node moves.
     let mut tried: HashSet<(EdgeIndex, usize)> = HashSet::new();
@@ -429,8 +440,10 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
 /// an earlier move put one wholly above or beside the other) becomes the straight line
 /// through the overlap ([`straight_lines`]), when no defect count rises and the labels
 /// keep their air; or, when the line alone lands too far off a face's middle, together
-/// with the node move that lines it up there (the moves of [`options`]).
-fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut LayoutResult, plans: &mut Plans, node_spacing: f64, tokens: &DesignTokens) {
+/// with the node move that lines it up there (the moves of [`options`]). With `jogs`,
+/// instead, a bent arrow loses a step between two legs that run on the same way
+/// ([`Shift::Jog`]), on the same terms.
+fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut LayoutResult, plans: &mut Plans, jogs: bool, node_spacing: f64, tokens: &DesignTokens) {
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
     'straight: loop {
         let score = defects(compiled, layout, plans, tokens);
@@ -442,12 +455,18 @@ fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut Layou
         let routes = routes_of(compiled, layout, plans);
         let ports = face_ports(&routes);
         for (i, r) in routes.iter().enumerate() {
-            if straight_axis(&r.pts).is_some() || !r.port[0] || !r.port[1] || !tried.insert(r.edge) {
+            if straight_axis(&r.pts).is_some() || !tried.insert(r.edge) {
                 continue;
             }
-            let Some((sides, ats)) = straight_lines(compiled, layout, &routes, i, tokens) else { continue };
-            for at in ats {
-                let Ok((l2, p2)) = moved_with(compiled, start, layout, plans, &routes, &ports, i, &[], 0.0, Shift::Straight(sides, at), node_spacing, tokens) else {
+            let shifts: Vec<Shift> = if jogs {
+                (1..r.pts.len().saturating_sub(2)).flat_map(|k| [Shift::Jog(k, true), Shift::Jog(k, false)]).collect()
+            } else if r.port[0] && r.port[1] {
+                straight_lines(compiled, layout, &routes, i, tokens).into_iter().flat_map(|(sides, ats)| ats.into_iter().map(move |at| Shift::Straight(sides, at))).collect()
+            } else {
+                Vec::new()
+            };
+            for shift in shifts {
+                let Ok((l2, p2)) = moved_with(compiled, start, layout, plans, &routes, &ports, i, &[], 0.0, shift, node_spacing, tokens) else {
                     continue;
                 };
                 let mut kept = keeps(&l2, &p2).then_some((l2.clone(), p2.clone()));
@@ -461,11 +480,18 @@ fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut Layou
                         .find(|(l3, p3)| keeps(l3, p3));
                 }
                 if switches::debug(Topic::Spread) {
-                    eprintln!("lineup: {} -> {} straight at {at:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
+                    let how = match shift {
+                        Shift::Straight(_, at) => format!("straight at {at:.1}"),
+                        Shift::Jog(k, later) => format!("drops the step of leg {k} ({} leg moved)", if later { "later" } else { "earlier" }),
+                        Shift::Line(_) | Shift::End(_) => String::new(),
+                    };
+                    eprintln!("lineup: {} -> {} {how}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
                 }
                 if let Some((l2, p2)) = kept {
                     *layout = l2;
                     *plans = p2;
+                    // A route with another jog left gets another try.
+                    tried.remove(&r.edge);
                     continue 'straight;
                 }
             }
@@ -818,6 +844,45 @@ fn slid(pts: &[Pt], j: usize, ax: usize, d: f64, stub: f64, jog: f64) -> Option<
     Some(out)
 }
 
+/// The route through `pts` without the step that leg `k` makes between legs `k - 1` and
+/// `k + 1` when they run on the same way: the later of the two (`later`) or the earlier
+/// moves across onto the other's line, the step and its two bends go, and the leg beyond
+/// the moved one stretches, keeping its direction and at least a jog (a stub, when it is
+/// an end's own leg). `None` when the legs run opposite ways (a U, not a step) or the
+/// leg that would move is an end's own leg: the ends stay where they are.
+fn unjogged(pts: &[Pt], k: usize, later: bool, stub: f64, jog: f64) -> Option<Vec<Pt>> {
+    let n = pts.len();
+    if k < 1 || k + 2 >= n {
+        return None;
+    }
+    // The axis the step runs along, which the parallel legs cross.
+    let ax = if (pts[k].1 - pts[k + 1].1).abs() < TOL { 0 } else { 1 };
+    let way = |a: usize| at(pts[a + 1], 1 - ax) - at(pts[a], 1 - ax);
+    if way(k - 1) * way(k + 1) <= 0.0 {
+        return None;
+    }
+    // The moved leg's two points and the line they move to.
+    let (moved, line) = if later { ([k + 1, k + 2], at(pts[k], ax)) } else { ([k - 1, k], at(pts[k + 1], ax)) };
+    if moved[0] == 0 || moved[1] == n - 1 {
+        return None;
+    }
+    // The leg beyond the moved one, which stretches.
+    let beyond = if later { k + 2 } else { k - 2 };
+    let mut out = pts.to_vec();
+    for m in moved {
+        set(&mut out[m], ax, line);
+    }
+    let along = |p: &[Pt]| at(p[beyond + 1], ax) - at(p[beyond], ax);
+    let (before, after) = (along(pts), along(&out));
+    let floor = if beyond == 0 || beyond + 2 == n { stub } else { jog };
+    if after * before <= 0.0 || after.abs() < before.abs().min(floor) - 1e-6 {
+        return None;
+    }
+    // The step's two ends now stand on one point between two legs on one line.
+    out.drain(k..k + 2);
+    Some(out)
+}
+
 fn seg_len(a: Pt, b: Pt) -> f64 {
     (a.0 - b.0).abs() + (a.1 - b.1).abs()
 }
@@ -902,6 +967,10 @@ enum Shift {
     /// The bent route becomes the straight line between these faces of its two nodes,
     /// at this coordinate along them, no node moving.
     Straight([Side; 2], f64),
+    /// The bent route's leg `k` stops being a step between two legs that run on the
+    /// same way: the later of them (`true`) or the earlier moves onto the other's line
+    /// ([`unjogged`]), no node moving.
+    Jog(usize, bool),
 }
 
 /// [`moved`] for a given set of moving nodes, or one bent route's end slid along its
@@ -926,6 +995,8 @@ fn moved_with(
         Shift::Line(_) => straight_axis(&routes[i].pts).ok_or(None)?,
         Shift::End(j) => face_axis(routes[i].sides[j]),
         Shift::Straight(sides, _) => face_axis(sides[0]),
+        // No node moves and no end slides: the axis is not read.
+        Shift::Jog(..) => 0,
     };
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
     let shifts = d.abs() >= TOL && !moving.is_empty();
@@ -977,6 +1048,7 @@ fn moved_with(
             }
         }
         Shift::End(j) => pts[i] = slid(&routes[i].pts, j, ax, d, stub, jog).ok_or(None)?,
+        Shift::Jog(k, later) => pts[i] = unjogged(&routes[i].pts, k, later, stub, jog).ok_or(None)?,
         Shift::Straight(faces, line) => {
             sides[i] = faces;
             pts[i] = [0, 1]
@@ -1045,9 +1117,11 @@ fn moved_with(
                 if r.port[j] {
                     continue;
                 }
-                let end = if j == 0 { 0 } else { r.pts.len() - 1 };
+                // The end's index before and after the move (a route that lost a step has
+                // fewer points).
+                let (end, now) = if j == 0 { (0, 0) } else { (r.pts.len() - 1, pts[k].len() - 1) };
                 let t = r.pts[end];
-                if (pts[k][end].0 - t.0).abs() > 1e-9 || (pts[k][end].1 - t.1).abs() > 1e-9 {
+                if (pts[k][now].0 - t.0).abs() > 1e-9 || (pts[k][now].1 - t.1).abs() > 1e-9 {
                     continue;
                 }
                 // The host is the line the end sits on: a sibling member ending at the same
