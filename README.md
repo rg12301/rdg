@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — the finished drawing decides**:
+- **v1.8.0 — the finished drawing decides**:
   - *The titles bet is judged on the finished drawings*: the review's tight-or-wide
     group titles choice compacts and finishes both layouts before comparing them, at
     one point per px of room left under titles (was two, judged before compaction),
