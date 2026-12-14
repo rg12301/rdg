@@ -387,6 +387,9 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
             total_crossings += field("crossings=").unwrap_or(0.0);
             total_near_bend += field("near_bend=").unwrap_or(0.0);
             total_border_hugs += field("border_hugs=").unwrap_or(0.0);
+            let svg = std::fs::read_to_string(&out_path).expect("read rendered svg");
+            let split = split_bus_dots(&svg);
+            assert!(split.is_empty(), "{}: one bus meeting drawn as two dots: {split:?}", file.display());
             let _ = std::fs::remove_file(&out_path);
             checked += 1;
         }
@@ -407,6 +410,26 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
     // 8px (measured: 12 over 21 fixtures, the router pays 2px/px to avoid them).
     // Measured 49 over the 49 fixtures of round 6 (one per fixture on average).
     assert!(total_border_hugs <= 58.0, "arrows tracing a group border: {total_border_hugs} (budget 58)");
+}
+
+/// Pairs of junction dots in `svg` that stand within a port pitch of each other: a bus's
+/// members meet its trunk at one point under one dot (docs sections 64 and 82). The
+/// lineup's slide once moved a trunk's drop while a member that took a sibling's end for
+/// its host stayed behind, drawing two dots 1 to 5 px apart.
+fn split_bus_dots(svg: &str) -> Vec<((f64, f64), (f64, f64))> {
+    // A junction dot: a filled circle a stroke's width plus 2 px across, its numbers
+    // written with one decimal (icons' circles are whole numbers).
+    let num = |tag: &str, key: &str| -> Option<f64> { tag.split(&format!(" {key}=\"")).nth(1)?.split('"').next().filter(|v| v.contains('.'))?.parse().ok() };
+    let dots: Vec<(f64, f64)> = svg
+        .split("<circle")
+        .skip(1)
+        .map(|c| c.split('>').next().unwrap_or(""))
+        .filter(|c| !c.contains("stroke"))
+        .filter_map(|c| Some((num(c, "cx")?, num(c, "cy")?, num(c, "r")?)))
+        .filter(|&(_, _, r)| (3.0..5.0).contains(&r))
+        .map(|(x, y, _)| (x, y))
+        .collect();
+    dots.iter().enumerate().flat_map(|(i, a)| dots[i + 1..].iter().filter(|b| (a.0 - b.0).hypot(a.1 - b.1) < 12.0).map(move |b| (*a, *b))).collect()
 }
 
 #[test]
