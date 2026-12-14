@@ -1050,7 +1050,11 @@ fn moved_with(
                 if (pts[k][end].0 - t.0).abs() > 1e-9 || (pts[k][end].1 - t.1).abs() > 1e-9 {
                     continue;
                 }
-                let Some(h) = (0..routes.len()).find(|&h| h != k && changed[h] && on_route(t, &routes[h].pts)) else { continue };
+                // The host is the line the end sits on: a sibling member ending at the same
+                // point carries nothing, and taking it would leave this end behind while
+                // the trunk moves (two dots, docs section 82).
+                let rides = |h: usize| on_route(t, &routes[h].pts) && !(0..2).any(|e| !routes[h].port[e] && seg_len(end_point(&routes[h].pts, e), t) < TOL);
+                let Some(h) = (0..routes.len()).find(|&h| h != k && changed[h] && rides(h)) else { continue };
                 // A route that merged two bends away no longer has the leg the end sat on.
                 if pts[h].len() != routes[h].pts.len() {
                     return Err(None);

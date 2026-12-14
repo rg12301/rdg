@@ -1043,7 +1043,59 @@ pub fn snap_to_pixels(
             plan.entry_port = entry;
         }
     }
+    join_members_to_trunks(compiled, layout, edge_plans, &old_paths);
     snapped
+}
+
+/// After the snap, a bus member's end takes the coordinate of the trunk leg it meets: a
+/// trunk that kept its geometry (its rounded line would clip a box) otherwise stands a
+/// fraction of a pixel off its members' rounded ends, one meeting point split in two
+/// (docs section 82). `old` holds the paths before the snap, where the ends met.
+fn join_members_to_trunks(compiled: &CompiledGraph, layout: &LayoutResult, edge_plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, old: &HashMap<EdgeIndex, Vec<Pt>>) {
+    let on = |t: Pt, a: Pt, b: Pt| t.0 >= a.0.min(b.0) - TOL && t.0 <= a.0.max(b.0) + TOL && t.1 >= a.1.min(b.1) - TOL && t.1 <= a.1.max(b.1) + TOL;
+    let mut ids: Vec<EdgeIndex> = old.keys().copied().collect();
+    ids.sort_by_key(|e| e.index());
+    for &e in &ids {
+        for j in 0..2 {
+            let plan = &edge_plans[&e];
+            if (j == 0 && plan.start.is_none()) || (j == 1 && plan.junction.is_none()) {
+                continue;
+            }
+            let o = &old[&e];
+            let t = if j == 0 { o[0] } else { o[o.len() - 1] };
+            // The host carries the point on a leg; a sibling member ending there carries nothing.
+            let open_at = |h: EdgeIndex| {
+                let (p, q) = (&edge_plans[&h], &old[&h]);
+                (p.start.is_some() && seg_len(q[0], t) < TOL) || (p.junction.is_some() && seg_len(q[q.len() - 1], t) < TOL)
+            };
+            let Some((h, k)) = ids.iter().filter(|&&h| h != e && !open_at(h)).find_map(|&h| old[&h].windows(2).position(|w| on(t, w[0], w[1])).map(|k| (h, k))) else {
+                continue;
+            };
+            let (Some(host), Some(own)) = (edge_full_path(compiled, layout, h, &edge_plans[&h]), edge_full_path(compiled, layout, e, &edge_plans[&e])) else { continue };
+            if host.len() != old[&h].len() {
+                continue;
+            }
+            let (a, b) = (host[k], host[k + 1]);
+            let (end, next) = if j == 0 { (own[0], own[1]) } else { (own[own.len() - 1], own[own.len() - 2]) };
+            // Only along the member's own last leg, square to the trunk's: no slant.
+            let moved = if (a.0 - b.0).abs() < TOL && (next.1 - end.1).abs() < TOL {
+                (a.0, end.1)
+            } else if (a.1 - b.1).abs() < TOL && (next.0 - end.0).abs() < TOL {
+                (end.0, a.1)
+            } else {
+                continue;
+            };
+            if seg_len(moved, end) > TOL {
+                continue;
+            }
+            let plan = edge_plans.get_mut(&e).expect("planned above");
+            if j == 0 {
+                plan.start = Some(moved);
+            } else {
+                plan.junction = Some(moved);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

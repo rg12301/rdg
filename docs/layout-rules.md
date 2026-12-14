@@ -3719,3 +3719,36 @@ state's middle), multiplayer (the line runs 12 px off both middles, where the ju
 refused moving either node) and warehouse (User slides under PickList; its approver
 arrow takes User's top middle). Test:
 `test_a_bent_arrow_between_cards_that_come_to_overlap_goes_straight` (cli).
+
+## 82. A bus keeps one meeting point when the lineup slides it (2026-12-14)
+
+Section 64 gives every bus one branching point under one dot. Since section 70 the
+lineup could split it: multiplayer's three HTTPS arrows into API gateway drew two dots
+5 px apart (PC and Console clients' feeders ended at x 1061, Mobile's at 1066, with a
+5 px stub between), and marketplace's and video conferencing's buses two dots 1 px
+apart. Section 70 slid the trunk's drop (Console's) onto API gateway's middle, and the
+members whose ends sat on the trunk were to follow it. Each member looked for the moved
+route it sat on, the first in edge order: PC's end found the trunk, and moved with its
+drop; Mobile's end, at the same point, found PC's route first, whose last leg had only
+stretched over the point, so it stayed. Snapping to pixels split the same way at a
+sub-pixel scale: a trunk whose rounded line would clip a box keeps its geometry
+(ride hailing's partner trunk at x 1537.3), while its members' ends round to 1537.
+
+A member's end now follows the route that carries the point on a leg: a sibling member
+that only ends there carries nothing, so every member of a bus moves its end with the
+trunk and they keep one meeting point. Moves that a member left behind used to block
+now pass, and the judge weighs them as any other. After the pixel snap,
+a member's end takes the coordinate of the trunk leg it meets, along its own last leg
+and only within half a pixel, so no leg slants.
+
+Measured over the 54 harness drawings: junction dots within 40 px of another 3 pairs
+to 0; off-centre faces 115 to 112; length -23 px; width +39 px (fan arrows +20,
+compiler +10, notification +9); crossings, bends, hugs, close pairs and every other
+count unchanged; no slanted leg. Nine drawings change. Better: multiplayer, marketplace
+and video conferencing (one dot each); hybrid cloud (the bus trunk drops onto
+db_primary's middle); iot (Fleet console's REST bus meets device-registry's middle);
+ride hailing (Partner integrations' trunk drops straight onto WAF's middle); compiler
+(Expr stands over CallExpr, the inheritance trunk on both middles); fan arrows
+(users-service stands under api-gateway, at a wider canvas). Same: notification (the
+Message-Channel line is lined up by moving Channel instead of Message, a 9 px wider
+canvas). Test: `test_bundled_diagrams_keep_arrows_and_ports_readable` (cli), through `split_bus_dots`.
