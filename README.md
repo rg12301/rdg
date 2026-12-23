@@ -62,6 +62,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     layers, side by side, and many nodes with no arrows fill an even block after the
     flow instead of one long row (`--layout fcose` still asks for the embedder); docs
     section 103.
+  - *A state transition keeps its trigger*: in a state diagram three or more
+    transitions into (or out of) one state with the same trigger, drawn as separate
+    arrows, each keep their label, since a bare transition reads as one that fires by
+    itself; members drawn along one line, and arrow sets (`from: [a, b, c]`), still
+    say it once, and architecture fans still fold; docs section 104.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

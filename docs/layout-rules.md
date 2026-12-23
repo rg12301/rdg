@@ -3955,3 +3955,28 @@ move ties in connected drawings too, so it is left for its own round. Tests:
 `strays_fill_a_block_after_the_flow_once_they_would_string_the_first_rank_out`
 (rdg-layout), `test_a_stray_node_keeps_the_hierarchy_layered` and
 `test_layout_auto_on_disconnected_graph_stays_layered` (cli).
+
+## 104. A state transition keeps its trigger (2026-12-24)
+
+Three or more arrows of one node with the same text were said once, on the middle
+arrow of the fan, whatever their lines did (section 28). In a UML state machine an
+unlabelled transition is a completion transition: it fires by itself when the state's
+activity ends. So three `fault` transitions into `Error` from Idle, Active and
+Stopped, drawn as three separate arrows, printed one "fault", and the other two read
+as "Active and Stopped fall into Error on their own".
+
+In a state diagram a fan member's label is now folded only when its line runs along
+the kept arrow's line from the shared node for the label's length plus the bend and
+end clearances, the test two arrows already pass to share a label (section 83); the
+kept label then stands on the stretch every folded member shares. Members drawn apart
+keep their own label and go through the normal placement. An arrow written with
+several nodes at one end (`from: [a, b, c]`) still says its label once: the author
+wrote one transition with one trigger. Other diagram types keep the fan fold: in an
+architecture drawing a fan of three or more identical labels leaving a component
+reads as one statement about that component, and a bare arrow means no more than an
+unnamed flow.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no
+bundled drawing changes (the three state fixtures have no label repeated three times).
+On the probe each `fault` stands beside its own arrow. Test:
+`test_a_state_transition_keeps_its_trigger` (cli).

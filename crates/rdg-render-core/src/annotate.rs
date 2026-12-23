@@ -777,25 +777,35 @@ pub fn place_edge_annotations(
     // read as a line that parts: the text is said once, on the stretch they share. Two
     // arrows drawn apart keep a label each, or the bare one misreads (docs section 28).
     let mut together: HashMap<EdgeIndex, (f64, f64)> = HashMap::new();
+    // The stretch of `a` (from the node's end) that `b` is drawn along, when it is long
+    // enough for the text clear of both bends and of the end `place` keeps clear.
+    let stretch = |a: usize, b: usize, leaving: bool, text: &str| -> Option<(f64, f64)> {
+        let (pa, pb) = (&scene.paths[a].1, &scene.paths[b].1);
+        let (ra, rb): (Vec<Pt>, Vec<Pt>) = (pa.iter().rev().copied().collect(), pb.iter().rev().copied().collect());
+        let (run, from) = if leaving { (shared_run(pa, pb), pa.as_slice()) } else { (shared_run(&ra, &rb), ra.as_slice()) };
+        let dir = from.get(1).map(|q| (q.0 - from[0].0, q.1 - from[0].1))?;
+        let (w, h) = edge_label_size(text, tokens);
+        let along = if dir.0.abs() >= dir.1.abs() { w } else { h };
+        if run < along + 2.0 * tokens.px(BEND_CLEAR) + 14.0 {
+            return None;
+        }
+        let total = path_len(pa);
+        Some(if leaving { (0.0, run) } else { (total - run, total) })
+    };
+    // In a state machine an unlabelled transition is a completion transition, so a
+    // fan's folded member would read as firing by itself: only the members drawn
+    // along the kept one's line fold (docs section 104).
+    let state = compiled.diagram_type == "state";
     for key in fan_keys {
         let members = &fans[&key];
         if let &[a, b] = members.as_slice() {
             if out.folded.contains(&scene.paths[a].0) || out.folded.contains(&scene.paths[b].0) {
                 continue;
             }
-            let (pa, pb) = (&scene.paths[a].1, &scene.paths[b].1);
-            let (ra, rb): (Vec<Pt>, Vec<Pt>) = (pa.iter().rev().copied().collect(), pb.iter().rev().copied().collect());
-            let (run, from) = if key.1 { (shared_run(pa, pb), pa.as_slice()) } else { (shared_run(&ra, &rb), ra.as_slice()) };
-            let Some(dir) = from.get(1).map(|q| (q.0 - from[0].0, q.1 - from[0].1)) else { continue };
-            let (w, h) = edge_label_size(&key.2, tokens);
-            let along = if dir.0.abs() >= dir.1.abs() { w } else { h };
-            // Room for the text clear of both bends and of the end `place` keeps clear.
-            if run < along + 2.0 * tokens.px(BEND_CLEAR) + 14.0 {
-                continue;
+            if let Some(span) = stretch(a, b, key.1, &key.2) {
+                together.insert(scene.paths[a].0, span);
+                out.folded.insert(scene.paths[b].0);
             }
-            let total = path_len(pa);
-            together.insert(scene.paths[a].0, if key.1 { (0.0, run) } else { (total - run, total) });
-            out.folded.insert(scene.paths[b].0);
             continue;
         }
         if members.len() < 3 {
@@ -811,10 +821,19 @@ pub fn place_edge_annotations(
         let mut ordered: Vec<(f64, usize)> = pool.iter().filter_map(|&i| far(i).map(|p| (if lr { p.1 } else { p.0 }, i))).collect();
         ordered.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let Some(&(_, keep)) = ordered.get(ordered.len() / 2) else { continue };
+        let mut span: Option<(f64, f64)> = None;
         for &i in members {
-            if i != keep {
-                out.folded.insert(scene.paths[i].0);
+            if i == keep {
+                continue;
             }
+            if state {
+                let Some((from, to)) = stretch(keep, i, key.1, &key.2) else { continue };
+                span = Some(span.map_or((from, to), |(f, t)| (f.max(from), t.min(to))));
+            }
+            out.folded.insert(scene.paths[i].0);
+        }
+        if let Some(span) = span {
+            together.insert(scene.paths[keep].0, span);
         }
     }
     let mut order: Vec<(f64, usize)> = scene

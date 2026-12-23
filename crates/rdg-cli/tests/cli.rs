@@ -1344,6 +1344,26 @@ fn test_a_stray_node_keeps_the_hierarchy_layered() {
     }
 }
 
+/// Three `fault` transitions into one state, drawn as three separate arrows, each keep
+/// their trigger in a state diagram: an unlabelled transition is a completion
+/// transition, so a folded one would read as firing by itself. An architecture diagram
+/// still says a fan of identical labels once (docs section 104).
+#[test]
+fn test_a_state_transition_keeps_its_trigger() {
+    let body = "nodes:\n  - {id: s, label: \"\", type: start}\n  - {id: a, label: Idle, type: state}\n  - {id: b, label: Active, type: state}\n  - {id: c, label: Error, type: state}\n  - {id: d, label: Stopped, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: b, label: start}\n  - {from: b, to: a, label: stop}\n  - {from: b, to: c, label: fault}\n  - {from: a, to: c, label: fault}\n  - {from: d, to: c, label: fault}\n  - {from: c, to: d, label: halt}\n";
+    let render = |kind: &str, ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_state_trigger_{kind}_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], &format!("diagram_type: {kind}\n{body}"));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    assert_eq!(render("state", "svg").matches(">fault</text>").count(), 3, "every fault transition should name its trigger");
+    assert_eq!(render("state", "drawio").matches("value=\"fault\"").count(), 3, "every draw.io fault transition should name its trigger");
+    assert_eq!(render("architecture", "svg").matches(">fault</text>").count(), 1, "an architecture fan says its label once");
+}
+
 /// The `id="…"` values a draw.io file names more than once (docs section 101).
 fn repeated_cell_ids(drawio: &str) -> Vec<String> {
     let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();
