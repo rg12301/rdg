@@ -222,6 +222,18 @@ pub enum NotePlacement {
 // Public API
 // ---------------------------------------------------------------------------
 
+/// Flowchart marker drawn as a small fixed shape with its caption underneath: `start`,
+/// `end` or `choice`, from a node's type (any case). The one list of marker aliases: what
+/// is drawn as a marker is also what drops an unlabelled caption (docs section 106).
+pub fn marker_shape(node_type: &str) -> Option<&'static str> {
+    match node_type.to_ascii_lowercase().as_str() {
+        "start" | "start_state" | "initial" | "initial_state" => Some("start"),
+        "end" | "end_state" | "final" | "final_state" => Some("end"),
+        "choice" | "branch" => Some("choice"),
+        _ => None,
+    }
+}
+
 /// Build a [`CompiledGraph`] from a [`DiagramPayload`].
 ///
 /// Steps:
@@ -311,7 +323,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
             id: node_def.id.clone(),
             // A start/end dot or a choice diamond with no label stays unlabelled: its
             // id is a handle for edges, not a caption to print.
-            label: if node_def.label.trim().is_empty() && node_def.text().is_none() && matches!(node_def.node_type.as_str(), "start" | "end" | "choice") {
+            label: if node_def.label.trim().is_empty() && node_def.text().is_none() && marker_shape(&node_def.node_type).is_some() {
                 String::new()
             } else {
                 node_def.resolved_label()

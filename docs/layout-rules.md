@@ -4032,3 +4032,27 @@ round. Tests: `test_technology_comes_only_from_fields_that_state_it` and
 `test_a_label_names_a_store_engine_only_on_a_store` (rdg-schema),
 `a_label_names_an_engine_only_on_a_store` (rdg-icons),
 `test_a_badge_states_only_what_the_author_declared` (cli).
+
+## 106. An unlabelled marker prints no caption (2026-12-24)
+
+A start dot, an end dot or a choice diamond with no label is a handle for arrows, not a
+named state: in UML the initial pseudostate, the final state and a choice carry no name
+unless the author gives one. rdg dropped the caption only for the types `start`, `end`
+and `choice`, written in lower case, while the drawing took eleven names as markers
+(`start`, `start_state`, `initial`, `initial_state`; `end`, `end_state`, `final`,
+`final_state`; `choice`, `branch`) in any case. So a node typed `initial`, `final_state`
+or `Branch` with no label was drawn as a dot or a diamond with its id printed under it,
+and "s0", "done" or "j" read as states of those names.
+
+One function now holds the aliases, `marker_shape` in rdg-graph (rdg-layout re-exports
+it under the same name, so its callers are unchanged), and it decides both questions: a
+node it names is drawn as a marker, and the same node with no label and no `text` has no
+caption. The names that count as markers are the same as before. The schema's guess of
+a flowchart for an unspecified diagram type keeps its own list, which also takes
+`decision`, `condition` and `state`.
+
+No bundled drawing changes (every unlabelled marker in them is typed `start`, `end` or
+`choice`), and none of the 54 harness drawings differs in any metric. On the probe the
+initial dot, the final dot and the branch diamond stand without captions and the
+layout closes up the room their captions took. Test:
+`test_an_unlabelled_marker_prints_no_caption` (cli).

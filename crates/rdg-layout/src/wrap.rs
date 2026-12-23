@@ -325,16 +325,7 @@ fn is_diamond_type(lower_type: &str) -> bool {
     matches!(lower_type, "decision" | "condition" | "cache" | "redis" | "memcache")
 }
 
-/// Flowchart marker drawn as a small fixed shape with its caption underneath: `start`,
-/// `end` or `choice`, from a node's type.
-pub fn marker_shape(node_type: &str) -> Option<&'static str> {
-    match node_type.to_ascii_lowercase().as_str() {
-        "start" | "start_state" | "initial" | "initial_state" => Some("start"),
-        "end" | "end_state" | "final" | "final_state" => Some("end"),
-        "choice" | "branch" => Some("choice"),
-        _ => None,
-    }
-}
+pub use rdg_graph::marker_shape;
 
 /// Box size for node `nd` as drawn: its text from [`node_lines`] (so explicit titles are
 /// measured the way they are drawn), its shape, fields, technology line and inline icon.

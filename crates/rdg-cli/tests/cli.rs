@@ -1364,6 +1364,27 @@ fn test_a_state_transition_keeps_its_trigger() {
     assert_eq!(render("architecture", "svg").matches(">fault</text>").count(), 1, "an architecture fan says its label once");
 }
 
+#[test]
+fn test_an_unlabelled_marker_prints_no_caption() {
+    // Every alias drawn as a marker is a marker without a caption too, whatever its case
+    // (docs section 106): no id under the dot or diamond.
+    let yaml = "diagram_type: state\nnodes:\n  - {id: s0, type: initial}\n  - {id: idle, label: Idle, type: state}\n  - {id: j, type: Branch}\n  - {id: busy, label: Busy, type: state}\n  - {id: done, type: final_state}\nedges:\n  - {from: s0, to: idle}\n  - {from: idle, to: j}\n  - {from: j, to: busy, label: work}\n  - {from: j, to: done, label: quit}\n  - {from: busy, to: done}\n";
+    let render = |ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_marker_caption_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let (svg, drawio) = (render("svg"), render("drawio"));
+    for id in ["s0", "j", "done"] {
+        assert!(!svg.contains(&format!(">{id}<")), "the svg captions the marker {id}");
+        assert!(!drawio.contains(&format!("value=\"{id}\"")) && !drawio.contains(&format!("&gt;{id}&lt;")), "the draw.io file captions the marker {id}");
+    }
+    assert!(svg.contains(">Idle<") && drawio.contains("&gt;Idle&lt;"), "states keep their names");
+}
+
 /// The opening of an icon's first path, which `render_icon_svg` copies into the SVG
 /// whatever the position or id prefix.
 fn icon_mark(key: &str) -> String {

@@ -73,6 +73,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     a group title, so fintech's SWIFT (the bank network) loses its Swift badge and
     "[Swift]" caption and "External rails" its Rails logo; a store's label may still
     name its engine ("Orders Postgres"), any other node's may not; docs section 105.
+  - *An unlabelled marker prints no caption*: every type drawn as a start, end or
+    choice marker, in any case (`initial`, `final_state`, `Branch`...), drops its
+    caption when it has no label, as `start`, `end` and `choice` already did, instead
+    of printing its id ("s0", "done") under the dot or diamond; docs section 106.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
