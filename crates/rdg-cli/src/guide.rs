@@ -341,7 +341,7 @@ Step kinds (exactly one per step)
   divider    divider: \"label\"   (a full-width separator)
 
 Messages
-  style: reply (or return) is a dashed return arrow; async an open-headed one.
+  style: reply (or return) is a dashed return arrow; async a solid open-headed one.
   A self-message (from == to) draws a loop with its label on the right.
   create: true — the receiver's box appears at this message instead of the top row.
   destroy: true — the receiver's lifeline ends here with an ✕.
@@ -492,7 +492,7 @@ EDGES
 
 Styles (edge_style)
   flow (default)        solid line, filled arrow
-  async                 dashed amber line, open arrow (events, queues)
+  async                 dashed amber line, open arrow (events, queues; solid in sequences)
   sync | call           synchronous call
   reply | return        dashed return arrow
   data | stream         thicker indigo line (reads/writes, replication)
@@ -604,7 +604,8 @@ fonts and sizes, node corner radius / stroke / shadow, group border, edge colour
 width / arrowheads / label colours, badge colours and size, icon style (colour logos
 or mono glyphs) and sizes, which node types are drawn as their logo, the category
 list with each hue and glyph, type → category and type → shape maps, and each edge
-style's colour (a hex value or @category), dash and ends. A theme file may itself
+style's colour (a hex value or @category), dash and ends; sequence.message_styles
+replace edge styles in sequence diagrams (async: solid, open head). A theme file may itself
 `extends:` a built-in. Unknown keys are errors.
 ";
 

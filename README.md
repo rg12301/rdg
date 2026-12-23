@@ -842,7 +842,9 @@ with nested `steps`, plus `else` / `and` branches) or a `divider`. Activation ba
 automatic: a call opens one on the receiver when a reply answers it (each reply answers
 the latest unanswered call between the two), and each `else` / `and` branch starts from
 the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
-section. `rdg --guide sequence` has the details;
+section; its `message_styles` replace edge styles of the same name in sequence diagrams
+(`async` is a solid line with an open head there, as in UML; a dashed line is a reply).
+`rdg --guide sequence` has the details;
 [`examples/login_sequence/login_sequence.yaml`](examples/login_sequence/login_sequence.yaml) uses every feature.
 
 ### CLI flags

@@ -55,7 +55,7 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 234.1 H 254.0"/>
   <rect x="382.5" y="216.6" width="262.0" height="13.5" fill="#f7f8fa"/>
   <text x="513.5" y="227.4" text-anchor="middle" font-size="10" fill="#9aa3b2">2. device_code, user_code, verification_uri</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 254.0 323.1 H 632.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 254.0 323.1 H 632.0"/>
   <rect x="396.0" y="305.6" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="443.0" y="316.4" text-anchor="middle" font-size="10" fill="#ea580c">3. display code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 632.0 396.1 H 436.0"/>
@@ -166,7 +166,7 @@
   <text x="944.0" y="48.1" font-size="10" fill="#5b6474">External</text>
   <rect x="1012.0" y="37.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
   <text x="1042.0" y="48.1" font-size="10" fill="#5b6474">Backend</text>
-  <line x1="1104.0" y1="44.6" x2="1126.0" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1134.0" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1104.0" y1="44.6" x2="1126.0" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1134.0" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="52.0" x2="1212.0" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

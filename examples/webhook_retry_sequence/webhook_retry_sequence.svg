@@ -43,13 +43,13 @@
   <rect x="905.0" y="670.9" width="10.0" height="41.0" fill="#64748b" fill-opacity="0.28" stroke="#64748b" stroke-width="1.25"/>
   <rect x="905.0" y="783.4" width="10.0" height="41.0" fill="#64748b" fill-opacity="0.28" stroke="#64748b" stroke-width="1.25"/>
   <rect x="1107.0" y="1184.3" width="10.0" height="39.5" fill="#7c3aed" fill-opacity="0.28" stroke="#7c3aed" stroke-width="1.25"/>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 99.0 212.3 H 305.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 99.0 212.3 H 305.0"/>
   <rect x="143.0" y="194.8" width="118.0" height="13.5" fill="#f7f8fa"/>
   <text x="202.0" y="205.7" text-anchor="middle" font-size="10" fill="#ea580c">event row committed</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 305.0 328.4 H 492.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 305.0 328.4 H 492.0"/>
   <rect x="375.5" y="310.9" width="46.0" height="13.5" fill="#f7f8fa"/>
   <text x="398.5" y="321.7" text-anchor="middle" font-size="10" fill="#ea580c">publish</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 492.0 367.9 H 689.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 492.0 367.9 H 689.0"/>
   <rect x="567.5" y="350.4" width="46.0" height="13.5" fill="#f7f8fa"/>
   <text x="590.5" y="361.2" text-anchor="middle" font-size="10" fill="#ea580c">deliver</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 393.9 H 717.0 V 417.9 H 689.0"/>
@@ -75,7 +75,7 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 1055.8 H 1112.0"/>
   <rect x="865.5" y="1038.3" width="70.0" height="13.5" fill="#f7f8fa"/>
   <text x="900.5" y="1049.1" text-anchor="middle" font-size="10" fill="#8b95a5">dead-letter</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 689.0 1095.3 H 99.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 689.0 1095.3 H 99.0"/>
   <rect x="341.0" y="1077.8" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="394.0" y="1088.6" text-anchor="middle" font-size="10" fill="#ea580c">EndpointUnhealthy</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1319.0 1184.3 H 1117.0"/>
@@ -84,7 +84,7 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 1117.0 1223.8 H 1319.0"/>
   <rect x="1204.0" y="1206.3" width="28.0" height="13.5" fill="#f7f8fa"/>
   <text x="1218.0" y="1217.1" text-anchor="middle" font-size="10" fill="#9aa3b2">page</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 1319.0 1263.3 H 492.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1319.0 1263.3 H 492.0"/>
   <rect x="858.5" y="1245.8" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="905.5" y="1256.6" text-anchor="middle" font-size="10" fill="#ea580c">replay selected</text>
   <path d="M 83.0 236.3 H 313.0 L 321.0 244.3 V 288.9 H 83.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
@@ -138,7 +138,7 @@
   <text x="1154.0" y="48.1" font-size="10" fill="#5b6474">Data</text>
   <rect x="1198.0" y="37.6" width="22" height="14" rx="3" fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.25"/>
   <text x="1228.0" y="48.1" font-size="10" fill="#5b6474">Frontend</text>
-  <line x1="1296.0" y1="44.6" x2="1318.0" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1326.0" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1296.0" y1="44.6" x2="1318.0" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1326.0" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="52.0" x2="1404.0" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

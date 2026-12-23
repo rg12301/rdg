@@ -24,6 +24,7 @@ pub fn render_sequence_svg(
     background: Option<&str>,
     tokens: &DesignTokens,
 ) -> Result<String> {
+    let theme = &theme.for_sequence();
     let f = &theme.font;
     let st = &theme.sequence;
     let bg = background.unwrap_or(&theme.canvas.background).to_string();

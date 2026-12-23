@@ -111,6 +111,11 @@ pub struct SequenceTheme {
     pub note: SeqNoteStyle,
     pub fragment: SeqFragmentStyle,
     pub divider: SeqLine,
+    /// Message styles that replace the `edge_styles` entry of the same name, whole, in
+    /// sequence diagrams (UML: an async message is a solid line with an open head, a
+    /// dashed line is a reply).
+    #[serde(default)]
+    pub message_styles: BTreeMap<String, EdgeLook>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -519,10 +524,11 @@ impl Theme {
                 bail!("shapes.{t}: unknown shape `{sh}` (card, rounded, cylinder, ellipse, diamond)");
             }
         }
-        for (s, l) in &self.edge_styles {
+        let styles = self.edge_styles.iter().map(|e| ("edge_styles", e)).chain(self.sequence.message_styles.iter().map(|e| ("sequence.message_styles", e)));
+        for (section, (s, l)) in styles {
             if let Some(cat) = l.color.as_deref().and_then(|c| c.strip_prefix('@')) {
                 if !known(cat) {
-                    bail!("edge_styles.{s}.color: unknown category `@{cat}`");
+                    bail!("{section}.{s}.color: unknown category `@{cat}`");
                 }
             }
         }
@@ -554,6 +560,14 @@ impl Theme {
             Some(cat) => self.category(cat).stroke.clone(),
             None => c.to_string(),
         }
+    }
+
+    /// This theme as sequence diagrams draw it: each `sequence.message_styles` entry
+    /// replaces the `edge_styles` entry of the same name.
+    pub fn for_sequence(&self) -> Theme {
+        let mut t = self.clone();
+        t.edge_styles.extend(self.sequence.message_styles.clone());
+        t
     }
 
     /// The fully resolved look of an edge style (theme base + that style's overrides).
@@ -669,6 +683,18 @@ mod tests {
         assert_eq!(a.color, t.category("messagebus").stroke);
         assert!(a.dash.is_some());
         assert_eq!(t.edge_look(None).color, t.edge.color);
+    }
+
+    #[test]
+    fn every_theme_draws_an_async_message_solid_and_a_reply_dashed() {
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            let seq = t.for_sequence();
+            assert!(seq.edge_look(Some("async")).dash.is_none(), "{name}: async message dashed");
+            assert!(seq.edge_look(Some("reply")).dash.is_some(), "{name}: reply solid");
+            assert!(t.edge_look(Some("async")).dash.is_some(), "{name}: async edge outside sequences solid");
+        }
+        assert!(Theme::from_yaml("extends: light\nsequence: {message_styles: {async: {color: \"@nope\"}}}\n").is_err());
     }
 
     #[test]

@@ -76,7 +76,7 @@
   <text x="737.5" y="639.6" text-anchor="middle" font-size="10" fill="#8b95a5">8. new(user_id)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 866.0 692.4 H 894.0 V 716.4 H 866.0"/>
   <text x="900.0" y="707.7" font-size="10" fill="#8b95a5">9. generate code</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 861.0 755.9 H 118.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 861.0 755.9 H 118.0"/>
   <rect x="451.5" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="489.5" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 795.4 H 320.0"/>
@@ -106,7 +106,7 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 481.0 1158.8 H 320.0"/>
   <rect x="362.5" y="1141.3" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="400.5" y="1152.1" text-anchor="middle" font-size="10" fill="#9aa3b2">19. response</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 664.0 1269.3 H 1286.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 664.0 1269.3 H 1286.0"/>
   <rect x="904.0" y="1251.8" width="142.0" height="13.5" fill="#f7f8fa"/>
   <text x="975.0" y="1262.6" text-anchor="middle" font-size="10" fill="#ea580c">20. publish login_event</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 664.0 1318.8 H 692.0 V 1342.8 H 664.0"/>
@@ -163,7 +163,7 @@
   <text x="1092.0" y="48.1" font-size="10" fill="#5b6474">Data</text>
   <rect x="1136.0" y="37.6" width="22" height="14" rx="3" fill="#ea580c" fill-opacity="0.122" stroke="#ea580c" stroke-width="1.25"/>
   <text x="1166.0" y="48.1" font-size="10" fill="#5b6474">Messaging</text>
-  <line x1="1240.0" y1="44.6" x2="1262.0" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1270.0" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1240.0" y1="44.6" x2="1262.0" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1270.0" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="75.0" x2="1348.0" y2="75.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

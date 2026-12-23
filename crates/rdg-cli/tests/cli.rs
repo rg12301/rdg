@@ -1207,3 +1207,49 @@ sequence:
     assert!(bars.iter().any(|&(_, y1)| y1 < sep), "a bar in the first operand: {bars:?}, separator at {sep}");
     assert!(bars.iter().any(|&(y0, y1)| (y0 - sep).abs() < 0.05 && y1 > sep), "a bar from the separator down the else operand: {bars:?}, separator at {sep}");
 }
+
+/// In a sequence diagram an async message is a solid line with an open head and a reply
+/// is dashed (UML; docs section 84), in every theme. Both used to be dashed, so in the
+/// black-and-white themes a fire-and-forget event read as a return value. The legend's
+/// async sample is solid too.
+#[test]
+fn test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence() {
+    let yaml = "legend: true
+participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: event, style: async}
+  - {from: b, to: a, label: done, style: reply}
+";
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_async_solid_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // Messages are the paths with an arrowhead, top to bottom: the async one, then
+        // the reply.
+        let mut msgs: Vec<(f64, bool)> = svg
+            .split("<path")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| tag.contains("marker-end"))
+            .map(|tag| {
+                let d = tag.split(" d=\"M ").nth(1).unwrap();
+                (d.split(' ').nth(1).unwrap().parse().unwrap(), tag.contains("stroke-dasharray"))
+            })
+            .collect();
+        msgs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(msgs.iter().map(|m| m.1).collect::<Vec<_>>(), [false, true], "{theme}: (async, reply) dashed: {msgs:?}");
+        // The legend's line samples are 22 px long; the only labelled message style is async.
+        let samples: Vec<&str> = svg
+            .split("<line")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| attr(tag, "x2").zip(attr(tag, "x1")).is_some_and(|(x2, x1)| (x2 - x1 - 22.0).abs() < 0.05))
+            .collect();
+        assert_eq!(samples.len(), 1, "{theme}: one legend sample: {samples:?}");
+        assert!(!samples[0].contains("stroke-dasharray"), "{theme}: the async legend sample is solid: {}", samples[0]);
+    }
+}

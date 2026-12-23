@@ -189,3 +189,7 @@ sequence:
   note: {fill: "#fef9c3", stroke: "#e2c55a", text: "#4a3f12", wrap_chars: 32}
   fragment: {stroke: "#8b95a5", width: 1.25, tab_fill: "#eef1f5", tab_text: "#111827", guard_color: "#5b6474", separator_dash: "6 4"}
   divider: {color: "#c3c9d3", width: 1, dash: null}
+  # Replace the edge style of the same name, whole, in sequence diagrams. UML (and
+  # Mermaid, PlantUML) draw an async message solid with an open head; dashed is a reply.
+  message_styles:
+    async: {color: "@messagebus", head: open, head_fill: false, label: Async message}

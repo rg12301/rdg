@@ -27,6 +27,7 @@ pub fn render_sequence_drawio(
     background: Option<&str>,
     tokens: &DesignTokens,
 ) -> Result<String> {
+    let theme = &theme.for_sequence();
     let mut buf = Vec::with_capacity(4096);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
 

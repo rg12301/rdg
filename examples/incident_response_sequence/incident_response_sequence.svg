@@ -43,13 +43,13 @@
   <rect x="84.0" y="640.9" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
   <rect x="832.6" y="1125.3" width="10.0" height="39.5" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
   <rect x="674.0" y="1378.3" width="10.0" height="39.5" fill="#94a3b8" fill-opacity="0.28" stroke="#94a3b8" stroke-width="1.25"/>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 89.0 212.3 H 291.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 89.0 212.3 H 291.0"/>
   <rect x="113.0" y="194.8" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="190.0" y="205.7" text-anchor="middle" font-size="10" fill="#ea580c">1. alert: error rate &gt; 5%</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 291.0 334.9 H 679.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 334.9 H 679.0"/>
   <rect x="462.0" y="317.4" width="46.0" height="13.5" fill="#f7f8fa"/>
   <text x="485.0" y="328.2" text-anchor="middle" font-size="10" fill="#ea580c">2. page</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 291.0 397.9 H 1231.6"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 397.9 H 1231.6"/>
   <rect x="690.3" y="380.4" width="142.0" height="13.5" fill="#f7f8fa"/>
   <text x="761.3" y="391.2" text-anchor="middle" font-size="10" fill="#ea580c">3. post &apos;investigating&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 449.4 H 291.0"/>
@@ -73,12 +73,12 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 482.0 816.4 H 679.0"/>
   <rect x="539.5" y="798.9" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="580.5" y="809.6" text-anchor="middle" font-size="10" fill="#9aa3b2">10. mitigated</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 679.0 913.4 H 1045.6"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 913.4 H 1045.6"/>
   <rect x="824.3" y="895.9" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="862.3" y="906.6" text-anchor="middle" font-size="10" fill="#ea580c">11. escalate</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 939.4 H 1073.6 V 963.4 H 1045.6"/>
   <text x="1079.6" y="954.7" font-size="10" fill="#8b95a5">12. declare SEV-1</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 1045.6 1052.3 H 1231.6"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1045.6 1052.3 H 1231.6"/>
   <rect x="1073.6" y="1034.8" width="130.0" height="13.5" fill="#f7f8fa"/>
   <text x="1138.6" y="1045.6" text-anchor="middle" font-size="10" fill="#ea580c">13. post &apos;identified&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1125.3 H 842.6"/>
@@ -87,7 +87,7 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 842.6 1164.8 H 1045.6"/>
   <rect x="864.1" y="1147.3" width="160.0" height="13.5" fill="#f7f8fa"/>
   <text x="944.1" y="1158.1" text-anchor="middle" font-size="10" fill="#9aa3b2">15. previous revision live</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-0)" d="M 679.0 1239.8 H 1231.6"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 1239.8 H 1231.6"/>
   <rect x="896.3" y="1222.3" width="118.0" height="13.5" fill="#f7f8fa"/>
   <text x="955.3" y="1233.1" text-anchor="middle" font-size="10" fill="#ea580c">16. post &apos;resolved&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1378.3 H 684.0"/>
@@ -143,7 +143,7 @@
   <text x="988.6" y="48.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
   <rect x="1080.6" y="37.6" width="22" height="14" rx="3" fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.25"/>
   <text x="1110.6" y="48.1" font-size="10" fill="#5b6474">External</text>
-  <line x1="1178.6" y1="44.6" x2="1200.6" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1208.6" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1178.6" y1="44.6" x2="1200.6" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1208.6" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="52.0" x2="1286.6" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

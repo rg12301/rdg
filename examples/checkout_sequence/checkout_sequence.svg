@@ -80,7 +80,7 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 664.4 H 1161.0"/>
   <rect x="832.5" y="646.9" width="136.0" height="13.5" fill="#f7f8fa"/>
   <text x="900.5" y="657.6" text-anchor="middle" font-size="10" fill="#8b95a5">10. UPDATE status=paid</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 640.0 703.9 H 1293.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 640.0 703.9 H 1293.0"/>
   <rect x="925.5" y="686.4" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="966.5" y="697.1" text-anchor="middle" font-size="10" fill="#ea580c">11. OrderPaid</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 743.4 H 444.0"/>
@@ -121,13 +121,13 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1489.0 1367.8 H 1161.0"/>
   <rect x="1248.0" y="1350.3" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="1325.0" y="1361.1" text-anchor="middle" font-size="10" fill="#8b95a5">24. UPDATE status=shipped</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 1489.0 1407.3 H 1293.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 1489.0 1407.3 H 1293.0"/>
   <rect x="1341.0" y="1389.8" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="1391.0" y="1400.6" text-anchor="middle" font-size="10" fill="#ea580c">25. OrderShipped</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 635.0 1504.3 H 71.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 635.0 1504.3 H 71.0"/>
   <rect x="300.0" y="1486.8" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="353.0" y="1497.6" text-anchor="middle" font-size="10" fill="#ea580c">26. email receipt</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 635.0 1567.3 H 71.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 635.0 1567.3 H 71.0"/>
   <rect x="288.0" y="1549.8" width="130.0" height="13.5" fill="#f7f8fa"/>
   <text x="353.0" y="1560.6" text-anchor="middle" font-size="10" fill="#ea580c">27. push notification</text>
   <path d="M 653.0 315.4 H 793.0 L 801.0 323.4 V 354.4 H 653.0 Z" fill="#fef9c3" stroke="#e2c55a" stroke-width="1"/>
@@ -191,7 +191,7 @@
   <text x="1457.0" y="48.1" font-size="10" fill="#5b6474">Data</text>
   <rect x="1501.0" y="37.6" width="22" height="14" rx="3" fill="#ea580c" fill-opacity="0.122" stroke="#ea580c" stroke-width="1.25"/>
   <text x="1531.0" y="48.1" font-size="10" fill="#5b6474">Messaging</text>
-  <line x1="1605.0" y1="44.6" x2="1627.0" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1635.0" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1605.0" y1="44.6" x2="1627.0" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1635.0" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="52.0" x2="1713.0" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

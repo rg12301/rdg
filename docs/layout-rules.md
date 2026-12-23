@@ -3797,3 +3797,31 @@ declined]` down to 19, Shipping in `[no carrier capacity]` down to 13); webhook 
 `each_alt_operand_starts_from_the_bars_open_before_it`,
 `a_call_in_one_operand_does_not_reach_into_the_next` (rdg-layout sequence),
 `test_an_activation_bar_is_restored_in_each_alt_operand` (cli).
+
+## 84. An async message is a solid line in a sequence diagram (2026-12-23)
+
+UML draws an asynchronous message as a solid line with an open arrowhead, and keeps
+the dashed line for a reply (a return value); Mermaid (`-)`) and PlantUML (`->>`) do the
+same. The theme's edge styles are global, and there `async` is dashed with an open head,
+which suits architecture drawings (dashed = event) but in a sequence diagram made an
+async message and a reply both dashed lines with open heads, told apart only by colour
+and dash length. In the black-and-white themes even the colour is gone, so login's
+"10. SMS code" read like "5. count", and checkout's "26. email receipt" like a return to
+the Shopper.
+
+The theme's `sequence:` section now has `message_styles`, edge styles that replace the
+`edge_styles` entry of the same name, whole, in sequence diagrams only (a key-by-key
+merge could not say "no dash"). The built-in themes set `async: {color: "@messagebus",
+head: open, head_fill: false, label: Async message}`: solid, open head, the messaging
+colour. Both renderers and the legend read it (the draw.io message has no `dashed=1`,
+the legend sample is a solid line), and replies stay dashed. Architecture and flow
+drawings are untouched.
+
+Measured over the bundled drawings, the seven sequence diagrams change (SVG and draw.io)
+and every other drawing is byte-identical: async messages turn solid in blue/green (3),
+checkout (4), incident response (6), login (2), OAuth device flow (1), saga (2) and
+webhook retry (5), and each legend's async sample turns solid and reads "Async message"
+for "Async / event". No geometry moves. Tests:
+`every_theme_draws_an_async_message_solid_and_a_reply_dashed` (rdg-render-core theme),
+`test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence` (cli, light and
+mono-light).

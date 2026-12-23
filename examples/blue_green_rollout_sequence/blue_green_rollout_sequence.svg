@@ -38,7 +38,7 @@
   <text x="201.0" y="170.8" text-anchor="middle" font-size="10" fill="#8b95a5">1. tag v2.4.0</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 278.0 203.5 H 306.0 V 227.5 H 278.0"/>
   <text x="312.0" y="218.9" font-size="10" fill="#8b95a5">2. build &amp; test</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)" d="M 278.0 267.0 H 455.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-1)" d="M 278.0 267.0 H 455.0"/>
   <rect x="316.5" y="249.5" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="366.5" y="260.3" text-anchor="middle" font-size="10" fill="#ea580c">3. deploy v2.4.0</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 311.0 H 663.0"/>
@@ -77,7 +77,7 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 1014.0 H 713.0"/>
   <rect x="534.0" y="996.5" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="584.0" y="1007.3" text-anchor="middle" font-size="10" fill="#8b95a5">15. delete green</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)" d="M 455.0 1053.5 H 124.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-1)" d="M 455.0 1053.5 H 124.0"/>
   <rect x="230.5" y="1036.0" width="118.0" height="13.5" fill="#f7f8fa"/>
   <text x="289.5" y="1046.8" text-anchor="middle" font-size="10" fill="#ea580c">16. rollback notice</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 455.0 1126.5 H 278.0"/>
@@ -89,7 +89,7 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 455.0 1241.5 H 278.0"/>
   <rect x="328.5" y="1224.0" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="366.5" y="1234.8" text-anchor="middle" font-size="10" fill="#9aa3b2">19. released</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)" d="M 278.0 1281.0 H 124.0"/>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-1)" d="M 278.0 1281.0 H 124.0"/>
   <rect x="148.0" y="1263.5" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="201.0" y="1274.3" text-anchor="middle" font-size="10" fill="#ea580c">20. release notes</text>
   <path d="M 439.0 519.0 H 1192.0 L 1200.0 527.0 V 544.5 H 439.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
@@ -136,7 +136,7 @@
   <text x="957.0" y="48.1" font-size="10" fill="#5b6474">Backend</text>
   <rect x="1019.0" y="37.6" width="22" height="14" rx="3" fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.25"/>
   <text x="1049.0" y="48.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <line x1="1141.0" y1="44.6" x2="1163.0" y2="44.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1171.0" y="48.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1141.0" y1="44.6" x2="1163.0" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1171.0" y="48.1" font-size="10" fill="#5b6474">Async message</text>
   <line x1="24" y1="52.0" x2="1249.0" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
