@@ -56,6 +56,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     (0, 0)` stay attributes (the architecture doc's `status: VARCHAR(32)` gets its type
     column); a node of any type with `fields` is sized for every row it draws, and the
     new `enum` / `enumeration` types show «enumeration»; docs section 102.
+  - *A stray node keeps the diagram layered*: a graph of several separate pieces no
+    longer goes to the spring embedder, which turned a class hierarchy over for one
+    unconnected enum and pointed a flow's arrows up; each piece is ranked in its own
+    layers, side by side, and many nodes with no arrows fill an even block after the
+    flow instead of one long row (`--layout fcose` still asks for the embedder); docs
+    section 103.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -609,8 +615,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   density, compound/nested group structure, connected components) and automatically
   picks between three layout frameworks — the Sugiyama layered layout (dense webs get
   it too, as a compact block of ranks), a Barnes-Hut force-directed engine (`--layout
-  force`, or very large graphs), and an fCoSE-style compound spring embedder for
-  disconnected components (edges are then routed by the search router above). `--layout auto` (the default) reports its choice
+  force`, or very large graphs), and an fCoSE-style compound spring embedder (`--layout
+  fcose`; a disconnected graph stays layered, each component in its own ranks, side by
+  side). `--layout auto` (the default) reports its choice
   on stderr; `--layout sugiyama|force|fcose` forces one explicitly. See
   [`crates/rdg-dispatch`](crates/rdg-dispatch) for the decision logic.
 - **Self-review**: every render runs a deterministic geometry check (overlaps, edges

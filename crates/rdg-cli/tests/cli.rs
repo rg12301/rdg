@@ -258,13 +258,15 @@ fn test_layout_auto_on_dense_graph_reports_capped_layered() {
 }
 
 #[test]
-fn test_layout_auto_on_disconnected_graph_reports_fcose() {
+fn test_layout_auto_on_disconnected_graph_stays_layered() {
+    // Disconnection alone does not leave the layered layout: each component is
+    // ranked in its own layers, side by side (docs section 103).
     let out_path = std::env::temp_dir().join("rdg_cli_test_layout_auto_disconnected.svg");
     let yaml = "nodes:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n  - {id: d, label: D}\nedges:\n  - {from: a, to: b}\n  - {from: c, to: d}\n";
     let output = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("fcose"), "expected auto-dispatch to fcose, got: {stderr}");
+    assert!(stderr.contains("layout: sugiyama") && stderr.contains("2 disconnected components"), "expected a disconnected graph to stay layered, got: {stderr}");
     let _ = std::fs::remove_file(&out_path);
 }
 
@@ -1302,6 +1304,44 @@ fn test_a_card_holds_every_row_it_lists() {
     assert!(at("- cb") < divider && at("+ origin") < divider && at("+ reset()") > divider, "the divider at {divider} does not part the attributes from the operation");
     assert!(card("Status").contains(">«enumeration»</text>"), "the enum card names no «enumeration»");
     assert!(render("drawio").contains("&amp;lt;&amp;lt;enumeration&amp;gt;&amp;gt;"), "the draw.io enum card names no «enumeration»");
+}
+
+/// One unconnected class (an enum nothing points at) left the hierarchy layered: the
+/// auto layout sent any graph of several components to the spring embedder, which
+/// turned a hierarchy over and brought inheritance arrows into the superclass from
+/// the side (docs section 103).
+#[test]
+fn test_a_stray_node_keeps_the_hierarchy_layered() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: animal, label: Animal, type: abstract_class, fields: [\"# name: String\", \"+ speak(): String\"]}\n  - {id: dog, label: Dog, type: class, fields: [\"+ speak(): String\"]}\n  - {id: cat, label: Cat, type: class, fields: [\"+ speak(): String\"]}\n  - {id: color, label: Color, type: enum, fields: [RED, GREEN]}\nedges:\n  - {from: dog, to: animal, edge_style: inheritance}\n  - {from: cat, to: animal, edge_style: inheritance}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_stray_node_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    // (top, bottom) of a card: its box and what is drawn up to the next box.
+    let card = |title: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+        let tag = c.split('>').next().unwrap();
+        (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap())
+    };
+    let (top, bottom) = card("Animal");
+    for sub in ["Dog", "Cat"] {
+        assert!(card(sub).0 > top, "the superclass Animal (y={top}) is not above {sub} (y={})", card(sub).0);
+    }
+    // The inheritance arrows: solid, with the hollow triangle at their head end.
+    let heads: Vec<(f64, f64)> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter(|p| p.split('>').next().unwrap().contains("marker-uml-triangle") && !p.split('>').next().unwrap().contains("stroke-dasharray"))
+        .map(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            (n[n.len() - 2], n[n.len() - 1])
+        })
+        .collect();
+    assert_eq!(heads.len(), 2, "two inheritance arrows");
+    for (x, y) in heads {
+        assert_eq!(y, bottom, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
+    }
 }
 
 /// The `id="…"` values a draw.io file names more than once (docs section 101).

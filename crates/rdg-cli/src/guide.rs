@@ -630,8 +630,9 @@ const LAYOUT: &str = "\
 LAYOUT
 
   --layout auto (default) inspects the graph and picks: layered (hierarchies, flows,
-  grouped architectures), force (dense webs, >2 edges per node), fcose (disconnected
-  components). The choice is printed to stderr.
+  grouped architectures, separate pieces side by side), force (dense webs, >2 edges
+  per node). --layout fcose lays disconnected pieces out with a spring embedder. The
+  choice is printed to stderr.
   direction: tb | lr sets the main flow.
   Spacing scales with node size; override with rank_spacing / node_spacing (px).
 

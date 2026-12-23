@@ -3911,3 +3911,47 @@ that list fields (the Redis cache and the lakehouse): it shows their caption, as
 SVG already did; that logo nodes do not draw `fields` is a gap of its own. Tests:
 `test_an_operation_has_its_parameter_list_before_any_colon` (rdg-layout),
 `test_a_card_holds_every_row_it_lists` (cli).
+
+## 103. A stray node keeps the diagram layered (2026-12-24)
+
+The automatic layout sent every graph of more than one connected component without
+groups to the fCoSE spring embedder, on the premise that the layered layout had no
+handling for disconnected structure. One stray node was enough: an unconnected
+`Priority` enum in a UML class diagram turned the whole hierarchy over (superclasses
+under their subclasses, inheritance arrows entering from the side, the shared
+generalization tree lost), a flowchart of two separate flows drew arrows pointing up
+and crossing, and an architecture diagram with one unconnected tile lost its flow
+direction. Forcing the layered engine (`--layout sugiyama`) on the same inputs showed
+the premise was out of date: it ranks each component in its own layers, side by side,
+flowing down, and an isolated node simply takes a slot in the first rank.
+
+Disconnection alone no longer leaves the layered layout: a graph of several components
+stays on `Sugiyama`, as the grouped case already did. The massive and dense rules are
+unchanged, and `--layout fcose` still asks for the embedder. The dispatch report names
+the components ("3 disconnected components — each ranked in its own layers, side by
+side").
+
+The shapes the embedder was meant for were checked before settling. Four separate
+chains, two class hierarchies and an ER schema with an unconnected lookup table all
+came out layered and plainly better than under fCoSE (every arrow down, each hierarchy
+whole). One shape came out worse: twelve nodes with no arrows beside a three-step
+chain put all twelve in the first rank, a single row 1,658 px wide (top to bottom) or
+a column 1,253 px tall (left to right), where fCoSE packed them in a grid. A node with
+no arrows has no rank to show, so the strays now keep their slot in the first rank only
+while it stays no wider than the widest rank of the rest or a compact block of all the
+nodes (about √(1.3 n), the width the dense rule already uses); past that they fill a
+block of their own after the last rank, in rows as even as that width allows, in the
+order they were written. The same input is now 532 × 791 px top to bottom and
+838 × 457 px left to right, the chain flowing down (or across) above (or beside) a 4 × 3
+block. A lone stray beside a hierarchy (the `Priority` enum) keeps its slot. A graph
+with no arrows at all, which also went to fCoSE, becomes that block.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no bundled
+drawing changes (none of them was disconnected without groups). Separate components
+are still placed in reverse declaration order (the last-declared piece leftmost),
+because the topological order lists unconnected sources last first; reordering it would
+move ties in connected drawings too, so it is left for its own round. Tests:
+`test_dispatch_disconnected_graph_stays_layered` (rdg-dispatch),
+`strays_fill_a_block_after_the_flow_once_they_would_string_the_first_rank_out`
+(rdg-layout), `test_a_stray_node_keeps_the_hierarchy_layered` and
+`test_layout_auto_on_disconnected_graph_stays_layered` (cli).
