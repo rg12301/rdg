@@ -1165,7 +1165,7 @@ edges:
 }
 
 /// Each operand of an `alt` starts from the state the fragment started in (docs section
-/// 83): a call made before the fragment and answered in both operands keeps its
+/// 86): a call made before the fragment and answered in both operands keeps its
 /// receiver's activation bar in the `else` operand too, restored at the separator. The
 /// bar used to stop at the first operand's reply, and the else operand showed none.
 #[test]
@@ -1209,7 +1209,7 @@ sequence:
 }
 
 /// In a sequence diagram an async message is a solid line with an open head and a reply
-/// is dashed (UML; docs section 84), in every theme. Both used to be dashed, so in the
+/// is dashed (UML; docs section 87), in every theme. Both used to be dashed, so in the
 /// black-and-white themes a fire-and-forget event read as a return value. The legend's
 /// async sample is solid too.
 #[test]
@@ -1254,7 +1254,7 @@ sequence:
     }
 }
 
-/// A message label sits in a clear stretch of its arrow (docs section 85): centred over
+/// A message label sits in a clear stretch of its arrow (docs section 88): centred over
 /// an arrow that passes a participant mid-call, its backdrop used to cut that
 /// participant's lifeline and activation bar, so the bar read as interrupted.
 #[test]
@@ -1299,7 +1299,7 @@ sequence:
     }
 }
 
-/// An activation bar hides the lifeline under it (docs section 86): it is drawn after the
+/// An activation bar hides the lifeline under it (docs section 89): it is drawn after the
 /// lifeline with an opaque fill, in SVG and draw.io. Its tint used to be the category
 /// colour at 0.28 opacity, so the dashed lifeline showed through every bar.
 #[test]
@@ -1340,7 +1340,7 @@ sequence:
     assert!(xml.find("_lifeline\"").is_some_and(|l| l < xml.find("seq_activation_0").unwrap()), "draw.io: the bar is drawn over the lifeline");
 }
 
-/// Each participant's head is repeated under its lifeline (docs section 87), as Mermaid
+/// Each participant's head is repeated under its lifeline (docs section 90), as Mermaid
 /// and PlantUML draw them, so the bottom of a long diagram says whose lines they are;
 /// a destroyed participant ends in its ✕ and gets none. Heads used to be at the top only.
 #[test]

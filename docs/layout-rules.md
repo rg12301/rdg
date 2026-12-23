@@ -3753,7 +3753,7 @@ ride hailing (Partner integrations' trunk drops straight onto WAF's middle); com
 Message-Channel line is lined up by moving Channel instead of Message, a 9 px wider
 canvas). Test: `test_bundled_diagrams_keep_arrows_and_ports_readable` (cli), through `split_bus_dots`.
 
-## 83. Activation bars follow fragment operands (2026-12-23)
+## 86. Activation bars follow fragment operands (2026-12-23)
 
 UML: the operands of a combined fragment with several of them (`alt` / `else`, `par` /
 `and`) are alternatives, each starting from the state the fragment started in. The
@@ -3798,7 +3798,7 @@ declined]` down to 19, Shipping in `[no carrier capacity]` down to 13); webhook 
 `a_call_in_one_operand_does_not_reach_into_the_next` (rdg-layout sequence),
 `test_an_activation_bar_is_restored_in_each_alt_operand` (cli).
 
-## 84. An async message is a solid line in a sequence diagram (2026-12-23)
+## 87. An async message is a solid line in a sequence diagram (2026-12-23)
 
 UML draws an asynchronous message as a solid line with an open arrowhead, and keeps
 the dashed line for a reply (a return value); Mermaid (`-)`) and PlantUML (`->>`) do the
@@ -3826,7 +3826,7 @@ for "Async / event". No geometry moves. Tests:
 `test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence` (cli, light and
 mono-light).
 
-## 85. A message label sits in a clear stretch of its arrow (2026-12-23)
+## 88. A message label sits in a clear stretch of its arrow (2026-12-23)
 
 A message label is drawn above its arrow on an opaque backdrop, and it used to be centred
 over the whole arrow. When the arrow passes other participants the middle often falls on
@@ -3877,7 +3877,7 @@ the gap between the Auth Service and Edge boxes). Tests:
 `a_message_label_clears_an_active_bar_it_passes` (rdg-layout sequence),
 `test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes` (cli).
 
-## 86. An activation bar hides the lifeline under it (2026-12-23)
+## 89. An activation bar hides the lifeline under it (2026-12-23)
 
 UML draws an execution specification as a rectangle over the lifeline: PlantUML fills it
 white, Mermaid with a solid colour, and neither lets the lifeline show through. Our bar
@@ -3900,7 +3900,7 @@ device flow 10, OAuth sequence 6, saga 11, webhook retry 4. Tests:
 `test_an_activation_bar_hides_the_lifeline_under_it` (cli, light and mono-light, and
 draw.io).
 
-## 87. Participant heads repeat at the foot of the lifelines (2026-12-23)
+## 90. Participant heads repeat at the foot of the lifelines (2026-12-23)
 
 Every bundled sequence drawing is 1,200-1,700 px tall, and its participant heads stood
 only at the top: at the bottom a reader saw seven to nine bare dashed lines and had to
