@@ -92,6 +92,62 @@ fn fit_dash(dash: &str, len: f64, from: bool, to: bool) -> (String, Option<f64>)
 // Arrowhead markers
 // ---------------------------------------------------------------------------
 
+/// One mark of a crow's-foot end.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum ErMark {
+    Ring,
+    Bar,
+    Crow,
+}
+
+/// The six draw.io ER end markers, drawn as draw.io draws them: `(maximum, minimum,
+/// family)`, the maximum at the entity and the minimum further out along the line
+/// (docs section 100).
+fn er_end(kind: &str) -> Option<(ErMark, Option<ErMark>, &'static str)> {
+    use ErMark::{Bar, Crow, Ring};
+    Some(match kind {
+        "ermandone" => (Bar, Some(Bar), "er-mand-one"),
+        "erone" => (Bar, None, "er-one"),
+        "erzerotoone" => (Bar, Some(Ring), "er-zero-one"),
+        "ermany" => (Crow, None, "er-many"),
+        "eronetomany" => (Crow, Some(Bar), "er-one-many"),
+        "erzerotomany" => (Crow, Some(Ring), "er-zero-many"),
+        _ => return None,
+    })
+}
+
+/// An ER end's marker `(width, height, body)` for head size `s`, drawn pointing right
+/// with the entity at the right edge.
+fn er_marker(max: ErMark, min: Option<ErMark>, s: f64, color: &str) -> (f64, f64, String) {
+    // In head sizes from the entity: where the max mark ends, where the min mark sits,
+    // and how far the marker reaches.
+    let outer: f64 = if max == ErMark::Crow { 1.3 } else { 0.5 };
+    let min_at = outer + if min == Some(ErMark::Ring) { 0.9 } else { 0.4 };
+    let far = match min {
+        Some(ErMark::Ring) => min_at + 0.6,
+        Some(_) => min_at + 0.15,
+        None => 0.0,
+    }
+    .max(1.6);
+    let px = |v: f64| (v * s * 100.0).round() / 100.0;
+    let (w, h, b) = (px(far), px(0.8), px(1.6));
+    let mark = |m: ErMark, d: f64| match m {
+        // Three prongs fanning out *onto* the entity from a point one head back.
+        ErMark::Crow => format!(
+            r#"<path d="M{r} {h} L{w} 0 M{r} {h} L{w} {b} M0 {h} L{w} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
+            r = px(far - outer)
+        ),
+        ErMark::Bar => format!(r#"<path d="M{x} 0 V{b}" fill="none" stroke="{color}" stroke-width="1.2"/>"#, x = px(far - d)),
+        ErMark::Ring => format!(
+            r#"<circle cx="{x}" cy="{h}" r="{r}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
+            x = px(far - d),
+            r = px(0.45)
+        ),
+    };
+    let body = mark(max, 0.5) + &min.map_or_else(String::new, |m| mark(m, min_at));
+    (w, b, body)
+}
+
 /// Arrowheads used, keyed by `(draw.io marker name, colour, filled)` → marker id. Ids are
 /// stable per kind (`marker-er-many-…`, `marker-uml-triangle-…`) so they're greppable.
 #[derive(Default)]
@@ -105,16 +161,13 @@ impl Markers {
         }
         let key = (k.clone(), color.to_string(), filled);
         let n = self.0.len();
-        let family = match k.as_str() {
-            "ermany" => "er-many",
-            "erone" | "ermandone" => "er-one",
-            "erzerotoone" => "er-zero-one",
+        let family = er_end(&k).map(|(.., family)| family).unwrap_or_else(|| match k.as_str() {
             "block" | "blockthin" | "classic" | "classicthin" if !filled => "uml-triangle",
             "diamond" | "diamondthin" => "diamond",
             "oval" | "circle" => "circle",
             "open" | "openthin" => "open",
             _ => "arrow",
-        };
+        });
         Some(self.0.entry(key).or_insert_with(|| format!("marker-{family}-{n}")).clone())
     }
 
@@ -123,21 +176,8 @@ impl Markers {
             let s = size;
             let fill = if *filled { color.as_str() } else { "none" };
             // Drawn pointing right, tip at (s, s/2); `auto-start-reverse` flips tails.
-            let (vw, vh, body) = match kind.as_str() {
-                // Crow's foot: three prongs fanning out *onto* the entity (tip side), from a
-                // point one head back along the line.
-                "ermany" => (s * 1.6, s * 1.6, format!(
-                    r#"<path d="M{x} {h} L{a} 0 M{x} {h} L{a} {b} M0 {h} L{a} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
-                    x = s * 0.3, a = s * 1.6, h = s * 0.8, b = s * 1.6
-                )),
-                "erone" | "ermandone" => (s * 1.6, s * 1.6, format!(
-                    r#"<path d="M{a} 0 V{b} M{c} 0 V{b}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
-                    a = s * 0.7, b = s * 1.6, c = s * 1.1
-                )),
-                "erzerotoone" => (s * 2.0, s * 1.6, format!(
-                    r#"<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{color}" stroke-width="1.2"/><path d="M{x} 0 V{b}" stroke="{color}" stroke-width="1.2"/>"#,
-                    cx = s * 0.6, cy = s * 0.8, r = s * 0.45, x = s * 1.5, b = s * 1.6
-                )),
+            let er = er_end(kind).map(|(max, min, _)| er_marker(max, min, s, color));
+            let (vw, vh, body) = er.unwrap_or_else(|| match kind.as_str() {
                 "diamond" | "diamondthin" => (s * 2.0, s, format!(
                     r#"<path d="M0 {h} L{m} 0 L{e} {h} L{m} {s} Z" fill="{fill}" stroke="{color}" stroke-width="1"/>"#,
                     h = s / 2.0, m = s, e = s * 2.0
@@ -151,7 +191,7 @@ impl Markers {
                     r#"<path d="M0 0 L{s} {h} L0 {s} Z" fill="{fill}" stroke="{color}" stroke-width="1" stroke-linejoin="round"/>"#,
                     h = s / 2.0
                 )),
-            };
+            });
             let markup = format!(
                 r#"<marker id="{id}" viewBox="-1 -1 {a} {b}" refX="{vw}" refY="{ry}" markerWidth="{a}" markerHeight="{b}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">{body}</marker>"#,
                 a = vw + 2.0,
@@ -1037,9 +1077,44 @@ mod tests {
             ..Default::default()
         };
         let xml = render(&payload, "standard");
-        assert!(xml.contains("marker-er-one"));
+        assert!(xml.contains("marker-er-mand-one"));
         assert!(xml.contains("marker-er-many"));
         assert!(xml.contains("[PK]") || xml.contains("id"));
+    }
+
+    /// Each draw.io ER end draws its own marks, max mark at the entity (the right edge),
+    /// min mark further out (docs section 100).
+    #[test]
+    fn test_er_markers_draw_min_and_max() {
+        // (marker, family, bars, rings, crow's feet)
+        let cases = [
+            ("ERmandOne", "er-mand-one", 2, 0, 0),
+            ("ERone", "er-one", 1, 0, 0),
+            ("ERzeroToOne", "er-zero-one", 1, 1, 0),
+            ("ERmany", "er-many", 0, 0, 1),
+            ("ERoneToMany", "er-one-many", 1, 0, 1),
+            ("ERzeroToMany", "er-zero-many", 0, 1, 1),
+        ];
+        for (kind, family, bars, rings, crows) in cases {
+            let mut markers = Markers::default();
+            let id = markers.id(kind, "#000", false).unwrap();
+            assert!(id.starts_with(&format!("marker-{family}-")), "{kind}: {id}");
+            let mut buf = Vec::new();
+            markers.write_defs(&mut Writer::new(Cursor::new(&mut buf)), 7.0).unwrap();
+            let defs = String::from_utf8(buf).unwrap();
+            assert_eq!(defs.matches(" V").count(), bars, "{kind}: {defs}");
+            assert_eq!(defs.matches("<circle").count(), rings, "{kind}: {defs}");
+            assert_eq!(defs.matches(" L").count(), 3 * crows, "{kind}: {defs}");
+            // The max mark (drawn first: a bar, or the crow's root) is nearer the entity
+            // than the min mark (a ring, or the second path).
+            let xs = |p: &str| -> Vec<f64> {
+                defs.match_indices(p).map(|(i, _)| defs[i + p.len()..].split(['"', ' ']).next().unwrap().parse().unwrap()).collect()
+            };
+            let (paths, rings) = (xs("<path d=\"M"), xs("cx=\""));
+            if let Some(&min_x) = rings.first().or(paths.get(1)) {
+                assert!(min_x < paths[0], "{kind}: min mark at {min_x}, max at {}: {defs}", paths[0]);
+            }
+        }
     }
 
     #[test]

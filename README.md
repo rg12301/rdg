@@ -41,6 +41,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     label nearer than a stub to another, the same gap the lineup's label guard
     measures, so labels no longer stack into one block (kubernetes' "scale signal")
     and youtube's "query" drops its step; docs section 85.
+  - *An ER end states its minimum and maximum*: each crow's-foot end shows its
+    minimum and maximum, the maximum at the table, the same in SVG and draw.io:
+    `zero_to_many` is now `||` at the parent and `o<` at the child (it drew the
+    reverse), every "exactly one" end is `||`, and the new `one_to_zero_or_one`
+    (`1:0..1`) draws `o|` at the child; docs section 100.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

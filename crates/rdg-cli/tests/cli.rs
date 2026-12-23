@@ -1232,3 +1232,35 @@ edges:
         }
     }
 }
+
+/// Each crow's-foot end states its minimum and maximum, the maximum at the table (docs
+/// section 100): `zero_to_many` drew the parent's end as "zero or one" and the child's as
+/// a bare crow's foot, the reverse of "a parent has zero or many children", and draw.io's
+/// one-bar `ERone` showed where the SVG drew two bars.
+#[test]
+fn test_an_er_end_states_its_minimum_and_maximum() {
+    let yaml = "diagram_type: erd\nnodes:\n  - {id: a, label: a, type: table}\n  - {id: b, label: b, type: table}\n  - {id: c, label: c, type: table}\n  - {id: d, label: d, type: table}\nedges:\n  - {from: a, to: b, edge_style: zero_to_many}\n  - {from: a, to: c, edge_style: one_to_one}\n  - {from: a, to: d, edge_style: \"1:0..1\"}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_er_ends_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let drawio = render("drawio");
+    let mut ends: Vec<&str> = drawio
+        .split("endArrow=")
+        .skip(1)
+        .filter(|s| s.contains("startArrow=ERmandOne;"))
+        .map(|s| s.split(';').next().unwrap())
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, ["ERmandOne", "ERzeroToMany", "ERzeroToOne"], "the child ends of edges whose parent end is `||`");
+    let svg = render("svg");
+    for family in ["er-mand-one", "er-zero-many", "er-zero-one"] {
+        assert!(svg.contains(&format!("<marker id=\"marker-{family}-")), "no {family} marker");
+    }
+    assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
+}

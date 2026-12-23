@@ -3818,3 +3818,37 @@ block), observability ("remote write" off "rules"), video conferencing (the summ
 orange arrow meets the tile, not its corner). Same: order state machine ("if paid" 20 px
 lower), tcp ("SYN+ACK / ACK" onto its vertical leg, "SYN / SYN+ACK" under its leg).
 Test: `test_a_label_keeps_the_air_the_lineup_holds_labels_to` (cli).
+
+## 100. An ER end states its minimum and maximum (2026-12-23)
+
+In crow's-foot notation every end of a relationship states a minimum and a maximum,
+the maximum nearest the table: `||` exactly one, `o|` zero or one, `|<` one or many,
+`o<` zero or many (Mermaid, PlantUML's IE notation and draw.io's ER markers all draw
+it so). rdg had it wrong three ways. `zero_to_many` drew "zero or one" at the parent
+and a bare crow's foot at the child, which says a child's parent is optional, the
+reverse of what the style and its aliases (`0..*`, `0:n`) mean and of how the bundled
+schemas use it (a lesson may have no quiz, every quiz has its lesson). The SVG knew
+only three of draw.io's six ER markers, so `ERzeroToMany` and `ERoneToMany` fell back
+to the flow arrowhead, and it drew `ERone` as two bars where draw.io draws one, so the
+bundled .drawio files showed a bare `|` where the SVG showed `||`. And an optional
+one-to-one ("a loan may incur a fine") could only be drawn as exactly one at both ends.
+
+The SVG now draws each of draw.io's six ER markers as draw.io does, from one table of
+(maximum, minimum) marks: `ERmandOne` two bars, `ERone` one bar, `ERzeroToOne` ring
+and bar, `ERmany` the crow's foot alone, `ERoneToMany` bar and crow's foot,
+`ERzeroToMany` ring and crow's foot; the maximum sits at the table, the minimum
+further out along the line, and nothing ER-like falls back to the arrowhead. The
+theme gives every "exactly one" end `ERmandOne`, so both backends show `||`:
+`zero_to_many` is `||` at the parent (`from`) and `o<` at the child, `one_to_many`
+keeps its bare crow's foot at the child and gets `||` at the parent, `one_to_one` is
+`||` at both ends, `many_to_many` is unchanged. A new style `one_to_zero_or_one`
+(aliases `1:0..1`, `0..1`) draws `||` at the parent and `o|` at the child.
+
+Measured over the 54 harness drawings: no fixture differs in any metric (markers
+only; no box or line moves). Five drawings change, all in their markers: learning
+platform's three `zero_to_many` arrows (lessons to quizzes, enrolments to reviews and
+to certificates) now read `||` at the parent and `o<` at the child in both backends;
+in ecommerce, hospital, library and learning platform the .drawio files show `||`
+where they showed `|` at every one-end, and the SVGs only rename those markers
+(`marker-er-mand-one`); the architecture doc's one `one_to_many` arrow likewise.
+Test: `test_an_er_end_states_its_minimum_and_maximum` (cli).

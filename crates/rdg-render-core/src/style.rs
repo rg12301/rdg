@@ -18,8 +18,8 @@ pub const NODE_TYPES: &[&str] = &[
 /// Every `edge_style` the renderers understand (aliases included).
 pub const EDGE_STYLES: &[&str] = &[
     "flow", "async", "error", "fallback", "data", "stream", "bidirectional", "bi", "sync", "call",
-    "reply", "return", "one_to_many", "many_to_many", "one_to_one", "zero_to_many", "inheritance",
-    "realization", "composition", "aggregation", "dependency",
+    "reply", "return", "one_to_many", "many_to_many", "one_to_one", "zero_to_many",
+    "one_to_zero_or_one", "inheritance", "realization", "composition", "aggregation", "dependency",
 ];
 
 

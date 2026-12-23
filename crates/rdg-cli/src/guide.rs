@@ -98,6 +98,7 @@ NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cy
               participant|actor   Anything else renders as a neutral card (--check warns).
 EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
+              one_to_zero_or_one
               inheritance  realization  composition  aggregation  dependency
 
 DIAGRAM TYPES architecture (default) | flowchart | sequence | erd | class | state
@@ -267,8 +268,15 @@ STATE MACHINE (diagram_type: state)
 ERD (diagram_type: erd)
   - `type: table` with `fields:` of \"name TYPE [PK|FK]\" rows; 6-15 tables; name
     tables as in the schema. Edges `edge_style: one_to_many | many_to_many |
-    one_to_one | zero_to_many` from parent to child, labelled with the verb
-    (\"publishes\", \"holds\") when it adds meaning.
+    one_to_one | zero_to_many | one_to_zero_or_one` from parent to child,
+    labelled with the verb (\"publishes\", \"holds\") when it adds meaning.
+  - Each end states a minimum and a maximum, the maximum at the table: `||`
+    exactly one, `o|` zero or one, `o<` zero or many, a bare crow's foot many.
+    one_to_many: one parent `||`, many children (crow's foot).
+    zero_to_many: one parent `||`; a parent has zero or many children `o<`.
+    one_to_one: exactly one at both ends `||`.
+    one_to_zero_or_one: one parent `||`; a parent has zero or one child `o|`.
+    many_to_many: a crow's foot at both ends.
   - Junction tables are tables; do not draw columns that exist only to join.
 
 DATA PIPELINE / ETL (direction: lr)
@@ -494,7 +502,9 @@ Styles (edge_style)
   data | stream         thicker indigo line (reads/writes, replication)
   error | fallback      dashed red line, hollow arrow
   bidirectional         arrows at both ends
-  one_to_many, many_to_many, one_to_one, zero_to_many      ER crow's-foot ends
+  one_to_many, many_to_many, one_to_one, zero_to_many,
+  one_to_zero_or_one    ER crow's-foot ends; the child end of zero_to_many is
+                        \"zero or many\" (o<), of one_to_zero_or_one \"zero or one\" (o|)
   inheritance, realization, composition, aggregation, dependency   UML ends
 
 Placement (automatic)

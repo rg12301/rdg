@@ -1539,7 +1539,7 @@ pub struct EdgeDef {
 
     /// Optional semantic edge style: `flow`, `async`, `error`, `data`, `bidirectional`,
     /// `sync`, `reply`, `self`, `one_to_many`, `many_to_many`, `one_to_one`, `zero_to_many`,
-    /// `inheritance`, `composition`, `aggregation`, `realization`, `dependency`.
+    /// `one_to_zero_or_one`, `inheritance`, `composition`, `aggregation`, `realization`, `dependency`.
     #[serde(default, alias = "style", alias = "type")]
     pub edge_style: Option<String>,
 
@@ -1640,6 +1640,7 @@ impl EdgeDef {
                 "*..*" | "m:n" | "many_to_many" => "many_to_many".to_string(),
                 "1..1" | "1:1" | "one_to_one" => "one_to_one".to_string(),
                 "0..*" | "0:n" | "zero_to_many" => "zero_to_many".to_string(),
+                "0..1" | "1:0..1" | "one_to_zero_or_one" => "one_to_zero_or_one".to_string(),
                 "inheritance" | "extends" | "is_a" => "inheritance".to_string(),
                 "realization" | "implements" => "realization".to_string(),
                 "composition" => "composition".to_string(),
@@ -1983,7 +1984,7 @@ const JSON_SCHEMA: &str = r##"{
             "enum": [
               "flow", "async", "error", "data", "bidirectional",
               "sync", "reply", "self",
-              "one_to_many", "many_to_many", "one_to_one", "zero_to_many",
+              "one_to_many", "many_to_many", "one_to_one", "zero_to_many", "one_to_zero_or_one",
               "inheritance", "composition", "aggregation", "realization", "dependency"
             ],
             "default": "flow",

@@ -169,10 +169,13 @@ edge_styles:
   return:        {color: "#9aa3b2", dash: "4 4", head: open, head_fill: false}
   bidirectional: {tail: blockThin, tail_fill: true}
   bi:            {tail: blockThin, tail_fill: true}
-  one_to_many:   {head: ERmany, head_fill: false, tail: ERone, tail_fill: false}
+  # Crow's foot: each end states its minimum and maximum, the maximum at the table
+  # (docs section 100); the tail is the parent (`from`), the head the child.
+  one_to_many:   {head: ERmany, head_fill: false, tail: ERmandOne, tail_fill: false}
   many_to_many:  {head: ERmany, head_fill: false, tail: ERmany, tail_fill: false}
-  one_to_one:    {head: ERone, head_fill: false, tail: ERone, tail_fill: false}
-  zero_to_many:  {head: ERmany, head_fill: false, tail: ERzeroToOne, tail_fill: false}
+  one_to_one:    {head: ERmandOne, head_fill: false, tail: ERmandOne, tail_fill: false}
+  zero_to_many:  {head: ERzeroToMany, head_fill: false, tail: ERmandOne, tail_fill: false}
+  one_to_zero_or_one: {head: ERzeroToOne, head_fill: false, tail: ERmandOne, tail_fill: false}
   inheritance:   {head: block, head_fill: false}
   realization:   {head: block, head_fill: false, dash: "6 4"}
   composition:   {head: none, tail: diamond, tail_fill: true}
