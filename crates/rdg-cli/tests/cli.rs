@@ -1339,3 +1339,40 @@ sequence:
     assert!(!bar.contains("Opacity") && !bar.contains("fillColor=none"), "draw.io: the bar is opaque: {bar}");
     assert!(xml.find("_lifeline\"").is_some_and(|l| l < xml.find("seq_activation_0").unwrap()), "draw.io: the bar is drawn over the lifeline");
 }
+
+/// Each participant's head is repeated under its lifeline (docs section 87), as Mermaid
+/// and PlantUML draw them, so the bottom of a long diagram says whose lines they are;
+/// a destroyed participant ends in its ✕ and gets none. Heads used to be at the top only.
+#[test]
+fn test_participant_heads_repeat_at_the_foot_of_the_lifelines() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Worker}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: start, create: true}
+  - {from: b, to: c, label: stop, destroy: true}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_foot_heads.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The y of each message arrow (the paths with an arrowhead) and of each label text.
+    let last_msg = svg
+        .split("<path")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("marker-end"))
+        .map(|tag| tag.split(" d=\"M ").nth(1).unwrap().split(' ').nth(1).unwrap().parse::<f64>().unwrap())
+        .fold(f64::MIN, f64::max);
+    let text_ys = |label: &str| -> Vec<f64> { svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).map(|t| attr(t, "y").unwrap()).collect() };
+    for label in ["Client", "Server"] {
+        let ys = text_ys(label);
+        assert_eq!(ys.len(), 2, "{label}: a head at the top and one at the foot: {ys:?}");
+        assert!(ys.iter().any(|&y| y > last_msg), "{label}: a head below the last message at {last_msg}: {ys:?}");
+    }
+    assert_eq!(text_ys("Worker").len(), 1, "the destroyed participant's head is not repeated");
+}

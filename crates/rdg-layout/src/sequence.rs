@@ -19,6 +19,9 @@
 //! end close at the separator that ends it, so each operand shows who is mid-call in
 //! it. Bars nest, each level offset by half a bar, and arrows meet the bar's edge, not
 //! the lifeline.
+//!
+//! With the theme's `sequence.foot_heads`, each participant not destroyed gets its head
+//! again under the end of its lifeline, all on one row, as Mermaid and PlantUML draw them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -137,6 +140,10 @@ pub struct SequenceLayoutInfo {
     pub fragments: Vec<SeqFragment>,
     pub dividers: Vec<SeqDivider>,
     pub groups: Vec<SeqGroupBox>,
+    /// The participant heads repeated under the lifelines' ends (theme
+    /// `sequence.foot_heads`), one per participant not destroyed, all tops on one row;
+    /// drawn like the heads in `LayoutResult::positions`, with no arrows attached.
+    pub foot: Vec<(NodeIndex, NodeLayout)>,
     /// Horizontal extent of the content (dividers span it).
     pub min_x: f64,
     pub max_x: f64,
@@ -814,6 +821,15 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             destroyed: st.destroyed.contains_key(&n),
         })
         .collect();
+    // The foot row: each surviving participant's head again, its top where the lifeline ends.
+    let mut foot: Vec<(NodeIndex, NodeLayout)> = if t.seq_foot_heads {
+        order.iter().filter(|n| !st.destroyed.contains_key(n)).map(|&n| (n, NodeLayout { y: bottom, ..positions[&n].clone() })).collect()
+    } else {
+        Vec::new()
+    };
+    let foot_h = foot.iter().map(|(_, nl)| nl.height).fold(0.0, f64::max);
+    // A group box closes under the foot row as far from it as its sides are from the heads.
+    let group_bottom = if foot.is_empty() { bottom + t.px(1.0) } else { bottom + foot_h + group_pad };
     let mut groups: Vec<SeqGroupBox> = Vec::new();
     for gi in 0..compiled.groups.len() {
         let members: Vec<usize> = (0..k).filter(|&i| group_of.get(&order[i]) == Some(&gi)).collect();
@@ -823,7 +839,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
         let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).fold(f64::MIN, f64::max) + group_pad;
         let y = top - group_band;
-        groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: bottom + t.px(1.0) - y });
+        groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: group_bottom - y });
     }
 
     // --- Message labels: in a clear stretch of the arrow ----------------------------
@@ -876,6 +892,9 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     for g in &mut groups {
         g.x += dx;
     }
+    for (_, nl) in &mut foot {
+        nl.x += dx;
+    }
     for n in &mut st.notes {
         n.x += dx;
     }
@@ -910,6 +929,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             fragments: st.fragments,
             dividers: st.dividers,
             groups,
+            foot,
             min_x: min_x + dx,
             max_x: max_x + dx,
         }),
@@ -1018,6 +1038,35 @@ mod tests {
         let bar = &s.activations[0];
         assert_eq!(bar.node, c.node_map["c"]);
         assert!((bar.y0 - s.messages[0].y).abs() < 1e-6 && (bar.y1 - sep).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn heads_repeat_in_one_row_at_the_lifelines_feet() {
+        // b is created and destroyed: its lifeline ends in an ✕ and it gets no foot. The
+        // others (an actor among them) get one each, top-aligned where their lifelines end.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A, type: actor}\n  - {id: b, label: B}\n  - {id: d, label: \"Data\\nstore\"}\n\
+             groups:\n  - {id: g, label: G, nodes: [b, d]}\n\
+             sequence:\n  - {from: a, to: b, label: make, create: true}\n  - {from: b, to: d, label: save}\n  - {from: a, to: b, label: drop, destroy: true}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let feet: Vec<NodeIndex> = s.foot.iter().map(|(n, _)| *n).collect();
+        assert_eq!(feet, [c.node_map["a"], c.node_map["d"]]);
+        let row = s.foot[0].1.y;
+        for (n, nl) in &s.foot {
+            let line = s.lifelines.iter().find(|l| l.node == *n).unwrap();
+            assert!((nl.y - line.y1).abs() < 1e-9 && (nl.y - row).abs() < 1e-9, "{nl:?} {line:?}");
+            let head = &l.positions[n];
+            assert!(nl.x == head.x && nl.width == head.width && nl.height == head.height);
+        }
+        let foot_bottom = s.foot.iter().map(|(_, nl)| nl.y + nl.height).fold(f64::MIN, f64::max);
+        let g = &s.groups[0];
+        assert!(g.y + g.h > foot_bottom, "the group box closes under the foot row: {g:?}, {foot_bottom}");
+        // With the theme's switch off, no foot row and the lifelines end as before.
+        let mut config = LayoutConfig::default();
+        config.tokens.seq_foot_heads = false;
+        let off = compute_sequence_layout(&c, &config).unwrap().sequence_info.unwrap();
+        assert!(off.foot.is_empty() && off.lifeline_bottom_y == s.lifeline_bottom_y);
     }
 
     #[test]

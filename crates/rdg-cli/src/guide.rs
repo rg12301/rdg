@@ -607,8 +607,9 @@ width / arrowheads / label colours, badge colours and size, icon style (colour l
 or mono glyphs) and sizes, which node types are drawn as their logo, the category
 list with each hue and glyph, type → category and type → shape maps, and each edge
 style's colour (a hex value or @category), dash and ends; sequence.message_styles
-replace edge styles in sequence diagrams (async: solid, open head). A theme file may itself
-`extends:` a built-in. Unknown keys are errors.
+replace edge styles in sequence diagrams (async: solid, open head); sequence.foot_heads
+repeats each participant's head under its lifeline (false: at the top only). A theme
+file may itself `extends:` a built-in. Unknown keys are errors.
 ";
 
 const TYPOGRAPHY: &str = "\

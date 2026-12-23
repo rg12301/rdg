@@ -103,6 +103,8 @@ pub struct DesignTokens {
     pub seq_participant_gap: f64,
     /// Vertical room between consecutive messages, beyond their labels, px.
     pub seq_message_gap: f64,
+    /// Repeat each participant's head under the end of its lifeline.
+    pub seq_foot_heads: bool,
     /// Width of an activation bar, px (nested bars step by half of it).
     pub seq_activation_width: f64,
     /// Note text wraps at this many characters.
@@ -309,6 +311,7 @@ impl Default for DesignTokens {
             group_title_wrap_chars: 27,
             seq_participant_gap: 32.0,
             seq_message_gap: 20.0,
+            seq_foot_heads: true,
             seq_activation_width: 10.0,
             seq_note_wrap_chars: 32,
             badge_radius: 9.0,

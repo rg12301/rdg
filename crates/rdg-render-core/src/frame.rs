@@ -115,7 +115,9 @@ pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &Seq
     let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
     let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
     let mut canvas_w = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
-    let mut canvas_h = seq.lifeline_bottom_y + tokens.px(3.0);
+    // Under the lifelines, or under the heads repeated at their feet.
+    let bottom = seq.foot.iter().map(|(_, nl)| nl.y + nl.height).fold(seq.lifeline_bottom_y, f64::max);
+    let mut canvas_h = bottom + tokens.px(3.0);
     let items = legend_enabled(theme, compiled).then(|| legend_items(theme, compiled)).filter(|v| !v.is_empty());
     let legend = items.map(|items| {
         let (row_w, row_h) = legend_size(&items, theme, tokens, f64::INFINITY);
@@ -126,7 +128,7 @@ pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &Seq
             let (w, h) = legend_size(&items, theme, tokens, max_w);
             canvas_h += h + tokens.px(1.0);
             canvas_w = canvas_w.max(seq.min_x + w + tokens.px(3.0));
-            LegendBlock { x: seq.min_x, y: seq.lifeline_bottom_y + tokens.px(2.0), w, h, align: Align::Left, max_w, items }
+            LegendBlock { x: seq.min_x, y: bottom + tokens.px(2.0), w, h, align: Align::Left, max_w, items }
         }
     });
     // The rule under the header: just above the first thing drawn.

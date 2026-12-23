@@ -104,6 +104,9 @@ pub struct SequenceTheme {
     pub participant_gap: f64,
     /// Vertical room between consecutive messages, beyond their labels, px.
     pub message_gap: f64,
+    /// Repeat each participant's head under the end of its lifeline (not under a
+    /// destroyed one's ✕), so the bottom of a long diagram still says whose lines they are.
+    pub foot_heads: bool,
     /// Participant types drawn as a stick figure.
     pub actor_types: Vec<String>,
     pub lifeline: SeqLine,
@@ -631,6 +634,7 @@ impl Theme {
         t.edge_label_wrap_chars = self.edge_label.wrap_chars;
         t.seq_participant_gap = self.sequence.participant_gap;
         t.seq_message_gap = self.sequence.message_gap;
+        t.seq_foot_heads = self.sequence.foot_heads;
         t.seq_activation_width = self.sequence.activation.width;
         t.seq_note_wrap_chars = self.sequence.note.wrap_chars;
         t.badge_radius = self.badge.radius;

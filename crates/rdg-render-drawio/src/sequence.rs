@@ -259,10 +259,11 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, &format!("seq_note_{i}"), &value, &style, (n.x, n.y, n.w, n.h))?;
     }
 
-    // Participants, on top.
-    for node_idx in compiled.graph.node_indices() {
+    // Participants, on top: the heads, then the ones repeated at the lifelines' feet.
+    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, compiled.graph[idx].id.clone())));
+    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, format!("{}_foot", compiled.graph[*idx].id)));
+    for (node_idx, nl, id) in heads.chain(feet) {
         let nd = &compiled.graph[node_idx];
-        let Some(nl) = layout.positions.get(&node_idx) else { continue };
         let look = node_look(theme, nd);
         if look.shape == "actor" {
             let fig = actor_figure_h(tokens) - tokens.px(0.5);
@@ -272,12 +273,12 @@ pub fn render_sequence_drawio(
                 look.stroke, f.family, f.node_title_size, look.title_color, tokens.px(0.5) - 2.0
             );
             let caption: Vec<String> = rdg_layout::node_lines(nd, tokens.wrap_chars_normal).iter().map(|l| esc(&l.text)).collect();
-            write_vertex(&mut w, &nd.id, &caption.join("<br/>"), &style, (nl.x + (nl.width - fw) / 2.0, nl.y, fw, fig))?;
+            write_vertex(&mut w, &id, &caption.join("<br/>"), &style, (nl.x + (nl.width - fw) / 2.0, nl.y, fw, fig))?;
             continue;
         }
         let style = node_style(theme, &look, 0.0);
         let value = format_html_label_with_details(nd, theme, &look, tokens, nd.icon.as_deref());
-        write_vertex(&mut w, &nd.id, &value, &style, (nl.x, nl.y, nl.width, nl.height))?;
+        write_vertex(&mut w, &id, &value, &style, (nl.x, nl.y, nl.width, nl.height))?;
     }
 
     if let Some(l) = &frame.legend {

@@ -3899,3 +3899,33 @@ device flow 10, OAuth sequence 6, saga 11, webhook retry 4. Tests:
 `a_tint_over_a_background_is_solid` (rdg-render-core theme),
 `test_an_activation_bar_hides_the_lifeline_under_it` (cli, light and mono-light, and
 draw.io).
+
+## 87. Participant heads repeat at the foot of the lifelines (2026-12-23)
+
+Every bundled sequence drawing is 1,200-1,700 px tall, and its participant heads stood
+only at the top: at the bottom a reader saw seven to nine bare dashed lines and had to
+scroll up to learn whose they were. Mermaid (`mirrorActors`, on by default) and PlantUML
+(the foot box, shown unless `hide footbox`) repeat the heads under the lifelines;
+sequencediagram.org and WebSequenceDiagrams offer it, and UML allows it.
+
+The theme's `sequence:` section has `foot_heads` (true in light, so in every built-in
+theme). When it is on, the layout puts each participant whose lifeline is not ended by
+a destroy ✕ a second time under its lifeline (`SequenceLayoutInfo::foot`): the same box
+as its head, the same width and height, an actor as its stick figure and name, all tops
+on one row where the lifelines end, so each lifeline ends at its foot box's top edge. A
+participant created mid-diagram gets one too; one destroyed (login's OTP Session,
+blue/green's Kubernetes) does not, its line still ends in the ✕. Group boxes close
+under the foot row, as far below its tallest box as their sides are from the heads, and
+the canvas (and a legend placed under the lifelines) moves down with it. Both renderers
+draw a foot head with the same call as the head (in draw.io a cell `<id>_foot` of the
+same style; SVG icon ids numbered past the top row's, so no id repeats); no arrow
+attaches to one. With `foot_heads: false` every drawing is byte-identical to before.
+
+Measured over the bundled drawings, the eight sequence diagrams change (SVG and draw.io)
+and every other drawing is byte-identical; with the switch off all of them are. Each
+grows by its foot row's height: blue/green 1396 → 1466 px, checkout 1631 → 1701,
+incident response 1470 → 1540, login 1555 → 1625, saga 1581 → 1651, webhook retry
+1378 → 1448 (+70 each, the tallest head a card with a subtitle), OAuth device flow
+1702 → 1754 (+52), OAuth sequence 684 → 734 (+50). Tests:
+`heads_repeat_in_one_row_at_the_lifelines_feet` (rdg-layout sequence),
+`test_participant_heads_repeat_at_the_foot_of_the_lifelines` (cli).

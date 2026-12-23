@@ -242,14 +242,17 @@ pub fn render_sequence_svg(
 
     // Participants, on top.
     let shadow_attr = || theme.node.shadow.then(|| ("filter", "url(#card-shadow)".to_string()));
-    for idx in compiled.graph.node_indices() {
+    // The heads at the top, then the ones repeated at the lifelines' feet (their icon ids
+    // numbered past the top row's, so no id is used twice).
+    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, idx.index())));
+    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, compiled.graph.node_count() + idx.index()));
+    for (idx, nl, n) in heads.chain(feet) {
         let nd = &compiled.graph[idx];
-        let Some(nl) = layout.positions.get(&idx) else { continue };
         let look = node_look(theme, nd);
         if look.shape == "actor" {
             draw_actor(&mut w, theme, tokens, nd, nl.x + nl.width / 2.0, nl.y, &look.stroke, &look.title_color)?;
         } else {
-            draw_node(&mut w, theme, tokens, nd, nl, &look, idx.index(), &shadow_attr)?;
+            draw_node(&mut w, theme, tokens, nd, nl, &look, n, &shadow_attr)?;
         }
     }
 
