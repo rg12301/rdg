@@ -4055,3 +4055,142 @@ FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. T
 `colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
 `a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
 (cli).
+
+## 204. A gantt task starts when the last task it waits for ends (2026-12-24)
+
+A gantt chart (`diagram_type: gantt`) is a plan, so its dates are derived, not typed
+twice: a task starts at its `start` or else when the last of its `after` tasks ends
+(finish to start, the only link kind, as in Mermaid's `after`), and ends at its `end`
+or after its `duration` (`<n>h`, `<n>d`, `<n>w`; a day is a calendar day, weekends
+included, and decimals work: `0.5h`). Moving one task moves every task after it.
+Dates are ISO (`2026-03-02`, or `2026-03-02T22:30` for a plan within a day), never a
+declared `dateFormat`, the source of most Mermaid gantt bugs (#7026, #8055, #5231);
+`today:` is read from the YAML, never from the clock, so a render is reproducible. An
+id defaults to the label, slugged (`Write spec` is `write-spec`). Every inconsistency is
+an error at its path: no `start` and no `after`, an unknown `after` id (with the
+nearest id as a hint), a dependency cycle (named, `a → c → b → a`, found by a depth-first
+walk), an end before the start, or `end` and `duration` together. A task that starts
+before a task it follows ends only warns; a task of no length is drawn as a milestone.
+More sections than the palette's 8 colours is an error. Sections come from `sections:`
+(named groups) or from one flat `tasks:` list whose tasks name their `section`.
+
+The drawing is the convention of planning tools: the time axis runs along the top over
+the plan's span widened to whole ticks (`time::nice`, the shared time scale extended
+in place: line and area output is unchanged), at the d3 tick interval whose labels fit
+their spacing. When a coarser unit's boundary falls inside the span the axis takes two
+tiers: the lower names each tick by its own part (`Mar 9`, `03:00`), the upper names
+each month (or day, over hours) at its left where the name fits its span, the year
+once and where it changes, with a hairline at each boundary; a span inside one month
+keeps one tier. Hairline gridlines run down from each lower tick. One row per task
+(`chart.gantt.row_height`), each section led by a row with its name in bold at the left
+of the label column and its tasks' names right-aligned against the chart; every other
+section sits on a tinted band (`band`) that spans the column and the chart, and
+`weekends: true` shades Saturdays and Sundays (`weekend`). A bar is 0.6 of its row
+(`bar`), rounded, in its section's colour; progress draws the whole bar pale (the fill
+at `remainder` opacity) and the done part solid over it, the percent left to the
+tooltip. A milestone is a diamond of bar height in primary ink at its date, with that
+date (`Apr 24`, or `03:30` on an hour axis) right of it; its name is in the column like
+every task's. A dependency is an orthogonal elbow in the muted arrow colour, 1 px, with
+a 5 px head, tried in this order and taking the first route that touches no other
+bar, diamond or milestone date: onto a milestone that falls within the predecessor's
+span, straight down to its top corner; to a successor that starts later, right along
+the predecessor's row and down onto the successor 8 px in from its start (`arrow_stub`);
+to one that starts at the end, down from 8 px inside the predecessor's end and right
+into the successor's start; otherwise down into the gap under the predecessor's row,
+back left, down and right into the start (a successor starting no later than the way
+down, a milestone followed by a task on the same date). Every bar, diamond and
+milestone date that is not one of the arrow's two ends counts, in every row the route
+passes, not only the rows of its ends. When all four cross something, the arrow
+detours through the gaps between rows: down from the predecessor's end into the gap
+past its row, along that gap to a column one to three stubs left of a blocking box's
+start or right of its end (inside the plot), down that column to the gap before the
+successor's row, along it and into the start; the shortest such detour wins that
+crosses nothing and runs along no arrow already drawn (two arrows sharing a column
+read as one). Only when no route is clear does the arrow take the one with the fewest
+crossings, and a surface-coloured line `arrow_halo` (2 px) wider each side lies under
+each piece where it crosses. In draw.io a bar is a rect
+vertex, a milestone a `rhombus` vertex and each arrow a real `orthogonalEdgeStyle` edge
+from its predecessor's cell to its successor's, with fixed exit and entry points and
+the elbow as waypoints, so moving a bar in draw.io keeps its links. The today line is
+dashed in the reference style over the rows, with "Today" above the axis; a `today`
+outside the plan warns and draws nothing.
+
+Measured on the examples: the product launch's 12 tasks in 3 sections span Mar 2 to Apr
+27, weekly ticks on Mondays under "Mar 2026" and "Apr"; its 12 dependencies are 9
+elbows, 2 straight drops onto milestones (QA to Beta, the listing to the launch), one
+step back (the beta to the store listing, which starts the same day) and one detour:
+visual design to the app ran straight down through the Public API bar in the first cut
+(every plain route crossed it and the fallback took the first), and now runs left
+along the gap under its row to a column two stubs before the API bar's start (one stub
+would run along the arrow into the API), down, and in. No arrow crosses a bar it does
+not connect in either example (checked on the SVG). The migration
+plan's 8 tasks run 22:00 to 05:30 on an hour axis from 22:00 to 06:00 under "May 16,
+2026" and "May 17"; its two milestones each lead into a task on the same minute by a
+step back. Test: `after_starts_at_the_latest_end_it_waits_for`,
+`durations_read_hours_days_and_weeks`, `a_cycle_is_named_and_unknown_ids_get_a_hint`,
+`a_milestone_is_a_diamond_of_bar_height_at_its_date`,
+`an_arrow_runs_from_the_predecessors_end_to_the_successors_start`,
+`no_label_overlaps_a_bar`, `output_is_the_same_on_every_run_and_today_is_only_what_the_yaml_says`,
+`a_two_month_plan_has_two_tiers_and_an_hour_plan_hour_ticks`,
+`an_arrow_blocked_on_every_plain_route_detours_through_the_gaps`,
+`with_no_clear_route_an_arrow_takes_the_fewest_crossings`,
+`progress_draws_the_done_part_solid_over_a_pale_bar` (rdg-chart),
+`nice_widens_to_kept_boundaries` (time), `a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head`
+(svg), `a_dependency_arrow_is_an_edge_attached_to_its_bars` (drawio),
+`gantt_and_timeline_payloads_parse` (schema), `test_gantt_chart_renders_to_svg_and_drawio`,
+`test_gantt_chart_errors_name_the_cycle_and_the_unknown_id` (cli).
+
+## 205. A timeline's labels climb a level rather than overlap (2026-12-24)
+
+A timeline (`diagram_type: timeline`) puts dated `events` on one proportional time axis
+(the shared time scale, its domain widened to whole ticks so every date lies on it); a
+linear, chronological layout is the most common and the most readable of the timeline
+designs Brehmer et al. surveyed (Timelines Revisited, 2017). A point event is a dot
+(`dot_radius` 5, ringed in the canvas colour) with a stem to its label: the date in the
+muted colour, the label, then `detail` muted and wrapped (`wrap`). Dates print at the
+precision they were written, read from the text, since `2022-01` and `2022` are the same
+instant: `2019`, `Jun 2019`, `Mar 14, 2021`, and a time of day names its date only at
+the first event and where the date changes (`Mar 14 02:05`, then `02:11`). A period (an
+event with `end`) is a rounded bar from its date to its end on a lane of its own,
+lanes packed first fit, its label beneath it and its dates sharing their context
+(`Jan – Sep 2022`, `02:10 – 02:52`). Sections take palette slots in order of first
+mention; two or more take a legend, and an event of no section beside named ones is the
+neutral grey.
+
+Across (the default), periods take lanes under the axis's tick labels, a period's
+detail wrapped to its bar's width (no narrower than its date and label), so the dots
+beside it can still stand below the axis. Each label is a flag: the stem at the date,
+the text just right of it. Right to left, a flag takes on each side the level above
+every placed label it would cover (its own box and the label spacing), so no two labels
+on a level overlap and no stem, rising to its own level, crosses a lower label; it goes
+to the side where that level is lower, alternating on a tie, and above wherever a stem
+below would cross a period's bar or label. A tick label a stem below passes keeps a
+knock-out in the canvas colour behind it. Down (`direction: vertical`), the axis runs
+down the left with its tick labels left of it, periods on lanes right of it, and every
+label stands in one column right of the lanes, as near its date as the others allow:
+isotonic regression on the targets less the heights above them (`labels::spread` with
+no gap), clipped so the first name is no higher than the axis's top (for ascending
+targets the clipped free fit is the bounded one, so the later labels stay where they
+were). The axis is at least the plot's height, or the labels' total height when that is
+more, and then grows (2 % a step, the scale staying linear: time is the data) until
+every name sits within one text line of its date, up to `stretch` (3) plot heights;
+past that cap the spread does the rest. A moved label's leader runs level from its dot
+past the lanes, then straight to the label. Leaders are drawn over the period bars they
+cross (a dot's leader must pass the lanes between the axis and the column) and under
+the dots.
+
+Measured on the examples: the project history's 12 events (10 points, 2 periods) stand
+6 above the axis on 5 levels and 4 below on 3; strict alternation with every dot near a
+period forced above (the first cut) stacked 8 levels above. The Rust rewrite's detail wraps to its
+80 px bar in two lines. The incident's 9 events run 02:05 to 03:20 down the page. At the
+plot's height (the first cut) the labels between 02:09 and 02:52 drifted down in a
+block, "02:31" about 140 px and "02:52" about 85 px below their dots; the axis now grows
+to its 1080 px cap (02:09 and 02:10 are a minute apart, too close for any length under
+the cap), every label from 02:24 on sits level with its dot, and the three from 02:09
+to 02:16 move down by under 50 px. Test:
+`flags_alternate_then_climb_over_what_they_would_cover`,
+`labels_never_overlap_and_stems_never_cross_them` (20 random sets, fixed seed),
+`a_period_bar_spans_exactly_its_dates`, `vertical_and_horizontal_give_the_same_order`,
+`the_domain_holds_every_date`, `times_of_day_name_their_date_once`,
+`down_the_axis_grows_until_each_name_is_within_a_line_of_its_date` (rdg-chart),
+`test_timeline_renders_to_svg_and_drawio_across_and_down` (cli).

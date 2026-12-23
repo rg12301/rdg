@@ -60,6 +60,8 @@ pub enum Shape {
     Text(Text),
     Card(Card),
     Link(Link),
+    Diamond(Diamond),
+    Arrow(Arrow),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -321,6 +323,37 @@ impl Link {
     }
 }
 
+/// A rhombus (a milestone) centred on `(cx, cy)`, `w` wide and `h` tall.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Diamond {
+    pub cx: f64,
+    pub cy: f64,
+    pub w: f64,
+    pub h: f64,
+    pub fill: String,
+    pub stroke: Option<Stroke>,
+}
+
+impl Diamond {
+    /// The corners clockwise from the top.
+    pub fn corners(&self) -> [(f64, f64); 4] {
+        let (hw, hh) = (self.w / 2.0, self.h / 2.0);
+        [(self.cx, self.cy - hh), (self.cx + hw, self.cy), (self.cx, self.cy + hh), (self.cx - hw, self.cy)]
+    }
+}
+
+/// A connector through `points` with a filled head `head` px long at the last point.
+/// `from` and `to` are the indices (in [`Scene::items`]) of the marks it joins, so
+/// draw.io keeps it attached when a mark moves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Arrow {
+    pub points: Vec<(f64, f64)>,
+    pub stroke: Stroke,
+    pub head: f64,
+    pub from: Option<usize>,
+    pub to: Option<usize>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
     Start,
@@ -390,7 +423,7 @@ impl Shape {
         match self {
             Shape::Rect(r) => (r.x, r.y, r.x + r.w, r.y + r.h),
             Shape::Line(l) => (l.x1.min(l.x2), l.y1.min(l.y2), l.x1.max(l.x2), l.y1.max(l.y2)),
-            Shape::Polyline(p) => p.points.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y))),
+            Shape::Polyline(Polyline { points, .. }) | Shape::Arrow(Arrow { points, .. }) => points.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y))),
             Shape::Path(p) => p.bounds().unwrap_or_default(),
             Shape::Circle(c) => (c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r),
             // The whole disc: a slice's draw.io cell is the circle's box.
@@ -398,6 +431,7 @@ impl Shape {
             Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
             Shape::Card(c) => (c.x, c.y, c.x + c.w, c.y + c.h),
             Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),
+            Shape::Diamond(d) => (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.cx + d.w / 2.0, d.cy + d.h / 2.0),
         }
     }
 
@@ -406,7 +440,7 @@ impl Shape {
         match self {
             Shape::Rect(r) => (r.x, r.y) = (r.x + dx, r.y + dy),
             Shape::Line(l) => (l.x1, l.y1, l.x2, l.y2) = (l.x1 + dx, l.y1 + dy, l.x2 + dx, l.y2 + dy),
-            Shape::Polyline(p) => p.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
+            Shape::Polyline(Polyline { points, .. }) | Shape::Arrow(Arrow { points, .. }) => points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
             Shape::Path(p) => {
                 for s in &mut p.segs {
                     match s {
@@ -426,6 +460,7 @@ impl Shape {
                 c.lines.iter_mut().for_each(|t| (t.x, t.y) = (t.x + dx, t.y + dy));
             }
             Shape::Link(l) => l.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
+            Shape::Diamond(d) => (d.cx, d.cy) = (d.cx + dx, d.cy + dy),
         }
     }
 }

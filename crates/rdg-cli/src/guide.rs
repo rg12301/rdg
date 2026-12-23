@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -721,8 +721,9 @@ const CHARTS: &str = "\
 CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
-`column`), `line`, `area`, `pie` or `donut`. It has no nodes, edges or groups; title, description,
-theme, legend and canvas work as in every diagram.
+`column`), `line`, `area`, `pie`, `donut`, `gantt` or `timeline`. It has no nodes,
+edges or groups; title, description, theme, legend and canvas work as in every
+diagram.
 
   diagram_type: bar
   title: Quarterly revenue
@@ -825,6 +826,60 @@ MINDMAP
           goes on two lines; text is never clipped.
   Depth   More than 4 levels below the root warns: move the detail into a second
           map.
+
+GANTT
+
+  diagram_type: gantt
+  title: Mobile app launch
+  today: 2026-04-08                    # a dashed Today line; never read from the clock
+  weekends: true                       # shade Saturdays and Sundays
+  sections:                            # each section one palette colour, at most 8
+    - name: Build
+      tasks:
+        - {id: api, label: Public API, start: 2026-03-16, duration: 3w, progress: 40}
+        - {id: app, label: Mobile app, start: 2026-03-23, end: 2026-04-17}
+        - {id: qa, label: QA, after: [api, app], duration: 5d}
+        - {label: Beta, after: qa, milestone: true}
+
+  Or one list:                        tasks: [{label: QA, section: Build, ...}]
+
+RULES
+  Dates   ISO dates, or date-times (2026-05-16T22:30) for a plan within a day.
+  Spans   `start`, else the latest end of every `after` id (finish to start);
+          `end`, else start + `duration`: <n>h, <n>d or <n>w (d is a calendar day,
+          weekends included; 0.5h for half an hour). `end` and
+          `duration` together, an unknown id, a cycle or an end before its start are
+          errors at the task's path. `id` defaults to the label, slugged.
+  Marks   One row per task; a milestone is a diamond at its date, its date beside
+          it. Progress darkens the done part of the bar; the percent is in the
+          tooltip, not printed.
+  Axis    Along the top, in two tiers when the plan crosses a month (or a day, for
+          hours): months over weeks or days, days over hours.
+  Arrows  Each dependency is an elbow from the end of one bar to the start of the
+          next, detouring through the gaps between rows to keep off other bars; in
+          draw.io a real edge.
+
+TIMELINE
+
+  diagram_type: timeline
+  title: How rdg got here
+  direction: horizontal                # horizontal (default) | vertical
+  events:                              # any order; drawn by date
+    - {date: 2023-02, label: First commit, detail: A Python script, section: Releases}
+    - {date: 2023-09, end: 2024-03, label: Rust rewrite, section: Engineering}
+    - {date: 2026-03-14T02:05, label: Alert fires}   # a time of day
+
+RULES
+  Dates   Written to their precision and printed so: 2019, Jun 2019, Mar 14, 2021,
+          02:05 (a time names its date at the first and where the date changes).
+  Marks   A point is a dot on the axis with a stem to its label (date, label, then
+          `detail`, muted and wrapped); a period (`end`) a rounded bar on its own lane
+          under the axis, its label beneath it.
+  Labels  Across, labels go above or below the axis, whichever is lower, and climb a
+          level rather than overlap a label or cross a stem. Down, the axis runs on
+          the left and every label stands in one column, moved apart in order; the
+          axis grows (up to 3 plot heights) to keep each label by its date.
+  Sections Each section a palette colour (at most 8); two or more take a legend.
 ";
 
 pub fn text(topic: Topic) -> String {

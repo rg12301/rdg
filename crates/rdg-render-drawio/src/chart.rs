@@ -14,7 +14,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Card, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -121,6 +121,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{}", compress(&stencil(p, x0, y0, pw, ph)), stroke_style(p.stroke.as_ref()));
                 vertex(&mut w, &id, "", &style, (x0, y0, pw, ph))?;
             }
+            Shape::Diamond(d) => {
+                let style = format!("rhombus;html=1;fillColor={};{}", d.fill, stroke_style(d.stroke.as_ref()));
+                vertex(&mut w, &id, "", &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
+            }
+            Shape::Arrow(a) => arrow(&mut w, scene, &id, a)?,
         }
     }
     for name in ["root", "mxGraphModel", "diagram", "mxfile"] {
@@ -233,6 +238,47 @@ fn card_style(c: &Card, font: &str) -> String {
     style
 }
 
+/// A connector edge: attached to the cells of the marks it joins (at the exact points
+/// the scene's route leaves and enters them), the route's bends as waypoints.
+fn arrow(w: &mut W, scene: &Scene, id: &str, a: &Arrow) -> Result<()> {
+    let (Some(&first), Some(&last)) = (a.points.first(), a.points.last()) else {
+        anyhow::bail!("an arrow needs two points");
+    };
+    let mut style = format!("edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize={};{}", num(a.head), stroke_style(Some(&a.stroke)));
+    // Where `p` lies on the cell of item `i`, as draw.io's constraint fractions.
+    let constraint = |i: Option<usize>, p: (f64, f64)| {
+        let (x0, y0, x1, y1) = scene.items.get(i?)?.shape.bounds();
+        let frac = |v: f64, lo: f64, hi: f64| if hi > lo { (v - lo) / (hi - lo) } else { 0.5 };
+        Some((format!("chart-{}", i? + 1), frac(p.0, x0, x1), frac(p.1, y0, y1)))
+    };
+    let mut attrs = vec![("id".to_string(), id.to_string()), ("value".into(), String::new())];
+    if let Some((cell, fx, fy)) = constraint(a.from, first) {
+        let _ = write!(style, "exitX={};exitY={};exitDx=0;exitDy=0;exitPerimeter=0;", turn(fx), turn(fy));
+        attrs.push(("source".into(), cell));
+    }
+    if let Some((cell, fx, fy)) = constraint(a.to, last) {
+        let _ = write!(style, "entryX={};entryY={};entryDx=0;entryDy=0;entryPerimeter=0;", turn(fx), turn(fy));
+        attrs.push(("target".into(), cell));
+    }
+    attrs.splice(2..2, [("style".to_string(), style), ("edge".into(), "1".into()), ("parent".into(), "1".into())]);
+    let mut e = BytesStart::new("mxCell");
+    e.extend_attributes(attrs.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    w.write_event(Event::Start(e))?;
+    start(w, "mxGeometry", &[("relative", "1"), ("as", "geometry")])?;
+    empty(w, "mxPoint", &[("x", &num(first.0)), ("y", &num(first.1)), ("as", "sourcePoint")])?;
+    empty(w, "mxPoint", &[("x", &num(last.0)), ("y", &num(last.1)), ("as", "targetPoint")])?;
+    if a.points.len() > 2 {
+        start(w, "Array", &[("as", "points")])?;
+        for &(x, y) in &a.points[1..a.points.len() - 1] {
+            empty(w, "mxPoint", &[("x", &num(x)), ("y", &num(y))])?;
+        }
+        w.write_event(Event::End(BytesEnd::new("Array")))?;
+    }
+    w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
+    w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+    Ok(())
+}
+
 /// The stencil XML of `p`, in coordinates relative to its box at `(x0, y0)`.
 fn stencil(p: &Path, x0: f64, y0: f64, w: f64, h: f64) -> String {
     let (x, y) = (|v: f64| num(v - x0), |v: f64| num(v - y0));
@@ -304,7 +350,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Corners, Item, Line, Rect, Role, Wedge};
+    use rdg_chart::scene::{Corners, Diamond, Item, Line, Rect, Role, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -365,6 +411,22 @@ mod tests {
         let raw = base64::engine::general_purpose::STANDARD.decode(enc).unwrap();
         let xml = String::from_utf8(inflate_stored(&raw)).unwrap();
         assert!(xml.starts_with("%3Cshape%20w%3D%2210%22%20h%3D%2210%22"), "{xml}");
+    }
+
+    #[test]
+    fn a_dependency_arrow_is_an_edge_attached_to_its_bars() {
+        let bar = |x: f64, y: f64| Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Rect(Rect { x, y, w: 40.0, h: 10.0, fill: "#257de0".into(), corners: Corners::uniform(3.0), hatch: None }) };
+        let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
+        let arrow = Arrow { points: vec![(40.0, 5.0), (68.0, 5.0), (68.0, 30.0)], stroke, head: 5.0, from: Some(0), to: Some(1) };
+        let diamond = Diamond { cx: 120.0, cy: 55.0, w: 10.0, h: 10.0, fill: "#111".into(), stroke: None };
+        let items = vec![bar(0.0, 0.0), bar(60.0, 30.0), Item { role: Role::Mark, series: None, name: None, shape: Shape::Arrow(arrow) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Diamond(diamond) }];
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 100.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        assert!(x.contains(r#"id="chart-3" value="" style="edgeStyle=orthogonalEdgeStyle;"#), "{x}");
+        assert!(x.contains("endArrow=block;endFill=1;endSize=5;"));
+        assert!(x.contains("exitX=1;exitY=0.5;") && x.contains("entryX=0.2;entryY=0;"), "{x}");
+        assert!(x.contains(r#"edge="1" parent="1" source="chart-1" target="chart-2""#), "{x}");
+        assert!(x.contains(r#"<mxPoint x="68" y="5"/>"#));
+        assert!(x.contains(r#"style="rhombus;html=1;fillColor=#111;strokeColor=none;""#));
     }
 
     #[test]

@@ -124,6 +124,8 @@ pub struct ChartTheme {
     pub bar: ChartBar,
     pub line: ChartLine,
     pub pie: ChartPie,
+    pub gantt: ChartGantt,
+    pub timeline: ChartTimeline,
     pub value_label: ChartValueLabel,
     pub legend: ChartLegend,
     pub mindmap: ChartMindmap,
@@ -231,6 +233,84 @@ pub struct ChartPie {
     pub center_size: f64,
     /// Size of the small text under it.
     pub center_label_size: f64,
+}
+
+/// Gantt charts. The time axis uses the axis tokens; bars the palette (a slot per
+/// section) and the bar radius.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartGantt {
+    /// Height of one task row (and of a section's name row), px.
+    pub row_height: f64,
+    /// A bar's (and a milestone's) height as a share of its row.
+    pub bar: f64,
+    pub label_size: f64,
+    /// Task names, right-aligned against the chart.
+    pub label_color: String,
+    /// Section names, bold, left of the task names.
+    pub section_color: String,
+    /// Task names to the chart's left edge, px.
+    pub label_gap: f64,
+    /// How far task names stand in from their section's name at least, px.
+    pub indent: f64,
+    /// Fill of every other section's band.
+    pub band: String,
+    /// Fill of Saturdays and Sundays (`weekends: true`).
+    pub weekend: String,
+    /// Opacity of the part of a bar not yet done (`progress`).
+    pub remainder: f64,
+    /// A milestone diamond's fill: the primary ink.
+    pub milestone: String,
+    /// Dependency arrows: colour, width, head length and the shortest leg, px.
+    pub arrow_color: String,
+    pub arrow_width: f64,
+    pub arrow_head: f64,
+    pub arrow_stub: f64,
+    /// Surface-coloured margin each side of an arrow where it must cross a mark.
+    pub arrow_halo: f64,
+    /// The dashed `today` line and its label.
+    pub today_color: String,
+    pub today_width: f64,
+    pub today_dash: String,
+}
+
+/// Timelines. The axis uses the axis colour; dots and periods the palette (a slot per
+/// section).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartTimeline {
+    /// Width of the time axis line, px.
+    pub axis_width: f64,
+    pub dot_radius: f64,
+    /// Ring in the surface colour around a dot, px.
+    pub dot_ring: f64,
+    /// The line from a dot to its label.
+    pub stem_color: String,
+    pub stem_width: f64,
+    /// The shortest stem: the axis to the nearest labels, px.
+    pub stem: f64,
+    /// Stem to its text, px.
+    pub flag_gap: f64,
+    /// Between two label levels, px.
+    pub level_gap: f64,
+    /// Between two labels on one level (and two periods on one lane), px.
+    pub label_spacing: f64,
+    pub label_size: f64,
+    pub label_color: String,
+    /// The date line over each label.
+    pub date_size: f64,
+    pub date_color: String,
+    /// The `detail` lines under it, wrapped at `wrap` characters.
+    pub detail_size: f64,
+    pub detail_color: String,
+    pub wrap: usize,
+    /// Thickness of a period's bar, px.
+    pub period: f64,
+    /// Between period lanes, px.
+    pub lane_gap: f64,
+    /// A vertical timeline's axis grows to at most this many plot heights to keep each
+    /// label within a line of its date.
+    pub stretch: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

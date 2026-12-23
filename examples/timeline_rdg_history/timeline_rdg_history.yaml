@@ -1,0 +1,18 @@
+# The project's history on one axis: releases as dots, two long efforts as
+# periods under the axis, coloured by section.
+diagram_type: timeline
+title: How rdg got here
+description: From a weekend script to a diagram compiler.
+events:
+  - {date: 2023-02, label: First commit, section: Releases, detail: A Python script that wrote draw.io XML}
+  - {date: 2023-06-12, label: v0.1, section: Releases, detail: Architecture diagrams only}
+  - {date: 2023-09, end: 2024-03, label: Rust rewrite, section: Engineering, detail: One layout engine for every kind}
+  - {date: 2024-04-02, label: v0.5, section: Releases, detail: Sequence and state diagrams}
+  - {date: 2024-07, label: SVG output, section: Engineering}
+  - {date: 2024-10-21, label: v0.8, section: Releases, detail: ERD and class diagrams}
+  - {date: 2025-01, label: Themes, section: Engineering, detail: "Light, dark, classic and mono"}
+  - {date: 2025-03-03, label: v1.0, section: Releases, detail: The YAML schema is stable}
+  - {date: 2025-05, end: 2025-11, label: Router rework, section: Engineering, detail: Orthogonal routing on a grid}
+  - {date: 2025-08-18, label: v1.4, section: Releases}
+  - {date: 2026-01-12, label: v2.0, section: Releases, detail: Charts join the diagrams}
+  - {date: 2026-04, label: Gantt and timeline, section: Engineering}

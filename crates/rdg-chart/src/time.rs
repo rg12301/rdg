@@ -6,10 +6,10 @@
 //! second to one year, the nearer step by ratio, `every` filters on the calendar
 //! field) except that weeks start on Monday, as ISO 8601 weeks do (d3's `timeMonday`).
 
-const MINUTE: i64 = 60;
-const HOUR: i64 = 3600;
-const DAY: i64 = 86_400;
-const WEEK: i64 = 7 * DAY;
+pub const MINUTE: i64 = 60;
+pub const HOUR: i64 = 3600;
+pub const DAY: i64 = 86_400;
+pub const WEEK: i64 = 7 * DAY;
 /// d3's approximate durations, used only to choose an interval.
 const MONTH: i64 = 30 * DAY;
 const YEAR: i64 = 365 * DAY;
@@ -111,6 +111,19 @@ pub enum Unit {
     Year,
 }
 
+impl Unit {
+    /// The unit a two-tier axis names above ticks of this one (months over days or
+    /// weeks, days over hours, years over months); none over years.
+    pub fn coarser(self) -> Option<Unit> {
+        match self {
+            Unit::Second | Unit::Minute | Unit::Hour => Some(Unit::Day),
+            Unit::Day | Unit::Week => Some(Unit::Month),
+            Unit::Month => Some(Unit::Year),
+            Unit::Year => None,
+        }
+    }
+}
+
 /// Every `step`-th `unit` boundary, counted as d3's `interval.every` counts: by the
 /// calendar field (the second of the minute, the day of the month, the month of the
 /// year, the year itself), so 3 months are January, April, July and October.
@@ -167,6 +180,38 @@ impl Interval {
     }
 }
 
+/// Every boundary of `unit` from the last one at or before `start` through `stop`.
+pub fn boundaries(start: i64, stop: i64, unit: Unit) -> Vec<i64> {
+    let iv = Interval { unit, step: 1 };
+    let mut t = iv.floor(start);
+    let mut out = Vec::new();
+    while t <= stop {
+        out.push(t);
+        t = iv.next(t);
+    }
+    out
+}
+
+/// `[start, stop]` widened to boundaries `iv` keeps (d3's `scaleTime().nice(interval)`):
+/// the last one at or before `start`, the first at or after `stop`.
+pub fn nice(start: i64, stop: i64, iv: Interval) -> (i64, i64) {
+    let mut lo = iv.floor(start);
+    while !iv.keeps(lo) {
+        lo = iv.floor(lo - 1);
+    }
+    let mut hi = iv.floor(stop);
+    while hi < stop || !iv.keeps(hi) {
+        hi = iv.next(hi);
+    }
+    (lo, hi)
+}
+
+/// The day of the week, Monday 0 to Sunday 6.
+pub fn weekday(t: i64) -> i64 {
+    // 1970-01-01 was a Thursday.
+    (t.div_euclid(DAY) + 3).rem_euclid(7)
+}
+
 /// d3-scale's `tickInterval`: the interval whose step is nearest (by ratio) to
 /// `(stop - start) / count`; past a year, every `tickStep` years.
 pub fn tick_interval(start: i64, stop: i64, count: f64) -> Interval {
@@ -218,8 +263,18 @@ pub fn precision(ts: &[i64]) -> Unit {
 /// data takes no weekly ticks).
 pub fn ticks(start: i64, stop: i64, count: f64, finest: Unit) -> (Interval, Vec<i64>) {
     let (start, stop) = (start.min(stop), start.max(stop));
+    let iv = interval(start, stop, count, finest);
+    (iv, ticks_of(start, stop, iv))
+}
+
+/// [`tick_interval`], but never finer than every one `finest`.
+pub fn interval(start: i64, stop: i64, count: f64, finest: Unit) -> Interval {
     let iv = tick_interval(start, stop, count);
-    let iv = if iv.unit < finest { Interval { unit: finest, step: 1 } } else { iv };
+    if iv.unit < finest { Interval { unit: finest, step: 1 } } else { iv }
+}
+
+/// The boundaries `iv` keeps from `start` to `stop`, both included.
+pub fn ticks_of(start: i64, stop: i64, iv: Interval) -> Vec<i64> {
     let mut t = iv.floor(start);
     if t < start {
         t = iv.next(t);
@@ -231,13 +286,37 @@ pub fn ticks(start: i64, stop: i64, count: f64, finest: Unit) -> (Interval, Vec<
         }
         t = iv.next(t);
     }
-    (iv, out)
+    out
 }
 
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 fn month_name(c: &Civil) -> &'static str {
     MONTHS[(c.month - 1) as usize]
+}
+
+/// An instant written in `unit`: its own part (`2026`; `Feb`; `Feb 9`; `14:30`;
+/// `14:30:15`) and the next coarser one that places it (the year; the date; none for
+/// a year).
+pub fn label_parts(t: i64, unit: Unit) -> (String, String) {
+    let c = Civil::of(t);
+    match unit {
+        Unit::Year => (c.year.to_string(), String::new()),
+        Unit::Month => (month_name(&c).to_string(), c.year.to_string()),
+        Unit::Day | Unit::Week => (format!("{} {}", month_name(&c), c.day), c.year.to_string()),
+        Unit::Hour | Unit::Minute => (format!("{:02}:{:02}", c.hour, c.minute), format!("{} {}", month_name(&c), c.day)),
+        Unit::Second => (format!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second), format!("{} {}", month_name(&c), c.day)),
+    }
+}
+
+/// The two parts of [`label_parts`] as one label: `Jan 2026`, `Feb 9, 2026`, `Feb 9 14:30`.
+pub fn join_label(own: &str, context: &str, unit: Unit) -> String {
+    match unit {
+        _ if context.is_empty() => own.to_string(),
+        Unit::Month => format!("{own} {context}"),
+        Unit::Day | Unit::Week => format!("{own}, {context}"),
+        _ => format!("{context} {own}"),
+    }
 }
 
 /// Labels for ticks of `unit`: each tick names its own unit (`2026`; `Feb`; `Feb 9`;
@@ -248,22 +327,10 @@ pub fn tick_labels(ticks: &[i64], unit: Unit) -> Vec<String> {
     ticks
         .iter()
         .map(|&t| {
-            let c = Civil::of(t);
-            let (own, context) = match unit {
-                Unit::Year => (c.year.to_string(), String::new()),
-                Unit::Month => (month_name(&c).to_string(), c.year.to_string()),
-                Unit::Day | Unit::Week => (format!("{} {}", month_name(&c), c.day), c.year.to_string()),
-                Unit::Hour | Unit::Minute => (format!("{:02}:{:02}", c.hour, c.minute), format!("{} {}", month_name(&c), c.day)),
-                Unit::Second => (format!("{:02}:{:02}:{:02}", c.hour, c.minute, c.second), format!("{} {}", month_name(&c), c.day)),
-            };
+            let (own, context) = label_parts(t, unit);
             let changed = last_context.as_ref() != Some(&context);
             last_context = Some(context.clone());
-            match unit {
-                _ if !changed || context.is_empty() => own,
-                Unit::Month => format!("{own} {context}"),
-                Unit::Day | Unit::Week => format!("{own}, {context}"),
-                _ => format!("{context} {own}"),
-            }
+            if changed { join_label(&own, &context, unit) } else { own }
         })
         .collect()
 }
@@ -373,6 +440,24 @@ mod tests {
         let (iv, t) = ticks(at("2024-01"), at("2024-03"), 8.0, Unit::Month);
         assert_eq!((iv, t.len()), (Interval { unit: Unit::Month, step: 1 }, 3));
         assert_eq!(ticks(at("2024-01"), at("2024-03"), 8.0, Unit::Second).0.unit, Unit::Week);
+    }
+
+    #[test]
+    fn nice_widens_to_kept_boundaries() {
+        let week = Interval { unit: Unit::Week, step: 1 };
+        // 2026-03-04 is a Wednesday; the plan ends on Saturday 2026-04-25.
+        assert_eq!(nice(at("2026-03-04"), at("2026-04-25"), week), (at("2026-03-02"), at("2026-04-27")));
+        // A boundary stays put.
+        assert_eq!(nice(at("2026-03-02"), at("2026-03-16"), week), (at("2026-03-02"), at("2026-03-16")));
+        let quarters = Interval { unit: Unit::Month, step: 3 };
+        assert_eq!(nice(at("2024-02-10"), at("2024-05-01"), quarters), (at("2024-01-01"), at("2024-07-01")));
+        let hours = Interval { unit: Unit::Hour, step: 2 };
+        assert_eq!(nice(at("2026-03-14T01:30"), at("2026-03-14T08:00"), hours), (at("2026-03-14T00:00"), at("2026-03-14T08:00")));
+        assert_eq!(weekday(at("2026-03-02")), 0);
+        assert_eq!(weekday(at("2026-03-08T23:00")), 6);
+        assert_eq!(boundaries(at("2026-02-20"), at("2026-04-01"), Unit::Month), [at("2026-02-01"), at("2026-03-01"), at("2026-04-01")]);
+        assert_eq!(Unit::Hour.coarser(), Some(Unit::Day));
+        assert_eq!(Unit::Week.coarser(), Some(Unit::Month));
     }
 
     #[test]

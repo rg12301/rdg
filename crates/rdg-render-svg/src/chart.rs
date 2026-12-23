@@ -215,6 +215,31 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
             a.extend(stroke_attrs(&l.stroke));
             el(w, "path", &a)?;
         }
+        Shape::Diamond(d) => {
+            let pts: Vec<String> = d.corners().iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", d.fill.clone())];
+            if let Some(s) = &d.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "polygon", &a)?;
+        }
+        Shape::Arrow(ar) => {
+            // The line stops at the head's base; the head is a filled triangle to the tip.
+            let n = ar.points.len();
+            let (Some(&tip), Some(&prev)) = (ar.points.last(), n.checked_sub(2).and_then(|i| ar.points.get(i))) else { return Ok(()) };
+            let len = (tip.0 - prev.0).hypot(tip.1 - prev.1).max(1e-9);
+            let (ux, uy) = ((tip.0 - prev.0) / len, (tip.1 - prev.1) / len);
+            let base = (tip.0 - ux * ar.head, tip.1 - uy * ar.head);
+            let mut pts: Vec<String> = ar.points[..n - 1].iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            pts.push(format!("{},{}", num(base.0), num(base.1)));
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&ar.stroke));
+            el(w, "polyline", &a)?;
+            let half = ar.head * 0.6;
+            let (l, r) = ((base.0 - uy * half, base.1 + ux * half), (base.0 + uy * half, base.1 - ux * half));
+            let d = format!("M{} {}L{} {}L{} {}Z", num(tip.0), num(tip.1), num(l.0), num(l.1), num(r.0), num(r.1));
+            el(w, "path", &[("d", d), ("fill", ar.stroke.color.clone())])?;
+        }
     }
     Ok(())
 }
@@ -240,7 +265,7 @@ fn text(w: &mut W, t: &Text) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Rect, Side, Wedge};
+    use rdg_chart::scene::{Arrow, Baseline, Diamond, Rect, Side, Text, Wedge};
 
     fn item(shape: Shape) -> Item {
         Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }
@@ -265,6 +290,18 @@ mod tests {
         assert!(svg.contains(r#"fill="url(#hatch-0)""#) && svg.contains("<pattern id=\"hatch-0\""));
         assert!(svg.contains("<title>a · Q1: 3</title>"));
         assert!(svg.contains(r#"y="12.8" text-anchor="end""#) && svg.contains("&lt;Q1&gt;"));
+    }
+
+    #[test]
+    fn a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head() {
+        let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
+        let diamond = Diamond { cx: 50.0, cy: 20.0, w: 10.0, h: 10.0, fill: "#111827".into(), stroke: None };
+        let arrow = Arrow { points: vec![(0.0, 10.0), (20.0, 10.0), (20.0, 40.0)], stroke, head: 5.0, from: None, to: None };
+        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new() };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
+        assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
+        assert!(svg.contains(r##"<path d="M20 40L17 35L23 35Z" fill="#8792a2"/>"##), "{svg}");
     }
 
     #[test]

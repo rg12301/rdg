@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +28,10 @@ pub enum ChartKind {
     Donut,
     /// A central topic with branches, a two-sided tidy tree.
     Mindmap,
+    /// Tasks as bars on a calendar, grouped in sections, with dependencies.
+    Gantt,
+    /// Dated events and periods along one time axis.
+    Timeline,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -93,8 +97,10 @@ pub struct ChartPayload {
     pub other: Option<usize>,
     #[serde(default)]
     pub stack: Stack,
+    /// Bars: vertical (default) or horizontal; a timeline: horizontal (default) or
+    /// vertical. Unset, each kind takes its own default.
     #[serde(default, alias = "direction")]
-    pub orientation: Orientation,
+    pub orientation: Option<Orientation>,
     /// Order (default: author order for bars, largest first for pies).
     #[serde(default)]
     pub sort: Option<Sort>,
@@ -117,6 +123,21 @@ pub struct ChartPayload {
     /// Mindmaps: which sides the first-level branches take.
     #[serde(default)]
     pub layout: Option<MindmapLayout>,
+    /// Gantt: the date of the dashed "Today" line (never read from the clock).
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub today: Option<String>,
+    /// Gantt: shade Saturdays and Sundays.
+    #[serde(default)]
+    pub weekends: bool,
+    /// Gantt: the tasks, grouped into named sections.
+    #[serde(default)]
+    pub sections: Vec<GanttSection>,
+    /// Gantt: the tasks as one list, each naming its `section` (or none).
+    #[serde(default)]
+    pub tasks: Vec<TaskDef>,
+    /// Timeline: the events and periods, in any order.
+    #[serde(default)]
+    pub events: Vec<EventDef>,
 }
 
 /// One mindmap topic: a label and its sub-topics. Written as a map, or as a plain
@@ -160,6 +181,63 @@ pub enum MindmapLayout {
     Balanced,
     /// All to the right of the root.
     Right,
+}
+
+/// A named group of gantt tasks.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GanttSection {
+    #[serde(alias = "title", deserialize_with = "scalar_label")]
+    pub name: String,
+    #[serde(default)]
+    pub tasks: Vec<TaskDef>,
+}
+
+/// One gantt task (or milestone).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TaskDef {
+    /// What `after` names it by (default: the label, slugged).
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub id: Option<String>,
+    #[serde(alias = "name", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// ISO date or date-time.
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub start: Option<String>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub end: Option<String>,
+    /// `<n>h`, `<n>d` (calendar days) or `<n>w`.
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub duration: Option<String>,
+    /// Ids this task starts after (finish to start): one, or a list.
+    #[serde(default, deserialize_with = "one_or_many")]
+    pub after: Vec<String>,
+    /// Percent done, 0 to 100.
+    #[serde(default)]
+    pub progress: Option<f64>,
+    #[serde(default)]
+    pub milestone: bool,
+    /// The section of a task in the flat `tasks` list.
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub section: Option<String>,
+}
+
+/// One timeline event: a point at `date`, or a period to `end`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EventDef {
+    #[serde(alias = "start", deserialize_with = "scalar_label")]
+    pub date: String,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub end: Option<String>,
+    #[serde(alias = "name", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// A muted line (wrapped) under the label.
+    #[serde(default)]
+    pub detail: Option<String>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub section: Option<String>,
 }
 
 /// One named series of values.
@@ -309,6 +387,19 @@ fn xy_points<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<(String
     Vec::<(serde_yaml::Value, Option<f64>)>::deserialize(d)?.into_iter().map(|(x, y)| Ok((scalar_text(&x)?, y.unwrap_or(f64::NAN)))).collect()
 }
 
+fn opt_scalar<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<String>, D::Error> {
+    Option::<serde_yaml::Value>::deserialize(d)?.as_ref().map(scalar_text).transpose()
+}
+
+/// One label or a list of them (`after: spec` or `after: [api, ui]`).
+fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
+    match serde_yaml::Value::deserialize(d)? {
+        serde_yaml::Value::Sequence(items) => items.iter().map(scalar_text).collect(),
+        serde_yaml::Value::Null => Ok(Vec::new()),
+        one => Ok(vec![scalar_text(&one)?]),
+    }
+}
+
 fn scalar_labels<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
     Vec::<serde_yaml::Value>::deserialize(d)?.iter().map(scalar_text).collect()
 }
@@ -351,6 +442,8 @@ impl ChartPayload {
             "pie" => Ok(ChartKind::Pie),
             "donut" => Ok(ChartKind::Donut),
             "mindmap" => Ok(ChartKind::Mindmap),
+            "gantt" => Ok(ChartKind::Gantt),
+            "timeline" => Ok(ChartKind::Timeline),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -404,7 +497,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "center_label": { "type": "string", "description": "Donut: small text under the centre text" },
     "other": { "type": "integer", "minimum": 1, "description": "Pie and donut: keep this many slices and fold the rest into \"Other\"" },
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
-    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "default": "vertical", "description": "Bar charts: vertical columns or horizontal bars (long category labels switch to horizontal on their own)" },
+    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
     "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
@@ -412,10 +505,42 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
     "root": { "$ref": "#/definitions/mindmap_node", "description": "Mindmaps: the central topic; first-level branches (at most 8) under `children`" },
     "layout": { "type": "string", "enum": ["balanced", "right"], "default": "balanced", "description": "Mindmaps: branches split left and right by leaf count (balanced) or all to the right" },
+    "today": { "type": ["string", "number"], "description": "Gantt: the date of the dashed Today line (ISO date; never read from the clock)" },
+    "weekends": { "type": "boolean", "default": false, "description": "Gantt: shade Saturdays and Sundays" },
+    "sections": {
+      "type": "array",
+      "description": "Gantt: named groups of tasks, in order; each section takes a palette colour",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": ["string", "number"] },
+          "tasks": { "type": "array", "items": { "$ref": "#/definitions/gantt_task" } }
+        }
+      }
+    },
+    "tasks": { "type": "array", "items": { "$ref": "#/definitions/gantt_task" }, "description": "Gantt: the tasks as one list (instead of sections), each naming its section" },
+    "events": {
+      "type": "array",
+      "description": "Timeline: dated events (a dot) and periods (a bar, with end), in any order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "label"],
+        "properties": {
+          "date": { "type": ["string", "number"], "description": "ISO date or date-time: 2019, 2019-06, 2021-03-14, 2026-03-14T02:05" },
+          "end": { "type": ["string", "number"], "description": "Makes the event a period from date to end" },
+          "label": { "type": ["string", "number"] },
+          "detail": { "type": "string", "description": "A muted line under the label, wrapped" },
+          "section": { "type": ["string", "number"], "description": "Groups events by colour; two or more sections get a legend" }
+        }
+      }
+    },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "mindmap"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["root"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -442,6 +567,22 @@ const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
         "min": { "type": "number", "description": "Value axis start (bars and areas: at most 0)" },
         "max": { "type": "number", "description": "Value axis end (bars and areas: at least 0)" },
         "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "auto: 1,234 under 10,000 and 12K above; ~s: always compact; , (full): always in full" }
+      }
+    },
+    "gantt_task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "id": { "type": ["string", "number"], "description": "What after names it by (default: the label, slugged)" },
+        "label": { "type": ["string", "number"] },
+        "start": { "type": ["string", "number"], "description": "ISO date or date-time (else the latest end of after)" },
+        "end": { "type": ["string", "number"], "description": "ISO date or date-time (or give duration)" },
+        "duration": { "type": "string", "description": "<n>h, <n>d (calendar days) or <n>w" },
+        "after": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Id(s) this task starts after, finish to start" },
+        "progress": { "type": "number", "minimum": 0, "maximum": 100, "description": "Percent done" },
+        "milestone": { "type": "boolean", "description": "A diamond at the start, no duration" },
+        "section": { "type": ["string", "number"], "description": "Flat tasks list: the section" }
       }
     },
 "##;
@@ -494,6 +635,24 @@ mod tests {
         assert_eq!((pts[0].0.as_str(), pts[0].1, pts[2].0.as_str()), ("2026-01-05", 480.0, "3"));
         assert!(pts[1].1.is_nan() && p.series[1].values.is_empty());
         assert!(is_chart_kind("diagram_type: area\n"));
+    }
+
+    #[test]
+    fn gantt_and_timeline_payloads_parse() {
+        let p = ChartPayload::from_yaml("diagram_type: gantt\ntoday: 2026-03-10\nsections:\n  - name: Build\n    tasks:\n      - {id: api, label: API, start: 2026-03-02, duration: 5d}\n      - {label: Beta, after: api, milestone: true}\n      - {label: UI, after: [api, beta], progress: 40}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Gantt);
+        assert_eq!(p.today.as_deref(), Some("2026-03-10"));
+        let tasks = &p.sections[0].tasks;
+        assert_eq!((tasks[0].id.as_deref(), tasks[0].duration.as_deref()), (Some("api"), Some("5d")));
+        assert_eq!(tasks[1].after, ["api"]);
+        assert_eq!(tasks[2].after, ["api", "beta"]);
+        assert!(tasks[1].milestone && tasks[2].progress == Some(40.0));
+        let t = ChartPayload::from_yaml("diagram_type: timeline\ndirection: vertical\nevents:\n  - {date: 2019, label: First}\n  - {date: 2022-01, end: 2022-09, label: Rewrite, section: Eng}\n").unwrap();
+        assert_eq!(t.kind().unwrap(), ChartKind::Timeline);
+        assert_eq!(t.orientation, Some(Orientation::Vertical));
+        assert_eq!((t.events[0].date.as_str(), t.events[1].end.as_deref()), ("2019", Some("2022-09")));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: gantt\ntasks: [{label: a, durration: 2d}]\n").unwrap_err());
+        assert!(e.contains("did you mean `duration`"), "{e}");
     }
 
     #[test]

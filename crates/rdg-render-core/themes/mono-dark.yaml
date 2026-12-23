@@ -38,4 +38,6 @@ chart:
   axis: {color: "#737373", label_color: "#a3a3a3", title_color: "#a3a3a3"}
   grid: {color: "#262626"}
   value_label: {color: "#fafafa"}
+  gantt: {label_color: "#fafafa", section_color: "#fafafa", band: "#141414", weekend: "#1f1f1f", milestone: "#fafafa", arrow_color: "#737373", today_color: "#a3a3a3"}
+  timeline: {stem_color: "#404040", label_color: "#fafafa", date_color: "#a3a3a3", detail_color: "#a3a3a3"}
   legend: {color: "#a3a3a3"}

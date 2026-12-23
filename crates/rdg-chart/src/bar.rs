@@ -215,7 +215,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let (pi, po) = (bar.padding, bar.padding / 2.0);
     let cat_size = ax.label_size;
     let widest = data.categories.iter().map(|l| ctx.text_width(l, cat_size)).fold(0.0, f64::max);
-    let mut horizontal = p.orientation == Orientation::Horizontal;
+    let mut horizontal = p.orientation == Some(Orientation::Horizontal);
     if !horizontal && widest > Band::new(n, (0.0, c.plot.width), pi, po).bandwidth {
         horizontal = true;
         notes.push("category labels are wider than their columns, so the bars are drawn horizontally".to_string());

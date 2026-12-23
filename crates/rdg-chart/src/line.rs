@@ -213,7 +213,7 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize, area: bool) -> Vec<Issue>
     if !area && p.stack != Stack::None {
         issues.push(Issue { error: true, path: "stack".into(), message: "a line chart does not stack".into(), hint: Some("use `diagram_type: area` to stack series".into()) });
     }
-    if p.orientation != Orientation::Vertical {
+    if p.orientation == Some(Orientation::Horizontal) {
         issues.push(Issue::error("orientation", &format!("a {kind} chart runs along x; only bar charts turn horizontal")));
     }
     if p.sort.is_some_and(|s| s != Sort::None) {

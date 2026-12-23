@@ -1412,3 +1412,77 @@ fn test_mindmap_check_prints_valid() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("✓ valid: mindmap chart"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Gantt charts and timelines
+// -----------------------------------------------------------------------
+
+const GANTT_YAML: &str = "diagram_type: gantt\ntitle: Plan\ntoday: 2026-03-10\nsections:\n  - name: Build\n    tasks:\n      - {id: api, label: API, start: 2026-03-02, duration: 1w}\n      - {id: ui, label: UI, after: api, duration: 5d, progress: 50}\n      - {label: Beta, after: [api, ui], milestone: true}\n";
+
+#[test]
+fn test_gantt_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_gantt_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], GANTT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    assert!(svg.contains("<title>API · Mar 2, 2026, 7d</title>"), "{svg}");
+    assert!(svg.contains(">Today</text>") && svg.contains("<polygon"), "a today line and a milestone diamond: {svg}");
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_gantt_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], GANTT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("rhombus;").count(), 1, "the milestone is a rhombus");
+    // Three dependencies, each a real edge between two cells.
+    assert_eq!(xml.matches("edgeStyle=orthogonalEdgeStyle;").count(), 3, "{xml}");
+    assert_eq!(xml.matches(" edge=\"1\" parent=\"1\" source=\"chart-").count(), 3, "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], GANTT_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: gantt chart"));
+}
+
+#[test]
+fn test_gantt_chart_errors_name_the_cycle_and_the_unknown_id() {
+    let cycle = "diagram_type: gantt\ntasks:\n  - {id: a, label: A, after: b, duration: 1d}\n  - {id: b, label: B, after: a, duration: 1d}\n";
+    let output = run_with_stdin(&["-o", "unused.svg"], cycle);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("a dependency cycle: a → b → a"), "stderr: {stderr}");
+    let unknown = "diagram_type: gantt\ntasks:\n  - {id: spec, label: Spec, start: 2026-03-02, duration: 1d}\n  - {label: Build, after: spek, duration: 1d}\n";
+    let stderr = String::from_utf8_lossy(&run_with_stdin(&["-o", "unused.svg"], unknown).stderr).to_string();
+    assert!(stderr.contains("tasks[1].after") && stderr.contains("did you mean `spec`?"), "stderr: {stderr}");
+}
+
+const TIMELINE_YAML: &str = "diagram_type: timeline\ntitle: History\nevents:\n  - {date: 2019-06, label: First commit, section: Code}\n  - {date: 2021-03-14, label: v1.0, detail: after a long beta, section: Releases}\n  - {date: 2022-01, end: 2022-09, label: Rewrite, section: Code}\n";
+
+#[test]
+fn test_timeline_renders_to_svg_and_drawio_across_and_down() {
+    for direction in ["horizontal", "vertical"] {
+        let yaml = format!("{TIMELINE_YAML}direction: {direction}\n");
+        let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_timeline_{direction}_{}.svg", std::process::id()));
+        let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], &yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+        assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+        assert!(svg.contains("<title>Rewrite · Jan – Sep 2022</title>"), "{svg}");
+        assert!(svg.contains(">Releases</text>"), "two sections: a legend: {svg}");
+        let _ = std::fs::remove_file(&svg_path);
+
+        let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_timeline_{direction}_{}.drawio", std::process::id()));
+        let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], &yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+        assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+        assert_eq!(xml.matches("ellipse;").count(), 2, "two dots: {xml}");
+        let _ = std::fs::remove_file(&drawio_path);
+
+        let output = run_with_stdin(&["--check", "-o", "unused.svg"], &yaml);
+        assert!(output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: timeline chart"));
+    }
+}

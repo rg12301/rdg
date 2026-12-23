@@ -9,10 +9,12 @@ mod axis;
 mod bar;
 mod chrome;
 pub mod format;
+mod gantt;
 pub mod labels;
 mod line;
 mod mindmap;
 mod pie;
+mod timeline;
 pub mod scale;
 pub mod scene;
 pub mod time;
@@ -54,6 +56,8 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         Ok(ChartKind::Area) => line::issues(payload, theme.chart.palette.len(), true),
         Ok(kind @ (ChartKind::Pie | ChartKind::Donut)) => pie::issues(payload, kind, theme.chart.palette.len()),
         Ok(ChartKind::Mindmap) => mindmap::issues(payload, theme.chart.palette.len()),
+        Ok(ChartKind::Gantt) => gantt::issues(payload, theme.chart.palette.len()),
+        Ok(ChartKind::Timeline) => timeline::issues(payload, theme.chart.palette.len()),
         Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
     }
 }
@@ -74,5 +78,7 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Area => Ok(line::layout(payload, &ctx, true)),
         kind @ (ChartKind::Pie | ChartKind::Donut) => Ok(pie::layout(payload, kind, &ctx)),
         ChartKind::Mindmap => Ok(mindmap::layout(payload, &ctx)),
+        ChartKind::Gantt => Ok(gantt::layout(payload, &ctx)),
+        ChartKind::Timeline => Ok(timeline::layout(payload, &ctx)),
     }
 }

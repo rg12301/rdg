@@ -66,6 +66,22 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its subtree, deeper topics on underlines joined by tapering curves; in draw.io
     every topic is one cell and every branch an edge attached to its topics; docs
     section 206.
+  - *Gantt charts*: `diagram_type: gantt` draws tasks as bars on a calendar, one row
+    each, grouped in `sections` (each a palette colour) with bold names in a left
+    column; a task starts at `start` or when the last of its `after` tasks ends and
+    runs to `end` or for a `duration` (`5d`, `2w`, `1.5h`), so a plan reflows when
+    one task moves; milestones are diamonds with their date, progress darkens the
+    done part, dependencies are elbow arrows from end to start (real edges in
+    draw.io), the axis runs along the top in two tiers when the plan crosses a month,
+    and `today:` adds a dashed line; a cycle or an unknown id is an error naming it;
+    docs section 204.
+  - *Timelines*: `diagram_type: timeline` puts dated `events` on one proportional
+    axis: a point is a dot with a stem to its date, label and wrapped detail, a
+    period (`end`) a rounded bar on a lane of its own; across, labels go above or
+    below the axis and climb a level rather than overlap or cross a stem; down
+    (`direction: vertical`) every label stands in one column; dates print at the
+    precision they were written (`2019`, `Jun 2019`, `02:05`), and two or more
+    sections take a legend; docs section 205.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
