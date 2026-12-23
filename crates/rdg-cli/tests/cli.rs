@@ -414,6 +414,27 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
     assert!(total_border_hugs <= 58.0, "arrows tracing a group border: {total_border_hugs} (budget 58)");
 }
 
+/// A layout bet is settled on the finished drawings (docs section 108): fintech's layout
+/// without side columns scored better than the side-column one as freshly routed (8509
+/// against 8695) and worse once both were compacted and finished (8282 against 7692),
+/// and the raw choice shipped 20 crossings, its data arrows run through Accounts.
+#[test]
+fn test_a_layout_bet_is_settled_on_the_finished_drawing() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/fintech_core_banking/fintech_core_banking.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_finished_bet.svg");
+    let out = Command::new(bin())
+        .env("RDG_DEBUG_SPACING", "1")
+        .args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"])
+        .output()
+        .expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let _ = std::fs::remove_file(&out_path);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let line = stderr.lines().find(|l| l.starts_with("spacing:")).expect("spacing line");
+    let crossings: usize = line.split_whitespace().find_map(|t| t.strip_prefix("crossings=")).and_then(|v| v.parse().ok()).expect("crossings field");
+    assert!(crossings <= 13, "fintech's arrows cross {crossings} times — {line}");
+}
+
 /// Pairs of junction dots in `svg` that stand within a port pitch of each other: a bus's
 /// members meet its trunk at one point under one dot (docs sections 64 and 82). The
 /// lineup's slide once moved a trunk's drop while a member that took a sibling's end for

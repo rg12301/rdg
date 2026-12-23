@@ -83,6 +83,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     when no key names it (`attending_id`), instead of the nearest free row: hospital's
     wards enter admissions at `ward_id`, not `patient_id`, and library's members
     enter loans at `member_id`, not `copy_id`; docs section 107.
+  - *A layout bet is settled on the finished drawings*: the review finishes the best
+    layout variant by its raw score and the second when it scores within 10 %, and
+    keeps the one that finishes better, so fintech is back to its side columns (20
+    crossings to 13); a plan with an arrow under 20 px, or an arrow meeting a state's
+    rounded end more than 20° off square, now scores as the defect it is; docs section
+    108.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

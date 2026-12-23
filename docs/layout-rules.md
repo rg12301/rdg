@@ -4111,3 +4111,60 @@ arrows down from its bottom instead of from three wrong rows on its sides; libra
 left-to-right variants of hospital and library, where the channel router still wins,
 ends off their rows drop from 30 to 15 with the drawings as plain as before. Test:
 `test_a_relationship_meets_the_rows_its_keys_name` (cli).
+
+## 108. A layout bet is settled on the finished drawings (2026-12-24)
+
+The review tries up to six variants of the layout bets (side columns, pass-through
+lanes, both off, the fold, sub-flow tiers, outside siblings) and picked one by its
+badness on the freshly routed layout, before the passes that settle and finish it
+(regrid, retries, compaction, polish). Those passes change a variant's badness by 0.66
+to 1.005 of its raw value (median 0.92), and not by the same amount for every variant,
+so a close bet could go to a drawing the later passes made worse. Fintech showed it
+after section 105 removed a 15 px logo from "External rails": the variant without side
+columns scored 8509 raw against the side-column layout's 8695 and won, then finished at
+8282 against 7692; the shipped drawing had 20 crossings for 13, a border hug, and its
+data arrows ran through the Accounts group.
+
+The best variant by raw badness is now settled, compacted and finished (without the
+lineup, which runs on the winner alone, as in the titles bet of section 65) and judged
+by its finished badness, and so is the second best when its raw badness is within 10 %
+of the best's. Measured by finishing every variant of every bet over the 54 harness
+drawings (80 bets, 47 with two or more variants): the finished winner was the raw best
+in 31 and the raw second in 13; the second finished better than the first in 12 of the
+26 bets where it stood within 10 % of it and in 2 of the 21 beyond (at 10.5 % and
+29.8 %). Finishing changes two variants' badness by 7 % of each other at the median and
+13 % at the third quartile, so a 10 % gap is about what it can close. The 15 % rule gave
+the same 54 drawings for 4 % more time; finishing the second always added architecture
+(two fewer bends, three off-centre faces) for 17 % more.
+
+Finishing more drawings let the judge pick two that broke budgets the bundled drawings
+are held to and badness did not price, so both are now in the plan score:
+
+- an arrow under 20 px (2.5 units, `min_arrow`) makes a plan cramped (1000), the floor
+  `test_bundled_diagrams_keep_arrows_and_ports_readable` holds every drawing to; the
+  cutoff was 0.6 of the stub clearance, 14.4 px, and lakehouse's "plain tiers" variant
+  finished with an 18 px arrow and won by 393;
+- an arrow end on a state pill's rounded end more than 20° off square
+  (`slanted_ends`, the same 20° as section 80's `SQUARE_DEG`, read by
+  `lineup::off_square`) costs what a crossing does (100), a glancing touch the reader
+  cannot tell meets the state; document approval's folded variant finished 37 under the
+  unfolded one with an end 27° off square on Technical review.
+
+Alone, the two terms change none of the 54 drawings (they only bite on the variants
+finishing now reaches). With the finishing rule, six drawings differ; totals crossings
+202 to 195, border hugs 10 to 7, bends 941 to 944, near-bend crossings 9 to 8, length
++0.2 %. Fintech is back to its side-column picture (crossings 20 to 13, the data stores
+in a column beside the domains, 2115 × 1730); observability lays the pipeline out left
+to right with consumption at the end (crossings 5 to 3, length 9250 to 7964 px); swiggy
+folds its eight-step strip into two columns (aspect 0.37 to 0.91, one arrow climbs the
+gutter to the second column); marketplace takes wide titles and a smaller page (1848 ×
+2346 to 1633 × 2268, title room 480 to 166 px) for two more crossings and four more
+bends; ml training straightens "register" and "predictions" while "online features"
+goes over the top (bends 17 to 15); data mesh moves Finance under the platform (one
+bend and one close pair more, one hug less).
+
+Cost: the harness over the 54 drawings took 25.2 and 25.9 s of CPU at HEAD against
+33.5 and 31.6 s with the rule, run alternately under the same load (1.27×; real 28.1
+and 29.2 s against 38.2 and 34.6 s). Finishing the two best always cost 1.51×.
+Test: `test_a_layout_bet_is_settled_on_the_finished_drawing` (cli, fintech's crossings
+at most 13; 20 before).

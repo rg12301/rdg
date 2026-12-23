@@ -134,6 +134,17 @@ pub(crate) const W_LEN: f64 = 0.1;
 /// crossings and 964 bends, at 1 1969 px for 194 and 956 with two fewer foreign
 /// crossings, at 0.5 2139 px (a group with an empty column), at 0 3031 px for 188.
 const W_TITLE_ROOM: f64 = 1.0;
+/// How many variants of the layout bets are settled and finished before they are
+/// judged, best raw badness first (docs section 108): finishing one costs about what the
+/// rest of the review does, and over the fixtures the finished winner was the raw best
+/// or second in 44 of 47 bets.
+const FINISHED_VARIANTS: usize = 2;
+/// How far over the raw best a variant's raw badness may stand and still be finished:
+/// the finishing passes change two candidates' badness by 7 % of each other at the
+/// median and 13 % at the third quartile, and over the fixtures the raw second finished
+/// better in 12 of the 26 bets where it stood within 10 % and in 2 of 21 beyond (docs
+/// section 108).
+const FINISH_WITHIN: f64 = 1.10;
 /// Per px of the canvas's side (the square root of its area), in the choice between
 /// whole layouts: a drawing a reader must shrink or scroll costs, so a layout that routes
 /// as well on a smaller page wins, and one that needs the page to beat a crossing (100)
@@ -878,6 +889,9 @@ pub struct SpacingMetrics {
     /// Relationship ends on a table's side off the row they name (docs section 107):
     /// each reads as naming another column.
     pub off_rows: usize,
+    /// Arrow ends on a state pill's rounded end more than 20° off square (docs sections
+    /// 80 and 108): a glancing touch.
+    pub slanted_ends: usize,
     /// Times an edge crosses the border of a group neither of its ends is in — an
     /// arrow cutting through a container it has no business in.
     pub foreign_crossings: usize,
@@ -945,13 +959,26 @@ pub struct SpacingMetrics {
     pub broken_ladders: usize,
 }
 
+/// The shortest arrow that reads as one rather than as its own arrowhead on a stub:
+/// 2.5 units (20 px), the floor every bundled drawing is held to. A plan with a shorter
+/// one is cramped (docs section 108; it was 0.6 of the stub clearance, 14.4 px, laxer
+/// than the drawings' own budget).
+pub(crate) fn min_arrow(tokens: &DesignTokens) -> f64 {
+    tokens.px(2.5)
+}
+
+/// Per arrow end on a state pill's rounded end more than 20° off square
+/// (`SpacingMetrics::slanted_ends`): a glancing touch, which leaves the reader unsure
+/// the arrow meets the state, costs what a crossing does (docs section 108).
+const W_SLANTED: f64 = W_CROSSING;
+
 /// How badly a routed diagram reads, as one number: crossings first (worse at a
 /// bend or port), then slanted segments, detours, bends, border hugs, jogs, off-centre ports, foreign
 /// container crossings, close parallels and length; a plan with ports crushed
 /// together or arrows shorter than a stub is marked down outright. Used to choose
 /// between the two routers' plans and between candidate layouts.
 pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
-    let cramped = m.min_port_pitch.is_some_and(|p| p < 8.0) || m.min_arrow_len.is_some_and(|a| a < tokens.stub_clearance() * 0.6);
+    let cramped = m.min_port_pitch.is_some_and(|p| p < 8.0) || m.min_arrow_len.is_some_and(|a| a < min_arrow(tokens));
     W_CROSSING * m.crossings as f64
         + 70.0 * m.crossings_near_bend as f64
         + W_BEND * m.bends as f64
@@ -966,6 +993,7 @@ pub fn plan_score(m: &SpacingMetrics, tokens: &DesignTokens) -> f64 {
         + 200.0 * m.detours as f64
         + 300.0 * m.diagonals as f64
         + 150.0 * m.broken_ladders as f64
+        + W_SLANTED * m.slanted_ends as f64
         + switches::tune("W_ZIGZAG", 0.0) * m.zigzags as f64
         + switches::tune("W_WORST", 0.0) * m.max_bends.saturating_sub(3) as f64
         + switches::tune("W_EXCESS", 0.0) * m.excess_bends as f64
@@ -1328,6 +1356,8 @@ pub fn spacing_metrics(
         for (n, side, frac, port) in [(s_idx, plan.src_side, plan.exit_port, plan.start.is_none()), (d_idx, plan.dst_side, plan.entry_port, plan.junction.is_none())] {
             if let Some(nl) = layout.positions.get(&n).filter(|_| port) {
                 m.off_rows += usize::from(!crate::lineup::on_bound_place(compiled, edge_idx, n, side, nl, nl.y + frac * nl.height, tokens));
+                let at = if matches!(side, Side::Top | Side::Bottom) { nl.x + frac * nl.width } else { nl.y + frac * nl.height };
+                m.slanted_ends += usize::from(crate::lineup::off_square(compiled, n, side, nl, at, tokens));
             }
         }
         // An end on a bus (a bundle member's start or junction) holds no port.
@@ -1430,7 +1460,7 @@ pub fn compute_reviewed_layout(
     // Judged before compaction, the bet chose drawings that compaction then made worse.
     // Arrows are lined up (docs section 69) on the winner alone: the pass moves
     // nodes a few px, and a variant that happened to admit more such moves won bets.
-    let routed = |config: &LayoutConfig| -> Result<Routed> { Ok(compacted(compiled, compute_reviewed_layout_with(compiled, config, max_passes, decision)?, decision)) };
+    let routed = |config: &LayoutConfig| compute_reviewed_layout_with(compiled, config, max_passes, decision);
     let tight = routed(base_config)?;
     let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
@@ -1516,6 +1546,34 @@ fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision
     ReviewedLayout { layout, edge_plans, passes, polish }
 }
 
+/// A layout configuration laid out by the decided framework and routed (sequence
+/// diagrams keep their lifeline layout and draw their own messages).
+fn lay(compiled: &CompiledGraph, cfg: &LayoutConfig, decision: &AlgorithmDecision) -> Result<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
+    let layout = if compiled.diagram_type == "sequence" {
+        compute_sequence_layout(compiled, cfg)?
+    } else {
+        match decision.framework {
+            LayoutFramework::Sugiyama => compute_layout(compiled, cfg)?,
+            LayoutFramework::ForceDirected => compute_force_layout(compiled, cfg)?,
+            LayoutFramework::FCose => compute_fcose_layout(compiled, cfg)?,
+        }
+    };
+    let edge_plans = if layout.sequence_info.is_none() {
+        plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens, 0.0)
+    } else {
+        HashMap::new()
+    };
+    Ok((layout, edge_plans))
+}
+
+/// The layout bets settled, each on the drawing it ships as (docs section 108): side
+/// columns and pass-through lanes (short arrows against crossings through what they run
+/// across), the fold, sub-flow tiers and outside siblings set side by side are each
+/// tried off whenever the first layout used them, and the best variant by its raw
+/// badness, with the second when it stands close ([`FINISH_WITHIN`]), is settled
+/// (regridded, retried, compacted) and finished before it is judged. Judged on the
+/// freshly routed layout, a bet was won by a drawing the later passes then made worse.
+/// `RDG_SIDE`, `RDG_PASS`, `RDG_FOLD` and `RDG_TIERS` force a bet either way.
 fn compute_reviewed_layout_with(
     compiled: &CompiledGraph,
     base_config: &LayoutConfig,
@@ -1523,103 +1581,145 @@ fn compute_reviewed_layout_with(
     decision: &AlgorithmDecision,
 ) -> Result<Routed> {
     let mut config = base_config.clone();
+    if switches::forced_side_columns().as_deref() == Some("off") {
+        config.side_columns = false;
+    }
+    if switches::forced_pass_through().as_deref() == Some("off") {
+        config.pass_through = false;
+    }
+    if switches::forced_fold().as_deref() == Some("off") {
+        config.fold = false;
+    }
+    if switches::forced_tiers().as_deref() == Some("plain") {
+        config.sub_flow_gaps = false;
+    }
+    let (layout, edge_plans) = lay(compiled, &config, decision)?;
+    let used_side = layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
+    let used_pass = !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
+    let used_fold = layout.folded && switches::forced_fold().as_deref() != Some("on");
+    // Sub-flow gaps inside containers: placement in a flowchart, a bet here, since
+    // a tier of services set apart routes better on some drawings and worse on
+    // others (measured both ways over the fixtures).
+    let used_tiers = config.sub_flow_gaps && !compiled.groups.is_empty() && switches::forced_tiers().as_deref() != Some("wide");
+    // Two containers fed from outside their scope set side by side: two regions
+    // under one DNS read as a pair, two domains under one gateway may route better
+    // stacked (measured both ways over the fixtures, docs section 29).
+    let used_outside = layout.outside_siblings;
+    // (what the variant turns off, its name, whether the bet was in play).
+    type Variant = (fn(&mut LayoutConfig), &'static str, bool);
+    let variants: [Variant; 6] = [
+        (|c| c.side_columns = false, "no side columns", used_side),
+        (|c| c.pass_through = false, "no pass-through", used_pass),
+        (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
+        (|c| c.fold = false, "no fold", used_fold),
+        (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
+        (|c| c.outside_siblings = false, "stacked siblings", used_outside),
+    ];
+    // A variant laid out and routed: (its name, config, layout, routes, raw badness).
+    type Candidate = (String, LayoutConfig, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, f64);
+    let debug = switches::debug(Topic::Side) || switches::debug(Topic::Corridors);
+    // A variant joins the candidates unless its first drawing is one already listed
+    // (a bet that changed nothing): it would settle and finish the same way.
+    let add = |cands: &mut Vec<Candidate>, seen: &mut Vec<(LayoutResult, f64)>, name: String, cfg: LayoutConfig| -> Result<()> {
+        let (l, p) = lay(compiled, &cfg, decision)?;
+        let raw = badness(compiled, &l, &p, &cfg.tokens);
+        if seen.iter().any(|(d, r)| same_drawing(d, *r, &l, raw)) {
+            if debug {
+                eprintln!("layout {name}: the drawing of an earlier variant");
+            }
+            return Ok(());
+        }
+        seen.push((l.clone(), raw));
+        cands.push((name, cfg, l, p, raw));
+        Ok(())
+    };
+    // The best candidate by its raw badness settled and finished, and the second when
+    // its raw badness is within `FINISH_WITHIN` of the best's, each judged against
+    // `pick` (finished badness, the routed whole, its name) in listed order.
+    let settle_best = |cands: Vec<Candidate>, mut pick: Option<(f64, Routed, String)>| -> Result<(f64, Routed, String)> {
+        let mut order: Vec<usize> = (0..cands.len()).collect();
+        order.sort_by(|&a, &b| cands[a].4.total_cmp(&cands[b].4).then(a.cmp(&b)));
+        let best_raw = cands[order[0]].4;
+        order.truncate(FINISHED_VARIANTS);
+        order.retain(|&i| cands[i].4 <= best_raw * FINISH_WITHIN);
+        for (i, (name, cfg, l, p, raw)) in cands.into_iter().enumerate() {
+            if !order.contains(&i) {
+                if debug {
+                    eprintln!("layout {name}: not finished (raw {raw:.0})");
+                }
+                continue;
+            }
+            let routed = compacted(compiled, settled(compiled, cfg, (l, p), max_passes, decision)?, decision);
+            let f = finish(compiled, routed.clone(), decision, false);
+            let s = badness(compiled, &f.layout, &f.edge_plans, &routed.config.tokens);
+            if debug {
+                eprintln!("layout {name}: {s:.0} finished (raw {raw:.0})");
+            }
+            if pick.as_ref().is_none_or(|b| s < b.0) {
+                pick = Some((s, routed, name));
+            }
+        }
+        Ok(pick.expect("a candidate list is never empty"))
+    };
+    let raw = badness(compiled, &layout, &edge_plans, &config.tokens);
+    let mut seen = vec![(layout.clone(), raw)];
+    let mut cands = vec![("as laid out".to_string(), config.clone(), layout, edge_plans, raw)];
+    for (off, name, _) in variants.into_iter().filter(|v| v.2) {
+        let mut cfg = config.clone();
+        off(&mut cfg);
+        add(&mut cands, &mut seen, name.to_string(), cfg)?;
+    }
+    let pick = settle_best(cands, None)?;
+    // Stacking the siblings changes the tiers the other bets are made on: when it
+    // wins, the others are tried again on top of it.
+    if pick.2 != "stacked siblings" {
+        return Ok(pick.1);
+    }
+    let base = pick.1.config.clone();
+    let mut cands = Vec::new();
+    for (off, name, _) in variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings") {
+        let mut cfg = base.clone();
+        off(&mut cfg);
+        add(&mut cands, &mut seen, format!("stacked siblings + {name}"), cfg)?;
+    }
+    if cands.is_empty() {
+        return Ok(pick.1);
+    }
+    Ok(settle_best(cands, Some(pick))?.1)
+}
+
+/// Two first drawings of the bets are one drawing: the same raw score, every node in
+/// the same box, the same lanes and side columns.
+fn same_drawing(a: &LayoutResult, sa: f64, b: &LayoutResult, sb: f64) -> bool {
+    let boxes = |l: &LayoutResult| {
+        let mut v: Vec<_> = l.positions.iter().map(|(n, p)| (n.index(), p.x.to_bits(), p.y.to_bits(), p.width.to_bits(), p.height.to_bits())).collect();
+        v.sort_unstable();
+        v
+    };
+    sa.to_bits() == sb.to_bits()
+        && (a.side_columns, a.folded, a.outside_siblings) == (b.side_columns, b.folded, b.outside_siblings)
+        && a.corridors == b.corridors
+        && boxes(a) == boxes(b)
+}
+
+/// One layout configuration settled: routed on the neighbouring grids too, laid out
+/// wider while anomalies remain, then tried wider or tighter as a whole. `first` is the
+/// configuration's own first layout and routes.
+fn settled(
+    compiled: &CompiledGraph,
+    mut config: LayoutConfig,
+    first: (LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>),
+    max_passes: u32,
+    decision: &AlgorithmDecision,
+) -> Result<Routed> {
     let mut passes = Vec::new();
     let mut best: Option<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, usize)> = None;
-
-    let lay = |cfg: &LayoutConfig| -> Result<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
-        let layout = if compiled.diagram_type == "sequence" {
-            compute_sequence_layout(compiled, cfg)?
-        } else {
-            match decision.framework {
-                LayoutFramework::Sugiyama => compute_layout(compiled, cfg)?,
-                LayoutFramework::ForceDirected => compute_force_layout(compiled, cfg)?,
-                LayoutFramework::FCose => compute_fcose_layout(compiled, cfg)?,
-            }
-        };
-        let edge_plans = if layout.sequence_info.is_none() {
-            plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &cfg.tokens, 0.0)
-        } else {
-            HashMap::new()
-        };
-        Ok((layout, edge_plans))
-    };
-
+    let mut first = Some(first);
     for attempt in 1..=max_passes.max(1) {
-        // Side columns and pass-through lanes are bets (short arrows against crossings
-        // through what they run across): each is settled on the routed result, the
-        // layout without it tried whenever the layout used it. `RDG_SIDE=on|off` and
-        // `RDG_PASS=on|off` force either way.
-        if attempt == 1 {
-            if switches::forced_side_columns().as_deref() == Some("off") {
-                config.side_columns = false;
-            }
-            if switches::forced_pass_through().as_deref() == Some("off") {
-                config.pass_through = false;
-            }
-            if switches::forced_fold().as_deref() == Some("off") {
-                config.fold = false;
-            }
-            if switches::forced_tiers().as_deref() == Some("plain") {
-                config.sub_flow_gaps = false;
-            }
-        }
-        let (layout, edge_plans) = lay(&config)?;
-        // The bets are settled on the first pass; the wider retries keep the choice.
-        let used_side = attempt == 1 && layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
-        let used_pass = attempt == 1 && !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
-        let used_fold = attempt == 1 && layout.folded && switches::forced_fold().as_deref() != Some("on");
-        // Sub-flow gaps inside containers: placement in a flowchart, a bet here, since
-        // a tier of services set apart routes better on some drawings and worse on
-        // others (measured both ways over the fixtures).
-        let used_tiers = attempt == 1 && config.sub_flow_gaps && !compiled.groups.is_empty() && switches::forced_tiers().as_deref() != Some("wide");
-        // Two containers fed from outside their scope set side by side: two regions
-        // under one DNS read as a pair, two domains under one gateway may route better
-        // stacked (measured both ways over the fixtures, docs section 29).
-        let used_outside = attempt == 1 && layout.outside_siblings;
-        // (badness, layout, plans, the variant's name, its config).
-        type Pick = (f64, LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, &'static str, LayoutConfig);
-        let mut pick: Pick = (badness(compiled, &layout, &edge_plans, &config.tokens), layout, edge_plans, "as laid out", config.clone());
-        // (what the variant turns off, its name, whether the bet was in play).
-        type Variant = (fn(&mut LayoutConfig), &'static str, bool);
-        let variants: [Variant; 6] = [
-            (|c| c.side_columns = false, "no side columns", used_side),
-            (|c| c.pass_through = false, "no pass-through", used_pass),
-            (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
-            (|c| c.fold = false, "no fold", used_fold),
-            (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
-            (|c| c.outside_siblings = false, "stacked siblings", used_outside),
-        ];
-        for (off, name, _) in variants.into_iter().filter(|v| v.2) {
-            let mut cfg = config.clone();
-            off(&mut cfg);
-            let (l, p) = lay(&cfg)?;
-            let s = badness(compiled, &l, &p, &cfg.tokens);
-            if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
-                eprintln!("layout variant {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
-            }
-            if s < pick.0 {
-                pick = (s, l, p, name, cfg);
-            }
-        }
-        // Stacking the siblings changes the tiers the other bets are made on: when it
-        // wins, the others are tried again on top of it.
-        if pick.3 == "stacked siblings" {
-            let base = pick.4.clone();
-            for (off, name, _) in variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings") {
-                let mut cfg = base.clone();
-                off(&mut cfg);
-                let (l, p) = lay(&cfg)?;
-                let s = badness(compiled, &l, &p, &cfg.tokens);
-                if switches::debug(Topic::Side) || switches::debug(Topic::Corridors) {
-                    eprintln!("layout variant stacked siblings + {name}: {s:.0} against {:.0} ({})", pick.0, pick.3);
-                }
-                if s < pick.0 {
-                    pick = (s, l, p, name, cfg);
-                }
-            }
-        }
-        let (_, layout, edge_plans, _, chosen) = pick;
-        config = chosen;
+        let (layout, edge_plans) = match first.take() {
+            Some(f) => f,
+            None => lay(compiled, &config, decision)?,
+        };
         // The search's grid is noisy at the pixel scale (docs section 17): the chosen
         // layout is routed on the grids two px either way as well, and the routed
         // whole that judges best stands. `RDG_REGRID=off` keeps the one grid.
@@ -1721,7 +1821,7 @@ fn compute_reviewed_layout_with(
         }
         let mut cfg = config.clone();
         scale_spacing(&mut cfg, scale);
-        let Ok((l2, p2)) = lay(&cfg) else { continue };
+        let Ok((l2, p2)) = lay(compiled, &cfg, decision) else { continue };
         let (now, then) = (badness(compiled, &layout, &edge_plans, &config.tokens), badness(compiled, &l2, &p2, &cfg.tokens));
         if switches::debug(Topic::Anomalies) {
             eprintln!("  {why}: {then:.0} against {now:.0} (rank_spacing={}, node_spacing={})", cfg.rank_spacing, cfg.node_spacing);

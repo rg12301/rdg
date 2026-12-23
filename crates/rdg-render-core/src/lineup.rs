@@ -772,6 +772,18 @@ fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, 
 /// arrow meeting it there stands within this of square (docs section 80).
 const SQUARE_DEG: f64 = 20.0;
 
+/// Whether an arrow end at `at` along a pill's face meets its curve more than
+/// [`SQUARE_DEG`] off square (`SpacingMetrics::slanted_ends`).
+pub(crate) fn off_square(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, at: f64, tokens: &DesignTokens) -> bool {
+    if !matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Pill) {
+        return false;
+    }
+    let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+    let r = crate::style::pill_radius(nl).min(len / 2.0);
+    let over = (start + r - at).max(at - (start + len - r));
+    over > r * SQUARE_DEG.to_radians().sin() + TOL
+}
+
 /// For a pill face whose ports `ps` (ascending) reach so far onto its rounded ends that
 /// an arrow meets the curve more than [`SQUARE_DEG`] off square: the ports moved along
 /// together, keeping their pitch, onto the face's straight part (centred on it when
