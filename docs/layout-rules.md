@@ -3989,3 +3989,69 @@ Dependency outage outside on the left. Test: `slices_turn_once_clockwise_from_tw
 `a_donut_ring_is_six_tenths_and_holds_the_total`,
 `every_slice_is_labelled_and_outside_labels_never_overlap` (rdg-chart),
 `a_crowded_pair_shares_the_shortfall` (labels), `test_donut_chart_renders_to_svg_and_drawio` (cli).
+
+## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
+
+A mindmap (`diagram_type: mindmap`) is a central topic and its nested `children`,
+drawn as a horizontal tidy tree. With `layout: balanced` (the default) the
+first-level branches are split in author order, the first ones right and the rest
+left, at the cut whose two halves hold the most nearly equal number of leaves (the
+right half the larger on a tie; both sides keep a branch); each side reads top to
+bottom. `layout: right` puts every branch on the right. A topic's children start
+`mindmap.level_gap` past its own outer edge, as XMind and MindNode place them, not in
+a column as wide as the widest topic of their level: with columns, one long label
+pushed every topic of the next level out, and a short parent reached its children by
+a long straight stem (the postmortem's "Root cause" ran about 250 px straight to "Pool
+size cut…"). Siblings still start at one x, their parent's edge plus the gap. Each
+side is laid out by Reingold and Tilford's rule, made aware of x: a subtree's contour
+holds, per level, its vertical extent and how far out it runs, the band of a level
+reaching back to the edge its curves leave from; a subtree is packed under its elder
+siblings' wherever two levels' bands meet across the page, any level against any
+level, since a long sibling can now reach out under a short one's children. The gap is
+`sibling_gap` between topics with one parent, `cousin_gap` between deeper topics of
+neighbouring subtrees and `branch_gap` between first-level branches; the packing is done from the
+top and from the bottom and averaged, so a small subtree between two big ones floats
+midway (Walker's and Buchheim's improvement, here by the symmetric average), and a
+parent's branch point (a box's middle, an underline) is centred on its first and last
+child's, so a lone child continues its parent's line. The cost is the contours' squared
+length per packing, levels times levels for each pair of neighbouring subtrees. A level's
+band is the union of its topics' spans, so it can hold two subtrees further apart than
+their topics alone would need; it never lets them meet.
+
+The root is a pill in the theme's primary text ink with the more legible of the value
+label inks on it. First-level branches take the palette's slots in order (at most as
+many branches as slots, 8; more is an error asking for a shared topic), and every
+descendant inherits its branch's colour, so a branch reads as one hue (Buzan; Mermaid
+#5156). A first-level topic is bold text on a `tint` share of its colour over the
+canvas; a deeper topic is plain text standing on an underline in its colour,
+markmap-style, so the map needs no boxes; text is always in the text ink. Branches are
+curves from a parent's edge (a box's side middle, an underline's end) to the child's
+start, their slope at the middle a cubic S-curve's, 3, 2 and 1.5 px wide into levels 1,
+2 and 3+ (`stroke_widths`), the underline as wide as the branch into it and as long as
+its own label. A branch leaves its parent's edge and bends at once; since the band of
+the children's level reaches back over that gap, no sibling's label lies in a curve's
+way. A label wider than `wrap_width` goes on two lines,
+broken at the space that balances them (the first line the longer on a tie); nothing
+is clipped. A map more than 4 levels deep warns.
+
+In draw.io a topic is one cell (a rounded filled box, or a `partialRectangle` with only
+its bottom border), and a branch is a `curved=1` edge with no arrows attached to its two
+topics by fixed exit and entry points, so dragging a topic keeps its branches on it;
+the SVG draws each branch with the same quadratic pieces draw.io draws through the
+waypoints, so the two outputs agree.
+
+Measured on the examples: the launch plan's five branches hold 5, 4, 2, 2 and 2
+leaves; the cut after two puts 9 right and 6 left (the next cut, 11 against 4, is
+worse), and no two of its 24 topics' boxes meet. The postmortem (`layout: right`) puts
+its four branches one under another, each branch point centred on its children's, with long
+causes on two lines; every child starts 44 px past its own parent, so "Pool size cut…"
+sits a gap from "Root cause", "Owner Payments team" a gap from "Validate pool settings
+in CI", and "Alerts" stands on an underline as long as its word, its sub-topics pushing
+"Canary ran at 1% traffic" below them because that label reaches out under them. Sources: Reingold & Tilford (1981), "Tidier Drawings of Trees";
+Walker (1990); Buchheim, Jünger & Leipert (2002); markmap's underlined topics; XMind and
+FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. Test: `no_two_topics_overlap`,
+`a_child_sits_on_its_parents_side`, `a_child_starts_a_level_gap_past_its_own_parent`,
+`the_balanced_split_equalises_leaf_counts`,
+`colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
+`a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
+(cli).

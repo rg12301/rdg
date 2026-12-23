@@ -1,0 +1,26 @@
+# A one-sided map read left to right: what happened, why, and what changes.
+diagram_type: mindmap
+title: "Postmortem: checkout outage, 3 June"
+description: 47 minutes of failed payments after a connection-pool change.
+layout: right
+root:
+  label: Checkout outage
+  children:
+    - label: Root cause
+      children:
+        - {label: Pool size cut from 50 to 5, children: [Config typo in the release, No review of config-only changes]}
+    - label: Contributing factors
+      children:
+        - {label: Alerts, children: [Error-rate alert fired after 18 minutes, Paged the wrong rota]}
+        - Canary ran at 1% traffic, below the pool limit
+        - Rollback needed a full deploy
+    - label: Impact
+      children:
+        - 12,400 failed payments
+        - 310 support tickets
+    - label: Actions
+      children:
+        - {label: Validate pool settings in CI, children: [Owner Payments team]}
+        - Alert on error rate at 2 minutes
+        - One-click config rollback
+        - Canary at 10% for config changes

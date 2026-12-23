@@ -208,3 +208,14 @@ chart:
   pie: {radius: 120, inner: 0.6, separator: 2, elbow: 12, run: 16, label_gap: 4, label_spacing: 2, center_size: 28, center_label_size: 11}
   value_label: {size: 11, color: "#111827", gap: 4, padding: 4, on_dark: "#ffffff", on_light: "#0b0b0b"}
   legend: {swatch: 10, radius: 2, gap: 6, item_gap: 16, size: 11, color: "#5b6474"}
+  mindmap:
+    root: {size: 15, bold: true, padding_x: 16, padding_y: 9, radius: 999}   # a pill in text.primary
+    branch: {size: 13, bold: true, padding_x: 10, padding_y: 5, radius: 6}
+    topic: {size: 12, bold: false, padding_x: 4, padding_y: 2, radius: 0}
+    tint: 0.16
+    stroke_widths: [3, 2, 1.5]
+    level_gap: 44
+    sibling_gap: 6
+    cousin_gap: 14
+    branch_gap: 20
+    wrap_width: 192

@@ -60,6 +60,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     to 100, inside when it fits and reads, else outside on a leader with the labels
     of each side stacked apart; the donut's hole holds the total; slices are draw.io's
     own pie and ring shapes; docs section 203.
+  - *Mindmaps*: `diagram_type: mindmap` draws a central topic and its nested
+    `children` as a two-sided tidy tree, first-level branches split left and right
+    by leaf count (or `layout: right`), each in its own palette colour inherited by
+    its subtree, deeper topics on underlines joined by tapering curves; in draw.io
+    every topic is one cell and every branch an edge attached to its topics; docs
+    section 206.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

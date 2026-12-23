@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -11,6 +11,7 @@ mod chrome;
 pub mod format;
 pub mod labels;
 mod line;
+mod mindmap;
 mod pie;
 pub mod scale;
 pub mod scene;
@@ -52,6 +53,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         Ok(ChartKind::Line) => line::issues(payload, theme.chart.palette.len(), false),
         Ok(ChartKind::Area) => line::issues(payload, theme.chart.palette.len(), true),
         Ok(kind @ (ChartKind::Pie | ChartKind::Donut)) => pie::issues(payload, kind, theme.chart.palette.len()),
+        Ok(ChartKind::Mindmap) => mindmap::issues(payload, theme.chart.palette.len()),
         Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
     }
 }
@@ -71,5 +73,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Line => Ok(line::layout(payload, &ctx, false)),
         ChartKind::Area => Ok(line::layout(payload, &ctx, true)),
         kind @ (ChartKind::Pie | ChartKind::Donut) => Ok(pie::layout(payload, kind, &ctx)),
+        ChartKind::Mindmap => Ok(mindmap::layout(payload, &ctx)),
     }
 }

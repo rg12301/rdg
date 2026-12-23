@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, pie, donut): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -798,6 +798,33 @@ RULES
   Labels  Every slice says its name and percent (they add up to 100): inside when
           the text fits and reads on the fill, else outside with a leader. No
           legend unless `labels: false`.
+
+MINDMAP
+  A central topic with branches: `diagram_type: mindmap`. Write the tree as nested
+  `children` (never by indentation inside a string); a topic with no children may
+  be a plain label.
+
+  diagram_type: mindmap
+  title: v2.0 launch plan
+  layout: balanced                     # balanced (left and right) | right
+  root:
+    label: v2.0 launch
+    children:                          # first-level branches, at most 8
+      - label: Engineering
+        children: [Load test, {label: Runbooks, children: [Rollback]}]
+      - {label: Marketing, children: [Blog post, Demo video]}
+      - {label: Legal, color: \"#ec4647\"}   # a branch colour (custom_colors themes)
+
+  Sides   `balanced` splits the first-level branches so the two sides hold about
+          as many leaves, keeping author order: the first ones go right, the rest
+          left, each side read top to bottom. `right` puts them all on the right.
+  Colour  Each first-level branch takes the next palette slot, in order; its whole
+          subtree inherits it. More than 8 first-level branches is an error:
+          group some under a shared topic.
+  Labels  Keep topics to a few words. A label wider than the theme's wrap width
+          goes on two lines; text is never clipped.
+  Depth   More than 4 levels below the root warns: move the detail into a second
+          map.
 ";
 
 pub fn text(topic: Topic) -> String {

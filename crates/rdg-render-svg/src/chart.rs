@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -190,31 +190,57 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
             }
             el(w, "circle", &a)?;
         }
-        Shape::Text(t) => {
-            let anchor = match t.anchor {
-                Anchor::Start => "start",
-                Anchor::Middle => "middle",
-                Anchor::End => "end",
-            };
-            let y = t.baseline_y();
-            let mut a = vec![("x", num(t.x)), ("y", num(y)), ("text-anchor", anchor.into()), ("font-size", num(t.size))];
-            if t.bold {
-                a.push(("font-weight", "bold".into()));
+        Shape::Text(t) => text(w, t)?,
+        Shape::Card(c) => {
+            if let Some(fill) = &c.fill {
+                let mut a = vec![("x", num(c.x)), ("y", num(c.y)), ("width", num(c.w)), ("height", num(c.h))];
+                if c.radius > 0.0 {
+                    a.push(("rx", num(c.radius)));
+                }
+                a.push(("fill", fill.clone()));
+                el(w, "rect", &a)?;
             }
-            a.push(("fill", t.color.clone()));
-            if t.rotate != 0.0 {
-                a.push(("transform", format!("rotate({} {} {})", num(t.rotate), num(t.x), num(t.y))));
+            if let Some(s) = &c.underline {
+                let y = num(c.y + c.h);
+                let mut a = vec![("x1", num(c.x)), ("y1", y.clone()), ("x2", num(c.x + c.w)), ("y2", y)];
+                a.extend(stroke_attrs(s));
+                el(w, "line", &a)?;
             }
-            text_el(w, &a, &t.text)?;
+            for t in &c.lines {
+                text(w, t)?;
+            }
+        }
+        Shape::Link(l) => {
+            let mut a = vec![("d", path_data(&l.segs())), ("fill", "none".into())];
+            a.extend(stroke_attrs(&l.stroke));
+            el(w, "path", &a)?;
         }
     }
     Ok(())
 }
 
+fn text(w: &mut W, t: &Text) -> Result<()> {
+    let anchor = match t.anchor {
+        Anchor::Start => "start",
+        Anchor::Middle => "middle",
+        Anchor::End => "end",
+    };
+    let y = t.baseline_y();
+    let mut a = vec![("x", num(t.x)), ("y", num(y)), ("text-anchor", anchor.into()), ("font-size", num(t.size))];
+    if t.bold {
+        a.push(("font-weight", "bold".into()));
+    }
+    a.push(("fill", t.color.clone()));
+    if t.rotate != 0.0 {
+        a.push(("transform", format!("rotate({} {} {})", num(t.rotate), num(t.x), num(t.y))));
+    }
+    text_el(w, &a, &t.text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Rect, Side, Text, Wedge};
+    use rdg_chart::scene::{Baseline, Rect, Side, Wedge};
 
     fn item(shape: Shape) -> Item {
         Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }

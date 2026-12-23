@@ -58,6 +58,8 @@ pub enum Shape {
     Circle(Circle),
     Wedge(Wedge),
     Text(Text),
+    Card(Card),
+    Link(Link),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -263,6 +265,62 @@ impl Wedge {
     }
 }
 
+/// A box with its text inside, drawn as one shape so the text moves with its box (one
+/// draw.io cell). The box is filled, or open with a rule along its bottom edge.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Card {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub fill: Option<String>,
+    /// Uniform corner radius of a filled box.
+    pub radius: f64,
+    /// A rule along the bottom edge (text standing on a line).
+    pub underline: Option<Stroke>,
+    /// The text, one item per line, placed in canvas pixels.
+    pub lines: Vec<Text>,
+}
+
+/// A smooth curve joining two items (indices into [`Scene::items`], kept by
+/// [`Shape::translate`] and shifted when the scene is assembled). It runs from the
+/// first point to the last as draw.io draws `curved=1` through waypoints: a quadratic
+/// piece per inner point, each ending halfway to the next.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Link {
+    pub from: usize,
+    pub to: usize,
+    pub points: Vec<(f64, f64)>,
+    pub stroke: Stroke,
+}
+
+impl Link {
+    /// The curve as path segments (quadratics raised to cubics).
+    pub fn segs(&self) -> Vec<Seg> {
+        let p = &self.points;
+        let Some(&(x0, y0)) = p.first() else { return Vec::new() };
+        let mut segs = vec![Seg::Move(x0, y0)];
+        let mut from = (x0, y0);
+        let mut quad = |segs: &mut Vec<Seg>, (cx, cy): (f64, f64), (ex, ey): (f64, f64)| {
+            let c1 = (from.0 + 2.0 / 3.0 * (cx - from.0), from.1 + 2.0 / 3.0 * (cy - from.1));
+            let c2 = (ex + 2.0 / 3.0 * (cx - ex), ey + 2.0 / 3.0 * (cy - ey));
+            segs.push(Seg::Cubic(c1.0, c1.1, c2.0, c2.1, ex, ey));
+            from = (ex, ey);
+        };
+        match p.len() {
+            1 => {}
+            2 => segs.push(Seg::Line(p[1].0, p[1].1)),
+            n => {
+                for i in 1..n - 2 {
+                    quad(&mut segs, p[i], ((p[i].0 + p[i + 1].0) / 2.0, (p[i].1 + p[i + 1].1) / 2.0));
+                }
+                quad(&mut segs, p[n - 2], p[n - 1]);
+            }
+        }
+        segs
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
     Start,
@@ -338,6 +396,8 @@ impl Shape {
             // The whole disc: a slice's draw.io cell is the circle's box.
             Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
             Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
+            Shape::Card(c) => (c.x, c.y, c.x + c.w, c.y + c.h),
+            Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),
         }
     }
 
@@ -361,6 +421,11 @@ impl Shape {
             Shape::Circle(c) => (c.cx, c.cy) = (c.cx + dx, c.cy + dy),
             Shape::Wedge(w) => (w.cx, w.cy) = (w.cx + dx, w.cy + dy),
             Shape::Text(t) => (t.x, t.y) = (t.x + dx, t.y + dy),
+            Shape::Card(c) => {
+                (c.x, c.y) = (c.x + dx, c.y + dy);
+                c.lines.iter_mut().for_each(|t| (t.x, t.y) = (t.x + dx, t.y + dy));
+            }
+            Shape::Link(l) => l.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
         }
     }
 }

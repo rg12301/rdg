@@ -1371,3 +1371,44 @@ fn test_pie_chart_error_names_its_field_path() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("data.b"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Mindmaps
+// -----------------------------------------------------------------------
+
+const MINDMAP_YAML: &str = "diagram_type: mindmap\ntitle: Launch\nroot:\n  label: Launch plan\n  children:\n    - {label: Marketing, children: [Blog post, Launch video]}\n    - {label: Engineering, children: [Load test]}\n    - Support\n";
+
+#[test]
+fn test_mindmap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_mindmap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], MINDMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Six branches (three first-level, three deeper) drawn as curves, every topic's text present.
+    assert_eq!(svg.matches(r#"fill="none" stroke="#).count(), 6, "{svg}");
+    for label in ["Launch plan", "Marketing", "Blog post", "Load test", "Support"] {
+        assert!(svg.contains(&format!(">{label}</text>")), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_mindmap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], MINDMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Branches are curved edges attached to the topics' cells; topics are one cell each.
+    assert_eq!(xml.matches("curved=1;").count(), 6);
+    assert_eq!(xml.matches(r#" source="chart-"#).count(), 6);
+    assert!(xml.contains("shape=partialRectangle;top=0;left=0;right=0;bottom=1;"), "deeper topics stand on an underline");
+    assert!(xml.contains(r#"value="Blog post""#));
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_mindmap_check_prints_valid() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], MINDMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: mindmap chart"), "stderr: {stderr}");
+}

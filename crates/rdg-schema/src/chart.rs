@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +26,8 @@ pub enum ChartKind {
     Pie,
     /// A pie with a hole, the total in the middle.
     Donut,
+    /// A central topic with branches, a two-sided tidy tree.
+    Mindmap,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -109,6 +111,55 @@ pub struct ChartPayload {
     /// The value axis (also for horizontal bars).
     #[serde(default)]
     pub y: Option<AxisDef>,
+    /// Mindmaps: the central topic, its branches nested under `children`.
+    #[serde(default)]
+    pub root: Option<MindmapNode>,
+    /// Mindmaps: which sides the first-level branches take.
+    #[serde(default)]
+    pub layout: Option<MindmapLayout>,
+}
+
+/// One mindmap topic: a label and its sub-topics. Written as a map, or as a plain
+/// label when it has no children (`children: [Blog, Video]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MindmapNode {
+    pub label: String,
+    pub children: Vec<MindmapNode>,
+    /// Colour of this topic's branch (honoured when the theme allows custom colours).
+    pub color: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MindmapNodeDef {
+    #[serde(alias = "text", alias = "name", deserialize_with = "scalar_label")]
+    label: String,
+    #[serde(default)]
+    children: Vec<MindmapNode>,
+    #[serde(default, alias = "colour")]
+    color: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for MindmapNode {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let v = serde_yaml::Value::deserialize(d)?;
+        if v.is_mapping() {
+            let n: MindmapNodeDef = serde_yaml::from_value(v).map_err(de::Error::custom)?;
+            return Ok(MindmapNode { label: n.label, children: n.children, color: n.color });
+        }
+        Ok(MindmapNode { label: scalar_text(&v)?, children: Vec::new(), color: None })
+    }
+}
+
+/// Where a mindmap's first-level branches go.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MindmapLayout {
+    /// Split left and right, leaf counts as equal as author order allows.
+    #[default]
+    Balanced,
+    /// All to the right of the root.
+    Right,
 }
 
 /// One named series of values.
@@ -299,6 +350,7 @@ impl ChartPayload {
             "area" => Ok(ChartKind::Area),
             "pie" => Ok(ChartKind::Pie),
             "donut" => Ok(ChartKind::Donut),
+            "mindmap" => Ok(ChartKind::Mindmap),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -358,14 +410,31 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
     "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only" },
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
+    "root": { "$ref": "#/definitions/mindmap_node", "description": "Mindmaps: the central topic; first-level branches (at most 8) under `children`" },
+    "layout": { "type": "string", "enum": ["balanced", "right"], "default": "balanced", "description": "Mindmaps: branches split left and right by leaf count (balanced) or all to the right" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "mindmap"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["root"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
-const SCHEMA_DEFINITIONS: &str = r##"    "chart_axis": {
+const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
+      "oneOf": [
+        { "type": ["string", "number"], "description": "A topic with no sub-topics" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label"],
+          "properties": {
+            "label": { "type": ["string", "number"] },
+            "children": { "type": "array", "items": { "$ref": "#/definitions/mindmap_node" } },
+            "color": { "type": "string", "description": "Branch colour (themes with custom_colors only)" }
+          }
+        }
+      ]
+    },
+    "chart_axis": {
       "type": "object",
       "additionalProperties": false,
       "properties": {

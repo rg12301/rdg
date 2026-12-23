@@ -126,6 +126,7 @@ pub struct ChartTheme {
     pub pie: ChartPie,
     pub value_label: ChartValueLabel,
     pub legend: ChartLegend,
+    pub mindmap: ChartMindmap,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -260,6 +261,42 @@ pub struct ChartLegend {
     pub item_gap: f64,
     pub size: f64,
     pub color: String,
+}
+
+/// Mindmaps: the root pill (in the primary text ink), first-level topics on a tint of
+/// their branch colour, deeper topics on an underline, and the branches between them.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartMindmap {
+    pub root: MindmapBox,
+    /// First-level topics: bold, on a tint of their branch colour.
+    pub branch: MindmapBox,
+    /// Deeper topics: plain text over an underline (`padding_y`: text to underline).
+    pub topic: MindmapBox,
+    /// Share of the branch colour in a first-level topic's tint (the rest: background).
+    pub tint: f64,
+    /// Branch stroke widths into levels 1, 2, 3…; deeper levels take the last.
+    pub stroke_widths: Vec<f64>,
+    /// Between one level's column and the next, px.
+    pub level_gap: f64,
+    /// Between topics with one parent, px.
+    pub sibling_gap: f64,
+    /// Between neighbouring subtrees' deeper topics, px.
+    pub cousin_gap: f64,
+    /// Between first-level branches, at every level, px.
+    pub branch_gap: f64,
+    /// A label wider than this goes on two lines, px.
+    pub wrap_width: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MindmapBox {
+    pub size: f64,
+    pub bold: bool,
+    pub padding_x: f64,
+    pub padding_y: f64,
+    pub radius: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -2,7 +2,9 @@
 //! stable id (`chart-<n>`). Rects, circles and text are vertices; lines and polylines
 //! are free edges with no arrows; filled paths are `shape=stencil(...)` vertices; pie
 //! and donut slices are draw.io's own `mxgraph.basic.pie` and `partConcEllipse` shapes,
-//! whose angles are turns clockwise from 12 o'clock like the scene's.
+//! whose angles are turns clockwise from 12 o'clock like the scene's. A card
+//! (a box with its text) is one vertex, and a link is a curved edge attached to the
+//! cells it joins, so it follows them when they are dragged.
 
 use std::fmt::Write as _;
 use std::io::Cursor;
@@ -12,7 +14,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Card, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -94,9 +96,23 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 }
                 vertex(&mut w, &id, &t.text, &style, (t.left(), t.top(), t.width, t.height))?;
             }
-            Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)])?,
+            Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)], None)?,
             // Square corners: a rounded edge would shave the peaks of a data line.
-            Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points)?,
+            Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points, None)?,
+            Shape::Card(c) => vertex(&mut w, &id, &card_value(c), &card_style(c, font), (c.x, c.y, c.w, c.h))?,
+            Shape::Link(l) => {
+                let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else { continue };
+                let mut style = format!("curved=1;{}", stroke_style(Some(&l.stroke)));
+                for (end, item, (px, py)) in [("exit", l.from, first), ("entry", l.to, last)] {
+                    let (x0, y0, x1, y1) = scene.items[item].shape.bounds();
+                    let frac = |p: f64, a: f64, b: f64| if b > a { ((p - a) / (b - a)).clamp(0.0, 1.0) } else { 0.0 };
+                    let (fx, fy) = (frac(px, x0, x1), frac(py, y0, y1));
+                    let (dx, dy) = (px - (x0 + fx * (x1 - x0)), py - (y0 + fy * (y1 - y0)));
+                    let _ = write!(style, "{end}X={};{end}Y={};{end}Dx={};{end}Dy={};{end}Perimeter=0;", num(fx), num(fy), num(dx), num(dy));
+                }
+                let ends = (format!("chart-{}", l.from + 1), format!("chart-{}", l.to + 1));
+                line(&mut w, &id, &style, &l.points, Some((&ends.0, &ends.1)))?;
+            }
             Shape::Path(p) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 let (pw, ph) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
@@ -153,10 +169,15 @@ fn vertex(w: &mut W, id: &str, value: &str, style: &str, (x, y, width, height): 
     Ok(())
 }
 
-/// A free edge through `pts`: no arrows, no terminals, the inner points as waypoints.
-fn line(w: &mut W, id: &str, stroke: &str, pts: &[(f64, f64)]) -> Result<()> {
+/// An edge through `pts` with no arrows, the inner points as waypoints: free, or attached
+/// to the cells `ends` names (source, target).
+fn line(w: &mut W, id: &str, stroke: &str, pts: &[(f64, f64)], ends: Option<(&str, &str)>) -> Result<()> {
     let style = format!("endArrow=none;startArrow=none;html=1;edgeStyle=none;{stroke}");
-    start(w, "mxCell", &[("id", id), ("value", ""), ("style", &style), ("edge", "1"), ("parent", "1")])?;
+    let mut attrs = vec![("id", id), ("value", ""), ("style", &style), ("edge", "1"), ("parent", "1")];
+    if let Some((source, target)) = ends {
+        attrs.extend([("source", source), ("target", target)]);
+    }
+    start(w, "mxCell", &attrs)?;
     start(w, "mxGeometry", &[("relative", "1"), ("as", "geometry")])?;
     let (Some(&first), Some(&last)) = (pts.first(), pts.last()) else {
         anyhow::bail!("a line needs two points");
@@ -173,6 +194,43 @@ fn line(w: &mut W, id: &str, stroke: &str, pts: &[(f64, f64)]) -> Result<()> {
     w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
     w.write_event(Event::End(BytesEnd::new("mxCell")))?;
     Ok(())
+}
+
+/// A card's text as draw.io HTML: its lines, escaped, one `<br>` apart.
+fn card_value(c: &Card) -> String {
+    let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    c.lines.iter().map(|t| escape(&t.text)).collect::<Vec<_>>().join("<br>")
+}
+
+/// A card's box (filled and rounded, or a rule along its bottom edge) and its text,
+/// inset from the box as the scene places it.
+fn card_style(c: &Card, font: &str) -> String {
+    let mut style = match (&c.fill, &c.underline) {
+        (Some(fill), _) if c.radius > 0.0 => format!("rounded=1;absoluteArcSize=1;arcSize={};fillColor={fill};strokeColor=none;", num(2.0 * c.radius)),
+        (Some(fill), _) => format!("rounded=0;fillColor={fill};strokeColor=none;"),
+        (None, Some(s)) => format!("shape=partialRectangle;top=0;left=0;right=0;bottom=1;fillColor=none;{}", stroke_style(Some(s))),
+        (None, None) => "text;fillColor=none;strokeColor=none;".into(),
+    };
+    style.push_str("html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;");
+    if let Some(t) = c.lines.first() {
+        let align = match t.anchor {
+            Anchor::Start => "left",
+            Anchor::Middle => "center",
+            Anchor::End => "right",
+        };
+        let _ = write!(
+            style,
+            "align={align};spacingLeft={};spacingRight={};spacingTop={};fontFamily={font};fontSize={};fontColor={};fontStyle={};lineHeight={};",
+            num((t.left() - c.x).max(0.0)),
+            num((c.x + c.w - t.left() - t.width).max(0.0)),
+            num(t.top() - c.y),
+            num(t.size),
+            t.color,
+            u8::from(t.bold),
+            num(t.height / t.size)
+        );
+    }
+    style
 }
 
 /// The stencil XML of `p`, in coordinates relative to its box at `(x0, y0)`.

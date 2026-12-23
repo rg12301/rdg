@@ -183,8 +183,13 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         rule_y + ctx.tokens.px(3.0)
     };
     let (dx, dy) = ((mx - x0).round(), (top - y0).round());
+    // Links name plot items by index; the header now comes first.
+    let base = items.len();
     for mut item in plot {
         item.shape.translate(dx, dy);
+        if let Shape::Link(l) = &mut item.shape {
+            (l.from, l.to) = (l.from + base, l.to + base);
+        }
         items.push(item);
     }
     Scene {
