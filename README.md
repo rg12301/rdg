@@ -37,6 +37,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     shift a leg sideways, left by the router round a box that compaction then moved
     aside, are dropped when the straight continuation is clear and nothing gets worse
     (ride hailing's "TripUpdated", five bends to three); docs section 84.
+  - *A label keeps the air the lineup holds labels to*: the label placer pays for a
+    label nearer than a stub to another, the same gap the lineup's label guard
+    measures, so labels no longer stack into one block (kubernetes' "scale signal")
+    and youtube's "query" drops its step; docs section 85.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

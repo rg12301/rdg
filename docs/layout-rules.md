@@ -3797,3 +3797,24 @@ a quarter pitch (20 px), and the judge refuses it. Its "GET" keeps four bends, t
 fewest round the video_metadata table into Metadata Cache's top (the three-bend entry
 into the side face is a hook, section 23). Test:
 `test_a_bent_arrow_drops_a_step_between_legs_that_run_on` (cli).
+
+## 85. A label keeps the air the lineup holds labels to (2026-12-23)
+
+Section 84 left youtube's "query" stepped: without the step its label moved onto the
+long leg 14 px from "GET", and the lineup's label guard (`labels_keep`, a stub less a
+quarter pitch, 20 px) refused it. The guard re-places every label before it judges,
+but the placer itself kept labels only 3 px apart, so it seated the very label the
+guard then refused. The placer now pays two points per px a label stands nearer than
+a stub (24 px) to a label already placed (`Scene::near_label`, the drawn seat only, so
+no box moves), the same gap the guard measures. youtube's "query" drops its step (four
+bends to two): "GET" moves down its own leg and "query" sits on its long leg, 42 px apart.
+
+Measured over the 54 harness drawings: bends 939 to 935 (youtube -2, fintech -2, the
+ISO 8583 arrow's step), zigzags 33 to 32, length -43 px; crossings, hooks, off-centre,
+floating and size unchanged. Eight drawings change. Better: youtube, fintech (also
+"balances" no longer stacked under "accruals"), data mesh ("discover" no longer paired
+with "enforce"), kubernetes (the two "scale signal" labels no longer stack into one
+block), observability ("remote write" off "rules"), video conferencing (the summarizer's
+orange arrow meets the tile, not its corner). Same: order state machine ("if paid" 20 px
+lower), tcp ("SYN+ACK / ACK" onto its vertical leg, "SYN / SYN+ACK" under its leg).
+Test: `test_a_label_keeps_the_air_the_lineup_holds_labels_to` (cli).

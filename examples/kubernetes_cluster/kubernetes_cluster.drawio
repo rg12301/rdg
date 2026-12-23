@@ -208,7 +208,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_hpa_worker_pod" value="scale signal" style="exitX=0.55435;exitY=1.08333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.67857;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;" edge="1" source="hpa" target="worker_pod" parent="1">
-          <mxGeometry x="-0.7162" y="43.0" relative="1" as="geometry">
+          <mxGeometry x="-0.5273" y="43.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="491.0" y="856.0"/>
             </Array>

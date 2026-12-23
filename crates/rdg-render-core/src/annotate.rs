@@ -243,6 +243,10 @@ struct Scene {
     /// read on into it, and how far above or below the label it still counts as level
     /// (zero for the compactor's room, so the rule moves no box; see [`Scene::in_line`]).
     in_line_room: (f64, f64),
+    /// How far a drawn label keeps from every other label: the stub clearance the lineup's
+    /// judge holds labels to (`lineup::labels_keep`), so the placer seats no label that
+    /// judge would refuse (zero for the compactor's room, so the rule moves no box).
+    label_air: f64,
 }
 
 // Penalty weights. Anything that makes text unreadable or ambiguous (sitting on a box,
@@ -303,6 +307,8 @@ const BADGE_NODE_AIR: f64 = 1.0;
 /// from the face differ, and per side they disagree on.
 const W_BADGE_FAN: f64 = 0.5;
 const W_BADGE_FAN_SIDE: f64 = 6.0;
+/// Per px a label stands nearer another label than [`Scene::label_air`].
+const W_LABEL_AIR: f64 = 2.0;
 
 /// Bit of group `g` in a membership mask (groups past 63 share the last bit).
 fn group_bit(g: usize) -> u64 {
@@ -451,6 +457,17 @@ impl Scene {
         self.captions.iter().map(|&t| W_AREA * (overlap_area(beside, t) + overlap_area(over, t))).sum()
     }
 
+    /// What a label at `r` costs for standing within [`Scene::label_air`] of another
+    /// label: two texts that near read as one, or as each other's.
+    fn near_label(&self, r: Rect) -> f64 {
+        let gap = |p: Rect| {
+            let dx = (r.0 - (p.0 + p.2)).max(p.0 - (r.0 + r.2)).max(0.0);
+            let dy = (r.1 - (p.1 + p.3)).max(p.1 - (r.1 + r.3)).max(0.0);
+            dx.hypot(dy)
+        };
+        self.placed.iter().filter(|&&(_, label, _)| label).map(|&(_, _, p)| W_LABEL_AIR * (self.label_air - gap(p)).max(0.0)).sum()
+    }
+
     /// What a label at `r` costs for standing level with another arrow's horizontal leg
     /// that ends a little short of it ([`Scene::in_line_room`]): text reads along the
     /// line, so the eye runs on from the leg into the label, which then names that arrow
@@ -588,7 +605,8 @@ pub fn place_edge_annotations(
     let lane = tokens.channel_pitch().max(10.0);
     let caption_air = if seat == Seat::OnLine { (lane, tokens.px(CAPTION_AIR_OVER)) } else { (0.0, 0.0) };
     let in_line_room = if seat == Seat::OnLine { (tokens.px(IN_LINE_REACH), tokens.px(IN_LINE_AIR)) } else { (0.0, 0.0) };
-    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air, in_line_room };
+    let label_air = if seat == Seat::OnLine { tokens.stub_clearance() } else { 0.0 };
+    let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air, in_line_room, label_air };
 
     // --- Badges ---------------------------------------------------------------
     // A badge sits beside its arrow's first stretch, as near the source as the scene
@@ -952,7 +970,7 @@ pub fn place_edge_annotations(
                             if within.is_some() && !scene.clear_of_groups(spot.rect()) {
                                 continue;
                             }
-                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect());
+                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect()) + scene.near_label(spot.rect());
                             // On its line or on a leader, the label's own line is what
                             // the eye follows from it.
                             if !on_line && !spot.leader {
@@ -1093,6 +1111,7 @@ mod tests {
             captions: vec![],
             caption_air: (0.0, 0.0),
             in_line_room: (0.0, 0.0),
+            label_air: 0.0,
         };
         let (w, h) = (40.0, 12.0);
         let above = (130.0, 118.0 - 4.0 - h, w, h);

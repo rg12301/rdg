@@ -290,7 +290,7 @@
           <mxGeometry x="-0.1652" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_otel_gw_metrics_db" value="remote write" style="exitX=0.68382;exitY=0.05952;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.15278;entryY=0.61111;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="otel_gw" target="metrics_db" parent="1">
-          <mxGeometry x="0.4736" y="-0.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.2507" y="11.8" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_otel_gw_traces_db" value="spans" style="exitX=0.68382;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.13235;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="otel_gw" target="traces_db" parent="1">
           <mxGeometry x="0.3944" y="-0.0" relative="1" as="geometry">

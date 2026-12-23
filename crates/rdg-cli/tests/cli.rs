@@ -1045,6 +1045,35 @@ fn test_a_bent_arrow_drops_a_step_between_legs_that_run_on() {
     assert!(bends <= 3, "the arrow keeps a needless step: {bends} bends in {}", path.split('"').next().unwrap());
 }
 
+/// The label placer keeps the air between labels that the lineup's judge holds them to,
+/// so a step the judge would drop is not refused over a label the placer crowded: on
+/// youtube the "query" arrow kept a needless step because its label, moved onto the
+/// long leg, came within 14 px of "GET".
+#[test]
+fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
+    let svg = render_example("youtube_architecture");
+    // A logo is the last placed svg drawn before its caption (its glyph may hold more).
+    let head = &svg[..svg.find("<tspan>Search Index<").expect("the logo's caption")];
+    let (x, y, w) = head
+        .rsplit("<svg ")
+        .map(|t| format!(" {}", t.split('>').next().unwrap()))
+        .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
+        .expect("Search Index's logo");
+    // The one arrow into it, from Recommendation Service, ends on its top.
+    let path = svg
+        .split("<path d=\"")
+        .skip(1)
+        .map(|p| p.split('"').next().unwrap())
+        .find(|d| {
+            let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let (ex, ey) = (n[n.len() - 2], n[n.len() - 1]);
+            (x..=x + w).contains(&ex) && (y - 8.0..=y + 1.0).contains(&ey) && n[1] < y
+        })
+        .expect("the query arrow ends on Search Index's top");
+    let bends = path.matches(" Q ").count();
+    assert!(bends <= 2, "the arrow keeps a needless step: {bends} bends in {path}");
+}
+
 /// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
 /// arrow stopped 8 px short of CLOSED's rounded end, in the empty corner of its box.
 #[test]
