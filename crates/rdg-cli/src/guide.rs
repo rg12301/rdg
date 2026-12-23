@@ -344,7 +344,8 @@ Messages
   style: reply (or return) is a dashed return arrow; async a solid open-headed one.
   A self-message (from == to) draws a loop with its label on the right.
   create: true — the receiver's box appears at this message instead of the top row.
-  destroy: true — the receiver's lifeline ends here with an ✕.
+  destroy: true — the receiver's lifeline ends here with an ✕ (in an alt/opt/loop/break
+    branch, only until that branch ends).
 
 Activations (the bars on lifelines, filled in the participant's colour)
   Automatic: a call opens a bar on the receiver when a reply answers it, and that

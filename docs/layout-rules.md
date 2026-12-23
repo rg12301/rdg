@@ -3929,3 +3929,38 @@ incident response 1470 → 1540, login 1555 → 1625, saga 1581 → 1651, webhoo
 1702 → 1754 (+52), OAuth sequence 684 → 734 (+50). Tests:
 `heads_repeat_in_one_row_at_the_lifelines_feet` (rdg-layout sequence),
 `test_participant_heads_repeat_at_the_foot_of_the_lifelines` (cli).
+
+## 91. A participant destroyed in one branch comes back after it (2026-12-23)
+
+A destroy ended the receiver's lifeline for good wherever it stood. In blue/green the
+destroy of Kubernetes ("15. delete green") sits in the `else` operand of an `alt` inside
+the rollout `loop`, yet message "18. scale blue to 0", after the loop, went to
+Kubernetes: its arrow pointed at empty canvas under the ✕.
+
+UML reads an operand of `alt`, `opt`, `loop` and `break` as one that may not run (a
+guard that fails, a loop of zero passes, a break not taken), so a participant it
+destroys may still exist after the fragment; `par` and `critical` run every operand
+(and `region` its one), so a destroy there is a destroy of the whole sequence. The rule
+now: a destroy ends the lifeline in its ✕ only within the operand of the innermost
+`alt`, `opt`, `loop` or `break` that encloses it (`par`, `critical` and `region` are
+looked through). The lifeline is absent for the rest of that operand and comes back
+where the operand ends: at the separator before the next operand, so the other branch
+shows the participant alive, else at the fragment's bottom. A destroy inside no such
+fragment ends the lifeline for good, as before, and so does one of a participant created
+in that same operand (it is gone after the operand whether it ran or not; login's OTP
+Session, created and discarded inside `opt: MFA enabled`, keeps its ✕ and no line after
+it). A participant whose last stretch ends in a destroy for good gets no foot head
+(section 90); one destroyed only inside a branch gets one.
+
+`SequenceLayoutInfo::lifelines` now holds one or more stretches per participant, top to
+bottom, each ending in the ✕ or at the lifelines' end; the renderers draw each as
+before. In draw.io a participant's first stretch keeps the ids `<id>_lifeline` and
+`<id>_destroy` and later ones take `_2`, `_3`, …, so drawings with no such destroy are
+byte-identical.
+
+Measured over the bundled drawings, only blue/green changes (SVG and draw.io): the
+Kubernetes lifeline comes back at the bottom of the `alt` and runs to a foot head under
+the lifelines, so message 18 ends on it; every other drawing is byte-identical. Tests:
+`a_participant_destroyed_in_one_branch_comes_back_after_it` (rdg-layout sequence: an
+`alt`, a `par`, a participant created and destroyed in one `opt`),
+`test_a_participant_destroyed_in_one_branch_comes_back_after_it` (cli).

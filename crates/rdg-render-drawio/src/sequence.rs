@@ -197,16 +197,19 @@ pub fn render_sequence_drawio(
         }
     }
 
-    // Lifelines (a destroyed one ends in an ✕).
+    // Lifelines (a destroyed one ends in an ✕); a participant's later stretches, after a
+    // branch that destroyed it, take ids `_2`, `_3`, ….
     let ls = &st.lifeline;
-    for l in &seq.lifelines {
+    for (i, l) in seq.lifelines.iter().enumerate() {
         let id = &compiled.graph[l.node].id;
+        let before = seq.lifelines[..i].iter().filter(|p| p.node == l.node).count();
+        let suffix = if before == 0 { String::new() } else { format!("_{}", before + 1) };
         let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ls.color, ls.width, dash_style(ls.dash.as_deref()));
-        write_line(&mut w, &format!("{id}_lifeline"), "", &style, &[(l.x, l.y0), (l.x, l.y1)], None)?;
+        write_line(&mut w, &format!("{id}_lifeline{suffix}"), "", &style, &[(l.x, l.y0), (l.x, l.y1)], None)?;
         if l.destroyed {
             let s = tokens.px(2.0);
             let style = format!("shape=umlDestroy;html=1;strokeWidth=2;strokeColor={};", theme.text.primary);
-            write_vertex(&mut w, &format!("{id}_destroy"), "", &style, (l.x - s / 2.0, l.y1 - s / 2.0, s, s))?;
+            write_vertex(&mut w, &format!("{id}_destroy{suffix}"), "", &style, (l.x - s / 2.0, l.y1 - s / 2.0, s, s))?;
         }
     }
 

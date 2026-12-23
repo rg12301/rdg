@@ -1376,3 +1376,37 @@ sequence:
     }
     assert_eq!(text_ys("Worker").len(), 1, "the destroyed participant's head is not repeated");
 }
+
+/// A participant destroyed in one operand of an `alt` comes back after it (docs section
+/// 91): the operand may not run, so a message after the fragment still ends on a drawn
+/// stretch of its receiver's lifeline. The ✕ used to end the lifeline for good.
+#[test]
+fn test_a_participant_destroyed_in_one_branch_comes_back_after_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+    else:
+      label: keep
+      steps:
+        - {from: a, to: b, label: touch}
+  - {from: a, to: b, label: after}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_destroy_in_branch.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The last message arrow, `M x y H end`: where it ends and at what y.
+    let last = svg.split("<path").skip(1).map(|tag| tag.split('>').next().unwrap()).filter(|tag| tag.contains("marker-end")).last().expect("message arrows");
+    let d: Vec<f64> = last.split(" d=\"M ").nth(1).unwrap().split('"').next().unwrap().split(' ').filter_map(|v| v.parse().ok()).collect();
+    let (y, end) = (d[1], d[2]);
+    let on_a_lifeline = svg.split("<line").skip(1).map(|tag| tag.split('>').next().unwrap()).any(|tag| {
+        let (x1, x2, y1, y2) = (attr(tag, "x1").unwrap(), attr(tag, "x2").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap());
+        x1 == x2 && (x1 - end).abs() < 0.05 && y1.min(y2) <= y && y <= y1.max(y2)
+    });
+    assert!(on_a_lifeline, "the arrow at y {y} ends at x {end} on a drawn lifeline: {last}");
+}

@@ -154,7 +154,8 @@ pub struct SeqStep {
     /// The receiver is created by this message: its box appears here, not at the top.
     #[serde(default)]
     pub create: Option<bool>,
-    /// The receiver is destroyed by this message: its lifeline ends with an ✕.
+    /// The receiver is destroyed by this message: its lifeline ends with an ✕ (inside an
+    /// `alt` / `opt` / `loop` / `break` operand, only until that operand ends).
     #[serde(default)]
     pub destroy: Option<bool>,
     #[serde(default)]

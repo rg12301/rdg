@@ -20,8 +20,15 @@
 //! it. Bars nest, each level offset by half a bar, and arrows meet the bar's edge, not
 //! the lifeline.
 //!
-//! With the theme's `sequence.foot_heads`, each participant not destroyed gets its head
-//! again under the end of its lifeline, all on one row, as Mermaid and PlantUML draw them.
+//! A destroy ends the receiver's lifeline in an ✕. Inside an operand of an `alt`, `opt`,
+//! `loop` or `break` (the innermost such fragment; `par`, `critical` and `region` run
+//! every operand and do not count), the operand may not run, so the lifeline comes back
+//! where that operand ends: at the next separator, else the fragment's bottom. Elsewhere,
+//! or for a participant created in that operand, it ends for good.
+//!
+//! With the theme's `sequence.foot_heads`, each participant not destroyed for good gets
+//! its head again under the end of its lifeline, all on one row, as Mermaid and PlantUML
+//! draw them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,7 +62,8 @@ pub struct SequenceMessageLayout {
     pub loop_h: f64,
 }
 
-/// A participant's lifeline (from under its box to its end or destruction).
+/// A stretch of a participant's lifeline (from under its box, or from where it comes back
+/// after a branch that destroyed it, to its end or destruction).
 #[derive(Debug, Clone)]
 pub struct SeqLifeline {
     pub node: NodeIndex,
@@ -132,6 +140,8 @@ pub struct SequenceLayoutInfo {
     pub lifeline_top_y: f64,
     /// Bottom of the lifelines.
     pub lifeline_bottom_y: f64,
+    /// One or more stretches per participant, top to bottom: several when a destroy in a
+    /// conditional operand cuts it and it comes back after the operand.
     pub lifelines: Vec<SeqLifeline>,
     pub messages: Vec<SequenceMessageLayout>,
     pub activations: Vec<SeqActivation>,
@@ -141,8 +151,8 @@ pub struct SequenceLayoutInfo {
     pub dividers: Vec<SeqDivider>,
     pub groups: Vec<SeqGroupBox>,
     /// The participant heads repeated under the lifelines' ends (theme
-    /// `sequence.foot_heads`), one per participant not destroyed, all tops on one row;
-    /// drawn like the heads in `LayoutResult::positions`, with no arrows attached.
+    /// `sequence.foot_heads`), one per participant not destroyed for good, all tops on one
+    /// row; drawn like the heads in `LayoutResult::positions`, with no arrows attached.
     pub foot: Vec<(NodeIndex, NodeLayout)>,
     /// Horizontal extent of the content (dividers span it).
     pub min_x: f64,
@@ -615,7 +625,11 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         notes: Vec<SeqNote>,
         fragments: Vec<SeqFragment>,
         dividers: Vec<SeqDivider>,
-        destroyed: HashMap<NodeIndex, f64>,
+        /// `(participant, y, resume)` of each destroy: `resume` is where its lifeline
+        /// starts again (the end of the conditional operand it sits in), `None` for good.
+        kills: Vec<(NodeIndex, f64, Option<f64>)>,
+        /// Per conditional operand being walked (innermost last), where it starts and its kills.
+        open: Vec<(f64, Vec<usize>)>,
         /// y of each operand separator, in the order met (`Interval::from` / `until`).
         bounds: Vec<f64>,
     }
@@ -628,7 +642,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         notes: Vec::new(),
         fragments: Vec::new(),
         dividers: Vec::new(),
-        destroyed: HashMap::new(),
+        kills: Vec::new(),
+        open: Vec::new(),
         bounds: Vec::new(),
     };
 
@@ -708,7 +723,13 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     }
                     let from_x = attach(msg.src, k, xd, false);
                     if msg.destroy {
-                        st.destroyed.insert(msg.dst, y);
+                        // One created in the operand is gone after it whether it ran or not.
+                        if let Some((start, frame)) = st.open.last_mut()
+                            && lifeline_y0.get(&msg.dst).is_none_or(|y0| y0 < start)
+                        {
+                            frame.push(st.kills.len());
+                        }
+                        st.kills.push((msg.dst, y, None));
                     }
                     st.ys[k] = y;
                     grow(&mut ext, from_x.min(to_x), from_x.max(to_x));
@@ -755,18 +776,31 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     st.cursor = top + tab_h + t.px(1.0);
                     let mut inner: Option<(f64, f64)> = None;
                     let mut seps = Vec::new();
+                    // An operand of these may not run, so a participant it destroys may
+                    // still be there after it; `par`, `critical` and `region` run theirs.
+                    let conditional = matches!(kind.as_str(), "alt" | "opt" | "loop" | "break");
+                    // Kills of the operand just walked, resumed where the next one starts.
+                    let mut ended: Vec<usize> = Vec::new();
                     for (si, (guard, body)) in sections.iter().enumerate() {
                         if si > 0 {
                             let sy = st.cursor + t.px(0.25);
                             seps.push((sy, guard.clone()));
                             st.bounds.push(sy);
                             st.cursor = sy + m.lbl_lh + t.px(1.0);
+                            ended.drain(..).for_each(|i| st.kills[i].2 = Some(sy));
+                        }
+                        if conditional {
+                            st.open.push((st.cursor, Vec::new()));
                         }
                         if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, positions, lifeline_y0) {
                             grow(&mut inner, a, b);
                         }
+                        if conditional {
+                            ended = st.open.pop().expect("pushed for this operand").1;
+                        }
                     }
                     let bottom = st.cursor - t.seq_message_gap + t.px(1.5);
+                    ended.into_iter().for_each(|i| st.kills[i].2 = Some(bottom));
                     st.cursor = bottom + t.seq_message_gap;
                     // The keyword tab sits left of the outermost lifeline's activation
                     // bar, never under it.
@@ -811,19 +845,25 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             SeqActivation { node: iv.node, x: bar_left(iv), y0, y1: y1.max(y0 + t.px(1.0)), width: m.bar_w }
         })
         .collect();
-    let lifelines: Vec<SeqLifeline> = order
-        .iter()
-        .map(|&n| SeqLifeline {
-            node: n,
-            x: lx(n),
-            y0: lifeline_y0.get(&n).copied().unwrap_or(top + header_h),
-            y1: st.destroyed.get(&n).copied().unwrap_or(bottom),
-            destroyed: st.destroyed.contains_key(&n),
-        })
-        .collect();
+    // Each participant's lifeline, cut at each destroy and resumed after the operand it
+    // sits in, or ended there for good.
+    let mut lifelines: Vec<SeqLifeline> = Vec::new();
+    for &n in &order {
+        let mut y0 = Some(lifeline_y0.get(&n).copied().unwrap_or(top + header_h));
+        for &(_, y, resume) in st.kills.iter().filter(|kl| kl.0 == n) {
+            // A second destroy while already gone draws nothing.
+            let Some(start) = y0.filter(|&s| s <= y) else { continue };
+            lifelines.push(SeqLifeline { node: n, x: lx(n), y0: start, y1: y, destroyed: true });
+            y0 = resume;
+        }
+        if let Some(start) = y0 {
+            lifelines.push(SeqLifeline { node: n, x: lx(n), y0: start, y1: bottom, destroyed: false });
+        }
+    }
     // The foot row: each surviving participant's head again, its top where the lifeline ends.
     let mut foot: Vec<(NodeIndex, NodeLayout)> = if t.seq_foot_heads {
-        order.iter().filter(|n| !st.destroyed.contains_key(n)).map(|&n| (n, NodeLayout { y: bottom, ..positions[&n].clone() })).collect()
+        let gone: HashSet<NodeIndex> = st.kills.iter().filter(|kl| kl.2.is_none()).map(|kl| kl.0).collect();
+        order.iter().filter(|n| !gone.contains(n)).map(|&n| (n, NodeLayout { y: bottom, ..positions[&n].clone() })).collect()
     } else {
         Vec::new()
     };
@@ -910,7 +950,6 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     for a in &mut activations {
         a.x += dx;
     }
-    let mut lifelines = lifelines;
     for l in &mut lifelines {
         l.x += dx;
     }
@@ -1067,6 +1106,44 @@ mod tests {
         config.tokens.seq_foot_heads = false;
         let off = compute_sequence_layout(&c, &config).unwrap().sequence_info.unwrap();
         assert!(off.foot.is_empty() && off.lifeline_bottom_y == s.lifeline_bottom_y);
+    }
+
+    #[test]
+    fn a_participant_destroyed_in_one_branch_comes_back_after_it() {
+        // The alt's first operand destroys b: its lifeline ends in an ✕ there, comes back
+        // at the separator for the else operand, and runs on past the alt to the foot row.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    else:\n      label: more\n      steps:\n        - {from: a, to: b, label: work}\n  - {from: a, to: b, label: after}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        let lines: Vec<&SeqLifeline> = s.lifelines.iter().filter(|l| l.node == b).collect();
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].destroyed && (lines[0].y1 - s.messages[0].y).abs() < 1e-9, "{:?}", lines[0]);
+        let sep = s.fragments[0].separators[0].0;
+        assert!(!lines[1].destroyed && (lines[1].y0 - sep).abs() < 1e-9, "{:?}", lines[1]);
+        assert!(lines[1].y0 < s.messages[1].y && lines[1].y1 > s.messages[2].y, "{:?}", lines[1]);
+        assert!(s.foot.iter().any(|(n, _)| *n == b), "b survives: it gets a foot head");
+        // In a par every operand runs: the destroy there is for good.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - par: both\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    and:\n      - {from: a, to: a, label: log}\n  - {from: a, to: a, label: after}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        let lines: Vec<&SeqLifeline> = s.lifelines.iter().filter(|l| l.node == b).collect();
+        assert!(lines.len() == 1 && lines[0].destroyed && (lines[0].y1 - s.messages[0].y).abs() < 1e-9, "{lines:?}");
+        assert!(s.foot.iter().all(|(n, _)| *n != b), "destroyed for good: no foot head");
+        // Created and destroyed in one opt: gone after it either way.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - opt: once\n    steps:\n      - {from: a, to: b, label: new, create: true}\n      - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: a, label: after}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        assert_eq!(s.lifelines.iter().filter(|l| l.node == b).count(), 1);
+        assert!(s.foot.iter().all(|(n, _)| *n != b), "created and destroyed in the opt: no foot head");
     }
 
     #[test]

@@ -26,6 +26,7 @@
   <line x1="455.0" y1="134.0" x2="455.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="713.0" y1="331.0" x2="713.0" y2="1014.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <path d="M 705.0 1006.0 L 721.0 1022.0 M 721.0 1006.0 L 705.0 1022.0" stroke="#111827" stroke-width="2"/>
+  <line x1="713.0" y1="1150.5" x2="713.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="860.0" y1="104.0" x2="860.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1022.0" y1="114.0" x2="1022.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1184.0" y1="104.0" x2="1184.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -140,6 +141,10 @@
     <tspan>Deploy controller</tspan>
   </text>
   <text x="455.0" y="1422.4" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
+  <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="663.0" y="1372.0" width="100.0" height="40.0" rx="6.0"/>
+  <text x="713.0" y="1396.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+    <tspan>Kubernetes</tspan>
+  </text>
   <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="795.0" y="1372.0" width="130.0" height="40.0" rx="6.0"/>
   <text x="860.0" y="1396.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Load balancer</tspan>
