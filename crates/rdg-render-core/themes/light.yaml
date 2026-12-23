@@ -222,3 +222,4 @@ chart:
     branch_gap: 20
     wrap_width: 192
   sankey: {node_width: 24, node_padding: 8, link_opacity: 0.35, label_gap: 6, label_spacing: 2}
+  heatmap: {max_cell: 56, gap: 2, radius: 0, label_min_cell: 24, label_max_cells: 400, empty_dash: "3 2", legend_width: 200, legend_height: 10, legend_ticks: 5, legend_label_gap: 2}

@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="504" height="581" viewBox="0 0 504 581" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <defs>
+    <linearGradient id="ramp-0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cce3fd"/>
+      <stop offset="1" stop-color="#9dc8f7"/>
+    </linearGradient>
+    <linearGradient id="ramp-1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9dc8f7"/>
+      <stop offset="1" stop-color="#6aabf1"/>
+    </linearGradient>
+    <linearGradient id="ramp-2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6aabf1"/>
+      <stop offset="1" stop-color="#338ced"/>
+    </linearGradient>
+    <linearGradient id="ramp-3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#338ced"/>
+      <stop offset="1" stop-color="#2370cd"/>
+    </linearGradient>
+    <linearGradient id="ramp-4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2370cd"/>
+      <stop offset="1" stop-color="#1757ac"/>
+    </linearGradient>
+    <linearGradient id="ramp-5" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1757ac"/>
+      <stop offset="1" stop-color="#0e3d7e"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Production deploys by weekday and hour</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Deploys started in Q4 2026, by weekday and 3-hour slot (UTC).</text>
+  <line x1="24" y1="84" x2="480" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="24.2" y="119.58" text-anchor="start" font-size="11" fill="#5b6474">Deploys</text>
+  <rect x="28" y="125.85" width="33" height="10" fill="url(#ramp-0)"/>
+  <rect x="61" y="125.85" width="34" height="10" fill="url(#ramp-1)"/>
+  <rect x="95" y="125.85" width="33" height="10" fill="url(#ramp-2)"/>
+  <rect x="128" y="125.85" width="33" height="10" fill="url(#ramp-3)"/>
+  <rect x="161" y="125.85" width="34" height="10" fill="url(#ramp-4)"/>
+  <rect x="195" y="125.85" width="33" height="10" fill="url(#ramp-5)"/>
+  <line x1="28" y1="135.85" x2="28" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="28" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">0</text>
+  <line x1="108" y1="135.85" x2="108" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="108" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
+  <line x1="188" y1="135.85" x2="188" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="188" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">40</text>
+  <text x="75.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">00</text>
+  <text x="127" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">03</text>
+  <text x="178.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">06</text>
+  <text x="230" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">09</text>
+  <text x="281.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">12</text>
+  <text x="333" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">15</text>
+  <text x="384.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">18</text>
+  <text x="435.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">21</text>
+  <text x="44" y="223.66" text-anchor="end" font-size="11" fill="#5b6474">Mon</text>
+  <text x="44" y="275.16" text-anchor="end" font-size="11" fill="#5b6474">Tue</text>
+  <text x="44" y="326.66" text-anchor="end" font-size="11" fill="#5b6474">Wed</text>
+  <text x="44" y="378.16" text-anchor="end" font-size="11" fill="#5b6474">Thu</text>
+  <text x="44" y="429.66" text-anchor="end" font-size="11" fill="#5b6474">Fri</text>
+  <text x="44" y="481.16" text-anchor="end" font-size="11" fill="#5b6474">Sat</text>
+  <text x="44" y="532.66" text-anchor="end" font-size="11" fill="#5b6474">Sun</text>
+  <g>
+    <title>Mon · 00: 2</title>
+    <rect x="51" y="195" width="49" height="49" fill="#c1ddfc"/>
+  </g>
+  <text x="75.5" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Mon · 03: 1</title>
+    <rect x="102" y="195" width="50" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="127" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Mon · 06: 3</title>
+    <rect x="154" y="195" width="49" height="49" fill="#bbd9fb"/>
+  </g>
+  <text x="178.5" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">3</text>
+  <g>
+    <title>Mon · 09: 18</title>
+    <rect x="205" y="195" width="50" height="49" fill="#62a6f0"/>
+  </g>
+  <text x="230" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">18</text>
+  <g>
+    <title>Mon · 12: 34</title>
+    <rect x="257" y="195" width="49" height="49" fill="#226eca"/>
+  </g>
+  <text x="281.5" y="223.66" text-anchor="middle" font-size="11" fill="#ffffff">34</text>
+  <g>
+    <title>Mon · 15: 29</title>
+    <rect x="308" y="195" width="50" height="49" fill="#2b7ede"/>
+  </g>
+  <text x="333" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">29</text>
+  <g>
+    <title>Mon · 18: 12</title>
+    <rect x="360" y="195" width="49" height="49" fill="#87bbf5"/>
+  </g>
+  <text x="384.5" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">12</text>
+  <g>
+    <title>Mon · 21: 4</title>
+    <rect x="411" y="195" width="49" height="49" fill="#b5d6fa"/>
+  </g>
+  <text x="435.5" y="223.66" text-anchor="middle" font-size="11" fill="#0b0b0b">4</text>
+  <g>
+    <title>Tue · 00: 1</title>
+    <rect x="51" y="246" width="49" height="50" fill="#c6e0fc"/>
+  </g>
+  <text x="75.5" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Tue · 03: 0</title>
+    <rect x="102" y="246" width="50" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="127" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Tue · 06: 4</title>
+    <rect x="154" y="246" width="49" height="50" fill="#b5d6fa"/>
+  </g>
+  <text x="178.5" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">4</text>
+  <g>
+    <title>Tue · 09: 22</title>
+    <rect x="205" y="246" width="50" height="50" fill="#4997ef"/>
+  </g>
+  <text x="230" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">22</text>
+  <g>
+    <title>Tue · 12: 38</title>
+    <rect x="257" y="246" width="49" height="50" fill="#1c62ba"/>
+  </g>
+  <text x="281.5" y="275.16" text-anchor="middle" font-size="11" fill="#ffffff">38</text>
+  <g>
+    <title>Tue · 15: 33</title>
+    <rect x="308" y="246" width="50" height="50" fill="#2471ce"/>
+  </g>
+  <text x="333" y="275.16" text-anchor="middle" font-size="11" fill="#ffffff">33</text>
+  <g>
+    <title>Tue · 18: 15</title>
+    <rect x="360" y="246" width="49" height="50" fill="#74b1f2"/>
+  </g>
+  <text x="384.5" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">15</text>
+  <g>
+    <title>Tue · 21: 5</title>
+    <rect x="411" y="246" width="49" height="50" fill="#b0d3fa"/>
+  </g>
+  <text x="435.5" y="275.16" text-anchor="middle" font-size="11" fill="#0b0b0b">5</text>
+  <g>
+    <title>Wed · 00: 2</title>
+    <rect x="51" y="298" width="49" height="49" fill="#c1ddfc"/>
+  </g>
+  <text x="75.5" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Wed · 03: 1</title>
+    <rect x="102" y="298" width="50" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="127" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Wed · 06: 3</title>
+    <rect x="154" y="298" width="49" height="49" fill="#bbd9fb"/>
+  </g>
+  <text x="178.5" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">3</text>
+  <g>
+    <title>Wed · 09: 21</title>
+    <rect x="205" y="298" width="50" height="49" fill="#4f9bef"/>
+  </g>
+  <text x="230" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">21</text>
+  <g>
+    <title>Wed · 12: 41</title>
+    <rect x="257" y="298" width="49" height="49" fill="#1859af"/>
+  </g>
+  <text x="281.5" y="326.66" text-anchor="middle" font-size="11" fill="#ffffff">41</text>
+  <g>
+    <title>Wed · 15: 35</title>
+    <rect x="308" y="298" width="50" height="49" fill="#216bc6"/>
+  </g>
+  <text x="333" y="326.66" text-anchor="middle" font-size="11" fill="#ffffff">35</text>
+  <g>
+    <title>Wed · 18: 14</title>
+    <rect x="360" y="298" width="49" height="49" fill="#7bb4f3"/>
+  </g>
+  <text x="384.5" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">14</text>
+  <g>
+    <title>Wed · 21: 3</title>
+    <rect x="411" y="298" width="49" height="49" fill="#bbd9fb"/>
+  </g>
+  <text x="435.5" y="326.66" text-anchor="middle" font-size="11" fill="#0b0b0b">3</text>
+  <g>
+    <title>Thu · 00: 1</title>
+    <rect x="51" y="349" width="49" height="50" fill="#c6e0fc"/>
+  </g>
+  <text x="75.5" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Thu · 03: 1</title>
+    <rect x="102" y="349" width="50" height="50" fill="#c6e0fc"/>
+  </g>
+  <text x="127" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Thu · 06: 5</title>
+    <rect x="154" y="349" width="49" height="50" fill="#b0d3fa"/>
+  </g>
+  <text x="178.5" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">5</text>
+  <g>
+    <title>Thu · 09: 19</title>
+    <rect x="205" y="349" width="50" height="50" fill="#5ca3f0"/>
+  </g>
+  <text x="230" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">19</text>
+  <g>
+    <title>Thu · 12: 36</title>
+    <rect x="257" y="349" width="49" height="50" fill="#1f68c2"/>
+  </g>
+  <text x="281.5" y="378.16" text-anchor="middle" font-size="11" fill="#ffffff">36</text>
+  <g>
+    <title>Thu · 15: 30</title>
+    <rect x="308" y="349" width="50" height="50" fill="#297bda"/>
+  </g>
+  <text x="333" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">30</text>
+  <g>
+    <title>Thu · 18: 11</title>
+    <rect x="360" y="349" width="49" height="50" fill="#8dbff5"/>
+  </g>
+  <text x="384.5" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">11</text>
+  <g>
+    <title>Thu · 21: 4</title>
+    <rect x="411" y="349" width="49" height="50" fill="#b5d6fa"/>
+  </g>
+  <text x="435.5" y="378.16" text-anchor="middle" font-size="11" fill="#0b0b0b">4</text>
+  <g>
+    <title>Fri · 00: 0</title>
+    <rect x="51" y="401" width="49" height="49" fill="#cce3fd"/>
+  </g>
+  <text x="75.5" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Fri · 03: 0</title>
+    <rect x="102" y="401" width="50" height="49" fill="#cce3fd"/>
+  </g>
+  <text x="127" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Fri · 06: 2</title>
+    <rect x="154" y="401" width="49" height="49" fill="#c1ddfc"/>
+  </g>
+  <text x="178.5" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Fri · 09: 14</title>
+    <rect x="205" y="401" width="50" height="49" fill="#7bb4f3"/>
+  </g>
+  <text x="230" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">14</text>
+  <g>
+    <title>Fri · 12: 17</title>
+    <rect x="257" y="401" width="49" height="49" fill="#68aaf1"/>
+  </g>
+  <text x="281.5" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">17</text>
+  <g>
+    <title>Fri · 15: 6</title>
+    <rect x="308" y="401" width="50" height="49" fill="#aad0f9"/>
+  </g>
+  <text x="333" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">6</text>
+  <g>
+    <title>Fri · 18: 2</title>
+    <rect x="360" y="401" width="49" height="49" fill="#c1ddfc"/>
+  </g>
+  <text x="384.5" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Fri · 21: 1</title>
+    <rect x="411" y="401" width="49" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="435.5" y="429.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Sat · 00: 0</title>
+    <rect x="51" y="452" width="49" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="75.5" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sat · 03: 0</title>
+    <rect x="102" y="452" width="50" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="127" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sat · 06: 0</title>
+    <rect x="154" y="452" width="49" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="178.5" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sat · 09: 1</title>
+    <rect x="205" y="452" width="50" height="50" fill="#c6e0fc"/>
+  </g>
+  <text x="230" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Sat · 12: 2</title>
+    <rect x="257" y="452" width="49" height="50" fill="#c1ddfc"/>
+  </g>
+  <text x="281.5" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Sat · 15: 1</title>
+    <rect x="308" y="452" width="50" height="50" fill="#c6e0fc"/>
+  </g>
+  <text x="333" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Sat · 18: 0</title>
+    <rect x="360" y="452" width="49" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="384.5" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sat · 21: 0</title>
+    <rect x="411" y="452" width="49" height="50" fill="#cce3fd"/>
+  </g>
+  <text x="435.5" y="481.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sun · 00: 1</title>
+    <rect x="51" y="504" width="49" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="75.5" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Sun · 03: 0</title>
+    <rect x="102" y="504" width="50" height="49" fill="#cce3fd"/>
+  </g>
+  <text x="127" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sun · 06: 0</title>
+    <rect x="154" y="504" width="49" height="49" fill="#cce3fd"/>
+  </g>
+  <text x="178.5" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sun · 09: 0</title>
+    <rect x="205" y="504" width="50" height="49" fill="#cce3fd"/>
+  </g>
+  <text x="230" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">0</text>
+  <g>
+    <title>Sun · 12: 1</title>
+    <rect x="257" y="504" width="49" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="281.5" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+  <g>
+    <title>Sun · 15: 2</title>
+    <rect x="308" y="504" width="50" height="49" fill="#c1ddfc"/>
+  </g>
+  <text x="333" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">2</text>
+  <g>
+    <title>Sun · 18: 3</title>
+    <rect x="360" y="504" width="49" height="49" fill="#bbd9fb"/>
+  </g>
+  <text x="384.5" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">3</text>
+  <g>
+    <title>Sun · 21: 1</title>
+    <rect x="411" y="504" width="49" height="49" fill="#c6e0fc"/>
+  </g>
+  <text x="435.5" y="532.66" text-anchor="middle" font-size="11" fill="#0b0b0b">1</text>
+</svg>

@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Corners, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -44,8 +44,24 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
             hatches.push(h);
         }
     }
-    if !hatches.is_empty() {
+    // Each distinct pair of gradient ends becomes one linear gradient.
+    let mut ramps: Vec<(&str, &str)> = Vec::new();
+    for item in &scene.items {
+        if let Shape::Gradient(g) = &item.shape {
+            let ends = (g.from.as_str(), g.to.as_str());
+            if !ramps.contains(&ends) {
+                ramps.push(ends);
+            }
+        }
+    }
+    if !hatches.is_empty() || !ramps.is_empty() {
         open(&mut w, "defs", &[])?;
+        for (i, (from, to)) in ramps.iter().enumerate() {
+            open(&mut w, "linearGradient", &[("id", format!("ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
+            el(&mut w, "stop", &[("offset", "0".into()), ("stop-color", (*from).to_string())])?;
+            el(&mut w, "stop", &[("offset", "1".into()), ("stop-color", (*to).to_string())])?;
+            close(&mut w, "linearGradient")?;
+        }
         for (i, h) in hatches.iter().enumerate() {
             let s = num(h.spacing);
             let angle = if h.kind == HatchKind::Back { "135" } else { "45" };
@@ -68,7 +84,7 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
             w.write_event(Event::Text(BytesText::new(item.name.as_deref().unwrap_or_default())))?;
             close(&mut w, "title")?;
         }
-        shape(&mut w, item, &hatches)?;
+        shape(&mut w, item, &hatches, &ramps)?;
         if titled {
             close(&mut w, "g")?;
         }
@@ -120,8 +136,12 @@ fn path_data(segs: &[Seg]) -> String {
     d
 }
 
-fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
+fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> Result<()> {
     match &item.shape {
+        Shape::Gradient(Gradient { x, y, w: gw, h, from, to }) => {
+            let i = ramps.iter().position(|r| *r == (from.as_str(), to.as_str())).expect("every gradient's ends are in the defs");
+            el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", format!("url(#ramp-{i})"))])?;
+        }
         Shape::Rect(r) => {
             let geometry = |fill: String| -> Vec<(&'static str, String)> {
                 if r.corners.is_uniform() {

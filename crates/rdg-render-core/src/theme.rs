@@ -130,6 +130,7 @@ pub struct ChartTheme {
     pub legend: ChartLegend,
     pub mindmap: ChartMindmap,
     pub sankey: ChartSankey,
+    pub heatmap: ChartHeatmap,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -385,6 +386,32 @@ pub struct ChartSankey {
     pub label_gap: f64,
     /// Air between two labels stacked in one column, px.
     pub label_spacing: f64,
+}
+
+/// Heatmaps: square cells parted by a surface gap, values printed in the cells that
+/// hold them, and a gradient legend over the matrix.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartHeatmap {
+    /// Largest cell side, px; a column widens past it only for its label.
+    pub max_cell: f64,
+    /// Surface gap between cells, px.
+    pub gap: f64,
+    /// Cell corner radius, px.
+    pub radius: f64,
+    /// `labels: auto` prints values only in cells at least this big, px…
+    pub label_min_cell: f64,
+    /// …and only in matrices of at most this many cells.
+    pub label_max_cells: usize,
+    /// Dash pattern of a no-data cell's outline (drawn like the axis line).
+    pub empty_dash: String,
+    /// Gradient legend bar, px.
+    pub legend_width: f64,
+    pub legend_height: f64,
+    /// Most ticks under the legend bar.
+    pub legend_ticks: usize,
+    /// Tick mark end to tick label, px.
+    pub legend_label_gap: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

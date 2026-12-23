@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -910,6 +910,34 @@ SANKEY
   Colour  Nodes take palette slots in order. Past 8 nodes, whole columns from the
           left keep their colours and the rest are grey (the report says so).
   Labels  Every node says its name and value, outside its bar toward the middle.
+
+HEATMAP
+  A matrix of values, each cell coloured by its value: `diagram_type: heatmap`.
+
+  diagram_type: heatmap
+  title: Production deploys by weekday and hour
+  rows: [Mon, Tue, Wed]                # top to bottom, in this order
+  columns: [\"00\", \"06\", \"12\", \"18\"]    # left to right; keep them short
+  values:                              # one list per row, one value per column
+    - [2, 18, 34, 12]
+    - [1, 22, null, 15]                # null: no data (an empty, outlined cell)
+    - [2, 21, 41, 14]
+  scale: sequential                    # sequential | diverging
+  midpoint: 0                          # diverging: the value drawn in grey
+  min: 0                               # optional colour domain (default: the data's,
+  max: 50                              #   made round)
+  labels: auto                         # auto | true | false: the value in each cell
+  format: auto                         # auto | ~s | ,
+  legend_title: Deploys                # over the gradient legend
+
+  Colour  `sequential` (one hue, light to dark) for how much; `diverging` (two hues
+          through grey) for above or below a baseline, symmetric about `midpoint`.
+          Never a rainbow; the ramps are the theme's.
+  Labels  `auto` prints values when every cell is at least 24 px and there are at
+          most 400 cells; text is black or white, whichever reads on the cell.
+          Column labels never rotate: shorten them when validation warns.
+  Shape   Every row holds one value per column; a mismatch is an error naming the
+          row (`values[3]`).
 ";
 
 pub fn text(topic: Topic) -> String {

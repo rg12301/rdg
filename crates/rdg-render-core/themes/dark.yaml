@@ -31,6 +31,7 @@ sequence:
   divider: {color: "#334155"}
 chart:
   palette: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+  sequential: ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]   # low recedes into the dark canvas
   diverging: ["#338ced", "#383838", "#eb6263"]
   other: "#4b5563"
   axis: {color: "#64748b", label_color: "#94a3b8", title_color: "#94a3b8"}

@@ -91,6 +91,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     path; every node is named with its value (`units`) toward the middle, and the
     columns widen until facing labels fit; bands are draw.io stencils; docs section
     210.
+  - *Heatmaps*: `diagram_type: heatmap` colours a `rows` × `columns` matrix of
+    `values` from the theme's one-hue `sequential` ramp (reversed in the dark theme)
+    or its `diverging` ramp about a `midpoint`, mixed in OKLab; square cells parted
+    by a 2 px gap, values printed in the cells that hold them in black or white by
+    the fill, `null` cells empty and outlined, column labels on top and a gradient
+    legend with round ticks; draw.io cells are rectangles and the legend draw.io's
+    own gradients; docs section 209.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +34,8 @@ pub enum ChartKind {
     Timeline,
     /// Flows between stages, bands as wide as their values.
     Sankey,
+    /// A matrix of values, each cell coloured by its value.
+    Heatmap,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -107,6 +109,7 @@ pub struct ChartPayload {
     #[serde(default)]
     pub sort: Option<Sort>,
     /// Value labels at the bar ends: `auto` (one series, at most 12 bars), `true`, `false`.
+    /// Heatmaps: the value in each cell.
     #[serde(default)]
     pub labels: Labels,
     /// Line and area charts: a dot at every point: `auto` (at most 12 points per
@@ -155,6 +158,33 @@ pub struct ChartPayload {
     /// Sankey: written after every value in the labels (`users`).
     #[serde(default)]
     pub units: Option<String>,
+    /// Heatmaps: the row labels, top to bottom.
+    #[serde(default, deserialize_with = "scalar_labels")]
+    pub rows: Vec<String>,
+    /// Heatmaps: the column labels, left to right.
+    #[serde(default, deserialize_with = "scalar_labels")]
+    pub columns: Vec<String>,
+    /// Heatmaps: one list per row, one value per column; `null` is a cell with no data.
+    #[serde(default)]
+    pub values: Vec<Vec<Option<f64>>>,
+    /// Heatmaps: how values map to colour.
+    #[serde(default)]
+    pub scale: ColorScale,
+    /// Heatmaps, `scale: diverging`: the value drawn in the neutral colour (default 0).
+    #[serde(default)]
+    pub midpoint: Option<f64>,
+    /// Heatmaps: the low end of the colour domain (default: the data's, made round).
+    #[serde(default)]
+    pub min: Option<f64>,
+    /// Heatmaps: the high end of the colour domain.
+    #[serde(default)]
+    pub max: Option<f64>,
+    /// Heatmaps: how cell values and legend ticks are written.
+    #[serde(default)]
+    pub format: Option<NumberFormat>,
+    /// Heatmaps: the colour legend's title (what a cell's value measures).
+    #[serde(default)]
+    pub legend_title: Option<String>,
 }
 
 /// One sankey flow.
@@ -226,6 +256,17 @@ pub enum LinkColor {
     Target,
     /// The theme's neutral grey.
     Neutral,
+}
+
+/// How a heatmap maps values to colour.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ColorScale {
+    /// One hue, light (low) to dark (high): magnitude.
+    #[default]
+    Sequential,
+    /// Two hues either side of a neutral `midpoint`: above or below a baseline.
+    Diverging,
 }
 
 /// One mindmap topic: a label and its sub-topics. Written as a map, or as a plain
@@ -533,6 +574,7 @@ impl ChartPayload {
             "gantt" => Ok(ChartKind::Gantt),
             "timeline" => Ok(ChartKind::Timeline),
             "sankey" => Ok(ChartKind::Sankey),
+            "heatmap" => Ok(ChartKind::Heatmap),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -588,7 +630,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
     "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
-    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead)" },
+    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead). Heatmaps: the value in each cell (auto = cells at least 24 px and at most 400 of them)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
     "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only" },
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
@@ -643,10 +685,19 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "align": { "type": "string", "enum": ["justify", "left", "right", "center"], "default": "justify", "description": "Sankey: a node's column, d3-sankey's alignments (justify: sinks in the last column)" },
     "link_color": { "type": "string", "enum": ["source", "target", "neutral"], "default": "source", "description": "Sankey: a band takes its source node's colour, its target's, or the neutral grey" },
     "units": { "type": "string", "description": "Sankey: written after every value in the node labels (users, USD)" },
+    "rows": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: row labels, top to bottom" },
+    "columns": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: column labels, left to right (keep them short: they never rotate)" },
+    "values": { "type": "array", "items": { "type": "array", "items": { "type": ["number", "null"] } }, "description": "Heatmaps: one list per row, one value per column; null is a cell with no data (drawn empty and outlined)" },
+    "scale": { "type": "string", "enum": ["sequential", "diverging"], "default": "sequential", "description": "Heatmaps: one hue light to dark (sequential), or two hues either side of a neutral midpoint (diverging)" },
+    "midpoint": { "type": "number", "default": 0, "description": "Heatmaps, diverging: the value drawn in the neutral colour" },
+    "min": { "type": "number", "description": "Heatmaps: the low end of the colour domain (default: the data's, made round)" },
+    "max": { "type": "number", "description": "Heatmaps: the high end of the colour domain (default: the data's, made round)" },
+    "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "Heatmaps: how cell values and legend ticks are written (as an axis `format`)" },
+    "legend_title": { "type": "string", "description": "Heatmaps: the colour legend's title" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }, { "required": ["values"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -773,6 +824,17 @@ mod tests {
         assert_eq!((t.events[0].date.as_str(), t.events[1].end.as_deref()), ("2019", Some("2022-09")));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: gantt\ntasks: [{label: a, durration: 2d}]\n").unwrap_err());
         assert!(e.contains("did you mean `duration`"), "{e}");
+    }
+
+    #[test]
+    fn a_heatmap_payload_reads_its_matrix_with_nulls() {
+        let p = ChartPayload::from_yaml("diagram_type: heatmap\nrows: [Mon, 2]\ncolumns: [\"00\", \"06\"]\nvalues: [[1, null], [2.5, 3]]\nscale: diverging\nmidpoint: 1\nformat: \"~s\"\nlegend_title: Deploys\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Heatmap);
+        assert_eq!((p.rows.as_slice(), p.columns.as_slice()), (&["Mon".to_string(), "2".into()][..], &["00".to_string(), "06".into()][..]));
+        assert_eq!(p.values, [vec![Some(1.0), None], vec![Some(2.5), Some(3.0)]]);
+        assert_eq!((p.scale, p.midpoint, p.format), (ColorScale::Diverging, Some(1.0), Some(NumberFormat::Si)));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: heatmap\nscale: divergng\n").unwrap_err());
+        assert!(e.contains("did you mean `diverging`"), "{e}");
     }
 
     #[test]

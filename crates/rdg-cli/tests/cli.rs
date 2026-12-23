@@ -1522,6 +1522,38 @@ fn test_sankey_renders_to_svg_and_drawio() {
     let _ = std::fs::remove_file(&drawio_path);
 }
 
+// -----------------------------------------------------------------------
+// Heatmaps
+// -----------------------------------------------------------------------
+
+const HEATMAP_YAML: &str = "diagram_type: heatmap\ntitle: Deploys\nrows: [Mon, Tue, Wed]\ncolumns: [\"00\", \"06\", \"12\"]\nvalues: [[1, 5, 30], [0, null, 41], [2, 6, 12]]\nlegend_title: Deploys\n";
+
+#[test]
+fn test_heatmap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_heatmap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], HEATMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Eight filled cells titled with their place and value, one empty outlined cell, a gradient legend.
+    assert_eq!(svg.matches("<title>").count(), 9, "{svg}");
+    assert!(svg.contains("<title>Tue · 06: no data</title>") && svg.contains("<title>Wed · 12: 12</title>"));
+    assert!(svg.contains("<linearGradient id=\"ramp-0\"") && svg.contains("fill=\"url(#ramp-0)\""));
+    assert!(svg.contains(">41</text>") && svg.contains(">No data</text>"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_heatmap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], HEATMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every cell, the empty ones too, is a plain rectangle; the legend is draw.io gradients.
+    assert!(!xml.contains("shape=stencil"), "no stencils");
+    assert_eq!(xml.matches("rounded=0;fillColor=none;html=1;strokeColor=").count(), 2, "the empty cell and its legend key");
+    assert_eq!(xml.matches("gradientDirection=east;").count(), 6, "one piece per interval of the 7-stop ramp");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
 #[test]
 fn test_sankey_cycle_is_rejected_with_its_path() {
     let output = run_with_stdin(&["--check", "-o", "unused.svg"], "diagram_type: sankey\nlinks: [{from: A, to: B, value: 1}, {from: B, to: A, value: 1}]\n");
@@ -1531,4 +1563,17 @@ fn test_sankey_cycle_is_rejected_with_its_path() {
     let output = run_with_stdin(&["--check", "-o", "unused.svg"], SANKEY_YAML);
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: sankey chart"));
+}
+
+#[test]
+fn test_heatmap_check_prints_valid_and_a_ragged_matrix_fails() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], HEATMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: heatmap chart"), "stderr: {stderr}");
+    let ragged = HEATMAP_YAML.replace("[2, 6, 12]", "[2, 6]");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &ragged);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("values[2]"), "stderr: {stderr}");
 }

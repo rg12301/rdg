@@ -62,6 +62,7 @@ pub enum Shape {
     Link(Link),
     Diamond(Diamond),
     Arrow(Arrow),
+    Gradient(Gradient),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -142,6 +143,20 @@ pub struct Rect {
     pub fill: String,
     pub corners: Corners,
     pub hatch: Option<Hatch>,
+}
+
+/// A rectangle filled left to right from one colour to another (a piece of a colour
+/// legend).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gradient {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// Colour at the left edge.
+    pub from: String,
+    /// Colour at the right edge.
+    pub to: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -430,6 +445,7 @@ impl Shape {
             Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
             Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
             Shape::Card(c) => (c.x, c.y, c.x + c.w, c.y + c.h),
+            Shape::Gradient(g) => (g.x, g.y, g.x + g.w, g.y + g.h),
             Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),
             Shape::Diamond(d) => (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.cx + d.w / 2.0, d.cy + d.h / 2.0),
         }
@@ -461,6 +477,7 @@ impl Shape {
             }
             Shape::Link(l) => l.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
             Shape::Diamond(d) => (d.cx, d.cy) = (d.cx + dx, d.cy + dy),
+            Shape::Gradient(g) => (g.x, g.y) = (g.x + dx, g.y + dy),
         }
     }
 }

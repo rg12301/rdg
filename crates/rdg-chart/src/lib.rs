@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -10,6 +10,7 @@ mod bar;
 mod chrome;
 pub mod format;
 mod gantt;
+mod heatmap;
 pub mod labels;
 mod line;
 mod mindmap;
@@ -60,6 +61,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         Ok(ChartKind::Gantt) => gantt::issues(payload, theme.chart.palette.len()),
         Ok(ChartKind::Timeline) => timeline::issues(payload, theme.chart.palette.len()),
         Ok(ChartKind::Sankey) => sankey::issues(payload),
+        Ok(ChartKind::Heatmap) => heatmap::issues(payload, &chrome::Ctx::new(theme)),
         Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
     }
 }
@@ -83,5 +85,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Gantt => Ok(gantt::layout(payload, &ctx)),
         ChartKind::Timeline => Ok(timeline::layout(payload, &ctx)),
         ChartKind::Sankey => Ok(sankey::layout(payload, &ctx)),
+        ChartKind::Heatmap => Ok(heatmap::layout(payload, &ctx)),
     }
 }

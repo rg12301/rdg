@@ -4271,3 +4271,74 @@ Diagrams". Test: `bands_carry_each_nodes_flow_through`,
 `past_the_palette_whole_columns_turn_grey`, `validation_names_the_field` (rdg-chart),
 `test_sankey_renders_to_svg_and_drawio`, `test_sankey_cycle_is_rejected_with_its_path`
 (cli).
+
+## 209. A heatmap colours each cell by its value, and prints it where it fits (2026-12-24)
+
+A heatmap (`diagram_type: heatmap`) is a matrix: `rows` and `columns` label it, and
+`values` holds one list per row, one number per column, `null` for a cell with no
+data. Rows and columns keep the author's order (the natural order of weekdays, hours
+or regions). Both are bands with no padding (Vega-Lite's `rectBandPaddingInner` 0):
+cells are as big as the theme's plot allows, square, at most `heatmap.max_cell`
+(56 px), so a small matrix stays compact instead of stretching to the plot. A column
+widens past square only to hold its label (and its values), never past an equal share
+of the plot's width; a row grows only to hold a line of its label, the plot growing
+down for it. Band edges fall on whole pixels and every cell is inset by half of the
+2 px surface gap, so cells are parted by the canvas colour and never stroked.
+Column labels stand over the matrix and row labels at its left, right-aligned, with
+no ticks and no gridlines. Labels never rotate: when the widest column label is wider
+than an equal share of the plot, validation warns and asks for shorter labels.
+
+Colour comes from the theme's ramps, mixed in OKLab between their stops (evenly
+spaced), so lightness changes evenly along the ramp and never turns back. `scale:
+sequential` uses `chart.sequential`, one hue light (low) to dark (high); the dark theme
+reverses it, so low values recede into the dark canvas, as the dataviz method asks
+("flips anchor in dark"). `scale: diverging` uses `chart.diverging` (low pole, neutral
+grey, high pole) with the neutral at `midpoint` (default 0) and a domain symmetric
+about it, so equal distances above and below the midpoint get equal colour distances
+and the smaller side is not exaggerated. The domain is the data's extent made round
+(d3's `nice`; a diverging arm made round on its own), and `min` and `max` replace the
+round ends; a value beyond them takes the ramp's end colour and warns. No rainbow is
+possible: a ramp is one hue, or two hues through grey.
+
+A value is printed in its cell when `labels` says so: `auto` prints when every cell
+is at least `label_min_cell` (24 px) on both sides, there are at most
+`label_max_cells` (400) cells, and every value fits with the value label's padding;
+`true` prints every value that fits. Text is the theme's near-black or white ink,
+whichever contrasts more with the cell, and every cell shares one number format (the
+legend's, with as many decimals as the values need). A cell with no data is drawn
+empty, outlined by a dashed line in the axis colour, and the legend gains a "No data"
+key so the hole is explained.
+
+The legend sits over the matrix, under the header: its title (`legend_title`), a
+200 × 10 px gradient bar and up to `legend_ticks` (5) round ticks inside the domain
+(the most that d3's `ticks` gives without exceeding five). The first tick label starts
+at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
+gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
+cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
+vertex, the empty ones too (no fill, dashed outline).
+
+Mono themes need no hatching: their ramps are greys and the printed values carry the
+reading.
+
+Measured on the examples: deploys by weekday and 3-hour slot is a 7 × 8 matrix of
+square 51 px bands (360 px over seven rows, under the 56 px cap; each cell 49 or 50 px inside its gap), its 0–41 deploys on a
+0–50 domain with ticks 0, 20 and 40, all 56 values printed, the darkest cells' labels
+in white; the latency change by service and region is 7 × 5, its columns 85 px wide
+for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (ticks −40 to
+40), three empty cells outlined and a "No data" key. Sources: Wilkinson & Friendly
+(2009), "The History of the Cluster Heat Map"; Vega-Lite's rect heatmap; d3-scale's
+`scaleDiverging`; Ottosson (2020), "A perceptual color space for image processing"
+(OKLab); the dataviz method's sequential, diverging and in-fill label rules. Test:
+`min_midpoint_and_max_take_the_ramp_ends_and_the_neutral`,
+`a_diverging_domain_is_symmetric_about_its_midpoint`,
+`the_legend_has_three_to_five_round_ticks_and_hugs_the_data`,
+`oklab_interpolation_is_monotonic_in_lightness`,
+`a_cell_label_flips_to_white_on_a_dark_cell`, `a_null_cell_has_no_fill_and_no_label`,
+`a_matrix_of_the_wrong_shape_names_the_row`,
+`cells_are_square_and_parted_by_the_surface_gap`,
+`column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
+`the_legend_is_one_gradient_piece_per_ramp_interval`,
+`values_are_left_off_cells_too_small_to_hold_them`,
+`column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
+(rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
+`test_heatmap_check_prints_valid_and_a_ragged_matrix_fails` (cli).

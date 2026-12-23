@@ -100,6 +100,10 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
             // Square corners: a rounded edge would shave the peaks of a data line.
             Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points, None)?,
             Shape::Card(c) => vertex(&mut w, &id, &card_value(c), &card_style(c, font), (c.x, c.y, c.w, c.h))?,
+            Shape::Gradient(g) => {
+                let style = format!("rounded=0;fillColor={};gradientColor={};gradientDirection=east;strokeColor=none;html=1;", g.from, g.to);
+                vertex(&mut w, &id, "", &style, (g.x, g.y, g.w, g.h))?;
+            }
             Shape::Link(l) => {
                 let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else { continue };
                 let mut style = format!("curved=1;{}", stroke_style(Some(&l.stroke)));
@@ -112,6 +116,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 }
                 let ends = (format!("chart-{}", l.from + 1), format!("chart-{}", l.to + 1));
                 line(&mut w, &id, &style, &l.points, Some((&ends.0, &ends.1)))?;
+            }
+            // An outlined box (a heatmap's no-data cell) stays a plain rectangle.
+            Shape::Path(p) if p.fill.is_none() && is_box(&p.segs) => {
+                let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
+                vertex(&mut w, &id, "", &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
             }
             Shape::Path(p) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
@@ -132,6 +141,12 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
         w.write_event(Event::End(BytesEnd::new(name)))?;
     }
     Ok(String::from_utf8(buf)?)
+}
+
+/// True for an axis-aligned rectangle drawn corner to corner and closed.
+fn is_box(segs: &[Seg]) -> bool {
+    let [Seg::Move(ax, ay), Seg::Line(bx, by), Seg::Line(cx, cy), Seg::Line(dx, dy), Seg::Close] = *segs else { return false };
+    (ay == by && bx == cx && cy == dy && dx == ax) || (ax == bx && by == cy && cx == dx && dy == ay)
 }
 
 fn start(w: &mut W, name: &str, attrs: &[(&str, &str)]) -> Result<()> {
