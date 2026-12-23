@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +32,8 @@ pub enum ChartKind {
     Gantt,
     /// Dated events and periods along one time axis.
     Timeline,
+    /// Flows between stages, bands as wide as their values.
+    Sankey,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -138,6 +140,92 @@ pub struct ChartPayload {
     /// Timeline: the events and periods, in any order.
     #[serde(default)]
     pub events: Vec<EventDef>,
+    /// Sankey: the flows, each from one node to another.
+    #[serde(default)]
+    pub links: Vec<SankeyLink>,
+    /// Sankey: nodes declared to fix their order in a column, their labels and colours.
+    #[serde(default)]
+    pub nodes: Vec<SankeyNode>,
+    /// Sankey: which column a node takes.
+    #[serde(default)]
+    pub align: Option<SankeyAlign>,
+    /// Sankey: which end's colour a band takes.
+    #[serde(default)]
+    pub link_color: Option<LinkColor>,
+    /// Sankey: written after every value in the labels (`users`).
+    #[serde(default)]
+    pub units: Option<String>,
+}
+
+/// One sankey flow.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SankeyLink {
+    #[serde(alias = "source", deserialize_with = "scalar_label")]
+    pub from: String,
+    #[serde(alias = "target", deserialize_with = "scalar_label")]
+    pub to: String,
+    pub value: f64,
+}
+
+/// One declared sankey node: a map, or a plain id when only its place matters.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SankeyNode {
+    pub id: String,
+    /// Shown instead of the id.
+    pub label: Option<String>,
+    /// Fill colour (honoured when the theme allows custom colours).
+    pub color: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SankeyNodeDef {
+    #[serde(alias = "name", deserialize_with = "scalar_label")]
+    id: String,
+    #[serde(default)]
+    label: Option<String>,
+    #[serde(default, alias = "colour")]
+    color: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for SankeyNode {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let v = serde_yaml::Value::deserialize(d)?;
+        if v.is_mapping() {
+            let n: SankeyNodeDef = serde_yaml::from_value(v).map_err(de::Error::custom)?;
+            return Ok(SankeyNode { id: n.id, label: n.label, color: n.color });
+        }
+        Ok(SankeyNode { id: scalar_text(&v)?, label: None, color: None })
+    }
+}
+
+/// Which column a sankey node takes (d3-sankey's node alignments).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SankeyAlign {
+    /// Its longest path from a source; every sink in the last column.
+    #[default]
+    Justify,
+    /// Its longest path from a source.
+    Left,
+    /// Its longest path to a sink, counted from the last column.
+    Right,
+    /// Its longest path from a source, but a source sits just before its nearest target.
+    Center,
+}
+
+/// Which colour a sankey band takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkColor {
+    /// Its source node's.
+    #[default]
+    Source,
+    /// Its target node's.
+    Target,
+    /// The theme's neutral grey.
+    Neutral,
 }
 
 /// One mindmap topic: a label and its sub-topics. Written as a map, or as a plain
@@ -444,6 +532,7 @@ impl ChartPayload {
             "mindmap" => Ok(ChartKind::Mindmap),
             "gantt" => Ok(ChartKind::Gantt),
             "timeline" => Ok(ChartKind::Timeline),
+            "sankey" => Ok(ChartKind::Sankey),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -537,10 +626,27 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
         }
       }
     },
+    "links": {
+      "type": "array",
+      "description": "Sankey: the flows; nodes are named by the links (declare them under `nodes` to fix order, labels or colours)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "value"],
+        "properties": {
+          "from": { "type": ["string", "number"], "description": "Source node id" },
+          "to": { "type": ["string", "number"], "description": "Target node id; no cycles" },
+          "value": { "type": "number", "minimum": 0, "description": "The flow; the band's width" }
+        }
+      }
+    },
+    "align": { "type": "string", "enum": ["justify", "left", "right", "center"], "default": "justify", "description": "Sankey: a node's column, d3-sankey's alignments (justify: sinks in the last column)" },
+    "link_color": { "type": "string", "enum": ["source", "target", "neutral"], "default": "source", "description": "Sankey: a band takes its source node's colour, its target's, or the neutral grey" },
+    "units": { "type": "string", "description": "Sankey: written after every value in the node labels (users, USD)" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -602,6 +708,20 @@ pub(crate) fn extend_json_schema(base: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_chart_kind_is_in_the_json_schemas_two_enums() {
+        // JSON is YAML, and the crate already parses YAML.
+        let schema: serde_yaml::Value = serde_yaml::from_str(crate::DiagramPayload::json_schema()).expect("the schema parses");
+        let words = |v: &serde_yaml::Value| v.as_sequence().expect("an enum").iter().map(|k| k.as_str().expect("a word").to_owned()).collect::<Vec<_>>();
+        let types = words(&schema["properties"]["diagram_type"]["enum"]);
+        let charts = words(&schema["if"]["properties"]["diagram_type"]["enum"]);
+        for kind in CHART_KINDS {
+            assert!(types.iter().any(|t| t == kind), "diagram_type lacks {kind}: {types:?}");
+            assert!(charts.iter().any(|t| t == kind), "the chart branch lacks {kind}: {charts:?}");
+        }
+        assert!(types.iter().all(|t| t.chars().all(|c| c.is_ascii_lowercase())), "one word per entry: {types:?}");
+    }
 
     #[test]
     fn chart_kinds_are_detected_from_any_type_key() {

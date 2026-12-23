@@ -1486,3 +1486,49 @@ fn test_timeline_renders_to_svg_and_drawio_across_and_down() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: timeline chart"));
     }
 }
+
+// -----------------------------------------------------------------------
+// Sankey
+// -----------------------------------------------------------------------
+
+const SANKEY_YAML: &str = "diagram_type: sankey\ntitle: Funnel\nunits: users\nlinks:\n  - {from: Visits, to: Signup, value: 1200}\n  - {from: Visits, to: Bounced, value: 3800}\n  - {from: Signup, to: Paid, value: 300}\n";
+
+#[test]
+fn test_sankey_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_sankey_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], SANKEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Three bands as filled ribbons (two cubic edges each), each node named with its value.
+    assert_eq!(svg.matches("<title>").count(), 3 + 4, "{svg}");
+    let bands: Vec<&str> = svg.lines().filter(|l| l.contains(r#"fill-opacity="0.35""#)).collect();
+    assert_eq!(bands.len(), 3);
+    assert!(bands.iter().all(|b| b.matches('C').count() == 2 && b.contains('Z')), "{bands:?}");
+    for label in ["Visits 5,000 users", "Signup 1,200 users", "Paid 300 users"] {
+        assert!(svg.contains(&format!(">{label}</text>")), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_sankey_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], SANKEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Bands are stencil shapes at the theme's opacity; nodes are plain rect vertices.
+    assert_eq!(xml.matches("shape=stencil(").count(), 3);
+    assert_eq!(xml.matches("fillOpacity=35;").count(), 3);
+    assert_eq!(xml.matches(r##"style="rounded=0;fillColor=#"##).count(), 4);
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_sankey_cycle_is_rejected_with_its_path() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], "diagram_type: sankey\nlinks: [{from: A, to: B, value: 1}, {from: B, to: A, value: 1}]\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("A → B → A"), "stderr: {stderr}");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], SANKEY_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: sankey chart"));
+}

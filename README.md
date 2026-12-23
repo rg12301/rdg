@@ -82,6 +82,15 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     (`direction: vertical`) every label stands in one column; dates print at the
     precision they were written (`2019`, `Jun 2019`, `02:05`), and two or more
     sections take a legend; docs section 205.
+  - *Sankey diagrams*: `diagram_type: sankey` draws `links` (`{from, to, value}`)
+    as bands as wide as their flows between node bars, laid out by a port of
+    d3-sankey (longest-path columns with `justify`, `left`, `right` or `center`
+    alignment, one value scale from the most crowded column, six rounds of
+    relaxation, bands stacked by their other end); declared `nodes` fix the order
+    within a column and give labels and colours; a cycle is an error naming its
+    path; every node is named with its value (`units`) toward the middle, and the
+    columns widen until facing labels fit; bands are draw.io stencils; docs section
+    210.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -4194,3 +4194,80 @@ to 02:16 move down by under 50 px. Test:
 `the_domain_holds_every_date`, `times_of_day_name_their_date_once`,
 `down_the_axis_grows_until_each_name_is_within_a_line_of_its_date` (rdg-chart),
 `test_timeline_renders_to_svg_and_drawio_across_and_down` (cli).
+
+## 210. A sankey is d3-sankey's layout, its bands as wide as their flows (2026-12-24)
+
+A sankey (`diagram_type: sankey`) draws `links` (`{from, to, value}`) as bands
+between node bars, each band as wide as its flow, so the eye reads where a quantity
+goes by width alone. The layout is d3-sankey's (`sankey.js`, `align.js`), ported step
+for step rather than re-invented, because its output is what readers of sankeys
+know and its relaxation is deterministic: a node's value is the larger of what flows
+in and what flows out; its depth is its longest path from a source and its height its
+longest path to a sink (breadth first, each visit overwriting); its column is the
+alignment's: `justify` (the default) keeps a node at its depth but puts every sink
+in the last column, `left` is the depth, `right` the last column less the height,
+`center` the depth with a source moved to just before its nearest target. One
+value-to-pixel scale `ky` serves every column, the smallest of `(plot height −
+(n − 1)·py) / Σ value` over the columns, so the most crowded column fills the plot
+height and node heights compare across columns; `py` is `chart.sankey.node_padding`
+(8 px, or less when a column holds too many nodes for it). Each column is stacked
+from the top with `py` gaps and its slack shared out evenly; then six rounds of
+relaxation, `alpha = 0.99^i` and `beta = max(1 − alpha, (i + 1)/6)`: right to left,
+each node moves `alpha` of the way to the weighted mean of where its bands would run
+level to their targets (weight = value × columns spanned), then left to right toward
+its sources; after each column the nodes are re-sorted by y and their collisions
+resolved from the middle node out and back inside the plot with strength `beta`, so
+the last round leaves every pair of a column at least `py` apart. A node's bands are
+stacked from its top in the order of their other ends' y (then author order), which
+removes the crossings a fixed order would make. Declared `nodes` (a list of ids or
+`{id, label, color}`) fix the order within each column, d3's `nodeSort`: relaxation
+still moves them, but never past each other (Mermaid's most asked-for sankey fix,
+#5684); undeclared nodes follow the declared ones in the order the links name them.
+A cycle, including a link to itself, is an error that names the path (`the links
+run in a circle: A → B → C → A`), found by a depth-first search in author order; a
+declared node no link names is an error with a did-you-mean.
+
+Nodes are bars `chart.sankey.node_width` (24 px) wide with no stroke, in palette
+slots by node order, so a node's colour follows it, not its column or rank. Past
+the palette's 8 colours, whole columns from the left keep their colours while they
+fit and every later column is the neutral `chart.other` grey, with a report note: a
+grey column reads as "the endpoints", where grey scattered within a column would
+read as a category. Bands are filled ribbons, not thick strokes, so draw.io and the
+SVG agree: the band's edges are the two cubic curves of d3's `sankeyLinkHorizontal`
+(both control points at the horizontal middle) a band-width apart vertically, its
+ends square on the node faces. A band takes its source's colour (`link_color:
+target` its target's, `neutral` the grey) at `link_opacity` 0.35, and every band is
+drawn beneath the nodes, so crossings show as a darker overlap. Every node is named
+with its value (`Signed up 6.2K users`: one SI prefix for the chart, the decimals
+each value needs, `units` after it) outside its bar toward the chart's middle, as in
+d3's examples: right of the bar in the left half of the columns (the middle column
+of an odd count included), left of it in the right half. Labels of one column and
+side that would overlap are stacked a line apart by `labels::spread` (isotonic
+regression). The columns are `(plot width − node width)/(columns − 1)` apart, or
+more when a gap must hold a label wider than it (every label clears the next
+column's bars) or two labels facing each other at one height (the right-side label
+of the column before and the left-side label of the column after, within a line of
+each other). In draw.io a node is a plain rect vertex and a band a `shape=stencil`
+vertex whose box is the band's bounds (the curves' control points lie inside them)
+and whose `fillOpacity` is the theme's.
+
+Measured on the examples: the signup funnel's four columns are Site visits, Signed
+up, Started trial and the four sinks (Paid, Churned, Never activated, Bounced, in
+their declared order); the sinks' column sets `ky` (336 px for 48,000 users, 0.007
+px a user), so Bounced's band is 292.6 px and Paid's 7.7 px; Signed up's and Started
+trial's labels face each other 12.3 px apart, so the columns are 332.4 px apart
+instead of 205.3. The cloud cost allocation's twelve nodes (a budget, four teams,
+seven services) keep colours for the budget and teams and draw the services grey;
+the services' column sets `ky` (312 px for $412K); relaxation lifts Product above Data
+in the teams' column, since Data's flows run to Storage and Data warehouse near the
+bottom. Sources: d3-sankey (Bostock, `src/sankey.js`, `src/align.js`,
+`src/sankeyLinkHorizontal.js`); Schmidt (2008), "The Sankey Diagram in Energy and
+Material Flow Management"; Riehmann, Hanfler & Froehlich (2005), "Interactive Sankey
+Diagrams". Test: `bands_carry_each_nodes_flow_through`,
+`a_nodes_height_is_its_value_on_one_scale`,
+`columns_follow_the_longest_path_and_the_alignment`, `no_two_nodes_of_a_column_overlap`,
+`declared_nodes_keep_their_order`, `a_cycle_is_rejected_with_its_path`,
+`a_band_meets_its_nodes_exactly`, `labels_face_the_middle_and_never_overlap`,
+`past_the_palette_whole_columns_turn_grey`, `validation_names_the_field` (rdg-chart),
+`test_sankey_renders_to_svg_and_drawio`, `test_sankey_cycle_is_rejected_with_its_path`
+(cli).

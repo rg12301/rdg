@@ -129,6 +129,7 @@ pub struct ChartTheme {
     pub value_label: ChartValueLabel,
     pub legend: ChartLegend,
     pub mindmap: ChartMindmap,
+    pub sankey: ChartSankey,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -367,6 +368,23 @@ pub struct ChartMindmap {
     pub branch_gap: f64,
     /// A label wider than this goes on two lines, px.
     pub wrap_width: f64,
+}
+
+/// Sankey diagrams: node bars in their palette colour, bands beneath them in a tint of
+/// one end's colour, labels in the value-label tokens.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartSankey {
+    /// Width of a node bar, px (d3-sankey's `nodeWidth`).
+    pub node_width: f64,
+    /// Least space between two nodes of a column, px (d3-sankey's `nodePadding`).
+    pub node_padding: f64,
+    /// Opacity of a band's fill.
+    pub link_opacity: f64,
+    /// Space between a node and its label, px.
+    pub label_gap: f64,
+    /// Air between two labels stacked in one column, px.
+    pub label_spacing: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

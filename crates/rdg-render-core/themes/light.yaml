@@ -221,3 +221,4 @@ chart:
     cousin_gap: 14
     branch_gap: 20
     wrap_width: 192
+  sankey: {node_width: 24, node_padding: 8, link_opacity: 0.35, label_gap: 6, label_spacing: 2}

@@ -74,7 +74,7 @@ fn walk(node: &MindmapNode, path: &str, depth: usize, f: &mut impl FnMut(&Mindma
 }
 
 /// `#rgb` / `#rrggbb` as channels.
-fn rgb(c: &str) -> Option<[f64; 3]> {
+pub(crate) fn rgb(c: &str) -> Option<[f64; 3]> {
     let h = c.trim().strip_prefix('#')?;
     let h: String = match h.len() {
         3 => h.chars().flat_map(|c| [c, c]).collect(),

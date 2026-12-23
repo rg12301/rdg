@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -880,6 +880,36 @@ RULES
           the left and every label stands in one column, moved apart in order; the
           axis grows (up to 3 plot heights) to keep each label by its date.
   Sections Each section a palette colour (at most 8); two or more take a legend.
+
+SANKEY
+  Flows between stages, each band as wide as its value: `diagram_type: sankey`.
+  Nodes are named by the links; declare them only to fix their order, labels or
+  colours.
+
+  diagram_type: sankey
+  title: Signup funnel
+  units: users                         # written after every value: \"Signed up 1,200 users\"
+  align: justify                       # justify (sinks last) | left | right | center
+  link_color: source                   # source | target | neutral
+  links:
+    - {from: Visits, to: Signup, value: 1200}
+    - {from: Visits, to: Bounced, value: 3800}
+    - {from: Signup, to: Paid, value: 300}
+  nodes:                               # optional: this order within each column
+    - {id: Visits, label: Site visits}
+    - {id: Paid, color: \"#008a17\"}     # custom_colors themes
+    - Bounced
+
+  Flow    Links run one way: a cycle (or a link to itself) is an error naming its
+          path. Values are 0 or more; a node is as tall as the larger of what
+          flows in and out.
+  Columns A node's column is its longest path from a source; with `justify`
+          every sink is in the last column. Undeclared nodes are placed where
+          their flows pull them (d3-sankey's relaxation); declared nodes keep
+          their order.
+  Colour  Nodes take palette slots in order. Past 8 nodes, whole columns from the
+          left keep their colours and the rest are grey (the report says so).
+  Labels  Every node says its name and value, outside its bar toward the middle.
 ";
 
 pub fn text(topic: Topic) -> String {

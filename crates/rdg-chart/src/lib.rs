@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -15,6 +15,7 @@ mod line;
 mod mindmap;
 mod pie;
 mod timeline;
+mod sankey;
 pub mod scale;
 pub mod scene;
 pub mod time;
@@ -58,6 +59,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         Ok(ChartKind::Mindmap) => mindmap::issues(payload, theme.chart.palette.len()),
         Ok(ChartKind::Gantt) => gantt::issues(payload, theme.chart.palette.len()),
         Ok(ChartKind::Timeline) => timeline::issues(payload, theme.chart.palette.len()),
+        Ok(ChartKind::Sankey) => sankey::issues(payload),
         Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
     }
 }
@@ -80,5 +82,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Mindmap => Ok(mindmap::layout(payload, &ctx)),
         ChartKind::Gantt => Ok(gantt::layout(payload, &ctx)),
         ChartKind::Timeline => Ok(timeline::layout(payload, &ctx)),
+        ChartKind::Sankey => Ok(sankey::layout(payload, &ctx)),
     }
 }
