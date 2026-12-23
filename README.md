@@ -77,6 +77,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     choice marker, in any case (`initial`, `final_state`, `Branch`...), drops its
     caption when it has no label, as `start`, `end` and `choice` already did, instead
     of printing its id ("s0", "done") under the dot or diamond; docs section 106.
+  - *A relationship meets the rows its keys name*: an ER arrow on a table's side
+    leaves the parent at its primary key and enters the child at the foreign key
+    named for the parent (`<parent>_id`, singular or plural), or at the title band
+    when no key names it (`attending_id`), instead of the nearest free row: hospital's
+    wards enter admissions at `ward_id`, not `patient_id`, and library's members
+    enter loans at `member_id`, not `copy_id`; docs section 107.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

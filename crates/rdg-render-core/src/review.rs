@@ -875,6 +875,9 @@ pub struct SpacingMetrics {
     /// midpoint (the mark's midpoint for a captioned node) — an arrow that meets the
     /// box near a corner instead of its middle.
     pub off_centre_faces: usize,
+    /// Relationship ends on a table's side off the row they name (docs section 107):
+    /// each reads as naming another column.
+    pub off_rows: usize,
     /// Times an edge crosses the border of a group neither of its ends is in — an
     /// arrow cutting through a container it has no business in.
     pub foreign_crossings: usize,
@@ -1319,6 +1322,12 @@ pub fn spacing_metrics(
                     ));
                 }
                 m.min_arrow_len = min_opt(m.min_arrow_len, len);
+            }
+        }
+        // A relationship's end on a table's side names the row it meets (docs section 107).
+        for (n, side, frac, port) in [(s_idx, plan.src_side, plan.exit_port, plan.start.is_none()), (d_idx, plan.dst_side, plan.entry_port, plan.junction.is_none())] {
+            if let Some(nl) = layout.positions.get(&n).filter(|_| port) {
+                m.off_rows += usize::from(!crate::lineup::on_bound_place(compiled, edge_idx, n, side, nl, nl.y + frac * nl.height, tokens));
             }
         }
         // An end on a bus (a bundle member's start or junction) holds no port.

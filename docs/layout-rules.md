@@ -4056,3 +4056,58 @@ No bundled drawing changes (every unlabelled marker in them is typed `start`, `e
 initial dot, the final dot and the branch diamond stand without captions and the
 layout closes up the room their captions took. Test:
 `test_an_unlabelled_marker_prints_no_caption` (cli).
+
+## 107. A relationship meets the rows its keys name (2026-12-24)
+
+In an ER diagram an arrow that ends on a table's left or right face reads as naming the
+row it meets: the parent's key at one end, the child's foreign key at the other. rdg
+chose that row by geometry: the router took any pin on the face and the lineup snapped
+each side port to the nearest free row middle (section 76), so 16 of the 22 side-face
+ends in the four bundled ER drawings met the wrong row. Hospital's `wards` entered
+`admissions` at `patient_id`, `admissions` sent four arrows out of its `ward_id` and
+`attending_id` rows, library's `members` entered `loans` at `copy_id`, and e-commerce's
+`orders` left for `order_items` from `user_id`.
+
+Each end of a relationship (an edge styled `one_to_many`, `many_to_many`, `one_to_one`,
+`zero_to_many` or `one_to_zero_or_one`) on a table with `fields` is now bound to a row
+(`bound_row` in rdg-render-core's lineup):
+
+- the parent end (the edge's `from`) to its primary key: the first field marked `PK`
+  (a word of its own, as in `id UUID PK` or `id: UUID [PK]`) or `PRIMARY KEY`, else a
+  field named `id`;
+- the child end to the foreign key named for the parent: the first field named
+  `<stem>_id` where the stem is the parent's id or label (spaces and dashes as `_`),
+  as written or singular (`-ies` to `-y`, `-es`, `-s`), or the last `_` part of one
+  (`membership_tiers` names `tier_id`). The schema has no explicit binding, so the
+  name decides;
+- an end no row resolves (a key named for its role: `attending_id`, `recorded_by`,
+  `parent_id`) goes to the title band, which names the table, never to an attribute
+  row that would name the wrong column. The face's middle was the other choice; on
+  a table it falls on an arbitrary row.
+
+A bound end on a side face stands at its row's middle, within a quarter row
+(`on_bound_place`). The ortho search takes only pins there (the row's middle is one of
+the grid's lines), its simplify and jog passes keep a port there, and the lineup moves
+a shared face's ports there instead of to the nearest free rows; ends that name one
+row fan across it half a pitch apart. The parent's key may also use the title band, so
+a second arrow from the key leaves a pitch above the first instead of crowding it. A
+bound end may still take the top or bottom face, where no row is named; how far to
+prefer the sides is left to the router's costs. The review counts an end off its place
+(`off_rows`) and the lineup refuses a move that adds one. The router choice does not
+charge for them: charged at two crossings each, they put every left-to-right row right
+but let the ortho router beat the channel router, which ignores the rows, with drawings
+twice as bent and visibly tangled (hospital LR: 5 crossings and 33 bends against 2 and
+12), so the judge still picks the plainer drawing and a few left-to-right ends stay
+off their rows.
+
+The four bundled ER drawings change, and no other of the 54 harness drawings. All 14
+side-face ends a key names now meet their rows, and the one no key names
+(staff→admissions, `attending_id`) meets the title band. E-commerce's `orders` leaves
+from its bottom into `order_items`'s `order_id` row; hospital is 55 px narrower, with one more crossing (departments→wards
+no longer loops over insurers but hops the insurers line) and one close pair under
+`admissions`; learning platform takes five more bends, as `enrolments` sends four
+arrows down from its bottom instead of from three wrong rows on its sides; library's
+`books`→`reservations` enters at `book_id` and `members`→`loans` at `member_id`. Over
+left-to-right variants of hospital and library, where the channel router still wins,
+ends off their rows drop from 30 to 15 with the drawings as plain as before. Test:
+`test_a_relationship_meets_the_rows_its_keys_name` (cli).

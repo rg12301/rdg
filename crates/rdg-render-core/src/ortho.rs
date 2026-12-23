@@ -905,6 +905,12 @@ pub fn route_orthogonal_with(
             }
         }
     }
+    // A relationship's end on a table's side meets the row it names (docs section 107).
+    for &(e, s, d) in &todo {
+        for n in [s, d] {
+            align_y.entry(n).or_default().extend(crate::lineup::bound_places(compiled, e, n, Side::Left, &layout.positions[&n], tokens).unwrap_or_default());
+        }
+    }
     let mut face_pts: FacePins = HashMap::new();
     let mut xs: Vec<f64> = Vec::new();
     let mut ys: Vec<f64> = Vec::new();
@@ -1320,8 +1326,15 @@ pub fn route_orthogonal_with(
                 if kept.is_empty() { pins } else { kept }
             };
             let data = &compiled.graph[e];
-            let src_pins = only(pins_for(s, d, true), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().and_then(Side::parse));
+            // A relationship's end on a table's side takes the row it names, or a top or
+            // bottom face (docs section 107).
+            let named = |pins: Vec<Pin>| -> Vec<Pin> {
+                pins.into_iter()
+                    .filter(|p| crate::lineup::on_bound_place(compiled, e, p.node, p.side, &layout.positions[&p.node], p.port.1, tokens))
+                    .collect()
+            };
+            let src_pins = only(named(pins_for(s, d, true)), data.source_port.as_deref().and_then(Side::parse));
+            let dst_pins = only(named(pins_for(d, s, false)), data.target_port.as_deref().and_then(Side::parse));
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
@@ -1399,7 +1412,7 @@ pub fn route_orthogonal_with(
             [(a, b), (b, c), (d, c), (a, d)]
         })
         .collect();
-    remove_jogs(&mut paths, &nudge_obstacles, &borders, layout, tokens.polish_min_jog(), pitch, router.grid.border_lane);
+    remove_jogs(&mut paths, &nudge_obstacles, &borders, compiled, layout, tokens, pitch, router.grid.border_lane);
     let debug = switches::debug(Topic::Ortho);
     let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     nudge(&mut paths, &nudge_obstacles, &borders, &groups, &router, pitch);
@@ -1789,6 +1802,11 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 candidates.push((cand, sides));
             }
         }
+        // A relationship's end on a table's side stays on the row it names (docs section 107).
+        let e = paths[pi].0;
+        candidates.retain(|(cand, (cs, cd))| {
+            [(sn, *cs, cand[0]), (dn, *cd, cand[cand.len() - 1])].into_iter().all(|(n, side, p)| crate::lineup::on_bound_place(compiled, e, n, side, &layout.positions[&n], p.1, router.tokens))
+        });
         let mut best: Option<(usize, usize, f64, Candidate)> = None;
         // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
         let mut rejected = [0usize; 8];
@@ -2148,9 +2166,11 @@ fn face_frac(nl: &NodeLayout, side: Side, p: Pt) -> f64 {
 /// pixels apart joined by a stub — by moving one leg onto the other's line: an interior
 /// leg only where the new line is clear of obstacles and hugs no group border the old
 /// one did not (within `border_lane`), a port leg only by sliding its port along the
-/// face (kept inside it and `pitch` clear of the face's other ports).
+/// face (kept inside it, `pitch` clear of the face's other ports, and on the row a
+/// relationship's end names, docs section 107).
 #[allow(clippy::too_many_arguments)]
-fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], layout: &LayoutResult, min_jog: f64, pitch: f64, border_lane: f64) {
+fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, pitch: f64, border_lane: f64) {
+    let min_jog = tokens.polish_min_jog();
     let clear = |a: Pt, b: Pt| {
         let n = 8;
         (0..=n).all(|k| {
@@ -2200,7 +2220,7 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
                     let (pin, port) = if leg_start == 0 { (&paths[pi].2, cand[0]) } else { (&paths[pi].3, cand[n - 1]) };
                     let nl = &layout.positions[&pin.node];
                     let f = face_frac(nl, pin.side, port);
-                    if !(0.1..=0.9).contains(&f) {
+                    if !(0.1..=0.9).contains(&f) || !crate::lineup::on_bound_place(compiled, paths[pi].0, pin.node, pin.side, nl, port.1, tokens) {
                         continue;
                     }
                     let taken = paths.iter().enumerate().any(|(qi, (_, q, s, d))| {
@@ -2387,7 +2407,7 @@ mod tests {
         let dst = Pin { node: d, side: Side::Left, port: (150.0, 200.0), grid: (0, 0), cost: 0.0 };
         let mut paths = vec![(e, vec![(50.0, 0.0), (50.0, 60.0), (90.0, 60.0), (90.0, 100.0), (98.0, 100.0), (98.0, 200.0), (150.0, 200.0)], src, dst)];
         let borders = [((70.0, 0.0), (70.0, 300.0))];
-        remove_jogs(&mut paths, &[], &borders, &l, 12.0, 16.0, 22.5);
+        remove_jogs(&mut paths, &[], &borders, &c, &l, &DesignTokens::default(), 16.0, 22.5);
         assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
     }
 

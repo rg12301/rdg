@@ -1267,6 +1267,33 @@ fn test_an_er_end_states_its_minimum_and_maximum() {
     assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
 }
 
+/// An arrow on a table's side reads as naming the row it meets, so a relationship leaves
+/// the parent at its primary key and enters the child at the foreign key named for that
+/// parent (docs section 107): the side ports went to the nearest free row, so `loans`
+/// was entered at its title band and on a divider, and `books` left between two rows.
+#[test]
+fn test_a_relationship_meets_the_rows_its_keys_name() {
+    let yaml = "diagram_type: erd\ndirection: LR\nnodes:\n  - {id: members, label: members, type: table, fields: [\"id UUID PK\", \"name TEXT\", \"email TEXT\"]}\n  - {id: books, label: books, type: table, fields: [\"id UUID PK\", \"title TEXT\", \"isbn TEXT\"]}\n  - {id: loans, label: loans, type: table, fields: [\"id UUID PK\", \"due_at DATE\", \"book_id UUID FK\", \"member_id UUID FK\", \"note TEXT\"]}\nedges:\n  - {from: members, to: loans, edge_style: one_to_many}\n  - {from: books, to: loans, edge_style: one_to_many}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_er_rows_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let cell = |id: &str| drawio.split("<mxCell ").find(|c| c.starts_with(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("no cell {id}"));
+    let height = |id: &str| attr(cell(id).split("<mxGeometry").nth(1).unwrap(), "height").unwrap();
+    let tokens = rdg_layout::DesignTokens::default();
+    let row = |i: usize| tokens.field_header_height() + (i as f64 + 0.5) * tokens.field_row_height();
+    for (parent, fk) in [("members", 3), ("books", 2)] {
+        let edge = drawio.split("<mxCell ").find(|c| c.contains("edge=\"1\"") && c.contains(&format!("source=\"{parent}\""))).unwrap_or_else(|| panic!("no edge from {parent}"));
+        let style = |key: &str| edge.split(&format!("{key}=")).nth(1).and_then(|s| s.split(';').next()).and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| panic!("{parent}: no {key}"));
+        for (end, node, want, x, y) in [("leaves", parent, row(0), "exitX", "exitY"), ("enters", "loans", row(fk), "entryX", "entryY")] {
+            assert!(style(x) == 0.0 || style(x) == 1.0, "{parent}'s arrow {end} {node} off its sides");
+            let at = style(y) * height(node);
+            assert!((at - want).abs() <= tokens.field_row_height() / 4.0, "{parent}'s arrow {end} {node} at {at:.1}, not its key row's middle {want:.1}");
+        }
+    }
+}
+
 /// A class card files `cb: Fn(i32)` as an attribute (its `(` comes after the colon), so
 /// the divider falls before the operation, and any node type with fields (here an `enum`,
 /// with its «enumeration» line) is sized for every row it draws (docs section 102).

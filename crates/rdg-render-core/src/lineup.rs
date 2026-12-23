@@ -192,17 +192,102 @@ fn face_ports(routes: &[Route]) -> HashMap<(NodeIndex, Side), usize> {
 
 /// Each end's face middle ([`face_middle`]).
 fn centres(compiled: &CompiledGraph, layout: &LayoutResult, r: &Route, tokens: &DesignTokens) -> [f64; 2] {
-    [0, 1].map(|j| face_middle(compiled, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens))
+    [0, 1].map(|j| face_middle(compiled, r.edge, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens))
 }
 
-/// Where an arrow holding face `side` of node `n` alone meets it: the middle of its port
-/// range, or on a table's side, when that middle is off a row's middle half (on a
-/// divider or the title band), the nearest row middle.
-fn face_middle(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
+/// Where edge `e`'s arrow meets face `side` of node `n` when it holds the face alone: the
+/// middle of its port range, or on a table's side, when that middle is off a row's
+/// middle half (on a divider or the title band), the nearest row middle. A relationship
+/// end on a table's side meets the row it names ([`bound_row`]), or the title band when
+/// it names none (docs section 107).
+fn face_middle(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
     let (lo, hi) = face_range(compiled, n, side, nl, tokens);
     let mid = (lo + hi) / 2.0;
+    if let Some(places) = bound_places(compiled, e, n, side, nl, tokens) {
+        return places[0];
+    }
     let near = row_middles(compiled, n, side, nl, tokens).and_then(|rows| rows.into_iter().min_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs())));
     near.filter(|m| (m - mid).abs() > tokens.field_row_height() / 4.0).unwrap_or(mid)
+}
+
+/// Where edge `e`'s end on side `side` of table `n` may meet it, the first preferred,
+/// when the edge is a relationship and the side a table's left or right (docs section
+/// 107): the middle of the row the end names ([`bound_row`]), and for the parent's key
+/// the title band too (it names the table: room for a second arrow from the key); the
+/// title band alone for an end that names no row.
+pub(crate) fn bound_places(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> Option<Vec<f64>> {
+    row_middles(compiled, n, side, nl, tokens)?;
+    let band = title_band(compiled, n, side, nl, tokens);
+    Some(match bound_row(compiled, e, n)? {
+        Some(i) => {
+            let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
+            let row = (nl.y + rdg_layout::field_row_middles(&compiled.graph[n], tokens)[i]).clamp(lo, hi);
+            if parent_of(compiled, e) == Some(n) { vec![row, band] } else { vec![row] }
+        }
+        None => vec![band],
+    })
+}
+
+/// Whether an end of edge `e` at `at` along side `side` of node `n` stands where it may
+/// ([`bound_places`]): within a quarter row of one of its places, or anywhere when it
+/// names none.
+pub(crate) fn on_bound_place(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, at: f64, tokens: &DesignTokens) -> bool {
+    bound_places(compiled, e, n, side, nl, tokens).is_none_or(|places| places.iter().any(|p| (at - p).abs() <= tokens.field_row_height() / 4.0))
+}
+
+/// The table a relationship's arrow starts at (the author's `from`).
+fn parent_of(compiled: &CompiledGraph, e: EdgeIndex) -> Option<NodeIndex> {
+    let (a, b) = compiled.graph.edge_endpoints(e)?;
+    Some(if compiled.graph[e].reversed { b } else { a })
+}
+
+/// Where a port on a table's side meets the title band: its middle, within the face's
+/// straight part.
+fn title_band(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
+    let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
+    (nl.y + tokens.field_header_height() / 2.0).clamp(lo, hi)
+}
+
+/// The edge styles of an entity-relationship diagram's relationships.
+const RELATIONSHIPS: [&str; 5] = ["one_to_many", "many_to_many", "one_to_one", "zero_to_many", "one_to_zero_or_one"];
+
+/// The field row a relationship's end on node `n` names (docs section 107): at the
+/// `from` table (the parent) its primary key, the first row marked `PK` (or `PRIMARY
+/// KEY`), else a row named `id`; at the `to` table (the child) the foreign key named for
+/// the parent, `<parent>_id` with the parent's id or label singular (`-s`, `-es`, `-ies`)
+/// or ending in `_<name>`. `None` for an edge that is no relationship; `Some(None)` for
+/// an end whose row nothing names (a key named for its role, such as `attending_id`).
+fn bound_row(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex) -> Option<Option<usize>> {
+    let data = &compiled.graph[e];
+    if !data.edge_style.as_deref().is_some_and(|s| RELATIONSHIPS.contains(&s)) {
+        return None;
+    }
+    let from = parent_of(compiled, e)?;
+    let fields = &compiled.graph[n].fields;
+    let names: Vec<String> = fields
+        .iter()
+        .map(|f| match rdg_layout::field_row(&rdg_layout::strip_markdown_tokens(f)) {
+            rdg_layout::FieldRow::Attribute { name, .. } => name.split_whitespace().next().unwrap_or("").to_ascii_lowercase(),
+            rdg_layout::FieldRow::Operation(_) => String::new(),
+        })
+        .collect();
+    if n == from {
+        let pk = |f: &String| f.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w.eq_ignore_ascii_case("pk")) || f.to_ascii_uppercase().contains("PRIMARY KEY");
+        return Some(fields.iter().position(pk).or_else(|| names.iter().position(|x| x == "id")));
+    }
+    let parent = &compiled.graph[from];
+    let singulars: Vec<String> = [&parent.id, parent.label.lines().next().unwrap_or("")]
+        .into_iter()
+        .map(|p| p.trim().to_ascii_lowercase().replace([' ', '-'], "_"))
+        .flat_map(|p| {
+            let mut out = vec![p.clone()];
+            out.extend(p.strip_suffix("ies").map(|s| format!("{s}y")));
+            out.extend(p.strip_suffix("es").map(str::to_owned));
+            out.extend(p.strip_suffix('s').map(str::to_owned));
+            out
+        })
+        .collect();
+    Some(names.iter().position(|x| x.strip_suffix("_id").is_some_and(|stem| !stem.is_empty() && singulars.iter().any(|p| p == stem || p.ends_with(&format!("_{stem}"))))))
 }
 
 /// How far, summed, the ends of straight routes between two nodes and of bent routes
@@ -255,6 +340,7 @@ fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, token
         m.off_centre_faces.saturating_sub(on_row_middles(compiled, layout, plans, tokens)),
         m.near_straight,
         anomalies,
+        m.off_rows,
     ];
     (counts, m.short_stubs + m.hug_tightness)
 }
@@ -270,7 +356,7 @@ fn on_row_middles(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans
             let nl = &layout.positions[&n];
             let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            row_middles(compiled, n, side, nl, tokens).is_some() && !near(&ps, (lo + hi) / 2.0) && near(&ps, face_middle(compiled, n, side, nl, tokens))
+            row_middles(compiled, n, side, nl, tokens).is_some() && !near(&ps, (lo + hi) / 2.0) && ps.iter().any(|p| near(&[*p], face_middle(compiled, routes[p.1].edge, n, side, nl, tokens)))
         })
         .count()
 }
@@ -401,9 +487,18 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
             let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
             let along: Vec<f64> = ps.iter().map(|p| p.0 + shift).collect();
             let onto = onto_straight(compiled, n, side, &layout.positions[&n], &ps, tokens);
-            for (to, ranged) in [(even, true), (along, true)].into_iter().chain(onto.into_iter().map(|to| (to, false))) {
+            // A relationship's end on a table's side goes to the row it names, and nowhere
+            // else (docs section 107).
+            let named = rows.as_ref().and_then(|_| row_targets(compiled, &layout.positions[&n], &routes, n, side, &ps, tokens));
+            let bound = named.is_some();
+            let tries: Vec<(Vec<f64>, bool)> = match named {
+                Some(to) => vec![(to, false)],
+                None => [(even, true), (along, true)].into_iter().chain(onto.into_iter().map(|to| (to, false))).collect(),
+            };
+            for (to, ranged) in tries {
                 // A port on a table's side names a row: it goes to the nearest free row.
                 let Some(to) = (match &rows {
+                    Some(_) if bound => Some(to),
                     Some(rows) => snap_to_rows(&to, rows, tokens.min_port_pitch()),
                     None => Some(to),
                 }) else {
@@ -540,7 +635,7 @@ fn straight_lines(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Rou
         .filter(|(q, _)| *q != i)
         .flat_map(|(_, q)| (0..2).filter(move |&e| q.port[e] && (0..2).any(|j| q.ends[e] == r.ends[j] && q.sides[e] == sides[j])).map(move |e| at(end_point(&q.pts, e), ax)))
         .collect();
-    let middles = [0, 1].map(|j| face_middle(compiled, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
+    let middles = [0, 1].map(|j| face_middle(compiled, r.edge, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
     let aim = ((middles[0] + middles[1]) / 2.0).clamp(lo, hi);
     let mut ats: Vec<f64> = [aim, middles[0].clamp(lo, hi), middles[1].clamp(lo, hi), lo, hi].into_iter().chain(others.iter().flat_map(|o| [o - pitch, o + pitch])).filter(|x| (lo - 1e-6..=hi + 1e-6).contains(x)).collect();
     ats.retain(|x| others.iter().all(|o| (x - o).abs() >= pitch - 1e-6));
@@ -623,6 +718,41 @@ fn snap_to_rows(to: &[f64], rows: &[f64], pitch: f64) -> Option<Vec<f64>> {
     best.into_iter().flatten().min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
 }
 
+/// Where the ports `ps` (ascending) of face `side` of table `n` go when a relationship's
+/// end is among them (docs section 107): each such end to the row it names, or the
+/// title band ([`face_middle`]), any other port staying; ends naming one place fan
+/// across it, centred, half a pitch apart or closer to stay within a row. The ports
+/// stay where they are when the places run against their order (the arrows would
+/// cross). `None` when no relationship's end is among them.
+fn row_targets(compiled: &CompiledGraph, nl: &NodeLayout, routes: &[Route], n: NodeIndex, side: Side, ps: &[(f64, usize, usize)], tokens: &DesignTokens) -> Option<Vec<f64>> {
+    let named: Vec<bool> = ps.iter().map(|p| bound_row(compiled, routes[p.1].edge, n).is_some()).collect();
+    if !named.contains(&true) {
+        return None;
+    }
+    let mut at: Vec<f64> = ps.iter().zip(&named).map(|(p, b)| if *b { face_middle(compiled, routes[p.1].edge, n, side, nl, tokens) } else { p.0 }).collect();
+    if at.windows(2).any(|w| w[1] < w[0] - TOL) {
+        return Some(ps.iter().map(|p| p.0).collect());
+    }
+    // Two ends naming the face's first place: the first meets the title band when it may
+    // (a parent's key) and the band is a pitch clear of that place.
+    let band = title_band(compiled, n, side, nl, tokens);
+    let may = |k: usize| bound_places(compiled, routes[ps[k].1].edge, n, side, nl, tokens).is_some_and(|p| p.len() > 1);
+    if at.len() >= 2 && (at[1] - at[0]).abs() < TOL && at[0] - band >= tokens.min_port_pitch() - TOL && may(0) {
+        at[0] = band;
+    }
+    let mut out = at.clone();
+    let mut k = 0;
+    while k < at.len() {
+        let g = at[k..].iter().take_while(|t| (*t - at[k]).abs() < TOL).count();
+        let gap = if g > 1 { (tokens.min_port_pitch() / 2.0).min((tokens.field_row_height() - 2.0) / (g - 1) as f64) } else { 0.0 };
+        for (q, o) in out[k..k + g].iter_mut().enumerate() {
+            *o = at[k] + (q as f64 - (g - 1) as f64 / 2.0) * gap;
+        }
+        k += g;
+    }
+    Some(out)
+}
+
 /// The ports on face `side` of node `n`, in order along the face: where each sits along
 /// it, its route and the route's end.
 fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, usize)> {
@@ -683,9 +813,15 @@ fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, toke
         .into_iter()
         .filter(|(_, c)| *c >= 2)
         .map(|((n, side), _)| {
-            let (lo, hi) = face_range(compiled, n, side, &layout.positions[&n], tokens);
+            let nl = &layout.positions[&n];
+            let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs()
+            // A table's side holding a relationship's end: how far its ports stand off
+            // the rows they name.
+            match row_middles(compiled, n, side, nl, tokens).and_then(|_| row_targets(compiled, nl, &routes, n, side, &ps, tokens)) {
+                Some(to) => ps.iter().zip(&to).map(|(p, t)| (p.0 - t).abs()).sum(),
+                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs(),
+            }
         })
         .sum()
 }
@@ -1091,7 +1227,7 @@ fn moved_with(
                     }
                     let (lo, hi) = face_range(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     let (from, to) = (at(r.pts[0], ax), at(r.pts[0], ax) + d);
-                    let mid = face_middle(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
+                    let mid = face_middle(compiled, r.edge, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     if ports.get(&(r.ends[o], r.sides[o])) != Some(&1) || to < lo - TOL || to > hi + TOL || (to - mid).abs() > (from - mid).abs() + TOL {
                         return Err(Some(r.ends[o]));
                     }
