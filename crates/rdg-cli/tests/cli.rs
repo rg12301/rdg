@@ -1264,3 +1264,53 @@ fn test_an_er_end_states_its_minimum_and_maximum() {
     }
     assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
 }
+
+/// The `id="…"` values a draw.io file names more than once (docs section 101).
+fn repeated_cell_ids(drawio: &str) -> Vec<String> {
+    let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();
+    ids.sort_unstable();
+    let mut repeated: Vec<String> = ids.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].to_string()).collect();
+    repeated.dedup();
+    repeated
+}
+
+#[test]
+fn test_a_drawio_file_names_every_cell_once() {
+    // A two-way pair (one of them reversed by cycle breaking) and two parallel arrows,
+    // each numbered, so the step badges are drawn too.
+    let yaml = "numbered: true\nnodes:\n  - {id: a, label: a}\n  - {id: b, label: b}\n  - {id: c, label: c}\nedges:\n  - {from: a, to: b, label: go}\n  - {from: b, to: a, label: back}\n  - {from: b, to: c, label: one}\n  - {from: b, to: c, label: two}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_cell_ids_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert!(drawio.contains("id=\"step_"), "the arrows should carry step badges");
+    assert_eq!(repeated_cell_ids(&drawio), Vec::<String>::new(), "ids named twice");
+    for id in ["e_a_b", "e_b_a", "e_b_c", "e_b_c_2"] {
+        assert!(drawio.contains(&format!(" id=\"{id}\"")), "no cell {id}");
+    }
+}
+
+/// Rendering every fixture again here takes minutes in a debug build, so this reads the
+/// bundled outputs, which are regenerated with every change to the renderer.
+#[test]
+fn test_every_bundled_drawio_names_every_cell_once() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let entries = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).expect("read fixture dir").filter_map(|e| e.ok().map(|e| e.path())).collect() };
+    let mut files: Vec<PathBuf> = ["examples", "docs"]
+        .iter()
+        .flat_map(|dir| entries(&root.join(dir)))
+        .flat_map(|p| if p.is_dir() { entries(&p) } else { vec![p] })
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("drawio"))
+        .collect();
+    files.sort();
+    let bad: Vec<String> = files
+        .iter()
+        .filter_map(|file| {
+            let repeated = repeated_cell_ids(&std::fs::read_to_string(file).expect("read .drawio"));
+            (!repeated.is_empty()).then(|| format!("{}: {repeated:?}", file.display()))
+        })
+        .collect();
+    assert!(files.len() > 40, "only {} bundled .drawio files found", files.len());
+    assert!(bad.is_empty(), "ids named twice:\n{}", bad.join("\n"));
+}

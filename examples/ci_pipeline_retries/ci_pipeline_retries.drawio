@@ -119,13 +119,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="step_e_test_flaky" value="8" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
+        <mxCell id="step_e_flaky_test" value="8" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="599" y="808" width="18" height="18" as="geometry"/>
         </mxCell>
-        <mxCell id="step_e_test_flaky_end" value="8" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#f7f8fa;strokeColor=#111827;strokeWidth=1.5;fontColor=#111827;fontSize=7.2;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
+        <mxCell id="step_e_flaky_test_end" value="8" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#f7f8fa;strokeColor=#111827;strokeWidth=1.5;fontColor=#111827;fontSize=7.2;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="233" y="502" width="15" height="15" as="geometry"/>
         </mxCell>
-        <mxCell id="e_test_flaky" value="retry" style="exitX=1.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#dc2626;strokeWidth=1.25;dashed=1;dashPattern=6 3;fixDash=1;endArrow=blockThin;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#dc2626;" edge="1" source="flaky" target="test" parent="1">
+        <mxCell id="e_flaky_test" value="retry" style="exitX=1.00000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#dc2626;strokeWidth=1.25;dashed=1;dashPattern=6 3;fixDash=1;endArrow=blockThin;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#dc2626;" edge="1" source="flaky" target="test" parent="1">
           <mxGeometry x="-0.8736" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="610.0" y="803.0"/>

@@ -46,6 +46,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `zero_to_many` is now `||` at the parent and `o<` at the child (it drew the
     reverse), every "exactly one" end is `||`, and the new `one_to_zero_or_one`
     (`1:0..1`) draws `o|` at the child; docs section 100.
+  - *A draw.io file names every cell once*: an arrow's cell id reads as the author
+    wrote it (`e_<from>_<to>`, not the pair cycle breaking reversed), and a second
+    arrow between the same two nodes takes `_2`, so a two-way pair or two parallel
+    arrows no longer share an id and draw.io no longer drops one of them or its step
+    badge (tcp, loan approval, ad tech, incident triage, social graph); docs section 101.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -3852,3 +3852,30 @@ in ecommerce, hospital, library and learning platform the .drawio files show `||
 where they showed `|` at every one-end, and the SVGs only rename those markers
 (`marker-er-mand-one`); the architecture doc's one `one_to_many` arrow likewise.
 Test: `test_an_er_end_states_its_minimum_and_maximum` (cli).
+
+## 101. A draw.io file names every cell once (2026-12-24)
+
+mxGraph keys a file's cells by id: when two cells share one, draw.io keeps one of them
+and the other arrow, or its step badge, is lost or attached to the wrong cell. The
+draw.io writer named each arrow `e_<from>_<to>` from the graph's endpoints, which for an
+arrow reversed by cycle breaking are the swapped pair, so a two-way pair (a state
+machine's A to B and B to A) came out as one id twice, and so did two parallel arrows,
+with every cell named after them (`step_<id>`, `<id>_end`, `<id>_leader`,
+`<id>_trunk<n>`). Five bundled files carried such twins: tcp (`e_closed_syn_sent`),
+incident triage (`e_ack_escalate`), loan approval (`e_offer_accepted` and its badge),
+the dense social graph (three pairs) and ad tech (`e_ssp_openrtb_gw` and its badge).
+
+An arrow's id is now built as the author wrote it, `e_<from>_<to>` (the same pair its
+cell's `source` and `target` already name), and when an earlier arrow holds that id it
+takes `_2`, `_3`, ... in edge order; every cell derived from the arrow follows its
+final id. A two-way pair is then `e_a_b` and `e_b_a`, two parallel arrows `e_a_b` and
+`e_a_b_2`. Node, group, legend, title and sequence-message ids (`msg_<n>`) were checked
+over the bundled files and have no twins.
+
+Measured over the bundled drawings: no SVG changes and no geometry, style or label
+changes in any .drawio. Twenty .drawio files change in id values only: the five above,
+and fifteen whose reversed arrows (class diagrams' inheritance, a state machine's
+backward transitions) now read in the author's direction (booking's
+`e_aggregate_booking` is `e_booking_aggregate`, matching `from: booking, to:
+aggregate`). Tests: `test_a_drawio_file_names_every_cell_once`,
+`test_every_bundled_drawio_names_every_cell_once` (cli).

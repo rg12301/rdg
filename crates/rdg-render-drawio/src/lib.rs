@@ -20,7 +20,7 @@ use quick_xml::{
     Writer,
     events::{BytesDecl, BytesEnd, BytesStart, Event},
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Cursor;
 
 use petgraph::stable_graph::EdgeIndex;
@@ -356,12 +356,14 @@ pub fn render_drawio(
     // it: no stroke stops short of a head here.
     let paths: Vec<(EdgeIndex, &[(f64, f64)])> = drawn.iter().map(|(e, p)| (*e, p.as_slice())).collect();
     let strokes = trunk::strokes(&paths, edge_plans, |_| (0.0, 0.0));
+    // Every cell id is unique (docs section 101): an edge is named as the author wrote
+    // it, and a second arrow between the same pair takes `_2`, `_3`, ... in edge order.
+    let mut taken: HashSet<String> = HashSet::new();
     for edge_idx in compiled.graph.edge_indices() {
         let (src, dst) = compiled.graph.edge_endpoints(edge_idx).unwrap();
         let edge_data = &compiled.graph[edge_idx];
         let src_id = &compiled.graph[src].id;
         let dst_id = &compiled.graph[dst].id;
-        let edge_id = format!("e_{src_id}_{dst_id}");
         let label = edge_data.label.as_deref().unwrap_or("");
 
         // If the edge was reversed for cycle breaking, flip source/target back.
@@ -370,6 +372,15 @@ pub fn render_drawio(
         } else {
             (src_id.as_str(), dst_id.as_str())
         };
+        let base = format!("e_{render_src}_{render_dst}");
+        let mut edge_id = base.clone();
+        for n in 2.. {
+            if !taken.contains(&edge_id) {
+                break;
+            }
+            edge_id = format!("{base}_{n}");
+        }
+        taken.insert(edge_id.clone());
 
         let plan = edge_plans.get(&edge_idx);
         let port_frac = plan.map_or(0.5, |p| p.exit_port);
