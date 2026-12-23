@@ -679,7 +679,7 @@ pub(crate) fn draw_node(
         }
     }
 
-    if !nd.fields.is_empty() {
+    if rdg_layout::is_field_card(nd, tokens) {
         return field_card(w, theme, tokens, nd, nl, look);
     }
     // Vertically centred in the box (a cylinder's body, below its cap); the icon sits
@@ -796,20 +796,15 @@ fn node_text(
 fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl: &NodeLayout, look: &NodeLook) -> Result<()> {
     let f = &theme.font;
     let lower = nd.node_type.to_ascii_lowercase();
-    let is_class = matches!(lower.as_str(), "class" | "interface" | "abstract_class" | "struct");
     let cx = nl.x + nl.width / 2.0;
     let (x_left, x_right) = (nl.x + tokens.field_side_pad(), nl.x + nl.width - tokens.field_side_pad());
     let divider = |w: &mut W, y: f64| {
         el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", "0.4".into())])
     };
     let mut y = nl.y;
-    if let Some(st) = match lower.as_str() {
-        "interface" => Some("«interface»"),
-        "abstract_class" => Some("«abstract»"),
-        _ => None,
-    } {
+    if let Some(st) = rdg_layout::field_stereotype(&lower) {
         let sh = tokens.field_stereotype_height();
-        text_el(w, &[("x", f1(cx)), ("y", f1(y + sh * 0.85)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], st)?;
+        text_el(w, &[("x", f1(cx)), ("y", f1(y + sh * 0.85)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], &format!("«{st}»"))?;
         y += sh;
     }
     let header_h = tokens.field_header_height();
@@ -822,7 +817,7 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
     divider(w, y)?;
     let cleaned: Vec<String> = nd.fields.iter().map(|f| rdg_layout::strip_markdown_tokens(f)).collect();
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
-    let split = if is_class { rdg_layout::field_compartment_split(&rows) } else { None };
+    let split = if rdg_layout::is_classifier(&lower) { rdg_layout::field_compartment_split(&rows) } else { None };
     let row_h = tokens.field_row_height();
     for (i, row) in rows.iter().enumerate() {
         if split == Some(i) {

@@ -51,6 +51,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     arrow between the same two nodes takes `_2`, so a two-way pair or two parallel
     arrows no longer share an id and draw.io no longer drops one of them or its step
     badge (tcp, loan approval, ad tech, incident triage, social graph); docs section 101.
+  - *A class card files and holds every row it lists*: an entry is an operation only
+    when its `(` comes before its first `:`, so `cb: Fn(i32)` and `origin: Point =
+    (0, 0)` stay attributes (the architecture doc's `status: VARCHAR(32)` gets its type
+    column); a node of any type with `fields` is sized for every row it draws, and the
+    new `enum` / `enumeration` types show «enumeration»; docs section 102.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

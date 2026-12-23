@@ -215,7 +215,7 @@ pub fn render_drawio(
         let mut style = node_style(theme, &look, mark.unwrap_or(0.0) + rdg_layout::caption_gap(tokens));
 
         // Build HTML label: title line + detail lines, typography, code spans.
-        let html_value = if !node_data.fields.is_empty() {
+        let html_value = if rdg_layout::is_field_card(node_data, tokens) {
             style.push_str("spacingTop=0;spacingBottom=0;spacingLeft=0;spacingRight=0;overflow=hidden;verticalAlign=top;");
             format_html_table_or_class(node_data.heading(), &node_data.fields, theme, &look, tokens, &node_data.node_type)
         } else {

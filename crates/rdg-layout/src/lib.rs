@@ -27,7 +27,7 @@ pub use sequence::{
 pub use tokens::DesignTokens;
 pub use wrap::{
     estimate_node_box, estimate_node_size, estimate_node_size_with_details, estimate_node_size_with_fields,
-    explicit_lines, field_compartment_split, field_row, field_row_middles, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
+    explicit_lines, field_compartment_split, field_row, field_row_middles, field_stereotype, is_classifier, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
     strip_markdown_tokens, wrap_label,
 };
 
@@ -324,6 +324,14 @@ pub fn caption_mark(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f
         "choice" => Some(tokens.choice_marker_size()),
         _ => None,
     }
+}
+
+/// Whether node `nd` is drawn as a field card: a title header over one row per entry of
+/// its `fields`. Any node type with fields is one (a table, a class, an enumeration, a
+/// service), except a mark with its caption underneath (a logo node, a tile, a flowchart
+/// marker), which has no box for rows. Sizing, port rows and both renderers ask this.
+pub fn is_field_card(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> bool {
+    !nd.fields.is_empty() && caption_mark(nd, tokens).is_none()
 }
 
 /// Gap between a mark and the caption under it.

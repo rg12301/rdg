@@ -94,7 +94,7 @@ Unknown keys are errors (with a did-you-mean), so a typo can't silently drop a f
 NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cylinder)
               table|entity|record (cylinder)  queue|broker|bus (ellipse)  cache|redis
               function|lambda|faas  client|user|browser  decision|condition (diamond)
-              start  end  choice  state  class|interface|abstract_class|struct
+              start  end  choice  state  class|interface|abstract_class|struct|enum
               participant|actor   Anything else renders as a neutral card (--check warns).
 EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
@@ -227,9 +227,11 @@ HLD / ARCHITECTURE (diagram_type: architecture — the default)
     carry a protocol or payload, a title and one-line description.
 
 LLD / CLASS (diagram_type: class)
-  - `type: class | interface | abstract_class | struct`; `fields:` is the list of
-    members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
+  - `type: class | interface | abstract_class | struct | enum`; `fields:` is the list
+    of members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
     \"# retries: int\"). 2-6 fields per class: the ones that explain the design.
+    An operation has its `(` before any `:`; `cb: Fn(i32)` is an attribute. An
+    `enum` (or `enumeration`) lists its literals as bare names (\"PENDING\").
   - Relations: `inheritance` (child → parent), `realization` (class → interface),
     `composition` (owner → part, part cannot live alone), `aggregation` (owner →
     part), `dependency` (user → used), `one_to_many` etc. for data models.
@@ -447,7 +449,7 @@ Types → category (colour) and shape, in the default theme
   decision | condition                                           diamond
   Any node can set `category:`; themes can remap types and shapes.
   start, end, choice             small markers, caption (title/subtitle) underneath
-  class | interface | abstract_class | struct   UML card with `fields`
+  class | interface | abstract_class | struct | enum   UML card with `fields`
   participant | actor            sequence-diagram participants
   anything else                  neutral card (rdg --check warns)
 

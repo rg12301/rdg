@@ -595,7 +595,7 @@ fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
 /// sits on one, never on a divider or the title band. `None` for a face with no rows.
 fn row_middles(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> Option<Vec<f64>> {
     let nd = &compiled.graph[n];
-    if nd.fields.is_empty() || !matches!(side, Side::Left | Side::Right) {
+    if !rdg_layout::is_field_card(nd, tokens) || !matches!(side, Side::Left | Side::Right) {
         return None;
     }
     let (lo, hi) = straight_range(compiled, n, side, nl, tokens);

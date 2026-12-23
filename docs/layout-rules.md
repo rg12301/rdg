@@ -3879,3 +3879,35 @@ backward transitions) now read in the author's direction (booking's
 `e_aggregate_booking` is `e_booking_aggregate`, matching `from: booking, to:
 aggregate`). Tests: `test_a_drawio_file_names_every_cell_once`,
 `test_every_bundled_drawio_names_every_cell_once` (cli).
+
+## 102. A class card files and holds every row it lists (2026-12-24)
+
+UML writes an attribute as `name: Type [= default]` and an operation as
+`name(params)[: Return]`, and on a class card the compartment says which is which.
+rdg filed every `fields` entry holding a `(` as an operation, so `- cb: Fn(i32)`,
+`+ origin: Point = (0, 0)` or `items: List<Map(K,V)>` were drawn below the divider as
+one left-aligned line, read as methods; on a table, `status: VARCHAR(32)` lost its
+type column. And the renderers drew a field card for any node with `fields`, while the
+size estimator reserved rows only for table and class types, so a natural
+`type: enum` (or a service with fields) drew its second row past the bottom of its box.
+
+An entry is now an operation only when a `(` comes before its first `:`; otherwise it
+is an attribute split at that colon (an entry with no colon is a name alone, which is
+how an enumeration's literals read). One predicate, `is_field_card`, says whether a
+node is drawn as a field card: it has fields and is not a mark with a caption under it
+(a flowchart marker, a logo node, a tile), which has no box for rows. The size
+estimator, the port rows (section 76) and both renderers ask it, so a card of any type
+is sized for exactly the rows it draws. `enum` and `enumeration` join the UML
+classifier types: they are known types (`--check` no longer warns), their card shows
+an «enumeration» line above the title the way `interface` and `abstract_class` show
+theirs, and operations after their literals get the compartment divider. An attribute
+listed after an operation still sits below the divider: rows keep the author's order.
+
+Measured over the 54 harness drawings: no fixture differs in any metric. One bundled
+drawing changes: the architecture doc's `orders` table draws `status` and
+`VARCHAR(32)` in its name and type columns like its other rows (same box, no line
+moves). Its .drawio also stops drawing a table over the logos of the two logo nodes
+that list fields (the Redis cache and the lakehouse): it shows their caption, as the
+SVG already did; that logo nodes do not draw `fields` is a gap of its own. Tests:
+`test_an_operation_has_its_parameter_list_before_any_colon` (rdg-layout),
+`test_a_card_holds_every_row_it_lists` (cli).

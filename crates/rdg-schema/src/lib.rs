@@ -1926,7 +1926,7 @@ const JSON_SCHEMA: &str = r##"{
           "type": {
             "type": "string",
             "default": "default",
-            "description": "Semantic node type: service, proxy, database, table, queue, cache, function, client, decision, class, interface, abstract_class, start, end, choice"
+            "description": "Semantic node type: service, proxy, database, table, queue, cache, function, client, decision, class, interface, abstract_class, enum, start, end, choice"
           },
           "language": {
             "type": "string",

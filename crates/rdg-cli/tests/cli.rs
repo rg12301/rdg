@@ -1265,6 +1265,45 @@ fn test_an_er_end_states_its_minimum_and_maximum() {
     assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
 }
 
+/// A class card files `cb: Fn(i32)` as an attribute (its `(` comes after the colon), so
+/// the divider falls before the operation, and any node type with fields (here an `enum`,
+/// with its «enumeration» line) is sized for every row it draws (docs section 102).
+#[test]
+fn test_a_card_holds_every_row_it_lists() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: shape, label: Shape, type: class, fields: [\"- cb: Fn(i32)\", \"+ origin: Point = (0, 0)\", \"+ reset()\"]}\n  - {id: status, label: Status, type: enum, fields: [PENDING, PAID, FAILED, REFUNDED]}\nedges:\n  - {from: shape, to: status}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_card_rows_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let svg = render("svg");
+    // A card is its box and what is drawn up to the next box.
+    let card = |title: &str| svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+    let rows = |card: &str| -> Vec<(String, f64)> {
+        card.split("<text").skip(1).filter(|t| t.contains("monospace")).map(|t| (t.split('>').nth(1).unwrap().split('<').next().unwrap().to_string(), attr(t, "y").unwrap())).collect()
+    };
+    for title in ["Shape", "Status"] {
+        let c = card(title);
+        let tag = c.split('>').next().unwrap();
+        let (top, bottom) = (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap());
+        for (text, y) in rows(c) {
+            assert!(y > top && y <= bottom, "{title}: row {text} at y={y} lies outside its card {top}..{bottom}");
+        }
+    }
+    let shape = card("Shape");
+    let at = |text: &str| rows(shape).into_iter().find(|(t, _)| t == text).unwrap_or_else(|| panic!("no row {text}")).1;
+    // The lines across the card: the title band's, then the compartment divider.
+    let lines: Vec<f64> = shape.split("<line ").skip(1).filter_map(|l| attr(l, "y1")).collect();
+    let divider = *lines.get(1).expect("Shape draws no compartment divider");
+    assert!(at("- cb") < divider && at("+ origin") < divider && at("+ reset()") > divider, "the divider at {divider} does not part the attributes from the operation");
+    assert!(card("Status").contains(">«enumeration»</text>"), "the enum card names no «enumeration»");
+    assert!(render("drawio").contains("&amp;lt;&amp;lt;enumeration&amp;gt;&amp;gt;"), "the draw.io enum card names no «enumeration»");
+}
+
 /// The `id="…"` values a draw.io file names more than once (docs section 101).
 fn repeated_cell_ids(drawio: &str) -> Vec<String> {
     let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();

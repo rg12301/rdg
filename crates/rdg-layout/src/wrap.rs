@@ -180,19 +180,22 @@ pub fn classify_label(label: &str, max_chars: usize) -> Vec<LabelLine> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldRow<'a> {
     /// `name: Type` — the name in the left column, the type right-aligned (an entry
-    /// without a colon is a name alone).
+    /// without a colon is a name alone, such as an enumeration's literal).
     Attribute { name: &'a str, ty: &'a str },
-    /// An operation (anything with parentheses) — drawn whole, left-aligned, so a
-    /// signature such as `+ process(txn: Transaction): Result` is never split at its
+    /// An operation (a parameter list before any colon) — drawn whole, left-aligned, so
+    /// a signature such as `+ process(txn: Transaction): Result` is never split at its
     /// first colon.
     Operation(&'a str),
 }
 
 /// Classifies a `fields` entry (markdown tokens already stripped or not — only the
-/// punctuation matters) into the row the renderers draw.
+/// punctuation matters) into the row the renderers draw. UML writes an operation as
+/// `name(params): Return` and an attribute as `name: Type = default`, so an entry is an
+/// operation when a `(` comes before its first `:` — `cb: Fn(i32)` stays an attribute.
 pub fn field_row(field: &str) -> FieldRow<'_> {
     let text = field.trim();
-    if text.contains('(') {
+    let colon = text.find(':');
+    if text.find('(').is_some_and(|paren| colon.is_none_or(|c| paren < c)) {
         FieldRow::Operation(text)
     } else if let Some((name, ty)) = text.split_once(':') {
         FieldRow::Attribute { name: name.trim(), ty: ty.trim() }
@@ -208,16 +211,30 @@ pub fn field_compartment_split(rows: &[FieldRow<'_>]) -> Option<usize> {
     (first_op > 0).then_some(first_op)
 }
 
-/// Each field row's middle on a table or class card, measured down from the card's top,
-/// as both renderers draw the card: a «stereotype» line, the title header, then the rows,
-/// a divider before a class's operations (the `field_*` tokens).
+/// Whether a field card of `node_type` is a UML classifier, whose attributes and
+/// operations sit in two compartments (a table's rows are one list).
+pub fn is_classifier(node_type: &str) -> bool {
+    matches!(node_type.to_ascii_lowercase().as_str(), "class" | "interface" | "abstract_class" | "struct" | "enum" | "enumeration")
+}
+
+/// The UML «stereotype» a field card of `node_type` names above its title, if any.
+pub fn field_stereotype(node_type: &str) -> Option<&'static str> {
+    match node_type.to_ascii_lowercase().as_str() {
+        "interface" => Some("interface"),
+        "abstract_class" => Some("abstract"),
+        "enum" | "enumeration" => Some("enumeration"),
+        _ => None,
+    }
+}
+
+/// Each field row's middle on a field card ([`crate::is_field_card`]), measured down
+/// from the card's top, as both renderers draw the card: a «stereotype» line, the title
+/// header, then the rows, a divider before a classifier's operations (the `field_*` tokens).
 pub fn field_row_middles(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Vec<f64> {
-    let lower = nd.node_type.to_ascii_lowercase();
     let cleaned: Vec<String> = nd.fields.iter().map(|f| strip_markdown_tokens(f)).collect();
     let rows: Vec<FieldRow> = cleaned.iter().map(|c| field_row(c)).collect();
-    let is_class = matches!(lower.as_str(), "class" | "interface" | "abstract_class" | "struct");
-    let split = if is_class { field_compartment_split(&rows) } else { None };
-    let stereotype = matches!(lower.as_str(), "interface" | "abstract_class");
+    let split = if is_classifier(&nd.node_type) { field_compartment_split(&rows) } else { None };
+    let stereotype = field_stereotype(&nd.node_type).is_some();
     let mut y = tokens.field_header_height() + if stereotype { tokens.field_stereotype_height() } else { 0.0 };
     (0..rows.len())
         .map(|i| {
@@ -335,7 +352,9 @@ pub fn estimate_node_box(nd: &rdg_graph::NodeData, has_icon: bool, min_width: f6
         Some("card") if nd.fields.is_empty() => "default",
         _ => nd.node_type.as_str(),
     };
-    let est = || estimate_from_lines(&lines, &nd.label, geometry, &nd.fields, tech, has_icon, min_width, min_height, tokens);
+    // Fields a node does not draw (a logo node's, a marker's) take no room.
+    let fields: &[String] = if crate::is_field_card(nd, tokens) { &nd.fields } else { &[] };
+    let est = || estimate_from_lines(&lines, &nd.label, geometry, fields, tech, has_icon, min_width, min_height, tokens);
     explicit_or(nd.width, nd.height, est)
 }
 
@@ -421,10 +440,8 @@ fn estimate_from_lines(
         None => {}
     }
 
-    let is_table = matches!(lower_type.as_str(), "table" | "entity" | "record" | "schema");
-    let is_class = matches!(lower_type.as_str(), "class" | "interface" | "abstract_class" | "struct");
-
-    if (is_table || is_class) && !fields.is_empty() {
+    // Any type with fields is drawn as a field card, so it is sized as one.
+    if !fields.is_empty() {
         let rows: Vec<FieldRow> = fields.iter().map(|f| field_row(f)).collect();
         // Width: the title at the body font, or the widest row — an attribute's name and
         // type columns plus the gap between them, an operation as one line.
@@ -440,8 +457,8 @@ fn estimate_from_lines(
         let title_w = strip_markdown_tokens(label).chars().count() as f64 * tokens.char_width(tokens.font_size);
         let width = (row_w.max(title_w) + 2.0 * tokens.field_side_pad()).max(min_width.max(tokens.px(20.0))).min(tokens.px(45.0));
         // Height: exactly what the renderers draw (see the `field_*` tokens).
-        let stereotype = matches!(lower_type.as_str(), "interface" | "abstract_class");
-        let compartments = is_class && field_compartment_split(&rows).is_some();
+        let stereotype = field_stereotype(&lower_type).is_some();
+        let compartments = is_classifier(&lower_type) && field_compartment_split(&rows).is_some();
         let height = tokens.field_header_height()
             + if stereotype { tokens.field_stereotype_height() } else { 0.0 }
             + rows.len() as f64 * tokens.field_row_height()
@@ -532,6 +549,15 @@ mod tests {
         let rows = vec![field_row("- id: UUID"), field_row("+ render(): String")];
         assert_eq!(field_compartment_split(&rows), Some(1));
         assert_eq!(field_compartment_split(&rows[1..]), None, "operations alone need no divider");
+    }
+
+    #[test]
+    fn test_an_operation_has_its_parameter_list_before_any_colon() {
+        assert_eq!(field_row("cb: Fn(i32)"), FieldRow::Attribute { name: "cb", ty: "Fn(i32)" });
+        assert_eq!(field_row("+ origin: Point = (0, 0)"), FieldRow::Attribute { name: "+ origin", ty: "Point = (0, 0)" });
+        assert_eq!(field_row("+ process(txn: Transaction): Result"), FieldRow::Operation("+ process(txn: Transaction): Result"));
+        assert_eq!(field_row("- reset()"), FieldRow::Operation("- reset()"));
+        assert_eq!(field_row("name"), FieldRow::Attribute { name: "name", ty: "" });
     }
 
     #[test]
