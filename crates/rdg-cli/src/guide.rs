@@ -477,7 +477,10 @@ Tiles (architecture diagrams)
 
 Icons
   Chosen from, in order: `icon`, `language`, `db_type`, `provider`, then a language
-  named in technology/label/metadata. In a box the icon sits inline before the title.
+  or framework named in `technology` (FastAPI → Python). A label or metadata never
+  picks one, and a group's logo comes only from its own `language`/`icon` (or every
+  member stating the same language). A store's label may name its engine
+  (`Orders Postgres` on a database). In a box the icon sits inline before the title.
   `rdg --list-icons` prints every key.
   Custom icons: a top-level `icons:` map of name → SVG file (relative to the YAML) or
   inline `<svg …>` markup; the name then works anywhere a key does (`icon:`,

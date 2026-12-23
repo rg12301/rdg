@@ -779,19 +779,10 @@ pub struct GroupDef {
 }
 
 impl GroupDef {
-    /// Resolves the programming language for this container.
+    /// Resolves the programming language for this container: its `language`, never a
+    /// word in its title ("External rails" are payment rails, not Ruby on Rails).
     pub fn resolved_language(&self) -> Option<String> {
-        let explicit =
-            rdg_icons::detect_language(self.language.as_deref(), None, &self.label, None);
-        if explicit.is_some() {
-            return explicit.map(|s| s.to_string());
-        }
-        // Check for common prefix patterns like "crates/" or "cargo/"
-        let lower = self.label.to_ascii_lowercase();
-        if lower.contains("crates/") || lower.contains("cargo") {
-            return Some("rust".to_string());
-        }
-        None
+        rdg_icons::detect_language(self.language.as_deref(), None).map(str::to_string)
     }
 
     /// Resolves the icon key for the container header.
@@ -1313,15 +1304,11 @@ impl NodeDef {
         Vec::new()
     }
 
-    /// Resolves the programming language for this component.
+    /// Resolves the programming language for this component: its `language`, else a
+    /// language or framework its `technology` names. The label and `metadata` are never
+    /// read — "SWIFT" is a bank network, not the Swift language.
     pub fn resolved_language(&self) -> Option<String> {
-        rdg_icons::detect_language(
-            self.language.as_deref(),
-            self.technology.as_deref(),
-            &self.resolved_label(),
-            self.metadata.as_deref(),
-        )
-        .map(|s| s.to_string())
+        rdg_icons::detect_language(self.language.as_deref(), self.technology.as_deref()).map(str::to_string)
     }
 
     /// Resolves the database engine for this component.
@@ -1364,17 +1351,16 @@ impl NodeDef {
 
     /// Resolves the icon key to render (language, database, user, or custom icon).
     ///
-    /// Explicit fields win over anything guessed from free text: an explicit `icon`, then
-    /// an explicit `language`, then the database engine, then the cloud `provider`, and
-    /// only then a language inferred from the label/technology/metadata — so a Postgres
-    /// node whose tooltip mentions "login trails" stays a Postgres node.
+    /// An explicit `icon`, then an explicit `language`, then the database engine, then
+    /// the cloud `provider`, and only then a language the `technology` names — so a
+    /// Postgres node whose stack mentions Django stays a Postgres node.
     pub fn resolved_icon(&self) -> Option<String> {
         if let Some(i) = &self.icon {
             if !i.trim().is_empty() {
                 return Some(i.trim().to_ascii_lowercase());
             }
         }
-        if let Some(l) = self.language.as_deref().and_then(|l| rdg_icons::detect_language(Some(l), None, "", None)) {
+        if let Some(l) = self.language.as_deref().and_then(|l| rdg_icons::detect_language(Some(l), None)) {
             return Some(l.to_string());
         }
         if let Some(db) = self.resolved_db_type() {
@@ -2597,6 +2583,33 @@ edges: []
         let yaml = "nodes:\n  - {id: a, label: A, db_type: postgres, language: go}\n";
         let p = DiagramPayload::from_yaml(yaml).unwrap();
         assert_eq!(p.nodes[0].resolved_icon().as_deref(), Some("go"));
+    }
+
+    #[test]
+    fn test_technology_comes_only_from_fields_that_state_it() {
+        let yaml = "groups:\n  - {id: rails, label: External rails, nodes: [swift]}\n  - {id: jobs, label: Spring cleanup jobs, nodes: [ported]}\n  - {id: cargo, label: Cargo tracking crates/, nodes: [api]}\nnodes:\n  - {id: swift, label: SWIFT}\n  - {id: ported, label: Phoenix sweeper, metadata: ported from Python last year}\n  - {id: api, label: Gin reconciler, technology: FastAPI}\n  - {id: go, label: Ledger, language: go}\n";
+        let p = DiagramPayload::from_yaml(yaml).unwrap();
+        for n in &p.nodes[..2] {
+            assert_eq!(n.resolved_language(), None, "{}", n.id);
+            assert_eq!(n.resolved_technology(), None, "{}", n.id);
+            assert_eq!(n.resolved_icon(), None, "{}", n.id);
+        }
+        assert_eq!(p.nodes[2].resolved_icon().as_deref(), Some("python"));
+        assert_eq!(p.nodes[2].resolved_technology().as_deref(), Some("FastAPI"));
+        assert_eq!(p.nodes[3].resolved_icon().as_deref(), Some("go"));
+        assert_eq!(p.nodes[3].resolved_technology().as_deref(), Some("Go"));
+        for g in &p.groups {
+            assert_eq!(g.resolved_icon(), None, "{}", g.id);
+        }
+    }
+
+    #[test]
+    fn test_a_label_names_a_store_engine_only_on_a_store() {
+        let yaml = "nodes:\n  - {id: db, label: Orders Postgres, type: database}\n  - {id: lb, label: Elastic load balancer, type: proxy}\n  - {id: svc, label: Kafka consumer, type: service}\n";
+        let p = DiagramPayload::from_yaml(yaml).unwrap();
+        assert_eq!(p.nodes[0].resolved_icon().as_deref(), Some("postgres"));
+        assert_eq!(p.nodes[1].resolved_icon(), None);
+        assert_eq!(p.nodes[2].resolved_icon(), None);
     }
 
     #[test]

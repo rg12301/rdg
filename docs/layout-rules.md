@@ -3980,3 +3980,55 @@ Measured over the 54 harness drawings: no fixture differs in any metric, and no
 bundled drawing changes (the three state fixtures have no label repeated three times).
 On the probe each `fault` stands beside its own arrow. Test:
 `test_a_state_transition_keeps_its_trigger` (cli).
+
+## 105. A badge states only what the author declared (2026-12-24)
+
+A node's language badge and its `[…]` caption, and a group's title logo, read as the
+author's statement of a technology choice: in C4 every element names its technology,
+and the reader takes that name as decided, not guessed. rdg guessed. It searched a
+node's label and its `metadata` tooltip, as well as `technology`, for language and
+framework words, and a group's title for the same words plus any "cargo" or "crates/".
+Ordinary words came out as facts: the fintech drawing's SWIFT (the bank network) carried
+the Swift-language badge and a "[Swift]" caption, and its "External rails" group the
+Ruby on Rails logo; on a probe "Spring cleanup jobs" gave a group the Java logo,
+"Phoenix sweeper" an Elixir badge, "Gin reconciler" a "[Go]" caption, and a tooltip
+"ported from Python last year" a "[Python]" caption on a service that set no language.
+
+Visible technology now comes only from the fields an author states it in. A node's badge
+comes from `icon`, `language`, `db_type`, `provider`, or a language or framework named
+in `technology` (`technology: FastAPI` still shows the Python logo); its caption is its
+`technology`, else the name of its `language`. The label and `metadata` are never read
+for a language. A group's logo comes from its own `icon` or `language`, or from every
+member stating the same language, never from its title; the "cargo" / "crates/" rule is
+gone (a logistics diagram's "Cargo tracking" group was one word from a Rust logo).
+
+Database engines are a separate question and keep one label rule. A node typed as a
+store (database, db, storage, queue, broker, bus, cache) still takes its engine from its
+label when no field names one: a database named "Orders Postgres" is the author stating
+the engine in the name, and a store has no other engine to be mistaken for. Any other
+node's label no longer picks an engine logo: an "Elastic load balancer" proxy drew the
+Elasticsearch logo and a "Kafka consumer" service the Kafka one. Tables, entities and
+records keep the plain table glyph.
+
+Measured before the change, over every node and group of the 51 bundled examples and
+three docs drawings: nine items drew a badge, caption or logo that came from a guess.
+Two were false facts, now removed: fintech's SWIFT badge and "[Swift]" caption, and the
+Rails logo on "External rails". Seven were lld's `crates/…` groups, true (rdg is Rust):
+five keep their logo because every member states `language: rust`; the two render
+groups hold an `output.*` file node with no language, so they lose the title logo and
+their backend nodes, which state Rust, show it themselves instead. No fixture took a
+language from `metadata`, and none took an engine from a label (every store sets
+`db_type`). `--check` did not rely on the guess and is unchanged.
+
+Of the harness drawings two differ. lld moves only by the two badges (width 1047 to
+1029). Fintech is laid out again: the "External rails" title lost its 15 px icon, the
+review's "no side columns" variant then scored under the side-column layout (8509
+against 8695) and won, putting the data stores in a row under the domains instead of a
+column beside them; crossings 13 to 20, total length 20,371 to 17,536 px, the canvas
+2115 × 1730 to 2072 × 1638. By the review's own score the finished drawing is worse
+(8328 against 7759): variants are compared before the finishing passes, which favoured
+the side-column layout by more than they did the other. That choice is left for its own
+round. Tests: `test_technology_comes_only_from_fields_that_state_it` and
+`test_a_label_names_a_store_engine_only_on_a_store` (rdg-schema),
+`a_label_names_an_engine_only_on_a_store` (rdg-icons),
+`test_a_badge_states_only_what_the_author_declared` (cli).

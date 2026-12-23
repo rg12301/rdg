@@ -1364,6 +1364,35 @@ fn test_a_state_transition_keeps_its_trigger() {
     assert_eq!(render("architecture", "svg").matches(">fault</text>").count(), 1, "an architecture fan says its label once");
 }
 
+/// The opening of an icon's first path, which `render_icon_svg` copies into the SVG
+/// whatever the position or id prefix.
+fn icon_mark(key: &str) -> String {
+    let svg = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Color, 0.0, 0.0, 10.0, "").expect("icon exists");
+    let d = svg.split(" d=\"").nth(1).expect("icon has a path");
+    d.chars().take(40).collect()
+}
+
+#[test]
+fn test_a_badge_states_only_what_the_author_declared() {
+    // Bank rails, a spring clean, a sweeper, a tooltip's history: ordinary words, not
+    // technology (docs section 105). FastAPI in `technology` and `language: go` are stated.
+    let yaml = "diagram_type: architecture\ngroups:\n  - {id: rails, label: External rails, nodes: [swift]}\n  - {id: jobs, label: Spring cleanup jobs, nodes: [sweeper, ported]}\nnodes:\n  - {id: swift, label: SWIFT, type: external}\n  - {id: sweeper, label: Phoenix sweeper, type: function}\n  - {id: ported, label: Gin reconciler, metadata: ported from Python last year}\n  - {id: api, label: Orders API, technology: FastAPI}\n  - {id: ledger, label: Ledger, language: go}\nedges:\n  - {from: api, to: swift}\n  - {from: api, to: ledger}\n  - {from: sweeper, to: ledger}\n  - {from: ported, to: ledger}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_badges_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    for caption in ["[Swift]", "[Ruby]", "[Java]", "[elixir]", "[Python]"] {
+        assert!(!svg.contains(caption), "{caption} was guessed from a name");
+    }
+    for key in ["swift", "ruby", "java", "elixir"] {
+        assert!(!svg.contains(&icon_mark(key)), "a {key} logo was guessed from a name");
+    }
+    assert_eq!(svg.matches("[Go]").count(), 1, "only the node declaring go says Go");
+    assert!(svg.contains("[FastAPI]"), "the stated technology is the caption");
+    assert!(svg.contains(&icon_mark("python")) && svg.contains(&icon_mark("go")), "declared badges are drawn");
+}
+
 /// The `id="…"` values a draw.io file names more than once (docs section 101).
 fn repeated_cell_ids(drawio: &str) -> Vec<String> {
     let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();

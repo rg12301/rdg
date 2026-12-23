@@ -413,13 +413,10 @@ pub fn detect_provider(provider: &str) -> Option<&'static str> {
     }
 }
 
-/// Detect a programming language key from explicit fields or textual cues.
-pub fn detect_language(
-    explicit_lang: Option<&str>,
-    tech: Option<&str>,
-    label: &str,
-    metadata: Option<&str>,
-) -> Option<&'static str> {
+/// Detect a programming language key from the fields an author states technology in:
+/// `language`, else a language or framework named in `technology`. A name or a tooltip
+/// is never read: "SWIFT" is a bank network, "External rails" are payment rails.
+pub fn detect_language(explicit_lang: Option<&str>, tech: Option<&str>) -> Option<&'static str> {
     if let Some(l) = explicit_lang {
         let clean = l.trim().to_ascii_lowercase();
         let key = match clean.as_str() {
@@ -448,103 +445,101 @@ pub fn detect_language(
         }
     }
 
-    // Inspect label, tech, metadata for bracketed or prominent tags
+    // Inspect the technology text for bracketed or prominent tags
     fn has_word(text: &str, word: &str) -> bool {
         text.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')
             .any(|w| w.eq_ignore_ascii_case(word))
     }
 
-    let haystacks = [tech.unwrap_or(""), label, metadata.unwrap_or("")];
-    for hay in haystacks {
-        let lower = hay.to_ascii_lowercase();
-        if has_word(&lower, "rust")
-            || lower.contains("[rust]")
-            || has_word(&lower, "tokio")
-            || has_word(&lower, "axum")
-        {
-            return Some("rust");
-        }
-        if has_word(&lower, "python")
-            || lower.contains("[python]")
-            || has_word(&lower, "fastapi")
-            || has_word(&lower, "django")
-            || has_word(&lower, "flask")
-        {
-            return Some("python");
-        }
-        if has_word(&lower, "golang")
-            || lower.contains("[go]")
-            || has_word(&lower, "gin")
-            || has_word(&lower, "gorilla")
-        {
-            return Some("go");
-        }
-        if has_word(&lower, "typescript") || lower.contains("[ts]") || lower.contains("[typescript]")
-        {
-            return Some("typescript");
-        }
-        if has_word(&lower, "javascript")
-            || lower.contains("[js]")
-            || has_word(&lower, "nodejs")
-            || lower.contains("node.js")
-        {
-            return Some("node");
-        }
-        if lower.contains("[java]") || has_word(&lower, "java") || has_word(&lower, "spring") {
-            return Some("java");
-        }
-        if has_word(&lower, "kotlin") || lower.contains("[kotlin]") {
-            return Some("kotlin");
-        }
-        let is_csharp_dotnet = lower.contains("c#")
-            || lower.contains("[c#]")
-            || has_word(&lower, "csharp")
-            || has_word(&lower, "dotnet")
-            || lower.contains("[.net]")
-            || lower.split_whitespace().any(|w| {
-                let trimmed =
-                    w.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '#');
-                trimmed == ".net"
-                    || trimmed == "asp.net"
-                    || trimmed.starts_with(".net-")
-                    || trimmed.starts_with(".net/")
-            });
-        if is_csharp_dotnet {
-            return Some("csharp");
-        }
-        if lower.contains("c++") || has_word(&lower, "cpp") {
-            return Some("cpp");
-        }
-        if has_word(&lower, "ruby") || has_word(&lower, "rails") {
-            return Some("ruby");
-        }
-        if has_word(&lower, "swift") {
-            return Some("swift");
-        }
-        if has_word(&lower, "php") || lower.contains("laravel") {
-            return Some("php");
-        }
-        if has_word(&lower, "scala") || has_word(&lower, "akka") {
-            return Some("scala");
-        }
-        if has_word(&lower, "elixir") || has_word(&lower, "phoenix") {
-            return Some("elixir");
-        }
-        if has_word(&lower, "flutter") || has_word(&lower, "dart") {
-            return Some("dart");
-        }
-        if has_word(&lower, "perl") {
-            return Some("perl");
-        }
-        if has_word(&lower, "lua") {
-            return Some("lua");
-        }
+    let lower = tech.unwrap_or("").to_ascii_lowercase();
+    if has_word(&lower, "rust")
+        || lower.contains("[rust]")
+        || has_word(&lower, "tokio")
+        || has_word(&lower, "axum")
+    {
+        return Some("rust");
+    }
+    if has_word(&lower, "python")
+        || lower.contains("[python]")
+        || has_word(&lower, "fastapi")
+        || has_word(&lower, "django")
+        || has_word(&lower, "flask")
+    {
+        return Some("python");
+    }
+    if has_word(&lower, "golang")
+        || lower.contains("[go]")
+        || has_word(&lower, "gin")
+        || has_word(&lower, "gorilla")
+    {
+        return Some("go");
+    }
+    if has_word(&lower, "typescript") || lower.contains("[ts]") || lower.contains("[typescript]")
+    {
+        return Some("typescript");
+    }
+    if has_word(&lower, "javascript")
+        || lower.contains("[js]")
+        || has_word(&lower, "nodejs")
+        || lower.contains("node.js")
+    {
+        return Some("node");
+    }
+    if lower.contains("[java]") || has_word(&lower, "java") || has_word(&lower, "spring") {
+        return Some("java");
+    }
+    if has_word(&lower, "kotlin") || lower.contains("[kotlin]") {
+        return Some("kotlin");
+    }
+    let is_csharp_dotnet = lower.contains("c#")
+        || lower.contains("[c#]")
+        || has_word(&lower, "csharp")
+        || has_word(&lower, "dotnet")
+        || lower.contains("[.net]")
+        || lower.split_whitespace().any(|w| {
+            let trimmed =
+                w.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '#');
+            trimmed == ".net"
+                || trimmed == "asp.net"
+                || trimmed.starts_with(".net-")
+                || trimmed.starts_with(".net/")
+        });
+    if is_csharp_dotnet {
+        return Some("csharp");
+    }
+    if lower.contains("c++") || has_word(&lower, "cpp") {
+        return Some("cpp");
+    }
+    if has_word(&lower, "ruby") || has_word(&lower, "rails") {
+        return Some("ruby");
+    }
+    if has_word(&lower, "swift") {
+        return Some("swift");
+    }
+    if has_word(&lower, "php") || lower.contains("laravel") {
+        return Some("php");
+    }
+    if has_word(&lower, "scala") || has_word(&lower, "akka") {
+        return Some("scala");
+    }
+    if has_word(&lower, "elixir") || has_word(&lower, "phoenix") {
+        return Some("elixir");
+    }
+    if has_word(&lower, "flutter") || has_word(&lower, "dart") {
+        return Some("dart");
+    }
+    if has_word(&lower, "perl") {
+        return Some("perl");
+    }
+    if has_word(&lower, "lua") {
+        return Some("lua");
     }
 
     None
 }
 
-/// Detect a database engine key from explicit fields or textual cues.
+/// Detect a database engine key from `db_type`, `technology`, the node type, or the
+/// label of a store (database, queue, cache, storage) — never of any other node.
 pub fn detect_database(
     explicit_db: Option<&str>,
     tech: Option<&str>,
@@ -577,7 +572,13 @@ pub fn detect_database(
         }
     }
 
-    let haystacks = [tech.unwrap_or(""), label, node_type];
+    // A store's name may state its engine ("Orders Postgres"); any other node's name is
+    // only a name ("Elastic load balancer", "Kafka consumer").
+    let is_store = matches!(
+        node_type.to_ascii_lowercase().as_str(),
+        "database" | "db" | "storage" | "queue" | "broker" | "bus" | "cache" | "redis" | "memcache"
+    );
+    let haystacks = [tech.unwrap_or(""), if is_store { label } else { "" }, node_type];
     for hay in haystacks {
         let lower = hay.to_ascii_lowercase();
         if lower.contains("postgres") || lower.contains("psql") {
@@ -682,10 +683,10 @@ mod tests {
         // Substrings of ordinary words used to pick an icon: "trails" → Ruby,
         // "scalable" → Scala, "trust" → Rust.
         for text in ["Audit log history, login trails", "highly scalable store", "zero trust gateway", "offspring"] {
-            assert_eq!(detect_language(None, None, text, None), None, "{text}");
+            assert_eq!(detect_language(None, Some(text)), None, "{text}");
         }
-        assert_eq!(detect_language(None, Some("Rails 7"), "", None), Some("ruby"));
-        assert_eq!(detect_language(None, None, "Spring Boot service", None), Some("java"));
+        assert_eq!(detect_language(None, Some("Rails 7")), Some("ruby"));
+        assert_eq!(detect_language(None, Some("Spring Boot service")), Some("java"));
     }
 
     #[test]
@@ -703,15 +704,15 @@ mod tests {
     #[test]
     fn test_detect_language_and_database() {
         assert_eq!(
-            detect_language(Some("rust"), None, "Auth Service", None),
+            detect_language(Some("rust"), None),
             Some("rust")
         );
         assert_eq!(
-            detect_language(None, Some("FastAPI / Python 3.12"), "Order Service", None),
+            detect_language(None, Some("FastAPI / Python 3.12")),
             Some("python")
         );
         assert_eq!(
-            detect_language(None, None, "Billing Svc [Go]", None),
+            detect_language(None, Some("Billing Svc [Go]")),
             Some("go")
         );
 
@@ -738,36 +739,31 @@ mod tests {
     #[test]
     fn test_detect_language_no_false_positive_domain_names() {
         // "diagrams.net" or any URL should not trigger C# detection
-        let res = detect_language(
-            None,
-            None,
-            "output.drawio",
-            Some("Uncompressed mxfile. Open in draw.io desktop or diagrams.net"),
-        );
+        let res = detect_language(None, Some("Uncompressed mxfile. Open in draw.io desktop or diagrams.net"));
         assert_eq!(res, None);
 
         // Standalone .net, [.net], or asp.net should trigger C#
         assert_eq!(
-            detect_language(None, Some(".NET Core"), "Backend", None),
+            detect_language(None, Some(".NET Core")),
             Some("csharp")
         );
         assert_eq!(
-            detect_language(None, None, "Backend [.NET]", None),
+            detect_language(None, Some("Backend [.NET]")),
             Some("csharp")
         );
         assert_eq!(
-            detect_language(None, Some("ASP.NET"), "API", None),
+            detect_language(None, Some("ASP.NET")),
             Some("csharp")
         );
 
         // "engine" should not trigger "gin" (Go)
         assert_eq!(
-            detect_language(None, None, "Hierarchical Layout Engine", None),
+            detect_language(None, Some("Hierarchical Layout Engine")),
             None
         );
         // But standalone "gin" or "Gin Gonic" should
         assert_eq!(
-            detect_language(None, Some("Gin Gonic"), "Web Server", None),
+            detect_language(None, Some("Gin Gonic")),
             Some("go")
         );
     }
@@ -879,19 +875,27 @@ mod tests {
 
     #[test]
     fn test_detect_language_new_languages() {
-        assert_eq!(detect_language(Some("php"), None, "", None), Some("php"));
+        assert_eq!(detect_language(Some("php"), None), Some("php"));
         assert_eq!(
-            detect_language(Some("elixir"), None, "", None),
+            detect_language(Some("elixir"), None),
             Some("elixir")
         );
         assert_eq!(
-            detect_language(None, None, "Payments [Scala]", None),
+            detect_language(None, Some("Payments [Scala]")),
             Some("scala")
         );
         assert_eq!(
-            detect_language(None, Some("Flutter"), "Mobile App", None),
+            detect_language(None, Some("Flutter")),
             Some("dart")
         );
+    }
+
+    #[test]
+    fn a_label_names_an_engine_only_on_a_store() {
+        assert_eq!(detect_database(None, None, "Orders Postgres", "database"), Some("postgres"));
+        assert_eq!(detect_database(None, None, "Kafka consumer", "service"), None);
+        assert_eq!(detect_database(None, None, "Elastic load balancer", "proxy"), None);
+        assert_eq!(detect_database(None, Some("Redis"), "Session store", "service"), Some("redis"));
     }
 
     #[test]

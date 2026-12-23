@@ -247,7 +247,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         let n = payload.effective_node(raw);
         let ty = n.node_type.to_ascii_lowercase();
         if let Some(lang) = n.language.as_deref().filter(|l| !l.trim().is_empty()) {
-            if rdg_icons::detect_language(Some(lang), None, "", None).is_none() {
+            if rdg_icons::detect_language(Some(lang), None).is_none() {
                 push(
                     Level::Warning,
                     format!("nodes[{i}].language"),

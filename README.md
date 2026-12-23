@@ -67,6 +67,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     arrows, each keep their label, since a bare transition reads as one that fires by
     itself; members drawn along one line, and arrow sets (`from: [a, b, c]`), still
     say it once, and architecture fans still fold; docs section 104.
+  - *A badge states only what the author declared*: a language badge, a `[…]`
+    caption or a group logo comes only from `icon`, `language`, `db_type`,
+    `provider` or a language named in `technology`, never from a label, a tooltip or
+    a group title, so fintech's SWIFT (the bank network) loses its Swift badge and
+    "[Swift]" caption and "External rails" its Rails logo; a store's label may still
+    name its engine ("Orders Postgres"), any other node's may not; docs section 105.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
