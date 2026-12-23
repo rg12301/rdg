@@ -29,10 +29,10 @@
   <line x1="860.0" y1="104.0" x2="860.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1022.0" y1="114.0" x2="1022.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1184.0" y1="104.0" x2="1184.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="708.0" y="443.5" width="10.0" height="39.5" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
-  <rect x="1179.0" y="584.0" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="1017.0" y="736.0" width="10.0" height="73.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="1017.0" y="831.0" width="10.0" height="41.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="708.0" y="443.5" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="1179.0" y="584.0" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="1017.0" y="736.0" width="10.0" height="73.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="1017.0" y="831.0" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 124.0 177.5 H 278.0"/>
   <rect x="160.0" y="160.0" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="201.0" y="170.8" text-anchor="middle" font-size="10" fill="#8b95a5">1. tag v2.4.0</text>

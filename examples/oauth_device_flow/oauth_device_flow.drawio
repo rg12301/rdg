@@ -116,34 +116,34 @@
             <mxPoint x="1152.0" y="1678.0" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="194.6" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="435.6" width="10.0" height="118.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#64748b;fillOpacity=28;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#ced3db;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="975.0" y="475.1" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="729.5" width="10.0" height="73.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_4" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_4" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="824.5" width="10.0" height="41.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_5" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_5" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="937.0" width="10.0" height="41.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_6" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_6" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1147.0" y="1103.0" width="10.0" height="118.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_7" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_7" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="1142.5" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_8" value="" style="rounded=0;html=1;fillColor=#ca8a04;fillOpacity=28;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_8" value="" style="rounded=0;html=1;fillColor=#ead9b5;strokeColor=#ca8a04;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="773.0" y="1332.0" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_9" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_9" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1147.0" y="1535.5" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
         <mxCell id="msg_0" value="1. POST /device_authorization" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">

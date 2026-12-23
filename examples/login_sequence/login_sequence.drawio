@@ -125,28 +125,28 @@
             <mxPoint x="1286.0" y="1530.8" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#0891b2;fillOpacity=28;strokeColor=#0891b2;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#b4dbe6;strokeColor=#0891b2;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="481.0" y="274.9" width="10.0" height="791.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="659.0" y="314.4" width="10.0" height="730.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#7c3aed;fillOpacity=28;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#d5c3f6;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1149.0" y="416.9" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#7c3aed;fillOpacity=28;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#d5c3f6;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1017.0" y="495.9" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_4" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_4" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="856.0" y="716.4" width="10.0" height="16.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_5" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_5" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="856.0" y="874.4" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_6" value="" style="rounded=0;html=1;fillColor=#0891b2;fillOpacity=28;strokeColor=#0891b2;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_6" value="" style="rounded=0;html=1;fillColor=#b4dbe6;strokeColor=#0891b2;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="481.0" y="1066.3" width="10.0" height="92.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_7" value="" style="rounded=0;html=1;fillColor=#059669;fillOpacity=28;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_7" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="659.0" y="1066.3" width="10.0" height="41.0" as="geometry"/>
         </mxCell>
         <mxCell id="msg_0" value="1. enter email + password" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">

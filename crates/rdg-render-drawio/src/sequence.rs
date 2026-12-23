@@ -17,7 +17,7 @@ use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
 use rdg_render_core::look::{edge_look, group_look, node_look};
-use rdg_render_core::theme::Theme;
+use rdg_render_core::theme::{Theme, tint_over};
 
 pub fn render_sequence_drawio(
     compiled: &CompiledGraph,
@@ -214,8 +214,9 @@ pub fn render_sequence_drawio(
     for (i, a) in seq.activations.iter().enumerate() {
         let cat = node_look(theme, &compiled.graph[a.node]).stroke;
         let stroke = if st.activation.category_stroke { cat.clone() } else { st.activation.stroke.clone() };
-        let (fill, opacity) = if st.activation.fill == "@category" { (cat, "fillOpacity=28;") } else { (st.activation.fill.clone(), "") };
-        let style = format!("rounded=0;html=1;fillColor={fill};{opacity}strokeColor={stroke};strokeWidth=1.25;connectable=0;");
+        // A solid tint over the canvas, so the bar hides the lifeline under it.
+        let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
+        let style = format!("rounded=0;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.25;connectable=0;");
         write_vertex(&mut w, &format!("seq_activation_{i}"), "", &style, (a.x, a.y0, a.width, a.y1 - a.y0))?;
     }
 

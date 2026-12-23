@@ -39,16 +39,16 @@
   <line x1="778.0" y1="138.8" x2="778.0" y2="1678.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="980.0" y1="138.8" x2="980.0" y2="1678.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1152.0" y1="138.8" x2="1152.0" y2="1678.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="773.0" y="194.6" width="10.0" height="39.5" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="773.0" y="435.6" width="10.0" height="118.5" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="975.0" y="475.1" width="10.0" height="39.5" fill="#64748b" fill-opacity="0.28" stroke="#64748b" stroke-width="1.25"/>
-  <rect x="773.0" y="729.5" width="10.0" height="73.0" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="773.0" y="824.5" width="10.0" height="41.0" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="773.0" y="937.0" width="10.0" height="41.0" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="1147.0" y="1103.0" width="10.0" height="118.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="773.0" y="1142.5" width="10.0" height="39.5" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="773.0" y="1332.0" width="10.0" height="39.5" fill="#ca8a04" fill-opacity="0.28" stroke="#ca8a04" stroke-width="1.25"/>
-  <rect x="1147.0" y="1535.5" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="773.0" y="194.6" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="773.0" y="435.6" width="10.0" height="118.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="975.0" y="475.1" width="10.0" height="39.5" fill="#ced3db" stroke="#64748b" stroke-width="1.25"/>
+  <rect x="773.0" y="729.5" width="10.0" height="73.0" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="773.0" y="824.5" width="10.0" height="41.0" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="773.0" y="937.0" width="10.0" height="41.0" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="1147.0" y="1103.0" width="10.0" height="118.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="773.0" y="1142.5" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="773.0" y="1332.0" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
+  <rect x="1147.0" y="1535.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 194.6 H 773.0"/>
   <rect x="256.0" y="177.1" width="178.0" height="13.5" fill="#f7f8fa"/>
   <text x="345.0" y="187.9" text-anchor="middle" font-size="10" fill="#8b95a5">1. POST /device_authorization</text>

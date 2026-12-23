@@ -8,12 +8,12 @@
   <line x1="413.0" y1="104.0" x2="413.0" y2="659.5" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="657.0" y1="104.0" x2="657.0" y2="659.5" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="849.0" y1="104.0" x2="849.0" y2="659.5" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="408.0" y="197.0" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="652.0" y="276.0" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="652.0" y="355.0" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="408.0" y="434.0" width="10.0" height="197.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="652.0" y="473.5" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="844.0" y="552.5" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="408.0" y="197.0" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="652.0" y="276.0" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="652.0" y="355.0" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="408.0" y="434.0" width="10.0" height="197.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="652.0" y="473.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="844.0" y="552.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 74.0 157.5 H 211.0"/>
   <rect x="98.5" y="140.0" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="142.5" y="150.8" text-anchor="middle" font-size="10" fill="#8b95a5">1. click login</text>

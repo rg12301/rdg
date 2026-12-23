@@ -3876,3 +3876,26 @@ the gap between the Auth Service and Edge boxes). Tests:
 `a_label_crosses_a_group_border_rather_than_a_lifeline`,
 `a_message_label_clears_an_active_bar_it_passes` (rdg-layout sequence),
 `test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes` (cli).
+
+## 86. An activation bar hides the lifeline under it (2026-12-23)
+
+UML draws an execution specification as a rectangle over the lifeline: PlantUML fills it
+white, Mermaid with a solid colour, and neither lets the lifeline show through. Our bar
+was the participant's category colour at 0.28 opacity, drawn over the dashed lifeline,
+so every bar read as a hollow box with a dashed line down its middle (login's API
+Gateway), and over a group box's tint its colour shifted with the tint behind it.
+
+The bar now takes the same tint as a solid colour: the category colour at 0.28 mixed
+over the canvas background (`theme::tint_over`), so it keeps its hue in every theme,
+hides the lifeline, and looks the same inside and outside group boxes. Both renderers
+draw it after the lifeline; the SVG rect has no `fill-opacity` and the draw.io cell no
+`fillOpacity`. A theme whose activation `fill` is a colour of its own is drawn as
+before.
+
+Measured over the bundled drawings, only the activation bars of the eight sequence
+diagrams change (SVG and draw.io, the fill alone) and every other drawing is
+byte-identical: blue/green 4 bars, checkout 12, incident response 5, login 8, OAuth
+device flow 10, OAuth sequence 6, saga 11, webhook retry 4. Tests:
+`a_tint_over_a_background_is_solid` (rdg-render-core theme),
+`test_an_activation_bar_hides_the_lifeline_under_it` (cli, light and mono-light, and
+draw.io).

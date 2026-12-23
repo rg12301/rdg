@@ -28,17 +28,17 @@
   <line x1="895.0" y1="138.8" x2="895.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1072.0" y1="138.8" x2="1072.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1263.0" y1="148.8" x2="1263.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="320.0" y="212.3" width="10.0" height="501.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="531.0" y="251.8" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="708.0" y="330.9" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="890.0" y="409.9" width="10.0" height="73.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="1067.0" y="522.4" width="10.0" height="73.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="320.0" y="785.4" width="10.0" height="288.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="1067.0" y="785.4" width="10.0" height="41.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="890.0" y="915.4" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="320.0" y="1107.3" width="10.0" height="288.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="890.0" y="1107.3" width="10.0" height="41.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="708.0" y="1237.3" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="320.0" y="212.3" width="10.0" height="501.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="531.0" y="251.8" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="708.0" y="330.9" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="890.0" y="409.9" width="10.0" height="73.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="1067.0" y="522.4" width="10.0" height="73.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="320.0" y="785.4" width="10.0" height="288.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="1067.0" y="785.4" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="890.0" y="915.4" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="320.0" y="1107.3" width="10.0" height="288.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="890.0" y="1107.3" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="708.0" y="1237.3" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 212.3 H 320.0"/>
   <rect x="175.0" y="194.8" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="205.7" text-anchor="middle" font-size="10" fill="#8b95a5">1. place order</text>

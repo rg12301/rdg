@@ -1298,3 +1298,44 @@ sequence:
         }
     }
 }
+
+/// An activation bar hides the lifeline under it (docs section 86): it is drawn after the
+/// lifeline with an opaque fill, in SVG and draw.io. Its tint used to be the category
+/// colour at 0.28 opacity, so the dashed lifeline showed through every bar.
+#[test]
+fn test_an_activation_bar_hides_the_lifeline_under_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: answer, style: reply}
+";
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_opaque_bar_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // The bar is the rect one bar wide; Server's lifeline the vertical line through it.
+        let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+        let (at, bar) = tags("<rect").into_iter().find(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).expect("an activation bar");
+        let bx = attr(bar, "x").unwrap();
+        let (line_at, _) = tags("<line")
+            .into_iter()
+            .find(|(_, tag)| attr(tag, "x1") == attr(tag, "x2") && attr(tag, "x1").is_some_and(|x| x > bx && x < bx + bar_w))
+            .expect("the lifeline under the bar");
+        assert!(line_at < at, "{theme}: the bar is drawn over the lifeline");
+        assert!(!bar.contains("opacity"), "{theme}: the bar is opaque: {bar}");
+        assert!(!bar.contains("fill=\"none\""), "{theme}: the bar is filled: {bar}");
+    }
+    let out_path = std::env::temp_dir().join("rdg_cli_test_opaque_bar.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar = xml.split("id=\"seq_activation_0\"").nth(1).expect("an activation bar cell").split('>').next().unwrap();
+    assert!(!bar.contains("Opacity") && !bar.contains("fillColor=none"), "draw.io: the bar is opaque: {bar}");
+    assert!(xml.find("_lifeline\"").is_some_and(|l| l < xml.find("seq_activation_0").unwrap()), "draw.io: the bar is drawn over the lifeline");
+}

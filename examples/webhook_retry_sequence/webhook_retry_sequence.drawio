@@ -116,16 +116,16 @@
             <mxPoint x="1319.0" y="1354.3" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#64748b;fillOpacity=28;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_0" value="" style="rounded=0;html=1;fillColor=#ced3db;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="905.0" y="490.9" width="10.0" height="73.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#64748b;fillOpacity=28;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_1" value="" style="rounded=0;html=1;fillColor=#ced3db;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="905.0" y="670.9" width="10.0" height="41.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#64748b;fillOpacity=28;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_2" value="" style="rounded=0;html=1;fillColor=#ced3db;strokeColor=#64748b;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="905.0" y="783.4" width="10.0" height="41.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#7c3aed;fillOpacity=28;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
+        <mxCell id="seq_activation_3" value="" style="rounded=0;html=1;fillColor=#d5c3f6;strokeColor=#7c3aed;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1107.0" y="1184.3" width="10.0" height="39.5" as="geometry"/>
         </mxCell>
         <mxCell id="msg_0" value="event row committed" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=0;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">

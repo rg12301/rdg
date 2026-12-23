@@ -12,7 +12,7 @@ use std::io::Cursor;
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutInfo, actor_figure_h, message_label_lines};
 use rdg_render_core::look::{edge_look, group_look, node_look};
-use rdg_render_core::theme::Theme;
+use rdg_render_core::theme::{Theme, tint_over};
 
 use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, el, f1, open, text_el};
 
@@ -176,9 +176,10 @@ pub fn render_sequence_svg(
     for a in &seq.activations {
         let cat = node_look(theme, &compiled.graph[a.node]).stroke;
         let stroke = if st.activation.category_stroke { cat.clone() } else { st.activation.stroke.clone() };
-        // `@category`: a solid tint of the participant's colour, not a hollow bar.
-        let (fill, opacity) = if st.activation.fill == "@category" { (cat, "0.28") } else { (st.activation.fill.clone(), "1") };
-        el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("fill-opacity", opacity.into()), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
+        // `@category`: a tint of the participant's colour, mixed over the canvas so the bar
+        // is opaque and hides the lifeline under it (UML draws the bar over the lifeline).
+        let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
+        el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
     }
 
     // Messages.
