@@ -9,9 +9,16 @@
 //! requirement is a minimum distance between two lifelines, applied narrowest span
 //! first by widening the gaps it spans evenly (widening never breaks one already met).
 //!
-//! Activations: a call opens a bar on the receiver when a reply to it comes later (the
-//! reply closes it); `activate` / `deactivate` on a message override that. Bars nest,
-//! each level offset by half a bar, and arrows meet the bar's edge, not the lifeline.
+//! Activations: each reply answers one call, the most recent unanswered call from its
+//! receiver to its sender, and a call that a reply answers opens a bar on its receiver
+//! (a reply closes its sender's innermost bar); `activate` / `deactivate` on a message
+//! override that. The operands of a fragment with several (`alt` / `else`, `par` /
+//! `and`) each start from the state the fragment started in: a reply never answers a
+//! call made in a sibling operand, the bars open when the fragment began are drawn
+//! again from each further operand's separator, and bars still open at an operand's
+//! end close at the separator that ends it, so each operand shows who is mid-call in
+//! it. Bars nest, each level offset by half a bar, and arrows meet the bar's edge, not
+//! the lifeline.
 
 use std::collections::{HashMap, HashSet};
 
@@ -225,15 +232,29 @@ struct Msg {
     create: bool,
     destroy: bool,
     is_reply: bool,
-    is_async: bool,
+    /// A call that a reply answers.
+    answered: bool,
 }
 
-fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
+/// Flattens the script into its messages and pairs each reply with the call it answers:
+/// the most recent call in `pending` (calls not answered yet) from the reply's receiver
+/// to its sender. Each operand of a fragment starts from the calls pending when the
+/// fragment began; the script goes on from the last operand's.
+fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>, pending: &mut Vec<usize>) {
     for it in items {
         match it {
             SeqItem::Message { edge, activate, deactivate, create, destroy } => {
                 let (src, dst) = compiled.graph.edge_endpoints(*edge).expect("message edge");
                 let style = compiled.graph[*edge].edge_style.as_deref().unwrap_or("");
+                let (is_reply, is_async) = (matches!(style, "reply" | "return" | "response"), style == "async");
+                if src != dst && is_reply {
+                    if let Some(i) = pending.iter().rposition(|&c| out[c].src == dst && out[c].dst == src) {
+                        let c = pending.remove(i);
+                        out[c].answered = true;
+                    }
+                } else if src != dst && !is_async {
+                    pending.push(out.len());
+                }
                 out.push(Msg {
                     edge: *edge,
                     src,
@@ -242,13 +263,17 @@ fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
                     deactivate: *deactivate,
                     create: *create,
                     destroy: *destroy,
-                    is_reply: matches!(style, "reply" | "return" | "response"),
-                    is_async: style == "async",
+                    is_reply,
+                    answered: false,
                 });
             }
             SeqItem::Fragment { sections, .. } => {
-                for (_, s) in sections {
-                    flatten(s, compiled, out);
+                let before = pending.clone();
+                for (si, (_, s)) in sections.iter().enumerate() {
+                    if si > 0 {
+                        pending.clone_from(&before);
+                    }
+                    flatten(s, compiled, out, pending);
                 }
             }
             _ => {}
@@ -256,7 +281,8 @@ fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
     }
 }
 
-/// Activation intervals, by message index.
+/// An activation bar, by message index: it is beside messages `start..=end` (none when
+/// `end < start`: a restored bar in an operand without messages).
 #[derive(Debug, Clone)]
 struct Interval {
     node: NodeIndex,
@@ -264,43 +290,89 @@ struct Interval {
     end: usize,
     /// Opened by a self-call: starts where the loop comes back.
     from_self: bool,
+    /// Restored in a further operand: starts on that operand's separator (boundary
+    /// `b`, in the order the walk meets separators) and is active before `start` too.
+    from: Option<usize>,
+    /// Ends on boundary `b`, the separator after the operand it was open in, rather
+    /// than at message `end`.
+    until: Option<usize>,
     depth: usize,
 }
 
-fn activation_intervals(msgs: &[Msg]) -> Vec<Interval> {
-    let mut done: Vec<Interval> = Vec::new();
-    let mut open: Vec<Interval> = Vec::new();
-    for (k, m) in msgs.iter().enumerate() {
-        let is_self = m.src == m.dst;
-        if m.deactivate.unwrap_or(m.is_reply && !is_self) {
-            if let Some(i) = open.iter().rposition(|iv| iv.node == m.src) {
-                let mut iv = open.remove(i);
-                iv.end = k;
-                done.push(iv);
+/// The walk over the script that opens and closes activation bars.
+struct Bars<'a> {
+    msgs: &'a [Msg],
+    /// Index of the next message.
+    k: usize,
+    /// Separators met so far.
+    bounds: usize,
+    open: Vec<Interval>,
+    done: Vec<Interval>,
+}
+
+impl Bars<'_> {
+    fn walk(&mut self, items: &[SeqItem]) {
+        for it in items {
+            match it {
+                SeqItem::Message { .. } => {
+                    let k = self.k;
+                    self.k += 1;
+                    let m = &self.msgs[k];
+                    let is_self = m.src == m.dst;
+                    if m.deactivate.unwrap_or(m.is_reply && !is_self) {
+                        if let Some(i) = self.open.iter().rposition(|iv| iv.node == m.src) {
+                            let mut iv = self.open.remove(i);
+                            iv.end = k;
+                            self.done.push(iv);
+                        }
+                    }
+                    if m.activate.unwrap_or(m.answered) {
+                        let depth = 1 + self.open.iter().filter(|iv| iv.node == m.dst).count();
+                        let iv = Interval { node: m.dst, start: k, end: k, from_self: is_self, from: None, until: None, depth };
+                        if is_self {
+                            // A self-call's nested bar covers the work it returns to: a short bar.
+                            self.done.push(iv);
+                        } else {
+                            self.open.push(iv);
+                        }
+                    }
+                }
+                SeqItem::Fragment { sections, .. } => {
+                    let before = self.open.clone();
+                    for (si, (_, body)) in sections.iter().enumerate() {
+                        if si > 0 {
+                            let b = self.bounds;
+                            self.bounds += 1;
+                            for mut iv in self.open.drain(..) {
+                                (iv.end, iv.until) = (self.k - 1, Some(b));
+                                self.done.push(iv);
+                            }
+                            self.open = before.iter().map(|iv| Interval { start: self.k, end: self.k, from: Some(b), ..iv.clone() }).collect();
+                        }
+                        self.walk(body);
+                    }
+                }
+                _ => {}
             }
         }
-        let has_reply = || msgs[k + 1..].iter().any(|r| r.is_reply && r.src == m.dst && r.dst == m.src);
-        let act = m.activate.unwrap_or(!is_self && !m.is_reply && !m.is_async && has_reply());
-        if act && is_self {
-            // A self-call's nested bar covers the work it returns to: a short bar.
-            done.push(Interval { node: m.dst, start: k, end: k, from_self: true, depth: 0 });
-        } else if act {
-            open.push(Interval { node: m.dst, start: k, end: k, from_self: false, depth: 0 });
-        }
     }
-    // Still open at the end: close at that participant's last message.
+}
+
+fn activation_intervals(items: &[SeqItem], msgs: &[Msg]) -> Vec<Interval> {
+    let mut bars = Bars { msgs, k: 0, bounds: 0, open: Vec::new(), done: Vec::new() };
+    bars.walk(items);
+    let Bars { open, mut done, .. } = bars;
+    // Still open at the end: close at that participant's last message (a restored bar
+    // with none after its separator is dropped).
     for mut iv in open {
-        iv.end = msgs.iter().rposition(|m| m.src == iv.node || m.dst == iv.node).unwrap_or(iv.start).max(iv.start);
+        match msgs.iter().rposition(|m| m.src == iv.node || m.dst == iv.node).filter(|&e| e >= iv.start) {
+            Some(e) => iv.end = e,
+            None if iv.from.is_some() => continue,
+            None => {}
+        }
         done.push(iv);
     }
-    done.sort_by_key(|iv| (iv.start, iv.node.index()));
-    for i in 0..done.len() {
-        let d = done[..i]
-            .iter()
-            .filter(|o| o.node == done[i].node && o.start <= done[i].start && o.end >= done[i].start)
-            .count();
-        done[i].depth = d + 1;
-    }
+    done.sort_by_key(|iv| (iv.start, iv.node.index(), iv.depth));
     done
 }
 
@@ -345,8 +417,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     let sizes: Vec<(f64, f64)> = order.iter().map(|&n| participant_size(compiled, n, t)).collect();
 
     let mut msgs = Vec::new();
-    flatten(&compiled.sequence, compiled, &mut msgs);
-    let intervals = activation_intervals(&msgs);
+    flatten(&compiled.sequence, compiled, &mut msgs, &mut Vec::new());
+    let intervals = activation_intervals(&compiled.sequence, &msgs);
 
     // --- Horizontal: minimum lifeline distances ----------------------------------
     let group_pad = t.px(1.5);
@@ -470,7 +542,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         let x = lx(n);
         let active = intervals
             .iter()
-            .filter(|iv| iv.node == n && iv.end >= k && if receiving { iv.start <= k } else { iv.start < k || (iv.start == k && iv.from_self) })
+            .filter(|iv| iv.node == n && iv.end >= k && if receiving { iv.start <= k } else { iv.start < k || (iv.start == k && (iv.from_self || iv.from.is_some())) })
             .max_by_key(|iv| iv.depth);
         match active {
             Some(iv) => {
@@ -491,6 +563,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         fragments: Vec<SeqFragment>,
         dividers: Vec<SeqDivider>,
         destroyed: HashMap<NodeIndex, f64>,
+        /// y of each operand separator, in the order met (`Interval::from` / `until`).
+        bounds: Vec<f64>,
     }
     let mut st = Walk {
         cursor: top + header_h + t.px(3.0),
@@ -502,6 +576,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         fragments: Vec::new(),
         dividers: Vec::new(),
         destroyed: HashMap::new(),
+        bounds: Vec::new(),
     };
 
     #[allow(clippy::too_many_arguments)]
@@ -629,6 +704,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         if si > 0 {
                             let sy = st.cursor + t.px(0.25);
                             seps.push((sy, guard.clone()));
+                            st.bounds.push(sy);
                             st.cursor = sy + m.lbl_lh + t.px(1.0);
                         }
                         if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, positions, lifeline_y0) {
@@ -665,14 +741,18 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     let activations: Vec<SeqActivation> = intervals
         .iter()
         .map(|iv| {
-            // A participant created by the opening message starts its bar under its box.
-            let created_here = msgs[iv.start].create && msgs[iv.start].dst == iv.node;
-            let y0 = if created_here {
-                lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start])
-            } else {
-                st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 }
+            let y0 = match iv.from {
+                Some(b) => st.bounds[b],
+                // A participant created by the opening message starts its bar under its box.
+                None if msgs[iv.start].create && msgs[iv.start].dst == iv.node => lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start]),
+                None => st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 },
             };
-            let y1 = if iv.end > iv.start { st.ys[iv.end] + st.loop_hs[iv.end] } else { y0 + t.px(2.0) };
+            let y1 = match iv.until {
+                Some(b) => st.bounds[b],
+                // A restored bar may end at its operand's first message.
+                None if iv.end > iv.start || iv.from.is_some() => st.ys[iv.end] + st.loop_hs[iv.end],
+                None => y0 + t.px(2.0),
+            };
             SeqActivation { node: iv.node, x: bar_left(iv), y0, y1: y1.max(y0 + t.px(1.0)), width: m.bar_w }
         })
         .collect();
@@ -815,5 +895,56 @@ mod tests {
         let a = &l.positions[&c.node_map["a"]];
         assert!(b.y > a.y + a.height);
         assert!((b.y + b.height / 2.0 - s.messages[0].y).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_reply_answers_one_call() {
+        // Two calls from a to b and one reply: the reply answers the later call, so only
+        // that one opens a bar (the earlier one used to open a bar the reply also closed).
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - {from: a, to: b, label: create, create: true}\n  - {from: a, to: b, label: poll}\n  - {from: b, to: a, label: ready, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        assert_eq!(s.activations.len(), 1, "{:?}", s.activations);
+        let bar = &s.activations[0];
+        assert_eq!(bar.node, c.node_map["b"]);
+        assert!((bar.y0 - s.messages[1].y).abs() < 1e-6 && (bar.y1 - s.messages[2].y).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn each_alt_operand_starts_from_the_bars_open_before_it() {
+        // b is mid-call when the alt starts and answers in both operands: its bar ends at
+        // the first operand's reply and is drawn again from the separator to the second's.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - alt: ok\n    steps:\n      - {from: b, to: a, label: yes, style: reply}\n    else:\n      label: busy\n      steps:\n        - {from: b, to: a, label: no, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let sep = s.fragments[0].separators[0].0;
+        assert_eq!(s.activations.len(), 2, "{:?}", s.activations);
+        let (first, second) = (&s.activations[0], &s.activations[1]);
+        assert!(first.node == c.node_map["b"] && second.node == first.node && second.x == first.x);
+        assert!((first.y0 - s.messages[0].y).abs() < 1e-6 && (first.y1 - s.messages[1].y).abs() < 1e-6, "{first:?}");
+        assert!((second.y0 - sep).abs() < 1e-6 && (second.y1 - s.messages[2].y).abs() < 1e-6, "{second:?}");
+        // The second operand's reply leaves from the restored bar, not the lifeline.
+        assert!((s.messages[2].from_x - second.x).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_call_in_one_operand_does_not_reach_into_the_next() {
+        // In the first operand a calls c (with an explicit bar) and d; the replies come in
+        // the second operand, which starts from before both calls: neither answers them, c's
+        // bar stops at the separator and d gets none.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: c, label: C}\n  - {id: d, label: D}\n\
+             sequence:\n  - alt: one\n    steps:\n      - {from: a, to: c, label: ask, activate: true}\n      - {from: a, to: d, label: poke}\n    else:\n      label: two\n      steps:\n        - {from: c, to: a, label: late, style: reply}\n        - {from: d, to: a, label: later, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let sep = s.fragments[0].separators[0].0;
+        assert_eq!(s.activations.len(), 1, "{:?}", s.activations);
+        let bar = &s.activations[0];
+        assert_eq!(bar.node, c.node_map["c"]);
+        assert!((bar.y0 - s.messages[0].y).abs() < 1e-6 && (bar.y1 - sep).abs() < 1e-6, "{bar:?}");
     }
 }

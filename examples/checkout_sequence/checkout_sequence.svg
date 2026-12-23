@@ -44,6 +44,11 @@
   <rect x="1156.0" y="393.9" width="10.0" height="39.5" fill="#7c3aed" fill-opacity="0.28" stroke="#7c3aed" stroke-width="1.25"/>
   <rect x="804.0" y="472.9" width="10.0" height="152.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
   <rect x="1000.0" y="512.4" width="10.0" height="73.0" fill="#64748b" fill-opacity="0.28" stroke="#64748b" stroke-width="1.25"/>
+  <rect x="280.0" y="844.4" width="10.0" height="238.5" fill="#2563eb" fill-opacity="0.28" stroke="#2563eb" stroke-width="1.25"/>
+  <rect x="434.0" y="844.4" width="10.0" height="199.0" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="630.0" y="844.4" width="10.0" height="159.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="804.0" y="844.4" width="10.0" height="80.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="1000.0" y="844.4" width="10.0" height="41.0" fill="#64748b" fill-opacity="0.28" stroke="#64748b" stroke-width="1.25"/>
   <rect x="1288.0" y="1205.3" width="10.0" height="39.5" fill="#ea580c" fill-opacity="0.28" stroke="#ea580c" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 71.0 212.3 H 280.0"/>
   <rect x="131.5" y="194.8" width="88.0" height="13.5" fill="#f7f8fa"/>
@@ -87,24 +92,24 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 280.0 822.4 H 71.0"/>
   <rect x="110.5" y="804.9" width="130.0" height="13.5" fill="#f7f8fa"/>
   <text x="175.5" y="815.6" text-anchor="middle" font-size="10" fill="#9aa3b2">14. confirmation page</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1005.0 885.4 H 809.0"/>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1000.0 885.4 H 814.0"/>
   <rect x="854.0" y="867.9" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="907.0" y="878.6" text-anchor="middle" font-size="10" fill="#9aa3b2">15. card_declined</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 809.0 924.9 H 635.0"/>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 804.0 924.9 H 640.0"/>
   <rect x="684.0" y="907.4" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="722.0" y="918.1" text-anchor="middle" font-size="10" fill="#9aa3b2">16. declined</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 635.0 964.4 H 1161.0"/>
-  <rect x="824.0" y="946.9" width="148.0" height="13.5" fill="#f7f8fa"/>
-  <text x="898.0" y="957.6" text-anchor="middle" font-size="10" fill="#8b95a5">17. UPDATE status=failed</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 635.0 1003.9 H 439.0"/>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 964.4 H 1161.0"/>
+  <rect x="826.5" y="946.9" width="148.0" height="13.5" fill="#f7f8fa"/>
+  <text x="900.5" y="957.6" text-anchor="middle" font-size="10" fill="#8b95a5">17. UPDATE status=failed</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 1003.9 H 444.0"/>
   <rect x="463.0" y="986.4" width="148.0" height="13.5" fill="#f7f8fa"/>
   <text x="537.0" y="997.1" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 402 Payment Required</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 439.0 1043.3 H 285.0"/>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 434.0 1043.3 H 290.0"/>
   <rect x="339.0" y="1025.8" width="46.0" height="13.5" fill="#f7f8fa"/>
   <text x="362.0" y="1036.6" text-anchor="middle" font-size="10" fill="#9aa3b2">19. 402</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 285.0 1082.8 H 71.0"/>
-  <rect x="95.0" y="1065.3" width="166.0" height="13.5" fill="#f7f8fa"/>
-  <text x="178.0" y="1076.1" text-anchor="middle" font-size="10" fill="#9aa3b2">20. retry with another card</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 280.0 1082.8 H 71.0"/>
+  <rect x="92.5" y="1065.3" width="166.0" height="13.5" fill="#f7f8fa"/>
+  <text x="175.5" y="1076.1" text-anchor="middle" font-size="10" fill="#9aa3b2">20. retry with another card</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1489.0 1205.3 H 1298.0"/>
   <rect x="1328.5" y="1187.8" width="130.0" height="13.5" fill="#f7f8fa"/>
   <text x="1393.5" y="1198.6" text-anchor="middle" font-size="10" fill="#8b95a5">21. consume OrderPaid</text>

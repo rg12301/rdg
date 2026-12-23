@@ -1163,3 +1163,47 @@ edges:
         }
     }
 }
+
+/// Each operand of an `alt` starts from the state the fragment started in (docs section
+/// 83): a call made before the fragment and answered in both operands keeps its
+/// receiver's activation bar in the `else` operand too, restored at the separator. The
+/// bar used to stop at the first operand's reply, and the else operand showed none.
+#[test]
+fn test_an_activation_bar_is_restored_in_each_alt_operand() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_alt_activation.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - alt: ok
+    steps:
+      - {from: b, to: a, label: yes, style: reply}
+    else:
+      label: busy
+      steps:
+        - {from: b, to: a, label: no, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    // Activation bars are the rects one bar wide; the separator is the frame's one
+    // horizontal dashed line.
+    let bars: Vec<(f64, f64)> = svg
+        .split("<rect")
+        .skip(1)
+        .filter(|tag| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05))
+        .map(|tag| (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap()))
+        .collect();
+    let sep = svg
+        .split("<line")
+        .skip(1)
+        .find(|tag| tag.contains("stroke-dasharray") && attr(tag, "y1") == attr(tag, "y2"))
+        .and_then(|tag| attr(tag, "y1"))
+        .expect("the else separator");
+    assert_eq!(bars.len(), 2, "one bar per operand: {bars:?}");
+    assert!(bars.iter().any(|&(_, y1)| y1 < sep), "a bar in the first operand: {bars:?}, separator at {sep}");
+    assert!(bars.iter().any(|&(y0, y1)| (y0 - sep).abs() < 0.05 && y1 > sep), "a bar from the separator down the else operand: {bars:?}, separator at {sep}");
+}

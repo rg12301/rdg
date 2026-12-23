@@ -3752,3 +3752,48 @@ ride hailing (Partner integrations' trunk drops straight onto WAF's middle); com
 (users-service stands under api-gateway, at a wider canvas). Same: notification (the
 Message-Channel line is lined up by moving Channel instead of Message, a 9 px wider
 canvas). Test: `test_bundled_diagrams_keep_arrows_and_ports_readable` (cli), through `split_bus_dots`.
+
+## 83. Activation bars follow fragment operands (2026-12-23)
+
+UML: the operands of a combined fragment with several of them (`alt` / `else`, `par` /
+`and`) are alternatives, each starting from the state the fragment started in. The
+activation pass read the script as one flat list instead: a call opened a bar when any
+later reply went back from its receiver to its caller, wherever that reply stood, and
+one reply could serve several calls. So saga's "16. release items", which has no reply
+in its operand, found "21. released" in the outer `else` and drew Inventory's bar across
+the `[card declined]` separator down to 21, with a nested bar at 20; blue/green's
+"4. create green deployment" kept a bar on Kubernetes past its destroy ✕ down to 18,
+because "7. ready 3/3" (the answer to 6) counted for 4 as well; and checkout, login,
+OAuth device flow and saga drew no bar at all in their `else` operands, though the
+participants there were still mid-call (their replies are in that operand).
+
+Each reply now answers one call: the most recent unanswered call from the reply's
+receiver to its sender, in the current state. The pairing walks the script tree: the
+calls pending when a fragment with several operands starts are saved, every further
+operand starts from them again, and after the fragment the script goes on from the
+last operand's. A call opens a bar only when a reply answers it (`activate` /
+`deactivate` still override, and a bar still open at the end still closes at its
+participant's last message). Bars follow the same state: at each further operand's
+separator the bars open when the fragment started are drawn again, at the same nesting
+depth, from the separator line; bars still open at the end of an operand stop at the
+separator that ends it. A bar open across the whole fragment is two segments meeting at
+the separator, so it reads as one. Single-operand fragments (`opt`, `loop`, `critical`,
+`break`) change nothing. Arrows meet the bar segment of their operand.
+
+Measured over the bundled drawings, six sequence diagrams change and every other
+drawing is byte-identical (incident response and OAuth sequence too). Bars (count,
+total height in px): blue/green 4 → 4, 1023 → 193 (Kubernetes keeps only the 6-7 bar;
+Monitoring's bar is restored in `[SLO breached]` down to 13); checkout 7 → 12, 1897 →
+2616 (in `[declined]` web app, gateway, orders-api, payments-api and Stripe are active
+down to 20, 19, 18, 16, 15); login 7 → 8, 2036 → 1790 (OTP Session's bar from its
+create 8 goes, 14 answers 13; auth-api active in `[invalid password]` down to 18; API
+Gateway's bar is split at the separator); OAuth device flow 8 → 10, 508 → 590 (the
+authorization server active in `[slow_down]` and `[approved]` down to 13 and 14); saga
+8 → 11, 1088 → 1464 (Inventory's bars only at 4-5 and 20-21, none for 16; the
+orchestrator active in every operand down to 12, 18 and 24; Payment in `[card
+declined]` down to 19, Shipping in `[no carrier capacity]` down to 13); webhook retry
+2 → 4, 112 → 194 (Customer endpoint active in `[5xx or timeout]` and `[4xx]` down to
+503 and 410). Tests: `a_reply_answers_one_call`,
+`each_alt_operand_starts_from_the_bars_open_before_it`,
+`a_call_in_one_operand_does_not_reach_into_the_next` (rdg-layout sequence),
+`test_an_activation_bar_is_restored_in_each_alt_operand` (cli).

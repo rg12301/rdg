@@ -347,8 +347,12 @@ Messages
   destroy: true — the receiver's lifeline ends here with an ✕.
 
 Activations (the bars on lifelines, filled in the participant's colour)
-  Automatic: a call opens a bar on the receiver when a reply to it comes later, and
-  that reply closes it; bars nest. Arrows meet the bar's edge.
+  Automatic: a call opens a bar on the receiver when a reply answers it, and that
+  reply closes it; bars nest. A reply answers one call: the latest unanswered one from
+  its receiver to its sender. Each else / and branch starts from the state before the
+  fragment: a bar open then is drawn again from the branch's separator, a bar still
+  open at a branch's end stops at the next separator, and a reply never answers a call
+  made in another branch. Arrows meet the bar's edge.
   activate: true / false on a message forces or suppresses the receiver's bar (on a
   self-message: a short nested bar); deactivate: true ends the sender's bar.
 

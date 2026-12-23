@@ -16,7 +16,7 @@
   <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[password valid]</text>
   <line x1="24.0" y1="1066.3" x2="1201.0" y2="1066.3" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="32.0" y="1077.8" font-size="10" fill="#5b6474">[invalid password]</text>
-  <rect x="71.0" y="592.9" width="977.0" height="372.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <rect x="71.0" y="592.9" width="972.0" height="372.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 71.0 592.9 H 105.0 V 608.4 L 99.0 614.4 H 71.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="77.0" y="607.1" font-size="10" font-weight="bold" fill="#111827">opt</text>
   <text x="113.0" y="607.1" font-size="10" fill="#5b6474">[MFA enabled]</text>
@@ -42,13 +42,14 @@
   <line x1="1022.0" y1="171.8" x2="1022.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1154.0" y1="171.8" x2="1154.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="1286.0" y1="171.8" x2="1286.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="481.0" y="274.9" width="10.0" height="884.0" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="481.0" y="274.9" width="10.0" height="791.5" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
   <rect x="659.0" y="314.4" width="10.0" height="730.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
   <rect x="1149.0" y="416.9" width="10.0" height="39.5" fill="#7c3aed" fill-opacity="0.28" stroke="#7c3aed" stroke-width="1.25"/>
   <rect x="1017.0" y="495.9" width="10.0" height="39.5" fill="#7c3aed" fill-opacity="0.28" stroke="#7c3aed" stroke-width="1.25"/>
-  <rect x="856.0" y="666.4" width="10.0" height="287.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="861.0" y="716.4" width="10.0" height="16.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
-  <rect x="861.0" y="874.4" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="856.0" y="716.4" width="10.0" height="16.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="856.0" y="874.4" width="10.0" height="39.5" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
+  <rect x="481.0" y="1066.3" width="10.0" height="92.5" fill="#0891b2" fill-opacity="0.28" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="659.0" y="1066.3" width="10.0" height="41.0" fill="#059669" fill-opacity="0.28" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 235.3 H 320.0"/>
   <rect x="142.0" y="217.8" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="228.7" text-anchor="middle" font-size="10" fill="#8b95a5">1. enter email + password</text>
@@ -73,35 +74,35 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 646.4 H 806.0"/>
   <rect x="690.5" y="628.9" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="737.5" y="639.6" text-anchor="middle" font-size="10" fill="#8b95a5">8. new(user_id)</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 871.0 692.4 H 899.0 V 716.4 H 871.0"/>
-  <text x="905.0" y="707.7" font-size="10" fill="#8b95a5">9. generate code</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 856.0 755.9 H 118.0"/>
-  <rect x="449.0" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="487.0" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 866.0 692.4 H 894.0 V 716.4 H 866.0"/>
+  <text x="900.0" y="707.7" font-size="10" fill="#8b95a5">9. generate code</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)" d="M 861.0 755.9 H 118.0"/>
+  <rect x="451.5" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <text x="489.5" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 795.4 H 320.0"/>
   <rect x="175.0" y="777.9" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="788.6" text-anchor="middle" font-size="10" fill="#8b95a5">11. enter code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 320.0 834.9 H 659.0"/>
   <rect x="439.5" y="817.4" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="489.5" y="828.1" text-anchor="middle" font-size="10" fill="#8b95a5">12. verify(code)</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 874.4 H 861.0"/>
-  <rect x="718.0" y="856.9" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="765.0" y="867.6" text-anchor="middle" font-size="10" fill="#8b95a5">13. check(code)</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 861.0 913.9 H 669.0"/>
-  <rect x="745.0" y="896.4" width="40.0" height="13.5" fill="#f7f8fa"/>
-  <text x="765.0" y="907.1" text-anchor="middle" font-size="10" fill="#9aa3b2">14. ok</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 953.4 H 856.0"/>
-  <rect x="721.5" y="935.9" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="762.5" y="946.6" text-anchor="middle" font-size="10" fill="#8b95a5">15. discard()</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 874.4 H 856.0"/>
+  <rect x="715.5" y="856.9" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="762.5" y="867.6" text-anchor="middle" font-size="10" fill="#8b95a5">13. check(code)</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 856.0 913.9 H 669.0"/>
+  <rect x="742.5" y="896.4" width="40.0" height="13.5" fill="#f7f8fa"/>
+  <text x="762.5" y="907.1" text-anchor="middle" font-size="10" fill="#9aa3b2">14. ok</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 953.4 H 861.0"/>
+  <rect x="724.0" y="935.9" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <text x="765.0" y="946.6" text-anchor="middle" font-size="10" fill="#8b95a5">15. discard()</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 1004.9 H 1154.0"/>
   <rect x="834.5" y="987.4" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="911.5" y="998.1" text-anchor="middle" font-size="10" fill="#8b95a5">16. SET session (TTL 24h)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 659.0 1044.3 H 491.0"/>
   <rect x="528.0" y="1026.8" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="575.0" y="1037.6" text-anchor="middle" font-size="10" fill="#9aa3b2">17. 200 + token</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 664.0 1107.3 H 491.0"/>
-  <rect x="515.5" y="1089.8" width="124.0" height="13.5" fill="#f7f8fa"/>
-  <text x="577.5" y="1100.6" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 401 Unauthorized</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 659.0 1107.3 H 491.0"/>
+  <rect x="513.0" y="1089.8" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <text x="575.0" y="1100.6" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 401 Unauthorized</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 481.0 1158.8 H 320.0"/>
   <rect x="362.5" y="1141.3" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="400.5" y="1152.1" text-anchor="middle" font-size="10" fill="#9aa3b2">19. response</text>

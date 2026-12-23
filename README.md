@@ -543,9 +543,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `else:` as a plain list of steps, every `--list-icons` key accepted by `icon:`.
 - **Sequence diagrams, properly**: an ordered `sequence:` script with notes, fragments
   (`alt`/`else`, `opt`, `loop`, `par`/`and`, `critical`, `break`, `region`), dividers,
-  participant groups, actors, automatic activation bars (a call with a reply activates
-  the callee), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to
-  fit the labels, notes and fragment headers between them.
+  participant groups, actors, automatic activation bars (a call that a reply answers
+  activates the callee, and each `else`/`and` branch starts from the bars open before
+  it), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to fit the
+  labels, notes and fragment headers between them.
 - **Logos with halos, centred cards**: a node drawn as its logo gets an invisible circle
   around the logo that arrows start and end on; a card's icon sits inline before its
   title and the two are centred together. Long node lines wrap into balanced lines;
@@ -838,8 +839,10 @@ Each step is one of: a message (`from`, `to`, `label`, `style: flow|reply|async`
 `activate`, `deactivate`, `create`, `destroy`), a note (`note` + `over`/`left_of`/
 `right_of`), a fragment (`alt`, `opt`, `loop`, `par`, `critical`, `break`, `region`
 with nested `steps`, plus `else` / `and` branches) or a `divider`. Activation bars are
-automatic: a call opens one on the receiver when a reply comes back later. Colours and
-spacing live in the theme's `sequence:` section. `rdg --guide sequence` has the details;
+automatic: a call opens one on the receiver when a reply answers it (each reply answers
+the latest unanswered call between the two), and each `else` / `and` branch starts from
+the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
+section. `rdg --guide sequence` has the details;
 [`examples/login_sequence/login_sequence.yaml`](examples/login_sequence/login_sequence.yaml) uses every feature.
 
 ### CLI flags
