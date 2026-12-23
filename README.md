@@ -44,10 +44,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 - **Unreleased — new diagram kinds**:
   - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
     100 % stacked bars from `categories` + `series` (or a `data:` map), every bar
-    from a zero baseline, at most 24 px thick, horizontal by itself when category
-    labels are too wide for their columns; colours, sizes and gaps from the theme's
-    new `chart:` block, SVG and editable draw.io; `rdg --guide charts`; docs
-    sections 200 and 201.
+    from a zero baseline, filling its band less 0.2 padding (Vega-Lite and Plot's
+    band padding), horizontal by itself when category labels are too wide for their
+    columns; colours, sizes and gaps from the theme's new `chart:` block, SVG and
+    editable draw.io; `rdg --guide charts`; docs sections 200 and 201.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -1,8 +1,9 @@
 //! Bar and column charts: grouped, stacked or stacked to 100%, vertical or horizontal.
 //!
 //! Every bar grows from one baseline at zero (negatives downward or leftward, stacked
-//! negatives below zero on their own, d3's `stackOffsetDiverging`). A bar is never
-//! thicker than the theme's `bar.max_width`; the rest of its band is air. Touching bars
+//! negatives below zero on their own, d3's `stackOffsetDiverging`). A bar, or a band's
+//! group of bars, fills its band less the theme's `bar.padding` (Vega-Lite's and Plot's
+//! band padding), up to `bar.max_thickness`, a guard against slabs. Touching bars
 //! and stack segments are parted by the `bar.gap` surface gap, and only a bar's data
 //! end is rounded. Gridlines run along the value axis only; the category axis has
 //! labels and nothing else. A vertical chart whose widest category label is wider than
@@ -210,8 +211,6 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         .collect();
 
     // --- Plot size and orientation ------------------------------------------------------
-    let per_band = if stacked { 1 } else { k };
-    let slot = per_band as f64 * bar.max_width + (per_band.saturating_sub(1)) as f64 * bar.gap;
     let (pi, po) = (bar.padding, bar.padding / 2.0);
     let cat_size = ax.label_size;
     let widest = data.categories.iter().map(|l| ctx.text_width(l, cat_size)).fold(0.0, f64::max);
@@ -220,7 +219,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         horizontal = true;
         notes.push("category labels are wider than their columns, so the bars are drawn horizontally".to_string());
     }
-    let (pw, ph) = if horizontal { (c.plot.width, Band::length_for(n, slot, pi, po).round()) } else { (c.plot.width, c.plot.height) };
+    // A horizontal plot grows past the theme's height only where its bars would be
+    // thinner than a line of value-label (or category-label) text.
+    let per_band = if stacked { 1.0 } else { k as f64 };
+    let least = per_band * ctx.line_height(c.value_label.size.max(cat_size)) + (per_band - 1.0) * bar.gap;
+    let ph = if horizontal { c.plot.height.max(Band::length_for(n, least, pi, po).ceil()) } else { c.plot.height };
+    let pw = c.plot.width;
     let band = Band::new(n, (0.0, if horizontal { ph } else { pw }), pi, po);
 
     // --- Value scale --------------------------------------------------------------------
@@ -240,7 +244,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let dist = |v: f64| (scale.map(v) - zero).abs();
 
     // --- Bars ---------------------------------------------------------------------------
-    let thickness = if stacked { bar.max_width.min(band.bandwidth) } else { bar.max_width.min((band.bandwidth - (k as f64 - 1.0) * bar.gap) / k as f64) };
+    let thickness = bar.max_thickness.min((band.bandwidth - (per_band - 1.0) * bar.gap) / per_band);
     let group = if stacked { thickness } else { k as f64 * thickness + (k as f64 - 1.0) * bar.gap };
     let lead = (band.bandwidth - group) / 2.0;
     let mut segs = Vec::new();
@@ -456,11 +460,12 @@ mod tests {
     #[test]
     fn bars_grow_from_the_zero_baseline_and_are_never_fat() {
         let s = scene("diagram_type: bar\ncategories: [A, B]\nseries: [{name: a, values: [10, -4]}, {name: b, values: [3, 7]}]\n");
+        let cap = Theme::builtin("light").unwrap().chart.bar.max_thickness;
         let z = baseline(&s).y1;
         let bars = rects(&s);
         assert_eq!(bars.len(), 4);
         for (_, r) in &bars {
-            assert!(r.w <= 24.0 + 1e-9);
+            assert!(r.w <= cap + 1e-9);
             assert!((r.y - z).abs() < 1e-9 || (r.y + r.h - z).abs() < 1e-9, "every bar touches the baseline");
         }
         // The negative bar extends below the baseline, rounded at its data end only.
@@ -471,6 +476,23 @@ mod tests {
         let (a, b) = (&bars[0].1, &bars[1].1);
         assert!((b.x - (a.x + a.w) - 2.0).abs() < 1e-9);
         assert_eq!(mark_series(&s), [0, 1].into());
+    }
+
+    #[test]
+    fn a_bar_fills_most_of_its_band() {
+        // Four categories on the 640 px plot: 160 px bands, so a bar is 128 px, not 24.
+        let s = scene("diagram_type: bar\ncategories: [A, B, C, D]\nseries: [{name: a, values: [4, 6, 3, 5]}]\n");
+        let bars = rects(&s);
+        let step = bars[1].1.x - bars[0].1.x;
+        assert!(bars.iter().all(|(_, r)| r.w >= 0.7 * step), "bar {} in a {step} px band", bars[0].1.w);
+    }
+
+    #[test]
+    fn two_categories_are_capped_not_slabs() {
+        let s = scene("diagram_type: bar\ncategories: [A, B]\nseries: [{name: a, values: [4, 6]}]\n");
+        let cap = Theme::builtin("light").unwrap().chart.bar.max_thickness;
+        let bars = rects(&s);
+        assert!(bars.iter().all(|(_, r)| (r.w - cap).abs() < 1e-9));
     }
 
     #[test]
@@ -496,7 +518,10 @@ mod tests {
         assert!(s.notes.iter().any(|n| n.contains("horizontal")));
         let bars = rects(&s);
         let z = baseline(&s).x1;
-        assert!(bars.iter().all(|(_, r)| (r.x - z).abs() < 1e-9 && r.h <= 24.0 + 1e-9), "bars grow rightward from zero");
+        assert!(bars.iter().all(|(_, r)| (r.x - z).abs() < 1e-9), "bars grow rightward from zero");
+        // The band is vertical: each bar fills it less the padding, as columns do.
+        let step = bars[1].1.y - bars[0].1.y;
+        assert!(bars.iter().all(|(_, r)| (r.h / step - 0.8).abs() < 1e-9), "bar {} in a {step} px band", bars[0].1.h);
         // Category labels sit left of the bars, right-aligned.
         let label = s.items.iter().find_map(|i| match &i.shape {
             Shape::Text(t) if t.text == cats[0] => Some(t.clone()),

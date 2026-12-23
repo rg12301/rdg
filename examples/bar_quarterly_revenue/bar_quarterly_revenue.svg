@@ -17,35 +17,35 @@
   <line x1="37" y1="167" x2="681" y2="167" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>North America · Q1 2026: 4.2</title>
-    <path d="M100 311H116A4 4 0 0 1 120 315V527H96V315A4 4 0 0 1 100 311Z" fill="#257de0"/>
+    <path d="M61 311H116A4 4 0 0 1 120 315V527H57V315A4 4 0 0 1 61 311Z" fill="#257de0"/>
   </g>
   <g>
     <title>Europe · Q1 2026: 3.1</title>
-    <path d="M126 367.57H142A4 4 0 0 1 146 371.57V527H122V371.57A4 4 0 0 1 126 367.57Z" fill="#f47230"/>
+    <path d="M126 367.57H181A4 4 0 0 1 185 371.57V527H122V371.57A4 4 0 0 1 126 367.57Z" fill="#f47230"/>
   </g>
   <g>
     <title>North America · Q2 2026: 4.8</title>
-    <path d="M260 280.14H276A4 4 0 0 1 280 284.14V527H256V284.14A4 4 0 0 1 260 280.14Z" fill="#257de0"/>
+    <path d="M221 280.14H276A4 4 0 0 1 280 284.14V527H217V284.14A4 4 0 0 1 221 280.14Z" fill="#257de0"/>
   </g>
   <g>
     <title>Europe · Q2 2026: 3.5</title>
-    <path d="M286 347H302A4 4 0 0 1 306 351V527H282V351A4 4 0 0 1 286 347Z" fill="#f47230"/>
+    <path d="M286 347H341A4 4 0 0 1 345 351V527H282V351A4 4 0 0 1 286 347Z" fill="#f47230"/>
   </g>
   <g>
     <title>North America · Q3 2026: 5.6</title>
-    <path d="M420 239H436A4 4 0 0 1 440 243V527H416V243A4 4 0 0 1 420 239Z" fill="#257de0"/>
+    <path d="M381 239H436A4 4 0 0 1 440 243V527H377V243A4 4 0 0 1 381 239Z" fill="#257de0"/>
   </g>
   <g>
     <title>Europe · Q3 2026: 3.4</title>
-    <path d="M446 352.14H462A4 4 0 0 1 466 356.14V527H442V356.14A4 4 0 0 1 446 352.14Z" fill="#f47230"/>
+    <path d="M446 352.14H501A4 4 0 0 1 505 356.14V527H442V356.14A4 4 0 0 1 446 352.14Z" fill="#f47230"/>
   </g>
   <g>
     <title>North America · Q4 2026: 6.3</title>
-    <path d="M580 203H596A4 4 0 0 1 600 207V527H576V207A4 4 0 0 1 580 203Z" fill="#257de0"/>
+    <path d="M541 203H596A4 4 0 0 1 600 207V527H537V207A4 4 0 0 1 541 203Z" fill="#257de0"/>
   </g>
   <g>
     <title>Europe · Q4 2026: 4.1</title>
-    <path d="M606 316.14H622A4 4 0 0 1 626 320.14V527H602V320.14A4 4 0 0 1 606 316.14Z" fill="#f47230"/>
+    <path d="M606 316.14H661A4 4 0 0 1 665 320.14V527H602V320.14A4 4 0 0 1 606 316.14Z" fill="#f47230"/>
   </g>
   <line x1="37" y1="527" x2="681" y2="527" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="31" y="531.16" text-anchor="end" font-size="11" fill="#5b6474">0</text>

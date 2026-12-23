@@ -202,6 +202,6 @@ chart:
   plot: {width: 640, height: 360}   # inner plot; the canvas grows for labels
   axis: {color: "#9aa3b2", width: 1, tick_length: 4, tick_spacing_x: 80, tick_spacing_y: 40, label_size: 11, label_color: "#5b6474", label_gap: 6, title_size: 11, title_color: "#5b6474"}
   grid: {color: "#e3e7ed", width: 1}
-  bar: {max_width: 24, radius: 4, gap: 2, padding: 0.2}
+  bar: {max_thickness: 128, radius: 4, gap: 2, padding: 0.2}
   value_label: {size: 11, color: "#111827", gap: 4, padding: 4, on_dark: "#ffffff", on_light: "#0b0b0b"}
   legend: {swatch: 10, radius: 2, gap: 6, item_gap: 16, size: 11, color: "#5b6474"}

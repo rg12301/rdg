@@ -75,28 +75,28 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="chart-15" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#257de0;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="96" y="311" width="24" height="216" as="geometry"/>
+          <mxGeometry x="57" y="311" width="63" height="216" as="geometry"/>
         </mxCell>
         <mxCell id="chart-16" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#f47230;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="122" y="367.57" width="24" height="159.43" as="geometry"/>
+          <mxGeometry x="122" y="367.57" width="63" height="159.43" as="geometry"/>
         </mxCell>
         <mxCell id="chart-17" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#257de0;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="256" y="280.14" width="24" height="246.86" as="geometry"/>
+          <mxGeometry x="217" y="280.14" width="63" height="246.86" as="geometry"/>
         </mxCell>
         <mxCell id="chart-18" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#f47230;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="282" y="347" width="24" height="180" as="geometry"/>
+          <mxGeometry x="282" y="347" width="63" height="180" as="geometry"/>
         </mxCell>
         <mxCell id="chart-19" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#257de0;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="416" y="239" width="24" height="288" as="geometry"/>
+          <mxGeometry x="377" y="239" width="63" height="288" as="geometry"/>
         </mxCell>
         <mxCell id="chart-20" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#f47230;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="442" y="352.14" width="24" height="174.86" as="geometry"/>
+          <mxGeometry x="442" y="352.14" width="63" height="174.86" as="geometry"/>
         </mxCell>
         <mxCell id="chart-21" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#257de0;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="576" y="203" width="24" height="324" as="geometry"/>
+          <mxGeometry x="537" y="203" width="63" height="324" as="geometry"/>
         </mxCell>
         <mxCell id="chart-22" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#f47230;strokeColor=none;html=1;" vertex="1" parent="1">
-          <mxGeometry x="602" y="316.14" width="24" height="210.86" as="geometry"/>
+          <mxGeometry x="602" y="316.14" width="63" height="210.86" as="geometry"/>
         </mxCell>
         <mxCell id="chart-23" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">

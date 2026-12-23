@@ -162,8 +162,9 @@ pub struct ChartGrid {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChartBar {
-    /// A bar is never thicker than this, px; the rest of its band is air.
-    pub max_width: f64,
+    /// A guard against slabs, px: a bar fills its band less `padding` but is never
+    /// thicker than this, which only charts of three or fewer categories reach.
+    pub max_thickness: f64,
     /// Corner radius at the data end (the baseline end stays square), px.
     pub radius: f64,
     /// Surface gap between touching bars and between stack segments, px.

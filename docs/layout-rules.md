@@ -3842,7 +3842,7 @@ Measured over the 54 harness drawings: every graph-kind file byte-identical, eve
 popularity). Test: `the_header_matches_the_graph_kinds` (rdg-chart),
 `test_bar_chart_renders_to_svg_and_drawio` (cli).
 
-## 201. A bar starts at zero and is never fatter than it needs (2026-12-23)
+## 201. A bar starts at zero and fills its band (2026-12-23, widths 2026-12-24)
 
 A bar's length is its value, so the value axis always holds zero: the domain is the
 data's extent widened to zero and made round (d3's `nice`, about one tick per 40 px of
@@ -3850,10 +3850,17 @@ a vertical plot or 80 px of a horizontal one), and a `y.min` above zero or `y.ma
 below it is an error, not a clipped bar. One 1 px baseline in the axis colour sits at
 zero over the bars; negative bars grow down (or left), and in a stack the negatives
 stack below zero on their own (d3's diverging offset), series one nearest the
-baseline. A bar is at most `bar.max_width` (24 px) thick, whatever its band: the rest
-of the band is air, so four quarters on a 640 px plot are 24 px bars in 128 px bands,
-not 60 px slabs. Bars of one band and segments of one stack are parted by a 2 px
-surface gap; only a bar's data end is rounded (4 px), the end at zero stays square.
+baseline. The band sets a bar's thickness: a bar, or a band's group of bars, fills its
+category's band less `bar.padding` (0.2 between bands, half that at the ends), so a
+single bar is 80 % of its band, as in Vega-Lite (`barBandPaddingInner` 0.1, nested
+bands 0.2) and Observable Plot (band `padding` 0.1). Grouped bars share the group's
+width, parted by the 2 px surface gap that also parts stack segments. A bar is never
+thicker than `bar.max_thickness`, 128 px, a guard against slabs only: on the default
+640 px plot a single bar reaches 128 px at four categories (a 160 px band), so the cap
+binds at three or fewer and never for typical counts. A horizontal chart's band runs
+down: its plot is the theme's plot height, taller only where a bar would be thinner
+than a line of its label text, so long lists stay legible. Only a bar's data end is
+rounded (4 px, or half a thinner bar), the end at zero stays square.
 Gridlines run along the value axis only; the category axis has labels and no ticks.
 The label gutter is the widest label plus its padding and no wider: an axis title above
 the labels starts at their left edge and reaches right over the plot.
@@ -3862,11 +3869,15 @@ horizontally instead (and says so): labels right-aligned left of the bars, never
 rotated. Value labels sit just past a bar's end in the text colour, inside a stack
 segment only when they fit with padding, in the fill's more legible ink.
 
-Measured on the examples: quarterly revenue's bars 24 px in 128 px bands with a 2 px
-gap between the two regions; cloud costs' credits stack 2 px gaps apart below the 0
-line on a [−10K, 40K] axis; language popularity's longest label (25 characters,
-165 px) is wider than its 57 px column, so it turns horizontal: nine 24 px bars, a
-270 px plot, sorted largest first, each labelled. Test:
+Measured on the examples: quarterly revenue's two regions are 63 px bars, 2 px apart,
+filling 128 px of each 160 px band (24 px bars before: half of each band was gap);
+cloud costs' stacks are 85 px in 107 px bands (24 px before), the credits stacking 2 px
+gaps apart below the 0 line on a [−10K, 40K] axis; language popularity's longest label
+(25 characters, 165 px) is wider than its 57 px column, so it turns horizontal: nine
+32 px bars in 40 px bands of a 360 px plot (24 px in 270 px before), sorted largest
+first, each labelled. Test: `a_bar_fills_most_of_its_band` (four categories on 640 px:
+each bar at least 70 % of its band; the 24 px cap gave 15 %),
+`two_categories_are_capped_not_slabs`,
 `bars_grow_from_the_zero_baseline_and_are_never_fat`,
 `stack_segments_are_contiguous_with_the_gap_and_negatives_stack_below`,
 `long_category_labels_turn_the_chart_horizontal`,
