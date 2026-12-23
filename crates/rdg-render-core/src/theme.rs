@@ -110,6 +110,8 @@ pub struct ChartTheme {
     pub sequential: Vec<String>,
     /// Diverging ramp: low, mid (a neutral grey), high.
     pub diverging: Vec<String>,
+    /// The neutral grey of an "Other" slice, outside the palette's order.
+    pub other: String,
     /// Hatch marks per series (45°, 135°, both) so identity survives without colour.
     pub hatch: bool,
     /// Distance between hatch lines, px.
@@ -121,6 +123,7 @@ pub struct ChartTheme {
     pub grid: ChartGrid,
     pub bar: ChartBar,
     pub line: ChartLine,
+    pub pie: ChartPie,
     pub value_label: ChartValueLabel,
     pub legend: ChartLegend,
 }
@@ -202,6 +205,31 @@ pub struct ChartLine {
     pub key_gap: f64,
     /// Leader from a line's end to its moved label, px.
     pub leader_width: f64,
+}
+
+/// Pie and donut charts. Slice labels use the value-label tokens; leaders the axis
+/// colour; the donut's centre the title and description colours.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartPie {
+    /// Outer radius, px.
+    pub radius: f64,
+    /// A donut's inner radius as a share of the outer one.
+    pub inner: f64,
+    /// Surface-coloured separator between slices (the wedge's stroke), px.
+    pub separator: f64,
+    /// How far an outside label's leader reaches past the arc before it bends, px.
+    pub elbow: f64,
+    /// The leader's shortest horizontal run to its label, px.
+    pub run: f64,
+    /// Space between a leader's end and its label, px.
+    pub label_gap: f64,
+    /// Air between two outside labels stacked on one side, px.
+    pub label_spacing: f64,
+    /// Size of the donut's centre text.
+    pub center_size: f64,
+    /// Size of the small text under it.
+    pub center_label_size: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

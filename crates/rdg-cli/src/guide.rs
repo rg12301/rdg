@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column): the schema and what makes a chart read well.
+    /// Data charts (bar/column, pie, donut): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -721,7 +721,7 @@ const CHARTS: &str = "\
 CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
-`column`), `line` or `area`. It has no nodes, edges or groups; title, description,
+`column`), `line`, `area`, `pie` or `donut`. It has no nodes, edges or groups; title, description,
 theme, legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -774,6 +774,30 @@ LINE AND AREA
   Names   Two to four named series are labelled at their line ends, not in a
           legend; more series (or `legend: true`) take a legend. At most 8 series.
   Lines   Straight between points, never smoothed; one value axis.
+
+PIE AND DONUT
+
+  diagram_type: donut                  # or pie
+  title: Cloud spend, November
+  data: {Compute: 48200, Storage: 21400, Network: 12100, Support: 5800}
+  # or slices: [{label: Compute, value: 48200, color: \"#257de0\"}, ...]
+  center: \"$87.5K\"                     # donut only; default the total; \"\" for none
+  center_label: per month              # donut only: small text under it
+  sort: desc                           # desc (largest first) | none (author order)
+  other: 5                             # keep the 5 largest, fold the rest into Other
+  labels: auto                         # false: a legend instead of slice labels
+
+RULES
+  Whole   A pie shows the parts of one whole, read at a glance: values >= 0 (a
+          negative is an error, a zero slice draws nothing). To compare close
+          values, or parts across several wholes, draw bars.
+  Slices  Six at most reads well; more warns. Past 8 (the palette) the smallest
+          fold into \"Other\" by themselves. \"Other\" is always last, in grey.
+  Order   From 12 o'clock, clockwise, largest first; colours follow the slice
+          (author order), never its rank.
+  Labels  Every slice says its name and percent (they add up to 100): inside when
+          the text fits and reads on the fill, else outside with a leader. No
+          legend unless `labels: false`.
 ";
 
 pub fn text(topic: Topic) -> String {

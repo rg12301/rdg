@@ -196,6 +196,7 @@ chart:
   palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
   sequential: ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
   diverging: ["#2370cd", "#efefef", "#dd3f40"]   # low, mid, high
+  other: "#9ca3af"     # an "Other" slice: a neutral grey outside the palette
   hatch: false
   hatch_spacing: 6
   hatch_width: 1.25
@@ -204,5 +205,6 @@ chart:
   grid: {color: "#e3e7ed", width: 1}
   bar: {max_thickness: 128, radius: 4, gap: 2, padding: 0.2}
   line: {width: 2, marker_radius: 4, marker_ring: 2, max_markers: 12, area_opacity: 0.1, gap: 2, point_padding: 0.5, end_labels: 4, end_gap: 8, key_length: 12, key_gap: 4, leader_width: 1}
+  pie: {radius: 120, inner: 0.6, separator: 2, elbow: 12, run: 16, label_gap: 4, label_spacing: 2, center_size: 28, center_label_size: 11}
   value_label: {size: 11, color: "#111827", gap: 4, padding: 4, on_dark: "#ffffff", on_light: "#0b0b0b"}
   legend: {swatch: 10, radius: 2, gap: 6, item_gap: 16, size: 11, color: "#5b6474"}

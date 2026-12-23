@@ -53,6 +53,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     or plain labels; a `null` breaks the line, up to four series are named at their
     line ends instead of a legend, and areas stand on zero, stacked or 100 %
     stacked; docs section 202.
+  - *Pie and donut charts*: `diagram_type: pie` or `donut` draws the parts of one
+    whole from a `data:` map (or `slices:`), from 12 o'clock clockwise, largest
+    first, the tail folded into a grey "Other" (`other: N`, and by itself past the
+    8-colour palette); every slice labelled with its name and a percent that adds up
+    to 100, inside when it fits and reads, else outside on a leader with the labels
+    of each side stacked apart; the donut's hole holds the total; slices are draw.io's
+    own pie and ring shapes; docs section 203.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

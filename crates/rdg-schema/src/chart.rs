@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +22,10 @@ pub enum ChartKind {
     Line,
     /// Areas filled down to zero, overlapping or stacked.
     Area,
+    /// Slices of one whole.
+    Pie,
+    /// A pie with a hole, the total in the middle.
+    Donut,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -49,7 +53,7 @@ pub fn is_chart_kind(yaml: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChartPayload {
-    /// The chart kind: `bar` (or `column`, the same vertical bars).
+    /// The chart kind: `bar` (or `column`, the same vertical bars), `pie` or `donut`.
     #[serde(alias = "type", alias = "kind")]
     pub diagram_type: String,
     #[serde(default, alias = "name")]
@@ -73,12 +77,25 @@ pub struct ChartPayload {
     /// One series in short form: an ordered map of category → value.
     #[serde(default)]
     pub data: Option<serde_yaml::Mapping>,
+    /// Pie and donut: the slices in long form, each with its own colour.
+    #[serde(default)]
+    pub slices: Vec<SliceDef>,
+    /// Donut: the big text in the hole (default: the formatted total; `""` for none).
+    #[serde(default)]
+    pub center: Option<String>,
+    /// Donut: small text under `center`.
+    #[serde(default)]
+    pub center_label: Option<String>,
+    /// Pie and donut: keep this many slices and fold the rest into "Other".
+    #[serde(default)]
+    pub other: Option<usize>,
     #[serde(default)]
     pub stack: Stack,
     #[serde(default, alias = "direction")]
     pub orientation: Orientation,
+    /// Order (default: author order for bars, largest first for pies).
     #[serde(default)]
-    pub sort: Sort,
+    pub sort: Option<Sort>,
     /// Value labels at the bar ends: `auto` (one series, at most 12 bars), `true`, `false`.
     #[serde(default)]
     pub labels: Labels,
@@ -107,6 +124,18 @@ pub struct SeriesDef {
     /// date; a `null` y is a gap (NaN here).
     #[serde(default, deserialize_with = "xy_points")]
     pub points: Vec<(String, f64)>,
+    /// Fill colour (honoured when the theme allows custom colours).
+    #[serde(default, alias = "colour")]
+    pub color: Option<String>,
+}
+
+/// One pie or donut slice.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SliceDef {
+    #[serde(alias = "name", deserialize_with = "scalar_label")]
+    pub label: String,
+    pub value: f64,
     /// Fill colour (honoured when the theme allows custom colours).
     #[serde(default, alias = "colour")]
     pub color: Option<String>,
@@ -268,6 +297,8 @@ impl ChartPayload {
             "bar" | "column" => Ok(ChartKind::Bar),
             "line" => Ok(ChartKind::Line),
             "area" => Ok(ChartKind::Area),
+            "pie" => Ok(ChartKind::Pie),
+            "donut" => Ok(ChartKind::Donut),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -303,17 +334,34 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
       "additionalProperties": { "type": "number" },
       "description": "Charts: one series in short form, an ordered map of category label → value (instead of categories + series)"
     },
+    "slices": {
+      "type": "array",
+      "description": "Pie and donut: the slices in long form (instead of data), in author order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "value"],
+        "properties": {
+          "label": { "type": ["string", "number"], "description": "Slice name, printed with its percent" },
+          "value": { "type": "number", "minimum": 0 },
+          "color": { "type": "string", "description": "Fill colour (themes with custom_colors only)" }
+        }
+      }
+    },
+    "center": { "type": "string", "description": "Donut: the big text in the hole (default: the formatted total; \"\" for none)" },
+    "center_label": { "type": "string", "description": "Donut: small text under the centre text" },
+    "other": { "type": "integer", "minimum": 1, "description": "Pie and donut: keep this many slices and fold the rest into \"Other\"" },
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
     "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "default": "vertical", "description": "Bar charts: vertical columns or horizontal bars (long category labels switch to horizontal on their own)" },
-    "sort": { "type": "string", "enum": ["none", "asc", "desc"], "default": "none", "description": "Bar charts: order categories by their total (none = author order)" },
-    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars)" },
+    "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
+    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
     "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only" },
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 

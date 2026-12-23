@@ -35,10 +35,13 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
     // Each distinct hatch becomes one pattern, numbered in order of first use.
     let mut hatches: Vec<&Hatch> = Vec::new();
     for item in &scene.items {
-        if let Shape::Rect(r) = &item.shape {
-            if let Some(h) = r.hatch.as_ref().filter(|h| !hatches.contains(h)) {
-                hatches.push(h);
-            }
+        let hatch = match &item.shape {
+            Shape::Rect(r) => r.hatch.as_ref(),
+            Shape::Wedge(w) => w.hatch.as_ref(),
+            _ => None,
+        };
+        if let Some(h) = hatch.filter(|h| !hatches.contains(h)) {
+            hatches.push(h);
         }
     }
     if !hatches.is_empty() {
@@ -165,6 +168,21 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
             }
             el(w, "path", &a)?;
         }
+        Shape::Wedge(wg) => {
+            // The separator is the stroke, drawn again over a hatch so it stays on top.
+            let attrs = |fill: String| {
+                let mut a = vec![("d", path_data(&wg.segs())), ("fill", fill)];
+                if let Some(s) = &wg.stroke {
+                    a.extend(stroke_attrs(s));
+                    a.push(("stroke-linejoin", "round".into()));
+                }
+                a
+            };
+            el(w, "path", &attrs(wg.fill.clone()))?;
+            if let Some(i) = wg.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
+                el(w, "path", &attrs(format!("url(#hatch-{i})")))?;
+            }
+        }
         Shape::Circle(c) => {
             let mut a = vec![("cx", num(c.cx)), ("cy", num(c.cy)), ("r", num(c.r)), ("fill", c.fill.clone().unwrap_or_else(|| "none".into()))];
             if let Some(s) = &c.stroke {
@@ -196,7 +214,7 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Rect, Side, Text};
+    use rdg_chart::scene::{Baseline, Rect, Side, Text, Wedge};
 
     fn item(shape: Shape) -> Item {
         Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }
@@ -221,5 +239,14 @@ mod tests {
         assert!(svg.contains(r#"fill="url(#hatch-0)""#) && svg.contains("<pattern id=\"hatch-0\""));
         assert!(svg.contains("<title>a · Q1: 3</title>"));
         assert!(svg.contains(r#"y="12.8" text-anchor="end""#) && svg.contains("&lt;Q1&gt;"));
+    }
+
+    #[test]
+    fn a_wedge_is_an_exact_arc_path_with_its_separator() {
+        let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
+        let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 30.0, start: 0.0, end: 0.25, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
+        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new() };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"d="M100 70L100 50A50 50 0 0 1 150 100L130 100A30 30 0 0 0 100 70Z" fill="#257de0" stroke="#ffffff" stroke-width="2""##), "{svg}");
     }
 }

@@ -3941,3 +3941,51 @@ Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-sc
 format); d3-scale `scalePoint`; Barlow, Bartholomew, Bremner and Brunk, *Statistical
 Inference under Order Restrictions* (1972), for pool-adjacent-violators; Cleveland,
 *The Elements of Graphing Data* (1985), and Tufte on direct labelling over legends.
+
+## 203. A pie starts at twelve, runs largest first, and names every slice (2026-12-24)
+
+A pie (`diagram_type: pie`, or `donut` with a hole) shows the parts of one whole, so
+its slices start at 12 o'clock and run clockwise, largest first (`sort: none` keeps the
+author's order), with "Other" always last in the theme's neutral grey (`chart.other`),
+never a palette colour. Readers judge slices by arc and area, not angle (Skau and
+Kosara 2016), so the order makes the ranking free and the grey keeps the catch-all from
+reading as one more cause. Colours follow the slice, not its rank: the kept slices take
+palette slots in author order, so re-sorting never repaints them. Values must be 0 or
+more (a negative is an error at its field path; a zero slice draws nothing). Past six
+slices the chart warns and suggests `other: 5` or a bar chart; `other: N` keeps the N
+largest and folds the rest into "Other"; past the palette's 8 colours the fold happens
+by itself and the report says so. Slices are parted by a 2 px separator drawn as the
+wedge's own stroke in the background colour; a donut's hole is 0.6 of its radius
+(thin rings read worse, Kosara and Skau 2016) and holds the total, large, in the title
+colour, with an optional `center_label` under it in the description colour, shrunk or
+left off (with a note) when it is wider than the hole.
+Every slice is labelled with its name and a whole percent; the percents add up to 100
+by the largest-remainder method, and a slice that rounds to nothing says `<1%`. A label
+goes inside its wedge only when its box, padded, lies within the wedge (tried from the
+middle of the band outward) and its ink (white or near-black, whichever contrasts more)
+reaches 4.5:1 on an unhatched fill; otherwise it goes outside: a leader leaves the arc
+at the slice's middle, bends once outside the circle the elbow reaches, and runs level
+to a label column on its side. The outside labels of each side are stacked a line
+apart by isotonic regression (`labels::spread`, pool adjacent violators on
+`wanted[i] - i·gap`), so they keep their order and never overlap. With every slice
+named there is no legend (`labels: false` draws one instead). In draw.io each slice is
+the native `mxgraph.basic.pie` or `partConcEllipse` shape (`startAngle`/`endAngle` in
+turns clockwise from 12 o'clock, read from draw.io's `mxBasic.js`: `x = rx + sin(a)·rx`,
+`y = ry − cos(a)·ry`; `arcWidth` the ring's share of the radius), so a slice stays
+editable; a whole disc or ring is an `ellipse` or `mxgraph.basic.donut`. The SVG
+writer draws exact arcs.
+
+Measured on the examples: cloud spend's five services run 53, 23, 13, 7 and 4 % from
+12 o'clock; its 48 px ring is narrower than every label, so all five sit outside on
+leaders, Licences and Support pushed apart at the top left from the 13 px their
+slices' middles give to 16.85 px (a line and 2 px), and the hole holds
+`$91.4K` over "per month". Incident causes' eight causes with `other: 4` become 40, 22,
+12, 9 and an "Other" of 17 % (raw shares 39.6, 21.9, 12.5, 9.4, 16.7 round up where the
+remainders are largest); the three wide slices are labelled inside, Capacity and
+Dependency outage outside on the left. Test: `slices_turn_once_clockwise_from_twelve_o_clock`,
+`largest_first_other_last_and_colours_follow_the_slice`,
+`other_folds_the_tail_and_the_palette_forces_a_fold`,
+`largest_remainder_percents_add_up_to_one_hundred`,
+`a_donut_ring_is_six_tenths_and_holds_the_total`,
+`every_slice_is_labelled_and_outside_labels_never_overlap` (rdg-chart),
+`a_crowded_pair_shares_the_shortfall` (labels), `test_donut_chart_renders_to_svg_and_drawio` (cli).

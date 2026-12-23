@@ -1330,3 +1330,44 @@ fn test_bar_chart_error_names_its_field_path() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("series[1].values"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Pie and donut charts
+// -----------------------------------------------------------------------
+
+const DONUT_YAML: &str = "diagram_type: donut\ntitle: Spend\ndata: {Compute: 48, Storage: 21, Network: 12, Support: 6, Licences: 4}\ncenter_label: per month\n";
+
+#[test]
+fn test_donut_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_donut_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], DONUT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Five slices, each titled with its value and percent; the total in the hole.
+    assert_eq!(svg.matches("<title>").count(), 5, "{svg}");
+    assert!(svg.contains("<title>Compute: 48 (53%)</title>"), "{svg}");
+    assert!(svg.contains(">91</text>") && svg.contains(">per month</text>"));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_donut_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], DONUT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("shape=mxgraph.basic.partConcEllipse;").count(), 5, "slices are draw.io's own ring shapes");
+    assert!(xml.contains("startAngle=0;endAngle=0.5275;arcWidth=0.4;"), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], "diagram_type: pie\ndata: {a: 3, b: 1}\n");
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: pie chart"));
+}
+
+#[test]
+fn test_pie_chart_error_names_its_field_path() {
+    let output = run_with_stdin(&["-o", "unused.svg"], "diagram_type: pie\ndata: {a: 3, b: -1}\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("data.b"), "stderr: {stderr}");
+}

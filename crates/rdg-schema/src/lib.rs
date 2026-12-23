@@ -1777,9 +1777,9 @@ const JSON_SCHEMA: &str = r##"{
   "properties": {
     "diagram_type": {
       "type": "string",
-      "enum": ["auto", "architecture", "flowchart", "sequence", "erd", "class", "state", "graph", "bar", "column", "line", "area"],
+      "enum": ["auto", "architecture", "flowchart", "sequence", "erd", "class", "state", "graph", "bar", "column", "line", "area", "pie", "donut"],
       "default": "auto",
-      "description": "Logical diagram category: architecture, flowchart, sequence, erd, class, state, graph; or a chart: bar (column), line, area"
+      "description": "Logical diagram category: architecture, flowchart, sequence, erd, class, state, graph; or a chart: bar (column), line, area, pie, donut"
     },
     "title": {
       "type": "string",

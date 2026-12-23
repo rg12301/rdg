@@ -179,13 +179,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let mut notes = Vec::new();
 
     // --- Order and values ---------------------------------------------------------------
-    if p.sort != Sort::None {
+    let sort = p.sort.unwrap_or_default();
+    if sort != Sort::None {
         let total = |c: usize| data.series.iter().map(|s| s.values[c]).sum::<f64>();
         let mut order: Vec<usize> = (0..data.categories.len()).collect();
         // A stable sort: equal totals keep author order either way.
         order.sort_by(|&a, &b| {
             let o = total(a).total_cmp(&total(b));
-            if p.sort == Sort::Desc { o.reverse() } else { o }
+            if sort == Sort::Desc { o.reverse() } else { o }
         });
         data.categories = order.iter().map(|&i| data.categories[i].clone()).collect();
         for s in &mut data.series {

@@ -1,0 +1,14 @@
+# A pie of incident root causes over a year: a long tail folded into "Other".
+diagram_type: pie
+title: What caused our incidents in 2026
+description: 96 incidents with a postmortem, by root cause.
+data:
+  Bad deploy: 38
+  Config change: 21
+  Capacity: 12
+  Dependency outage: 9
+  Network: 6
+  Expired certificate: 5
+  DNS: 3
+  Hardware: 2
+other: 4

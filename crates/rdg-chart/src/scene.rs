@@ -42,7 +42,7 @@ pub enum Role {
     /// Axis baseline, tick labels, axis titles, category labels.
     Axis,
     Grid,
-    /// A data mark (a bar).
+    /// A data mark (a bar, a slice).
     Mark,
     /// A value label.
     Label,
@@ -56,6 +56,7 @@ pub enum Shape {
     Polyline(Polyline),
     Path(Path),
     Circle(Circle),
+    Wedge(Wedge),
     Text(Text),
 }
 
@@ -197,6 +198,71 @@ pub struct Circle {
     pub stroke: Option<Stroke>,
 }
 
+/// A pie or donut slice: the part of a disc (or ring, when `inner > 0`) between two
+/// angles, in turns clockwise from 12 o'clock (`0 <= start < end <= start + 1`), as
+/// draw.io's `mxgraph.basic.pie` and `partConcEllipse` shapes measure them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wedge {
+    pub cx: f64,
+    pub cy: f64,
+    /// Outer radius.
+    pub r: f64,
+    /// Inner radius; 0 for a pie slice.
+    pub inner: f64,
+    pub start: f64,
+    pub end: f64,
+    pub fill: String,
+    /// The outline (a separator: the surface colour).
+    pub stroke: Option<Stroke>,
+    pub hatch: Option<Hatch>,
+}
+
+impl Wedge {
+    /// The point at radius `r` and angle `turn`.
+    pub fn point(&self, r: f64, turn: f64) -> (f64, f64) {
+        let a = turn * std::f64::consts::TAU;
+        (self.cx + r * a.sin(), self.cy - r * a.cos())
+    }
+
+    /// True when the slice is the whole disc or ring.
+    pub fn is_full(&self) -> bool {
+        self.end - self.start >= 1.0 - 1e-9
+    }
+
+    /// The outline as exact arcs (a full turn as two half arcs, an arc's end may not be
+    /// its start).
+    pub fn segs(&self) -> Vec<Seg> {
+        let (r, ri) = (self.r, self.inner);
+        let arc = |rad: f64, large: bool, sweep: bool, (x, y): (f64, f64)| Seg::Arc { rx: rad, ry: rad, rotation: 0.0, large, sweep, x, y };
+        if self.is_full() {
+            let (top, bottom) = (self.point(r, 0.0), self.point(r, 0.5));
+            let mut segs = vec![Seg::Move(top.0, top.1), arc(r, true, true, bottom), arc(r, true, true, top), Seg::Close];
+            if ri > 0.0 {
+                // The hole runs the other way, so it stays empty under either fill rule.
+                let (top, bottom) = (self.point(ri, 0.0), self.point(ri, 0.5));
+                segs.extend([Seg::Move(top.0, top.1), arc(ri, true, false, bottom), arc(ri, true, false, top), Seg::Close]);
+            }
+            return segs;
+        }
+        let large = self.end - self.start > 0.5;
+        let (s, e) = (self.point(r, self.start), self.point(r, self.end));
+        let mut segs = if ri > 0.0 {
+            let is = self.point(ri, self.start);
+            vec![Seg::Move(is.0, is.1), Seg::Line(s.0, s.1)]
+        } else {
+            vec![Seg::Move(self.cx, self.cy), Seg::Line(s.0, s.1)]
+        };
+        segs.push(arc(r, large, true, e));
+        if ri > 0.0 {
+            let ie = self.point(ri, self.end);
+            segs.push(Seg::Line(ie.0, ie.1));
+            segs.push(arc(ri, large, false, self.point(ri, self.start)));
+        }
+        segs.push(Seg::Close);
+        segs
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
     Start,
@@ -269,6 +335,8 @@ impl Shape {
             Shape::Polyline(p) => p.points.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y))),
             Shape::Path(p) => p.bounds().unwrap_or_default(),
             Shape::Circle(c) => (c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r),
+            // The whole disc: a slice's draw.io cell is the circle's box.
+            Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
             Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
         }
     }
@@ -291,6 +359,7 @@ impl Shape {
                 }
             }
             Shape::Circle(c) => (c.cx, c.cy) = (c.cx + dx, c.cy + dy),
+            Shape::Wedge(w) => (w.cx, w.cy) = (w.cx + dx, w.cy + dy),
             Shape::Text(t) => (t.x, t.y) = (t.x + dx, t.y + dy),
         }
     }
@@ -345,6 +414,17 @@ mod tests {
         assert_eq!(with_alpha("steelblue", 0.1), "steelblue");
         assert_eq!(split_alpha("#257de01a"), ("#257de0", Some(26.0 / 255.0)));
         assert_eq!(split_alpha("#257de0"), ("#257de0", None));
+    }
+
+    #[test]
+    fn a_wedge_runs_clockwise_from_twelve_o_clock() {
+        let w = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 0.0, start: 0.0, end: 0.25, fill: "#000".into(), stroke: None, hatch: None };
+        let ((x0, y0), (x1, y1)) = (w.point(50.0, 0.0), w.point(50.0, 0.25));
+        assert!((x0 - 100.0).abs() < 1e-9 && (y0 - 50.0).abs() < 1e-9, "a turn of 0 is straight up");
+        assert!((x1 - 150.0).abs() < 1e-9 && (y1 - 100.0).abs() < 1e-9, "a quarter turn is 3 o'clock");
+        assert!(matches!(w.segs()[2], Seg::Arc { large: false, sweep: true, .. }));
+        let ring = Wedge { inner: 30.0, start: 0.0, end: 1.0, ..w };
+        assert_eq!(ring.segs().iter().filter(|s| matches!(s, Seg::Arc { .. })).count(), 4, "a full ring is two circles of two half arcs");
     }
 
     #[test]

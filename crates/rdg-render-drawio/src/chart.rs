@@ -1,6 +1,8 @@
 //! draw.io for a chart [`Scene`]: every primitive an editable, ungrouped cell with a
 //! stable id (`chart-<n>`). Rects, circles and text are vertices; lines and polylines
-//! are free edges with no arrows; filled paths are `shape=stencil(...)` vertices.
+//! are free edges with no arrows; filled paths are `shape=stencil(...)` vertices; pie
+//! and donut slices are draw.io's own `mxgraph.basic.pie` and `partConcEllipse` shapes,
+//! whose angles are turns clockwise from 12 o'clock like the scene's.
 
 use std::fmt::Write as _;
 use std::io::Cursor;
@@ -61,6 +63,16 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let style = format!("{rounding}fillColor={};strokeColor=none;html=1;", r.fill);
                 vertex(&mut w, &id, "", &style, (r.x, r.y, r.w, r.h))?;
             }
+            Shape::Wedge(wg) => {
+                let shape = match (wg.is_full(), wg.inner > 0.0) {
+                    (true, false) => "ellipse;".to_string(),
+                    (true, true) => format!("shape=mxgraph.basic.donut;dx={};", num(wg.r - wg.inner)),
+                    (false, false) => format!("shape=mxgraph.basic.pie;startAngle={};endAngle={};", turn(wg.start), turn(wg.end)),
+                    (false, true) => format!("shape=mxgraph.basic.partConcEllipse;startAngle={};endAngle={};arcWidth={};", turn(wg.start), turn(wg.end), turn((wg.r - wg.inner) / wg.r)),
+                };
+                let style = format!("{shape}html=1;fillColor={};{}", wg.fill, stroke_style(wg.stroke.as_ref()));
+                vertex(&mut w, &id, "", &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
+            }
             Shape::Circle(c) => {
                 let style = format!("ellipse;html=1;fillColor={};{}", c.fill.as_deref().unwrap_or("none"), stroke_style(c.stroke.as_ref()));
                 vertex(&mut w, &id, "", &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
@@ -113,6 +125,12 @@ fn empty(w: &mut W, name: &str, attrs: &[(&str, &str)]) -> Result<()> {
     e.extend_attributes(attrs.iter().copied());
     w.write_event(Event::Empty(e))?;
     Ok(())
+}
+
+/// A fraction of a turn with four decimals (0.01° at the rim of a 300 px pie), trimmed.
+fn turn(v: f64) -> String {
+    let s = format!("{:.4}", v);
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
 fn stroke_style(s: Option<&Stroke>) -> String {
@@ -228,7 +246,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Corners, Item, Line, Rect, Role};
+    use rdg_chart::scene::{Corners, Item, Line, Rect, Role, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -289,5 +307,19 @@ mod tests {
         let raw = base64::engine::general_purpose::STANDARD.decode(enc).unwrap();
         let xml = String::from_utf8(inflate_stored(&raw)).unwrap();
         assert!(xml.starts_with("%3Cshape%20w%3D%2210%22%20h%3D%2210%22"), "{xml}");
+    }
+
+    #[test]
+    fn slices_are_native_pie_and_ring_shapes() {
+        let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
+        let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 0.0, start: 0.0, end: 0.52747, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
+        let ring = Wedge { inner: 30.0, start: 0.52747, end: 1.0, ..wedge.clone() };
+        let full = Wedge { start: 0.0, end: 1.0, ..ring.clone() };
+        let items = [wedge, ring, full].map(|w| Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Wedge(w) }).to_vec();
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 200.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        assert!(x.contains(r##"style="shape=mxgraph.basic.pie;startAngle=0;endAngle=0.5275;html=1;fillColor=#257de0;strokeColor=#ffffff;strokeWidth=2;""##), "{x}");
+        assert!(x.contains("shape=mxgraph.basic.partConcEllipse;startAngle=0.5275;endAngle=1;arcWidth=0.4;"));
+        assert!(x.contains("shape=mxgraph.basic.donut;dx=20;"));
+        assert!(x.contains(r#"<mxGeometry x="50" y="50" width="100" height="100" as="geometry"/>"#));
     }
 }

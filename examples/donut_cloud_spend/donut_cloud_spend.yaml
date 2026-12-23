@@ -1,0 +1,12 @@
+# A donut of one month's bill: five services, largest first, the total in the hole.
+diagram_type: donut
+title: Cloud spend, November
+description: Compute is more than half of the bill; storage is the next lever.
+data:
+  Compute: 48200
+  Storage: 21400
+  Network: 12100
+  Support: 5800
+  Licences: 3900
+center: "$91.4K"
+center_label: per month

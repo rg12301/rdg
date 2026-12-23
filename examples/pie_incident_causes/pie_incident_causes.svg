@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="452" height="376" viewBox="0 0 452 376" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">What caused our incidents in 2026</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">96 incidents with a postmortem, by root cause.</text>
+  <line x1="24" y1="84" x2="428" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <g>
+    <title>Bad deploy: 38 (40%)</title>
+    <path d="M308 228L308 108A120 120 0 0 1 381.05 323.2Z" fill="#257de0" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <title>Config change: 21 (22%)</title>
+    <path d="M308 228L381.05 323.2A120 120 0 0 1 228.88 318.22Z" fill="#f47230" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <title>Capacity: 12 (12%)</title>
+    <path d="M308 228L228.88 318.22A120 120 0 0 1 188.26 235.85Z" fill="#00b894" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <title>Dependency outage: 9 (9%)</title>
+    <path d="M308 228L188.26 235.85A120 120 0 0 1 204.08 168Z" fill="#f2a600" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <title>Other: 16 (17%)</title>
+    <path d="M308 228L204.08 168A120 120 0 0 1 308 108Z" fill="#9ca3af" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <polyline points="191.13,200.75 179.45,198.03 160,198.03" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="200.38,281.07 189.61,286.38 160,286.38" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="364.82" y="212.87" text-anchor="middle" font-size="11" fill="#0b0b0b">Bad deploy 40%</text>
+  <text x="305.12" y="320.11" text-anchor="middle" font-size="11" fill="#0b0b0b">Config change 22%</text>
+  <text x="272" y="169.8" text-anchor="middle" font-size="11" fill="#0b0b0b">Other 17%</text>
+  <text x="156" y="202.18" text-anchor="end" font-size="11" fill="#111827">Dependency outage 9%</text>
+  <text x="156" y="290.54" text-anchor="end" font-size="11" fill="#111827">Capacity 12%</text>
+</svg>

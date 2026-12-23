@@ -34,6 +34,7 @@ chart:
   palette: ["#d4d4d4", "#a3a3a3", "#737373", "#404040", "#737373", "#404040", "#d4d4d4", "#a3a3a3"]
   sequential: ["#262626", "#404040", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"]
   diverging: ["#d4d4d4", "#383838", "#737373"]
+  other: "#a3a3a3"     # unhatched, a pair no slot uses
   axis: {color: "#737373", label_color: "#a3a3a3", title_color: "#a3a3a3"}
   grid: {color: "#262626"}
   value_label: {color: "#fafafa"}

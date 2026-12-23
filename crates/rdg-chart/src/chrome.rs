@@ -76,6 +76,12 @@ impl<'a> Ctx<'a> {
     }
 }
 
+/// WCAG contrast ratio of two colours (1 to 21; 1 when either is not `#rgb`/`#rrggbb`).
+pub(crate) fn contrast(a: &str, b: &str) -> f64 {
+    let (Some(x), Some(y)) = (relative_luminance(a), relative_luminance(b)) else { return 1.0 };
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
 /// WCAG relative luminance of `#rgb` / `#rrggbb`.
 fn relative_luminance(c: &str) -> Option<f64> {
     let h = c.trim().strip_prefix('#')?;
