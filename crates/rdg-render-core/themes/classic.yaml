@@ -27,3 +27,8 @@ shapes:
   queue: ellipse
   broker: ellipse
   bus: ellipse
+chart:
+  axis: {color: "#94a3b8", label_color: "#64748b", title_color: "#64748b"}
+  grid: {color: "#e2e8f0"}
+  value_label: {color: "#0f172a"}
+  legend: {color: "#64748b"}

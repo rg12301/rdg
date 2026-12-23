@@ -1,0 +1,326 @@
+//! The scene: a chart laid out as plain primitives in canvas pixels.
+//!
+//! Layout decides every position, size and colour; the writers (SVG, draw.io) only
+//! encode what is here, so the two outputs cannot disagree on the picture.
+
+/// Where a text box's top sits relative to its alphabetic baseline: the fraction of the
+/// line height above the baseline, as the graph kinds' titles use.
+pub const BASELINE: f64 = 0.78;
+
+/// A laid-out chart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scene {
+    pub width: f64,
+    pub height: f64,
+    pub background: String,
+    /// CSS font stack for every text.
+    pub font_family: String,
+    /// Drawn in order: later items over earlier ones.
+    pub items: Vec<Item>,
+    /// Decisions a reader may want to know about (a chart turned horizontal, …).
+    pub notes: Vec<String>,
+}
+
+/// One drawn primitive with what it is for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub role: Role,
+    /// The series a mark, label or legend entry belongs to.
+    pub series: Option<usize>,
+    /// Human-readable name (a mark's "2025 · Q3", a label's text owner).
+    pub name: Option<String>,
+    pub shape: Shape,
+}
+
+/// What an item is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Title,
+    Description,
+    /// The rule under the header.
+    Rule,
+    /// Axis baseline, tick labels, axis titles, category labels.
+    Axis,
+    Grid,
+    /// A data mark (a bar).
+    Mark,
+    /// A value label.
+    Label,
+    Legend,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Shape {
+    Rect(Rect),
+    Line(Line),
+    Polyline(Polyline),
+    Path(Path),
+    Circle(Circle),
+    Text(Text),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stroke {
+    pub color: String,
+    pub width: f64,
+    /// Dash pattern (`"6 4"`), or `None` for solid.
+    pub dash: Option<String>,
+}
+
+/// Corner radii, clockwise from the top-left.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Corners {
+    pub tl: f64,
+    pub tr: f64,
+    pub br: f64,
+    pub bl: f64,
+}
+
+impl Corners {
+    pub fn uniform(r: f64) -> Self {
+        Corners { tl: r, tr: r, br: r, bl: r }
+    }
+
+    /// Rounded on the side the data ends at, square at the baseline.
+    pub fn data_end(r: f64, end: Side) -> Self {
+        match end {
+            Side::Top => Corners { tl: r, tr: r, ..Corners::default() },
+            Side::Bottom => Corners { br: r, bl: r, ..Corners::default() },
+            Side::Left => Corners { tl: r, bl: r, ..Corners::default() },
+            Side::Right => Corners { tr: r, br: r, ..Corners::default() },
+        }
+    }
+
+    /// The largest radius (draw.io rounds every corner alike).
+    pub fn max(&self) -> f64 {
+        self.tl.max(self.tr).max(self.br).max(self.bl)
+    }
+
+    pub fn is_uniform(&self) -> bool {
+        self.tl == self.tr && self.tr == self.br && self.br == self.bl
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+/// Line pattern laid over a fill so series stay apart without colour.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hatch {
+    pub kind: HatchKind,
+    pub color: String,
+    pub spacing: f64,
+    pub width: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HatchKind {
+    /// 45°.
+    Forward,
+    /// 135°.
+    Back,
+    /// Both.
+    Cross,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub fill: String,
+    pub corners: Corners,
+    pub hatch: Option<Hatch>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub x1: f64,
+    pub y1: f64,
+    pub x2: f64,
+    pub y2: f64,
+    pub stroke: Stroke,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Polyline {
+    pub points: Vec<(f64, f64)>,
+    pub stroke: Stroke,
+}
+
+/// One step of a path.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Seg {
+    Move(f64, f64),
+    Line(f64, f64),
+    /// Two control points, then the end point.
+    Cubic(f64, f64, f64, f64, f64, f64),
+    /// SVG elliptical arc to `(x, y)`.
+    Arc { rx: f64, ry: f64, rotation: f64, large: bool, sweep: bool, x: f64, y: f64 },
+    Close,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Path {
+    pub segs: Vec<Seg>,
+    pub fill: Option<String>,
+    pub stroke: Option<Stroke>,
+}
+
+impl Path {
+    /// Box around every point the path names (control points included).
+    pub fn bounds(&self) -> Option<(f64, f64, f64, f64)> {
+        let pts = self.segs.iter().flat_map(|s| match *s {
+            Seg::Move(x, y) | Seg::Line(x, y) | Seg::Arc { x, y, .. } => vec![(x, y)],
+            Seg::Cubic(a, b, c, d, x, y) => vec![(a, b), (c, d), (x, y)],
+            Seg::Close => vec![],
+        });
+        pts.fold(None, |acc, (x, y)| {
+            let (x0, y0, x1, y1) = acc.unwrap_or((x, y, x, y));
+            Some((x0.min(x), y0.min(y), x1.max(x), y1.max(y)))
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Circle {
+    pub cx: f64,
+    pub cy: f64,
+    pub r: f64,
+    pub fill: Option<String>,
+    pub stroke: Option<Stroke>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anchor {
+    Start,
+    Middle,
+    End,
+}
+
+/// What a text's `y` names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Baseline {
+    /// The alphabetic baseline.
+    Alphabetic,
+    /// The middle of the line box.
+    Middle,
+    /// The top of the line box.
+    Hanging,
+}
+
+/// One line of text. `width` and `height` are the estimated line box (characters ×
+/// size × the theme's width ratio; size × line height), the same estimate the graph
+/// kinds size boxes with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Text {
+    pub x: f64,
+    pub y: f64,
+    pub text: String,
+    pub anchor: Anchor,
+    pub baseline: Baseline,
+    pub size: f64,
+    pub bold: bool,
+    pub color: String,
+    /// Clockwise, degrees, about `(x, y)`.
+    pub rotate: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Text {
+    /// Top of the line box.
+    pub fn top(&self) -> f64 {
+        match self.baseline {
+            Baseline::Alphabetic => self.y - BASELINE * self.height,
+            Baseline::Middle => self.y - self.height / 2.0,
+            Baseline::Hanging => self.y,
+        }
+    }
+
+    /// Left of the line box.
+    pub fn left(&self) -> f64 {
+        match self.anchor {
+            Anchor::Start => self.x,
+            Anchor::Middle => self.x - self.width / 2.0,
+            Anchor::End => self.x - self.width,
+        }
+    }
+
+    /// The alphabetic baseline's y.
+    pub fn baseline_y(&self) -> f64 {
+        self.top() + BASELINE * self.height
+    }
+}
+
+impl Shape {
+    /// Box `(x0, y0, x1, y1)` the shape covers (text: its estimated line box; rotation
+    /// ignored, no chart rotates text).
+    pub fn bounds(&self) -> (f64, f64, f64, f64) {
+        match self {
+            Shape::Rect(r) => (r.x, r.y, r.x + r.w, r.y + r.h),
+            Shape::Line(l) => (l.x1.min(l.x2), l.y1.min(l.y2), l.x1.max(l.x2), l.y1.max(l.y2)),
+            Shape::Polyline(p) => p.points.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y))),
+            Shape::Path(p) => p.bounds().unwrap_or_default(),
+            Shape::Circle(c) => (c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r),
+            Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
+        }
+    }
+
+    /// Moves the shape by `(dx, dy)`.
+    pub fn translate(&mut self, dx: f64, dy: f64) {
+        match self {
+            Shape::Rect(r) => (r.x, r.y) = (r.x + dx, r.y + dy),
+            Shape::Line(l) => (l.x1, l.y1, l.x2, l.y2) = (l.x1 + dx, l.y1 + dy, l.x2 + dx, l.y2 + dy),
+            Shape::Polyline(p) => p.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
+            Shape::Path(p) => {
+                for s in &mut p.segs {
+                    match s {
+                        Seg::Move(x, y) | Seg::Line(x, y) | Seg::Arc { x, y, .. } => (*x, *y) = (*x + dx, *y + dy),
+                        Seg::Cubic(a, b, c, d, x, y) => {
+                            (*a, *b, *c, *d, *x, *y) = (*a + dx, *b + dy, *c + dx, *d + dy, *x + dx, *y + dy);
+                        }
+                        Seg::Close => {}
+                    }
+                }
+            }
+            Shape::Circle(c) => (c.cx, c.cy) = (c.cx + dx, c.cy + dy),
+            Shape::Text(t) => (t.x, t.y) = (t.x + dx, t.y + dy),
+        }
+    }
+}
+
+/// A number for output: at most two decimals, trailing zeros trimmed, never `-0`.
+pub fn num(v: f64) -> String {
+    let r = (v * 100.0).round() / 100.0;
+    let s = format!("{:.2}", r + 0.0);
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" { "0".into() } else { s.into() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_print_with_at_most_two_decimals() {
+        assert_eq!(num(12.0), "12");
+        assert_eq!(num(12.345), "12.35");
+        assert_eq!(num(-0.001), "0");
+        assert_eq!(num(0.5), "0.5");
+        assert_eq!(num(-3.10), "-3.1");
+    }
+
+    #[test]
+    fn a_text_box_follows_its_anchor_and_baseline() {
+        let t = Text { x: 100.0, y: 50.0, text: "ab".into(), anchor: Anchor::End, baseline: Baseline::Middle, size: 10.0, bold: false, color: "#000".into(), rotate: 0.0, width: 12.0, height: 13.5 };
+        assert_eq!(Shape::Text(t.clone()).bounds(), (88.0, 43.25, 100.0, 56.75));
+        assert!((t.baseline_y() - (43.25 + BASELINE * 13.5)).abs() < 1e-9);
+    }
+}

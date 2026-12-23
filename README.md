@@ -41,6 +41,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     label nearer than a stub to another, the same gap the lineup's label guard
     measures, so labels no longer stack into one block (kubernetes' "scale signal")
     and youtube's "query" drops its step; docs section 85.
+- **Unreleased — new diagram kinds**:
+  - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
+    100 % stacked bars from `categories` + `series` (or a `data:` map), every bar
+    from a zero baseline, at most 24 px thick, horizontal by itself when category
+    labels are too wide for their columns; colours, sizes and gaps from the theme's
+    new `chart:` block, SVG and editable draw.io; `rdg --guide charts`; docs
+    sections 200 and 201.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

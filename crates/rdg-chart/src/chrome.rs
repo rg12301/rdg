@@ -1,0 +1,233 @@
+//! What every chart shares: text measured like the graph kinds measure it, the header
+//! (title, description, legend, the rule under them) and the canvas around the plot.
+//!
+//! The header matches the graph kinds' (`rdg_render_core::frame`): the same fonts,
+//! sizes and colours, title lines at the title line height, the description a quarter
+//! unit under them, the legend two units under that, the rule a unit and a half under
+//! the band and the drawing three units under the rule; margins are the design tokens'.
+
+use rdg_layout::{DesignTokens, wrap_label};
+use rdg_render_core::theme::Theme;
+
+use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Line, Rect, Role, Scene, Shape, Stroke, Text};
+
+/// Theme plus the design tokens the graph kinds size text and margins with.
+pub(crate) struct Ctx<'a> {
+    pub theme: &'a Theme,
+    pub tokens: DesignTokens,
+}
+
+impl<'a> Ctx<'a> {
+    pub fn new(theme: &'a Theme) -> Self {
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        Ctx { theme, tokens }
+    }
+
+    /// Estimated width of `s` at `size` (characters × size × the theme's width ratio).
+    pub fn text_width(&self, s: &str, size: f64) -> f64 {
+        s.chars().count() as f64 * self.tokens.char_width(size)
+    }
+
+    pub fn line_height(&self, size: f64) -> f64 {
+        self.tokens.line_height(size)
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "one text's whole look; every caller sets each")]
+    pub fn text(&self, x: f64, y: f64, s: &str, anchor: Anchor, baseline: Baseline, size: f64, bold: bool, color: &str) -> Shape {
+        Shape::Text(Text {
+            x,
+            y,
+            text: s.to_string(),
+            anchor,
+            baseline,
+            size,
+            bold,
+            color: color.to_string(),
+            rotate: 0.0,
+            width: self.text_width(s, size),
+            height: self.line_height(size),
+        })
+    }
+
+    /// The hatch of series `i`, when the theme hatches: none, 45°, 135°, both, repeating.
+    pub fn hatch(&self, i: usize, fill: &str) -> Option<Hatch> {
+        let c = &self.theme.chart;
+        if !c.hatch {
+            return None;
+        }
+        let kind = match i % 4 {
+            1 => HatchKind::Forward,
+            2 => HatchKind::Back,
+            3 => HatchKind::Cross,
+            _ => return None,
+        };
+        Some(Hatch { kind, color: self.ink_on(fill).to_string(), spacing: c.hatch_spacing, width: c.hatch_width })
+    }
+
+    /// The theme's text colour for text on `fill`: whichever of `on_dark` and `on_light`
+    /// contrasts more with it.
+    pub fn ink_on(&self, fill: &str) -> &str {
+        let v = &self.theme.chart.value_label;
+        let lum = |c: &str| relative_luminance(c).unwrap_or(0.0);
+        let contrast = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+        let f = lum(fill);
+        if contrast(f, lum(&v.on_dark)) >= contrast(f, lum(&v.on_light)) { &v.on_dark } else { &v.on_light }
+    }
+}
+
+/// WCAG relative luminance of `#rgb` / `#rrggbb`.
+fn relative_luminance(c: &str) -> Option<f64> {
+    let h = c.trim().strip_prefix('#')?;
+    let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.get(..6)?.to_string() };
+    let ch = |i: usize| -> Option<f64> {
+        let v = f64::from(u8::from_str_radix(h.get(i..i + 2)?, 16).ok()?) / 255.0;
+        Some(if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) })
+    };
+    Some(0.2126 * ch(0)? + 0.7152 * ch(2)? + 0.0722 * ch(4)?)
+}
+
+/// One legend entry: a swatch in the series' fill, then its name.
+pub(crate) struct LegendEntry {
+    pub series: usize,
+    pub name: String,
+    pub fill: String,
+    pub hatch: Option<Hatch>,
+}
+
+/// The header above the plot.
+pub(crate) struct Header<'a> {
+    pub title: Option<&'a str>,
+    pub description: Option<&'a str>,
+    pub legend: Vec<LegendEntry>,
+}
+
+/// Header items laid out from `(x, y)` within `width` (the title never wraps; the
+/// description and the legend wrap to the wider of the title and `width`). Returns the
+/// items, the header's width and its bottom.
+fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>, f64, f64) {
+    let f = &ctx.theme.font;
+    let mut items = Vec::new();
+    let mut push = |role, series, shape| items.push(Item { role, series, name: None, shape });
+    let title_lines: Vec<&str> = h.title.map(|t| t.lines().collect()).unwrap_or_default();
+    let title_w = title_lines.iter().map(|l| ctx.text_width(l, f.title_size)).fold(0.0, f64::max);
+    let avail = width.max(title_w);
+    let dcw = ctx.tokens.char_width(f.description_size);
+    let description: Vec<String> = match h.description {
+        Some(d) if d.chars().count() as f64 * dcw > avail => wrap_label(d, ((avail / dcw) as usize).max(24)),
+        Some(d) => d.lines().map(str::to_string).collect(),
+        None => Vec::new(),
+    };
+    let mut header_w = title_w;
+    let mut cy = y;
+    for line in &title_lines {
+        push(Role::Title, None, ctx.text(x, cy, line, Anchor::Start, Baseline::Hanging, f.title_size, true, &ctx.theme.title.color));
+        cy += ctx.line_height(f.title_size);
+    }
+    if !description.is_empty() {
+        if !title_lines.is_empty() {
+            cy += ctx.tokens.px(0.25);
+        }
+        for line in &description {
+            header_w = header_w.max(ctx.text_width(line, f.description_size));
+            push(Role::Description, None, ctx.text(x, cy, line, Anchor::Start, Baseline::Hanging, f.description_size, false, &ctx.theme.title.description_color));
+            cy += ctx.line_height(f.description_size);
+        }
+    }
+    if !h.legend.is_empty() {
+        let l = &ctx.theme.chart.legend;
+        if cy > y {
+            cy += ctx.tokens.px(2.0);
+        }
+        let row_h = ctx.line_height(l.size).max(l.swatch);
+        let mut lx = x;
+        for e in &h.legend {
+            let w = l.swatch + l.gap + ctx.text_width(&e.name, l.size);
+            if lx > x && lx + w > x + avail {
+                lx = x;
+                cy += row_h;
+            }
+            let mid = cy + row_h / 2.0;
+            let swatch = Rect { x: lx, y: mid - l.swatch / 2.0, w: l.swatch, h: l.swatch, fill: e.fill.clone(), corners: Corners::uniform(l.radius), hatch: e.hatch.clone() };
+            push(Role::Legend, Some(e.series), Shape::Rect(swatch));
+            push(Role::Legend, Some(e.series), ctx.text(lx + l.swatch + l.gap, mid, &e.name, Anchor::Start, Baseline::Middle, l.size, false, &l.color));
+            header_w = header_w.max(lx + w - x);
+            lx += w + l.item_gap;
+        }
+        cy += row_h;
+    }
+    (items, header_w, cy)
+}
+
+/// The scene: `plot` (laid out at any origin) under the header, with the margins around
+/// everything. The canvas grows to hold whatever is widest, so nothing is clipped.
+pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Option<f64>, background: Option<&str>, notes: Vec<String>) -> Scene {
+    let (mx, my) = margin.map_or((ctx.tokens.margin_x(), ctx.tokens.margin_y()), |m| (m, m));
+    let (x0, y0, x1, y1) = plot.iter().map(|i| i.shape.bounds()).fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), (e, f, g, h)| (a.min(e), b.min(f), c.max(g), d.max(h)));
+    let (x0, y0, content_w, content_h) = if x0.is_finite() { (x0, y0, x1 - x0, y1 - y0) } else { (0.0, 0.0, 0.0, 0.0) };
+
+    let (mut items, header_w, header_bottom) = header_items(ctx, header, mx, my, content_w);
+    let width = content_w.max(header_w);
+    let top = if items.is_empty() {
+        my
+    } else {
+        let rule_y = (header_bottom + ctx.tokens.px(1.5)).round();
+        let rule = Line { x1: mx, y1: rule_y, x2: (mx + width).round(), y2: rule_y, stroke: Stroke { color: ctx.theme.title.rule_color.clone(), width: 1.0, dash: None } };
+        items.push(Item { role: Role::Rule, series: None, name: None, shape: Shape::Line(rule) });
+        rule_y + ctx.tokens.px(3.0)
+    };
+    let (dx, dy) = ((mx - x0).round(), (top - y0).round());
+    for mut item in plot {
+        item.shape.translate(dx, dy);
+        items.push(item);
+    }
+    Scene {
+        width: (mx + width + mx).ceil(),
+        height: (top + content_h + my).ceil(),
+        background: background.unwrap_or(&ctx.theme.canvas.background).to_string(),
+        font_family: ctx.theme.font.family.clone(),
+        items,
+        notes,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_header_matches_the_graph_kinds() {
+        let theme = Theme::builtin("light").unwrap();
+        let ctx = Ctx::new(&theme);
+        let plot = vec![Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Rect(Rect { x: 5.0, y: 5.0, w: 100.0, h: 50.0, fill: "#000".into(), corners: Corners::default(), hatch: None }) }];
+        let long = "A title much wider than the hundred pixel plot below it";
+        let header = Header { title: Some(long), description: Some("Subtitle"), legend: Vec::new() };
+        let s = assemble(&ctx, plot, &header, None, None, Vec::new());
+        let title = s.items.iter().find(|i| i.role == Role::Title).unwrap();
+        let Shape::Text(t) = &title.shape else { panic!() };
+        assert_eq!((t.x, t.y, t.size, t.bold), (24.0, 28.0, theme.font.title_size, true));
+        assert_eq!(t.color, theme.title.color);
+        // The canvas grows for a long title instead of clipping it.
+        assert!(s.width >= 24.0 + t.width + 24.0);
+        let rule = s.items.iter().find(|i| i.role == Role::Rule).unwrap();
+        let Shape::Line(r) = &rule.shape else { panic!() };
+        assert_eq!(r.stroke.color, theme.title.rule_color);
+        let mark = s.items.iter().find(|i| i.role == Role::Mark).unwrap();
+        assert_eq!(mark.shape.bounds().1, r.y1 + 24.0, "the drawing starts three units under the rule");
+    }
+
+    #[test]
+    fn every_builtin_theme_has_eight_series_colours() {
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            assert_eq!(Theme::builtin(name).unwrap().chart.palette.len(), 8, "{name}");
+        }
+    }
+
+    #[test]
+    fn ink_on_a_fill_is_the_more_legible_one() {
+        let theme = Theme::builtin("light").unwrap();
+        let ctx = Ctx::new(&theme);
+        assert_eq!(ctx.ink_on("#1757ac"), theme.chart.value_label.on_dark);
+        assert_eq!(ctx.ink_on("#f2a600"), theme.chart.value_label.on_light);
+    }
+}

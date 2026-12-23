@@ -3818,3 +3818,56 @@ block), observability ("remote write" off "rules"), video conferencing (the summ
 orange arrow meets the tile, not its corner). Same: order state machine ("if paid" 20 px
 lower), tcp ("SYN+ACK / ACK" onto its vertical leg, "SYN / SYN+ACK" under its leg).
 Test: `test_a_label_keeps_the_air_the_lineup_holds_labels_to` (cli).
+
+## 200. Charts are drawn from a scene, not a graph (2026-12-23)
+
+A bar chart has no nodes, arrows or groups, so nothing in the graph pipeline (build,
+layout passes, routing, review) has anything to do. A chart payload (`diagram_type:
+bar`, alias `column`) is read by its own schema (`ChartPayload`), checked with field
+paths (`series[1].values`, `y.min`), laid out by `rdg-chart` straight into a scene of
+primitives in canvas pixels (rects with per-corner radii, lines, polylines, paths,
+circles, text, each with a role, a series index and a name), and the two writers
+encode the scene: SVG one element per primitive, draw.io one ungrouped cell per
+primitive (`chart-<n>`), lines as free edges with no arrows, filled paths as stencils.
+Every colour, size and gap comes from the theme's `chart:` block (palette, axis, grid,
+bar, value label, legend, hatch), so a theme restyles charts as it restyles diagrams.
+The header is the graph kinds' own: title and description in their fonts, the legend
+two units under them, the rule a unit and a half under the band and the plot three
+units under the rule, with the same margins. A title wider than the plot widens the
+canvas instead of being clipped. Graph kinds are untouched: the CLI branches to the
+chart pipeline right after reading the YAML, when its `diagram_type` is a chart kind.
+
+Measured over the 54 harness drawings: every graph-kind file byte-identical, every
+.drawio parses; three chart examples added (quarterly revenue, cloud costs, language
+popularity). Test: `the_header_matches_the_graph_kinds` (rdg-chart),
+`test_bar_chart_renders_to_svg_and_drawio` (cli).
+
+## 201. A bar starts at zero and is never fatter than it needs (2026-12-23)
+
+A bar's length is its value, so the value axis always holds zero: the domain is the
+data's extent widened to zero and made round (d3's `nice`, about one tick per 40 px of
+a vertical plot or 80 px of a horizontal one), and a `y.min` above zero or `y.max`
+below it is an error, not a clipped bar. One 1 px baseline in the axis colour sits at
+zero over the bars; negative bars grow down (or left), and in a stack the negatives
+stack below zero on their own (d3's diverging offset), series one nearest the
+baseline. A bar is at most `bar.max_width` (24 px) thick, whatever its band: the rest
+of the band is air, so four quarters on a 640 px plot are 24 px bars in 128 px bands,
+not 60 px slabs. Bars of one band and segments of one stack are parted by a 2 px
+surface gap; only a bar's data end is rounded (4 px), the end at zero stays square.
+Gridlines run along the value axis only; the category axis has labels and no ticks.
+The label gutter is the widest label plus its padding and no wider: an axis title above
+the labels starts at their left edge and reaches right over the plot.
+When the widest category label is wider than its column, the chart is drawn
+horizontally instead (and says so): labels right-aligned left of the bars, never
+rotated. Value labels sit just past a bar's end in the text colour, inside a stack
+segment only when they fit with padding, in the fill's more legible ink.
+
+Measured on the examples: quarterly revenue's bars 24 px in 128 px bands with a 2 px
+gap between the two regions; cloud costs' credits stack 2 px gaps apart below the 0
+line on a [−10K, 40K] axis; language popularity's longest label (25 characters,
+165 px) is wider than its 57 px column, so it turns horizontal: nine 24 px bars, a
+270 px plot, sorted largest first, each labelled. Test:
+`bars_grow_from_the_zero_baseline_and_are_never_fat`,
+`stack_segments_are_contiguous_with_the_gap_and_negatives_stack_below`,
+`long_category_labels_turn_the_chart_horizontal`,
+`the_gutter_is_the_widest_tick_label_plus_its_padding` (rdg-chart).

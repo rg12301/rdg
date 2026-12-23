@@ -232,6 +232,10 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             .with_context(|| format!("failed to read input file '{path}'"))?,
     };
 
+    if rdg_schema::chart::is_chart_kind(&yaml) {
+        return run_chart(cli, report, &yaml);
+    }
+
     // --- 2. Deserialise payload ---------------------------------------------
     let payload = DiagramPayload::from_yaml(&yaml).context(
         "YAML payload does not match the rdg schema — see `rdg --help` or `rdg --guide schema`",
@@ -535,6 +539,36 @@ fn load_custom_icons(payload: &DiagramPayload, base_dir: Option<&std::path::Path
         }
     }
     Ok(())
+}
+
+/// The chart pipeline: no graph, layout passes or review; payload → scene → file.
+fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
+    let payload = rdg_schema::chart::ChartPayload::from_yaml(yaml)
+        .context("YAML payload does not match the chart schema — see `rdg --guide charts`")?;
+    let theme = resolve_theme(cli.theme.as_deref(), payload.theme.as_ref()).map_err(|e| anyhow::anyhow!("theme: {e:#}"))?;
+    let issues = rdg_chart::validate(&payload, &theme);
+    for i in &issues {
+        let level = if i.error { validate::Level::Error } else { validate::Level::Warning };
+        report.diagnostic(&validate::Diagnostic { level, path: i.path.clone(), message: i.message.clone(), hint: i.hint.clone() });
+    }
+    let errors = issues.iter().filter(|i| i.error).count();
+    if errors > 0 {
+        anyhow::bail!("{errors} error(s) in the YAML payload — fix them and re-run (nothing was written)");
+    }
+    let scene = rdg_chart::layout(&payload, &theme)?;
+    if cli.check {
+        let warnings = if issues.is_empty() { String::new() } else { format!(", {} warning(s)", issues.len()) };
+        report.note(&format!("✓ valid: {} chart, {} item(s){warnings}", payload.diagram_type, scene.items.len()));
+        return Ok(0);
+    }
+    for n in &scene.notes {
+        report.advisory("chart", n);
+    }
+    let is_svg = Path::new(&cli.output).extension().and_then(|e| e.to_str()) == Some("svg");
+    let content = if is_svg { rdg_render_svg::render_chart_svg(&scene)? } else { rdg_render_drawio::render_chart_drawio(&scene)? };
+    fs::write(&cli.output, content).with_context(|| format!("failed to write output to '{}'", cli.output))?;
+    report.written(&cli.output);
+    Ok(0)
 }
 
 fn resolve_theme(cli: Option<&str>, yaml: Option<&serde_yaml::Value>) -> Result<rdg_render_core::theme::Theme> {

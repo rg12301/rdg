@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="866" height="452" viewBox="0 0 866 452" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Languages used in the past year</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Share of respondents in an illustrative developer survey.</text>
+  <line x1="24" y1="84" x2="842" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="286.43" y1="108" x2="286.43" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="377.86" y1="108" x2="377.86" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="469.29" y1="108" x2="469.29" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="560.71" y1="108" x2="560.71" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="652.14" y1="108" x2="652.14" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="743.57" y1="108" x2="743.57" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="835" y1="108" x2="835" y2="382" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <g>
+    <title>JavaScript / TypeScript: 64.5</title>
+    <path d="M195 111H780.71A4 4 0 0 1 784.71 115V131A4 4 0 0 1 780.71 135H195V111Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Python: 51.2</title>
+    <path d="M195 141H659.11A4 4 0 0 1 663.11 145V161A4 4 0 0 1 659.11 165H195V141Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>SQL and stored procedures: 48.7</title>
+    <path d="M195 171H636.26A4 4 0 0 1 640.26 175V191A4 4 0 0 1 636.26 195H195V171Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Bash and other shells: 33.9</title>
+    <path d="M195 201H500.94A4 4 0 0 1 504.94 205V221A4 4 0 0 1 500.94 225H195V201Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Java and Kotlin (JVM): 30.4</title>
+    <path d="M195 231H468.94A4 4 0 0 1 472.94 235V251A4 4 0 0 1 468.94 255H195V231Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>C# and F# (.NET): 27.1</title>
+    <path d="M195 261H438.77A4 4 0 0 1 442.77 265V281A4 4 0 0 1 438.77 285H195V261Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>C and C++: 23.6</title>
+    <path d="M195 291H406.77A4 4 0 0 1 410.77 295V311A4 4 0 0 1 406.77 315H195V291Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Go: 13.8</title>
+    <path d="M195 321H317.17A4 4 0 0 1 321.17 325V341A4 4 0 0 1 317.17 345H195V321Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Rust: 12.6</title>
+    <path d="M195 351H306.2A4 4 0 0 1 310.2 355V371A4 4 0 0 1 306.2 375H195V351Z" fill="#257de0"/>
+  </g>
+  <line x1="195" y1="108" x2="195" y2="382" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="788.71" y="127.16" text-anchor="start" font-size="11" fill="#111827">64.5</text>
+  <text x="667.11" y="157.16" text-anchor="start" font-size="11" fill="#111827">51.2</text>
+  <text x="644.26" y="187.16" text-anchor="start" font-size="11" fill="#111827">48.7</text>
+  <text x="508.94" y="217.16" text-anchor="start" font-size="11" fill="#111827">33.9</text>
+  <text x="476.94" y="247.16" text-anchor="start" font-size="11" fill="#111827">30.4</text>
+  <text x="446.77" y="277.16" text-anchor="start" font-size="11" fill="#111827">27.1</text>
+  <text x="414.77" y="307.16" text-anchor="start" font-size="11" fill="#111827">23.6</text>
+  <text x="325.17" y="337.16" text-anchor="start" font-size="11" fill="#111827">13.8</text>
+  <text x="314.2" y="367.16" text-anchor="start" font-size="11" fill="#111827">12.6</text>
+  <text x="195" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">0</text>
+  <text x="286.43" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">10</text>
+  <text x="377.86" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
+  <text x="469.29" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">30</text>
+  <text x="560.71" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">40</text>
+  <text x="652.14" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">50</text>
+  <text x="743.57" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">60</text>
+  <text x="835" y="399.58" text-anchor="middle" font-size="11" fill="#5b6474">70</text>
+  <text x="189" y="127.16" text-anchor="end" font-size="11" fill="#5b6474">JavaScript / TypeScript</text>
+  <text x="189" y="157.16" text-anchor="end" font-size="11" fill="#5b6474">Python</text>
+  <text x="189" y="187.16" text-anchor="end" font-size="11" fill="#5b6474">SQL and stored procedures</text>
+  <text x="189" y="217.16" text-anchor="end" font-size="11" fill="#5b6474">Bash and other shells</text>
+  <text x="189" y="247.16" text-anchor="end" font-size="11" fill="#5b6474">Java and Kotlin (JVM)</text>
+  <text x="189" y="277.16" text-anchor="end" font-size="11" fill="#5b6474">C# and F# (.NET)</text>
+  <text x="189" y="307.16" text-anchor="end" font-size="11" fill="#5b6474">C and C++</text>
+  <text x="189" y="337.16" text-anchor="end" font-size="11" fill="#5b6474">Go</text>
+  <text x="189" y="367.16" text-anchor="end" font-size="11" fill="#5b6474">Rust</text>
+  <text x="515" y="420.43" text-anchor="middle" font-size="11" fill="#5b6474">Respondents (%)</text>
+</svg>

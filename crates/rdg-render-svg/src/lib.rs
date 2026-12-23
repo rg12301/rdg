@@ -4,8 +4,11 @@
 //! [`Theme`], through the looks resolved in `rdg_render_core::look` — the same ones the
 //! draw.io backend uses, so both outputs agree.
 
+mod chart;
 mod path;
 mod sequence;
+
+pub use chart::render_chart_svg;
 
 use anyhow::Result;
 use quick_xml::{

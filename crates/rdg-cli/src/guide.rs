@@ -142,7 +142,7 @@ EXIT CODES    0 written (warnings may be printed)   1 invalid input or failure
               With --strict, also 1 when layout anomalies remain.
 
 MORE          rdg --guide <rules|schema|nodes|edges|groups|styles|theming|sequence|
-                           typography|layout|output|all>
+                           typography|layout|output|charts|all>
               rdg --example   rdg --schema (JSON Schema)   rdg --list-icons
 ";
 
@@ -170,6 +170,8 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
+    /// Data charts (bar/column): the schema and what makes a chart read well.
+    Charts,
     /// All of the above.
     All,
 }
@@ -715,6 +717,40 @@ OUTPUT
 Exit codes: 0 success; 1 invalid input or failure (or anomalies, with --strict).
 ";
 
+const CHARTS: &str = "\
+CHARTS
+
+A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
+`column`). It has no nodes, edges or groups; title, description, theme, legend and
+canvas work as in every diagram.
+
+  diagram_type: bar
+  title: Quarterly revenue
+  categories: [Q1, Q2, Q3, Q4]         # one label per value
+  series:                              # one entry per colour, at most 8
+    - {name: North, values: [4.2, 4.8, 5.6, 6.3]}
+    - {name: South, values: [3.1, 3.5, 3.4, 4.1], color: \"#f47230\"}
+  stack: none                          # none (grouped) | stacked | percent
+  orientation: vertical                # vertical | horizontal
+  sort: none                           # none | asc | desc (by category total)
+  labels: auto                         # auto (one short series) | true | false
+  x: {title: Quarter}                  # the category axis: a title only
+  y: {title: Revenue ($M), min: 0, max: 8, format: auto}   # auto | ~s | ,
+
+  One series, written short:          data: {Python: 51.2, Go: 13.8, Rust: 12.6}
+
+RULES
+  Zero    Bars start at zero: `y.min` above 0 or `y.max` below 0 is an error.
+          Negative values grow down (or left); in a stack they stack below zero.
+  Series  At most as many series as the theme's palette (8). Fold the rest into
+          one \"Other\" series. Colours follow the series' order, never its rank.
+  Axes    One value axis. No dual axes: two measures of different scale are two
+          charts.
+  Labels  Keep category labels short. When the longest is wider than its column
+          the chart turns horizontal by itself (and says so); text never rotates.
+  Percent `stack: percent` shows each category as shares of 100%; values >= 0.
+";
+
 pub fn text(topic: Topic) -> String {
     match topic {
         Topic::Rules => RULES.into(),
@@ -728,6 +764,7 @@ pub fn text(topic: Topic) -> String {
         Topic::Typography => TYPOGRAPHY.into(),
         Topic::Layout => LAYOUT.into(),
         Topic::Output => OUTPUT.into(),
-        Topic::All => [RULES, SCHEMA, NODES, EDGES, GROUPS, STYLES, THEMING, SEQUENCE, TYPOGRAPHY, LAYOUT, OUTPUT].join("\n"),
+        Topic::Charts => CHARTS.into(),
+        Topic::All => [RULES, SCHEMA, NODES, EDGES, GROUPS, STYLES, THEMING, SEQUENCE, TYPOGRAPHY, LAYOUT, OUTPUT, CHARTS].join("\n"),
     }
 }

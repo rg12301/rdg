@@ -1,0 +1,295 @@
+//! draw.io for a chart [`Scene`]: every primitive an editable, ungrouped cell with a
+//! stable id (`chart-<n>`). Rects, circles and text are vertices; lines and polylines
+//! are free edges with no arrows; filled paths are `shape=stencil(...)` vertices.
+
+use std::fmt::Write as _;
+use std::io::Cursor;
+
+use anyhow::Result;
+use base64::Engine as _;
+use quick_xml::Writer;
+use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
+
+use rdg_chart::scene::{Anchor, Path, Scene, Seg, Shape, Stroke, num};
+
+type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
+
+/// The `.drawio` document of `scene`.
+///
+/// # Errors
+///
+/// XML serialisation failing (practically infallible).
+pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
+    let mut buf = Vec::with_capacity(16384);
+    let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
+    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
+    start(&mut w, "mxfile", &[("host", "aigraph-compiler"), ("version", "1.0")])?;
+    start(&mut w, "diagram", &[("id", "diagram-1"), ("name", "Page-1")])?;
+    start(
+        &mut w,
+        "mxGraphModel",
+        &[
+            ("dx", "1422"),
+            ("dy", "762"),
+            ("grid", "1"),
+            ("gridSize", "10"),
+            ("guides", "1"),
+            ("tooltips", "1"),
+            ("connect", "1"),
+            ("arrows", "1"),
+            ("fold", "1"),
+            ("page", "0"),
+            ("pageScale", "1"),
+            ("background", &scene.background),
+            ("math", "1"),
+            ("shadow", "0"),
+        ],
+    )?;
+    start(&mut w, "root", &[])?;
+    empty(&mut w, "mxCell", &[("id", "0")])?;
+    empty(&mut w, "mxCell", &[("id", "1"), ("parent", "0")])?;
+    // A locked, invisible frame keeps the margins when the drawing is exported.
+    let frame = "rounded=0;fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;connectable=0;selectable=0;";
+    vertex(&mut w, "chart-0", "", frame, (0.0, 0.0, scene.width, scene.height))?;
+    let font = &scene.font_family;
+    for (n, item) in scene.items.iter().enumerate() {
+        let id = format!("chart-{}", n + 1);
+        match &item.shape {
+            Shape::Rect(r) => {
+                let radius = r.corners.max();
+                let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
+                let style = format!("{rounding}fillColor={};strokeColor=none;html=1;", r.fill);
+                vertex(&mut w, &id, "", &style, (r.x, r.y, r.w, r.h))?;
+            }
+            Shape::Circle(c) => {
+                let style = format!("ellipse;html=1;fillColor={};{}", c.fill.as_deref().unwrap_or("none"), stroke_style(c.stroke.as_ref()));
+                vertex(&mut w, &id, "", &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
+            }
+            Shape::Text(t) => {
+                let align = match t.anchor {
+                    Anchor::Start => "left",
+                    Anchor::Middle => "center",
+                    Anchor::End => "right",
+                };
+                let mut style = format!(
+                    "text;html=0;strokeColor=none;fillColor=none;align={align};verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily={font};fontSize={};fontColor={};fontStyle={};",
+                    num(t.size),
+                    t.color,
+                    u8::from(t.bold)
+                );
+                if t.rotate != 0.0 {
+                    let _ = write!(style, "rotation={};", num(t.rotate));
+                }
+                vertex(&mut w, &id, &t.text, &style, (t.left(), t.top(), t.width, t.height))?;
+            }
+            Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)])?,
+            Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=1;", stroke_style(Some(&p.stroke))), &p.points)?,
+            Shape::Path(p) => {
+                let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
+                let (pw, ph) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
+                let style = format!(
+                    "shape=stencil({});html=1;fillColor={};{}",
+                    compress(&stencil(p, x0, y0, pw, ph)),
+                    p.fill.as_deref().unwrap_or("none"),
+                    stroke_style(p.stroke.as_ref())
+                );
+                vertex(&mut w, &id, "", &style, (x0, y0, pw, ph))?;
+            }
+        }
+    }
+    for name in ["root", "mxGraphModel", "diagram", "mxfile"] {
+        w.write_event(Event::End(BytesEnd::new(name)))?;
+    }
+    Ok(String::from_utf8(buf)?)
+}
+
+fn start(w: &mut W, name: &str, attrs: &[(&str, &str)]) -> Result<()> {
+    let mut e = BytesStart::new(name);
+    e.extend_attributes(attrs.iter().copied());
+    w.write_event(Event::Start(e))?;
+    Ok(())
+}
+
+fn empty(w: &mut W, name: &str, attrs: &[(&str, &str)]) -> Result<()> {
+    let mut e = BytesStart::new(name);
+    e.extend_attributes(attrs.iter().copied());
+    w.write_event(Event::Empty(e))?;
+    Ok(())
+}
+
+fn stroke_style(s: Option<&Stroke>) -> String {
+    match s {
+        None => "strokeColor=none;".into(),
+        Some(s) => {
+            let mut style = format!("strokeColor={};strokeWidth={};", s.color, num(s.width));
+            if let Some(d) = &s.dash {
+                let _ = write!(style, "dashed=1;dashPattern={};", d.replace(',', " "));
+            }
+            style
+        }
+    }
+}
+
+fn vertex(w: &mut W, id: &str, value: &str, style: &str, (x, y, width, height): (f64, f64, f64, f64)) -> Result<()> {
+    start(w, "mxCell", &[("id", id), ("value", value), ("style", style), ("vertex", "1"), ("parent", "1")])?;
+    empty(w, "mxGeometry", &[("x", &num(x)), ("y", &num(y)), ("width", &num(width)), ("height", &num(height)), ("as", "geometry")])?;
+    w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+    Ok(())
+}
+
+/// A free edge through `pts`: no arrows, no terminals, the inner points as waypoints.
+fn line(w: &mut W, id: &str, stroke: &str, pts: &[(f64, f64)]) -> Result<()> {
+    let style = format!("endArrow=none;startArrow=none;html=1;edgeStyle=none;{stroke}");
+    start(w, "mxCell", &[("id", id), ("value", ""), ("style", &style), ("edge", "1"), ("parent", "1")])?;
+    start(w, "mxGeometry", &[("relative", "1"), ("as", "geometry")])?;
+    let (Some(&first), Some(&last)) = (pts.first(), pts.last()) else {
+        anyhow::bail!("a line needs two points");
+    };
+    empty(w, "mxPoint", &[("x", &num(first.0)), ("y", &num(first.1)), ("as", "sourcePoint")])?;
+    empty(w, "mxPoint", &[("x", &num(last.0)), ("y", &num(last.1)), ("as", "targetPoint")])?;
+    if pts.len() > 2 {
+        start(w, "Array", &[("as", "points")])?;
+        for &(x, y) in &pts[1..pts.len() - 1] {
+            empty(w, "mxPoint", &[("x", &num(x)), ("y", &num(y))])?;
+        }
+        w.write_event(Event::End(BytesEnd::new("Array")))?;
+    }
+    w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
+    w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+    Ok(())
+}
+
+/// The stencil XML of `p`, in coordinates relative to its box at `(x0, y0)`.
+fn stencil(p: &Path, x0: f64, y0: f64, w: f64, h: f64) -> String {
+    let (x, y) = (|v: f64| num(v - x0), |v: f64| num(v - y0));
+    let mut s = format!(r#"<shape w="{}" h="{}" aspect="variable" strokewidth="inherit"><foreground><path>"#, num(w), num(h));
+    for seg in &p.segs {
+        let _ = match *seg {
+            Seg::Move(a, b) => write!(s, r#"<move x="{}" y="{}"/>"#, x(a), y(b)),
+            Seg::Line(a, b) => write!(s, r#"<line x="{}" y="{}"/>"#, x(a), y(b)),
+            Seg::Cubic(a, b, c, d, e, f) => write!(s, r#"<curve x1="{}" y1="{}" x2="{}" y2="{}" x3="{}" y3="{}"/>"#, x(a), y(b), x(c), y(d), x(e), y(f)),
+            Seg::Arc { rx, ry, rotation, large, sweep, x: ex, y: ey } => write!(
+                s,
+                r#"<arc rx="{}" ry="{}" x-axis-rotation="{}" large-arc-flag="{}" sweep-flag="{}" x="{}" y="{}"/>"#,
+                num(rx),
+                num(ry),
+                num(rotation),
+                u8::from(large),
+                u8::from(sweep),
+                x(ex),
+                y(ey)
+            ),
+            Seg::Close => write!(s, "<close/>"),
+        };
+    }
+    s.push_str("</path>");
+    s.push_str(match (p.fill.is_some(), p.stroke.is_some()) {
+        (true, true) => "<fillstroke/>",
+        (true, false) => "<fill/>",
+        _ => "<stroke/>",
+    });
+    s.push_str("</foreground></shape>");
+    s
+}
+
+/// draw.io's `Graph.compress`: base64 of raw deflate of `encodeURIComponent(xml)`.
+fn compress(xml: &str) -> String {
+    base64::engine::general_purpose::STANDARD.encode(stored_deflate(uri_encode(xml).as_bytes()))
+}
+
+/// JavaScript's `encodeURIComponent`.
+fn uri_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) {
+            out.push(char::from(b));
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+/// Raw deflate (RFC 1951) of `data` as stored blocks: no compression, no crate.
+fn stored_deflate(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() + 5 * (data.len() / 65535 + 1));
+    let mut chunks = data.chunks(65535).peekable();
+    if chunks.peek().is_none() {
+        out.extend_from_slice(&[1, 0, 0, 0xFF, 0xFF]);
+    }
+    while let Some(chunk) = chunks.next() {
+        out.push(u8::from(chunks.peek().is_none()));
+        let len = u16::try_from(chunk.len()).expect("chunks are at most 65535 bytes");
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&(!len).to_le_bytes());
+        out.extend_from_slice(chunk);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rdg_chart::scene::{Corners, Item, Line, Rect, Role};
+
+    /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
+    fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        loop {
+            let (head, rest) = d.split_at(5);
+            assert_eq!(head[0] & 0b110, 0, "a stored block");
+            let len = u16::from_le_bytes([head[1], head[2]]);
+            assert_eq!(!len, u16::from_le_bytes([head[3], head[4]]));
+            let (block, rest) = rest.split_at(usize::from(len));
+            out.extend_from_slice(block);
+            d = rest;
+            if head[0] & 1 == 1 {
+                assert!(d.is_empty());
+                return out;
+            }
+        }
+    }
+
+    #[test]
+    fn stored_deflate_round_trips_across_blocks() {
+        for n in [0usize, 1, 65535, 65536, 200_000] {
+            let data: Vec<u8> = (0..n).map(|i| (i * 7 % 251) as u8).collect();
+            let packed = stored_deflate(&data);
+            assert_eq!(packed.len(), n + 5 * n.div_ceil(65535).max(1));
+            assert_eq!(inflate_stored(&packed), data, "{n} bytes");
+        }
+        assert_eq!(uri_encode("<a b=\"1\"/>é"), "%3Ca%20b%3D%221%22%2F%3E%C3%A9");
+        let xml = "<shape/>";
+        let raw = base64::engine::general_purpose::STANDARD.decode(compress(xml)).unwrap();
+        assert_eq!(String::from_utf8(inflate_stored(&raw)).unwrap(), uri_encode(xml));
+    }
+
+    #[test]
+    fn primitives_become_plain_cells() {
+        let scene = Scene {
+            width: 100.0,
+            height: 80.0,
+            background: "#fff".into(),
+            font_family: "Inter".into(),
+            items: vec![
+                Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Rect(Rect { x: 1.0, y: 2.0, w: 24.0, h: 30.0, fill: "#257de0".into(), corners: Corners::uniform(4.0), hatch: None }) },
+                Item { role: Role::Grid, series: None, name: None, shape: Shape::Line(Line { x1: 0.0, y1: 5.0, x2: 90.0, y2: 5.0, stroke: Stroke { color: "#eee".into(), width: 1.0, dash: None } }) },
+                Item {
+                    role: Role::Mark,
+                    series: None,
+                    name: None,
+                    shape: Shape::Path(Path { segs: vec![Seg::Move(10.0, 10.0), Seg::Line(20.0, 10.0), Seg::Line(15.0, 20.0), Seg::Close], fill: Some("#000".into()), stroke: None }),
+                },
+            ],
+            notes: Vec::new(),
+        };
+        let x = render_chart_drawio(&scene).unwrap();
+        assert!(x.contains(r#"<mxCell id="1" parent="0"/>"#));
+        assert!(x.contains(r##"id="chart-1" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#257de0;"##));
+        assert!(x.contains(r#"style="endArrow=none;startArrow=none;"#) && x.contains(r#"as="targetPoint""#));
+        let enc = x.split("shape=stencil(").nth(1).unwrap().split(')').next().unwrap();
+        let raw = base64::engine::general_purpose::STANDARD.decode(enc).unwrap();
+        let xml = String::from_utf8(inflate_stored(&raw)).unwrap();
+        assert!(xml.starts_with("%3Cshape%20w%3D%2210%22%20h%3D%2210%22"), "{xml}");
+    }
+}

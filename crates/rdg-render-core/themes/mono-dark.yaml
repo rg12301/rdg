@@ -28,3 +28,13 @@ sequence:
   note: {fill: "#171717", stroke: "#a3a3a3", text: "#fafafa"}
   fragment: {stroke: "#d4d4d4", tab_fill: "#171717", tab_text: "#fafafa", guard_color: "#a3a3a3"}
   divider: {color: "#525252"}
+chart:
+  # Four greys, lightest first, then the same greys in another order: with the
+  # hatch (none, 45°, 135°, both by slot) every slot is a different pair.
+  palette: ["#d4d4d4", "#a3a3a3", "#737373", "#404040", "#737373", "#404040", "#d4d4d4", "#a3a3a3"]
+  sequential: ["#262626", "#404040", "#525252", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"]
+  diverging: ["#d4d4d4", "#383838", "#737373"]
+  axis: {color: "#737373", label_color: "#a3a3a3", title_color: "#a3a3a3"}
+  grid: {color: "#262626"}
+  value_label: {color: "#fafafa"}
+  legend: {color: "#a3a3a3"}

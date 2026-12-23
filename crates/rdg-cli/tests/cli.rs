@@ -354,6 +354,8 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
             .into_iter()
             .flat_map(|p| if p.is_dir() { entries(&p) } else { vec![p] })
             .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("yaml"))
+            // Charts have no arrows or ports (and no layout passes to report on).
+            .filter(|p| !rdg_schema::chart::is_chart_kind(&std::fs::read_to_string(p).expect("read fixture")))
             .collect();
         files.sort();
         for file in files {
@@ -1231,4 +1233,65 @@ edges:
             assert!(!(level && (0.0..=reach).contains(&gap)), "\"active open / SYN\" at y {y}..{} stands level with a leg of \"close / timeout\" at y {} ending {gap:.1} px short of it", y + h, s[0].1);
         }
     }
+}
+
+// -----------------------------------------------------------------------
+// Charts (`diagram_type: bar`): their own pipeline, same CLI
+// -----------------------------------------------------------------------
+
+const BAR_YAML: &str = "diagram_type: bar\ntitle: Revenue\ncategories: [Q1, Q2, Q3]\nseries:\n  - {name: North, values: [4, 5, 6]}\n  - {name: South, values: [3, -1, 4]}\n";
+
+/// Every start tag of a well-formed XML document `xml`, by name.
+fn xml_tags(xml: &str) -> Vec<String> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().check_end_names = true;
+    let mut tags = Vec::new();
+    loop {
+        match reader.read_event().expect("well-formed XML") {
+            Event::Start(e) | Event::Empty(e) => tags.push(String::from_utf8_lossy(e.name().as_ref()).into_owned()),
+            Event::Eof => return tags,
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn test_bar_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_bar.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], BAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Six bars, each titled with its series, category and value.
+    assert_eq!(svg.matches("<title>").count(), 6, "{svg}");
+    assert!(svg.contains("<title>South · Q2: \u{2212}1</title>"));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_bar.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], BAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    let tags = xml_tags(&xml);
+    assert_eq!(&tags[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert!(xml.contains(r#"<mxCell id="1" parent="0"/>"#) && xml.contains(r#"id="chart-1""#));
+    assert!(xml.contains("absoluteArcSize=1;arcSize=8;"), "bars are rounded rects");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_bar_chart_check_prints_valid() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], BAR_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: bar chart"), "stderr: {stderr}");
+}
+
+#[test]
+fn test_bar_chart_error_names_its_field_path() {
+    let yaml = "diagram_type: bar\ncategories: [A, B]\nseries:\n  - {name: a, values: [1, 2]}\n  - {name: b, values: [1]}\n";
+    let output = run_with_stdin(&["-o", "unused.svg"], yaml);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("series[1].values"), "stderr: {stderr}");
 }

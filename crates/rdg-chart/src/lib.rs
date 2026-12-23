@@ -1,0 +1,60 @@
+//! Data-driven chart kinds (`bar`, …).
+//!
+//! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
+//! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
+//! writers encode. Every design value (palette, sizes, gaps, colours) comes from the
+//! theme's `chart:` block.
+
+mod bar;
+mod chrome;
+pub mod format;
+pub mod scale;
+pub mod scene;
+
+use rdg_render_core::theme::Theme;
+use rdg_schema::chart::{ChartKind, ChartPayload};
+
+pub use scene::Scene;
+
+/// A problem with a chart payload, at a YAML path (`series[1].values`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Issue {
+    /// Blocks rendering (else a warning).
+    pub error: bool,
+    pub path: String,
+    pub message: String,
+    pub hint: Option<String>,
+}
+
+impl Issue {
+    fn error(path: &str, message: &str) -> Self {
+        Issue { error: true, path: path.into(), message: message.into(), hint: None }
+    }
+
+    fn warning(path: &str, message: &str) -> Self {
+        Issue { error: false, path: path.into(), message: message.into(), hint: None }
+    }
+}
+
+/// Every problem with `payload` drawn in `theme` (which sets the series limit).
+pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
+    match payload.kind() {
+        Ok(ChartKind::Bar) => bar::issues(payload, theme.chart.palette.len()),
+        Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
+    }
+}
+
+/// Lays `payload` out in `theme`.
+///
+/// # Errors
+///
+/// A payload [`validate`] finds an error in.
+pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
+    if let Some(i) = validate(payload, theme).into_iter().find(|i| i.error) {
+        anyhow::bail!("{}: {}", i.path, i.message);
+    }
+    let ctx = chrome::Ctx::new(theme);
+    match payload.kind()? {
+        ChartKind::Bar => Ok(bar::layout(payload, &ctx)),
+    }
+}

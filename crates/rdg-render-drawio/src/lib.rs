@@ -9,10 +9,12 @@
 //! * Coordinates from the layout engine are injected into `<mxGeometry … as="geometry" />`.
 //! * Semantic node types are mapped to pre-coded draw.io `style=` strings.
 
+mod chart;
 mod html;
 mod sequence;
 mod style;
 
+pub use chart::render_chart_drawio;
 pub use style::{edge_style, group_style, marker_style, node_style};
 
 use anyhow::Result;

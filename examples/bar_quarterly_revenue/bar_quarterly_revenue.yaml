@@ -1,0 +1,14 @@
+# Grouped columns: two regions side by side per quarter, with axis titles.
+diagram_type: bar
+title: Quarterly revenue by region
+description: North America grew every quarter; Europe dipped in Q3 before recovering.
+categories: [Q1 2026, Q2 2026, Q3 2026, Q4 2026]
+series:
+  - name: North America
+    values: [4.2, 4.8, 5.6, 6.3]
+  - name: Europe
+    values: [3.1, 3.5, 3.4, 4.1]
+x:
+  title: Quarter
+y:
+  title: Revenue ($M)

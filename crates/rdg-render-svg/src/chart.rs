@@ -1,0 +1,221 @@
+//! SVG for a chart [`Scene`]: one plain element per primitive, numbers with at most two
+//! decimals, so the output is deterministic.
+
+use std::io::Cursor;
+
+use anyhow::Result;
+use quick_xml::Writer;
+use quick_xml::events::{BytesDecl, BytesText, Event};
+
+use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, num};
+
+use crate::{W, close, el, open, text_el};
+
+/// The SVG document of `scene`.
+///
+/// # Errors
+///
+/// XML serialisation failing (practically infallible).
+pub fn render_chart_svg(scene: &Scene) -> Result<String> {
+    let mut buf = Vec::with_capacity(16384);
+    let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
+    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
+    open(
+        &mut w,
+        "svg",
+        &[
+            ("xmlns", "http://www.w3.org/2000/svg".into()),
+            ("version", "1.1".into()),
+            ("width", num(scene.width)),
+            ("height", num(scene.height)),
+            ("viewBox", format!("0 0 {} {}", num(scene.width), num(scene.height))),
+            ("font-family", scene.font_family.clone()),
+        ],
+    )?;
+    // Each distinct hatch becomes one pattern, numbered in order of first use.
+    let mut hatches: Vec<&Hatch> = Vec::new();
+    for item in &scene.items {
+        if let Shape::Rect(r) = &item.shape {
+            if let Some(h) = r.hatch.as_ref().filter(|h| !hatches.contains(h)) {
+                hatches.push(h);
+            }
+        }
+    }
+    if !hatches.is_empty() {
+        open(&mut w, "defs", &[])?;
+        for (i, h) in hatches.iter().enumerate() {
+            let s = num(h.spacing);
+            let angle = if h.kind == HatchKind::Back { "135" } else { "45" };
+            open(&mut w, "pattern", &[("id", format!("hatch-{i}")), ("patternUnits", "userSpaceOnUse".into()), ("width", s.clone()), ("height", s.clone()), ("patternTransform", format!("rotate({angle})"))])?;
+            let line = |w: &mut W, x2: &str, y2: &str| el(w, "line", &[("x1", "0".into()), ("y1", "0".into()), ("x2", x2.into()), ("y2", y2.into()), ("stroke", h.color.clone()), ("stroke-width", num(h.width))]);
+            line(&mut w, "0", &s)?;
+            if h.kind == HatchKind::Cross {
+                line(&mut w, &s, "0")?;
+            }
+            close(&mut w, "pattern")?;
+        }
+        close(&mut w, "defs")?;
+    }
+    el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", scene.background.clone())])?;
+    for item in &scene.items {
+        let titled = item.role == Role::Mark && item.name.is_some();
+        if titled {
+            open(&mut w, "g", &[])?;
+            open(&mut w, "title", &[])?;
+            w.write_event(Event::Text(BytesText::new(item.name.as_deref().unwrap_or_default())))?;
+            close(&mut w, "title")?;
+        }
+        shape(&mut w, item, &hatches)?;
+        if titled {
+            close(&mut w, "g")?;
+        }
+    }
+    close(&mut w, "svg")?;
+    Ok(String::from_utf8(buf)?)
+}
+
+fn stroke_attrs(s: &Stroke) -> Vec<(&'static str, String)> {
+    let mut a = vec![("stroke", s.color.clone()), ("stroke-width", num(s.width))];
+    if let Some(d) = &s.dash {
+        a.push(("stroke-dasharray", d.clone()));
+    }
+    a
+}
+
+/// A rectangle with per-corner radii as a path.
+fn rounded_rect(x: f64, y: f64, w: f64, h: f64, c: Corners) -> String {
+    let arc = |d: &mut String, r: f64, ex: f64, ey: f64| {
+        if r > 0.0 {
+            d.push_str(&format!("A{} {} 0 0 1 {} {}", num(r), num(r), num(ex), num(ey)));
+        }
+    };
+    let mut d = format!("M{} {}H{}", num(x + c.tl), num(y), num(x + w - c.tr));
+    arc(&mut d, c.tr, x + w, y + c.tr);
+    d.push_str(&format!("V{}", num(y + h - c.br)));
+    arc(&mut d, c.br, x + w - c.br, y + h);
+    d.push_str(&format!("H{}", num(x + c.bl)));
+    arc(&mut d, c.bl, x, y + h - c.bl);
+    d.push_str(&format!("V{}", num(y + c.tl)));
+    arc(&mut d, c.tl, x + c.tl, y);
+    d.push('Z');
+    d
+}
+
+fn path_data(segs: &[Seg]) -> String {
+    let mut d = String::new();
+    for s in segs {
+        match *s {
+            Seg::Move(x, y) => d.push_str(&format!("M{} {}", num(x), num(y))),
+            Seg::Line(x, y) => d.push_str(&format!("L{} {}", num(x), num(y))),
+            Seg::Cubic(a, b, c, e, x, y) => d.push_str(&format!("C{} {} {} {} {} {}", num(a), num(b), num(c), num(e), num(x), num(y))),
+            Seg::Arc { rx, ry, rotation, large, sweep, x, y } => {
+                d.push_str(&format!("A{} {} {} {} {} {} {}", num(rx), num(ry), num(rotation), u8::from(large), u8::from(sweep), num(x), num(y)));
+            }
+            Seg::Close => d.push('Z'),
+        }
+    }
+    d
+}
+
+fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
+    match &item.shape {
+        Shape::Rect(r) => {
+            let geometry = |fill: String| -> Vec<(&'static str, String)> {
+                if r.corners.is_uniform() {
+                    let mut a = vec![("x", num(r.x)), ("y", num(r.y)), ("width", num(r.w)), ("height", num(r.h))];
+                    if r.corners.tl > 0.0 {
+                        a.push(("rx", num(r.corners.tl)));
+                    }
+                    a.push(("fill", fill));
+                    a
+                } else {
+                    vec![("d", rounded_rect(r.x, r.y, r.w, r.h, r.corners)), ("fill", fill)]
+                }
+            };
+            let name = if r.corners.is_uniform() { "rect" } else { "path" };
+            el(w, name, &geometry(r.fill.clone()))?;
+            if let Some(i) = r.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
+                el(w, name, &geometry(format!("url(#hatch-{i})")))?;
+            }
+        }
+        Shape::Line(l) => {
+            let mut a = vec![("x1", num(l.x1)), ("y1", num(l.y1)), ("x2", num(l.x2)), ("y2", num(l.y2))];
+            a.extend(stroke_attrs(&l.stroke));
+            if l.x1 == l.x2 || l.y1 == l.y2 {
+                a.push(("shape-rendering", "crispEdges".into()));
+            }
+            el(w, "line", &a)?;
+        }
+        Shape::Polyline(p) => {
+            let pts: Vec<String> = p.points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&p.stroke));
+            a.push(("stroke-linejoin", "round".into()));
+            a.push(("stroke-linecap", "round".into()));
+            el(w, "polyline", &a)?;
+        }
+        Shape::Path(p) => {
+            let mut a = vec![("d", path_data(&p.segs)), ("fill", p.fill.clone().unwrap_or_else(|| "none".into()))];
+            if let Some(s) = &p.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "path", &a)?;
+        }
+        Shape::Circle(c) => {
+            let mut a = vec![("cx", num(c.cx)), ("cy", num(c.cy)), ("r", num(c.r)), ("fill", c.fill.clone().unwrap_or_else(|| "none".into()))];
+            if let Some(s) = &c.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "circle", &a)?;
+        }
+        Shape::Text(t) => {
+            let anchor = match t.anchor {
+                Anchor::Start => "start",
+                Anchor::Middle => "middle",
+                Anchor::End => "end",
+            };
+            let y = t.baseline_y();
+            let mut a = vec![("x", num(t.x)), ("y", num(y)), ("text-anchor", anchor.into()), ("font-size", num(t.size))];
+            if t.bold {
+                a.push(("font-weight", "bold".into()));
+            }
+            a.push(("fill", t.color.clone()));
+            if t.rotate != 0.0 {
+                a.push(("transform", format!("rotate({} {} {})", num(t.rotate), num(t.x), num(t.y))));
+            }
+            text_el(w, &a, &t.text)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rdg_chart::scene::{Baseline, Rect, Side, Text};
+
+    fn item(shape: Shape) -> Item {
+        Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }
+    }
+
+    #[test]
+    fn a_scene_becomes_plain_svg_with_trimmed_numbers() {
+        let hatch = Hatch { kind: HatchKind::Cross, color: "#fff".into(), spacing: 6.0, width: 1.25 };
+        let scene = Scene {
+            width: 200.0,
+            height: 100.0,
+            background: "#ffffff".into(),
+            font_family: "Inter".into(),
+            items: vec![
+                item(Shape::Rect(Rect { x: 10.0, y: 20.125, w: 24.0, h: 50.0, fill: "#257de0".into(), corners: Corners::data_end(4.0, Side::Top), hatch: Some(hatch) })),
+                item(Shape::Text(Text { x: 5.0, y: 5.0, text: "<Q1>".into(), anchor: Anchor::End, baseline: Baseline::Hanging, size: 11.0, bold: false, color: "#111".into(), rotate: 0.0, width: 20.0, height: 10.0 })),
+            ],
+            notes: Vec::new(),
+        };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"d="M14 20.13H30A4 4 0 0 1 34 24.13V70.13H10V24.13A4 4 0 0 1 14 20.13Z" fill="#257de0""##), "{svg}");
+        assert!(svg.contains(r#"fill="url(#hatch-0)""#) && svg.contains("<pattern id=\"hatch-0\""));
+        assert!(svg.contains("<title>a · Q1: 3</title>"));
+        assert!(svg.contains(r#"y="12.8" text-anchor="end""#) && svg.contains("&lt;Q1&gt;"));
+    }
+}

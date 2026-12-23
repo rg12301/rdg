@@ -95,6 +95,111 @@ pub struct Theme {
     pub shapes: BTreeMap<String, String>,
     /// Sequence diagrams: lifelines, activations, notes, fragments, dividers.
     pub sequence: SequenceTheme,
+    /// Charts (bar, …): palette, ramps, axes, gridlines, marks, labels, legend.
+    pub chart: ChartTheme,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartTheme {
+    /// Categorical series colours, in this fixed order (validated for colour-vision
+    /// deficiencies as a sequence, so never reordered or cycled). A chart with more
+    /// series than slots is an error.
+    pub palette: Vec<String>,
+    /// Sequential ramp, low to high.
+    pub sequential: Vec<String>,
+    /// Diverging ramp: low, mid (a neutral grey), high.
+    pub diverging: Vec<String>,
+    /// Hatch marks per series (45°, 135°, both) so identity survives without colour.
+    pub hatch: bool,
+    /// Distance between hatch lines, px.
+    pub hatch_spacing: f64,
+    /// Width of a hatch line, px.
+    pub hatch_width: f64,
+    pub plot: ChartPlot,
+    pub axis: ChartAxis,
+    pub grid: ChartGrid,
+    pub bar: ChartBar,
+    pub value_label: ChartValueLabel,
+    pub legend: ChartLegend,
+}
+
+/// The inner plot area; the canvas grows for the title, legend and axis labels.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartPlot {
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartAxis {
+    /// The zero baseline.
+    pub color: String,
+    pub width: f64,
+    /// How far a value gridline runs past the plot toward its label, px.
+    pub tick_length: f64,
+    /// About one value tick per this many px of a horizontal value axis.
+    pub tick_spacing_x: f64,
+    /// About one value tick per this many px of a vertical value axis.
+    pub tick_spacing_y: f64,
+    pub label_size: f64,
+    pub label_color: String,
+    /// Space between an axis label and what it labels, px.
+    pub label_gap: f64,
+    pub title_size: f64,
+    pub title_color: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartGrid {
+    pub color: String,
+    pub width: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartBar {
+    /// A bar is never thicker than this, px; the rest of its band is air.
+    pub max_width: f64,
+    /// Corner radius at the data end (the baseline end stays square), px.
+    pub radius: f64,
+    /// Surface gap between touching bars and between stack segments, px.
+    pub gap: f64,
+    /// Share of each category's band left empty between bands (outer padding: half).
+    pub padding: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartValueLabel {
+    pub size: f64,
+    /// Text colour of a label outside its bar.
+    pub color: String,
+    /// Space between a bar's end and its label, px.
+    pub gap: f64,
+    /// A label goes inside a stack segment only with this much room on every side, px.
+    pub padding: f64,
+    /// Text on a dark fill (inside a segment); whichever of the two contrasts more wins.
+    pub on_dark: String,
+    /// Text on a light fill.
+    pub on_light: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartLegend {
+    /// Side of a series swatch, px.
+    pub swatch: f64,
+    pub radius: f64,
+    /// Swatch to text, px.
+    pub gap: f64,
+    /// Between items, px.
+    pub item_gap: f64,
+    pub size: f64,
+    pub color: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

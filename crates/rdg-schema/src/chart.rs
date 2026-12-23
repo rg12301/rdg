@@ -1,0 +1,358 @@
+//! Chart payloads: data-driven kinds (`bar`, …) that have no nodes or edges.
+//!
+//! A chart is laid out from its data, not from a graph, so it has its own payload. The
+//! header fields (`diagram_type`, `title`, `description`, `theme`, `legend`, `canvas`)
+//! are spelled and aliased exactly as in [`crate::DiagramPayload`].
+
+use anyhow::Result;
+use serde::de::{self, Deserializer, Visitor};
+use serde::Deserialize;
+
+use crate::CanvasConfig;
+
+/// The `diagram_type` values that make a payload a chart.
+pub const CHART_KINDS: &[&str] = &["bar", "column"];
+
+/// The chart kinds rdg draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChartKind {
+    /// Bars or columns, grouped or stacked.
+    Bar,
+}
+
+/// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
+/// `kind`). Reads nothing else, so a malformed chart still reaches the chart parser and
+/// its own error messages.
+pub fn is_chart_kind(yaml: &str) -> bool {
+    let Ok(serde_yaml::Value::Mapping(m)) = serde_yaml::from_str::<serde_yaml::Value>(yaml) else {
+        return false;
+    };
+    ["diagram_type", "type", "kind"]
+        .iter()
+        .filter_map(|k| m.get(*k).and_then(serde_yaml::Value::as_str))
+        .any(|v| CHART_KINDS.contains(&v.trim().to_ascii_lowercase().as_str()))
+}
+
+/// Root of a chart payload.
+///
+/// ```yaml
+/// diagram_type: bar
+/// title: Revenue by quarter
+/// categories: [Q1, Q2, Q3, Q4]
+/// series:
+///   - {name: "2025", values: [12, 15, 14, 19]}
+/// ```
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartPayload {
+    /// The chart kind: `bar` (or `column`, the same vertical bars).
+    #[serde(alias = "type", alias = "kind")]
+    pub diagram_type: String,
+    #[serde(default, alias = "name")]
+    pub title: Option<String>,
+    #[serde(default, alias = "subtitle", alias = "desc")]
+    pub description: Option<String>,
+    /// Theme name or `{extends: <name>, …overrides}`, as for diagrams.
+    #[serde(default)]
+    pub theme: Option<serde_yaml::Value>,
+    /// Draw the series legend (default: when there are two or more series).
+    #[serde(default)]
+    pub legend: Option<bool>,
+    #[serde(default)]
+    pub canvas: Option<CanvasConfig>,
+    /// Category labels along the category axis, in order.
+    #[serde(default, deserialize_with = "scalar_labels")]
+    pub categories: Vec<String>,
+    /// The series, each with one value per category.
+    #[serde(default, alias = "datasets")]
+    pub series: Vec<SeriesDef>,
+    /// One series in short form: an ordered map of category → value.
+    #[serde(default)]
+    pub data: Option<serde_yaml::Mapping>,
+    #[serde(default)]
+    pub stack: Stack,
+    #[serde(default, alias = "direction")]
+    pub orientation: Orientation,
+    #[serde(default)]
+    pub sort: Sort,
+    /// Value labels at the bar ends: `auto` (one series, at most 12 bars), `true`, `false`.
+    #[serde(default)]
+    pub labels: Labels,
+    /// The category axis.
+    #[serde(default)]
+    pub x: Option<AxisDef>,
+    /// The value axis (also for horizontal bars).
+    #[serde(default)]
+    pub y: Option<AxisDef>,
+}
+
+/// One named series of values.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeriesDef {
+    #[serde(default, alias = "label", deserialize_with = "scalar_label")]
+    pub name: String,
+    #[serde(alias = "data")]
+    pub values: Vec<f64>,
+    /// Fill colour (honoured when the theme allows custom colours).
+    #[serde(default, alias = "colour")]
+    pub color: Option<String>,
+}
+
+/// One axis: its title, an explicit range, the number format.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AxisDef {
+    #[serde(default, alias = "label")]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub min: Option<f64>,
+    #[serde(default)]
+    pub max: Option<f64>,
+    #[serde(default)]
+    pub format: Option<NumberFormat>,
+}
+
+/// How tick and value numbers are written.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+pub enum NumberFormat {
+    /// Thousands separators under 10,000, compact SI (10K, 2.5M, 1.2B) at or above.
+    #[default]
+    #[serde(rename = "auto")]
+    Auto,
+    /// Always compact SI.
+    #[serde(rename = "~s", alias = "s", alias = "si")]
+    Si,
+    /// Always in full, with thousands separators.
+    #[serde(rename = ",", alias = "full", alias = ",d")]
+    Full,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Stack {
+    /// Series side by side in each category.
+    #[default]
+    #[serde(alias = "grouped")]
+    None,
+    /// Series on top of each other.
+    Stacked,
+    /// Stacked, each category normalised to 100%.
+    Percent,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Orientation {
+    #[default]
+    Vertical,
+    Horizontal,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sort {
+    /// Author order.
+    #[default]
+    None,
+    Asc,
+    Desc,
+}
+
+/// Value labels: `auto`, `true` or `false`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Labels {
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
+impl<'de> Deserialize<'de> for Labels {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct V;
+        impl Visitor<'_> for V {
+            type Value = Labels;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("auto, true or false")
+            }
+            fn visit_bool<E: de::Error>(self, v: bool) -> std::result::Result<Labels, E> {
+                Ok(if v { Labels::On } else { Labels::Off })
+            }
+            fn visit_str<E: de::Error>(self, v: &str) -> std::result::Result<Labels, E> {
+                match v {
+                    "auto" => Ok(Labels::Auto),
+                    "true" | "on" => Ok(Labels::On),
+                    "false" | "off" => Ok(Labels::Off),
+                    other => Err(E::unknown_variant(other, &["auto", "true", "false"])),
+                }
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+/// A scalar (string, number, bool) as label text: `2024` is a fine category.
+fn scalar_text<E: de::Error>(v: &serde_yaml::Value) -> std::result::Result<String, E> {
+    match v {
+        serde_yaml::Value::String(s) => Ok(s.clone()),
+        serde_yaml::Value::Number(n) => Ok(n.to_string()),
+        serde_yaml::Value::Bool(b) => Ok(b.to_string()),
+        _ => Err(E::custom("expected a label (text or a number)")),
+    }
+}
+
+fn scalar_label<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
+    scalar_text(&serde_yaml::Value::deserialize(d)?)
+}
+
+fn scalar_labels<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
+    Vec::<serde_yaml::Value>::deserialize(d)?.iter().map(scalar_text).collect()
+}
+
+/// serde's "unknown variant `x`, expected one of `a`, `b`" → "did you mean `a`?" when one
+/// is close (an enum value typo: `stack: stacke`).
+fn unknown_variant_hint(msg: &str) -> Option<String> {
+    let (prefix, rest) = msg.split_once("unknown variant `")?;
+    let (word, rest) = rest.split_once('`')?;
+    let expected: Vec<&str> = rest.split('`').skip(1).step_by(2).collect();
+    let best = crate::closest_match(word, expected.iter().copied())?;
+    Some(format!("{prefix}unknown value `{word}` — did you mean `{best}`? (one of {})", expected.join(", ")))
+}
+
+impl ChartPayload {
+    /// Parse a chart payload.
+    ///
+    /// # Errors
+    ///
+    /// Malformed YAML, an unknown key or an unknown value (with a "did you mean" when one
+    /// is close).
+    pub fn from_yaml(input: &str) -> Result<Self> {
+        serde_yaml::from_str(input).map_err(|e| {
+            let msg = e.to_string();
+            let hinted = crate::unknown_field_hint(&msg).or_else(|| unknown_variant_hint(&msg));
+            anyhow::anyhow!(hinted.unwrap_or(msg)).context("failed to deserialize YAML chart payload")
+        })
+    }
+
+    /// The kind this payload draws.
+    ///
+    /// # Errors
+    ///
+    /// A `diagram_type` that is not a chart kind.
+    pub fn kind(&self) -> Result<ChartKind> {
+        match self.diagram_type.trim().to_ascii_lowercase().as_str() {
+            "bar" | "column" => Ok(ChartKind::Bar),
+            other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
+        }
+    }
+}
+
+/// The chart properties of the JSON schema, spliced into the root `properties`.
+const SCHEMA_PROPERTIES: &str = r##"    "categories": {
+      "type": "array",
+      "items": { "type": ["string", "number"] },
+      "description": "Charts: category labels along the category axis, in order"
+    },
+    "series": {
+      "type": "array",
+      "description": "Charts: the series (at most the theme palette's length, 8; fold the rest into \"Other\"), each with one value per category",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["values"],
+        "properties": {
+          "name": { "type": ["string", "number"], "description": "Series name, shown in the legend" },
+          "values": { "type": "array", "items": { "type": "number" } },
+          "color": { "type": "string", "description": "Fill colour (themes with custom_colors only)" }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": { "type": "number" },
+      "description": "Charts: one series in short form, an ordered map of category label → value (instead of categories + series)"
+    },
+    "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar charts: side by side (none), stacked, or stacked to 100% (percent)" },
+    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "default": "vertical", "description": "Bar charts: vertical columns or horizontal bars (long category labels switch to horizontal on their own)" },
+    "sort": { "type": "string", "enum": ["none", "asc", "desc"], "default": "none", "description": "Bar charts: order categories by their total (none = author order)" },
+    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars)" },
+    "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category axis" },
+    "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
+"##;
+
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] },
+  "else": { "required": ["nodes", "edges"] },
+"##;
+
+const SCHEMA_DEFINITIONS: &str = r##"    "chart_axis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "min": { "type": "number", "description": "Value axis start (bars: at most 0)" },
+        "max": { "type": "number", "description": "Value axis end (bars: at least 0)" },
+        "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "auto: 1,234 under 10,000 and 12K above; ~s: always compact; , (full): always in full" }
+      }
+    },
+"##;
+
+/// The diagram JSON schema with the chart properties added and `nodes`/`edges` required
+/// only of non-chart kinds.
+pub(crate) fn extend_json_schema(base: &str) -> String {
+    const PROPS: &str = "  \"properties\": {\n";
+    const REQUIRED: &str = "  \"required\": [\"nodes\", \"edges\"],\n";
+    const DEFS: &str = "  \"definitions\": {\n";
+    assert!(base.contains(PROPS) && base.contains(REQUIRED) && base.contains(DEFS), "the diagram schema keeps its root anchors");
+    base.replacen(PROPS, &format!("{PROPS}{SCHEMA_PROPERTIES}"), 1)
+        .replacen(REQUIRED, SCHEMA_REQUIRED, 1)
+        .replacen(DEFS, &format!("{DEFS}{SCHEMA_DEFINITIONS}"), 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chart_kinds_are_detected_from_any_type_key() {
+        assert!(is_chart_kind("diagram_type: bar\ncategories: [a]\n"));
+        assert!(is_chart_kind("type: Column\n"));
+        assert!(!is_chart_kind("diagram_type: flowchart\nnodes: []\n"));
+        assert!(!is_chart_kind("nodes: [\n"));
+    }
+
+    #[test]
+    fn a_bar_payload_parses_with_number_categories_and_short_data() {
+        let p = ChartPayload::from_yaml("diagram_type: bar\ncategories: [2024, Q2]\nseries: [{name: 2025, values: [1, 2.5]}]\nlabels: true\nstack: grouped\n").unwrap();
+        assert_eq!(p.categories, ["2024", "Q2"]);
+        assert_eq!(p.series[0].name, "2025");
+        assert_eq!(p.labels, Labels::On);
+        assert_eq!(p.stack, Stack::None);
+        let d = ChartPayload::from_yaml("type: bar\ndata: {b: 2, a: 1}\ny: {format: \"~s\"}\n").unwrap();
+        let keys: Vec<&str> = d.data.as_ref().unwrap().keys().filter_map(serde_yaml::Value::as_str).collect();
+        assert_eq!(keys, ["b", "a"], "author order is kept");
+        assert_eq!(d.y.unwrap().format, Some(NumberFormat::Si));
+    }
+
+    #[test]
+    fn an_unknown_value_names_the_closest_one() {
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: bar\nstack: stacke\n").unwrap_err());
+        assert!(e.contains("did you mean `stacked`"), "{e}");
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: bar\ncategoris: [a]\n").unwrap_err());
+        assert!(e.contains("did you mean `categories`"), "{e}");
+    }
+
+    #[test]
+    fn the_schema_is_one_json_document_with_the_chart_fields() {
+        let s = crate::DiagramPayload::json_schema();
+        let v: serde_yaml::Value = serde_yaml::from_str(s).expect("the schema parses");
+        let props = v.get("properties").unwrap();
+        assert!(props.get("categories").is_some() && props.get("nodes").is_some());
+        assert!(v.get("definitions").unwrap().get("chart_axis").is_some());
+        assert!(v.get("else").is_some() && v.get("required").is_none());
+        // YAML accepts what JSON does not: a trailing comma before a closing bracket.
+        let squeezed: String = s.split_whitespace().collect();
+        assert!(!squeezed.contains(",}") && !squeezed.contains(",]"), "no trailing commas");
+    }
+}

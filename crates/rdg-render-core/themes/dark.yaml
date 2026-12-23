@@ -29,3 +29,10 @@ sequence:
   note: {fill: "#3f3a1c", stroke: "#a3872f", text: "#fde68a"}
   fragment: {stroke: "#64748b", tab_fill: "#1e293b", tab_text: "#f8fafc", guard_color: "#94a3b8"}
   divider: {color: "#334155"}
+chart:
+  palette: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+  diverging: ["#338ced", "#383838", "#eb6263"]
+  axis: {color: "#64748b", label_color: "#94a3b8", title_color: "#94a3b8"}
+  grid: {color: "#1e293b"}
+  value_label: {color: "#f8fafc"}
+  legend: {color: "#94a3b8"}
