@@ -9,12 +9,12 @@
 //! labels and nothing else. A vertical chart whose widest category label is wider than
 //! its bars' band is drawn horizontally instead: labels are never rotated.
 
-use rdg_schema::chart::{ChartPayload, Labels, NumberFormat, Orientation, Sort, Stack};
+use rdg_schema::chart::{ChartPayload, Labels, Orientation, Sort, Stack};
 
 use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
-use crate::format::Format;
-use crate::scale::{Band, Linear, nice, tick_step, ticks};
+use crate::axis::ValueAxis;
+use crate::scale::Band;
 use crate::scene::{Anchor, Baseline, Corners, Item, Line, Rect, Role, Scene, Shape, Side, Stroke};
 
 /// The data, normalised from either `categories` + `series` or `data`.
@@ -229,17 +229,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Value scale --------------------------------------------------------------------
     let count = if horizontal { pw / ax.tick_spacing_x } else { ph / ax.tick_spacing_y }.max(2.0);
-    let (lo, hi) = data.extent(p.stack);
     let y = p.y.clone().unwrap_or_default();
-    let mut domain = if lo == hi { (0.0, 1.0) } else { nice((lo, hi), count) };
-    if p.stack != Stack::Percent {
-        domain = (y.min.unwrap_or(domain.0), y.max.unwrap_or(domain.1));
-    }
-    let tick_values = ticks(domain.0, domain.1, count);
-    let step = tick_step(domain.0, domain.1, count).abs();
-    let axis_fmt = Format::for_ticks(step, domain.0.abs().max(domain.1.abs()), y.format.unwrap_or(NumberFormat::Auto), p.stack == Stack::Percent);
+    let axis = ValueAxis::new(data.extent(p.stack), count, &y, p.stack == Stack::Percent, if horizontal { (0.0, pw) } else { (ph, 0.0) });
+    let (scale, tick_values, axis_fmt) = (axis.scale, &axis.ticks, axis.format);
     let value_fmt = axis_fmt.for_values(&data.series.iter().flat_map(|s| s.values.iter().copied()).collect::<Vec<_>>());
-    let scale = Linear { domain, range: if horizontal { (0.0, pw) } else { (ph, 0.0) } };
     let zero = scale.map(0.0);
     let dist = |v: f64| (scale.map(v) - zero).abs();
 
@@ -369,13 +362,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     // --- Axis labels and titles ---------------------------------------------------------
     let (gap, lh) = (ax.label_gap, ctx.line_height(ax.label_size));
     let label = |x, y, s: &str, anchor, baseline| item(Role::Axis, None, ctx.text(x, y, s, anchor, baseline, ax.label_size, false, &ax.label_color));
-    for &t in &tick_values {
-        let s = axis_fmt.format(t);
-        items.push(if horizontal {
-            label(scale.map(t), ph + ax.tick_length + gap, &s, Anchor::Middle, Baseline::Hanging)
-        } else {
-            label(-ax.tick_length - gap, scale.map(t), &s, Anchor::End, Baseline::Middle)
-        });
+    for &t in tick_values {
+        items.push(if horizontal { label(scale.map(t), ph + ax.tick_length + gap, &axis_fmt.format(t), Anchor::Middle, Baseline::Hanging) } else { axis.left_label(ctx, t) });
     }
     for (i, cat) in data.categories.iter().enumerate() {
         let mid = band.at(i) + band.bandwidth / 2.0;
@@ -399,9 +387,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
     } else {
         if let Some(t) = value_title {
-            let top_label = tick_values.iter().map(|&t| scale.map(t) - lh / 2.0).fold(0.0, f64::min);
-            let widest = tick_values.iter().map(|&t| ctx.text_width(&axis_fmt.format(t), ax.label_size)).fold(0.0, f64::max);
-            items.push(title(-ax.tick_length - gap - widest, over(top_label - gap), t, Anchor::Start, Baseline::Alphabetic));
+            items.push(axis.left_title(ctx, t));
         }
         if let Some(t) = category_title {
             items.push(title(pw / 2.0, under_bottom_labels, t, Anchor::Middle, Baseline::Hanging));

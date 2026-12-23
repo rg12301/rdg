@@ -721,8 +721,8 @@ const CHARTS: &str = "\
 CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
-`column`). It has no nodes, edges or groups; title, description, theme, legend and
-canvas work as in every diagram.
+`column`), `line` or `area`. It has no nodes, edges or groups; title, description,
+theme, legend and canvas work as in every diagram.
 
   diagram_type: bar
   title: Quarterly revenue
@@ -749,6 +749,31 @@ RULES
   Labels  Keep category labels short. When the longest is wider than its column
           the chart turns horizontal by itself (and says so); text never rotates.
   Percent `stack: percent` shows each category as shares of 100%; values >= 0.
+
+LINE AND AREA
+
+  diagram_type: line                   # or area
+  title: Checkout API latency
+  categories: [2026-01-05, 2026-01-12, 2026-01-19]   # ISO dates, numbers or labels
+  series:
+    - {name: p50, values: [118, null, 131]}          # null leaves a gap
+    - {name: p99, values: [455, 480, 690]}
+  markers: auto                        # auto (<= 12 points a series) | true | false
+  stack: none                          # area only: none | stacked | percent
+  x: {title: Week}
+  y: {title: Latency (ms), min: 0, max: 900, format: auto}
+
+  Points instead of categories:       - {name: gzip, points: [[256, 910], [1024, 820]]}
+                                      (x all numbers or all ISO dates)
+
+  X axis  ISO dates (2026, 2026-03, 2026-03-02, 2026-03-02T14:30) give a time axis,
+          labelled `Jan 2026`, `Feb`, `Mar` (the year where it changes); numbers a
+          linear axis; anything else evenly spaced labels.
+  Zero    A line's axis need not include 0; an area's does (`y.min` above 0 is an
+          error). Stacked areas need the same x values in every series, values >= 0.
+  Names   Two to four named series are labelled at their line ends, not in a
+          legend; more series (or `legend: true`) take a legend. At most 8 series.
+  Lines   Straight between points, never smoothed; one value axis.
 ";
 
 pub fn text(topic: Topic) -> String {

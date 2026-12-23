@@ -1287,6 +1287,41 @@ fn test_bar_chart_check_prints_valid() {
     assert!(stderr.contains("✓ valid: bar chart"), "stderr: {stderr}");
 }
 
+const LINE_YAML: &str = "diagram_type: line\ntitle: Latency\ncategories: [2026-01-05, 2026-01-12, 2026-01-19]\nseries:\n  - {name: p50, values: [120, null, 131]}\n  - {name: p99, values: [480, 455, 610]}\n";
+const AREA_YAML: &str = "diagram_type: area\nstack: stacked\ncategories: [2024-01, 2024-02, 2024-03]\nseries:\n  - {name: EMEA, values: [3, 4, 5]}\n  - {name: APAC, values: [2, 3, 3]}\n";
+
+#[test]
+fn test_line_and_area_charts_render_to_svg_and_drawio() {
+    for (kind, yaml) in [("line", LINE_YAML), ("area", AREA_YAML)] {
+        let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_{kind}.svg"));
+        let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+        assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+        let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_{kind}.drawio"));
+        let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+        assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+        if kind == "line" {
+            // The null leaves p50 two lone points (markers, no line): one polyline (p99),
+            // three p99 markers and two p50 ones.
+            assert_eq!(svg.matches("<polyline").count(), 1, "{svg}");
+            assert_eq!(svg.matches("<circle").count(), 5, "{svg}");
+            assert!(svg.contains("<title>p50 · 2026-01-19: 131</title>"));
+            assert!(xml.contains("endArrow=none;startArrow=none;") && xml.contains("rounded=0;"), "lines are free polyline edges");
+        } else {
+            assert!(svg.contains("Mar") && svg.contains("2024"), "a time axis: {svg}");
+            assert_eq!(xml.matches("shape=stencil(").count(), 2, "each band an editable stencil shape");
+        }
+        let _ = std::fs::remove_file(&svg_path);
+        let _ = std::fs::remove_file(&drawio_path);
+        let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success() && stderr.contains(&format!("✓ valid: {kind} chart")), "stderr: {stderr}");
+    }
+}
+
 #[test]
 fn test_bar_chart_error_names_its_field_path() {
     let yaml = "diagram_type: bar\ncategories: [A, B]\nseries:\n  - {name: a, values: [1, 2]}\n  - {name: b, values: [1]}\n";

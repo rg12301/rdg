@@ -48,6 +48,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     band padding), horizontal by itself when category labels are too wide for their
     columns; colours, sizes and gaps from the theme's new `chart:` block, SVG and
     editable draw.io; `rdg --guide charts`; docs sections 200 and 201.
+  - *Line and area charts*: `diagram_type: line` and `area` plot series over ISO
+    dates (a time axis whose labels name the year or day where it changes), numbers
+    or plain labels; a `null` breaks the line, up to four series are named at their
+    line ends instead of a legend, and areas stand on zero, stacked or 100 %
+    stacked; docs section 202.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

@@ -1,0 +1,17 @@
+# Weekly latency percentiles on a time axis, named at their line ends. The week of
+# Feb 16 has no data (the collector was down), so every line breaks there.
+diagram_type: line
+title: Checkout API latency
+description: p99 climbed after the March 2 release and recovered once the cache fix shipped.
+categories: [2026-01-05, 2026-01-12, 2026-01-19, 2026-01-26, 2026-02-02, 2026-02-09, 2026-02-16, 2026-02-23,
+             2026-03-02, 2026-03-09, 2026-03-16, 2026-03-23, 2026-03-30, 2026-04-06, 2026-04-13, 2026-04-20]
+series:
+  - name: p50
+    values: [118, 121, 119, 124, 122, 120, null, 123, 131, 138, 135, 127, 122, 119, 117, 118]
+  - name: p95
+    values: [262, 270, 258, 281, 275, 268, null, 279, 342, 389, 371, 318, 284, 266, 259, 255]
+  - name: p99
+    values: [455, 480, 462, 510, 497, 474, null, 505, 690, 812, 744, 586, 512, 478, 461, 452]
+y:
+  title: Latency (ms)
+  min: 0

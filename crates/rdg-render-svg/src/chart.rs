@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, num};
+use rdg_chart::scene::{Anchor, Corners, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -155,7 +155,11 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch]) -> Result<()> {
             el(w, "polyline", &a)?;
         }
         Shape::Path(p) => {
-            let mut a = vec![("d", path_data(&p.segs)), ("fill", p.fill.clone().unwrap_or_else(|| "none".into()))];
+            let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
+            let mut a = vec![("d", path_data(&p.segs)), ("fill", fill.to_string())];
+            if let Some(o) = opacity {
+                a.push(("fill-opacity", num(o)));
+            }
             if let Some(s) = &p.stroke {
                 a.extend(stroke_attrs(s));
             }

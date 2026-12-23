@@ -296,6 +296,27 @@ impl Shape {
     }
 }
 
+/// `color` (`#rgb` or `#rrggbb`) with an opacity, written `#rrggbbaa`; any other
+/// colour comes back as it is (opaque).
+pub fn with_alpha(color: &str, alpha: f64) -> String {
+    let Some(h) = color.strip_prefix('#').filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit())) else { return color.into() };
+    let rgb: String = match h.len() {
+        3 => h.chars().flat_map(|c| [c, c]).collect(),
+        6 => h.into(),
+        _ => return color.into(),
+    };
+    format!("#{rgb}{:02x}", (alpha.clamp(0.0, 1.0) * 255.0).round() as u8)
+}
+
+/// A colour and its opacity: `#rrggbbaa` is `#rrggbb` at `aa / 255`; anything else is
+/// itself, opaque (`None`).
+pub fn split_alpha(color: &str) -> (&str, Option<f64>) {
+    match color.get(..7) {
+        Some(rgb) if color.len() == 9 && color.starts_with('#') => (rgb, u8::from_str_radix(&color[7..], 16).ok().map(|a| f64::from(a) / 255.0)),
+        _ => (color, None),
+    }
+}
+
 /// A number for output: at most two decimals, trailing zeros trimmed, never `-0`.
 pub fn num(v: f64) -> String {
     let r = (v * 100.0).round() / 100.0;
@@ -315,6 +336,15 @@ mod tests {
         assert_eq!(num(-0.001), "0");
         assert_eq!(num(0.5), "0.5");
         assert_eq!(num(-3.10), "-3.1");
+    }
+
+    #[test]
+    fn an_alpha_rides_on_the_colour() {
+        assert_eq!(with_alpha("#257de0", 0.1), "#257de01a");
+        assert_eq!(with_alpha("#abc", 1.0), "#aabbccff");
+        assert_eq!(with_alpha("steelblue", 0.1), "steelblue");
+        assert_eq!(split_alpha("#257de01a"), ("#257de0", Some(26.0 / 255.0)));
+        assert_eq!(split_alpha("#257de0"), ("#257de0", None));
     }
 
     #[test]

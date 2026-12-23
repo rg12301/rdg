@@ -203,5 +203,6 @@ chart:
   axis: {color: "#9aa3b2", width: 1, tick_length: 4, tick_spacing_x: 80, tick_spacing_y: 40, label_size: 11, label_color: "#5b6474", label_gap: 6, title_size: 11, title_color: "#5b6474"}
   grid: {color: "#e3e7ed", width: 1}
   bar: {max_thickness: 128, radius: 4, gap: 2, padding: 0.2}
+  line: {width: 2, marker_radius: 4, marker_ring: 2, max_markers: 12, area_opacity: 0.1, gap: 2, point_padding: 0.5, end_labels: 4, end_gap: 8, key_length: 12, key_gap: 4, leader_width: 1}
   value_label: {size: 11, color: "#111827", gap: 4, padding: 4, on_dark: "#ffffff", on_light: "#0b0b0b"}
   legend: {swatch: 10, radius: 2, gap: 6, item_gap: 16, size: 11, color: "#5b6474"}

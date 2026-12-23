@@ -120,6 +120,7 @@ pub struct ChartTheme {
     pub axis: ChartAxis,
     pub grid: ChartGrid,
     pub bar: ChartBar,
+    pub line: ChartLine,
     pub value_label: ChartValueLabel,
     pub legend: ChartLegend,
 }
@@ -171,6 +172,36 @@ pub struct ChartBar {
     pub gap: f64,
     /// Share of each category's band left empty between bands (outer padding: half).
     pub padding: f64,
+}
+
+/// Line and area charts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartLine {
+    /// Stroke of a line (and of an area's top edge), px.
+    pub width: f64,
+    /// Radius of a point marker, px.
+    pub marker_radius: f64,
+    /// Ring in the surface colour around a marker, px.
+    pub marker_ring: f64,
+    /// `markers: auto` draws them when no series has more points than this.
+    pub max_markers: usize,
+    /// Fill opacity of an unstacked area (stacked areas are opaque).
+    pub area_opacity: f64,
+    /// Surface-coloured line between stacked areas, px.
+    pub gap: f64,
+    /// Steps of space before the first and after the last category of a category x axis.
+    pub point_padding: f64,
+    /// Series are named at their line ends (instead of a legend) up to this many.
+    pub end_labels: usize,
+    /// Plot edge to an end label's key mark, px.
+    pub end_gap: f64,
+    /// Length of an end label's coloured key mark, px.
+    pub key_length: f64,
+    /// Key mark to its text, px.
+    pub key_gap: f64,
+    /// Leader from a line's end to its moved label, px.
+    pub leader_width: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

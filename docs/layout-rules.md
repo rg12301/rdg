@@ -3882,3 +3882,62 @@ each bar at least 70 % of its band; the 24 px cap gave 15 %),
 `stack_segments_are_contiguous_with_the_gap_and_negatives_stack_below`,
 `long_category_labels_turn_the_chart_horizontal`,
 `the_gutter_is_the_widest_tick_label_plus_its_padding` (rdg-chart).
+
+## 202. A line is named at its end, and an area stands on zero (2026-12-24)
+
+Lines and areas show change over a continuous x, so they share one layout
+(`diagram_type: line` and `area`, `rdg-chart`'s `line.rs`) and differ only where their
+marks do. The x axis follows the data: ISO dates (`2026`, `2026-03`, `2026-03-02`,
+`2026-03-02T14:30`) make a time axis, plain numbers a linear one, anything else evenly
+spaced points (d3's `scalePoint`, half a step of air at each end); `categories` +
+`values` or per-series `points: [[x, y], ...]` give the positions. A time axis takes
+d3-time's tick ladder (1 s up to 1 year, the step nearest the span over the tick
+count by ratio, weeks starting on Monday) but never finer than the data (monthly
+data takes no weekly ticks), and its labels are one line each: the tick's own unit
+(`Apr`, `Jan 12`, `14:00`), with the coarser unit added at the first tick and where it
+changes (`Jan 2024`, `Apr`, `Jul`, `Oct`, `Jan 2025`). A time or number axis gets tick
+marks and no vertical gridlines; gridlines run along the value axis only. Lines are
+2 px with round joins and caps, straight between points (no smoothing, which invents
+values), and a `null` breaks the line instead of bridging it; a point alone between
+gaps still shows, as a marker. Markers (radius 4, a 2 px surface ring) show when every
+series has at most 12 points. A line's value axis is the data's extent made round and
+need not hold zero (a latency line between 450 and 810 ms should use the height); an
+area's length is its value, so its axis holds zero and `y.min` above it is an error,
+like a bar's. An unstacked area is its line over a 10 % fill of its colour down to
+zero; stacked areas are opaque bands parted by a 2 px surface line, series one at the
+bottom, and `stack: percent` stacks each x to 100 %.
+
+With two to four named series the names replace the legend: each stands right of the
+last x, a short key in the series colour then the name in the text colour, at the
+height its line ends (the middle of its band when stacked). Names that would collide
+are moved as little as possible while keeping their order and one line height plus
+2 px apart: least squares under order constraints, solved by pool-adjacent-violators
+on `wanted[i] − i·gap` (`labels::spread`, shared by every chart kind), then shifted as
+one run inside the plot. A name moved by more than half its height, or a line that
+ends before the last x, gets a thin leader back to its end. With more than four
+series, or when the names cannot fit the plot's height, a legend names them instead
+(the second case with a note). A ninth series is an error: fold the rest into "Other". draw.io
+receives every line as a free polyline edge with no arrows and square corners, and
+every band as a filled stencil shape in the cell's own coordinates, so both are
+editable.
+
+Measured on the examples: the latency chart's three percentiles end at 452, 255 and
+118 ms, apart enough that no name moves and no leader is drawn; each line breaks at
+the missing week of Feb 16; its 16 weekly points over 15 weeks take monthly ticks
+(`Feb 2026`, `Mar`, `Apr`) because weekly labels do not fit 644 px. The traffic chart's
+24 months take quarterly ticks with the year at each January, four opaque bands from
+zero to 17.8 B parted by three surface lines, and names at each band's middle. Plots
+keep the theme's 644 × 360 size (1.8 : 1). Every existing harness drawing is
+byte-identical. Test: `spans_of_hours_take_d3s_hour_and_minute_steps`,
+`spans_of_days_take_days_and_monday_weeks`, `spans_of_months_and_years`,
+`ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`
+(time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
+`a_null_breaks_the_line`, `a_line_need_not_hold_zero_but_an_area_must`,
+`stacked_bands_are_contiguous_and_percent_fills_the_plot`,
+`end_labels_keep_their_order_apart_and_lead_back_when_moved` (line),
+`test_line_and_area_charts_render_to_svg_and_drawio` (cli).
+
+Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-scale
+format); d3-scale `scalePoint`; Barlow, Bartholomew, Bremner and Brunk, *Statistical
+Inference under Order Restrictions* (1972), for pool-adjacent-violators; Cleveland,
+*The Elements of Graphing Data* (1985), and Tufte on direct labelling over legends.

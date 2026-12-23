@@ -1,5 +1,5 @@
-//! Scales: linear (with d3's `ticks`, `tickIncrement` and `nice`, ported exactly) and
-//! band (d3's `paddingInner` / `paddingOuter` semantics).
+//! Scales: linear (with d3's `ticks`, `tickIncrement` and `nice`, ported exactly), band
+//! (d3's `paddingInner` / `paddingOuter` semantics) and point (d3's `scalePoint`).
 
 /// JavaScript's `Math.round`: halves round up (toward +∞), unlike `f64::round`.
 fn js_round(x: f64) -> f64 {
@@ -147,6 +147,12 @@ impl Band {
         Band { start, step, bandwidth: step * (1.0 - padding_inner) }
     }
 
+    /// d3-scale `scalePoint` (a band scale with `paddingInner` 1): `n` points evenly
+    /// along `range`, `padding` steps in from each end.
+    pub fn point(n: usize, range: (f64, f64), padding: f64) -> Self {
+        Band::new(n, range, 1.0, padding)
+    }
+
     /// Start of band `i`.
     pub fn at(&self, i: usize) -> f64 {
         self.start + self.step * i as f64
@@ -214,6 +220,16 @@ mod tests {
         // d3: band().domain(["a", "b"]).range([0, 100]) with no padding.
         let b = Band::new(2, (0.0, 100.0), 0.0, 0.0);
         assert_eq!((b.at(1), b.bandwidth), (50.0, 50.0));
+    }
+
+    #[test]
+    fn point_positions_follow_d3() {
+        // d3: scalePoint().domain(["a", "b", "c"]).range([0, 100]).padding(0.5).
+        let p = Band::point(3, (0.0, 100.0), 0.5);
+        assert!((p.step - 100.0 / 3.0).abs() < 1e-9 && p.bandwidth == 0.0);
+        assert!((p.at(0) - 50.0 / 3.0).abs() < 1e-9 && (p.at(1) - 50.0).abs() < 1e-9);
+        // No padding: the ends sit on the range's ends; one point sits in the middle.
+        assert_eq!([Band::point(2, (0.0, 100.0), 0.0).at(1), Band::point(1, (0.0, 100.0), 0.5).at(0)], [100.0, 50.0]);
     }
 
     #[test]

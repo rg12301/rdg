@@ -11,13 +11,17 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChartKind {
     /// Bars or columns, grouped or stacked.
     Bar,
+    /// Lines over a time, number or category x axis.
+    Line,
+    /// Areas filled down to zero, overlapping or stacked.
+    Area,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -63,7 +67,7 @@ pub struct ChartPayload {
     /// Category labels along the category axis, in order.
     #[serde(default, deserialize_with = "scalar_labels")]
     pub categories: Vec<String>,
-    /// The series, each with one value per category.
+    /// The series, each with one value per category (or its own `points`).
     #[serde(default, alias = "datasets")]
     pub series: Vec<SeriesDef>,
     /// One series in short form: an ordered map of category → value.
@@ -78,6 +82,10 @@ pub struct ChartPayload {
     /// Value labels at the bar ends: `auto` (one series, at most 12 bars), `true`, `false`.
     #[serde(default)]
     pub labels: Labels,
+    /// Line and area charts: a dot at every point: `auto` (at most 12 points per
+    /// series), `true`, `false`.
+    #[serde(default)]
+    pub markers: Labels,
     /// The category axis.
     #[serde(default)]
     pub x: Option<AxisDef>,
@@ -92,8 +100,13 @@ pub struct ChartPayload {
 pub struct SeriesDef {
     #[serde(default, alias = "label", deserialize_with = "scalar_label")]
     pub name: String,
-    #[serde(alias = "data")]
+    /// One value per category; `null` is a gap (NaN here).
+    #[serde(default, alias = "data", deserialize_with = "values_with_gaps")]
     pub values: Vec<f64>,
+    /// Line and area charts: `[x, y]` pairs instead of `values`, x a number or an ISO
+    /// date; a `null` y is a gap (NaN here).
+    #[serde(default, deserialize_with = "xy_points")]
+    pub points: Vec<(String, f64)>,
     /// Fill colour (honoured when the theme allows custom colours).
     #[serde(default, alias = "colour")]
     pub color: Option<String>,
@@ -206,6 +219,16 @@ fn scalar_label<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<String, 
     scalar_text(&serde_yaml::Value::deserialize(d)?)
 }
 
+/// Numbers, with `null` (a gap in a line) read as NaN.
+fn values_with_gaps<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<f64>, D::Error> {
+    Ok(Vec::<Option<f64>>::deserialize(d)?.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect())
+}
+
+/// `[x, y]` pairs: x a label (a number or a date), y a number or `null` (NaN).
+fn xy_points<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<(String, f64)>, D::Error> {
+    Vec::<(serde_yaml::Value, Option<f64>)>::deserialize(d)?.into_iter().map(|(x, y)| Ok((scalar_text(&x)?, y.unwrap_or(f64::NAN)))).collect()
+}
+
 fn scalar_labels<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
     Vec::<serde_yaml::Value>::deserialize(d)?.iter().map(scalar_text).collect()
 }
@@ -243,6 +266,8 @@ impl ChartPayload {
     pub fn kind(&self) -> Result<ChartKind> {
         match self.diagram_type.trim().to_ascii_lowercase().as_str() {
             "bar" | "column" => Ok(ChartKind::Bar),
+            "line" => Ok(ChartKind::Line),
+            "area" => Ok(ChartKind::Area),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -260,10 +285,15 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["values"],
+        "anyOf": [{ "required": ["values"] }, { "required": ["points"] }],
         "properties": {
           "name": { "type": ["string", "number"], "description": "Series name, shown in the legend" },
-          "values": { "type": "array", "items": { "type": "number" } },
+          "values": { "type": "array", "items": { "type": ["number", "null"] }, "description": "One value per category; null is a gap in a line or area" },
+          "points": {
+            "type": "array",
+            "description": "Line and area charts: [x, y] pairs instead of values; x a number or an ISO date (2026-01-05), y a number or null (a gap)",
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": ["string", "number"] }, { "type": ["number", "null"] }] }
+          },
           "color": { "type": "string", "description": "Fill colour (themes with custom_colors only)" }
         }
       }
@@ -273,16 +303,17 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
       "additionalProperties": { "type": "number" },
       "description": "Charts: one series in short form, an ordered map of category label → value (instead of categories + series)"
     },
-    "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar charts: side by side (none), stacked, or stacked to 100% (percent)" },
+    "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
     "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "default": "vertical", "description": "Bar charts: vertical columns or horizontal bars (long category labels switch to horizontal on their own)" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "default": "none", "description": "Bar charts: order categories by their total (none = author order)" },
     "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars)" },
-    "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category axis" },
+    "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
+    "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only" },
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -291,8 +322,8 @@ const SCHEMA_DEFINITIONS: &str = r##"    "chart_axis": {
       "additionalProperties": false,
       "properties": {
         "title": { "type": "string" },
-        "min": { "type": "number", "description": "Value axis start (bars: at most 0)" },
-        "max": { "type": "number", "description": "Value axis end (bars: at least 0)" },
+        "min": { "type": "number", "description": "Value axis start (bars and areas: at most 0)" },
+        "max": { "type": "number", "description": "Value axis end (bars and areas: at least 0)" },
         "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "auto: 1,234 under 10,000 and 12K above; ~s: always compact; , (full): always in full" }
       }
     },
@@ -333,6 +364,19 @@ mod tests {
         let keys: Vec<&str> = d.data.as_ref().unwrap().keys().filter_map(serde_yaml::Value::as_str).collect();
         assert_eq!(keys, ["b", "a"], "author order is kept");
         assert_eq!(d.y.unwrap().format, Some(NumberFormat::Si));
+    }
+
+    #[test]
+    fn a_line_payload_reads_gaps_and_points() {
+        let p = ChartPayload::from_yaml("diagram_type: line\nmarkers: false\ncategories: [2026-01-05, 2026-01-12]\nseries:\n  - {name: p50, values: [120, null]}\n  - {name: p99, points: [[2026-01-05, 480], [2026-01-12, ~], [3, 1.5]]}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Line);
+        assert_eq!(p.markers, Labels::Off);
+        assert_eq!(p.categories, ["2026-01-05", "2026-01-12"]);
+        assert!(p.series[0].values[0] == 120.0 && p.series[0].values[1].is_nan());
+        let pts = &p.series[1].points;
+        assert_eq!((pts[0].0.as_str(), pts[0].1, pts[2].0.as_str()), ("2026-01-05", 480.0, "3"));
+        assert!(pts[1].1.is_nan() && p.series[1].values.is_empty());
+        assert!(is_chart_kind("diagram_type: area\n"));
     }
 
     #[test]

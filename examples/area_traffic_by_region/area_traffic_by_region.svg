@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="825" height="550" viewBox="0 0 825 550" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Edge requests by region</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Monthly requests served, in billions; APAC overtook EMEA in mid-2025.</text>
+  <line x1="24" y1="84" x2="800" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="456" x2="690" y2="456" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="416" x2="690" y2="416" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="376" x2="690" y2="376" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="336" x2="690" y2="336" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="296" x2="690" y2="296" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="256" x2="690" y2="256" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="216" x2="690" y2="216" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="176" x2="690" y2="176" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="46" y1="136" x2="690" y2="136" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <g>
+    <title>North America</title>
+    <path d="M50 414L78.34 416L104.86 410L133.2 408L160.63 404L188.97 406L216.4 408L244.74 406L273.09 400L300.51 396L328.86 390L356.29 384L384.63 392L412.97 394L438.57 388L466.91 386L494.34 382L522.69 384L550.11 386L578.46 384L606.8 378L634.23 374L662.57 368L690 360L690 496L662.57 496L634.23 496L606.8 496L578.46 496L550.11 496L522.69 496L494.34 496L466.91 496L438.57 496L412.97 496L384.63 496L356.29 496L328.86 496L300.51 496L273.09 496L244.74 496L216.4 496L188.97 496L160.63 496L133.2 496L104.86 496L78.34 496L50 496Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>EMEA</title>
+    <path d="M50 350L78.34 354L104.86 344L133.2 340L160.63 334L188.97 340L216.4 348L244.74 348L273.09 332L300.51 324L328.86 314L356.29 306L384.63 318L412.97 322L438.57 312L466.91 308L494.34 302L522.69 308L550.11 316L578.46 316L606.8 300L634.23 292L662.57 282L690 272L690 360L662.57 368L634.23 374L606.8 378L578.46 384L550.11 386L522.69 384L494.34 382L466.91 386L438.57 388L412.97 394L384.63 392L356.29 384L328.86 390L300.51 396L273.09 400L244.74 406L216.4 408L188.97 406L160.63 404L133.2 408L104.86 410L78.34 416L50 414Z" fill="#f47230"/>
+  </g>
+  <g>
+    <title>APAC</title>
+    <path d="M50 308L78.34 310L104.86 298L133.2 290L160.63 282L188.97 286L216.4 290L244.74 288L273.09 270L300.51 258L328.86 246L356.29 236L384.63 246L412.97 248L438.57 236L466.91 230L494.34 222L522.69 226L550.11 232L578.46 230L606.8 210L634.23 200L662.57 186L690 172L690 272L662.57 282L634.23 292L606.8 300L578.46 316L550.11 316L522.69 308L494.34 302L466.91 308L438.57 312L412.97 322L384.63 318L356.29 306L328.86 314L300.51 324L273.09 332L244.74 348L216.4 348L188.97 340L160.63 334L133.2 340L104.86 344L78.34 354L50 350Z" fill="#00b894"/>
+  </g>
+  <g>
+    <title>LATAM</title>
+    <path d="M50 296L78.34 298L104.86 284L133.2 276L160.63 268L188.97 270L216.4 274L244.74 272L273.09 252L300.51 240L328.86 226L356.29 214L384.63 226L412.97 228L438.57 214L466.91 208L494.34 198L522.69 202L550.11 208L578.46 204L606.8 184L634.23 172L662.57 156L690 140L690 172L662.57 186L634.23 200L606.8 210L578.46 230L550.11 232L522.69 226L494.34 222L466.91 230L438.57 236L412.97 248L384.63 246L356.29 236L328.86 246L300.51 258L273.09 270L244.74 288L216.4 290L188.97 286L160.63 282L133.2 290L104.86 298L78.34 310L50 308Z" fill="#f2a600"/>
+  </g>
+  <polyline points="50,414 78.34,416 104.86,410 133.2,408 160.63,404 188.97,406 216.4,408 244.74,406 273.09,400 300.51,396 328.86,390 356.29,384 384.63,392 412.97,394 438.57,388 466.91,386 494.34,382 522.69,384 550.11,386 578.46,384 606.8,378 634.23,374 662.57,368 690,360" fill="none" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="50,350 78.34,354 104.86,344 133.2,340 160.63,334 188.97,340 216.4,348 244.74,348 273.09,332 300.51,324 328.86,314 356.29,306 384.63,318 412.97,322 438.57,312 466.91,308 494.34,302 522.69,308 550.11,316 578.46,316 606.8,300 634.23,292 662.57,282 690,272" fill="none" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="50,308 78.34,310 104.86,298 133.2,290 160.63,282 188.97,286 216.4,290 244.74,288 273.09,270 300.51,258 328.86,246 356.29,236 384.63,246 412.97,248 438.57,236 466.91,230 494.34,222 522.69,226 550.11,232 578.46,230 606.8,210 634.23,200 662.57,186 690,172" fill="none" stroke="#f7f8fa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="46" y1="496" x2="690" y2="496" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="698" y1="156" x2="710" y2="156" stroke="#f2a600" stroke-width="2" shape-rendering="crispEdges"/>
+  <text x="714" y="160.16" text-anchor="start" font-size="11" fill="#111827">LATAM</text>
+  <line x1="698" y1="222" x2="710" y2="222" stroke="#00b894" stroke-width="2" shape-rendering="crispEdges"/>
+  <text x="714" y="226.16" text-anchor="start" font-size="11" fill="#111827">APAC</text>
+  <line x1="698" y1="316" x2="710" y2="316" stroke="#f47230" stroke-width="2" shape-rendering="crispEdges"/>
+  <text x="714" y="320.16" text-anchor="start" font-size="11" fill="#111827">EMEA</text>
+  <line x1="698" y1="428" x2="710" y2="428" stroke="#257de0" stroke-width="2" shape-rendering="crispEdges"/>
+  <text x="714" y="432.16" text-anchor="start" font-size="11" fill="#111827">North America</text>
+  <text x="40" y="500.16" text-anchor="end" font-size="11" fill="#5b6474">0</text>
+  <text x="40" y="460.16" text-anchor="end" font-size="11" fill="#5b6474">2</text>
+  <text x="40" y="420.16" text-anchor="end" font-size="11" fill="#5b6474">4</text>
+  <text x="40" y="380.16" text-anchor="end" font-size="11" fill="#5b6474">6</text>
+  <text x="40" y="340.16" text-anchor="end" font-size="11" fill="#5b6474">8</text>
+  <text x="40" y="300.16" text-anchor="end" font-size="11" fill="#5b6474">10</text>
+  <text x="40" y="260.16" text-anchor="end" font-size="11" fill="#5b6474">12</text>
+  <text x="40" y="220.16" text-anchor="end" font-size="11" fill="#5b6474">14</text>
+  <text x="40" y="180.16" text-anchor="end" font-size="11" fill="#5b6474">16</text>
+  <text x="40" y="140.16" text-anchor="end" font-size="11" fill="#5b6474">18</text>
+  <line x1="50" y1="496" x2="50" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="50" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Jan 2024</text>
+  <line x1="133.2" y1="496" x2="133.2" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="133.2" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Apr</text>
+  <line x1="216.4" y1="496" x2="216.4" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="216.4" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Jul</text>
+  <line x1="300.51" y1="496" x2="300.51" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="300.51" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Oct</text>
+  <line x1="384.63" y1="496" x2="384.63" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="384.63" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Jan 2025</text>
+  <line x1="466.91" y1="496" x2="466.91" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="466.91" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Apr</text>
+  <line x1="550.11" y1="496" x2="550.11" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="550.11" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Jul</text>
+  <line x1="634.23" y1="496" x2="634.23" y2="500" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="634.23" y="517.58" text-anchor="middle" font-size="11" fill="#5b6474">Oct</text>
+  <text x="26.8" y="119.31" text-anchor="start" font-size="11" fill="#5b6474">Requests (billions)</text>
+</svg>

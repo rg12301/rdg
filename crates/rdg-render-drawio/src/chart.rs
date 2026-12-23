@@ -10,7 +10,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Path, Scene, Seg, Shape, Stroke, num};
+use rdg_chart::scene::{Anchor, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -83,16 +83,14 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 vertex(&mut w, &id, &t.text, &style, (t.left(), t.top(), t.width, t.height))?;
             }
             Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)])?,
-            Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=1;", stroke_style(Some(&p.stroke))), &p.points)?,
+            // Square corners: a rounded edge would shave the peaks of a data line.
+            Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points)?,
             Shape::Path(p) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 let (pw, ph) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
-                let style = format!(
-                    "shape=stencil({});html=1;fillColor={};{}",
-                    compress(&stencil(p, x0, y0, pw, ph)),
-                    p.fill.as_deref().unwrap_or("none"),
-                    stroke_style(p.stroke.as_ref())
-                );
+                let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
+                let opacity = opacity.map(|o| format!("fillOpacity={};", num((o * 100.0).round()))).unwrap_or_default();
+                let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{}", compress(&stencil(p, x0, y0, pw, ph)), stroke_style(p.stroke.as_ref()));
                 vertex(&mut w, &id, "", &style, (x0, y0, pw, ph))?;
             }
         }
