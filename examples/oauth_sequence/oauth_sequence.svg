@@ -24,17 +24,17 @@
   <rect x="235.5" y="219.0" width="148.0" height="13.5" fill="#f7f8fa"/>
   <text x="309.5" y="229.8" text-anchor="middle" font-size="10" fill="#9aa3b2">3. 302 redirect to authz</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 211.0 276.0 H 652.0"/>
-  <rect x="378.5" y="258.5" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="431.5" y="269.3" text-anchor="middle" font-size="10" fill="#8b95a5">4. GET /authorize</text>
+  <rect x="479.5" y="258.5" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <text x="532.5" y="269.3" text-anchor="middle" font-size="10" fill="#8b95a5">4. GET /authorize</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 652.0 315.5 H 211.0"/>
-  <rect x="390.5" y="298.0" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="431.5" y="308.8" text-anchor="middle" font-size="10" fill="#9aa3b2">5. login form</text>
+  <rect x="491.5" y="298.0" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <text x="532.5" y="308.8" text-anchor="middle" font-size="10" fill="#9aa3b2">5. login form</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 211.0 355.0 H 652.0"/>
-  <rect x="372.5" y="337.5" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="431.5" y="348.3" text-anchor="middle" font-size="10" fill="#8b95a5">6. POST credentials</text>
+  <rect x="473.5" y="337.5" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <text x="532.5" y="348.3" text-anchor="middle" font-size="10" fill="#8b95a5">6. POST credentials</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 652.0 394.5 H 211.0"/>
-  <rect x="360.5" y="377.0" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="431.5" y="387.8" text-anchor="middle" font-size="10" fill="#9aa3b2">7. 302 redirect w/ code</text>
+  <rect x="461.5" y="377.0" width="142.0" height="13.5" fill="#f7f8fa"/>
+  <text x="532.5" y="387.8" text-anchor="middle" font-size="10" fill="#9aa3b2">7. 302 redirect w/ code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 211.0 434.0 H 408.0"/>
   <rect x="232.5" y="416.5" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="309.5" y="427.3" text-anchor="middle" font-size="10" fill="#8b95a5">8. GET /callback?code=...</text>
@@ -45,11 +45,11 @@
   <rect x="437.0" y="495.5" width="196.0" height="13.5" fill="#f7f8fa"/>
   <text x="535.0" y="506.3" text-anchor="middle" font-size="10" fill="#9aa3b2">10. access_token + refresh_token</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 418.0 552.5 H 844.0"/>
-  <rect x="533.0" y="535.0" width="196.0" height="13.5" fill="#f7f8fa"/>
-  <text x="631.0" y="545.8" text-anchor="middle" font-size="10" fill="#8b95a5">11. GET /api/data (bearer token)</text>
+  <rect x="439.5" y="535.0" width="196.0" height="13.5" fill="#f7f8fa"/>
+  <text x="537.5" y="545.8" text-anchor="middle" font-size="10" fill="#8b95a5">11. GET /api/data (bearer token)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 844.0 592.0 H 418.0"/>
-  <rect x="578.0" y="574.5" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="631.0" y="585.3" text-anchor="middle" font-size="10" fill="#9aa3b2">12. 200 OK + data</text>
+  <rect x="484.5" y="574.5" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <text x="537.5" y="585.3" text-anchor="middle" font-size="10" fill="#9aa3b2">12. 200 OK + data</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 408.0 631.5 H 211.0"/>
   <rect x="262.5" y="614.0" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="309.5" y="624.8" text-anchor="middle" font-size="10" fill="#9aa3b2">13. render page</text>

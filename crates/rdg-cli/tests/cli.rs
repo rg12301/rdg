@@ -1253,3 +1253,48 @@ sequence:
         assert!(!samples[0].contains("stroke-dasharray"), "{theme}: the async legend sample is solid: {}", samples[0]);
     }
 }
+
+/// A message label sits in a clear stretch of its arrow (docs section 85): centred over
+/// an arrow that passes a participant mid-call, its backdrop used to cut that
+/// participant's lifeline and activation bar, so the bar read as interrupted.
+#[test]
+fn test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_label_clear_stretch.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: lookup}
+  - {from: c, to: b, label: found, style: reply}
+  - {from: a, to: c, label: notify}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let rects: Vec<&str> = svg.split("<rect").skip(1).map(|tag| tag.split('>').next().unwrap()).collect();
+    // Label backdrops are the plain rects (no stroke, no corner radius); bars are one bar wide.
+    let labels: Vec<_> = rects.iter().filter(|t| !t.contains("stroke") && !t.contains("rx") && attr(t, "x").is_some()).map(|t| rect(t)).collect();
+    let bars: Vec<_> = rects.iter().filter(|t| attr(t, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|t| rect(t)).collect();
+    let lifelines: Vec<(f64, f64, f64)> = svg
+        .split("<line")
+        .skip(1)
+        .filter(|tag| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|tag| (attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    assert_eq!(labels.len(), 5, "{labels:?}");
+    assert!(!bars.is_empty() && lifelines.len() == 3, "{bars:?} {lifelines:?}");
+    for &(x, y, w, h) in &labels {
+        for &(lx, y0, y1) in &lifelines {
+            assert!(!(x < lx && lx < x + w && y0 < y + h && y1 > y), "label {:?} on the lifeline at {lx}", (x, y, w, h));
+        }
+        for &(bx, by, bw, bh) in &bars {
+            assert!(!(bx < x + w && bx + bw > x && by < y + h && by + bh > y), "label {:?} on the bar {:?}", (x, y, w, h), (bx, by, bw, bh));
+        }
+    }
+}

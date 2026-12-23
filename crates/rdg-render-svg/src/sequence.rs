@@ -10,7 +10,7 @@ use quick_xml::{
 use std::io::Cursor;
 
 use rdg_graph::CompiledGraph;
-use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, actor_figure_h, message_label_lines};
+use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutInfo, actor_figure_h, message_label_lines};
 use rdg_render_core::look::{edge_look, group_look, node_look};
 use rdg_render_core::theme::Theme;
 
@@ -202,11 +202,11 @@ pub fn render_sequence_svg(
         } else {
             attrs.push(("d", format!("M {:.1} {:.1} H {:.1}", msg.from_x, msg.y, msg.to_x)));
             el(&mut w, "path", &attrs)?;
-            let cx = (msg.from_x + msg.to_x) / 2.0;
+            let cx = msg.label_x;
             let n = lines.len() as f64;
             // A backdrop so lifelines the label crosses don't strike through it.
-            let tw = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw + 4.0;
-            if tw > 4.0 {
+            let tw = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw + MESSAGE_LABEL_PAD;
+            if tw > MESSAGE_LABEL_PAD {
                 el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(msg.y - tokens.px(0.5) - n * lh)), ("width", f1(tw)), ("height", f1(n * lh)), ("fill", theme.edge_label.background.clone())])?;
             }
             for (i, line) in lines.iter().enumerate() {

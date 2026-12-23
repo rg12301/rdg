@@ -176,21 +176,21 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="444.0" y="291.4" as="sourcePoint"/>
             <mxPoint x="630.0" y="291.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-36.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_3" value="4. INSERT order (pending)" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="640.0" y="393.9" as="sourcePoint"/>
             <mxPoint x="1156.0" y="393.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-173.5" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_4" value="5. order_id" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1156.0" y="433.4" as="sourcePoint"/>
             <mxPoint x="640.0" y="433.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-45.5" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_5" value="6. authorize(amount)" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -211,7 +211,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1000.0" y="585.4" as="sourcePoint"/>
             <mxPoint x="814.0" y="585.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="41.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_8" value="9. authorized" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -225,21 +225,21 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="640.0" y="664.4" as="sourcePoint"/>
             <mxPoint x="1161.0" y="664.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-176.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_10" value="11. OrderPaid" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=0;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="640.0" y="703.9" as="sourcePoint"/>
             <mxPoint x="1293.0" y="703.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-16.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_11" value="12. 201 Created" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="630.0" y="743.4" as="sourcePoint"/>
             <mxPoint x="444.0" y="743.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-36.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_12" value="13. 201" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -274,7 +274,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="640.0" y="964.4" as="sourcePoint"/>
             <mxPoint x="1161.0" y="964.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-176.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_17" value="18. 402 Payment Required" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -302,7 +302,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1489.0" y="1205.3" as="sourcePoint"/>
             <mxPoint x="1298.0" y="1205.3" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="28.5" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_21" value="22. event" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -327,14 +327,14 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1489.0" y="1367.8" as="sourcePoint"/>
             <mxPoint x="1161.0" y="1367.8" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="66.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_24" value="25. OrderShipped" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=0;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1489.0" y="1407.3" as="sourcePoint"/>
             <mxPoint x="1293.0" y="1407.3" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="31.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_25" value="26. email receipt" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=0;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">

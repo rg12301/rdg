@@ -3825,3 +3825,54 @@ for "Async / event". No geometry moves. Tests:
 `every_theme_draws_an_async_message_solid_and_a_reply_dashed` (rdg-render-core theme),
 `test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence` (cli, light and
 mono-light).
+
+## 85. A message label sits in a clear stretch of its arrow (2026-12-23)
+
+A message label is drawn above its arrow on an opaque backdrop, and it used to be centred
+over the whole arrow. When the arrow passes other participants the middle often falls on
+one of their lifelines or activation bars, or on a group box's border, and the backdrop
+then cuts it: the bar reads as interrupted and the text sits on a line. Login's
+"10. SMS code" sat on API Gateway's bar, blue/green's "8. GET /healthz" on the
+Kubernetes lifeline, the OAuth device flow's "1. POST /device_authorization" across the
+Phone browser lifeline and the User devices border. Mermaid centres labels, PlantUML
+starts them at the sender, Ambler's UML style guide puts them by an arrow end; what they
+share is that a lifeline must not strike through a label, so the label goes to a clear
+stretch of its own arrow.
+
+The layout now computes each label's centre (`SequenceMessageLayout::label_x`) and both
+renderers draw it there (the draw.io label as an offset from the arrow's middle). Along
+the arrow, between its two attach points, the uprights are the lifelines and activation
+bars beside the label's height (a bar at its full width) and the vertical borders of
+group boxes. A label whose middle placement clears them all, by a quarter unit beyond
+its backdrop, stays in the middle. Otherwise it is centred in the clear stretch between
+uprights, each a quarter unit short of its ends, that it fits and that lies nearest the
+middle (a tie goes to the sender's side). When it fits none, group borders may run
+under it (a dashed box edge reads through a label, a lifeline cut by a backdrop does
+not) and the stretches between lifelines and bars are tried the same way. When it fits
+none of those either, it stays in the middle, where the spacing solver already made
+room for it. The spacing solver is unchanged: this is placement within the room that
+exists, and a moved label never leaves its arrow.
+
+"Nearest the middle" rather than "first from the sender": the first-from-sender rule
+was rendered too, and it sent labels of long arrows to the far end while their clear
+neighbours stayed centred (OAuth device flow's "15. GET /profile" at the TV app,
+"24. 401 invalid_token" at the resource server, under a centred "23."). Over the eight
+sequence drawings it put 40 of 157 labels more than a quarter of their arrow off its
+middle (up to 356 px) and 62 consecutive pairs more than 100 px apart; nearest the
+middle, 17 (up to 179 px) and 36, with the same 20 labels left over something.
+
+Measured over the bundled drawings with a scan of the SVGs (a label backdrop that
+overlaps a lifeline, a bar or a group box's vertical border), the eight sequence
+diagrams change (SVG and draw.io) and every other drawing is byte-identical. Labels over
+something, before → after (of which on a lifeline or bar): blue/green 5 (5) → 0;
+checkout 14 (2) → 4 (0); incident response 11 (8) → 2 (0); login 12 (3) → 5 (0); OAuth
+device flow 19 (13) → 7 (1); OAuth sequence 6 (6) → 0; saga 13 (8) → 1 (0); webhook
+retry 6 (3) → 1 (0); in all 86 (48) → 20 (1) of 157 labels. The one left on a lifeline
+is the OAuth device flow's "2. device_code, user_code, verification_uri", wider than any
+stretch of its arrow; the 19 on a group border are labels of arrows that cross a group's
+edge where no stretch between borders is wide enough (login's "17. 200 + token" across
+the gap between the Auth Service and Edge boxes). Tests:
+`a_label_moves_off_a_lifeline_into_a_clear_stretch`,
+`a_label_crosses_a_group_border_rather_than_a_lifeline`,
+`a_message_label_clears_an_active_bar_it_passes` (rdg-layout sequence),
+`test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes` (cli).

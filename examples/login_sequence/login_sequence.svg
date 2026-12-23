@@ -54,17 +54,17 @@
   <rect x="142.0" y="217.8" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="228.7" text-anchor="middle" font-size="10" fill="#8b95a5">1. enter email + password</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 320.0 274.9 H 481.0"/>
-  <rect x="356.5" y="257.4" width="88.0" height="13.5" fill="#f7f8fa"/>
-  <text x="400.5" y="268.2" text-anchor="middle" font-size="10" fill="#8b95a5">2. POST /login</text>
+  <rect x="325.5" y="257.4" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <text x="369.5" y="268.2" text-anchor="middle" font-size="10" fill="#8b95a5">2. POST /login</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 491.0 314.4 H 659.0"/>
   <rect x="510.0" y="296.9" width="130.0" height="13.5" fill="#f7f8fa"/>
   <text x="575.0" y="307.7" text-anchor="middle" font-size="10" fill="#8b95a5">3. login(credentials)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 416.9 H 1149.0"/>
-  <rect x="850.0" y="399.4" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="909.0" y="410.2" text-anchor="middle" font-size="10" fill="#8b95a5">4. INCR attempts:ip</text>
+  <rect x="739.5" y="399.4" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <text x="798.5" y="410.2" text-anchor="middle" font-size="10" fill="#8b95a5">4. INCR attempts:ip</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1149.0 456.4 H 669.0"/>
-  <rect x="883.0" y="438.9" width="52.0" height="13.5" fill="#f7f8fa"/>
-  <text x="909.0" y="449.7" text-anchor="middle" font-size="10" fill="#9aa3b2">5. count</text>
+  <rect x="965.0" y="438.9" width="52.0" height="13.5" fill="#f7f8fa"/>
+  <text x="991.0" y="449.7" text-anchor="middle" font-size="10" fill="#9aa3b2">5. count</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 495.9 H 1017.0"/>
   <rect x="772.0" y="478.4" width="142.0" height="13.5" fill="#f7f8fa"/>
   <text x="843.0" y="489.2" text-anchor="middle" font-size="10" fill="#8b95a5">6. SELECT user by email</text>
@@ -77,14 +77,14 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 866.0 692.4 H 894.0 V 716.4 H 866.0"/>
   <text x="900.0" y="707.7" font-size="10" fill="#8b95a5">9. generate code</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 861.0 755.9 H 118.0"/>
-  <rect x="451.5" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="489.5" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
+  <rect x="331.5" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <text x="369.5" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 795.4 H 320.0"/>
   <rect x="175.0" y="777.9" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="788.6" text-anchor="middle" font-size="10" fill="#8b95a5">11. enter code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 320.0 834.9 H 659.0"/>
-  <rect x="439.5" y="817.4" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="489.5" y="828.1" text-anchor="middle" font-size="10" fill="#8b95a5">12. verify(code)</text>
+  <rect x="525.0" y="817.4" width="100.0" height="13.5" fill="#f7f8fa"/>
+  <text x="575.0" y="828.1" text-anchor="middle" font-size="10" fill="#8b95a5">12. verify(code)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 874.4 H 856.0"/>
   <rect x="715.5" y="856.9" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="762.5" y="867.6" text-anchor="middle" font-size="10" fill="#8b95a5">13. check(code)</text>
@@ -95,8 +95,8 @@
   <rect x="724.0" y="935.9" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="765.0" y="946.6" text-anchor="middle" font-size="10" fill="#8b95a5">15. discard()</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 669.0 1004.9 H 1154.0"/>
-  <rect x="834.5" y="987.4" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="911.5" y="998.1" text-anchor="middle" font-size="10" fill="#8b95a5">16. SET session (TTL 24h)</text>
+  <rect x="721.5" y="987.4" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <text x="798.5" y="998.1" text-anchor="middle" font-size="10" fill="#8b95a5">16. SET session (TTL 24h)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 659.0 1044.3 H 491.0"/>
   <rect x="528.0" y="1026.8" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="575.0" y="1037.6" text-anchor="middle" font-size="10" fill="#9aa3b2">17. 200 + token</text>
@@ -104,11 +104,11 @@
   <rect x="513.0" y="1089.8" width="124.0" height="13.5" fill="#f7f8fa"/>
   <text x="575.0" y="1100.6" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 401 Unauthorized</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 481.0 1158.8 H 320.0"/>
-  <rect x="362.5" y="1141.3" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="400.5" y="1152.1" text-anchor="middle" font-size="10" fill="#9aa3b2">19. response</text>
+  <rect x="331.5" y="1141.3" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <text x="369.5" y="1152.1" text-anchor="middle" font-size="10" fill="#9aa3b2">19. response</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 664.0 1269.3 H 1286.0"/>
-  <rect x="904.0" y="1251.8" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="975.0" y="1262.6" text-anchor="middle" font-size="10" fill="#ea580c">20. publish login_event</text>
+  <rect x="725.0" y="1251.8" width="142.0" height="13.5" fill="#f7f8fa"/>
+  <text x="796.0" y="1262.6" text-anchor="middle" font-size="10" fill="#ea580c">20. publish login_event</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 664.0 1318.8 H 692.0 V 1342.8 H 664.0"/>
   <text x="698.0" y="1334.2" font-size="10" fill="#8b95a5">21. record latency</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 320.0 1427.8 H 486.0"/>

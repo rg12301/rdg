@@ -43,6 +43,10 @@ pub struct SequenceMessageLayout {
     pub to_x: f64,
     pub is_self_call: bool,
     pub is_reply: bool,
+    /// Centre x of the label above the arrow: the middle, or, when a lifeline, bar or
+    /// group border is in the way there, the middle of the clear stretch of the arrow
+    /// nearest it that the label fits. Self-calls: unused (the label is right of the loop).
+    pub label_x: f64,
     /// Self-calls: how far the loop reaches right, and how tall it is.
     pub loop_w: f64,
     pub loop_h: f64,
@@ -171,6 +175,9 @@ pub fn message_label_lines(compiled: &CompiledGraph, e: EdgeIndex) -> Vec<String
     }
     lines
 }
+
+/// Padding of a message label's backdrop beyond its widest line (renderers draw it).
+pub const MESSAGE_LABEL_PAD: f64 = 4.0;
 
 fn text_w(lines: &[String], cw: f64) -> f64 {
     lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw
@@ -374,6 +381,45 @@ fn activation_intervals(items: &[SeqItem], msgs: &[Msg]) -> Vec<Interval> {
     }
     done.sort_by_key(|iv| (iv.start, iv.node.index(), iv.depth));
     done
+}
+
+/// Where a label `need` wide sits on the arrow from `from_x` to `to_x`, given the x
+/// ranges of the uprights beside it: lifelines and bars, and group borders (`soft`).
+/// `None` keeps it in the middle: nothing is in the way there. Otherwise it is centred
+/// in the stretch between uprights, each `clear` short of its ends, that it fits and
+/// that lies nearest the middle (a tie goes to the sender's side): labels stay near
+/// where a reader looks for them, and consecutive messages don't zig-zag between their
+/// ends. When it fits none, group borders may run under it (a dashed box edge reads
+/// through a label; a lifeline or bar cut by its backdrop does not) and the stretches
+/// between lifelines and bars are tried the same way; `None` again when it fits none
+/// of those (the spacing solver made the whole arrow wide enough for it, so the middle
+/// is the least bad).
+fn label_stretch(from_x: f64, to_x: f64, need: f64, clear: f64, uprights: &[(f64, f64, bool)]) -> Option<f64> {
+    let (lo, hi) = (from_x.min(to_x), from_x.max(to_x));
+    let mid = (lo + hi) / 2.0;
+    for with_soft in [true, false] {
+        let mut cuts: Vec<(f64, f64)> = uprights.iter().filter(|u| u.1 > lo && u.0 < hi && (with_soft || !u.2)).map(|u| (u.0, u.1)).collect();
+        if cuts.iter().all(|&(a, b)| b + clear <= mid - need / 2.0 || a - clear >= mid + need / 2.0) {
+            return None;
+        }
+        cuts.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let mut stretches = Vec::new();
+        let mut x = lo;
+        for (a, b) in cuts {
+            stretches.push((x, a));
+            x = x.max(b);
+        }
+        stretches.push((x, hi));
+        if from_x > to_x {
+            stretches.reverse();
+        }
+        // `min_by` keeps the first of equals: a tie goes to the sender's side.
+        let fits = stretches.into_iter().filter(|&(a, b)| b - a - 2.0 * clear >= need);
+        if let Some((a, b)) = fits.min_by(|p, q| ((p.0 + p.1) / 2.0 - mid).abs().total_cmp(&((q.0 + q.1) / 2.0 - mid).abs())) {
+            return Some((a + b) / 2.0);
+        }
+    }
+    None
 }
 
 pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) -> Result<LayoutResult> {
@@ -632,6 +678,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                             to_x,
                             is_self_call: true,
                             is_reply: msg.is_reply,
+                            label_x: 0.0,
                             loop_w,
                             loop_h,
                         });
@@ -667,6 +714,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         to_x,
                         is_self_call: false,
                         is_reply: msg.is_reply,
+                        label_x: 0.0,
                         loop_w: 0.0,
                         loop_h: 0.0,
                     });
@@ -778,6 +826,29 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: bottom + t.px(1.0) - y });
     }
 
+    // --- Message labels: in a clear stretch of the arrow ----------------------------
+    // What a label should not sit on: lifelines and bars, and group box borders (soft),
+    // each as its x range over its y range.
+    // Room between a label's backdrop and an upright: as much as the backdrop pads a side.
+    let label_clear = t.px(0.25);
+    let mut uprights: Vec<(f64, f64, f64, f64, bool)> = lifelines.iter().map(|l| (l.x, l.x, l.y0, l.y1, false)).collect();
+    uprights.extend(activations.iter().map(|a| (a.x, a.x + a.width, a.y0, a.y1, false)));
+    uprights.extend(groups.iter().flat_map(|g| [(g.x, g.x, g.y, g.y + g.h, true), (g.x + g.w, g.x + g.w, g.y, g.y + g.h, true)]));
+    let label_at: Vec<Option<f64>> = st
+        .messages
+        .iter()
+        .map(|msg| {
+            let lines = message_label_lines(compiled, msg.edge_idx);
+            if msg.is_self_call || lines.is_empty() {
+                return None;
+            }
+            let bottom = msg.y - t.px(0.5);
+            let top = bottom - lines.len() as f64 * m.lbl_lh;
+            let near: Vec<(f64, f64, bool)> = uprights.iter().filter(|u| u.2 < bottom && u.3 > top).map(|u| (u.0, u.1, u.4)).collect();
+            label_stretch(msg.from_x, msg.to_x, text_w(&lines, m.lbl_cw) + MESSAGE_LABEL_PAD, label_clear, &near)
+        })
+        .collect();
+
     // --- Shift everything so the content starts at the margin ------------------------
     let mut min_x = f64::MAX;
     let mut max_x = f64::MIN;
@@ -789,12 +860,12 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     groups.iter().for_each(|g| see(g.x, g.x + g.w));
     st.notes.iter().for_each(|n| see(n.x, n.x + n.w));
     st.fragments.iter().for_each(|f| see(f.x, f.x + f.w));
-    for msg in &st.messages {
+    for (msg, at) in st.messages.iter().zip(&label_at) {
         let lw = text_w(&message_label_lines(compiled, msg.edge_idx), m.lbl_cw);
         if msg.is_self_call {
             see(msg.from_x, msg.from_x.max(msg.to_x) + msg.loop_w + t.px(0.75) + lw);
         } else {
-            let c = (msg.from_x + msg.to_x) / 2.0;
+            let c = at.unwrap_or((msg.from_x + msg.to_x) / 2.0);
             see(msg.from_x.min(msg.to_x).min(c - lw / 2.0), msg.from_x.max(msg.to_x).max(c + lw / 2.0));
         }
     }
@@ -811,9 +882,10 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     for f in &mut st.fragments {
         f.x += dx;
     }
-    for msg in &mut st.messages {
+    for (msg, at) in st.messages.iter_mut().zip(&label_at) {
         msg.from_x += dx;
         msg.to_x += dx;
+        msg.label_x = at.map_or((msg.from_x + msg.to_x) / 2.0, |x| x + dx);
     }
     let mut activations = activations;
     for a in &mut activations {
@@ -946,5 +1018,46 @@ mod tests {
         let bar = &s.activations[0];
         assert_eq!(bar.node, c.node_map["c"]);
         assert!((bar.y0 - s.messages[0].y).abs() < 1e-6 && (bar.y1 - sep).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn a_label_moves_off_a_lifeline_into_a_clear_stretch() {
+        // a at 0 → c at 200 past b's lifeline at 110: centred, a 60 px label would sit on
+        // b, so it goes to the stretch nearest the middle it fits, a–b, centred there.
+        let x = label_stretch(0.0, 200.0, 60.0, 4.0, &[(110.0, 110.0, false)]).expect("moved");
+        assert!((x - 55.0).abs() < 1e-9, "{x}");
+        assert!(x + 30.0 + 4.0 <= 110.0, "the label clears b: {x}");
+        // The same arrow the other way: the label stays in a–b (b–c is not nearer the middle).
+        assert_eq!(label_stretch(200.0, 0.0, 60.0, 4.0, &[(110.0, 110.0, false)]), Some(55.0));
+        // Too wide for either stretch: the middle, as before.
+        assert_eq!(label_stretch(0.0, 200.0, 150.0, 4.0, &[(110.0, 110.0, false)]), None);
+        // Nothing in the way of the middle: the middle.
+        assert_eq!(label_stretch(0.0, 200.0, 60.0, 4.0, &[(10.0, 20.0, false)]), None);
+    }
+
+    #[test]
+    fn a_label_crosses_a_group_border_rather_than_a_lifeline() {
+        // A lifeline at 40 and a group border at 120: 140 px fits between neither, so the
+        // border may run under the label (the stretch 40–200), the lifeline may not.
+        let x = label_stretch(0.0, 200.0, 140.0, 4.0, &[(40.0, 40.0, false), (120.0, 120.0, true)]).expect("moved");
+        assert!((x - 120.0).abs() < 1e-9, "{x}");
+    }
+
+    #[test]
+    fn a_message_label_clears_an_active_bar_it_passes() {
+        // b is mid-call while a tells c something: the label of that message is laid out
+        // clear of b's lifeline and bar, inside its own arrow.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - {from: a, to: c, label: note it}\n  - {from: b, to: a, label: done, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let msg = &s.messages[1];
+        let half = (text_w(&message_label_lines(&c, msg.edge_idx), Metrics::new(&LayoutConfig::default().tokens).lbl_cw) + MESSAGE_LABEL_PAD) / 2.0;
+        let (x0, x1) = (msg.label_x - half, msg.label_x + half);
+        assert!(x0 >= msg.from_x.min(msg.to_x) && x1 <= msg.from_x.max(msg.to_x), "inside the arrow: {x0}..{x1} {msg:?}");
+        let bar = s.activations.iter().find(|a| a.node == c.node_map["b"]).expect("b's bar");
+        assert!(x1 <= bar.x || x0 >= bar.x + bar.width, "clear of b's bar: {x0}..{x1} {bar:?}");
+        assert!((msg.label_x - (msg.from_x + msg.to_x) / 2.0).abs() > 1.0, "moved off the middle");
     }
 }

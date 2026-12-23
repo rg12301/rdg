@@ -359,7 +359,9 @@ Activations (the bars on lifelines, filled in the participant's colour)
 Layout
   Lifelines are spaced to fit each message label, note and fragment header between
   them — no widths needed. Keep message labels on one line (they run along the
-  arrow); split notes with \\n or let them wrap (theme sequence.note.wrap_chars).
+  arrow, moved off the middle to a clear stretch when a lifeline, bar or group
+  border is in the way); split notes with \\n or let them wrap (theme
+  sequence.note.wrap_chars).
   Colours, spacing, note/fragment styles: the theme's `sequence:` section.
 
 Plain `edges:` (in order) still work as a message list without fragments or notes.

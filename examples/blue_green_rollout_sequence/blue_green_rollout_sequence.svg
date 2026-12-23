@@ -54,8 +54,8 @@
   <rect x="543.5" y="465.5" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="581.5" y="476.3" text-anchor="middle" font-size="10" fill="#9aa3b2">7. ready 3/3</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 584.0 H 1179.0"/>
-  <rect x="770.0" y="566.5" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="817.0" y="577.3" text-anchor="middle" font-size="10" fill="#8b95a5">8. GET /healthz</text>
+  <rect x="739.5" y="566.5" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="786.5" y="577.3" text-anchor="middle" font-size="10" fill="#8b95a5">8. GET /healthz</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 1179.0 623.5 H 455.0"/>
   <rect x="797.0" y="606.0" width="40.0" height="13.5" fill="#f7f8fa"/>
   <text x="817.0" y="616.8" text-anchor="middle" font-size="10" fill="#9aa3b2">9. 200</text>
@@ -63,23 +63,23 @@
   <rect x="604.5" y="679.0" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="657.5" y="689.8" text-anchor="middle" font-size="10" fill="#8b95a5">10. shift traffic</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 736.0 H 1017.0"/>
-  <rect x="656.0" y="718.5" width="160.0" height="13.5" fill="#f7f8fa"/>
-  <text x="736.0" y="729.3" text-anchor="middle" font-size="10" fill="#8b95a5">11. error rate, p99 for 5m</text>
+  <rect x="504.0" y="718.5" width="160.0" height="13.5" fill="#f7f8fa"/>
+  <text x="584.0" y="729.3" text-anchor="middle" font-size="10" fill="#8b95a5">11. error rate, p99 for 5m</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 1017.0 809.0 H 455.0"/>
   <rect x="716.0" y="791.5" width="40.0" height="13.5" fill="#f7f8fa"/>
   <text x="736.0" y="802.3" text-anchor="middle" font-size="10" fill="#9aa3b2">12. ok</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 1017.0 872.0 H 455.0"/>
-  <rect x="704.0" y="854.5" width="64.0" height="13.5" fill="#f7f8fa"/>
-  <text x="736.0" y="865.3" text-anchor="middle" font-size="10" fill="#9aa3b2">13. breach</text>
+  <rect x="754.5" y="854.5" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <text x="786.5" y="865.3" text-anchor="middle" font-size="10" fill="#9aa3b2">13. breach</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 974.5 H 860.0"/>
-  <rect x="589.5" y="957.0" width="136.0" height="13.5" fill="#f7f8fa"/>
-  <text x="657.5" y="967.8" text-anchor="middle" font-size="10" fill="#8b95a5">14. route 100% to blue</text>
+  <rect x="516.0" y="957.0" width="136.0" height="13.5" fill="#f7f8fa"/>
+  <text x="584.0" y="967.8" text-anchor="middle" font-size="10" fill="#8b95a5">14. route 100% to blue</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 455.0 1014.0 H 713.0"/>
   <rect x="534.0" y="996.5" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="584.0" y="1007.3" text-anchor="middle" font-size="10" fill="#8b95a5">15. delete green</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-1)" d="M 455.0 1053.5 H 124.0"/>
-  <rect x="230.5" y="1036.0" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="289.5" y="1046.8" text-anchor="middle" font-size="10" fill="#ea580c">16. rollback notice</text>
+  <rect x="307.5" y="1036.0" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <text x="366.5" y="1046.8" text-anchor="middle" font-size="10" fill="#ea580c">16. rollback notice</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 455.0 1126.5 H 278.0"/>
   <rect x="334.5" y="1109.0" width="64.0" height="13.5" fill="#f7f8fa"/>
   <text x="366.5" y="1119.8" text-anchor="middle" font-size="10" fill="#9aa3b2">17. failed</text>

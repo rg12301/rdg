@@ -241,7 +241,8 @@ pub fn render_sequence_drawio(
             let want = (right + tokens.px(0.75) + label_w / 2.0, msg.y + msg.loop_h / 2.0);
             write_line(&mut w, &id, &value, &format!("{style}align=center;"), &pts, Some((want.0 - mid_x, want.1 - mid_y)))?;
         } else {
-            let offset = (!lines.is_empty()).then_some((0.0, -(label_h / 2.0 + tokens.px(0.5))));
+            // draw.io anchors the label at the arrow's middle; the layout may have moved it.
+            let offset = (!lines.is_empty()).then_some((msg.label_x - (msg.from_x + msg.to_x) / 2.0, -(label_h / 2.0 + tokens.px(0.5))));
             write_line(&mut w, &id, &value, &style, &[(msg.from_x, msg.y), (msg.to_x, msg.y)], offset)?;
         }
     }

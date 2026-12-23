@@ -22,7 +22,7 @@ pub use force::compute_force_layout;
 pub use hillclimb::{refine as refine_positions, request_extra_clearance};
 pub use sequence::{
     SeqActivation, SeqDivider, SeqFragment, SeqGroupBox, SeqLifeline, SeqNote, SequenceLayoutInfo, SequenceMessageLayout,
-    actor_figure_h, compute_sequence_layout, message_label_lines,
+    MESSAGE_LABEL_PAD, actor_figure_h, compute_sequence_layout, message_label_lines,
 };
 pub use tokens::DesignTokens;
 pub use wrap::{

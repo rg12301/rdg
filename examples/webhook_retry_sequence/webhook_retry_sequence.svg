@@ -55,26 +55,26 @@
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 393.9 H 717.0 V 417.9 H 689.0"/>
   <text x="723.0" y="409.2" font-size="10" fill="#8b95a5">sign payload (HMAC)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 490.9 H 905.0"/>
-  <rect x="753.0" y="473.4" width="88.0" height="13.5" fill="#f7f8fa"/>
-  <text x="797.0" y="484.2" text-anchor="middle" font-size="10" fill="#8b95a5">POST /webhooks</text>
+  <rect x="801.5" y="473.4" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <text x="845.5" y="484.2" text-anchor="middle" font-size="10" fill="#8b95a5">POST /webhooks</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 905.0 563.9 H 689.0"/>
-  <rect x="786.0" y="546.4" width="22.0" height="13.5" fill="#f7f8fa"/>
-  <text x="797.0" y="557.1" text-anchor="middle" font-size="10" fill="#9aa3b2">200</text>
+  <rect x="834.5" y="546.4" width="22.0" height="13.5" fill="#f7f8fa"/>
+  <text x="845.5" y="557.1" text-anchor="middle" font-size="10" fill="#9aa3b2">200</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 689.0 636.9 H 492.0"/>
   <rect x="579.5" y="619.4" width="22.0" height="13.5" fill="#f7f8fa"/>
   <text x="590.5" y="630.1" text-anchor="middle" font-size="10" fill="#9aa3b2">ack</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 905.0 711.9 H 689.0"/>
-  <rect x="786.0" y="694.4" width="22.0" height="13.5" fill="#f7f8fa"/>
-  <text x="797.0" y="705.1" text-anchor="middle" font-size="10" fill="#9aa3b2">503</text>
+  <rect x="834.5" y="694.4" width="22.0" height="13.5" fill="#f7f8fa"/>
+  <text x="845.5" y="705.1" text-anchor="middle" font-size="10" fill="#9aa3b2">503</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 905.0 824.4 H 689.0"/>
-  <rect x="771.0" y="806.9" width="52.0" height="13.5" fill="#f7f8fa"/>
-  <text x="797.0" y="817.6" text-anchor="middle" font-size="10" fill="#9aa3b2">410 Gone</text>
+  <rect x="819.5" y="806.9" width="52.0" height="13.5" fill="#f7f8fa"/>
+  <text x="845.5" y="817.6" text-anchor="middle" font-size="10" fill="#9aa3b2">410 Gone</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 946.9 H 1112.0"/>
-  <rect x="847.5" y="929.4" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="900.5" y="940.1" text-anchor="middle" font-size="10" fill="#8b95a5">store with reason</text>
+  <rect x="795.0" y="929.4" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <text x="848.0" y="940.1" text-anchor="middle" font-size="10" fill="#8b95a5">store with reason</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 1055.8 H 1112.0"/>
-  <rect x="865.5" y="1038.3" width="70.0" height="13.5" fill="#f7f8fa"/>
-  <text x="900.5" y="1049.1" text-anchor="middle" font-size="10" fill="#8b95a5">dead-letter</text>
+  <rect x="813.0" y="1038.3" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="848.0" y="1049.1" text-anchor="middle" font-size="10" fill="#8b95a5">dead-letter</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 689.0 1095.3 H 99.0"/>
   <rect x="341.0" y="1077.8" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="394.0" y="1088.6" text-anchor="middle" font-size="10" fill="#ea580c">EndpointUnhealthy</text>
@@ -85,8 +85,8 @@
   <rect x="1204.0" y="1206.3" width="28.0" height="13.5" fill="#f7f8fa"/>
   <text x="1218.0" y="1217.1" text-anchor="middle" font-size="10" fill="#9aa3b2">page</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1319.0 1263.3 H 492.0"/>
-  <rect x="858.5" y="1245.8" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="905.5" y="1256.6" text-anchor="middle" font-size="10" fill="#ea580c">replay selected</text>
+  <rect x="801.0" y="1245.8" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="848.0" y="1256.6" text-anchor="middle" font-size="10" fill="#ea580c">replay selected</text>
   <path d="M 83.0 236.3 H 313.0 L 321.0 244.3 V 288.9 H 83.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
   <path d="M 313.0 236.3 V 244.3 H 321.0" fill="none" stroke="#3b82f6" stroke-width="1"/>
   <text x="91.0" y="252.5" font-size="10" fill="#1e3a8a">ℹ transactional outbox: the</text>

@@ -160,7 +160,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="320.0" y="274.9" as="sourcePoint"/>
             <mxPoint x="481.0" y="274.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-31.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_2" value="3. login(credentials)" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -174,14 +174,14 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="669.0" y="416.9" as="sourcePoint"/>
             <mxPoint x="1149.0" y="416.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-110.5" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_4" value="5. count" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1149.0" y="456.4" as="sourcePoint"/>
             <mxPoint x="669.0" y="456.4" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="82.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_5" value="6. SELECT user by email" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -220,7 +220,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="861.0" y="755.9" as="sourcePoint"/>
             <mxPoint x="118.0" y="755.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-120.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_10" value="11. enter code" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -234,7 +234,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="320.0" y="834.9" as="sourcePoint"/>
             <mxPoint x="659.0" y="834.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="85.5" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_12" value="13. check(code)" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -262,7 +262,7 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="669.0" y="1004.9" as="sourcePoint"/>
             <mxPoint x="1154.0" y="1004.9" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-113.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_16" value="17. 200 + token" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=4 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#9aa3b2;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
@@ -283,14 +283,14 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="481.0" y="1158.8" as="sourcePoint"/>
             <mxPoint x="320.0" y="1158.8" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-31.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_19" value="20. publish login_event" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=0;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#ea580c;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="664.0" y="1269.3" as="sourcePoint"/>
             <mxPoint x="1286.0" y="1269.3" as="targetPoint"/>
-            <mxPoint x="0.0" y="-10.8" as="offset"/>
+            <mxPoint x="-179.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="msg_20" value="21. record latency" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#8b95a5;rounded=0;edgeStyle=none;jumpStyle=none;align=center;" edge="1" parent="1">

@@ -57,14 +57,14 @@
   <rect x="309.0" y="234.3" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="362.0" y="245.2" text-anchor="middle" font-size="10" fill="#8b95a5">2. POST /checkout</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 444.0 291.4 H 630.0"/>
-  <rect x="487.0" y="273.9" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="537.0" y="284.7" text-anchor="middle" font-size="10" fill="#8b95a5">3. createOrder()</text>
+  <rect x="451.0" y="273.9" width="100.0" height="13.5" fill="#f7f8fa"/>
+  <text x="501.0" y="284.7" text-anchor="middle" font-size="10" fill="#8b95a5">3. createOrder()</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 393.9 H 1156.0"/>
-  <rect x="821.0" y="376.4" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="898.0" y="387.2" text-anchor="middle" font-size="10" fill="#8b95a5">4. INSERT order (pending)</text>
+  <rect x="647.5" y="376.4" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <text x="724.5" y="387.2" text-anchor="middle" font-size="10" fill="#8b95a5">4. INSERT order (pending)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1156.0 433.4 H 640.0"/>
-  <rect x="863.0" y="415.9" width="70.0" height="13.5" fill="#f7f8fa"/>
-  <text x="898.0" y="426.7" text-anchor="middle" font-size="10" fill="#9aa3b2">5. order_id</text>
+  <rect x="817.5" y="415.9" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="852.5" y="426.7" text-anchor="middle" font-size="10" fill="#9aa3b2">5. order_id</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 472.9 H 804.0"/>
   <rect x="660.0" y="455.4" width="124.0" height="13.5" fill="#f7f8fa"/>
   <text x="722.0" y="466.2" text-anchor="middle" font-size="10" fill="#8b95a5">6. authorize(amount)</text>
@@ -72,20 +72,20 @@
   <rect x="833.0" y="494.9" width="148.0" height="13.5" fill="#f7f8fa"/>
   <text x="907.0" y="505.7" text-anchor="middle" font-size="10" fill="#8b95a5">7. POST /payment_intents</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1000.0 585.4 H 814.0"/>
-  <rect x="869.0" y="567.9" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="907.0" y="578.6" text-anchor="middle" font-size="10" fill="#9aa3b2">8. succeeded</text>
+  <rect x="910.0" y="567.9" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <text x="948.0" y="578.6" text-anchor="middle" font-size="10" fill="#9aa3b2">8. succeeded</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 804.0 624.9 H 640.0"/>
   <rect x="681.0" y="607.4" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="722.0" y="618.1" text-anchor="middle" font-size="10" fill="#9aa3b2">9. authorized</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 664.4 H 1161.0"/>
-  <rect x="832.5" y="646.9" width="136.0" height="13.5" fill="#f7f8fa"/>
-  <text x="900.5" y="657.6" text-anchor="middle" font-size="10" fill="#8b95a5">10. UPDATE status=paid</text>
+  <rect x="656.5" y="646.9" width="136.0" height="13.5" fill="#f7f8fa"/>
+  <text x="724.5" y="657.6" text-anchor="middle" font-size="10" fill="#8b95a5">10. UPDATE status=paid</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 640.0 703.9 H 1293.0"/>
-  <rect x="925.5" y="686.4" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="966.5" y="697.1" text-anchor="middle" font-size="10" fill="#ea580c">11. OrderPaid</text>
+  <rect x="909.5" y="686.4" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <text x="950.5" y="697.1" text-anchor="middle" font-size="10" fill="#ea580c">11. OrderPaid</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 743.4 H 444.0"/>
-  <rect x="490.0" y="725.9" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="537.0" y="736.6" text-anchor="middle" font-size="10" fill="#9aa3b2">12. 201 Created</text>
+  <rect x="454.0" y="725.9" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="501.0" y="736.6" text-anchor="middle" font-size="10" fill="#9aa3b2">12. 201 Created</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 434.0 782.9 H 290.0"/>
   <rect x="339.0" y="765.4" width="46.0" height="13.5" fill="#f7f8fa"/>
   <text x="362.0" y="776.1" text-anchor="middle" font-size="10" fill="#9aa3b2">13. 201</text>
@@ -99,8 +99,8 @@
   <rect x="684.0" y="907.4" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="722.0" y="918.1" text-anchor="middle" font-size="10" fill="#9aa3b2">16. declined</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 964.4 H 1161.0"/>
-  <rect x="826.5" y="946.9" width="148.0" height="13.5" fill="#f7f8fa"/>
-  <text x="900.5" y="957.6" text-anchor="middle" font-size="10" fill="#8b95a5">17. UPDATE status=failed</text>
+  <rect x="650.5" y="946.9" width="148.0" height="13.5" fill="#f7f8fa"/>
+  <text x="724.5" y="957.6" text-anchor="middle" font-size="10" fill="#8b95a5">17. UPDATE status=failed</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 1003.9 H 444.0"/>
   <rect x="463.0" y="986.4" width="148.0" height="13.5" fill="#f7f8fa"/>
   <text x="537.0" y="997.1" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 402 Payment Required</text>
@@ -111,19 +111,19 @@
   <rect x="92.5" y="1065.3" width="166.0" height="13.5" fill="#f7f8fa"/>
   <text x="175.5" y="1076.1" text-anchor="middle" font-size="10" fill="#9aa3b2">20. retry with another card</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1489.0 1205.3 H 1298.0"/>
-  <rect x="1328.5" y="1187.8" width="130.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1393.5" y="1198.6" text-anchor="middle" font-size="10" fill="#8b95a5">21. consume OrderPaid</text>
+  <rect x="1357.0" y="1187.8" width="130.0" height="13.5" fill="#f7f8fa"/>
+  <text x="1422.0" y="1198.6" text-anchor="middle" font-size="10" fill="#8b95a5">21. consume OrderPaid</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1298.0 1244.8 H 1489.0"/>
   <rect x="1364.5" y="1227.3" width="58.0" height="13.5" fill="#f7f8fa"/>
   <text x="1393.5" y="1238.1" text-anchor="middle" font-size="10" fill="#9aa3b2">22. event</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1489.0 1304.3 H 1517.0 V 1328.3 H 1489.0"/>
   <text x="1523.0" y="1319.7" font-size="10" fill="#8b95a5">23. pick &amp; pack</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1489.0 1367.8 H 1161.0"/>
-  <rect x="1248.0" y="1350.3" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1325.0" y="1361.1" text-anchor="middle" font-size="10" fill="#8b95a5">24. UPDATE status=shipped</text>
+  <rect x="1314.0" y="1350.3" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <text x="1391.0" y="1361.1" text-anchor="middle" font-size="10" fill="#8b95a5">24. UPDATE status=shipped</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 1489.0 1407.3 H 1293.0"/>
-  <rect x="1341.0" y="1389.8" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1391.0" y="1400.6" text-anchor="middle" font-size="10" fill="#ea580c">25. OrderShipped</text>
+  <rect x="1372.0" y="1389.8" width="100.0" height="13.5" fill="#f7f8fa"/>
+  <text x="1422.0" y="1400.6" text-anchor="middle" font-size="10" fill="#ea580c">25. OrderShipped</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 635.0 1504.3 H 71.0"/>
   <rect x="300.0" y="1486.8" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="353.0" y="1497.6" text-anchor="middle" font-size="10" fill="#ea580c">26. email receipt</text>
