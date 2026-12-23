@@ -105,8 +105,10 @@ pub struct SequenceTheme {
     /// Vertical room between consecutive messages, beyond their labels, px.
     pub message_gap: f64,
     /// Repeat each participant's head under the end of its lifeline (not under a
-    /// destroyed one's ✕), so the bottom of a long diagram still says whose lines they are.
-    pub foot_heads: bool,
+    /// destroyed one's ✕), so the bottom of a long diagram still says whose lines they are:
+    /// absent, only when the lifelines are long; `true` always; `false` never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foot_heads: Option<bool>,
     /// Participant types drawn as a stick figure.
     pub actor_types: Vec<String>,
     pub lifeline: SeqLine,

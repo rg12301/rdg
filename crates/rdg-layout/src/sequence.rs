@@ -26,9 +26,9 @@
 //! where that operand ends: at the next separator, else the fragment's bottom. Elsewhere,
 //! or for a participant created in that operand, it ends for good.
 //!
-//! With the theme's `sequence.foot_heads`, each participant not destroyed for good gets
-//! its head again under the end of its lifeline, all on one row, as Mermaid and PlantUML
-//! draw them.
+//! On a tall diagram (or always, or never, by the theme's `sequence.foot_heads`), each
+//! participant not destroyed for good gets its head again under the end of its lifeline,
+//! all on one row, as Mermaid and PlantUML draw them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -150,9 +150,10 @@ pub struct SequenceLayoutInfo {
     pub fragments: Vec<SeqFragment>,
     pub dividers: Vec<SeqDivider>,
     pub groups: Vec<SeqGroupBox>,
-    /// The participant heads repeated under the lifelines' ends (theme
-    /// `sequence.foot_heads`), one per participant not destroyed for good, all tops on one
-    /// row; drawn like the heads in `LayoutResult::positions`, with no arrows attached.
+    /// The participant heads repeated under the lifelines' ends when the lifelines are
+    /// long (theme `sequence.foot_heads` forces it on or off), one per participant not
+    /// destroyed for good, all tops on one row; drawn like the heads in
+    /// `LayoutResult::positions`, with no arrows attached.
     pub foot: Vec<(NodeIndex, NodeLayout)>,
     /// Horizontal extent of the content (dividers span it).
     pub min_x: f64,
@@ -861,7 +862,9 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
     }
     // The foot row: each surviving participant's head again, its top where the lifeline ends.
-    let mut foot: Vec<(NodeIndex, NodeLayout)> = if t.seq_foot_heads {
+    // By default only past about one laptop screen of lifeline (800 px at the default unit).
+    let long_lifeline = t.px(100.0);
+    let mut foot: Vec<(NodeIndex, NodeLayout)> = if t.seq_foot_heads.unwrap_or(bottom - (top + header_h) > long_lifeline) {
         let gone: HashSet<NodeIndex> = st.kills.iter().filter(|kl| kl.2.is_none()).map(|kl| kl.0).collect();
         order.iter().filter(|n| !gone.contains(n)).map(|&n| (n, NodeLayout { y: bottom, ..positions[&n].clone() })).collect()
     } else {
@@ -983,8 +986,15 @@ mod tests {
     use rdg_schema::DiagramPayload;
 
     fn layout(yaml: &str) -> (CompiledGraph, LayoutResult) {
+        layout_foot(yaml, None)
+    }
+
+    /// As [`layout`], with the theme's `sequence.foot_heads` set to `foot`.
+    fn layout_foot(yaml: &str, foot: Option<bool>) -> (CompiledGraph, LayoutResult) {
         let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
-        let layout = compute_sequence_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let mut config = LayoutConfig::default();
+        config.tokens.seq_foot_heads = foot;
+        let layout = compute_sequence_layout(&compiled, &config).unwrap();
         (compiled, layout)
     }
 
@@ -1083,10 +1093,12 @@ mod tests {
     fn heads_repeat_in_one_row_at_the_lifelines_feet() {
         // b is created and destroyed: its lifeline ends in an ✕ and it gets no foot. The
         // others (an actor among them) get one each, top-aligned where their lifelines end.
-        let (c, l) = layout(
+        // The diagram is short, so the theme's switch turns the foot row on.
+        let (c, l) = layout_foot(
             "participants:\n  - {id: a, label: A, type: actor}\n  - {id: b, label: B}\n  - {id: d, label: \"Data\\nstore\"}\n\
              groups:\n  - {id: g, label: G, nodes: [b, d]}\n\
              sequence:\n  - {from: a, to: b, label: make, create: true}\n  - {from: b, to: d, label: save}\n  - {from: a, to: b, label: drop, destroy: true}\n",
+            Some(true),
         );
         let s = l.sequence_info.unwrap();
         let feet: Vec<NodeIndex> = s.foot.iter().map(|(n, _)| *n).collect();
@@ -1103,7 +1115,7 @@ mod tests {
         assert!(g.y + g.h > foot_bottom, "the group box closes under the foot row: {g:?}, {foot_bottom}");
         // With the theme's switch off, no foot row and the lifelines end as before.
         let mut config = LayoutConfig::default();
-        config.tokens.seq_foot_heads = false;
+        config.tokens.seq_foot_heads = Some(false);
         let off = compute_sequence_layout(&c, &config).unwrap().sequence_info.unwrap();
         assert!(off.foot.is_empty() && off.lifeline_bottom_y == s.lifeline_bottom_y);
     }
@@ -1111,10 +1123,12 @@ mod tests {
     #[test]
     fn a_participant_destroyed_in_one_branch_comes_back_after_it() {
         // The alt's first operand destroys b: its lifeline ends in an ✕ there, comes back
-        // at the separator for the else operand, and runs on past the alt to the foot row.
-        let (c, l) = layout(
+        // at the separator for the else operand, and runs on past the alt to the foot row
+        // (forced on: these diagrams are too short for one by default).
+        let (c, l) = layout_foot(
             "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
              sequence:\n  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    else:\n      label: more\n      steps:\n        - {from: a, to: b, label: work}\n  - {from: a, to: b, label: after}\n",
+            Some(true),
         );
         let s = l.sequence_info.unwrap();
         let b = c.node_map["b"];
@@ -1126,9 +1140,10 @@ mod tests {
         assert!(lines[1].y0 < s.messages[1].y && lines[1].y1 > s.messages[2].y, "{:?}", lines[1]);
         assert!(s.foot.iter().any(|(n, _)| *n == b), "b survives: it gets a foot head");
         // In a par every operand runs: the destroy there is for good.
-        let (c, l) = layout(
+        let (c, l) = layout_foot(
             "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
              sequence:\n  - par: both\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    and:\n      - {from: a, to: a, label: log}\n  - {from: a, to: a, label: after}\n",
+            Some(true),
         );
         let s = l.sequence_info.unwrap();
         let b = c.node_map["b"];
@@ -1136,14 +1151,37 @@ mod tests {
         assert!(lines.len() == 1 && lines[0].destroyed && (lines[0].y1 - s.messages[0].y).abs() < 1e-9, "{lines:?}");
         assert!(s.foot.iter().all(|(n, _)| *n != b), "destroyed for good: no foot head");
         // Created and destroyed in one opt: gone after it either way.
-        let (c, l) = layout(
+        let (c, l) = layout_foot(
             "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
              sequence:\n  - opt: once\n    steps:\n      - {from: a, to: b, label: new, create: true}\n      - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: a, label: after}\n",
+            Some(true),
         );
         let s = l.sequence_info.unwrap();
         let b = c.node_map["b"];
         assert_eq!(s.lifelines.iter().filter(|l| l.node == b).count(), 1);
         assert!(s.foot.iter().all(|(n, _)| *n != b), "created and destroyed in the opt: no foot head");
+    }
+
+    #[test]
+    fn heads_repeat_at_the_foot_only_on_a_tall_diagram() {
+        // Lifelines under 800 px (100 units) get no foot row unless the theme asks for one;
+        // over it they get one unless the theme says never.
+        let diagram = |n: usize| {
+            let steps: String = (0..n).map(|i| format!("  - {{from: a, to: b, label: m{i}}}\n")).collect();
+            format!("participants:\n  - {{id: a, label: A}}\n  - {{id: b, label: B}}\nsequence:\n{steps}")
+        };
+        let long = LayoutConfig::default().tokens.px(100.0);
+        let run = |n: usize, foot: Option<bool>| {
+            let s = layout_foot(&diagram(n), foot).1.sequence_info.unwrap();
+            let line = s.lifelines.iter().map(|l| l.y1 - l.y0).fold(0.0, f64::max);
+            (line, s.foot.len())
+        };
+        let (short, feet) = run(4, None);
+        assert!(short < long && feet == 0, "short lifelines {short}: no foot row by default, got {feet}");
+        assert_eq!(run(4, Some(true)).1, 2, "the switch on: a foot row on a short diagram");
+        let (tall, feet) = run(30, None);
+        assert!(tall > long && feet == 2, "tall lifelines {tall}: a foot row by default, got {feet}");
+        assert_eq!(run(30, Some(false)).1, 0, "the switch off: no foot row on a tall diagram");
     }
 
     #[test]

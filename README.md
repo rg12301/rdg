@@ -844,8 +844,8 @@ the latest unanswered call between the two), and each `else` / `and` branch star
 the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
 section; its `message_styles` replace edge styles of the same name in sequence diagrams
 (`async` is a solid line with an open head there, as in UML; a dashed line is a reply),
-and its `foot_heads` repeats each participant's head under its lifeline (`false`: at the
-top only).
+and a diagram whose lifelines are over 800 px long repeats each participant's head under
+its lifeline (the section's `foot_heads`: `true` always, `false` never).
 `rdg --guide sequence` has the details;
 [`examples/login_sequence/login_sequence.yaml`](examples/login_sequence/login_sequence.yaml) uses every feature.
 

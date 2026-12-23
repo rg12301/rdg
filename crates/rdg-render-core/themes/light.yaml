@@ -183,7 +183,8 @@ edge_styles:
 sequence:
   participant_gap: 32      # minimum gap between participant boxes
   message_gap: 20          # vertical room between messages, beyond their labels
-  foot_heads: true         # repeat each participant's head under the end of its lifeline
+  # foot_heads repeats each participant's head under its lifeline. Absent (as here): only
+  # when the lifelines are over 800 px long; `foot_heads: true` always; `false` never.
   actor_types: [actor, user, person, human, customer]   # drawn as a stick figure
   lifeline: {color: "#9aa3b2", width: 1.25, dash: "6 6"}
   activation: {width: 10, fill: "@category", category_stroke: true, stroke: "#9aa3b2"}

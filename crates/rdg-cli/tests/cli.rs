@@ -1343,9 +1343,11 @@ sequence:
 /// Each participant's head is repeated under its lifeline (docs section 90), as Mermaid
 /// and PlantUML draw them, so the bottom of a long diagram says whose lines they are;
 /// a destroyed participant ends in its ✕ and gets none. Heads used to be at the top only.
+/// The diagram is short, so its theme turns the foot row on (section 92).
 #[test]
 fn test_participant_heads_repeat_at_the_foot_of_the_lifelines() {
-    let yaml = "participants:
+    let yaml = "theme: {sequence: {foot_heads: true}}
+participants:
   - {id: a, label: Client}
   - {id: b, label: Server}
   - {id: c, label: Worker}
@@ -1375,6 +1377,29 @@ sequence:
         assert!(ys.iter().any(|&y| y > last_msg), "{label}: a head below the last message at {last_msg}: {ys:?}");
     }
     assert_eq!(text_ys("Worker").len(), 1, "the destroyed participant's head is not repeated");
+}
+
+/// A short sequence diagram draws each participant's head once, at the top (docs section
+/// 92): its heads are a glance away from its last message, so a foot row only adds weight.
+/// The foot row used to be drawn on every sequence diagram.
+#[test]
+fn test_a_short_sequence_diagram_has_no_foot_row() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_no_foot_row.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    for label in ["Client", "Server"] {
+        let heads = svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).count();
+        assert_eq!(heads, 1, "{label}: one head, at the top");
+    }
 }
 
 /// A participant destroyed in one operand of an `alt` comes back after it (docs section

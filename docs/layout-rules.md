@@ -3930,6 +3930,9 @@ incident response 1470 → 1540, login 1555 → 1625, saga 1581 → 1651, webhoo
 `heads_repeat_in_one_row_at_the_lifelines_feet` (rdg-layout sequence),
 `test_participant_heads_repeat_at_the_foot_of_the_lifelines` (cli).
 
+Since section 92 the foot row is drawn by default only on a tall diagram; OAuth sequence
+has none.
+
 ## 91. A participant destroyed in one branch comes back after it (2026-12-23)
 
 A destroy ended the receiver's lifeline for good wherever it stood. In blue/green the
@@ -3964,3 +3967,33 @@ the lifelines, so message 18 ends on it; every other drawing is byte-identical. 
 `a_participant_destroyed_in_one_branch_comes_back_after_it` (rdg-layout sequence: an
 `alt`, a `par`, a participant created and destroyed in one `opt`),
 `test_a_participant_destroyed_in_one_branch_comes_back_after_it` (cli).
+
+## 92. Participant heads repeat at the foot only on a tall diagram (2026-12-23)
+
+The foot row (section 90) is there for a tall drawing, where the heads at the top are
+off screen while the last messages are read. On a short one they are a glance away and
+the row only adds weight: on a 4-message diagram it is a third of the content's height.
+Short drawings compared with and without it, by lifeline length: a 4-message diagram 200
+px, a 7-message one 321 px, an 11-message one 587 px and the bundled OAuth sequence 556
+px all read better without; the seven other bundled sequence drawings, at 1216-1539 px,
+need it.
+
+The rule: the layout draws the foot row when the lifelines are longer than 100 units
+(800 px at the default 8 px unit), measured from under the heads to where the lifelines
+end, which is the longest lifeline. 800 px is about one laptop screen of drawing below
+the heads, and it falls in the gap between 587 and 1216 px, so no measured drawing sits
+near it. The theme's `sequence.foot_heads` stays the override, now with three settings:
+absent (the default, in every built-in theme), only on a tall diagram; `true`, always;
+`false`, never. `light.yaml` no longer sets it and documents the three settings in a
+comment, so the themes that extend it leave it absent too; `--print-theme` prints it only
+when a theme sets it. `SequenceTheme::foot_heads` and `DesignTokens::seq_foot_heads` are
+`Option<bool>`.
+
+Measured over the bundled drawings, only OAuth sequence changes (SVG and draw.io): its
+foot row goes and it is 734 → 684 px again, byte-identical to its output before section
+90; every other drawing is byte-identical. Tests:
+`heads_repeat_at_the_foot_only_on_a_tall_diagram` (rdg-layout sequence: a short diagram
+has no foot row by default and one with `true`, a tall one has one by default and none
+with `false`), `test_a_short_sequence_diagram_has_no_foot_row` (cli: each head drawn
+once). The section 90 tests and the section 91 layout test, on short diagrams, now set
+`foot_heads: true`.
