@@ -3997,3 +3997,36 @@ has no foot row by default and one with `true`, a tall one has one by default an
 with `false`), `test_a_short_sequence_diagram_has_no_foot_row` (cli: each head drawn
 once). The section 90 tests and the section 91 layout test, on short diagrams, now set
 `foot_heads: true`.
+
+## 93. A plain message's label is in the label colour, not the line's grey (2026-12-23)
+
+In a sequence diagram the message labels are what the drawing says, yet they were its
+faintest text. The light theme sets `edge_label: {color: "#5b6474", use_edge_color:
+true}`, so a label took its arrow's colour: a plain message's the edge grey `#8b95a5`, a
+reply's the reply style's lighter `#9aa3b2`, both at 10 px on the `#f7f8fa` canvas. That
+is 2.85:1 and 2.39:1, under WCAG AA's 4.5:1 for small text, while `edge_label.color`
+(the theme's muted text, 5.61:1) went unused. The dark theme had the same pattern: edge
+`#64748b` (4.24:1) and reply `#475569` (2.66:1) on `#020617`, with `edge_label.color`
+`#94a3b8` (7.87:1) unused.
+
+The rule, in sequence diagrams only: a message drawn in one of the theme's plain greys,
+the edge colour or the reply style's colour (both compared as resolved colours), has its
+label in `edge_label.color`. A message with a colour of its own, a style's or a
+category's (async's orange `@messagebus`, an error's red, a message's own `color:`),
+keeps that colour on its label when `use_edge_color` is on, as before. Self-call labels
+follow the same rule.
+The line itself is unchanged: a thin grey line reads at 2.4-2.9:1, a 10 px word does
+not. Architecture and flow drawings are untouched (byte-identical).
+
+The light and dark themes change. mono-light, mono-dark and classic set `use_edge_color:
+false` and already drew every label in `edge_label.color`, so they do not change. It is a
+theme choice: a diagram that wants labels in the line's grey again sets its label colour
+to the edge colour, e.g. `theme: {extends: light, edge_label: {color: "#8b95a5"}}`
+(replies then take the edge grey too rather than their own lighter one).
+`look::message_label_color` decides it, and both renderers call it.
+
+Measured over the bundled drawings, the eight sequence drawings change (SVG and draw.io),
+each only in its plain and reply labels' colour (`#8b95a5` and `#9aa3b2` to `#5b6474`);
+every other drawing is byte-identical. Test:
+`test_a_plain_message_label_is_in_the_label_colour` (cli: a plain message's and a reply's
+label in `#5b6474`, an async one's in its orange `#ea580c`).

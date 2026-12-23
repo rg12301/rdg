@@ -51,76 +51,76 @@
   <rect x="1147.0" y="1535.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 194.6 H 773.0"/>
   <rect x="256.0" y="177.1" width="178.0" height="13.5" fill="#f7f8fa"/>
-  <text x="345.0" y="187.9" text-anchor="middle" font-size="10" fill="#8b95a5">1. POST /device_authorization</text>
+  <text x="345.0" y="187.9" text-anchor="middle" font-size="10" fill="#5b6474">1. POST /device_authorization</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 234.1 H 254.0"/>
   <rect x="382.5" y="216.6" width="262.0" height="13.5" fill="#f7f8fa"/>
-  <text x="513.5" y="227.4" text-anchor="middle" font-size="10" fill="#9aa3b2">2. device_code, user_code, verification_uri</text>
+  <text x="513.5" y="227.4" text-anchor="middle" font-size="10" fill="#5b6474">2. device_code, user_code, verification_uri</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 254.0 323.1 H 632.0"/>
   <rect x="298.0" y="305.6" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="345.0" y="316.4" text-anchor="middle" font-size="10" fill="#ea580c">3. display code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 632.0 396.1 H 436.0"/>
   <rect x="460.0" y="378.6" width="148.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="389.4" text-anchor="middle" font-size="10" fill="#8b95a5">4. open verification_uri</text>
+  <text x="534.0" y="389.4" text-anchor="middle" font-size="10" fill="#5b6474">4. open verification_uri</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 436.0 435.6 H 773.0"/>
   <rect x="460.0" y="418.1" width="148.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="428.9" text-anchor="middle" font-size="10" fill="#8b95a5">5. GET /device?user_code</text>
+  <text x="534.0" y="428.9" text-anchor="middle" font-size="10" fill="#5b6474">5. GET /device?user_code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 783.0 475.1 H 975.0"/>
   <rect x="832.0" y="457.6" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="879.0" y="468.4" text-anchor="middle" font-size="10" fill="#8b95a5">6. authenticate</text>
+  <text x="879.0" y="468.4" text-anchor="middle" font-size="10" fill="#5b6474">6. authenticate</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 975.0 514.5 H 783.0"/>
   <rect x="844.0" y="497.0" width="70.0" height="13.5" fill="#f7f8fa"/>
-  <text x="879.0" y="507.8" text-anchor="middle" font-size="10" fill="#9aa3b2">7. id_token</text>
+  <text x="879.0" y="507.8" text-anchor="middle" font-size="10" fill="#5b6474">7. id_token</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 554.0 H 436.0"/>
   <rect x="530.5" y="536.5" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="577.5" y="547.3" text-anchor="middle" font-size="10" fill="#9aa3b2">8. consent page</text>
+  <text x="577.5" y="547.3" text-anchor="middle" font-size="10" fill="#5b6474">8. consent page</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 632.0 593.5 H 436.0"/>
   <rect x="545.5" y="576.0" width="64.0" height="13.5" fill="#f7f8fa"/>
-  <text x="577.5" y="586.8" text-anchor="middle" font-size="10" fill="#8b95a5">9. approve</text>
+  <text x="577.5" y="586.8" text-anchor="middle" font-size="10" fill="#5b6474">9. approve</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 436.0 633.0 H 778.0"/>
   <rect x="460.0" y="615.5" width="148.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="626.3" text-anchor="middle" font-size="10" fill="#8b95a5">10. POST /device/approve</text>
+  <text x="534.0" y="626.3" text-anchor="middle" font-size="10" fill="#5b6474">10. POST /device/approve</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 729.5 H 773.0"/>
   <rect x="256.0" y="712.0" width="178.0" height="13.5" fill="#f7f8fa"/>
-  <text x="345.0" y="722.8" text-anchor="middle" font-size="10" fill="#8b95a5">11. POST /token (device_code)</text>
+  <text x="345.0" y="722.8" text-anchor="middle" font-size="10" fill="#5b6474">11. POST /token (device_code)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 802.5 H 254.0"/>
   <rect x="268.0" y="785.0" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="345.0" y="795.8" text-anchor="middle" font-size="10" fill="#9aa3b2">12. authorization_pending</text>
+  <text x="345.0" y="795.8" text-anchor="middle" font-size="10" fill="#5b6474">12. authorization_pending</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 865.5 H 254.0"/>
   <rect x="438.5" y="848.0" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="479.5" y="858.8" text-anchor="middle" font-size="10" fill="#9aa3b2">13. slow_down</text>
+  <text x="479.5" y="858.8" text-anchor="middle" font-size="10" fill="#5b6474">13. slow_down</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 978.0 H 254.0"/>
   <rect x="439.0" y="960.5" width="190.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="971.3" text-anchor="middle" font-size="10" fill="#9aa3b2">14. access_token, refresh_token</text>
+  <text x="534.0" y="971.3" text-anchor="middle" font-size="10" fill="#5b6474">14. access_token, refresh_token</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 1103.0 H 1147.0"/>
   <rect x="802.0" y="1085.5" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="879.0" y="1096.3" text-anchor="middle" font-size="10" fill="#8b95a5">15. GET /profile (Bearer)</text>
+  <text x="879.0" y="1096.3" text-anchor="middle" font-size="10" fill="#5b6474">15. GET /profile (Bearer)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 1147.0 1142.5 H 783.0"/>
   <rect x="837.5" y="1125.0" width="88.0" height="13.5" fill="#f7f8fa"/>
-  <text x="881.5" y="1135.8" text-anchor="middle" font-size="10" fill="#8b95a5">16. introspect</text>
+  <text x="881.5" y="1135.8" text-anchor="middle" font-size="10" fill="#5b6474">16. introspect</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 783.0 1182.0 H 1147.0"/>
   <rect x="849.5" y="1164.5" width="64.0" height="13.5" fill="#f7f8fa"/>
-  <text x="881.5" y="1175.3" text-anchor="middle" font-size="10" fill="#9aa3b2">17. active</text>
+  <text x="881.5" y="1175.3" text-anchor="middle" font-size="10" fill="#5b6474">17. active</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1147.0 1221.5 H 254.0"/>
   <rect x="653.5" y="1204.0" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="700.5" y="1214.8" text-anchor="middle" font-size="10" fill="#9aa3b2">18. 200 profile</text>
+  <text x="700.5" y="1214.8" text-anchor="middle" font-size="10" fill="#5b6474">18. 200 profile</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 1332.0 H 773.0"/>
   <rect x="439.0" y="1314.5" width="190.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="1325.3" text-anchor="middle" font-size="10" fill="#8b95a5">19. POST /token (refresh_token)</text>
+  <text x="534.0" y="1325.3" text-anchor="middle" font-size="10" fill="#5b6474">19. POST /token (refresh_token)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 773.0 1371.5 H 254.0"/>
   <rect x="283.0" y="1354.0" width="124.0" height="13.5" fill="#f7f8fa"/>
-  <text x="345.0" y="1364.8" text-anchor="middle" font-size="10" fill="#9aa3b2">20. new access_token</text>
+  <text x="345.0" y="1364.8" text-anchor="middle" font-size="10" fill="#5b6474">20. new access_token</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 632.0 1456.5 H 436.0"/>
   <rect x="481.0" y="1439.0" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="534.0" y="1449.8" text-anchor="middle" font-size="10" fill="#8b95a5">21. revoke device</text>
+  <text x="534.0" y="1449.8" text-anchor="middle" font-size="10" fill="#5b6474">21. revoke device</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 436.0 1496.0 H 778.0"/>
   <rect x="527.5" y="1478.5" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="577.5" y="1489.3" text-anchor="middle" font-size="10" fill="#8b95a5">22. POST /revoke</text>
+  <text x="577.5" y="1489.3" text-anchor="middle" font-size="10" fill="#5b6474">22. POST /revoke</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 1535.5 H 1147.0"/>
   <rect x="650.5" y="1518.0" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="700.5" y="1528.8" text-anchor="middle" font-size="10" fill="#8b95a5">23. GET /profile</text>
+  <text x="700.5" y="1528.8" text-anchor="middle" font-size="10" fill="#5b6474">23. GET /profile</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1147.0 1575.0 H 254.0"/>
   <rect x="635.5" y="1557.5" width="130.0" height="13.5" fill="#f7f8fa"/>
-  <text x="700.5" y="1568.3" text-anchor="middle" font-size="10" fill="#9aa3b2">24. 401 invalid_token</text>
+  <text x="700.5" y="1568.3" text-anchor="middle" font-size="10" fill="#5b6474">24. 401 invalid_token</text>
   <path d="M 174.0 258.1 H 326.0 L 334.0 266.1 V 283.6 H 174.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
   <path d="M 326.0 258.1 V 266.1 H 334.0" fill="none" stroke="#3b82f6" stroke-width="1"/>
   <text x="182.0" y="274.2" font-size="10" fill="#1e3a8a">ℹ shows user_code and QR</text>

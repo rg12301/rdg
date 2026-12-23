@@ -1402,6 +1402,32 @@ sequence:
     }
 }
 
+/// A plain message's label, and a reply's, is in the theme's label colour, not its line's
+/// faint grey (docs section 93); an async message keeps its own colour on its label.
+#[test]
+fn test_a_plain_message_label_is_in_the_label_colour() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_colour.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let fill = |label: &str| {
+        let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{label}: no text"));
+        text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default().to_string()
+    };
+    assert_eq!(fill("ask"), "#5b6474", "a plain message's label");
+    assert_eq!(fill("done"), "#5b6474", "a reply's label");
+    assert_eq!(fill("ping"), "#ea580c", "an async message keeps its own colour");
+}
+
 /// A participant destroyed in one operand of an `alt` comes back after it (docs section
 /// 91): the operand may not run, so a message after the fragment still ends on a drawn
 /// stretch of its receiver's lifeline. The ✕ used to end the lifeline for good.

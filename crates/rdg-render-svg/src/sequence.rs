@@ -11,7 +11,7 @@ use std::io::Cursor;
 
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutInfo, actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, node_look};
+use rdg_render_core::look::{edge_look, group_look, message_label_color, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
 use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, el, f1, open, text_el};
@@ -186,7 +186,7 @@ pub fn render_sequence_svg(
     let lh = tokens.line_height(lbl);
     for (msg, (look, head)) in seq.messages.iter().zip(&looks) {
         let lines = message_label_lines(compiled, msg.edge_idx);
-        let color = if theme.edge_label.use_edge_color { look.color.clone() } else { theme.edge_label.color.clone() };
+        let color = message_label_color(theme, look).to_string();
         let mut attrs = vec![("fill", "none".to_string()), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
         attrs.extend(dash_attr(look.dash.as_deref()));
         if let Some(m) = head {

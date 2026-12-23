@@ -213,6 +213,16 @@ pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
     e
 }
 
+/// The colour of a sequence message's label (docs section 93). A message drawn in one of
+/// the theme's plain greys (the edge colour, or the reply style's quieter one) is
+/// labelled in `edge_label.color`: the label is what the diagram says, and the thin
+/// line's grey is too faint for 10 px text. A message with a colour of its own (a
+/// style's or a category's) keeps it on its label when `use_edge_color` is on.
+pub fn message_label_color<'a>(theme: &'a Theme, look: &'a ResolvedEdge) -> &'a str {
+    let plain = look.color == theme.edge.color || look.color == theme.edge_look(Some("reply")).color;
+    if theme.edge_label.use_edge_color && !plain { &look.color } else { &theme.edge_label.color }
+}
+
 /// One legend entry.
 #[derive(Debug, Clone)]
 pub enum LegendItem {

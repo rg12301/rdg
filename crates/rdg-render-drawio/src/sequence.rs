@@ -16,7 +16,7 @@ use crate::html::format_html_label_with_details;
 use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, node_look};
+use rdg_render_core::look::{edge_look, group_look, message_label_color, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
 pub fn render_sequence_drawio(
@@ -226,7 +226,8 @@ pub fn render_sequence_drawio(
     // Messages, their labels above the arrow (right of a self-call's loop).
     for msg in &seq.messages {
         let ed = &compiled.graph[msg.edge_idx];
-        let look = edge_look(theme, ed);
+        let mut look = edge_look(theme, ed);
+        look.label_color = Some(message_label_color(theme, &look).to_string());
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;
