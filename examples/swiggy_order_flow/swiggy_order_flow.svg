@@ -70,9 +70,9 @@
     <tspan>Refund Initiated</tspan>
   </text>
   <rect x="299.0" y="382.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="317.0" y="394.1" text-anchor="middle" font-size="10" fill="#8b95a5">valid</text>
+  <text x="317.0" y="394.1" text-anchor="middle" font-size="10" fill="#6b7380">valid</text>
   <rect x="299.0" y="481.4" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="323.0" y="492.7" text-anchor="middle" font-size="10" fill="#8b95a5">success</text>
+  <text x="323.0" y="492.7" text-anchor="middle" font-size="10" fill="#6b7380">success</text>
   <rect x="135.0" y="436.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="162.0" y="447.5" text-anchor="middle" font-size="10" fill="#dc2626">declined</text>
   <rect x="272.0" y="216.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>

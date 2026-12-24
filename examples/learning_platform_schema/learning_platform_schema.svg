@@ -127,8 +127,8 @@
   <text x="317.0" y="851.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">rating INT</text>
   <text x="317.0" y="869.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">body TEXT</text>
   <rect x="338.0" y="385.9" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="362.0" y="397.1" text-anchor="middle" font-size="10" fill="#8b95a5">teaches</text>
+  <text x="362.0" y="397.1" text-anchor="middle" font-size="10" fill="#6b7380">teaches</text>
   <rect x="105.0" y="91.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="126.0" y="102.5" text-anchor="middle" font-size="10" fill="#8b95a5">parent</text>
+  <text x="126.0" y="102.5" text-anchor="middle" font-size="10" fill="#6b7380">parent</text>
   <line x1="24.0" y1="67.0" x2="913.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

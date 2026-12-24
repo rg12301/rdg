@@ -236,50 +236,50 @@
     <tspan>Mailgun</tspan>
   </text>
   <rect x="913.0" y="313.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="934.0" y="324.5" text-anchor="middle" font-size="10" fill="#8b95a5">static</text>
+  <text x="934.0" y="324.5" text-anchor="middle" font-size="10" fill="#6b7380">static</text>
   <rect x="770.0" y="316.6" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="788.0" y="327.8" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS</text>
+  <text x="788.0" y="327.8" text-anchor="middle" font-size="10" fill="#6b7380">HTTPS</text>
   <rect x="804.0" y="607.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="837.0" y="618.5" text-anchor="middle" font-size="10" fill="#8b95a5">verify JWT</text>
+  <text x="837.0" y="618.5" text-anchor="middle" font-size="10" fill="#6b7380">verify JWT</text>
   <rect x="594.0" y="1107.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="612.0" y="1118.5" text-anchor="middle" font-size="10" fill="#8b95a5">price</text>
+  <text x="612.0" y="1118.5" text-anchor="middle" font-size="10" fill="#6b7380">price</text>
   <rect x="593.0" y="1247.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="611.0" y="1258.5" text-anchor="middle" font-size="10" fill="#8b95a5">apply</text>
+  <text x="611.0" y="1258.5" text-anchor="middle" font-size="10" fill="#6b7380">apply</text>
   <rect x="429.0" y="979.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="447.0" y="990.5" text-anchor="middle" font-size="10" fill="#7c3aed">query</text>
   <rect x="340.0" y="979.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="361.0" y="990.5" text-anchor="middle" font-size="10" fill="#7c3aed">images</text>
   <line x1="639.0" y1="878.0" x2="639.0" y2="862.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="609.0" y="846.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="639.0" y="857.8" text-anchor="middle" font-size="10" fill="#8b95a5">authorize</text>
+  <text x="639.0" y="857.8" text-anchor="middle" font-size="10" fill="#6b7380">authorize</text>
   <rect x="773.1" y="878.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="797.1" y="889.8" text-anchor="middle" font-size="10" fill="#8b95a5">reserve</text>
+  <text x="797.1" y="889.8" text-anchor="middle" font-size="10" fill="#6b7380">reserve</text>
   <rect x="746.1" y="922.0" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="767.1" y="933.2" text-anchor="middle" font-size="10" fill="#8b95a5">create</text>
+  <text x="767.1" y="933.2" text-anchor="middle" font-size="10" fill="#6b7380">create</text>
   <rect x="1647.7" y="1521.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1665.7" y="1532.5" text-anchor="middle" font-size="10" fill="#8b95a5">score</text>
+  <text x="1665.7" y="1532.5" text-anchor="middle" font-size="10" fill="#6b7380">score</text>
   <rect x="1611.0" y="1599.9" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1632.0" y="1611.2" text-anchor="middle" font-size="10" fill="#8b95a5">charge</text>
+  <text x="1632.0" y="1611.2" text-anchor="middle" font-size="10" fill="#6b7380">charge</text>
   <rect x="1546.0" y="1616.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1561.0" y="1627.5" text-anchor="middle" font-size="10" fill="#8b95a5">post</text>
+  <text x="1561.0" y="1627.5" text-anchor="middle" font-size="10" fill="#6b7380">post</text>
   <rect x="1092.9" y="1054.0" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1131.9" y="1065.2" text-anchor="middle" font-size="10" fill="#ea580c">OrderCreated</text>
+  <text x="1131.9" y="1065.2" text-anchor="middle" font-size="10" fill="#c64a0a">OrderCreated</text>
   <rect x="1028.0" y="1107.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1043.0" y="1118.5" text-anchor="middle" font-size="10" fill="#8b95a5">ship</text>
+  <text x="1043.0" y="1118.5" text-anchor="middle" font-size="10" fill="#6b7380">ship</text>
   <rect x="1098.0" y="1162.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1113.0" y="1173.5" text-anchor="middle" font-size="10" fill="#8b95a5">book</text>
+  <text x="1113.0" y="1173.5" text-anchor="middle" font-size="10" fill="#6b7380">book</text>
   <rect x="1270.0" y="890.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1291.0" y="901.5" text-anchor="middle" font-size="10" fill="#8b95a5">refund</text>
+  <text x="1291.0" y="901.5" text-anchor="middle" font-size="10" fill="#6b7380">refund</text>
   <rect x="1000.8" y="2158.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1015.8" y="2169.5" text-anchor="middle" font-size="10" fill="#8b95a5">send</text>
+  <text x="1015.8" y="2169.5" text-anchor="middle" font-size="10" fill="#6b7380">send</text>
   <rect x="471.0" y="910.1" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="492.0" y="921.4" text-anchor="middle" font-size="10" fill="#ea580c">traces</text>
+  <text x="492.0" y="921.4" text-anchor="middle" font-size="10" fill="#c64a0a">traces</text>
   <rect x="123.0" y="1531.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="147.0" y="1542.5" text-anchor="middle" font-size="10" fill="#8b95a5">metrics</text>
+  <text x="147.0" y="1542.5" text-anchor="middle" font-size="10" fill="#6b7380">metrics</text>
   <rect x="237.0" y="1604.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="258.0" y="1615.5" text-anchor="middle" font-size="10" fill="#8b95a5">errors</text>
+  <text x="258.0" y="1615.5" text-anchor="middle" font-size="10" fill="#6b7380">errors</text>
   <rect x="104.0" y="1732.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="122.0" y="1743.5" text-anchor="middle" font-size="10" fill="#8b95a5">query</text>
+  <text x="122.0" y="1743.5" text-anchor="middle" font-size="10" fill="#6b7380">query</text>
   <text x="1784.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="998.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
   <text x="1024.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>

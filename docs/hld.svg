@@ -87,11 +87,11 @@
     <tspan>(SVG Graphics)</tspan>
   </text>
   <rect x="223.0" y="325.6" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="241.0" y="336.9" text-anchor="middle" font-size="10" fill="#ea580c">emits</text>
+  <text x="241.0" y="336.9" text-anchor="middle" font-size="10" fill="#c64a0a">emits</text>
   <rect x="216.0" y="459.8" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="264.0" y="471.0" text-anchor="middle" font-size="10" fill="#8b95a5">stdin / --input</text>
+  <text x="264.0" y="471.0" text-anchor="middle" font-size="10" fill="#6b7380">stdin / --input</text>
   <rect x="223.0" y="666.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="241.0" y="678.1" text-anchor="middle" font-size="10" fill="#8b95a5">parse</text>
+  <text x="241.0" y="678.1" text-anchor="middle" font-size="10" fill="#6b7380">parse</text>
   <rect x="223.0" y="779.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="268.0" y="791.1" text-anchor="middle" font-size="10" fill="#7c3aed">DiagramPayload</text>
   <rect x="223.0" y="892.9" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -99,9 +99,9 @@
   <rect x="223.0" y="1015.9" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="262.0" y="1027.1" text-anchor="middle" font-size="10" fill="#7c3aed">LayoutResult</text>
   <rect x="162.0" y="1162.0" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="186.0" y="1173.2" text-anchor="middle" font-size="10" fill="#8b95a5">.drawio</text>
+  <text x="186.0" y="1173.2" text-anchor="middle" font-size="10" fill="#6b7380">.drawio</text>
   <rect x="249.0" y="1161.9" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="264.0" y="1173.1" text-anchor="middle" font-size="10" fill="#8b95a5">.svg</text>
+  <text x="264.0" y="1173.1" text-anchor="middle" font-size="10" fill="#6b7380">.svg</text>
   <text x="24.0" y="99.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="24.0" y="113.6" width="22" height="14" rx="3" fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.25"/>
   <text x="54.0" y="124.1" font-size="10" fill="#5b6474">Frontend</text>

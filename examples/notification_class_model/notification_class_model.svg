@@ -99,10 +99,10 @@
   <line x1="507.0" y1="140.0" x2="717.0" y2="140.0" stroke="#94a3b8" stroke-opacity="0.4"/>
   <text x="519.0" y="155.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ dispatch(msg: Message): void</text>
   <rect x="449.0" y="302.8" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="459.0" y="314.0" text-anchor="middle" font-size="10" fill="#8b95a5">to</text>
+  <text x="459.0" y="314.0" text-anchor="middle" font-size="10" fill="#6b7380">to</text>
   <rect x="160.2" y="283.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="202.2" y="294.5" text-anchor="middle" font-size="10" fill="#8b95a5">rendered from</text>
+  <text x="202.2" y="294.5" text-anchor="middle" font-size="10" fill="#6b7380">rendered from</text>
   <rect x="597.0" y="193.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="612.0" y="204.5" text-anchor="middle" font-size="10" fill="#8b95a5">1..*</text>
+  <text x="612.0" y="204.5" text-anchor="middle" font-size="10" fill="#6b7380">1..*</text>
   <line x1="24.0" y1="67.0" x2="1211.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

@@ -799,7 +799,8 @@ head, `data`/`stream` is thicker in the data colour, `auth` and `error`/`fallbac
 the security colour; ER (`one_to_many`, …) and UML (`inheritance`, `composition`, …)
 ends are built in. Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
 which types render as a bare logo (`icon.node_types`), the icon style (`color` or
-`mono`) and every font size and colour live in the theme too.
+`mono`) and every font size and colour live in the theme too. An edge label without its
+own `label_color` is darkened or lightened until it reads at 4.5:1 (WCAG AA); its line keeps its colour.
 
 Brand logos are the full-colour [devicon](https://devicon.dev) set (MIT); see
 [`crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md`](crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md).

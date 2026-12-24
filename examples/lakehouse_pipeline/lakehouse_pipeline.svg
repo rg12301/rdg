@@ -120,13 +120,13 @@
   <rect x="192.1" y="180.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="204.1" y="191.5" text-anchor="middle" font-size="10" fill="#7c3aed">WAL</text>
   <rect x="437.9" y="349.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="479.9" y="360.8" text-anchor="middle" font-size="10" fill="#ea580c">change events</text>
+  <text x="479.9" y="360.8" text-anchor="middle" font-size="10" fill="#c64a0a">change events</text>
   <rect x="226.4" y="264.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="247.4" y="275.5" text-anchor="middle" font-size="10" fill="#ea580c">events</text>
+  <text x="247.4" y="275.5" text-anchor="middle" font-size="10" fill="#c64a0a">events</text>
   <rect x="84.0" y="690.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="129.0" y="701.8" text-anchor="middle" font-size="10" fill="#8b95a5">nightly export</text>
+  <text x="129.0" y="701.8" text-anchor="middle" font-size="10" fill="#6b7380">nightly export</text>
   <rect x="195.7" y="460.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="207.7" y="471.5" text-anchor="middle" font-size="10" fill="#8b95a5">CSV</text>
+  <text x="207.7" y="471.5" text-anchor="middle" font-size="10" fill="#6b7380">CSV</text>
   <rect x="583.6" y="680.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="604.6" y="691.5" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
   <rect x="390.8" y="863.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -143,21 +143,21 @@
   <rect x="1372.1" y="934.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1387.1" y="945.5" text-anchor="middle" font-size="10" fill="#7c3aed">sync</text>
   <rect x="1716.2" y="720.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1728.2" y="731.5" text-anchor="middle" font-size="10" fill="#8b95a5">SQL</text>
+  <text x="1728.2" y="731.5" text-anchor="middle" font-size="10" fill="#6b7380">SQL</text>
   <rect x="1413.8" y="791.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1455.8" y="802.5" text-anchor="middle" font-size="10" fill="#8b95a5">train / score</text>
+  <text x="1455.8" y="802.5" text-anchor="middle" font-size="10" fill="#6b7380">train / score</text>
   <rect x="1716.4" y="841.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1737.4" y="852.5" text-anchor="middle" font-size="10" fill="#8b95a5">scores</text>
+  <text x="1737.4" y="852.5" text-anchor="middle" font-size="10" fill="#6b7380">scores</text>
   <rect x="1799.0" y="950.1" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1832.0" y="961.3" text-anchor="middle" font-size="10" fill="#8b95a5">write back</text>
+  <text x="1832.0" y="961.3" text-anchor="middle" font-size="10" fill="#6b7380">write back</text>
   <rect x="57.0" y="1229.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="84.0" y="1240.8" text-anchor="middle" font-size="10" fill="#8b95a5">schedule</text>
+  <text x="84.0" y="1240.8" text-anchor="middle" font-size="10" fill="#6b7380">schedule</text>
   <rect x="139.0" y="1225.7" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="166.0" y="1236.9" text-anchor="middle" font-size="10" fill="#8b95a5">schedule</text>
+  <text x="166.0" y="1236.9" text-anchor="middle" font-size="10" fill="#6b7380">schedule</text>
   <rect x="230.7" y="965.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="263.7" y="976.5" text-anchor="middle" font-size="10" fill="#8b95a5">transforms</text>
+  <text x="263.7" y="976.5" text-anchor="middle" font-size="10" fill="#6b7380">transforms</text>
   <rect x="232.8" y="1150.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="253.8" y="1161.5" text-anchor="middle" font-size="10" fill="#8b95a5">models</text>
+  <text x="253.8" y="1161.5" text-anchor="middle" font-size="10" fill="#6b7380">models</text>
   <text x="1905.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="1339.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
   <text x="1365.0" y="64.1" font-size="10" fill="#5b6474">External</text>

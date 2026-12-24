@@ -1,7 +1,7 @@
 //! draw.io `style=` strings, built from the theme-resolved looks in
 //! `rdg_render_core::look` — no colour, font or size is decided here.
 
-use rdg_render_core::look::{GroupLook, NodeLook};
+use rdg_render_core::look::{GroupLook, NodeLook, edge_label_color};
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 
 fn pct(opacity: f64) -> u32 {
@@ -102,7 +102,7 @@ pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
         Some(t) => format!("startArrow={t};startFill={};startSize={};", u8::from(e.tail_fill), theme.edge.head_size),
         None => "startArrow=none;".to_string(),
     };
-    let label_color = e.label_color.as_deref().unwrap_or(if theme.edge_label.use_edge_color { e.color.as_str() } else { theme.edge_label.color.as_str() });
+    let label_color = edge_label_color(theme, e);
     format!(
         "edgeStyle=none;html=1;rounded={};jumpStyle={};jumpSize=6;\
          strokeColor={};strokeWidth={};{dash}endArrow={};endFill={};endSize={};{tail}\

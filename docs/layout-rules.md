@@ -4222,3 +4222,37 @@ draw.io). Tests: `unknown_keys_and_categories_are_errors` (rdg-render-core theme
 unknown key in a message style),
 `test_an_edge_style_override_reaches_a_sequence_message` (cli: an `edge_styles.async`
 colour reaches the message, which stays solid; a `message_styles.async` colour wins).
+
+## 99. An edge's label is darkened to read, its line keeps its colour (2026-12-24)
+
+Section 94 made a sequence message's label readable and left every other diagram as it
+was. Flowchart, architecture, ER, class and state edges share one label path, and with
+`use_edge_color` their labels took the line's colour as written. In the light theme on
+the `#f7f8fa` label background that is 2.85:1 for a plain edge (`#8b95a5`), 2.39:1 for a
+reply (`#9aa3b2`), 3.55:1 for backend green, 3.35:1 for the messaging orange of `async`,
+3.47:1 for cloud teal, 2.76:1 for security amber, 2.41:1 for neutral grey; in the dark
+theme on `#020617` a plain edge (`#64748b`) is 4.24:1, a reply 2.66:1, error red 4.18:1.
+Edge labels are 10-11 px text, and WCAG AA asks 4.5:1 of text that size.
+
+The rule, for every non-sequence diagram: an edge's label text takes the colour it took
+before (the edge colour under `use_edge_color`, else `edge_label.color`) passed through
+section 94's `readable_on` against `edge_label.background`. A colour that reaches 4.5:1
+is used as written; one that does not is mixed toward black on a light label background
+or white on a dark one by the least fraction that reaches it, so it keeps its hue. The
+light plain label becomes `#6b7380`, the reply `#6c737d`, async `#c64a0a`; the dark
+plain label `#69798f`, the reply `#6d7888`. No option, flag or theme key is added.
+
+Untouched: every line. The edge stroke and the leader line of a label standing off its
+line (SVG and draw.io) keep the unadjusted colour; only the label text changes. An
+explicit `label_color` on an edge (or its `edge_styles` preset) is the author's word and
+is used as written. Sequence labels keep section 94's rule (`message_label_color`). The
+classic, mono-light and mono-dark themes set `use_edge_color: false` with label colours
+at 7.58, 10.37 and 13.36:1, so their drawings do not change; the light and dark themes
+do. `look::edge_label_color` decides it; the SVG renderer reads it for the label text's
+`fill`, draw.io for the edge's `fontColor`.
+
+Tests: `look::tests::an_edge_label_reaches_aa_unless_the_author_chose_its_colour`
+(core: the light plain label reaches 4.5:1, an explicit `label_color` is returned as
+written, a passing colour is unchanged) and `test_an_edge_label_reaches_aa_contrast`
+(cli: a plain and an async label in the light theme and both in the dark theme reach
+4.5:1 in SVG and draw.io, and the lines keep `#8b95a5`, `#ea580c` and `#64748b`).

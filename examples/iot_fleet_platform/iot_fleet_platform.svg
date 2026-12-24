@@ -113,35 +113,35 @@
   </text>
   <text x="1708.0" y="680.3" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
   <rect x="197.4" y="276.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="227.4" y="287.5" text-anchor="middle" font-size="10" fill="#8b95a5">CAN / BLE</text>
+  <text x="227.4" y="287.5" text-anchor="middle" font-size="10" fill="#6b7380">CAN / BLE</text>
   <rect x="138.8" y="366.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="150.8" y="377.5" text-anchor="middle" font-size="10" fill="#8b95a5">CAN</text>
+  <text x="150.8" y="377.5" text-anchor="middle" font-size="10" fill="#6b7380">CAN</text>
   <rect x="330.6" y="366.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="372.6" y="377.5" text-anchor="middle" font-size="10" fill="#8b95a5">MQTT over TLS</text>
+  <text x="372.6" y="377.5" text-anchor="middle" font-size="10" fill="#6b7380">MQTT over TLS</text>
   <rect x="634.0" y="423.8" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="667.0" y="435.1" text-anchor="middle" font-size="10" fill="#8b95a5">cert check</text>
+  <text x="667.0" y="435.1" text-anchor="middle" font-size="10" fill="#6b7380">cert check</text>
   <rect x="1134.0" y="364.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1146.0" y="375.7" text-anchor="middle" font-size="10" fill="#7c3aed">raw</text>
   <rect x="1286.1" y="393.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1319.1" y="404.8" text-anchor="middle" font-size="10" fill="#8b95a5">suspicious</text>
+  <text x="1319.1" y="404.8" text-anchor="middle" font-size="10" fill="#6b7380">suspicious</text>
   <rect x="1199.0" y="345.4" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1223.0" y="356.6" text-anchor="middle" font-size="10" fill="#8b95a5">actuate</text>
+  <text x="1223.0" y="356.6" text-anchor="middle" font-size="10" fill="#6b7380">actuate</text>
   <rect x="1504.0" y="405.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1522.0" y="416.5" text-anchor="middle" font-size="10" fill="#ea580c">alert</text>
+  <text x="1522.0" y="416.5" text-anchor="middle" font-size="10" fill="#c64a0a">alert</text>
   <rect x="1413.0" y="774.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1434.0" y="786.0" text-anchor="middle" font-size="10" fill="#7c3aed">latest</text>
   <rect x="2198.7" y="592.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="2213.7" y="603.5" text-anchor="middle" font-size="10" fill="#7c3aed">read</text>
   <rect x="2069.1" y="294.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2096.1" y="305.5" text-anchor="middle" font-size="10" fill="#ea580c">firmware</text>
+  <text x="2096.1" y="305.5" text-anchor="middle" font-size="10" fill="#c64a0a">firmware</text>
   <rect x="1983.4" y="174.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2007.4" y="185.8" text-anchor="middle" font-size="10" fill="#ea580c">command</text>
+  <text x="2007.4" y="185.8" text-anchor="middle" font-size="10" fill="#c64a0a">command</text>
   <rect x="1924.2" y="447.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1939.2" y="458.5" text-anchor="middle" font-size="10" fill="#8b95a5">REST</text>
+  <text x="1939.2" y="458.5" text-anchor="middle" font-size="10" fill="#6b7380">REST</text>
   <rect x="1762.5" y="617.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1774.5" y="628.5" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
   <rect x="1760.7" y="447.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1775.7" y="458.5" text-anchor="middle" font-size="10" fill="#ea580c">push</text>
+  <text x="1775.7" y="458.5" text-anchor="middle" font-size="10" fill="#c64a0a">push</text>
   <text x="2471.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="1783.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
   <text x="1809.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>

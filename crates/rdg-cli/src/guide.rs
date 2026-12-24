@@ -531,6 +531,7 @@ Overrides
   source_port / target_port: top | bottom | left | right — pin an end to one face.
   color, width, line_style, head, tail, style_extra — the line; label_color, font,
   font_size — the label. An `edge_styles` preset (`class:`) sets any of these once.
+  Without label_color the label takes the line's colour, shaded to read at 4.5:1.
 ";
 
 const GROUPS: &str = "\

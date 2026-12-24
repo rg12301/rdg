@@ -67,7 +67,7 @@
     <tspan>RDS replica</tspan>
   </text>
   <rect x="419.0" y="211.4" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="431.0" y="222.6" text-anchor="middle" font-size="10" fill="#8b95a5">DNS</text>
+  <text x="431.0" y="222.6" text-anchor="middle" font-size="10" fill="#6b7380">DNS</text>
   <rect x="517.0" y="854.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
   <text x="553.0" y="865.2" text-anchor="middle" font-size="10" fill="#7c3aed">async</text>
   <text x="553.0" y="879.8" text-anchor="middle" font-size="10" fill="#7c3aed">replication</text>

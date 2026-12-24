@@ -99,33 +99,33 @@
     <tspan>model performance</tspan>
   </text>
   <rect x="487.3" y="283.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="520.3" y="294.8" text-anchor="middle" font-size="10" fill="#8b95a5">clean rows</text>
+  <text x="520.3" y="294.8" text-anchor="middle" font-size="10" fill="#6b7380">clean rows</text>
   <rect x="796.5" y="295.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="823.5" y="306.5" text-anchor="middle" font-size="10" fill="#7c3aed">features</text>
   <rect x="1150.0" y="319.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1189.0" y="330.5" text-anchor="middle" font-size="10" fill="#7c3aed">training set</text>
   <rect x="1356.0" y="363.5" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1377.0" y="374.8" text-anchor="middle" font-size="10" fill="#8b95a5">trials</text>
+  <text x="1377.0" y="374.8" text-anchor="middle" font-size="10" fill="#6b7380">trials</text>
   <rect x="1523.5" y="427.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1547.5" y="438.5" text-anchor="middle" font-size="10" fill="#8b95a5">metrics</text>
+  <text x="1547.5" y="438.5" text-anchor="middle" font-size="10" fill="#6b7380">metrics</text>
   <rect x="1596.8" y="335.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1626.8" y="346.8" text-anchor="middle" font-size="10" fill="#8b95a5">candidate</text>
+  <text x="1626.8" y="346.8" text-anchor="middle" font-size="10" fill="#6b7380">candidate</text>
   <rect x="1826.8" y="341.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1853.8" y="352.5" text-anchor="middle" font-size="10" fill="#7c3aed">register</text>
   <rect x="2520.7" y="383.5" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2547.7" y="394.8" text-anchor="middle" font-size="10" fill="#8b95a5">approved</text>
+  <text x="2547.7" y="394.8" text-anchor="middle" font-size="10" fill="#6b7380">approved</text>
   <rect x="2350.0" y="495.0" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2377.0" y="506.2" text-anchor="middle" font-size="10" fill="#8b95a5">rejected</text>
+  <text x="2377.0" y="506.2" text-anchor="middle" font-size="10" fill="#6b7380">rejected</text>
   <rect x="2780.9" y="267.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="2801.9" y="278.5" text-anchor="middle" font-size="10" fill="#8b95a5">canary</text>
+  <text x="2801.9" y="278.5" text-anchor="middle" font-size="10" fill="#6b7380">canary</text>
   <rect x="1071.0" y="238.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1119.0" y="249.5" text-anchor="middle" font-size="10" fill="#7c3aed">online features</text>
   <rect x="3137.5" y="253.2" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="3173.5" y="264.5" text-anchor="middle" font-size="10" fill="#ea580c">predictions</text>
+  <text x="3173.5" y="264.5" text-anchor="middle" font-size="10" fill="#c64a0a">predictions</text>
   <rect x="3052.4" y="450.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="3076.4" y="461.5" text-anchor="middle" font-size="10" fill="#8b95a5">reports</text>
+  <text x="3076.4" y="461.5" text-anchor="middle" font-size="10" fill="#6b7380">reports</text>
   <rect x="3324.0" y="300.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="3372.0" y="311.5" text-anchor="middle" font-size="10" fill="#ea580c">retrain trigger</text>
+  <text x="3372.0" y="311.5" text-anchor="middle" font-size="10" fill="#c64a0a">retrain trigger</text>
   <text x="3669.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="3117.0" y="53.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
   <text x="3147.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>

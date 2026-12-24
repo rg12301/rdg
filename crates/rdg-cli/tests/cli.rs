@@ -1494,6 +1494,65 @@ sequence:
     assert!(svg.contains("stroke=\"#ea580c\""), "the line keeps its colour");
 }
 
+/// An edge's label reaches WCAG AA contrast (4.5:1) against the label background in a
+/// flowchart too (docs section 99), in SVG and draw.io: the light theme's plain grey
+/// #8b95a5 is 2.85:1 on #f7f8fa and the dark theme's #64748b 4.24:1 on #020617, so their
+/// labels are darkened or lightened; the lines keep their colours.
+#[test]
+fn test_an_edge_label_reaches_aa_contrast() {
+    let yaml = "nodes:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Queue}
+edges:
+  - {from: a, to: b, label: plain}
+  - {from: a, to: c, label: queued, edge_style: async}
+";
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = |a: &str, b: &str| {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    };
+    let value = |s: &str, key: &str| s.split(key).nth(1).and_then(|v| v.split(['"', ';']).next()).unwrap_or_default().to_string();
+    for (theme, bg, lines) in [("light", "#f7f8fa", ["#8b95a5", "#ea580c"]), ("dark", "#020617", ["#64748b", ""])] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{theme}: no {label} label"));
+            let fill = value(text, "fill=\"");
+            let c = contrast(&fill, bg);
+            assert!(c >= 4.5, "{theme} SVG: label {label} {fill} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(svg.contains(&format!("stroke=\"{line}\"")), "{theme} SVG: the line keeps {line}");
+        }
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let cell = xml.split("<mxCell").skip(1).find(|c| c.contains(&format!("value=\"{label}\""))).unwrap_or_else(|| panic!("{theme}: no {label} cell"));
+            let font = value(cell, "fontColor=");
+            let c = contrast(&font, bg);
+            assert!(c >= 4.5, "{theme} draw.io: label {label} {font} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(xml.contains(&format!("strokeColor={line};")), "{theme} draw.io: the line keeps {line}");
+        }
+    }
+}
+
 /// A participant destroyed in one operand of an `alt` comes back after it (docs section
 /// 91): the operand may not run, so a message after the fragment still ends on a drawn
 /// stretch of its receiver's lifeline. The ✕ used to end the lifeline for good.

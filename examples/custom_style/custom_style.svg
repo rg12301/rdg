@@ -33,7 +33,7 @@
   <rect x="194.0" y="301.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="212.0" y="313.9" text-anchor="middle" font-size="12" fill="#dc2626">HTTPS</text>
   <rect x="216.0" y="492.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="231.0" y="503.5" text-anchor="middle" font-size="10" fill="#8b95a5" font-family="Georgia, serif">SOAP</text>
+  <text x="231.0" y="503.5" text-anchor="middle" font-size="10" fill="#6b7380" font-family="Georgia, serif">SOAP</text>
   <text x="24.0" y="82.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="28.0" y="96.6" width="14" height="14" rx="4" fill="#2563eb"/>
   <text x="54.0" y="107.1" font-size="10" fill="#5b6474">Frontend</text>

@@ -21,7 +21,7 @@ use rdg_graph::{CompiledGraph, NodeData};
 use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LegendItem, NodeLook, edge_look, group_look, legend_heading_width, legend_row_width, legend_rows, node_look};
+use rdg_render_core::look::{LegendItem, NodeLook, edge_label_color, edge_look, group_look, legend_heading_width, legend_row_width, legend_rows, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -427,13 +427,14 @@ pub fn render_svg(
             continue;
         }
         let (x, y, pw, ph) = spot.rect();
-        let color = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
+        let leader = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
+        let color = edge_label_color(theme, &e.look);
         // A label standing off its line is tied to it by a thin leader, from the point
         // on the line to the nearest point of the box.
         if spot.leader {
             let (ax, ay) = spot.anchor;
             let (bx, by) = (ax.clamp(x, x + pw), ay.clamp(y, y + ph));
-            el(&mut w, "line", &[("x1", f1(ax)), ("y1", f1(ay)), ("x2", f1(bx)), ("y2", f1(by)), ("stroke", color.clone()), ("stroke-width", "0.8".into()), ("stroke-opacity", "0.8".into())])?;
+            el(&mut w, "line", &[("x1", f1(ax)), ("y1", f1(ay)), ("x2", f1(bx)), ("y2", f1(by)), ("stroke", leader), ("stroke-width", "0.8".into()), ("stroke-opacity", "0.8".into())])?;
         }
         el(
             &mut w,

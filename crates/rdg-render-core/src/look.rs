@@ -228,6 +228,19 @@ pub fn message_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
     }
 }
 
+/// The colour of a non-sequence edge's label text (docs section 99). An explicit
+/// `label_color` is the author's own and is returned as written; otherwise the edge
+/// colour (when `use_edge_color`) or `edge_label.color`, darkened or lightened just
+/// enough to read against the label background. The line and its leader keep the
+/// unadjusted colour.
+pub fn edge_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
+    if let Some(c) = &look.label_color {
+        return c.clone();
+    }
+    let base = if theme.edge_label.use_edge_color { &look.color } else { &theme.edge_label.color };
+    readable_on(base, &theme.edge_label.background)
+}
+
 /// WCAG AA contrast for normal-size text.
 const MIN_CONTRAST: f64 = 4.5;
 
@@ -388,5 +401,18 @@ mod tests {
         assert!(c[0] > c[1] && c[1] > c[2], "{out} is no longer orange");
         assert_eq!(readable_on("#fb923c", "#020617"), "#fb923c", "a passing colour is unchanged");
         assert_eq!(readable_on("red", "#f7f8fa"), "red");
+    }
+
+    #[test]
+    fn an_edge_label_reaches_aa_unless_the_author_chose_its_colour() {
+        let light = Theme::builtin("light").unwrap();
+        let plain = light.edge_look(None);
+        let out = edge_label_color(&light, &plain);
+        let (lc, lb) = (luminance(hex_rgb(&out).unwrap()), luminance(hex_rgb(&light.edge_label.background).unwrap()));
+        assert!((lb + 0.05) / (lc + 0.05) >= MIN_CONTRAST, "{} became {out}", plain.color);
+        let own = ResolvedEdge { label_color: Some("#9aa3b2".into()), ..plain.clone() };
+        assert_eq!(edge_label_color(&light, &own), "#9aa3b2", "an explicit label_color is the author's");
+        let dark_text = ResolvedEdge { color: "#1e293b".into(), ..plain };
+        assert_eq!(edge_label_color(&light, &dark_text), "#1e293b", "a colour that passes is unchanged");
     }
 }
