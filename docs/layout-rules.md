@@ -4613,9 +4613,10 @@ column has one right edge. The report says how many groups were stacked. Stackin
 greedily group by group (the first try) stacked three of the org chart's managers and
 left Mobile's two reports side by side on another row, which read as a different kind
 of team; whole levels fixed it. A tree that still does not fit, because its width is
-in levels with no leaf groups, keeps its width: rdg does not reorder or wrap a
-hierarchy. Cards and their positions are whole pixels, a card's width even, so every
-connector meets its card on a pixel.
+in levels with no leaf groups, goes on one run of siblings at a time, each hung in a
+column off a trunk from the bus (section 222); rdg never reorders a hierarchy. Cards
+and their positions are whole pixels, a card's width even, so every connector meets
+its card on a pixel.
 
 Colour: one neutral card (`tree.fill`) by default, since the hierarchy, not a
 category, is the content. `branch_colors: true` gives each top-level branch a `tint`
@@ -4633,8 +4634,8 @@ dragged card keeps its links.
 
 Measured on the examples: the engineering org (20 people, 4 levels, branch colours)
 stacks 4 groups and draws 848 × 530 px, from 1,681 px side by side; the rdg source
-tree (34 nodes, 5 levels) stacks 3 groups and draws 1,443 px wide, from 2,970, its
-remaining width the seven crate and folder cards of its third level. Sources:
+tree (34 nodes, 5 levels) stacks 3 groups and then 2 runs (section 222), and draws
+993 × 961 px, from 2,970 px side by side and 1,443 with the leaf groups alone. Sources:
 Reingold & Tilford (1981), "Tidier drawings of trees", *IEEE TSE* 7(2); Walker
 (1990), "A node-positioning algorithm for general trees", *SP&E* 20(7); Buchheim,
 Jünger & Leipert (2002), "Improving Walker's algorithm to run in linear time", *GD
@@ -5119,6 +5120,52 @@ order. Labels centred over their dots were tried in a simulation and measured
 1452 px: each merge still waits for half of every label. Test:
 `a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait` (rdg-chart);
 `labels_meet_no_label_dot_or_connector` still holds on both orientations.
+
+## 222. A wide tree stacks its leaf runs until it fits (2026-12-24)
+
+Section 212's width rule stacked whole levels of leaf groups, parents whose two or
+more children are all leaves, and stopped when no such level was left. The rdg source
+tree stopped there at 1,443 px, half again the theme's 960: its width was in groups
+that are not leaf groups. Five crates under `crates/`, each a small subtree; `rdg-cli/`
+holding a stacked `src/` beside a `tests/` with one file; the root holding `crates/`
+beside two folders with one file each. None of those levels has a parent whose
+children are all leaves, so the rule had nothing left to stack. Card labels were not
+the cause: the widest card is 210 px, while the five crate subtrees side by side took
+1,150 px on their own.
+
+So a tree still too wide after the whole levels goes on a run at a time. Any run of
+two or more consecutive siblings may hang in a column, as org charts hang a manager's
+individual contributors beside the managers under them: each member's card sits
+`indent` right of a trunk, one under another `stack_gap` below the subtree before, the
+cards sharing their widest width; the trunk drops from the parent's bus where the run
+stands in the family, so the parent stays centred over its bus and the run keeps its
+place in author order, while the other siblings stay side by side. A member with
+children of its own is drawn as an outline, every family under it stacked under its
+parent and indented again, as a file tree is listed, so nothing in a column reaches
+left of its trunk. A run that is the whole family is section 212's stack, the trunk
+down the parent's left side. Each step tries every run of every family still side by
+side and takes the one whose drawing is the least tall, then the narrowest, among
+those that narrow it, until the tree fits or nothing narrows it. Least tall first
+because height is the price of a column: choosing by area took the whole tree to a
+370 px strip 2,047 tall (an outline is compact, but a file listing is not a tree
+drawing), while least height found the columns that hang in the depth the tree
+already had. A run never splits a run of leaf siblings, so people with no reports are
+drawn alike: without that guard the six staff of the test tree below went four in a
+column and two side by side, the fault section 212 records for stacking group by
+group. Two columns never stand side by side in one family; a run that meets another
+takes it in.
+
+Measured: the rdg source tree hangs `rdg-render-svg/`, `rdg-render-drawio/` and
+`rdg-cli/` in a column off the crates' bus, and `docs/` and `examples/` in a column
+off the root's, and draws 993 × 961 px (the tree 945 wide), from 1,443 × 961: the
+columns hang beside `rdg-chart/`'s ten files, so the height is unchanged. The
+engineering org fits after its whole levels and is byte-identical (848 × 530 px). The
+test tree, a head with one team of three leads beside six staff of its own, drew
+1,231 px wide and now 616, the staff in one column. Sources: Microsoft Visio and
+Lucidchart org-chart layouts (stacked subordinates beside side-by-side managers);
+the indented file-tree listing. Test:
+`a_wide_tree_with_mixed_groups_stacks_its_runs_until_it_fits`,
+`a_parent_is_centred_over_its_first_and_last_child`, `no_two_cards_overlap` (rdg-chart).
 
 ## 223. A funnel's two shares share one column (2026-12-24)
 

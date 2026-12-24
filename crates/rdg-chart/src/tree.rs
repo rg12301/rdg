@@ -8,15 +8,17 @@
 //! averaged, and a parent is centred over its first and last child (Reingold–Tilford,
 //! Walker). A child sits a level gap under its own parent. A connector runs down from
 //! the parent's bottom middle to a bus halfway across the gap, along the bus, and down
-//! into the child's top middle. While the tree is wider than `tree.max_width`, the leaf
-//! group whose stacking narrows it most is stacked: its leaves go one under another
-//! below their parent, joined to a trunk down the parent's left side, as org charts
-//! draw a manager's individual contributors. Cards are one neutral fill, or with
+//! into the child's top middle. While the tree is wider than `tree.max_width`, the level
+//! of leaf groups whose stacking narrows it most is stacked: the leaves go one under
+//! another below their parent, joined to a trunk down the parent's left side, as org
+//! charts draw a manager's individual contributors; then runs of siblings hang in
+//! columns off a trunk from the bus, until it fits. Cards are one neutral fill, or with
 //! `branch_colors` a tint of their top-level branch's palette colour; text is always
 //! in the text inks, the label over an optional muted `detail`.
 
 use std::collections::HashMap;
 
+use rdg_render_core::theme::ChartTree;
 use rdg_schema::chart::{ChartPayload, MindmapNode};
 
 use crate::Issue;
@@ -231,33 +233,89 @@ struct Node {
     h: f64,
 }
 
-/// Card sizes as drawn: the cards side by side on one level share its tallest height,
-/// so a row lines up; a stacked parent's leaves keep their own heights and share their
-/// widest width, so the column has one right edge.
-fn fit(nodes: &mut [Node], stacked: &[bool]) {
-    let under_stack = |n: &Node| n.parent.is_some_and(|p| stacked[p]);
-    let levels = nodes.iter().map(|n| n.depth).max().unwrap_or(0) + 1;
-    let mut row = vec![0.0f64; levels];
-    for n in nodes.iter().filter(|n| !under_stack(n)) {
-        row[n.depth] = row[n.depth].max(n.natural.1);
-    }
-    for i in 0..nodes.len() {
-        let (w, h) = match nodes[i].parent {
-            Some(p) if stacked[p] => (nodes[p].children.iter().map(|&c| nodes[c].natural.0).fold(0.0, f64::max), nodes[i].natural.1),
-            _ => (nodes[i].natural.0, row[nodes[i].depth]),
-        };
-        (nodes[i].w, nodes[i].h) = (w, h);
+/// How a parent hangs its children.
+#[derive(Clone)]
+enum Hang {
+    /// Side by side under a bus, except that each run `[a, b)` of them (indices into
+    /// the parent's children) hangs in a column off a trunk dropping from the bus.
+    Spread(Vec<(usize, usize)>),
+    /// All in one column off a trunk down the parent's left side.
+    Stacked,
+}
+
+/// The children hanging in one column with node `i` (all of its parent's when the
+/// parent is stacked), or `None` when `i` is packed side by side.
+fn column<'a>(nodes: &'a [Node], hang: &[Hang], i: usize) -> Option<&'a [usize]> {
+    let p = nodes[i].parent?;
+    let kids = &nodes[p].children;
+    match &hang[p] {
+        Hang::Stacked => Some(kids),
+        Hang::Spread(runs) => {
+            let k = kids.iter().position(|&c| c == i).expect("a child of its parent");
+            runs.iter().find(|&&(a, b)| a <= k && k < b).map(|&(a, b)| &kids[a..b])
+        }
     }
 }
 
+/// Stacks node `i` and everything under it: an outline, each node's children in a
+/// column under it, so nothing in it reaches left of its own card.
+fn outline(nodes: &[Node], hang: &mut [Hang], i: usize) {
+    if !nodes[i].children.is_empty() {
+        hang[i] = Hang::Stacked;
+        for &c in &nodes[i].children {
+            outline(nodes, hang, c);
+        }
+    }
+}
+
+/// Card sizes as drawn: the cards side by side on one level share its tallest height,
+/// so a row lines up; the cards of a column keep their own heights and share their
+/// widest width, so the column has one right edge.
+fn fit(nodes: &mut [Node], hang: &[Hang]) {
+    let levels = nodes.iter().map(|n| n.depth).max().unwrap_or(0) + 1;
+    let mut row = vec![0.0f64; levels];
+    for i in 0..nodes.len() {
+        if column(nodes, hang, i).is_none() {
+            row[nodes[i].depth] = row[nodes[i].depth].max(nodes[i].natural.1);
+        }
+    }
+    let sizes: Vec<(f64, f64)> = (0..nodes.len())
+        .map(|i| match column(nodes, hang, i) {
+            Some(col) => (col.iter().map(|&c| nodes[c].natural.0).fold(0.0, f64::max), nodes[i].natural.1),
+            None => (nodes[i].natural.0, row[nodes[i].depth]),
+        })
+        .collect();
+    for (n, (w, h)) in nodes.iter_mut().zip(sizes) {
+        (n.w, n.h) = (w, h);
+    }
+}
+
+/// Each member's top-left in a column, and the column's extent (see [`hang_column`]).
+type Column = (Vec<(f64, f64)>, Span);
+
+/// A column of subtrees off a trunk: each member's card `indent` right of it, one under
+/// another, `stack_gap` below the subtree before. Each member's top-left from the
+/// trunk at the column's top, and the column's extent as one span (depth from its top,
+/// across from the trunk).
+fn hang_column(members: &[usize], nodes: &[Node], contours: &[Contour], t: &ChartTree) -> Column {
+    let (mut y, mut right) = (0.0, 0.0f64);
+    let mut at = Vec::with_capacity(members.len());
+    for &c in members {
+        at.push((t.indent, y));
+        let (deep, far) = contours[c].iter().fold((0.0f64, 0.0f64), |(d, r), s| (d.max(s.x1), r.max(s.bottom)));
+        right = right.max(t.indent + nodes[c].w / 2.0 + far);
+        y += deep + t.stack_gap;
+    }
+    (at, Span { x0: 0.0, x1: y - t.stack_gap, top: 0.0, bottom: right })
+}
+
 /// Where every card goes: its top-left corner, with the top node's centre at x 0.
-/// `stacked[i]`: node `i`'s children (all leaves) stand one under another.
-fn place(nodes: &[Node], stacked: &[bool], ctx: &Ctx) -> Vec<(f64, f64)> {
+fn place(nodes: &[Node], hang: &[Hang], ctx: &Ctx) -> Vec<(f64, f64)> {
     let t = &ctx.theme.chart.tree;
     let n = nodes.len();
     let gap = |j: usize, k: usize| if j + k == 0 { t.sibling_gap } else { t.cousin_gap };
     // Each node's offset from its parent: the centre's across for a packed child, the
-    // top-left from the parent's centre and top for a stacked leaf.
+    // top-left from the parent's centre and top for a card in a column.
     let mut rel = vec![(0.0, 0.0); n];
     let mut contours: Vec<Contour> = vec![Vec::new(); n];
     // Children are numbered after their parent, so this visits every subtree first.
@@ -265,26 +323,45 @@ fn place(nodes: &[Node], stacked: &[bool], ctx: &Ctx) -> Vec<(f64, f64)> {
         let (w, h) = (nodes[i].w, nodes[i].h);
         let mut contour = vec![Span { x0: 0.0, x1: h, top: -w / 2.0, bottom: w / 2.0 }];
         let kids = &nodes[i].children;
-        if kids.is_empty() {
-        } else if stacked[i] {
-            let left = -w / 2.0 + 2.0 * t.indent;
-            let mut y = h + t.level_gap / 2.0;
-            let mut right = left;
-            for &c in kids {
-                rel[c] = (left, y);
-                y += nodes[c].h + t.stack_gap;
-                right = right.max(left + nodes[c].w);
+        match &hang[i] {
+            _ if kids.is_empty() => {}
+            Hang::Stacked => {
+                let (trunk, top) = (-w / 2.0 + t.indent, h + t.level_gap / 2.0);
+                let (at, span) = hang_column(kids, nodes, &contours, t);
+                for (&c, (dx, dy)) in kids.iter().zip(at) {
+                    rel[c] = (trunk + dx, top + dy);
+                }
+                // The trunk runs from this card's bottom.
+                contour.push(Span { x0: h, x1: top + span.x1, top: trunk, bottom: trunk + span.bottom });
             }
-            contour.push(Span { x0: h, x1: y - t.stack_gap, top: -w / 2.0 + t.indent, bottom: right });
-        } else {
-            let offsets = arrange(&kids.iter().map(|&c| &contours[c]).collect::<Vec<_>>(), &gap);
-            for (&c, off) in kids.iter().zip(offsets) {
-                rel[c] = (off, 0.0);
-                merge(&mut contour, &contours[c], 1, h + t.level_gap, off);
+            Hang::Spread(runs) => {
+                // Lone children and columns, in the children's order.
+                let mut units: Vec<(usize, usize, bool)> = Vec::new();
+                let mut k = 0;
+                while k < kids.len() {
+                    let end = runs.iter().find(|r| r.0 == k).map(|r| r.1);
+                    units.push((k, end.unwrap_or(k + 1), end.is_some()));
+                    k = end.unwrap_or(k + 1);
+                }
+                let columns: Vec<Option<Column>> = units.iter().map(|&(a, b, col)| col.then(|| hang_column(&kids[a..b], nodes, &contours, t))).collect();
+                let shapes: Vec<Contour> = units.iter().zip(&columns).map(|(&(a, ..), col)| col.as_ref().map_or_else(|| contours[kids[a]].clone(), |(_, span)| vec![*span])).collect();
+                let offsets = arrange(&shapes.iter().collect::<Vec<_>>(), &gap);
+                for (((&(a, b, _), col), shape), off) in units.iter().zip(&columns).zip(&shapes).zip(offsets) {
+                    match col {
+                        // A column's trunk is its place on the bus.
+                        Some((at, _)) => {
+                            for (&c, &(dx, dy)) in kids[a..b].iter().zip(at) {
+                                rel[c] = (off + dx, h + t.level_gap + dy);
+                            }
+                        }
+                        None => rel[kids[a]] = (off, 0.0),
+                    }
+                    merge(&mut contour, shape, 1, h + t.level_gap, off);
+                }
+                // The children's level reaches up to this card: the bus crosses that gap,
+                // and a neighbour's card must not.
+                contour[1].x0 = h;
             }
-            // The children's level reaches up to this card: the bus crosses that gap,
-            // and a neighbour's card must not.
-            contour[1].x0 = h;
         }
         contours[i] = contour;
     }
@@ -294,7 +371,7 @@ fn place(nodes: &[Node], stacked: &[bool], ctx: &Ctx) -> Vec<(f64, f64)> {
         let node = &nodes[i];
         at[i] = match node.parent {
             None => (-node.w / 2.0, 0.0),
-            Some(p) if stacked[p] => (centre[p] + rel[i].0, at[p].1 + rel[i].1),
+            Some(p) if column(nodes, hang, i).is_some() => (centre[p] + rel[i].0, at[p].1 + rel[i].1),
             Some(p) => (centre[p] + rel[i].0 - node.w / 2.0, at[p].1 + nodes[p].h + t.level_gap),
         };
         centre[i] = at[i].0 + node.w / 2.0;
@@ -302,47 +379,91 @@ fn place(nodes: &[Node], stacked: &[bool], ctx: &Ctx) -> Vec<(f64, f64)> {
     at
 }
 
-/// The drawing's width: from the leftmost card's left to the rightmost's right.
-fn width(nodes: &[Node], at: &[(f64, f64)]) -> f64 {
-    let (lo, hi) = nodes.iter().zip(at).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), (n, &(x, _))| (lo.min(x), hi.max(x + n.w)));
-    hi - lo
+/// The drawing's width and height: from the leftmost card's left to the rightmost's
+/// right, and from the top to the lowest card's bottom.
+fn extent(nodes: &[Node], at: &[(f64, f64)]) -> (f64, f64) {
+    let (lo, hi, deep) = nodes.iter().zip(at).fold((f64::INFINITY, f64::NEG_INFINITY, 0.0f64), |(lo, hi, deep), (n, &(x, y))| (lo.min(x), hi.max(x + n.w), deep.max(y + n.h)));
+    (hi - lo, deep)
 }
 
-/// Which parents stack their leaves, sized to match (see [`fit`]): none while the tree
-/// fits `tree.max_width`; else, one level at a time, every leaf group (a parent whose
-/// two or more children are all leaves) of the level whose stacking narrows the tree
-/// most, until it fits or no level narrows it. A whole level at once, so cousins are
-/// drawn alike.
-fn stacking(nodes: &mut [Node], ctx: &Ctx) -> Vec<bool> {
+/// How every parent hangs its children, cards sized to match (see [`fit`]): side by
+/// side while the tree fits `tree.max_width`. Else, first one level at a time, every
+/// leaf group (a parent whose two or more children are all leaves) of the level whose
+/// stacking narrows the tree most, a whole level at once so cousins are drawn alike;
+/// then, while it is still too wide, one run of two or more siblings at a time, each
+/// sibling an outline in a column off a trunk from the bus (a parent's whole family:
+/// stacked under it), never splitting a run of leaves; of the runs that narrow it, the
+/// one that leaves it least tall, then narrowest. Until it fits or nothing narrows it.
+fn stacking(nodes: &mut [Node], ctx: &Ctx) -> Vec<Hang> {
     let max = ctx.theme.chart.tree.max_width;
-    let groups: Vec<(usize, usize)> = (0..nodes.len()).filter(|&i| nodes[i].children.len() >= 2 && nodes[i].children.iter().all(|&c| nodes[c].children.is_empty())).map(|i| (i, nodes[i].depth)).collect();
+    let n = nodes.len();
+    let groups: Vec<(usize, usize)> = (0..n).filter(|&i| nodes[i].children.len() >= 2 && nodes[i].children.iter().all(|&c| nodes[c].children.is_empty())).map(|i| (i, nodes[i].depth)).collect();
     let mut open: Vec<usize> = groups.iter().map(|&(_, d)| d).collect();
     open.sort_unstable();
     open.dedup();
-    let measure = |nodes: &mut [Node], stacked: &[bool]| {
-        fit(nodes, stacked);
-        width(nodes, &place(nodes, stacked, ctx))
+    let measure = |nodes: &mut [Node], hang: &[Hang]| {
+        fit(nodes, hang);
+        extent(nodes, &place(nodes, hang, ctx))
     };
-    let mut stacked = vec![false; nodes.len()];
-    let mut wide = measure(nodes, &stacked);
+    let mut hang = vec![Hang::Spread(Vec::new()); n];
+    let mut wide = measure(nodes, &hang).0;
     while wide > max {
         let with = |d: usize| {
-            let mut s = stacked.clone();
-            groups.iter().filter(|&&(_, gd)| gd == d).for_each(|&(g, _)| s[g] = true);
+            let mut s = hang.clone();
+            groups.iter().filter(|&&(_, gd)| gd == d).for_each(|&(g, _)| s[g] = Hang::Stacked);
             s
         };
-        let best = open.iter().map(|&d| (d, measure(nodes, &with(d)))).min_by(|a, b| a.1.total_cmp(&b.1));
+        let best = open.iter().map(|&d| (d, measure(nodes, &with(d)).0)).min_by(|a, b| a.1.total_cmp(&b.1));
         match best {
             Some((d, w)) if w < wide - 0.5 => {
-                stacked = with(d);
+                hang = with(d);
                 open.retain(|&o| o != d);
                 wide = w;
             }
             _ => break,
         }
     }
-    fit(nodes, &stacked);
-    stacked
+    while wide > max {
+        let mut best: Option<(Vec<Hang>, f64, f64)> = None;
+        for p in 0..n {
+            let Hang::Spread(runs) = &hang[p] else { continue };
+            let k = nodes[p].children.len();
+            for (a, b) in (0..k).flat_map(|a| (a + 2..=k).map(move |b| (a, b))) {
+                // A run that meets another takes it in whole: no two columns side by side.
+                // Nor does it split a run of leaves, which are drawn alike.
+                let leaf = |j: usize| nodes[nodes[p].children[j]].children.is_empty();
+                let splits = (a > 0 && leaf(a - 1) && leaf(a)) || (b < k && leaf(b - 1) && leaf(b));
+                if splits || runs.iter().any(|&(x, y)| x <= b && a <= y && !(a <= x && y <= b)) {
+                    continue;
+                }
+                let mut next = hang.clone();
+                next[p] = if (a, b) == (0, k) {
+                    Hang::Stacked
+                } else {
+                    let mut kept: Vec<(usize, usize)> = runs.iter().copied().filter(|&(x, y)| !(a <= x && y <= b)).collect();
+                    kept.push((a, b));
+                    kept.sort_unstable();
+                    Hang::Spread(kept)
+                };
+                for &c in &nodes[p].children[a..b] {
+                    outline(nodes, &mut next, c);
+                }
+                let (w, h) = measure(nodes, &next);
+                if w < wide - 0.5 && best.as_ref().is_none_or(|&(_, bw, bh)| (h, w) < (bh, bw)) {
+                    best = Some((next, w, h));
+                }
+            }
+        }
+        match best {
+            Some((next, w, _)) => {
+                hang = next;
+                wide = w;
+            }
+            None => break,
+        }
+    }
+    fit(nodes, &hang);
+    hang
 }
 
 pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
@@ -390,8 +511,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
     }
     let n = nodes.len();
-    let stacked = stacking(&mut nodes, ctx);
-    let at: Vec<(f64, f64)> = place(&nodes, &stacked, ctx).into_iter().zip(&nodes).map(|((x, y), n)| ((x + n.w / 2.0).round() - n.w / 2.0, y.round())).collect();
+    let hang = stacking(&mut nodes, ctx);
+    let at: Vec<(f64, f64)> = place(&nodes, &hang, ctx).into_iter().zip(&nodes).map(|((x, y), n)| ((x + n.w / 2.0).round() - n.w / 2.0, y.round())).collect();
 
     // --- Items: connectors under the cards they join --------------------------------------
     let mut items: Vec<Item> = Vec::new();
@@ -401,16 +522,21 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let p = nodes[i].parent.expect("only the top node has no parent");
         let ((px, py), (x, y)) = (at[p], at[i]);
         let bottom = py + nodes[p].h;
-        let points = if stacked[p] {
-            let (trunk, mid) = (px + t.indent, y + nodes[i].h / 2.0);
-            vec![(trunk, bottom), (trunk, mid), (x, mid)]
-        } else {
-            let (from, to) = (px + nodes[p].w / 2.0, x + nodes[i].w / 2.0);
-            if (from - to).abs() < 0.5 {
-                vec![(from, bottom), (from, y)]
-            } else {
-                let bus = bottom + t.level_gap / 2.0;
-                vec![(from, bottom), (from, bus), (to, bus), (to, y)]
+        let (from, bus, mid) = (px + nodes[p].w / 2.0, bottom + t.level_gap / 2.0, y + nodes[i].h / 2.0);
+        let points = match (&hang[p], column(&nodes, &hang, i)) {
+            (Hang::Stacked, _) => vec![(px + t.indent, bottom), (px + t.indent, mid), (x, mid)],
+            // In a run: down to the bus, along it to the column's trunk, down the trunk.
+            (_, Some(_)) => {
+                let trunk = x - t.indent;
+                if (from - trunk).abs() < 0.5 {
+                    vec![(trunk, bottom), (trunk, mid), (x, mid)]
+                } else {
+                    vec![(from, bottom), (from, bus), (trunk, bus), (trunk, mid), (x, mid)]
+                }
+            }
+            (_, None) => {
+                let to = x + nodes[i].w / 2.0;
+                if (from - to).abs() < 0.5 { vec![(from, bottom), (from, y)] } else { vec![(from, bottom), (from, bus), (to, bus), (to, y)] }
             }
         };
         let arrow = Arrow { points, stroke: stroke.clone(), head: 0.0, from: Some(card_index(p)), to: Some(card_index(i)) };
@@ -432,8 +558,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Card(card) });
     }
 
-    let stacks = stacked.iter().filter(|&&s| s).count();
-    let notes = if stacks > 0 { vec![format!("{stacks} leaf group(s) stacked under their parent to narrow the tree toward {} px", t.max_width)] } else { Vec::new() };
+    // Columns of two or more: an outline's lone children are not counted.
+    let stacks: usize = hang.iter().zip(&nodes).map(|(h, n)| if let Hang::Spread(runs) = h { runs.len() } else { usize::from(n.children.len() >= 2) }).sum();
+    let notes = if stacks > 0 { vec![format!("{stacks} group(s) stacked in columns to narrow the tree toward {} px", t.max_width)] } else { Vec::new() };
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };
     let canvas = p.canvas.as_ref();
     assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
@@ -567,18 +694,25 @@ people:
 
     #[test]
     fn a_parent_is_centred_over_its_first_and_last_child() {
+        let theme = Theme::builtin("light").unwrap();
+        let t = &theme.chart.tree;
         let s = scene(&wide(3, 3, 6));
         assert!(arrows(&s).iter().any(|a| a.points.len() == 3), "too wide: the leaves stack, their parents are still centred");
-        let mut kids: HashMap<usize, Vec<usize>> = HashMap::new();
-        for a in arrows(&s).into_iter().filter(|a| a.points.len() != 3) {
-            kids.entry(a.from.unwrap()).or_default().push(a.to.unwrap());
+        assert!(arrows(&s).iter().any(|a| a.points.len() == 5), "and some hang in columns off the bus");
+        let mid = |c: &Card| c.x + c.w / 2.0;
+        // Where each packed child or column meets its parent's bus: the child's middle, or
+        // the column's trunk; a stacked parent's trunk is down its left side instead.
+        let mut feet: HashMap<usize, Vec<(f64, usize)>> = HashMap::new();
+        for a in arrows(&s).into_iter().filter(|a| a.points[0].0 == mid(&card(&s, a.from.unwrap()))) {
+            let x = if a.points.len() == 5 { a.points[2].0 } else { a.points[a.points.len() - 2].0 };
+            feet.entry(a.from.unwrap()).or_default().push((x, a.to.unwrap()));
         }
-        for (p, k) in kids {
-            let mid = |c: &Card| c.x + c.w / 2.0;
-            let (a, b) = (card(&s, k[0]), card(&s, *k.last().unwrap()));
-            assert!((mid(&card(&s, p)) - (mid(&a) + mid(&b)) / 2.0).abs() <= 1.0, "{}", name(&card(&s, p)));
-            // Children sit a level gap under their parent, in one row.
-            assert!(k.iter().all(|&c| card(&s, c).y == a.y));
+        for (p, f) in feet {
+            let (lo, hi) = f.iter().fold((f64::MAX, f64::MIN), |(lo, hi), &(x, _)| (lo.min(x), hi.max(x)));
+            assert!((mid(&card(&s, p)) - (lo + hi) / 2.0).abs() <= 1.0, "{}", name(&card(&s, p)));
+            // The packed children sit a level gap under their parent, in one row.
+            let row = card(&s, p).y + card(&s, p).h + t.level_gap;
+            assert!(f.iter().filter(|&&(x, c)| x == mid(&card(&s, c))).all(|&(_, c)| card(&s, c).y == row), "{}", name(&card(&s, p)));
         }
     }
 
@@ -627,6 +761,40 @@ people:
             assert!((pair[1].y - (pair[0].y + pair[0].h) - t.stack_gap).abs() <= 1.0);
         }
         assert_eq!(column[0].x, first.x + 2.0 * t.indent);
+    }
+
+    #[test]
+    fn a_wide_tree_with_mixed_groups_stacks_its_runs_until_it_fits() {
+        let theme = Theme::builtin("light").unwrap();
+        let t = &theme.chart.tree;
+        // The top node has one team (three leads with two reports each) and six people of
+        // its own: no level of pure leaf groups brings that under the width.
+        let leads: Vec<String> = (1..=3).map(|i| format!("{{label: Lead {i}, detail: a team lead, children: [Report {i}a, Report {i}b]}}")).collect();
+        let own: Vec<String> = (1..=6).map(|i| format!("{{label: Staff {i}, detail: reports to the head}}")).collect();
+        let s = scene(&format!("diagram_type: tree\nroot: {{label: Head, children: [{{label: Team, children: [{}]}}, {}]}}\n", leads.join(", "), own.join(", ")));
+        let c = cards(&s);
+        let w = c.iter().map(|(_, c)| c.x + c.w).fold(f64::MIN, f64::max) - c.iter().map(|(_, c)| c.x).fold(f64::MAX, f64::min);
+        assert!(w <= t.max_width, "{w}");
+        assert_apart(&s, "mixed");
+        // The six staff hang in one column off a trunk from the bus: one left edge, one
+        // width, top to bottom in author order, each arm into its card's left middle.
+        let staff: Vec<(Arrow, Card)> = arrows(&s).into_iter().map(|a| (a.clone(), card(&s, a.to.unwrap()))).filter(|(_, c)| name(c).starts_with("Staff")).collect();
+        assert_eq!(staff.len(), 6);
+        for (a, c) in &staff {
+            assert_eq!(*a.points.last().unwrap(), (c.x, c.y + c.h / 2.0), "{}", name(c));
+            assert_eq!(a.points[a.points.len() - 2].0, c.x - t.indent, "the trunk, an indent left of the card");
+            for pair in a.points.windows(2) {
+                assert!(pair[0].0 == pair[1].0 || pair[0].1 == pair[1].1, "a slanted run {:?}", a.points);
+            }
+        }
+        for pair in staff.windows(2) {
+            let ((_, p), (_, q)) = (&pair[0], &pair[1]);
+            assert_eq!((p.x, p.w), (q.x, q.w));
+            assert!(q.y > p.y, "{} under {}", name(q), name(p));
+        }
+        // The team's leaders stay side by side, their reports stacked under them.
+        let lead_y: Vec<f64> = c.iter().filter(|(_, c)| name(c).starts_with("Lead")).map(|(_, c)| c.y).collect();
+        assert!(lead_y.windows(2).all(|p| p[0] == p[1]), "{lead_y:?}");
     }
 
     #[test]

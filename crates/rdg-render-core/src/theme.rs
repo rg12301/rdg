@@ -399,7 +399,7 @@ pub struct ChartTree {
     pub indent: f64,
     /// Between stacked leaves, px.
     pub stack_gap: f64,
-    /// A tree wider than this stacks leaf groups under their parents, px.
+    /// A tree wider than this stacks children in columns under their parents, px.
     pub max_width: f64,
 }
 

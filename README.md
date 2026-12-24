@@ -121,7 +121,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     nested under `root` or listed flat as `people` naming their `parent`, as a
     top-down tidy tree of cards (a label over a muted `detail`) joined by square
     elbows along a shared bus; a tree wider than 960 px stacks whole levels of leaf
-    groups under their parents, as org charts draw individual contributors; cards
+    groups under their parents, as org charts draw individual contributors, then
+    runs of siblings in columns off the bus until it fits (section 222); cards
     are one neutral fill or, with `branch_colors`, a tint per top-level branch;
     draw.io cards are single cells and connectors real attached edges; a broken
     flat list names the entry; docs section 212.
