@@ -4358,8 +4358,8 @@ gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=ea
 cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
 vertex, the empty ones too (no fill, dashed outline).
 
-Mono themes need no hatching: their ramps are greys and the printed values carry the
-reading.
+Mono themes hatch the upper arm of a diverging scale, so the sign does not rest on
+the printed values (section 233).
 
 Measured on the examples: deploys by weekday and 3-hour slot is a 7 × 8 matrix of
 square 51 px bands (360 px over seven rows, under the 56 px cap; each cell 49 or 50 px inside its gap), its 0–41 deploys on a
@@ -5525,3 +5525,55 @@ bare; fails on section 211's rule), `a_name_breaks_at_hyphens_underscores_and_ca
 `a_name_is_cut_short_only_where_it_still_names_its_cell`, and
 `labels_never_exceed_their_cell`, now over both examples and a column of thin tiles
 with hyphenated, snake-case, camel-case and two-word names (rdg-chart).
+
+## 233. In mono, a diverging heatmap carries its sign in a pattern (2026-12-24)
+
+A reader review of the latency-change heatmap in mono found that the colour could not
+answer the chart's question, faster or slower. mono-light's diverging ramp ran from
+`#262626` (low) through `#efefef` to `#737373` (high), so the two arms were two grey
+ramps of different depth, and a cell of either sign could land on any grey both arms
+reach: −22.3 and +38.4 were both exactly `#8e8e8e`, −12.5 `#b8b8b8` beside +22.7
+`#b5b5b5`; in mono-dark −15.2 was `#646464` and +38.4 `#656565`. Only the printed
+numbers told them apart, and with `labels: false` nothing did. mono-dark's high pole
+also stood only 2.5:1 off its neutral `#383838`. Lightness is one channel; it cannot
+carry both a size and a sign.
+
+So where the theme hatches (`chart.hatch`, the mono themes) a diverging scale gives
+each job its own cue. Lightness carries the size: both arms of the mono ramps now run
+from the neutral to the same grey (`#262626` in mono-light, 12.7:1 off `#efefef`;
+`#d4d4d4` in mono-dark, 7.9:1 off `#383838`), so equal distances from the midpoint get
+equal fills (−22.3 is `#8e8e8e`, +22.7 `#8d8d8d`). A pattern carries the sign: every
+cell above the midpoint takes the 45° hatch, cells below it and at it stay plain. The
+hatch is the grey nearest the fill, on the side of the fill's text ink, that still
+stands 3:1 off it (WCAG 1.4.11 for a mark that carries meaning), not the text ink
+itself: a near-black hatch at 1.25 px every 6 px darkened the pale cells and a white
+one lightened the dark cells, so the hatched arm read larger near zero and smaller
+at the ends; the faint one keeps the arms' tones level while the
+stripes stay plain to see. A value on a hatched cell sits on a chip of the plain fill,
+its padding wide and half its padding taller than its line, so no stripe runs through
+the text (the treemap's rule, section 211); its ink is chosen as before and clears
+4.5:1. The legend's bar shows the same cue: over its upper arm lie hatched pieces a
+hatch spacing wide, each with the hatch of the value at its middle, so the key reads
+plain below 0 and striped above it. A sequential scale has one arm and stays
+unhatched, and the light and dark themes are unchanged: their poles are two hues
+(blue and red) of about the same lightness, so their sign was never in doubt.
+
+In draw.io a hatched rect is two cells, the fill and over it a cell in draw.io's own
+pattern fill (`fillStyle=hatch`, or `cross-hatch` for both directions, its lines in
+`fillColor` on a clear ground, `hachureGap` and `fillWeight` the theme's spacing and
+width, `hachureAngle` −45 or 45 so the stripes run as the SVG's), both editable. Until
+now draw.io dropped every hatch, so mono bars and treemap tiles in draw.io gain it too;
+pie and donut slices still have none there.
+
+Measured on the examples in mono-light and mono-dark: of the latency change's 32
+cells the 18 above zero are hatched and the 14 below are plain, the nearest pair
+across zero (−22.3 and +22.7) one grey level apart, and labels under 4.5:1 stay at 0. The
+deploys-by-hour heatmap (sequential) and both heatmaps in light and dark are byte for
+byte unchanged, as are the bundled examples, which render in light. Sources: the
+dataviz method's diverging rule (two arms, a neutral midpoint, one secondary encoding
+where colour cannot carry the reading); WCAG 2.2 success criterion 1.4.11; Brewer
+(1994) on diverging schemes. Test: `in_mono_a_diverging_cell_carries_its_sign_in_a_hatch`
+(equal fills and opposite cues for −20/+20 and −35/+35 in both mono themes, the hatch
+3:1 off its cell, the value on a chip inside its cell, the legend hatched right of 0
+only; fails on the old ramps) (rdg-chart) and
+`a_hatched_rect_is_its_fill_then_a_pattern_cell_over_it` (rdg-render-drawio).

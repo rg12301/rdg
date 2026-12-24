@@ -14,11 +14,11 @@
 use rdg_schema::chart::{ChartPayload, ColorScale, Labels, NumberFormat};
 
 use crate::Issue;
-use crate::chrome::{Ctx, Header, assemble};
+use crate::chrome::{Ctx, Header, assemble, contrast};
 use crate::format::Format;
 use crate::mindmap::rgb;
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, BASELINE, Baseline, Corners, Gradient, Item, Line, Path, Rect, Role, Scene, Seg, Shape, Stroke};
+use crate::scene::{Anchor, BASELINE, Baseline, Card, Corners, Gradient, Hatch, HatchKind, Item, Line, Path, Rect, Role, Scene, Seg, Shape, Stroke};
 
 /// A colour in OKLab: lightness, then the green–red and blue–yellow axes.
 type Lab = [f64; 3];
@@ -145,6 +145,18 @@ impl Scale {
     }
 }
 
+/// The grey nearest `fill` on `ink`'s side that still stands 3:1 off it, the contrast a
+/// mark that carries meaning needs (WCAG 1.4.11); `ink` itself when no grey does.
+fn faint_ink(fill: &str, ink: &str) -> String {
+    let lum = |c: &str| contrast(c, "#000000");
+    let ink_darker = lum(ink) < lum(fill);
+    (0..=255u8)
+        .map(|g| format!("#{g:02x}{g:02x}{g:02x}"))
+        .filter(|g| (lum(g) < lum(fill)) == ink_darker && contrast(g, fill) >= 3.0)
+        .min_by(|a, b| contrast(a, fill).total_cmp(&contrast(b, fill)))
+        .unwrap_or_else(|| ink.to_string())
+}
+
 /// The theme ramp `p.scale` draws with.
 fn ramp_of<'a>(p: &ChartPayload, ctx: &'a Ctx) -> (&'static str, &'a [String]) {
     let c = &ctx.theme.chart;
@@ -261,6 +273,15 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let scale = Scale::new(p, &values, hm.legend_ticks);
     let fmt = scale.format.for_values(&values);
     let mut notes = Vec::new();
+    // Where the theme hatches (mono), its greys cannot tell a diverging ramp's two arms
+    // apart, so both arms run to one grey and the arm above the midpoint carries the
+    // 45° hatch: the sign is read from the pattern, the size from the lightness. The
+    // hatch is the faintest grey that still marks it, so it shifts its cell's tone as
+    // little as it can.
+    let hatch_above = |v: f64, fill: &str| {
+        let color = || faint_ink(fill, ctx.ink_on(fill));
+        scale.mid.filter(|&m| c.hatch && v > m).map(|_| Hatch { kind: HatchKind::Forward, color: color(), spacing: c.hatch_spacing, width: c.hatch_width })
+    };
 
     // --- Cells and their labels ---------------------------------------------------------
     let widest_value = values.iter().map(|&v| ctx.text_width(&fmt.format(v), vl.size)).fold(0.0, f64::max);
@@ -330,6 +351,19 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 items.push(item(Role::Legend, Shape::Gradient(Gradient { x: xa, y, w: xb - xa, h: hm.legend_height, from: ramp.at(ta), to: ramp.at(tb) })));
             }
         }
+        // The hatched arm's hatch over the bar, as on the cells: its ink follows the
+        // fill, so the bar's arm is cut into pieces a hatch spacing wide, each taking the
+        // hatch of the value at its middle.
+        if let Some(m) = scale.mid.filter(|_| c.hatch) {
+            let (xa, xb) = (at(m).round(), at(d1).round());
+            let pieces = ((xb - xa) / c.hatch_spacing).ceil().max(1.0);
+            for k in 0..pieces as usize {
+                let (pa, pb) = ((xa + (xb - xa) * k as f64 / pieces).round(), (xa + (xb - xa) * (k + 1) as f64 / pieces).round());
+                let v = d0 + ((pa + pb) / 2.0 - x0) / width * (d1 - d0);
+                let hatch = hatch_above(v, &ramp.at(scale.t(v)));
+                items.push(item(Role::Legend, Shape::Rect(Rect { x: pa, y, w: pb - pa, h: hm.legend_height, fill: "none".into(), corners: Corners::default(), hatch })));
+            }
+        }
         let bar_bottom = y + hm.legend_height;
         let tick_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
         for &t in &scale.ticks {
@@ -372,10 +406,23 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             };
             let fill = ramp.at(scale.t(v));
             let label = fmt.format(v);
-            let rect = Rect { x, y, w: cw, h: ch, fill: fill.clone(), corners: Corners::uniform(hm.radius), hatch: None };
+            let hatch = hatch_above(v, &fill);
+            let hatched = hatch.is_some();
+            let rect = Rect { x, y, w: cw, h: ch, fill: fill.clone(), corners: Corners::uniform(hm.radius), hatch };
             items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: {label}")), shape: Shape::Rect(rect) });
             if show && fits(v) {
-                items.push(item(Role::Label, text(x + cw / 2.0, y + ch / 2.0, &label, Anchor::Middle, Baseline::Middle, vl.size, ctx.ink_on(&fill))));
+                let value = text(x + cw / 2.0, y + ch / 2.0, &label, Anchor::Middle, Baseline::Middle, vl.size, ctx.ink_on(&fill));
+                match value {
+                    // On a hatched cell the value sits on a chip of the plain fill, so the
+                    // hatch never runs through its text.
+                    Shape::Text(t) if hatched => {
+                        let (chip_w, chip_h) = ((t.width + 2.0 * vl.padding).round().min(cw), (lh + vl.padding).round().min(ch));
+                        let (chip_x, chip_y) = ((x + (cw - chip_w) / 2.0).round(), (y + (ch - chip_h) / 2.0).round());
+                        let chip = Card { x: chip_x, y: chip_y, w: chip_w, h: chip_h, fill: Some(fill), radius: 0.0, underline: None, lines: vec![t] };
+                        items.push(item(Role::Label, Shape::Card(chip)));
+                    }
+                    value => items.push(item(Role::Label, value)),
+                }
             }
         }
     }
@@ -563,6 +610,40 @@ mod tests {
         let p = payload(&format!("diagram_type: heatmap\nrows: [a]\ncolumns: [{}]\nvalues: [[{}]]\n", cols.join(", "), ["1"; 12].join(", ")));
         let issues = crate::validate(&p, &theme);
         assert!(issues.iter().any(|i| !i.error && i.path == "columns" && i.hint.is_some()), "{issues:?}");
+    }
+
+    #[test]
+    fn in_mono_a_diverging_cell_carries_its_sign_in_a_hatch() {
+        let yaml = "diagram_type: heatmap\nscale: diverging\nrows: [x]\ncolumns: [a, b, c, d]\nvalues: [[-20, 20, -35, 35]]\n";
+        for theme in ["mono-light", "mono-dark"] {
+            let s = scene_in(yaml, theme);
+            let rects: Vec<&Rect> = cells(&s).into_iter().filter_map(|i| if let Shape::Rect(r) = &i.shape { Some(r) } else { None }).collect();
+            for pair in rects.chunks(2) {
+                let (below, above) = (pair[0], pair[1]);
+                assert_eq!(below.fill, above.fill, "{theme}: equal distances from the midpoint get equal lightness");
+                assert!(below.hatch.is_none() && above.hatch.is_some(), "{theme}: only the arm above the midpoint is hatched");
+                let h = above.hatch.as_ref().unwrap();
+                assert!(contrast(&h.color, &above.fill) >= 3.0, "{theme}: the hatch stands 3:1 off its cell");
+            }
+            // The value on a hatched cell sits on a chip of the plain fill, inside the cell.
+            let chips: Vec<&Card> = s.items.iter().filter_map(|i| if let Shape::Card(c) = &i.shape { Some(c) } else { None }).collect();
+            assert_eq!(chips.len(), 2, "{theme}");
+            for (chip, cell) in chips.iter().zip([rects[1], rects[3]]) {
+                let t = &chip.lines[0];
+                assert!(chip.fill.as_deref() == Some(cell.fill.as_str()) && t.left() >= chip.x && t.left() + t.width <= chip.x + chip.w, "{theme}: the text is on its chip");
+                assert!(chip.x >= cell.x && chip.x + chip.w <= cell.x + cell.w && chip.y >= cell.y && chip.y + chip.h <= cell.y + cell.h, "{theme}: the chip is inside its cell");
+            }
+            // The legend's bar shows the same cue: hatched right of the midpoint only.
+            let mid = s.items.iter().find_map(|i| if let Shape::Text(t) = &i.shape { (i.role == Role::Legend && t.text == "0").then_some(t.x) } else { None }).unwrap();
+            let keys: Vec<&Rect> = s.items.iter().filter(|i| i.role == Role::Legend).filter_map(|i| if let Shape::Rect(r) = &i.shape { Some(r) } else { None }).collect();
+            assert!(!keys.is_empty() && keys.iter().all(|r| r.hatch.is_some() && r.x >= mid - 1.0), "{theme}: {keys:?}");
+        }
+        // The colour themes tell the arms apart by hue: no hatch.
+        for theme in ["light", "dark"] {
+            assert!(cells(&scene_in(yaml, theme)).iter().all(|i| !matches!(&i.shape, Shape::Rect(r) if r.hatch.is_some())), "{theme}");
+        }
+        // A sequential scale has one arm, so nothing to sign.
+        assert!(cells(&scene_in(SEQ, "mono-light")).iter().all(|i| !matches!(&i.shape, Shape::Rect(r) if r.hatch.is_some())));
     }
 
     #[test]

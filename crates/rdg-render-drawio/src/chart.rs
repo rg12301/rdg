@@ -17,7 +17,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Card, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, HatchKind, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -88,6 +88,17 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
                 let style = format!("{rounding}{}strokeColor=none;html=1;", fill_style(&r.fill));
                 vertex_in(&mut w, &id, &parent, "", tip, &style, (r.x, r.y, r.w, r.h))?;
+                // A hatch is a second cell over the first: draw.io's own pattern fill, its
+                // lines in `fillColor` on a clear ground, turned from upright as the SVG's.
+                if let Some(h) = &r.hatch {
+                    let (pattern, angle) = match h.kind {
+                        HatchKind::Forward => ("hatch", -45),
+                        HatchKind::Back => ("hatch", 45),
+                        HatchKind::Cross => ("cross-hatch", -45),
+                    };
+                    let style = format!("{rounding}fillColor={};fillStyle={pattern};hachureGap={};fillWeight={};hachureAngle={angle};strokeColor=none;html=1;", h.color, num(h.spacing), num(h.width));
+                    vertex_in(&mut w, &format!("{id}-hatch"), &parent, "", None, &style, (r.x, r.y, r.w, r.h))?;
+                }
             }
             Shape::Wedge(wg) => {
                 let shape = match (wg.is_full(), wg.inner > 0.0) {
@@ -431,7 +442,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Corners, Diamond, Frame, Item, Line, Rect, Role, Text, Wedge};
+    use rdg_chart::scene::{Baseline, Corners, Diamond, Frame, Hatch, Item, Line, Rect, Role, Text, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -493,6 +504,19 @@ mod tests {
         let raw = base64::engine::general_purpose::STANDARD.decode(enc).unwrap();
         let xml = String::from_utf8(inflate_stored(&raw)).unwrap();
         assert!(xml.starts_with("%3Cshape%20w%3D%2210%22%20h%3D%2210%22"), "{xml}");
+    }
+
+    #[test]
+    fn a_hatched_rect_is_its_fill_then_a_pattern_cell_over_it() {
+        let hatch = |kind| Some(Hatch { kind, color: "#555555".into(), spacing: 6.0, width: 1.25 });
+        let rect = |x: f64, hatch| Item { role: Role::Mark, series: Some(1), name: None, shape: Shape::Rect(Rect { x, y: 0.0, w: 20.0, h: 20.0, fill: "#cccccc".into(), corners: Corners::default(), hatch }) };
+        let items = vec![rect(0.0, hatch(HatchKind::Forward)), rect(30.0, hatch(HatchKind::Back)), rect(60.0, hatch(HatchKind::Cross)), rect(90.0, None)];
+        let x = render_chart_drawio(&Scene { width: 120.0, height: 20.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false }).unwrap();
+        assert!(x.contains(r##"id="chart-1" value="" style="rounded=0;fillColor=#cccccc;"##), "{x}");
+        assert!(x.contains(r##"id="chart-1-hatch" value="" style="rounded=0;fillColor=#555555;fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=-45;"##), "{x}");
+        assert!(x.contains(r#"id="chart-2-hatch""#) && x.contains("fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=45;"), "135° turns the other way");
+        assert!(x.contains(r#"id="chart-3-hatch""#) && x.contains("fillStyle=cross-hatch;"));
+        assert!(!x.contains(r#"id="chart-4-hatch""#), "a plain rect is one cell");
     }
 
     #[test]

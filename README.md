@@ -103,7 +103,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     by a 2 px gap, values printed in the cells that hold them in black or white by
     the fill, `null` cells empty and outlined, column labels on top and a gradient
     legend with round ticks; draw.io cells are rectangles and the legend draw.io's
-    own gradients; docs section 209.
+    own gradients; in the mono themes a diverging scale's two arms share one grey
+    ramp and the arm above the midpoint is hatched, in the cells and the legend, so
+    the sign reads without the numbers; docs sections 209 and 233.
   - *Treemaps*: `diagram_type: treemap` draws nested `items` (a `label` with a
     `value`, or with `children` whose values it sums) as rectangles as big as their
     values, squarified as d3-hierarchy does (largest first, rows along the shorter

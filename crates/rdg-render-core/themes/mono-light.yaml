@@ -37,7 +37,9 @@ chart:
   # order: with the hatch (none, 45°, 135°, both by slot) every slot is a different pair.
   palette: ["#141414", "#636363", "#393939", "#919191", "#636363", "#919191", "#141414", "#393939"]
   sequential: ["#f5f5f5", "#d4d4d4", "#a3a3a3", "#737373", "#525252", "#404040", "#262626"]
-  diverging: ["#262626", "#efefef", "#737373"]
+  # Both arms run to one grey, so equal distances from the midpoint get equal
+  # lightness; a heatmap tells the arms apart by hatching the upper one.
+  diverging: ["#262626", "#efefef", "#262626"]
   other: "#919191"     # unhatched, a pair no slot uses
   hatch: true
   axis: {color: "#b3b3b3", label_color: "#525252", title_color: "#525252"}
