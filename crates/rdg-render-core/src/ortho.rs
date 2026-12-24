@@ -782,6 +782,12 @@ pub(crate) fn port_range(outline: &crate::style::Outline, side: Side, nl: &NodeL
                 Side::Bottom => (0.35, 0.65),
             }
         }
+        // A bar spans the nodes it meets (docs section 115): its whole straight face.
+        crate::style::Outline::Bar => {
+            let len = if horizontal_face { nl.width } else { nl.height };
+            let end = nl.width.min(nl.height) / 2.0 / len;
+            (end, 1.0 - end)
+        }
         _ => (0.12, 0.88),
     }
 }

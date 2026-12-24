@@ -233,6 +233,7 @@ pub fn compute_layout(compiled: &CompiledGraph, config: &LayoutConfig) -> Result
         compound::layout_compound(compiled, config)?
     };
 
+    stretch_bars(compiled, &mut result, config);
     normalize_positions(&mut result, config, !compiled.groups.is_empty());
 
     Ok(result)
@@ -345,6 +346,67 @@ fn bar_size(compiled: &CompiledGraph, idx: NodeIndex, config: &LayoutConfig) -> 
     match config.direction {
         LayoutDirection::TopToBottom => (len, thick),
         LayoutDirection::LeftToRight => (thick, len),
+    }
+}
+
+/// Each fork or join bar stretched, once its neighbours are placed, across the centres
+/// of the nodes on its busier side (a fork's branches, a join's arrivals) plus half a
+/// port pitch beyond the outermost ones, so each of those arrows meets the bar square in
+/// line with its node (docs section 115). Never shorter than [`bar_size`]: a span that
+/// fits keeps the placed bar, slid only as far as needed to cover it. Only neighbours in
+/// the bar's own group count, and the bar stops a node spacing short of any other node
+/// across the flow from it.
+fn stretch_bars(compiled: &CompiledGraph, result: &mut LayoutResult, config: &LayoutConfig) {
+    let margin = config.tokens.min_port_pitch() / 2.0;
+    let gap = f64::from(config.node_spacing);
+    for bar in compiled.graph.node_indices().filter(|&n| marker_shape(&compiled.graph[n].node_type) == Some("bar")) {
+        let Some(b) = result.positions.get(&bar).cloned() else { continue };
+        // (start, length) across the flow, and along it.
+        let across = b.width >= b.height;
+        let cross = |nl: &NodeLayout| if across { (nl.x, nl.width) } else { (nl.y, nl.height) };
+        let along = |nl: &NodeLayout| if across { (nl.y, nl.height) } else { (nl.x, nl.width) };
+        let ((b0, blen), (f0, flen)) = (cross(&b), along(&b));
+        let group = compiled.group_of(bar);
+        let inside = |n| group.is_none_or(|g| compiled.group_of(n).is_some_and(|d| compiled.group_tree.contains(g, d)));
+        // Centres across the flow of the nodes arrows from (or to) the bar meet.
+        let centres_of = |dir: petgraph::Direction| -> Vec<f64> {
+            compiled.graph.edges_directed(bar, dir).map(|e| if e.source() == bar { e.target() } else { e.source() })
+                .filter(|&o| o != bar && inside(o))
+                .filter_map(|o| result.positions.get(&o).map(|nl| cross(nl).0 + cross(nl).1 / 2.0))
+                .collect()
+        };
+        let (ins, outs) = (centres_of(petgraph::Direction::Incoming), centres_of(petgraph::Direction::Outgoing));
+        let centres = match ins.len().cmp(&outs.len()) {
+            std::cmp::Ordering::Less => outs,
+            std::cmp::Ordering::Greater => ins,
+            std::cmp::Ordering::Equal => [ins, outs].concat(),
+        };
+        let lo = centres.iter().copied().fold(f64::INFINITY, f64::min) - margin;
+        let hi = centres.iter().copied().fold(f64::NEG_INFINITY, f64::max) + margin;
+        let (mut lo, mut hi) = if hi - lo >= blen {
+            (lo, hi)
+        } else {
+            let start = b0.min(lo).max(hi - blen);
+            (start, start + blen)
+        };
+        // Other nodes level with the bar keep it out, from its placed extent outward.
+        for (&n, o) in &result.positions {
+            let ((c0, clen), (o0, olen)) = (cross(o), along(o));
+            if n == bar || o0 >= f0 + flen || o0 + olen <= f0 {
+                continue;
+            }
+            if c0 + clen / 2.0 < b0 + blen / 2.0 {
+                lo = lo.max((c0 + clen + gap).min(b0));
+            } else {
+                hi = hi.min((c0 - gap).max(b0 + blen));
+            }
+        }
+        let nl = result.positions.get_mut(&bar).expect("the bar was placed above");
+        if across {
+            (nl.x, nl.width) = (lo, hi - lo);
+        } else {
+            (nl.y, nl.height) = (lo, hi - lo);
+        }
     }
 }
 

@@ -131,6 +131,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     ring with H, `deep_history` (`history_deep`, `h*`) one with H*, and `terminate` a
     cross, all markers like `start` and `end` (no caption when unlabelled, arrivals on
     the mark); before, each was a plain card; docs section 114.
+  - *A fork's bar spans its branches*: once the states around it are placed, a fork
+    or join bar reaches across the middles of its branches (or arrivals) and half a
+    port pitch beyond the outermost, so each branch drops straight from the bar into
+    its state instead of stepping sideways under a short bar; it stops short of any
+    other box level with it and stays inside its own group. Arrows into a bar meet its
+    upstream face and arrows out its downstream one, whichever way a fold turned the
+    drawing; docs section 115.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

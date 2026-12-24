@@ -72,7 +72,7 @@ pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side,
     };
     // Inward depth from the bounding box to the outline.
     let depth = match (outline, side) {
-        (Outline::Rect, _) => 0.0,
+        (Outline::Rect | Outline::Bar, _) => 0.0,
         (Outline::Pill, _) => {
             let r = crate::style::pill_radius(nl);
             let (along, lo, len) = match side {
@@ -137,11 +137,11 @@ pub fn captioned_marker(compiled: &CompiledGraph, tokens: &DesignTokens, n: Node
 /// starts there; every other end meets the mark. An icon tile's caption face is priced
 /// by the routers instead (`ortho.rs`), not ruled out.
 ///
-/// A fork or join's bar takes each arrow on the long face toward its other end, never
-/// on its short ends (docs section 114).
+/// A fork or join's bar takes an arrow leaving it on its downstream long face and one
+/// arriving on its upstream one, never on its short ends (docs sections 114 and 115).
 pub fn caption_end_ok(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
     if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {
-        return side == bar_face(layout, n, other);
+        return side == bar_face(layout, n, leaves);
     }
     if side != Side::Bottom || !captioned_marker(compiled, tokens, n) {
         return true;
@@ -150,15 +150,15 @@ pub fn caption_end_ok(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &
     leaves && b.y + b.height / 2.0 > a.y + a.height
 }
 
-/// The long face of bar `n` toward node `other`: the one an arrow between them takes
-/// (docs section 114).
-fn bar_face(layout: &LayoutResult, n: NodeIndex, other: NodeIndex) -> Side {
-    let (nl, o) = (&layout.positions[&n], &layout.positions[&other]);
-    match (nl.width >= nl.height, o.y + o.height / 2.0 > nl.y + nl.height / 2.0, o.x + o.width / 2.0 > nl.x + nl.width / 2.0) {
-        (true, true, _) => Side::Bottom,
-        (true, false, _) => Side::Top,
-        (false, _, true) => Side::Right,
-        (false, _, false) => Side::Left,
+/// The long face of bar `n` an arrow takes: the downstream one for an arrow leaving
+/// it, the upstream one for an arrow arriving (docs sections 114 and 115).
+fn bar_face(layout: &LayoutResult, n: NodeIndex, leaves: bool) -> Side {
+    let nl = &layout.positions[&n];
+    match (nl.width >= nl.height, leaves) {
+        (true, true) => Side::Bottom,
+        (true, false) => Side::Top,
+        (false, true) => Side::Right,
+        (false, false) => Side::Left,
     }
 }
 
@@ -989,12 +989,12 @@ fn plan_all_edge_routes_legacy(
             tokens,
             (caption_end_ok(compiled, layout, tokens, s_idx, Side::Bottom, true, d_idx), caption_end_ok(compiled, layout, tokens, d_idx, Side::Bottom, false, s_idx)),
         );
-        // A bar's end goes on its long face toward the other node, unless the edge names
-        // the face (docs section 114).
-        let on_bar = |n: NodeIndex, side: Side, other: NodeIndex, named: bool| {
-            if named || crate::look::marker_shape(&compiled.graph[n].node_type) != Some("bar") { side } else { bar_face(layout, n, other) }
+        // A bar's end goes on its downstream long face if it leaves, upstream if it
+        // arrives, unless the edge names the face (docs sections 114 and 115).
+        let on_bar = |n: NodeIndex, side: Side, leaves: bool, named: bool| {
+            if named || crate::look::marker_shape(&compiled.graph[n].node_type) != Some("bar") { side } else { bar_face(layout, n, leaves) }
         };
-        let sides = (on_bar(s_idx, sides.0, d_idx, edge_data.source_port.is_some()), on_bar(d_idx, sides.1, s_idx, edge_data.target_port.is_some()));
+        let sides = (on_bar(s_idx, sides.0, true, edge_data.source_port.is_some()), on_bar(d_idx, sides.1, false, edge_data.target_port.is_some()));
         initial_sides.insert(edge_idx, sides);
     }
 
@@ -1041,7 +1041,7 @@ fn plan_all_edge_routes_legacy(
 
     let mut exit_ports: HashMap<EdgeIndex, f64> = HashMap::new();
     let mut entry_ports: HashMap<EdgeIndex, f64> = HashMap::new();
-    for (_, mut edges) in face_groups {
+    for ((n, side), mut edges) in face_groups {
         edges.sort_by(|a, b| {
             a.key
                 .partial_cmp(&b.key)
@@ -1056,7 +1056,18 @@ fn plan_all_edge_routes_legacy(
             (true, false) => (0.1, 0.9),
             _ => (0.2, 0.8),
         };
-        let assigned = canonical_port_fractions(edges.len(), lo, hi);
+        let mut assigned = canonical_port_fractions(edges.len(), lo, hi);
+        // A bar spans the nodes it meets (docs section 115): each end in line with its
+        // other node, while those stand a port pitch apart.
+        if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {
+            let nl = &layout.positions[&n];
+            let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+            let (lo, hi) = crate::ortho::port_range(&crate::style::Outline::Bar, side, nl);
+            let in_line: Vec<f64> = edges.iter().map(|e| ((e.key - start) / len).clamp(lo, hi)).collect();
+            if in_line.windows(2).all(|w| (w[1] - w[0]) * len >= tokens.min_port_pitch()) {
+                assigned = in_line;
+            }
+        }
         for (fe, port) in edges.into_iter().zip(assigned) {
             if fe.is_exit {
                 exit_ports.insert(fe.edge_idx, port);
@@ -2646,6 +2657,32 @@ mod tests {
             assert!(plan.junction.is_some() || !(captioned(d) && plan.dst_side == Side::Bottom), "{sn} -> {dn} arrives under {dn}'s caption");
             let down = dl.y + dl.height / 2.0 > sl.y + sl.height;
             assert!(plan.start.is_some() || !(captioned(s) && plan.src_side == Side::Bottom) || down, "{sn} -> {dn} leaves {sn}'s caption against the flow");
+        }
+    }
+
+    #[test]
+    fn a_forks_bar_spans_its_branches_and_each_drops_straight_into_its_state() {
+        use petgraph::visit::EdgeRef;
+        let yaml = "diagram_type: state\nnodes:\n  - {id: s, type: start}\n  - {id: a, label: Received, type: state}\n  - {id: f, type: fork}\n  - {id: b1, label: Check stock, type: state}\n  - {id: b2, label: Charge card, type: state}\n  - {id: b3, label: Notify customer, type: state}\n  - {id: b4, label: Log audit, type: state}\n  - {id: j, type: join}\n  - {id: done, label: Done, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: f}\n  - {from: f, to: b1}\n  - {from: f, to: b2}\n  - {from: f, to: b3}\n  - {from: f, to: b4}\n  - {from: b1, to: j}\n  - {from: b2, to: j}\n  - {from: b3, to: j}\n  - {from: b4, to: j}\n  - {from: j, to: done}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let centre = |n: NodeIndex| r.layout.positions[&n].x + r.layout.positions[&n].width / 2.0;
+        for (bar, out) in [("f", true), ("j", false)] {
+            let b = compiled.node_map[bar];
+            let bl = &r.layout.positions[&b];
+            let dir = if out { petgraph::Direction::Outgoing } else { petgraph::Direction::Incoming };
+            let mut centres = Vec::new();
+            for e in compiled.graph.edges_directed(b, dir) {
+                let other = if out { e.target() } else { e.source() };
+                centres.push(centre(other));
+                let pts = edge_full_path(&compiled, &r.layout, e.id(), &r.edge_plans[&e.id()]).unwrap();
+                assert!(pts.len() == 2 && (pts[0].0 - pts[1].0).abs() < 0.5, "{bar} <-> {}: not a straight drop: {pts:?}", compiled.graph[other].id);
+                assert!((pts[0].0 - centre(other)).abs() < 0.5, "{bar} <-> {}: off the state's middle: {pts:?}", compiled.graph[other].id);
+            }
+            let (lo, hi) = centres.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, z), &c| (a.min(c), z.max(c)));
+            assert!(bl.x < lo && bl.x + bl.width > hi, "bar {bar} {bl:?} does not span {lo}..{hi}");
         }
     }
 

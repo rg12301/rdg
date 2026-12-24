@@ -147,6 +147,7 @@ pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side,
     let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
         crate::style::Outline::Pill => crate::style::pill_radius(nl),
         crate::style::Outline::Rect => tokens.node_corner_radius,
+        crate::style::Outline::Bar => nl.width.min(nl.height) / 2.0,
         _ => 0.0,
     };
     let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };

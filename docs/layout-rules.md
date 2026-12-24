@@ -4493,11 +4493,13 @@ history ring is filled with the canvas colour so the letter reads on a grid.
 
 The bar is not a captioned mark: its box is the bar. Across the flow it is as long as
 the ports of its busier side need at the minimum port pitch, with at least three
-(`bar_size`: `(n + 1) × pitch / 0.7`, the rule `grow_for_degree` sizes a face by), and
-along it three quarters of a unit (6 px) thick; it stands horizontal in a top-to-bottom
+(`bar_size`: `(n + 1) × pitch / 0.7`, the rule `grow_for_degree` sizes a face by; that
+is the length it is placed with, and once placed it stretches across the nodes it
+meets, section 115), and along it three quarters of a unit (6 px) thick; it stands horizontal in a top-to-bottom
 flow and vertical in `direction: lr`. Its outline is a rectangle, so the routers spread
 ports along its faces as on any box. What a box does not have is the face rule: an
-arrow meets a bar only on the long face toward its other end (`routing::caption_end_ok`,
+arrow meets a bar only on the long face toward its other end (since section 115: the
+downstream face for an arrow leaving the bar, the upstream one for an arrow arriving) (`routing::caption_end_ok`,
 through `bar_face`), never on its short ends and never on the far face. The filter sits
 where section 112's caption rule sits, so the search router's pins, the channel
 router's faces, the polish pass's face moves and the bus comb all apply it; the
@@ -4524,7 +4526,7 @@ through H and H*, with a terminate; a junction merging two transitions. Every br
 leaves the bar's bottom face straight down from its own point and every arrival meets
 its top face, spread along it; the main path stays straight through both bars and the
 other branches step sideways off them (section on fan-outs: no bend is added to centre
-a child). The same probes through each router alone (`RDG_ROUTER=channels|ortho|composite`,
+a child; section 115 stretches the bar over the branches, so they drop straight). The same probes through each router alone (`RDG_ROUTER=channels|ortho|composite`,
 `RDG_LEGACY_ROUTER=1`) keep every end on a long face. Same CPU time over the harness.
 Tests: `tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph: every alias, and
 a labelled fork drops its caption while a labelled history keeps it),
@@ -4534,3 +4536,69 @@ bottom face, each leaving straight down; nothing on its ends; the history shows 
 `tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter`
 (rdg-render-drawio: the cells parse; the bar's style and empty value; H and H*), and in
 rdg-cli `validate::tests::uml_pseudo_states_are_known_and_a_labelled_bar_warns`.
+
+## 115. A fork's bar spans its branches (2026-12-24)
+
+Section 114 sized a fork or join bar before placement, from its port count alone: about
+a hundred px for up to three arrows a side. The states it forks to are placed by their
+own widths, so four branches spread wider than the bar, and the outer ones left its
+bottom face near the middle and stepped sideways under it to reach their states: a bend
+each and a long horizontal under the bar. UML draws the bar across its branches, each
+dropping straight from the bar into its state.
+
+The bar now stretches once its neighbours are placed (`stretch_bars`, rdg-layout, run on
+the Sugiyama or compound placement before it is moved onto the margin):
+
+- across the centres of the nodes on its busier side, by arrow direction (a fork's
+  branches, a join's arrivals; both sides when they tie), from the outermost to the
+  outermost, plus half a port pitch beyond each;
+- never shorter than `bar_size`: a span that fits keeps the placed bar, slid only as far
+  as needed to cover it;
+- only nodes in the bar's own group (or nested in it) count, so a branch leaving the group
+  does not drag the bar across its border;
+- a node level with the bar (overlapping its band along the flow) keeps it a node spacing
+  away, cutting only the stretch, never the placed bar.
+
+The placement itself is unchanged: the bar's placed width still feeds the x-placement,
+and the stretch happens after it, so no node moves for it. The review's later passes
+(compaction, the lineup, polish) move the bar and its branches together: over the probes
+and every router the bar still spans its branches on the finished drawing.
+
+A bar has its own outline now (`Outline::Bar`): its port range is the whole long face
+but the rounded ends (half its thickness from each end), where a box keeps 12% clear
+of its corners. With that, each router puts an end in line with its node: the grid
+search has a pin at every neighbour's centre already (its alignment pins), the channel
+router asks for the neighbours' centres, and the heuristic planner (`RDG_LEGACY_ROUTER`)
+sets each end on a bar face at its node's centre, clamped to the face, while those stand
+a port pitch apart (else the count-based spread as before). The lineup's straight range
+keeps an arrowhead off the rounded ends.
+
+The face rule of section 114 now goes by the arrow's direction, not by where its other
+end lies: an arrow leaving a bar meets its downstream face (bottom, or right in `lr`),
+an arrow arriving its upstream face. Found on the probes: with the stretched bar, the
+review's tighter retry folded the order lifecycle into two columns (the fold, sections 36 and 109), Paid at
+the foot of the first and the fork at the head of the second, so Paid lay below the fork
+and its arrow came up into the bar's bottom face beside the branches leaving it, one face
+carrying a fork's way in and its ways out. By direction, that arrow must meet the top face,
+the folded variant routes worse, and the straight one wins as before.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none
+has a bar). Probes: four branches and a join (every branch and arrival now a straight
+drop, the bars spanning 8 px past the outer states, where four of eight arrows bent);
+the order lifecycle top to bottom and `lr` (both branches straight, where one bent each
+way); branches of very different widths (a two-letter state beside a three-line one:
+straight drops, the bar spanning them); a fork whose second branch also hangs off a
+wide fan of another state (the bar reaches it); a bar with a state level with it (the
+bar stops a node spacing short and the branch beyond it enters from the side, as it
+did); a fork in a group with one branch outside it (the bar stays inside the group);
+the history probe (no bar, unchanged). draw.io's bar cell has the stretched geometry.
+Through each router alone (`RDG_ROUTER=ortho|channels`, `RDG_LEGACY_ROUTER=1`) the
+four-branch probe bent six arrows of twelve on HEAD with every router; now the grid
+search bends none, the channel router two (one branch and its arrival, whose state
+compaction moved after the route was laid) and the heuristic planner two (every branch
+and arrival straight, but compaction slid the bars and branches off the main path, so the
+arrows in to the fork and out of the join step sideways). Same CPU time over the harness.
+Test: `routing::tests::a_forks_bar_spans_its_branches_and_each_drops_straight_into_its_state`
+(rdg-render-core, through the review: every branch and arrival of a four-way fork and
+join is one straight segment at its state's middle, and each bar spans its outermost
+states' middles; on HEAD the outer branch to "Log audit" bent twice).
