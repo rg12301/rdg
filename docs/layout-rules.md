@@ -5837,6 +5837,73 @@ branch and the top node, differ in hatch, in having a band, or in greys at least
 apart; every band clears 3:1 on the canvas and every text line 4.5:1 on its card; the
 coloured themes draw no bands. It fails on the old code, where no card had a band.
 
+## 236. Every mark setting clears 3:1, not only the series slots (2026-12-24)
+
+Section 227 put the series slots at 3:1, but a theme colours marks in other settings
+too, and a reader review of the mono pictures found two of them still near the
+canvas: the kanban's low priority `#d4d4d4` (1.5:1 on mono-light's white card,
+`#404040` 1.6:1 on mono-dark's `#1f1f1f`), so a "Low" card looked like a card with no
+priority although the word was printed, and the waterfall's rise `#a3a3a3` (2.5:1),
+whose hatch carried it but whose edge was weak. A walk over every chart colour
+setting of the mono and dark themes found 10 under 3:1, those two among them: 5 in
+mono-light, 3 in mono-dark and 2 in dark.
+
+A mark here is anything that stands for a datum or a relation between data, and it
+needs 3:1 against what it stands on (WCAG 1.4.11): a kanban bar against its card, the
+over-limit pill against its lane, everything else against the canvas. That covers
+"Other", the diverging poles, the funnel's stages (the stretch of the sequential ramp
+the funnel uses), the waterfall's rise, fall and total, the kanban priorities, the
+journey's score dots and line, the tree's connectors, the gantt's dependency arrows,
+milestones and today line, and the git graph's cherry-pick arrows. Three kinds of
+setting are out, each for its job. Tints only fill an area behind text: gantt bands and
+weekends, kanban lanes and cards, tree fills, journey bands and cards, tag pills.
+The heatmap's ramps fill cells that carry their own values, and their low end and
+diverging midpoint mean "nothing", so they meet the canvas by design. Furniture is
+the axis, the grid, the timeline's stems (a leader from a label to its own dot) and
+the waterfall's connectors (axis ink).
+
+Light and classic keep theirs. Their under-3:1 settings come from the same validated
+reference palette as the four series hues section 227 kept, and stand on the same
+footing under the relief rule: the kanban's status colours (high `#f18a59`, medium
+`#fbb315`, low `#9ca3af`) always print their word, the journey's lighter dots
+(`#e69797`, `#c9ced6`, `#89afde`) carry their score, "Other" (`#9ca3af`) and the funnel's
+last stage are named by a label, and the tree and journey lines and the gantt and
+cherry-pick arrows (`#9aa3b2`, `#8792a2`, classic's `#94a3b8`) are connectors. That was
+decided with the user (2026-12-24), as for the series hues; recolouring them would
+restyle ten bundled light examples, and a darker amber made the light kanban a
+slightly worse picture. The test names these settings in one list for light and
+classic and holds every other theme to 3:1.
+
+What changed, with the contrast on the surface named above:
+
+- **mono-light**: kanban priorities step through the four series greys in order,
+  urgent `#141414`, high `#393939`, medium `#636363`, low `#919191` (18.4, 11.6, 6.0 and
+  3.15:1; were `#0a0a0a`, `#525252`, `#a3a3a3` 2.5:1, `#d4d4d4` 1.5:1). The waterfall's
+  rise is `#919191` (3.15:1, was 2.5:1); fall and total keep `#525252` and `#262626`.
+  Journey scores were `#737373`, `#b1b1b1` 2.1:1, `#d4d4d4` 1.5:1, `#8a8a8a`, `#262626`;
+  now the neutral 3 is the lightest grey, `#919191`, each step out is darker, 2 and 4
+  `#636363`, and the ends darkest, 1 `#393939` and 5 `#141414`, the good end darkest of all.
+- **mono-dark**: priorities `#f2f2f2`, `#bebebe`, `#8d8d8d` and low `#6c6c6c` (14.7, 8.9,
+  5.0 and 3.1:1 on the card; were `#fafafa`, `#a3a3a3`, `#737373`, `#404040` 1.6:1). Low
+  is not the fourth series grey `#606060`, which is 3.15:1 on the canvas but 2.6:1 on
+  the card, lighter than the canvas. Journey scores mirror mono-light's: `#bebebe`,
+  `#8d8d8d`, `#606060`, `#8d8d8d`, `#f2f2f2` (were `#565656` 2.7:1 and `#404040` 1.9:1 among them).
+- **dark**: "Other" and the journey's neutral score `#545f6d` (3.1:1, was `#4b5563`
+  2.7:1). Its status hues, inherited from light, already clear 3.3:1 and more on its card.
+
+The funnel's stages already clear 3:1 in mono and dark at `funnel.last` 0.45, so it
+stays. An ordered scale stays ordered: where lightness is the only cue (the mono
+themes) each priority stands further off its card than the next.
+
+In the pictures every low bar now shows, in mono-light and mono-dark alike, and the
+three greys of the priorities read apart; the waterfall's rise holds its edge and is
+still clearly the lightest bar; the journey's score-3 dot is a dot again. The bundled
+examples render in light, so none of them changes. Test:
+`every_mark_setting_stands_off_its_surface` (rdg-chart, chrome), beside
+`every_series_colour_stands_off_its_canvas`: it walks these settings in every theme,
+relieves light's and classic's by name, checks the priorities' order in the mono
+themes, and lists the 10 misses on the old mono and dark themes.
+
 ## 237. A treemap tile too narrow for its one-word name shows it cut short (2026-12-24)
 
 Section 230 never cut a one-word name, so a tile a character or two too narrow for its

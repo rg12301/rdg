@@ -45,7 +45,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     stand 3:1 off the canvas and off the axis ink, dark and mono draw a faint title
     rule of their own instead of light's near-white one, a label on a mid-tone fill
     falls back to pure black or white, and quadrant region names read 4.5:1; docs
-    section 227.
+    section 227. In mono and dark the mark settings outside the series slots follow
+    (kanban priorities, waterfall rises, "Other", journey scores): each clears 3:1 on
+    what it stands on, and mono's priorities step through its four greys in order;
+    light and classic keep theirs under the relief rule, as decided; docs section 236.
 - **Unreleased — new diagram kinds**:
   - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
     100 % stacked bars from `categories` + `series` (or a `data:` map), every bar

@@ -33,7 +33,7 @@ chart:
   palette: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
   sequential: ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]   # low recedes into the dark canvas
   diverging: ["#338ced", "#383838", "#eb6263"]
-  other: "#4b5563"
+  other: "#545f6d"
   axis: {color: "#64748b", label_color: "#94a3b8", title_color: "#94a3b8"}
   grid: {color: "#1e293b"}
   value_label: {color: "#f8fafc"}
@@ -46,4 +46,4 @@ chart:
   venn: {opacity: 0.35}   # a quarter of a hue vanishes into the dark canvas
   waterfall: {increase: "#338ced", decrease: "#eb6263", total: "#94a3b8"}
   kanban: {lane: "#0b1426", card: "#1a2436", tag_tint: 0.3, priority: {low: "#64748b"}}
-  journey: {band: "#273449", ramp: ["#eb6263", "#924d4e", "#4b5563", "#356292", "#338ced"], line_color: "#64748b", card: "#1a2436"}
+  journey: {band: "#273449", ramp: ["#eb6263", "#924d4e", "#545f6d", "#356292", "#338ced"], line_color: "#64748b", card: "#1a2436"}

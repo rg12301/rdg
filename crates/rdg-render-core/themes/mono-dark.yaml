@@ -48,5 +48,6 @@ chart:
   gitgraph: {label_color: "#fafafa", id_color: "#a3a3a3", tag_fill: "#262626", tag_color: "#fafafa", pick_color: "#737373"}
   venn: {opacity: 0.35}   # a quarter of a hue vanishes into the dark canvas
   waterfall: {increase: "#737373", decrease: "#a3a3a3", total: "#d4d4d4"}
-  kanban: {lane: "#141414", card: "#1f1f1f", priority: {urgent: "#fafafa", high: "#a3a3a3", medium: "#737373", low: "#404040"}, over: "#fafafa"}
-  journey: {band: "#333333", ramp: ["#737373", "#565656", "#404040", "#868686", "#d4d4d4"], line_color: "#737373", card: "#1f1f1f"}
+  # The greys in order; low is the one grey that clears 3:1 on the card, not the canvas.
+  kanban: {lane: "#141414", card: "#1f1f1f", priority: {urgent: "#f2f2f2", high: "#bebebe", medium: "#8d8d8d", low: "#6c6c6c"}, over: "#fafafa"}
+  journey: {band: "#333333", ramp: ["#bebebe", "#8d8d8d", "#606060", "#8d8d8d", "#f2f2f2"], line_color: "#737373", card: "#1f1f1f"}

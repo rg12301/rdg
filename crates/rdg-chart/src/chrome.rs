@@ -308,6 +308,66 @@ mod tests {
     }
 
     #[test]
+    fn every_mark_setting_stands_off_its_surface() {
+        // The colours a theme gives marks outside the series slots need the same 3:1 on
+        // what they stand on: a kanban bar on its card, the over-limit pill on its lane,
+        // the rest on the canvas. Out of scope, by their job: tints behind text (gantt
+        // bands, lanes, cards, tree fills, journey bands, tag pills), the heatmap's
+        // ramps (a cell is an area behind its value, and the low end and the diverging
+        // midpoint mean "nothing"), and furniture (axis, grid, timeline stems, waterfall
+        // connectors). A diverging score ramp drawn as dots holds every step to 3:1.
+        // Light and classic keep these reference-palette settings under 3:1 by the user's
+        // decision (section 227), like their four relieved series hues: the priorities
+        // print their word, the journey dots their score, "Other" and the funnel stages
+        // are named, and the lines are connectors.
+        const RELIEVED: [&str; 10] = ["other", "funnel last stage", "gantt arrow", "gitgraph pick", "tree line", "journey line", "kanban high", "kanban medium", "kanban low", "journey score"];
+        let mut misses = Vec::new();
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            let theme = Theme::builtin(name).unwrap();
+            let (c, bg) = (&theme.chart, theme.canvas.background.as_str());
+            let (g, k, j) = (&c.gantt, &c.kanban, &c.journey);
+            let funnel = crate::heatmap::Ramp::new(&c.sequential).unwrap();
+            let (stage_first, stage_last) = (funnel.at(c.funnel.first), funnel.at(c.funnel.last));
+            let mut marks = vec![
+                ("other", c.other.as_str(), bg),
+                ("diverging low pole", &c.diverging[0], bg),
+                ("diverging high pole", &c.diverging[c.diverging.len() - 1], bg),
+                ("funnel first stage", &stage_first, bg),
+                ("funnel last stage", &stage_last, bg),
+                ("waterfall increase", &c.waterfall.increase, bg),
+                ("waterfall decrease", &c.waterfall.decrease, bg),
+                ("waterfall total", &c.waterfall.total, bg),
+                ("gantt milestone", &g.milestone, bg),
+                ("gantt arrow", &g.arrow_color, bg),
+                ("gantt today", &g.today_color, bg),
+                ("gitgraph pick", &c.gitgraph.pick_color, bg),
+                ("tree line", &c.tree.line_color, bg),
+                ("journey line", &j.line_color, bg),
+                ("kanban urgent", &k.priority.urgent, &k.card),
+                ("kanban high", &k.priority.high, &k.card),
+                ("kanban medium", &k.priority.medium, &k.card),
+                ("kanban low", &k.priority.low, &k.card),
+                ("kanban over", &k.over, &k.lane),
+            ];
+            marks.extend(j.ramp.iter().map(|s| ("journey score", s.as_str(), bg)));
+            for (what, mark, surface) in marks {
+                let ratio = contrast(mark, surface);
+                let relieved = matches!(*name, "light" | "classic") && RELIEVED.contains(&what);
+                if ratio < 3.0 && !relieved {
+                    misses.push(format!("{name}: {what} {mark} is {ratio:.2}:1 on {surface}"));
+                }
+            }
+            // An ordered scale stays ordered. Where the palette is greys (the hatching
+            // themes) lightness is the only cue, so each priority stands further off its card.
+            let p = [&k.priority.urgent, &k.priority.high, &k.priority.medium, &k.priority.low].map(|s| contrast(s, &k.card));
+            if c.hatch && !p.windows(2).all(|w| w[0] > w[1]) {
+                misses.push(format!("{name}: priorities out of order, {p:.2?}"));
+            }
+        }
+        assert!(misses.is_empty(), "{misses:#?}");
+    }
+
+    #[test]
     fn the_header_rule_is_a_hairline_on_every_theme() {
         for (name, _) in rdg_render_core::theme::BUILTIN {
             let theme = Theme::builtin(name).unwrap();
