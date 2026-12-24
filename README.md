@@ -185,6 +185,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     asked; "approval gate" is now 200 x 100 and "Build OK?" 170 x 90, and the six
     bundled charts with decisions are 18 to 110 px narrower. The label stays inside the
     drawn diamond in SVG and draw.io; docs section 121.
+  - *A line drawn its own way is in the key*: in an architecture diagram an arrow that
+    sets its own `line_style:`, colour or width has a legend entry named for its line
+    ("Dotted line", "Dashed line", "Red line"), after the styles, unless a style or the
+    plain arrow already draws that line; a dotted "resolve" or "scrape" no longer goes
+    unexplained or passes for "Async / event" (seven bundled diagrams). The entries
+    never bring a legend on by themselves; docs section 122.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

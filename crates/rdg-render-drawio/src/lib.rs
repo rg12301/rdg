@@ -1252,6 +1252,24 @@ edges:
     }
 
     #[test]
+    fn a_line_drawn_its_own_way_is_in_the_legend_after_the_styles() {
+        let payload = DiagramPayload::from_yaml(
+            "nodes: [{id: web, title: Web, type: client}, {id: api, title: orders-api, type: service}, {id: q, title: events, type: queue, display: tile}]\n\
+             edges: [{from: web, to: api}, {from: api, to: q, edge_style: async}, {from: q, to: web, line_style: dotted}, {from: web, to: q, edge_style: async, line_style: dashed}, {from: q, to: api, line_style: solid}]\n",
+        )
+        .unwrap();
+        let xml = render(&payload, "light");
+        let at = |s: &str| xml.find(&format!("value=\"{s}\"")).unwrap_or_else(|| panic!("no legend entry `{s}`: {xml}"));
+        assert!(at("Async / event") < at("Dotted line"), "the dotted line after the styles");
+        // Its sample, the line cell just before it, is dotted; the arrows repeating a
+        // style's or the plain line add nothing.
+        let sample = &xml[xml[..at("Dotted line")].rfind("_line\"").expect("a sample line")..at("Dotted line")];
+        assert!(sample.contains("dashPattern=2 3"), "{sample}");
+        assert_eq!(xml.matches("value=\"Dotted line\"").count(), 1);
+        assert!(!xml.contains("value=\"Dashed line\""), "{xml}");
+    }
+
+    #[test]
     fn test_unnumbered_diagram_has_no_step_badges() {
         let xml = render(&two_node_payload(), "standard");
         assert!(!xml.contains("id=\"step_"));

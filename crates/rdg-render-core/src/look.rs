@@ -267,11 +267,15 @@ const PLAIN_ARROW: &str = "Call / request";
 /// Whether to draw a legend: the diagram's `legend:` wins over the theme's default.
 pub fn legend_enabled(theme: &Theme, compiled: &CompiledGraph) -> bool {
     // Explicit `legend:` wins; otherwise the theme's default, when there are at least two
-    // meanings to explain (a single colour needs no key, and the plain arrow alone does
-    // not call for one).
+    // meanings to explain (a single colour needs no key). Only categories and labelled
+    // styles count: the plain arrow and the looks named by their drawing ("Dotted line")
+    // carry no meaning of their own and do not call for a key.
     compiled.legend.unwrap_or_else(|| {
-        let plain = |it: &LegendItem| matches!(it, LegendItem::Edge { label, .. } if label == PLAIN_ARROW);
-        theme.legend.enabled && legend_items(theme, compiled).iter().filter(|it| !plain(it)).count() >= 2
+        let meaning = |it: &LegendItem| match it {
+            LegendItem::Category { .. } => true,
+            LegendItem::Edge { label, .. } => theme.edge_styles.values().any(|s| s.label.as_deref() == Some(label.as_str())),
+        };
+        theme.legend.enabled && legend_items(theme, compiled).iter().filter(|it| meaning(it)).count() >= 2
     })
 }
 
@@ -327,7 +331,7 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
     let base = theme.edge_look(None);
     let mut arrows = compiled.edge_order.iter().filter_map(|&e| compiled.graph.edge_weight(e));
     if compiled.diagram_type == "architecture" && arrows.any(|ed| draws(&edge_look(theme, ed)) == draws(&base)) {
-        out.push(LegendItem::Edge { label: PLAIN_ARROW.to_string(), look: base });
+        out.push(LegendItem::Edge { label: PLAIN_ARROW.to_string(), look: base.clone() });
     }
     let mut seen_edges: Vec<String> = Vec::new();
     for &e in &compiled.edge_order {
@@ -340,7 +344,74 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
         seen_edges.push(label.clone());
         out.push(LegendItem::Edge { label, look: theme.edge_look(Some(&style)) });
     }
+    // Any other line an architecture arrow draws (its own `line_style:`, colour or width)
+    // gets an entry named for how it differs from the plain line: its label is already on
+    // the drawing, and a dash the key does not list reads as a keyed one. Lines only: the
+    // key's samples draw no ends, and an arrow's ends explain themselves.
+    if compiled.diagram_type == "architecture" {
+        let line = |l: &ResolvedEdge| (l.color.clone(), l.width.to_bits(), l.dash.clone());
+        let mut keyed: Vec<_> = out.iter().filter_map(|it| if let LegendItem::Edge { look, .. } = it { Some(line(look)) } else { None }).collect();
+        for &e in &compiled.edge_order {
+            let Some(ed) = compiled.graph.edge_weight(e) else { continue };
+            let look = edge_look(theme, ed);
+            if keyed.contains(&line(&look)) {
+                continue;
+            }
+            keyed.push(line(&look));
+            if let Some(label) = line_name(&look, &base).filter(|l| !seen_edges.contains(l)) {
+                seen_edges.push(label.clone());
+                out.push(LegendItem::Edge { label, look });
+            }
+        }
+    }
     out
+}
+
+/// A generic name for an arrow's line from what sets it apart from the plain line `base`
+/// ("Dotted line", "Thick dashed line", "Red line"); `None` when it draws the plain line.
+fn line_name(look: &ResolvedEdge, base: &ResolvedEdge) -> Option<String> {
+    let hue = |c: &str| colour_name(c).unwrap_or("Coloured");
+    let mut words: Vec<&str> = Vec::new();
+    if look.color != base.color && hue(&look.color) != hue(&base.color) {
+        words.push(hue(&look.color));
+    }
+    if look.width > base.width {
+        words.push("thick");
+    } else if look.width < base.width {
+        words.push("thin");
+    }
+    match look.dash.as_deref() {
+        Some("2 3") => words.push("dotted"),
+        Some(_) => words.push("dashed"),
+        None => {}
+    }
+    let name = format!("{} line", words.join(" "));
+    let mut c = name.chars();
+    c.next().filter(|_| !words.is_empty()).map(|f| f.to_uppercase().chain(c).collect())
+}
+
+/// The everyday name of a `#rrggbb` colour's hue ("Red", "Blue", "Grey").
+fn colour_name(hex: &str) -> Option<&'static str> {
+    let h = hex.strip_prefix('#').filter(|h| h.len() >= 6)?;
+    let ch = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok().map(|v| f64::from(v) / 255.0);
+    let (r, g, b) = (ch(0)?, ch(2)?, ch(4)?);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    if max - min < 0.15 {
+        return Some("Grey");
+    }
+    let d = max - min;
+    let hue = 60.0 * if max == r { ((g - b) / d).rem_euclid(6.0) } else if max == g { (b - r) / d + 2.0 } else { (r - g) / d + 4.0 };
+    Some(match hue {
+        h if h < 15.0 => "Red",
+        h if h < 45.0 => "Orange",
+        h if h < 70.0 => "Yellow",
+        h if h < 165.0 => "Green",
+        h if h < 195.0 => "Teal",
+        h if h < 255.0 => "Blue",
+        h if h < 290.0 => "Purple",
+        h if h < 335.0 => "Pink",
+        _ => "Red",
+    })
 }
 
 /// Legend block size `(width, height)` for `items`, laid out as one row that wraps at

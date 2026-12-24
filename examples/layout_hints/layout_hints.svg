@@ -60,5 +60,7 @@
   <text x="342.0" y="107.1" font-size="10" fill="#5b6474">Call / request</text>
   <line x1="24.0" y1="127.1" x2="46.0" y2="127.1" stroke="#7c3aed" stroke-width="1.8"/>
   <text x="54.0" y="130.6" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="164.0" y1="127.1" x2="186.0" y2="127.1" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="194.0" y="130.6" font-size="10" fill="#5b6474">Dotted line</text>
   <line x1="24.0" y1="151.0" x2="479.0" y2="151.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

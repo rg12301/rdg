@@ -4954,3 +4954,54 @@ the quietest). Test:
 `tests::a_decision_diamond_is_the_rhombus_its_question_needs` (rdg-render-svg: "ok?"
 and "approval gate" hold their padded text, sit within the grid of the fit line, are no
 flatter than 2:1 and are drawn on their boxes; on HEAD "ok?" is 280 x 100, fit 0.54).
+
+## 122. A line drawn its own way is in the key (2026-12-24)
+
+Section 120 keyed the plain arrow and every labelled style, but an edge can also set its
+look itself instead of naming a style: `line_style: dashed|dotted|solid`, `color:` and
+`width:` (and `head:`, `tail:`) on the edge. 21 bundled arrows in seven architecture
+diagrams are dotted or dashed that way (edge_cdn_delivery's "resolve" and "purge",
+layout_hints' and k8s_deployment's "scrape", deep_nesting's "failover writes", …) and
+one is red (cicd_environments' "budget burnt"). The key listed none of them, so a dotted
+arrow drawn beside an "Async / event" entry read as one more event.
+
+In an architecture diagram every line an arrow draws now has one entry. After the
+categories, the plain arrow and the labelled styles (unchanged), `legend_items` resolves
+each arrow (`edge_look`) and compares its line, the colour, width and dash, with the
+lines already keyed. A line none of them draws gets an entry named for how it differs
+from the plain line (`line_name`): its colour's hue when that differs from the plain
+line's ("Red", from `colour_name`), "thick" or "thin", "dotted" (the `2 3` dash) or
+"dashed", then "line": "Dotted line", "Dashed line", "Red line", "Thick dashed line".
+The name is generic, not the arrow's label: the label is already on the arrow, and the
+key cannot name the line better than the drawing does. A line equal to a listed one adds
+nothing: an `async` arrow given `line_style: dashed` is still "Async / event", an
+unstyled one given `line_style: solid` is "Call / request". Two lines of one name (two
+reds) keep the first entry. The entries come after the styles, in order of first use.
+
+Only the line counts. The key's samples draw no arrowheads, so an arrow that differs only
+in its ends (docs/architecture's `one_to_many` crow's feet, a two-way arrow) would get an
+entry whose sample is the "Call / request" sample under another name; its ends speak for
+themselves on the arrow. A named style without a label (`reply`, `return`) is keyed the
+same way when an architecture diagram draws it (no bundled one does).
+
+These entries do not bring a legend on: `legend_enabled` counts only categories and
+labelled styles towards the theme default's two meanings, so the generic entries are
+left out like the plain arrow. A generic name states no meaning of its own; it keeps a
+key that exists from leaving a line out or letting it pass for another, and with no key
+there is nothing to misread. No bundled legend turns on or off.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287327, and the rest). Seven diagrams change, each pair of outputs:
+cicd_environments, data_mesh_domains, edge_cdn_delivery, k8s_deployment, layout_hints
+and observability_platform gain "Dotted line", deep_nesting "Dashed line", and
+cicd_environments also "Red line". Only cicd_environments grows: its two new entries
+wrap the legend onto a second row, 24 px taller. In the black-and-white themes, which
+ignore an edge's own `color:`, "Red line" is not drawn and the red arrow is a call.
+docs/architecture is byte-identical (its crow's feet differ only in their ends), and so
+are the flowcharts and sequences. Same CPU time over the harness (two interleaved pairs,
+35.4 and 36.4 s user against 35.9 and 35.5 s on HEAD). Tests:
+`tests::a_line_drawn_its_own_way_is_in_the_legend_after_the_styles` (rdg-render-svg and
+rdg-render-drawio: a plain, an async and a `line_style: dotted` arrow list "Call /
+request", "Async / event", then "Dotted line", with a dotted sample in draw.io; an async
+arrow given `line_style: dashed` and a plain one given `line_style: solid` add nothing;
+on HEAD there is no "Dotted line").

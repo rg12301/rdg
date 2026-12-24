@@ -142,17 +142,19 @@
   <rect x="1105.0" y="565.5" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1141.0" y="576.8" text-anchor="middle" font-size="10" fill="#8b95a5">investigate</text>
   <text x="1483.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="881.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="907.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="973.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="999.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
-  <rect x="1047.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="1073.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <line x1="1141.0" y1="60.6" x2="1163.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="1171.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
-  <line x1="1275.0" y1="60.6" x2="1297.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1305.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
-  <line x1="1403.0" y1="60.6" x2="1425.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="1433.0" y="64.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <rect x="765.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="791.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="857.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="883.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="931.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="957.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <line x1="1025.0" y1="60.6" x2="1047.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="1055.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="1159.0" y1="60.6" x2="1181.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="1189.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="1287.0" y1="60.6" x2="1309.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="1317.0" y="64.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="1427.0" y1="60.6" x2="1449.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="1457.0" y="64.1" font-size="10" fill="#5b6474">Dotted line</text>
   <line x1="24.0" y1="84.0" x2="1523.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

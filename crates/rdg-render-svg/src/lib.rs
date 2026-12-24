@@ -1234,6 +1234,20 @@ mod tests {
     }
 
     #[test]
+    fn a_line_drawn_its_own_way_is_in_the_legend_after_the_styles() {
+        // A dotted arrow gets "Dotted line" after the styles; arrows whose own fields
+        // repeat the async style's line or the plain line add nothing.
+        let yaml = KEYED.replace(
+            "edge_style: async}]",
+            "edge_style: async}, {from: q, to: web, line_style: dotted}, {from: web, to: q, edge_style: async, line_style: dashed}, {from: q, to: api, line_style: solid}]",
+        );
+        let xml = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "light");
+        let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
+        let entries: Vec<&str> = legend.split("</text>").filter_map(|c| c.rsplit('>').next()).filter(|t| !t.is_empty()).collect();
+        assert_eq!(entries, ["Legend", "Frontend", "Backend", "Messaging", "Call / request", "Async / event", "Dotted line"], "{xml}");
+    }
+
+    #[test]
     fn black_and_white_legend_swatches_tell_categories_apart() {
         // Every swatch in the legend, its place stripped, before the text it keys.
         let swatches = |xml: &str| -> Vec<String> {
