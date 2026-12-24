@@ -1577,3 +1577,47 @@ fn test_heatmap_check_prints_valid_and_a_ragged_matrix_fails() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("values[2]"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Treemaps
+// -----------------------------------------------------------------------
+
+const TREEMAP_YAML: &str = "diagram_type: treemap\ntitle: Spend\nunits: $K\nitems:\n  - {label: Compute, children: [{label: EC2, value: 40}, {label: Lambda, value: 8}]}\n  - {label: Storage, children: [{label: S3, value: 14}, {label: EBS, value: 7}]}\n  - {label: Network, value: 9}\n";
+
+#[test]
+fn test_treemap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_treemap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], TREEMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Two headers and five leaves, each titled with its path and value.
+    assert_eq!(svg.matches("<title>").count(), 7, "{svg}");
+    assert!(svg.contains("<title>Compute: 48 $K</title>") && svg.contains("<title>Compute · EC2: 40 $K</title>"));
+    assert!(svg.contains(">EC2</text>") && svg.contains(">40 $K</text>"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_treemap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], TREEMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every cell is one rect vertex with its text as its own value, editable in place.
+    assert!(!xml.contains("shape=stencil"), "no stencils");
+    assert!(xml.contains(r#"value="EC2&lt;br&gt;40 $K" style="rounded=0;fillColor=#"#), "{xml}");
+    assert!(xml.contains(r#"value="Compute" style="rounded=0;fillColor=#257de0;"#), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_treemap_check_prints_valid_and_a_sum_mismatch_fails() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], TREEMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: treemap chart"), "stderr: {stderr}");
+    let wrong = TREEMAP_YAML.replace("{label: Storage, children", "{label: Storage, value: 20, children");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &wrong);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("items[1].value") && stderr.contains("20") && stderr.contains("21"), "stderr: {stderr}");
+}

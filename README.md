@@ -98,6 +98,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the fill, `null` cells empty and outlined, column labels on top and a gradient
     legend with round ticks; draw.io cells are rectangles and the legend draw.io's
     own gradients; docs section 209.
+  - *Treemaps*: `diagram_type: treemap` draws nested `items` (a `label` with a
+    `value`, or with `children` whose values it sums) as rectangles as big as their
+    values, squarified as d3-hierarchy does (largest first, rows along the shorter
+    side, aspect ratios near φ), up to three levels (`depth`); top-level items take
+    palette colours, a parent's name sits on a header strip and its children under
+    it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
+    value (`units`) at its top-left only when that fits; a stated parent value that
+    is not its children's sum is an error naming both; docs section 211.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

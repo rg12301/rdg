@@ -87,7 +87,7 @@ pub(crate) fn rgb(c: &str) -> Option<[f64; 3]> {
 }
 
 /// `share` of `color` over `background`, or `color` when either is not hex.
-fn tint(color: &str, background: &str, share: f64) -> String {
+pub(crate) fn tint(color: &str, background: &str, share: f64) -> String {
     let (Some(c), Some(b)) = (rgb(color), rgb(background)) else { return color.to_string() };
     let m = |i: usize| (c[i] * share + b[i] * (1.0 - share)).round() as u8;
     format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))

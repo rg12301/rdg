@@ -131,6 +131,7 @@ pub struct ChartTheme {
     pub mindmap: ChartMindmap,
     pub sankey: ChartSankey,
     pub heatmap: ChartHeatmap,
+    pub treemap: ChartTreemap,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -412,6 +413,27 @@ pub struct ChartHeatmap {
     pub legend_ticks: usize,
     /// Tick mark end to tick label, px.
     pub legend_label_gap: f64,
+}
+
+/// Treemaps: cells parted by a surface gap, a parent's name on a header strip in its
+/// group's colour, its children under it in a tint of that colour.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartTreemap {
+    /// Height of a parent's header strip, px.
+    pub header: f64,
+    /// Surface gap between cells, px.
+    pub gap: f64,
+    /// Text inset from a cell's edges, px.
+    pub padding: f64,
+    /// Leaf labels (name, then value), px.
+    pub label_size: f64,
+    /// Header names (bold), px.
+    pub header_size: f64,
+    /// Share of the group colour in a leaf (the rest: background).
+    pub leaf_tint: f64,
+    /// Share of the group colour in a header below the top level.
+    pub inner_tint: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

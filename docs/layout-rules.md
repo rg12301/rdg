@@ -4357,3 +4357,85 @@ for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (tick
 `column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
 (rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
 `test_heatmap_check_prints_valid_and_a_ragged_matrix_fails` (cli).
+
+## 211. A treemap is squarified, its cells as big as their values (2026-12-24)
+
+A treemap (`diagram_type: treemap`) draws `items`, a hierarchy written as nested YAML
+(a `label` with a `value`, or with `children`), as rectangles whose areas are their
+values. It is for a hierarchy and the rough share of each part: area is among the
+least accurate encodings (Cleveland & McGill 1984; Heer & Bostock 2010 rank
+rectangular area last), so every leaf is printed with its value, and a reader who
+must rank values is better served by a bar chart. A parent's value is the sum of its
+children's; a parent that also states `value` must match that sum, else validation
+fails naming both numbers and the path (`items[1].value`: "`Storage` states 20, but
+its children sum to 21"). A leaf needs a value; a negative one is an error, and 0 has
+no area, warns and is not drawn. Items are reused mindmap topics (`MindmapNode` with a
+`value`), so the two kinds share one nested shape; a `value` on a mindmap topic is an
+error.
+
+The plot is the theme's plot size (640 × 360 px), so a treemap keeps the plot's
+aspect. Each level is laid out by d3-hierarchy's `treemapSquarify`, ported step for
+step: children are sorted largest first (ties keep author order), and rows are laid
+along the shorter side of the space left; a row takes the next child while that does
+not raise its worst aspect ratio, `max(maxValue/β, β/minValue)` with
+`β = sum² · max(dy/dx, dx/dy) / (value · φ)`, φ the golden ratio d3 aims at. A row is
+diced across the top when the space is taller than wide, else sliced down its left
+side; the last row and each row's last cell end exactly at the space's edge, so
+neighbours share an edge bit for bit. On Bruls, Huizing and van Wijk's own example
+(6, 6, 4, 3, 2, 2, 1 in a 3 : 2 box) every cell's aspect stays under 3, where slicing
+alone makes one 16 times taller than wide. Cells are never stroked: each level is laid
+out in its space grown by half the surface gap (2 px), then every box is rounded to
+whole pixels and shrunk by half a gap, so neighbours are exactly a gap apart and the
+outer cells meet the space's edge.
+
+At most three levels are drawn (`depth`, default all); a cell at the last drawn level
+stands for its whole subtree, its value the sum. A parent shows its name, bold, on a
+header strip (`chart.treemap.header`, 18 px) over its children, a gap under it; a
+block too short for a strip and a strip's height of children gives its whole area to
+its children. Top-level items take palette slots in author order (at most the
+palette's 8; more is an error asking to fold the rest into one "Other" item) and
+every cell below inherits that colour, so colour says which branch a cell belongs to
+and never its rank: a top-level header is the colour itself, a deeper header a lighter
+shade (`inner_tint`, 0.8 of the colour over the canvas), a leaf a tint (`leaf_tint`,
+0.6). In the dark theme the same mix runs toward the dark canvas.
+
+A leaf is labelled at its top-left, inside `padding` (4 px): its name, wrapped at
+spaces to the cell's width, then its value with `units`, each value written at its own
+size (889, 2,643, 12.3K), in the theme's near-black or white, whichever contrasts more
+with the fill. When name and value do not fit, the name alone is tried; when that does
+not fit either, the cell is drawn bare and the report counts it ("4 of 15 cells are
+too small for a label"); text is never clipped or shrunk. A header's name follows the
+same rule. There is no legend while every top-level block shows its name; when one
+cannot (its block too short for a strip, or too narrow for its name), a swatch legend
+names every top-level item (`legend: true` or `false` overrides). In hatched (mono)
+themes a leaf carries its slot's hatch and its label sits on a chip of the plain fill
+at its top-left, so the hatch never runs through text.
+
+In draw.io every header and leaf is one rect vertex whose value is its text (lines
+joined by `<br>`), so a label is edited in place and moves with its cell; a hatched
+leaf is a rect plus its chip. Every cell is titled with its path and value
+(`Compute · EC2: 182 $K`) for hover in SVG.
+
+Measured on the examples: the cloud bill (4 groups, 15 services, 640 $K) names 11
+of its 15 leaves, "Data transfer out" wrapped to two lines in the 98 px Network
+column; NAT gateways, CloudFront, load balancers and backups are under the width of
+their names. Lines of Rust in rdg (3 levels, 4 areas, 11 crates and groups, 43
+modules) names 30 of 43 modules and every area and crate. Sources: Bruls, Huizing &
+van Wijk (2000), "Squarified Treemaps", *VisSym*, 33–42; d3-hierarchy
+`squarify.js`, `dice.js`, `slice.js` (padding by growing and shrinking half a gap,
+as `treemap.paddingInner`); Shneiderman (1992), "Tree visualization with tree-maps";
+Heer & Bostock (2010), "Crowdsourcing graphical perception"; the dataviz method's
+fixed-order categorical colour and in-fill label rules. Test:
+`squarified_boxes_are_proportional_and_tile_their_box`,
+`squarify_is_no_worse_than_slice_and_dice`, `cells_tile_their_parent_with_no_overlap`,
+`labels_never_exceed_their_cell`, `a_leaf_names_itself_and_its_value_at_its_top_left`,
+`a_long_name_wraps_at_spaces_in_a_narrow_cell`,
+`deeper_cells_inherit_their_top_level_colour`,
+`depth_draws_a_parent_as_one_cell_for_its_subtree`,
+`a_parent_child_sum_mismatch_names_both_numbers_and_its_path`,
+`more_top_level_items_than_colours_is_an_error_asking_for_other`,
+`a_block_too_small_for_its_name_brings_a_legend`,
+`a_hatched_leaf_keeps_its_text_off_the_hatch`, `a_value_on_a_mindmap_topic_is_an_error`
+(rdg-chart), `a_treemap_payload_reads_nested_items_with_values` (rdg-schema),
+`test_treemap_renders_to_svg_and_drawio`,
+`test_treemap_check_prints_valid_and_a_sum_mismatch_fails` (cli).

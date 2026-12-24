@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -938,6 +938,33 @@ HEATMAP
           Column labels never rotate: shorten them when validation warns.
   Shape   Every row holds one value per column; a mismatch is an error naming the
           row (`values[3]`).
+
+TREEMAP
+  Nested rectangles, each as big as its value: `diagram_type: treemap`.
+
+  diagram_type: treemap
+  title: Monthly cloud spend by service
+  units: $K                            # written after every value
+  depth: 2                             # levels drawn (default: all, at most 3)
+  items:                               # top level: at most 8, a colour each
+    - label: Compute
+      children:                        # a parent's value is its children's sum
+        - {label: EC2, value: 182}
+        - {label: Lambda, value: 21}
+    - {label: Storage, value: 74, children: [{label: S3, value: 47}, {label: EBS, value: 27}]}
+    - {label: Network, value: 41}      # a leaf needs a value
+
+  Use it  For a hierarchy and the rough share of each part. Areas are hard to
+          compare: to rank values, use a bar chart.
+  Values  A parent's stated value must equal its children's sum (else an error
+          naming both). 0 has no area and is not drawn; negatives are errors.
+  Layout  Squarified (d3): each level largest first from the top-left, cells as
+          square as possible, parted by a 2 px gap. A parent's name is on a
+          header strip in its colour; its children sit under it in a tint.
+  Labels  Each leaf shows its name and value at its top-left, the name wrapped at
+          spaces; a label that does not fit is left off, never clipped (the report
+          counts them). A legend appears only when a top-level block is too small
+          for its name.
 ";
 
 pub fn text(topic: Topic) -> String {

@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +36,8 @@ pub enum ChartKind {
     Sankey,
     /// A matrix of values, each cell coloured by its value.
     Heatmap,
+    /// Nested rectangles, each as big as its value.
+    Treemap,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -155,7 +157,7 @@ pub struct ChartPayload {
     /// Sankey: which end's colour a band takes.
     #[serde(default)]
     pub link_color: Option<LinkColor>,
-    /// Sankey: written after every value in the labels (`users`).
+    /// Sankey and treemaps: written after every value in the labels (`users`).
     #[serde(default)]
     pub units: Option<String>,
     /// Heatmaps: the row labels, top to bottom.
@@ -179,12 +181,19 @@ pub struct ChartPayload {
     /// Heatmaps: the high end of the colour domain.
     #[serde(default)]
     pub max: Option<f64>,
-    /// Heatmaps: how cell values and legend ticks are written.
+    /// Heatmaps and treemaps: how cell values (and legend ticks) are written.
     #[serde(default)]
     pub format: Option<NumberFormat>,
     /// Heatmaps: the colour legend's title (what a cell's value measures).
     #[serde(default)]
     pub legend_title: Option<String>,
+    /// Treemaps: the top-level items, each a leaf with a `value` or a parent of
+    /// `children` (mindmap topics with a value).
+    #[serde(default)]
+    pub items: Vec<MindmapNode>,
+    /// Treemaps: how many levels are drawn (default: all, at most 3).
+    #[serde(default)]
+    pub depth: Option<usize>,
 }
 
 /// One sankey flow.
@@ -269,14 +278,16 @@ pub enum ColorScale {
     Diverging,
 }
 
-/// One mindmap topic: a label and its sub-topics. Written as a map, or as a plain
-/// label when it has no children (`children: [Blog, Video]`).
+/// One mindmap topic (or treemap item): a label and its sub-topics. Written as a map,
+/// or as a plain label when it has no children (`children: [Blog, Video]`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MindmapNode {
     pub label: String,
     pub children: Vec<MindmapNode>,
     /// Colour of this topic's branch (honoured when the theme allows custom colours).
     pub color: Option<String>,
+    /// Treemaps: the item's size (a parent's is the sum of its children's).
+    pub value: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -288,6 +299,8 @@ struct MindmapNodeDef {
     children: Vec<MindmapNode>,
     #[serde(default, alias = "colour")]
     color: Option<String>,
+    #[serde(default)]
+    value: Option<f64>,
 }
 
 impl<'de> Deserialize<'de> for MindmapNode {
@@ -295,9 +308,9 @@ impl<'de> Deserialize<'de> for MindmapNode {
         let v = serde_yaml::Value::deserialize(d)?;
         if v.is_mapping() {
             let n: MindmapNodeDef = serde_yaml::from_value(v).map_err(de::Error::custom)?;
-            return Ok(MindmapNode { label: n.label, children: n.children, color: n.color });
+            return Ok(MindmapNode { label: n.label, children: n.children, color: n.color, value: n.value });
         }
-        Ok(MindmapNode { label: scalar_text(&v)?, children: Vec::new(), color: None })
+        Ok(MindmapNode { label: scalar_text(&v)?, children: Vec::new(), color: None, value: None })
     }
 }
 
@@ -575,6 +588,7 @@ impl ChartPayload {
             "timeline" => Ok(ChartKind::Timeline),
             "sankey" => Ok(ChartKind::Sankey),
             "heatmap" => Ok(ChartKind::Heatmap),
+            "treemap" => Ok(ChartKind::Treemap),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -684,7 +698,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     },
     "align": { "type": "string", "enum": ["justify", "left", "right", "center"], "default": "justify", "description": "Sankey: a node's column, d3-sankey's alignments (justify: sinks in the last column)" },
     "link_color": { "type": "string", "enum": ["source", "target", "neutral"], "default": "source", "description": "Sankey: a band takes its source node's colour, its target's, or the neutral grey" },
-    "units": { "type": "string", "description": "Sankey: written after every value in the node labels (users, USD)" },
+    "units": { "type": "string", "description": "Sankey and treemaps: written after every value in the labels (users, USD)" },
     "rows": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: row labels, top to bottom" },
     "columns": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: column labels, left to right (keep them short: they never rotate)" },
     "values": { "type": "array", "items": { "type": "array", "items": { "type": ["number", "null"] } }, "description": "Heatmaps: one list per row, one value per column; null is a cell with no data (drawn empty and outlined)" },
@@ -692,12 +706,14 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "midpoint": { "type": "number", "default": 0, "description": "Heatmaps, diverging: the value drawn in the neutral colour" },
     "min": { "type": "number", "description": "Heatmaps: the low end of the colour domain (default: the data's, made round)" },
     "max": { "type": "number", "description": "Heatmaps: the high end of the colour domain (default: the data's, made round)" },
-    "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "Heatmaps: how cell values and legend ticks are written (as an axis `format`)" },
+    "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "Heatmaps and treemaps: how cell values (and legend ticks) are written (as an axis `format`)" },
     "legend_title": { "type": "string", "description": "Heatmaps: the colour legend's title" },
+    "items": { "type": "array", "items": { "$ref": "#/definitions/treemap_item" }, "description": "Treemaps: the top-level items (at most 8, each a palette colour; fold the rest into \"Other\"), nested under `children`" },
+    "depth": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Treemaps: how many levels are drawn (default: all, at most 3); a cell at the last level stands for its whole subtree" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }, { "required": ["values"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap"] } }, "required": ["diagram_type"] },
+  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }, { "required": ["values"] }, { "required": ["items"] }] },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -715,6 +731,17 @@ const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
           }
         }
       ]
+    },
+    "treemap_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "type": ["string", "number"] },
+        "value": { "type": "number", "minimum": 0, "description": "The item's size; a leaf needs one, a parent's (optional) must equal its children's sum" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/treemap_item" } },
+        "color": { "type": "string", "description": "Top-level items: block colour (themes with custom_colors only)" }
+      }
     },
     "chart_axis": {
       "type": "object",
@@ -835,6 +862,18 @@ mod tests {
         assert_eq!((p.scale, p.midpoint, p.format), (ColorScale::Diverging, Some(1.0), Some(NumberFormat::Si)));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: heatmap\nscale: divergng\n").unwrap_err());
         assert!(e.contains("did you mean `diverging`"), "{e}");
+    }
+
+    #[test]
+    fn a_treemap_payload_reads_nested_items_with_values() {
+        let p = ChartPayload::from_yaml("diagram_type: treemap\nunits: $K\ndepth: 2\nitems:\n  - {label: Compute, children: [{label: EC2, value: 40}, Lambda]}\n  - {label: 2026, value: 9, color: \"#257de0\"}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Treemap);
+        assert_eq!((p.depth, p.units.as_deref()), (Some(2), Some("$K")));
+        let c = &p.items[0].children;
+        assert_eq!((c[0].label.as_str(), c[0].value, c[1].value), ("EC2", Some(40.0), None));
+        assert_eq!((p.items[1].label.as_str(), p.items[1].value), ("2026", Some(9.0)));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: treemap\nitems: [{label: a, valu: 1}]\n").unwrap_err());
+        assert!(e.contains("did you mean `value`"), "{e}");
     }
 
     #[test]
