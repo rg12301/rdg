@@ -842,8 +842,9 @@ with nested `steps`, plus `else` / `and` branches) or a `divider`. Activation ba
 automatic: a call opens one on the receiver when a reply answers it (each reply answers
 the latest unanswered call between the two), and each `else` / `and` branch starts from
 the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
-section; its `message_styles` replace edge styles of the same name in sequence diagrams
-(`async` is a solid line with an open head there, as in UML; a dashed line is a reply),
+section; its `message_styles` override, in sequence diagrams, the fields they set of the
+edge style of the same name (`async: {dash: null}` makes an async message a solid line,
+as in UML, where a dashed line is a reply; its colour still comes from `edge_styles.async`),
 and a diagram whose lifelines are over 800 px long repeats each participant's head under
 its lifeline (the section's `foot_heads`: `true` always, `false` never).
 `rdg --guide sequence` has the details;

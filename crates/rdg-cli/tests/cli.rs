@@ -1254,6 +1254,40 @@ sequence:
     }
 }
 
+/// A theme's `sequence.message_styles` entry overrides only the fields it sets of the edge
+/// style of the same name (docs section 98): a diagram's `edge_styles.async.color` reaches
+/// its async messages, which stay solid, and its own `message_styles.async.color` wins
+/// over both. The light theme's entry used to replace the edge style whole, so the colour
+/// override showed in flow drawings and not in sequences.
+#[test]
+fn test_an_edge_style_override_reaches_a_sequence_message() {
+    let message = |theme: &str| {
+        let yaml = format!(
+            "theme: {theme}
+participants:
+  - {{id: a, label: Client}}
+  - {{id: b, label: Server}}
+sequence:
+  - {{from: a, to: b, label: event, style: async}}
+"
+        );
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_message_override_{}.svg", theme.len()));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], &yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let tags: Vec<String> = svg.split("<path").skip(1).map(|t| t.split('>').next().unwrap().to_string()).filter(|t| t.contains("marker-end")).collect();
+        assert_eq!(tags.len(), 1, "one message: {tags:?}");
+        tags[0].clone()
+    };
+    let edge = message("{edge_styles: {async: {color: \"#d00000\"}}}");
+    assert!(edge.contains("stroke=\"#d00000\""), "the edge style's colour reaches the message: {edge}");
+    assert!(!edge.contains("stroke-dasharray"), "the message stays solid: {edge}");
+    let own = message("{edge_styles: {async: {color: \"#d00000\"}}, sequence: {message_styles: {async: {color: \"#00a000\"}}}}");
+    assert!(own.contains("stroke=\"#00a000\""), "the message style's own colour wins: {own}");
+    assert!(!own.contains("stroke-dasharray"), "the message stays solid: {own}");
+}
+
 /// A message label sits in a clear stretch of its arrow (docs section 88): centred over
 /// an arrow that passes a participant mid-call, its backdrop used to cut that
 /// participant's lifeline and activation bar, so the bar read as interrupted.

@@ -609,7 +609,8 @@ width / arrowheads / label colours, badge colours and size, icon style (colour l
 or mono glyphs) and sizes, which node types are drawn as their logo, the category
 list with each hue and glyph, type → category and type → shape maps, and each edge
 style's colour (a hex value or @category), dash and ends; sequence.message_styles
-replace edge styles in sequence diagrams (async: solid, open head); each participant's
+override, in sequence diagrams, the fields they set of the edge style of the same name
+(async: {dash: null}: solid, colour from edge_styles.async); each participant's
 head repeats under its lifeline when the lifelines are over 800 px long
 (sequence.foot_heads: true always, false never). A theme file may itself `extends:` a
 built-in. Unknown keys are errors.

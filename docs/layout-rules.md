@@ -3815,7 +3815,8 @@ merge could not say "no dash"). The built-in themes set `async: {color: "@messag
 head: open, head_fill: false, label: Async message}`: solid, open head, the messaging
 colour. Both renderers and the legend read it (the draw.io message has no `dashed=1`,
 the legend sample is a solid line), and replies stay dashed. Architecture and flow
-drawings are untouched.
+drawings are untouched. (Section 98 lifts the trade-off: a message style now overrides only
+the fields it sets, and `dash: null` says "no dash".)
 
 Measured over the bundled drawings, the seven sequence diagrams change (SVG and draw.io)
 and every other drawing is byte-identical: async messages turn solid in blue/green (3),
@@ -4185,3 +4186,39 @@ right side 10 px out (304 → 314 px wide, now 12 px right of the Edge box, in t
 before the Auth Service box). The drawing keeps its size (1457 x 1625). Tests:
 `a_fragment_side_moves_a_clear_gap_off_a_group_border` (rdg-layout sequence),
 `test_a_fragment_side_keeps_off_a_group_border` (cli).
+
+## 98. A message style overrides only the fields it sets (2026-12-24)
+
+Section 87's `sequence.message_styles` replaced the edge style of the same name whole,
+because a key-by-key merge of parsed styles could not tell "no dash" from "dash not set".
+The light theme (which every built-in extends) therefore restated the whole async style
+(`color: "@messagebus", head: open, head_fill: false`) to change two things, the dash and
+the legend label. A user who overrode `edge_styles.async` (a diagram's
+`theme: {edge_styles: {async: {color: "#d00"}}}`, or a theme file that `extends: light`)
+saw the override in flow and architecture drawings and not in sequence diagrams, where the
+built-in message style won whole.
+
+A message style now overrides only the fields it sets: in sequence diagrams each
+`message_styles` entry is laid key by key over the `edge_styles` entry of the same name.
+The entry is kept as the YAML mapping it was written as (`sequence.message_styles.<name>`
+is a mapping of edge-style fields, checked like one when the theme loads, unknown keys and
+`@category` colours included), so `dash: null` says "solid" and differs from no `dash`
+("the edge style's"); the parsed edge style alone cannot hold that difference. The light
+theme's entry says only what differs, `async: {dash: null, label: Async message}`, and
+`rdg --print-theme` shows it so. No theme key is added. Precedence, lowest first: the
+built-in edge style, the user's `edge_styles` override, the built-in message style, the
+user's `message_styles` override, each field on its own. So a user's
+`edge_styles.async.color` reaches async messages, which stay solid and keep the
+"Async message" legend label, while a user's `message_styles.async.color` wins over both.
+An entry that names every field (as an older `--print-theme` wrote it, nulls included)
+still replaces the edge style whole; one written by hand without a `dash` now takes the
+edge style's dash, so a custom theme that copied section 87's async entry needs
+`dash: null` added to stay solid.
+
+The other built-in themes (dark, mono-light, mono-dark, classic) set no `message_styles`
+of their own and inherit the light theme's. The resolved async message look is the same
+as before for every built-in theme, so every bundled drawing is byte-identical (SVG and
+draw.io). Tests: `unknown_keys_and_categories_are_errors` (rdg-render-core theme, an
+unknown key in a message style),
+`test_an_edge_style_override_reaches_a_sequence_message` (cli: an `edge_styles.async`
+colour reaches the message, which stays solid; a `message_styles.async` colour wins).

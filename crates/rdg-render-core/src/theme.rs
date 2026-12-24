@@ -116,11 +116,12 @@ pub struct SequenceTheme {
     pub note: SeqNoteStyle,
     pub fragment: SeqFragmentStyle,
     pub divider: SeqLine,
-    /// Message styles that replace the `edge_styles` entry of the same name, whole, in
-    /// sequence diagrams (UML: an async message is a solid line with an open head, a
-    /// dashed line is a reply).
+    /// Message styles: in sequence diagrams each overrides the fields it sets of the
+    /// `edge_styles` entry of the same name (UML: an async message is a solid line with
+    /// an open head, a dashed line is a reply). Kept as written, so `dash: null` (solid)
+    /// differs from no `dash` (the edge style's).
     #[serde(default)]
-    pub message_styles: BTreeMap<String, EdgeLook>,
+    pub message_styles: BTreeMap<String, Mapping>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -547,8 +548,9 @@ impl Theme {
                 bail!("shapes.{t}: unknown shape `{sh}` (card, rounded, cylinder, ellipse, diamond)");
             }
         }
-        let styles = self.edge_styles.iter().map(|e| ("edge_styles", e)).chain(self.sequence.message_styles.iter().map(|e| ("sequence.message_styles", e)));
-        for (section, (s, l)) in styles {
+        let messages = self.sequence.message_styles.iter().map(|(s, over)| self.message_look(s, over).map(|l| (s, l))).collect::<Result<Vec<_>>>()?;
+        let styles = self.edge_styles.iter().map(|(s, l)| ("edge_styles", s, l)).chain(messages.iter().map(|(s, l)| ("sequence.message_styles", *s, l)));
+        for (section, s, l) in styles {
             if let Some(cat) = l.color.as_deref().and_then(|c| c.strip_prefix('@')) {
                 if !known(cat) {
                     bail!("{section}.{s}.color: unknown category `@{cat}`");
@@ -585,11 +587,20 @@ impl Theme {
         }
     }
 
+    /// The `edge_styles` entry `name` with the fields `over` sets laid over it.
+    fn message_look(&self, name: &str, over: &Mapping) -> Result<EdgeLook> {
+        let mut look = serde_yaml::to_value(self.edge_styles.get(name).cloned().unwrap_or_default())?;
+        merge(&mut look, Value::Mapping(over.clone()));
+        serde_yaml::from_value(look).with_context(|| format!("sequence.message_styles.{name}"))
+    }
+
     /// This theme as sequence diagrams draw it: each `sequence.message_styles` entry
-    /// replaces the `edge_styles` entry of the same name.
+    /// overrides the fields it sets of the `edge_styles` entry of the same name.
     pub fn for_sequence(&self) -> Theme {
         let mut t = self.clone();
-        t.edge_styles.extend(self.sequence.message_styles.clone());
+        for (name, over) in &self.sequence.message_styles {
+            t.edge_styles.insert(name.clone(), self.message_look(name, over).expect("message styles are checked when a theme loads"));
+        }
         t
     }
 
@@ -697,6 +708,7 @@ mod tests {
     fn unknown_keys_and_categories_are_errors() {
         assert!(format!("{:#}", Theme::from_yaml("extends: light\nfont: {famliy: x}\n").unwrap_err()).contains("famliy"));
         assert!(Theme::from_yaml("extends: light\ntype_categories: {service: nope}\n").is_err());
+        assert!(format!("{:#}", Theme::from_yaml("extends: light\nsequence: {message_styles: {async: {colr: red}}}\n").unwrap_err()).contains("colr"));
         assert!(Theme::builtin("nope").is_err());
     }
 
