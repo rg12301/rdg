@@ -1396,6 +1396,21 @@ fn test_a_stray_node_keeps_the_hierarchy_layered() {
 /// their trigger in a state diagram: an unlabelled transition is a completion
 /// transition, so a folded one would read as firing by itself. An architecture diagram
 /// still says a fan of identical labels once (docs section 104).
+/// One arrow from two nodes in two boxes into a third box: the bundle cannot ladder
+/// "register", so its members are drawn apart, and each names what it does; "land"
+/// joins one trunk, which says it once (docs section 134).
+#[test]
+fn test_every_arrow_of_a_list_says_what_it_does() {
+    let yaml = "groups:\n  - {id: g1, label: Left, nodes: [a]}\n  - {id: g2, label: Right, nodes: [b]}\n  - {id: p, label: Platform, nodes: [hub, other]}\nnodes:\n  - {id: a, label: Alpha}\n  - {id: b, label: Beta}\n  - {id: hub, label: Hub}\n  - {id: other, label: Other}\nedges:\n  - {from: [a, b], to: hub, label: register}\n  - {from: [a, b], to: other, label: land}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_list_says_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert_eq!(svg.matches(">register</text>").count(), 2, "each arrow drawn apart names what it does");
+    assert_eq!(svg.matches(">land</text>").count(), 1, "a trunk says its label once");
+}
+
 #[test]
 fn test_a_state_transition_keeps_its_trigger() {
     let body = "nodes:\n  - {id: s, label: \"\", type: start}\n  - {id: a, label: Idle, type: state}\n  - {id: b, label: Active, type: state}\n  - {id: c, label: Error, type: state}\n  - {id: d, label: Stopped, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: b, label: start}\n  - {from: b, to: a, label: stop}\n  - {from: b, to: c, label: fault}\n  - {from: a, to: c, label: fault}\n  - {from: d, to: c, label: fault}\n  - {from: c, to: d, label: halt}\n";

@@ -848,18 +848,6 @@ pub fn place_edge_annotations(
     // one node is said once, on the arrow in the middle of the fan — or, in a bundle,
     // on the trunk (the one that still reaches its target).
     let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
-    // An arrow written with several nodes at one end says its label once, on the
-    // trunk (the member that still reaches the other end), whatever the set's size;
-    // its members take no part in the fan fold below.
-    for k in 0..compiled.sets.len() {
-        let members: Vec<usize> = scene.paths.iter().enumerate().filter(|(_, (e, _))| compiled.graph[*e].set == Some(k)).map(|(i, _)| i).collect();
-        let keep = members.iter().copied().find(|&i| edge_plans.get(&scene.paths[i].0).is_none_or(|p| p.junction.is_none() && p.start.is_none())).or(members.first().copied());
-        for &i in &members {
-            if Some(i) != keep {
-                out.folded.insert(scene.paths[i].0);
-            }
-        }
-    }
     let mut fans: HashMap<(petgraph::stable_graph::NodeIndex, bool, String), Vec<usize>> = HashMap::new();
     for (i, (e, _)) in scene.paths.iter().enumerate() {
         if compiled.graph[*e].set.is_some() {
@@ -891,6 +879,34 @@ pub fn place_edge_annotations(
         let total = path_len(pa);
         Some(if leaving { (0.0, run) } else { (total - run, total) })
     };
+    // An arrow written with several nodes at one end says its label once on each line
+    // it is drawn with: a member that joins a trunk says nothing (the trunk names it),
+    // a member drawn to the other end by a line of its own says it, unless its line
+    // runs along one that does, where the text stands on the stretch they share (docs
+    // section 134). Its members take no part in the fan fold below.
+    for k in 0..compiled.sets.len() {
+        let members: Vec<usize> = scene.paths.iter().enumerate().filter(|(_, (e, _))| compiled.graph[*e].set == Some(k)).map(|(i, _)| i).collect();
+        let Some(text) = members.first().and_then(|&i| compiled.graph[scene.paths[i].0].label.as_deref()).map(str::trim).filter(|l| !l.is_empty()) else { continue };
+        let leaving = !compiled.sets[k].fan_in;
+        let mut lines: Vec<(usize, Option<(f64, f64)>)> = Vec::new();
+        for &i in &members {
+            let own_line = edge_plans.get(&scene.paths[i].0).is_none_or(|p| p.junction.is_none() && p.start.is_none());
+            if own_line {
+                match lines.iter_mut().find_map(|(j, span)| stretch(*j, i, leaving, text).map(|s| (span, s))) {
+                    Some((span, (from, to))) => *span = Some(span.map_or((from, to), |(f, t)| (f.max(from), t.min(to)))),
+                    None => {
+                        lines.push((i, None));
+                        continue;
+                    }
+                }
+            }
+            out.folded.insert(scene.paths[i].0);
+        }
+        if lines.is_empty() {
+            out.folded.remove(&scene.paths[members[0]].0);
+        }
+        together.extend(lines.into_iter().filter_map(|(j, span)| Some((scene.paths[j].0, span?))));
+    }
     // In a state machine an unlabelled transition is a completion transition, so a
     // fan's folded member would read as firing by itself: only the members drawn
     // along the kept one's line fold (docs section 104).

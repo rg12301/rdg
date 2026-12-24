@@ -263,6 +263,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the logo, its end leg runs on, straight, to the logo's square, in SVG and draw.io
     alike. Over the harness drawings in light and mono-light, 305 of 309 such ends now
     reach the square. Drawing only, so no layout or label moves; docs section 133.
+  - *Every arrow of a list says what it does*: an arrow written with several nodes at
+    one end (`from: [a, b, c]`) and drawn as separate arrows, not one trunk, now names
+    each of them, where only the first carried the label (data_mesh's "register" and
+    "land"); a second trunk of the same list says it too (edge_cdn's "resolve" bus).
+    Members that join a trunk, or run along a labelled line, still say it once; docs
+    section 134.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

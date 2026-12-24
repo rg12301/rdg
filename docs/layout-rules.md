@@ -5531,3 +5531,49 @@ drawings change in their .svg and .drawio, and only in arrow end coordinates. Te
 `postgres` store drawn as its logo in `light` and a database in `mono-light`, each with
 an arrow in and an arrow out; both ends lie within 1 px of the logo's square. On HEAD
 the arrow into the logo ended 8 px short of it).
+
+## 134. Every arrow of a list says what it does (2026-12-25)
+
+An arrow written with several nodes at one end (`from: [a, b, c]`, `to: [a, b]`) is one
+statement, "a, b and c register with the catalog", so its label was said once: on the
+member that still reaches the other end (the trunk), with every other member folded.
+That is right when the members are drawn as one trunk with branches. It was wrong when
+the bundle could not ladder them and they were drawn apart: the fold still kept only
+the first member's label, and the others carried no text, so they read as different,
+unnamed flows. data_mesh_domains' "register" and "land" (three sources in three domain
+boxes into the Platform box: the bundle finds no rung, so the arrows run apart) each
+printed once of three, and edge_cdn_delivery's "resolve" kept Browser's own arrow and
+left the Mobile/Partner/TV bus into GeoDNS, a second trunk of the same list, bare.
+
+The rule: a list's label is said once on each line it is drawn with. A member that
+joins a trunk (a junction or branch point on another member's line) says nothing; the
+trunk names it, on the stretch the bus is drawn heavy along (section 66). A member
+drawn to the other end by a line of its own says the label, unless its line runs along
+one that already does, from the shared node, for the label's length plus the bend and
+end clearances (the test of section 83): then it folds, and the kept label stands on
+the stretch they share. No merge is forced and no bend added; the members are drawn as
+the router left them, and only who says the label changes. Lines that run together
+keep one label (lld's "pass: clean", section 83, is untouched).
+
+A set the graph implied (two or more inheritance or realization arrows into one
+parent, the compiler's generalisation fans) is folded by the same rule. When the bundle is judged worse and dropped, each
+arrow keeps the label its author wrote: payment_class_diagram's WalletPayment now says
+"implements" as CreditCardPayment does.
+
+Counted over every labelled list in the bundled drawings (13 lists, members read from
+the .drawio: a member is bare when it has no text and no stretch along, or junction on,
+a labelled member's line): 7 bare members on HEAD (data_mesh_domains 2 + 2,
+edge_cdn_delivery 3), 0 after. Measured over the 54 harness drawings: one fixture
+differs, data_mesh_domains (the four new labels widen it 4 px and heighten it 14 px;
+close pairs 2 to 1, border hugs 0 to 1, crossings and bends unchanged). Totals:
+crossings 194, bends 945, zigzags 37 unchanged; close pairs 14 to 13; border hugs 7 to 8.
+Bundled drawings changed: data_mesh_domains, edge_cdn_delivery (one label, no layout
+move), payment_class_diagram (one label, no layout move).
+
+Not changed: three separate arrows with the same text into one node (marketplace's
+three "traces" into otel-collector) are a fan, not a list, and outside a state machine
+the fan still says its text once on its middle arrow (sections 28 and 104).
+
+Test: `test_every_arrow_of_a_list_says_what_it_does` (cli): `from: [a, b]` from two boxes
+into a third, drawn apart, prints "register" twice; the second list, which joins one
+trunk, prints "land" once. On HEAD "register" printed once.
