@@ -1,0 +1,647 @@
+//! Git graphs: commits in order along a time axis, one lane per branch.
+//!
+//! Every entry of `commits` takes its own step along the time axis (left to right, or
+//! top to bottom with `orientation: vertical`). A branch's commits are dots on its lane,
+//! joined by a line in its palette colour; main is lane 0 and slot 0, later branches
+//! take lanes and slots in the order they start. A branch-off leaves its parent across
+//! the lanes and turns along the new lane; a merge runs along its branch's lane and turns
+//! across into the merge commit, a ring; both corners are rounded and drawn in the colour
+//! of the branch that moves. A lane is taken again once its branch has merged and done
+//! nothing since. Each commit's label (its branch's name at the branch's first commit,
+//! tag pills, a muted id, the message) stands beside its dot: across, above it like a
+//! flag, the commits spread apart until no label meets another or a connector; down, in
+//! one column right of the lanes.
+
+use rdg_layout::wrap_label;
+use rdg_schema::chart::{ChartPayload, CommitType, Orientation, Stack};
+use rdg_schema::closest_match;
+
+use crate::Issue;
+use crate::chrome::{Ctx, Header, assemble};
+use crate::mindmap::tint;
+use crate::scatter::{Dot, dot_shape};
+use crate::scene::{Anchor, Baseline, Card, Circle, Corners, Item, Line, Link, Rect, Role, Scene, Shape, Stroke};
+
+/// How a commit is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mark {
+    Dot,
+    /// A merge commit: a ring.
+    Merge,
+    Highlight,
+    Reverse,
+}
+
+#[derive(Debug, Clone)]
+struct Commit {
+    branch: usize,
+    /// The branch's previous commit (or the commit the branch starts from), then a merge's
+    /// other head.
+    parents: Vec<usize>,
+    mark: Mark,
+    message: Option<String>,
+    id: Option<String>,
+    tags: Vec<String>,
+    /// A cherry-pick's source commit.
+    picked: Option<usize>,
+}
+
+#[derive(Debug, Default)]
+struct History {
+    /// Branch names in the order they start.
+    branches: Vec<String>,
+    commits: Vec<Commit>,
+}
+
+/// True when `target` is `from` or one of its ancestors.
+fn reaches(commits: &[Commit], from: usize, target: usize) -> bool {
+    let mut seen = vec![false; commits.len()];
+    let mut stack = vec![from];
+    while let Some(c) = stack.pop() {
+        if c == target {
+            return true;
+        }
+        if !std::mem::replace(&mut seen[c], true) {
+            stack.extend(&commits[c].parents);
+        }
+    }
+    false
+}
+
+impl History {
+    fn find(&self, name: &str) -> Option<usize> {
+        self.branches.iter().position(|b| b == name)
+    }
+
+    /// "`name` names no branch yet", with the closest branch as a hint.
+    fn unknown(&self, path: String, field: &str, name: &str) -> Issue {
+        let hint = closest_match(name, self.branches.iter().map(String::as_str)).map_or_else(|| "a branch exists once a commit names it in `branch`".to_string(), |b| format!("did you mean `{b}`?"));
+        Issue { error: true, path: format!("{path}.{field}"), message: format!("`{name}` names no branch yet"), hint: Some(hint) }
+    }
+
+    /// The history `p.commits` writes, and every problem with it. An entry with an error
+    /// is left out, so what is read stays a valid history.
+    fn read(p: &ChartPayload, palette: usize) -> (History, Vec<Issue>) {
+        let mut h = History::default();
+        let mut issues = Vec::new();
+        if p.commits.is_empty() {
+            issues.push(Issue::error("commits", "a git graph needs `commits`: each a commit on a `branch`, or a `merge` of one branch `into` another"));
+        }
+        let mut heads: Vec<usize> = Vec::new();
+        let mut current: Option<usize> = None;
+        let mut ids: Vec<(String, usize)> = Vec::new();
+        for (i, c) in p.commits.iter().enumerate() {
+            let path = format!("commits[{i}]");
+            let field = |f: &str| format!("{path}.{f}");
+            let n = h.commits.len();
+            let alone = |what: &str, fields: &[(&str, bool)], issues: &mut Vec<Issue>| {
+                let stray: Vec<Issue> = fields.iter().filter(|f| f.1).map(|(f, _)| Issue::error(&field(f), &format!("`{f}` does not go with `{what}`"))).collect();
+                let ok = stray.is_empty();
+                issues.extend(stray);
+                ok
+            };
+            let mark = match c.kind {
+                CommitType::Normal => Mark::Dot,
+                CommitType::Highlight => Mark::Highlight,
+                CommitType::Reverse => Mark::Reverse,
+            };
+            let commit = if let Some(src) = &c.merge {
+                if !alone("merge", &[("branch", c.branch.is_some()), ("from", c.from.is_some()), ("cherry_pick", c.cherry_pick.is_some())], &mut issues) {
+                    continue;
+                }
+                let Some(into) = c.into.as_deref().map(|b| h.find(b).ok_or(b)).or_else(|| current.map(Ok)) else {
+                    issues.push(Issue::error(&field("merge"), "the first entry cannot be a merge: no branch exists yet"));
+                    continue;
+                };
+                let into = match into {
+                    Ok(b) => b,
+                    Err(name) => {
+                        issues.push(h.unknown(path, "into", name));
+                        continue;
+                    }
+                };
+                let Some(from) = h.find(src) else {
+                    issues.push(h.unknown(path, "merge", src));
+                    continue;
+                };
+                if from == into {
+                    issues.push(Issue { error: true, path: field("merge"), message: format!("`{src}` is merged into itself"), hint: Some("name the other branch in `into` (default: the branch of the entry before)".into()) });
+                    continue;
+                }
+                if reaches(&h.commits, heads[into], heads[from]) {
+                    let target = &h.branches[into];
+                    issues.push(Issue::error(&field("merge"), &format!("nothing to merge: every commit of `{src}` is already in `{target}`")));
+                    continue;
+                }
+                Commit { branch: into, parents: vec![heads[into], heads[from]], mark: Mark::Merge, message: None, id: None, tags: Vec::new(), picked: None }
+            } else if let Some(pick) = &c.cherry_pick {
+                if !alone("cherry_pick", &[("from", c.from.is_some()), ("into", c.into.is_some())], &mut issues) {
+                    continue;
+                }
+                let Some(&(_, source)) = ids.iter().find(|(id, _)| id == pick) else {
+                    let hint = closest_match(pick, ids.iter().map(|(id, _)| id.as_str())).map_or_else(|| "give the commit to copy an `id`".to_string(), |id| format!("did you mean `{id}`?"));
+                    issues.push(Issue { error: true, path: field("cherry_pick"), message: format!("no commit before this one has the id `{pick}`"), hint: Some(hint) });
+                    continue;
+                };
+                // With no branch named, the current one (some commit, the source, exists).
+                let target = match c.branch.as_deref().map(|b| h.find(b).ok_or(b)).or_else(|| current.map(Ok)).unwrap_or(Ok(h.commits[source].branch)) {
+                    Ok(b) => b,
+                    Err(name) => {
+                        issues.push(h.unknown(path, "branch", name));
+                        continue;
+                    }
+                };
+                if reaches(&h.commits, heads[target], source) {
+                    issues.push(Issue::error(&field("cherry_pick"), &format!("`{pick}` is already on `{}`", h.branches[target])));
+                    continue;
+                }
+                let message = c.message.clone().or_else(|| h.commits[source].message.clone());
+                Commit { branch: target, parents: vec![heads[target]], mark, message, id: None, tags: Vec::new(), picked: Some(source) }
+            } else {
+                if !alone("a commit", &[("into", c.into.is_some())], &mut issues) {
+                    continue;
+                }
+                let name = c.branch.clone().or_else(|| current.map(|b| h.branches[b].clone())).unwrap_or_else(|| "main".into());
+                if name.trim().is_empty() {
+                    issues.push(Issue::error(&field("branch"), "a branch needs a name"));
+                    continue;
+                }
+                match h.find(&name) {
+                    Some(b) => {
+                        if c.from.is_some() {
+                            issues.push(Issue::error(&field("from"), &format!("`from` starts a branch, but `{name}` has started already")));
+                            continue;
+                        }
+                        Commit { branch: b, parents: vec![heads[b]], mark, message: None, id: None, tags: Vec::new(), picked: None }
+                    }
+                    None => {
+                        let base = match c.from.as_deref().map(|f| h.find(f).ok_or(f)) {
+                            Some(Ok(b)) => Some(b),
+                            Some(Err(f)) => {
+                                issues.push(Issue { hint: Some("start that branch with a commit of its own first".into()), ..h.unknown(path, "from", f) });
+                                continue;
+                            }
+                            None => current,
+                        };
+                        if h.branches.len() == palette {
+                            issues.push(Issue { error: true, path: field("branch"), message: format!("`{name}` is branch {}, but the theme's palette has {palette} colours", palette + 1), hint: Some("draw a shorter stretch of history, or fewer branches".into()) });
+                            continue;
+                        }
+                        h.branches.push(name);
+                        heads.push(n);
+                        Commit { branch: h.branches.len() - 1, parents: base.map(|b| heads[b]).into_iter().collect(), mark, message: None, id: None, tags: Vec::new(), picked: None }
+                    }
+                }
+            };
+            let mut commit = Commit { tags: c.tags.clone(), id: c.id.clone(), ..commit };
+            commit.message = c.message.clone().or(commit.message);
+            if let Some(id) = &c.id {
+                if let Some((_, k)) = ids.iter().find(|(x, _)| x == id) {
+                    issues.push(Issue::error(&field("id"), &format!("`{id}` is already the id of commit {k}")));
+                    continue;
+                }
+                ids.push((id.clone(), n));
+            }
+            heads[commit.branch] = n;
+            current = Some(commit.branch);
+            h.commits.push(commit);
+        }
+        (h, issues)
+    }
+
+    /// The lane of each branch: main on lane 0, then each branch on the first lane whose
+    /// branch has merged, done nothing since, and ended before this one starts; else a
+    /// new lane.
+    fn lanes(&self) -> Vec<usize> {
+        let n = self.branches.len();
+        let (mut first, mut last, mut out) = (vec![usize::MAX; n], vec![0; n], vec![None; n]);
+        for (i, c) in self.commits.iter().enumerate() {
+            first[c.branch] = first[c.branch].min(i);
+            last[c.branch] = i;
+            if c.mark == Mark::Merge {
+                out[self.commits[c.parents[1]].branch] = Some(i);
+            }
+        }
+        let mut lane = vec![0; n];
+        // The branch on each lane so far.
+        let mut held: Vec<usize> = Vec::new();
+        for b in 0..n {
+            // Its line starts at the commit it branches from.
+            let from = self.commits[first[b]].parents.first().copied().unwrap_or(first[b]);
+            lane[b] = match held.iter().position(|&o| out[o].is_some_and(|m| m > last[o] && m < from)) {
+                Some(l) => {
+                    held[l] = b;
+                    l
+                }
+                None => {
+                    held.push(b);
+                    held.len() - 1
+                }
+            };
+        }
+        lane
+    }
+}
+
+/// Every problem with a git graph payload; `palette` is the theme's branch limit.
+pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
+    let (_, mut issues) = History::read(p, palette);
+    let set = [
+        ("categories", !p.categories.is_empty()),
+        ("series", !p.series.is_empty()),
+        ("data", p.data.is_some()),
+        ("stack", p.stack != Stack::None),
+        ("sort", p.sort.is_some()),
+        ("x", p.x.is_some()),
+        ("y", p.y.is_some()),
+        ("today", p.today.is_some()),
+        ("weekends", p.weekends),
+        ("nodes", !p.nodes.is_empty()),
+        ("rows", !p.rows.is_empty()),
+        ("columns", !p.columns.is_empty()),
+    ];
+    issues.extend(set.into_iter().filter(|s| s.1).map(|(f, _)| Issue::error(f, &format!("a git graph has no `{f}`: it reads `commits` and `orientation`"))));
+    if p.legend == Some(true) {
+        issues.push(Issue::warning("legend", "a git graph names each branch at its first commit; `legend` is ignored"));
+    }
+    issues
+}
+
+/// One piece of a label's first row: a pill (branch name, tag) or a run of text.
+struct Piece {
+    text: String,
+    size: f64,
+    bold: bool,
+    color: String,
+    /// A pill's fill.
+    pill: Option<String>,
+    w: f64,
+    h: f64,
+}
+
+/// A commit's label: one row of pieces, then the message's further lines.
+struct Label {
+    row: Vec<Piece>,
+    rest: Vec<String>,
+    row_h: f64,
+    w: f64,
+    h: f64,
+}
+
+impl Label {
+    /// The label of commit `i`. Across, the message wraps and the id shows only when
+    /// there is no message (an id per commit would spread the commits far apart); down,
+    /// both show on one line. `None` when there is nothing to say.
+    fn new(ctx: &Ctx, h: &History, i: usize, colors: &[String], background: &str, across: bool) -> Option<Label> {
+        let g = &ctx.theme.chart.gitgraph;
+        let c = &h.commits[i];
+        let pill = |text: &str, fill: String, bold: bool, color: &str| {
+            let w = ctx.text_width(text, g.pill_size) + 2.0 * g.pill_pad_x;
+            Piece { text: text.into(), size: g.pill_size, bold, color: color.into(), pill: Some(fill), w, h: ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y }
+        };
+        let words = |text: &str, color: &str| Piece { text: text.into(), size: g.label_size, bold: false, color: color.into(), pill: None, w: ctx.text_width(text, g.label_size), h: ctx.line_height(g.label_size) };
+        let mut row = Vec::new();
+        let first = c.parents.first().is_none_or(|&p| h.commits[p].branch != c.branch);
+        if first {
+            row.push(pill(&h.branches[c.branch], tint(&colors[c.branch], background, g.branch_tint), true, &g.label_color));
+        }
+        row.extend(c.tags.iter().map(|t| pill(t, g.tag_fill.clone(), false, &g.tag_color)));
+        if !across || c.message.is_none() {
+            row.extend(c.id.iter().map(|id| words(id, &g.id_color)));
+        }
+        let mut lines = c.message.as_deref().map(|m| if across { wrap_label(m, g.wrap) } else { vec![m.to_string()] }).unwrap_or_default().into_iter();
+        row.extend(lines.next().map(|l| words(&l, &g.label_color)));
+        if row.is_empty() {
+            return None;
+        }
+        let rest: Vec<String> = lines.collect();
+        // As tall as a pill whatever the row holds, so the rows of one band line up.
+        let row_h = (ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y).max(ctx.line_height(g.label_size));
+        let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * (row.len() - 1) as f64;
+        let w = rest.iter().map(|l| ctx.text_width(l, g.label_size)).fold(row_w, f64::max);
+        let h = row_h + rest.len() as f64 * ctx.line_height(g.label_size);
+        Some(Label { row, rest, row_h, w, h })
+    }
+
+    /// The label's items with its first row's middle at `(x, mid)`, left-aligned.
+    fn items(&self, ctx: &Ctx, x: f64, mid: f64, series: usize) -> Vec<Item> {
+        let g = &ctx.theme.chart.gitgraph;
+        let mut items = Vec::new();
+        let mut push = |shape| items.push(Item { role: Role::Label, series: Some(series), name: None, shape });
+        let mut left = x;
+        for p in &self.row {
+            let shape = match &p.pill {
+                Some(fill) => {
+                    let lines = match ctx.text(left + p.w / 2.0, mid - p.h / 2.0 + g.pill_pad_y, &p.text, Anchor::Middle, Baseline::Hanging, p.size, p.bold, &p.color) {
+                        Shape::Text(t) => vec![t],
+                        _ => Vec::new(),
+                    };
+                    Shape::Card(Card { x: left, y: mid - p.h / 2.0, w: p.w, h: p.h, fill: Some(fill.clone()), radius: p.h / 2.0, underline: None, lines })
+                }
+                None => ctx.text(left, mid, &p.text, Anchor::Start, Baseline::Middle, p.size, p.bold, &p.color),
+            };
+            push(shape);
+            left += p.w + g.pill_gap;
+        }
+        let lh = ctx.line_height(g.label_size);
+        for (k, line) in self.rest.iter().enumerate() {
+            push(ctx.text(x, mid + self.row_h / 2.0 + k as f64 * lh, line, Anchor::Start, Baseline::Hanging, g.label_size, false, &g.label_color));
+        }
+        items
+    }
+}
+
+/// A connector from `a` to `b` in (time, lane) coordinates, turning once with a rounded
+/// corner: across the lanes at `a`'s time then along `b`'s lane (`turn_first`), or
+/// along `a`'s lane then across at `b`'s time. As [`Link`] points.
+fn elbow(a: (f64, f64), b: (f64, f64), turn_first: bool, corner: f64) -> Vec<(f64, f64)> {
+    let r = corner.min((b.0 - a.0).abs() / 2.0).min((b.1 - a.1).abs() / 2.0);
+    let (st, sl) = ((b.0 - a.0).signum(), (b.1 - a.1).signum());
+    // Link turns through its inner points' midpoints, so a corner of radius r needs its
+    // neighbours 2r from it.
+    if turn_first {
+        vec![a, (a.0, b.1 - sl * 2.0 * r), (a.0, b.1), (a.0 + st * 2.0 * r, b.1), b]
+    } else {
+        vec![a, (b.0 - st * 2.0 * r, a.1), (b.0, a.1), (b.0, a.1 + sl * 2.0 * r), b]
+    }
+}
+
+pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
+    let c = &ctx.theme.chart;
+    let g = &c.gitgraph;
+    let (h, _) = History::read(p, c.palette.len());
+    let canvas = p.canvas.as_ref();
+    let background = canvas.and_then(|c| c.background.clone()).unwrap_or_else(|| ctx.theme.canvas.background.clone());
+    let colors: Vec<String> = c.palette.iter().take(h.branches.len()).cloned().collect();
+    let lane_of = h.lanes();
+    let lane = |i: usize| lane_of[h.commits[i].branch];
+    let lanes = lane_of.iter().max().map_or(0, |m| m + 1);
+    let across = p.orientation != Some(Orientation::Vertical);
+    let n = h.commits.len();
+    let labels: Vec<Option<Label>> = (0..n).map(|i| Label::new(ctx, &h, i, &colors, &background, across)).collect();
+    // A dot's reach with its ring; a label keeps `label_gap` past it.
+    let knob = g.dot + g.ring;
+    // Each connector's turn across the lanes, as the lanes it spans: at the parent of a
+    // branch's first commit, at the commit itself for a merge.
+    let mut turns: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
+    for (i, cm) in h.commits.iter().enumerate() {
+        for (k, &q) in cm.parents.iter().enumerate() {
+            if lane(q) != lane(i) {
+                turns[if k == 0 { q } else { i }].push((lane(q).min(lane(i)), lane(q).max(lane(i))));
+            }
+        }
+    }
+
+    // Each commit's time, each lane's place across, and each label's first-row middle.
+    let mut times: Vec<f64> = Vec::with_capacity(n);
+    let mut at: Vec<f64> = Vec::with_capacity(lanes);
+    let mut label_at: Vec<(f64, f64)> = vec![(0.0, 0.0); n];
+    if across {
+        // A lane's labels stand in the band above it; a band grows to its tallest label.
+        let clear = knob + g.label_gap;
+        let mut band = vec![0.0_f64; lanes];
+        for (i, l) in labels.iter().enumerate() {
+            if let Some(l) = l {
+                band[lane(i)] = band[lane(i)].max(l.h);
+            }
+        }
+        at.push(if band[0] > 0.0 { band[0] + clear } else { knob });
+        for b in 1..lanes {
+            at.push(at[b - 1] + g.lane_gap.max(2.0 * clear + band[b]));
+        }
+        // Commits spread left to right: each a commit gap past the last, its label clear of
+        // what its band holds so far, its turn clear of every band it crosses.
+        let mut right = vec![f64::NEG_INFINITY; lanes];
+        for i in 0..n {
+            let mut x = times.last().map_or(0.0, |x| x + g.commit_gap);
+            if labels[i].is_some() {
+                x = x.max(right[lane(i)] + g.label_spacing - g.dot);
+            }
+            for &(lo, hi) in &turns[i] {
+                x = right[lo + 1..=hi].iter().fold(x, |x, r| x.max(r + g.corner + g.label_gap));
+            }
+            if let Some(l) = &labels[i] {
+                right[lane(i)] = right[lane(i)].max(x + g.dot + l.w);
+                label_at[i] = (x + g.dot, at[lane(i)] - clear - l.h + l.row_h / 2.0);
+            }
+            for &(lo, hi) in &turns[i] {
+                right[lo + 1..=hi].iter_mut().for_each(|r| *r = r.max(x + g.corner));
+            }
+            times.push(x);
+        }
+    } else {
+        // One row per commit; the labels in one column right of the lanes.
+        times.extend((0..n).map(|i| i as f64 * g.row_height));
+        at.extend((0..lanes).map(|b| b as f64 * g.lane_width));
+        let column = at.last().copied().unwrap_or(0.0) + knob + g.label_gap;
+        for (i, t) in times.iter().enumerate() {
+            label_at[i] = (column, *t);
+        }
+    }
+    let point = |(t, l): (f64, f64)| if across { (t, l) } else { (l, t) };
+    let place = |i: usize| (times[i], at[lane(i)]);
+
+    // Connectors under the dots they join (dot `i` is item `links + i`).
+    let mut links: Vec<Item> = Vec::new();
+    // A hatching theme repeats its greys past slot 4; those branches' lines are dashed.
+    let line = |branch: usize| Stroke { color: colors[branch].clone(), width: g.line_width, dash: (c.hatch && branch >= 4).then(|| g.hatch_dash.clone()) };
+    for (i, cm) in h.commits.iter().enumerate() {
+        for (k, &q) in cm.parents.iter().enumerate() {
+            let (a, b) = (place(q), place(i));
+            // The branch that moves: the new branch at a branch-off, the merged one at a merge.
+            let (points, branch) = match (lane(q) == lane(i), k) {
+                (true, _) => (vec![a, b], cm.branch),
+                (false, 0) => (elbow(a, b, true, g.corner), cm.branch),
+                (false, _) => (elbow(a, b, false, g.corner), h.commits[q].branch),
+            };
+            let points = points.into_iter().map(point).collect();
+            links.push(Item { role: Role::Mark, series: Some(branch), name: None, shape: Shape::Link(Link { from: q, to: i, points, stroke: line(branch) }) });
+        }
+        if let Some(s) = cm.picked {
+            let points = vec![point(place(s)), point(place(i))];
+            let stroke = Stroke { color: g.pick_color.clone(), width: g.pick_width, dash: Some(g.pick_dash.clone()) };
+            links.push(Item { role: Role::Mark, series: None, name: Some("cherry-pick".into()), shape: Shape::Link(Link { from: s, to: i, points, stroke }) });
+        }
+    }
+    // Longer connectors under shorter ones: where two branches start at one commit, the
+    // nearer one's corner stays in sight over the farther one's run.
+    let span = |it: &Item| match &it.shape {
+        Shape::Link(l) => -(lane(l.from).abs_diff(lane(l.to)) as f64),
+        _ => 0.0,
+    };
+    links.sort_by(|a, b| span(a).total_cmp(&span(b)));
+    let base = links.len();
+    let mut items = links;
+    let mut marks = Vec::new();
+    for (i, cm) in h.commits.iter().enumerate() {
+        let (x, y) = point(place(i));
+        let color = &colors[cm.branch];
+        let name = cm.message.clone().or_else(|| cm.id.clone());
+        let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), shape });
+        match cm.mark {
+            Mark::Dot => push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background)),
+            Mark::Merge => push(Shape::Circle(Circle { cx: x, cy: y, r: g.dot - g.line_width / 2.0, fill: Some(background.clone()), stroke: Some(Stroke { dash: None, ..line(cm.branch) }) })),
+            Mark::Highlight => push(Shape::Rect(Rect { x: x - g.dot, y: y - g.dot, w: 2.0 * g.dot, h: 2.0 * g.dot, fill: color.clone(), corners: Corners::uniform(g.dot / 3.0), hatch: None })),
+            Mark::Reverse => {
+                push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background));
+                let (d, stroke) = (g.dot * 0.5, Stroke { color: background.clone(), width: g.ring * 0.75, dash: None });
+                for s in [-1.0, 1.0] {
+                    marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: None, shape: Shape::Line(Line { x1: x - d, y1: y - s * d, x2: x + d, y2: y + s * d, stroke: stroke.clone() }) });
+                }
+            }
+        }
+    }
+    // Links name dots by commit so far; a reverse mark's cross follows its dot.
+    let dot_item: Vec<usize> = marks.iter().enumerate().filter(|(_, it)| !matches!(it.shape, Shape::Line(_))).map(|(k, _)| base + k).collect();
+    for it in &mut items {
+        if let Shape::Link(l) = &mut it.shape {
+            (l.from, l.to) = (dot_item[l.from], dot_item[l.to]);
+        }
+    }
+    items.extend(marks);
+    for (i, l) in labels.iter().enumerate() {
+        if let Some(l) = l {
+            let (x, mid) = label_at[i];
+            items.extend(l.items(ctx, x, mid, h.commits[i].branch));
+        }
+    }
+    let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };
+    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), Vec::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rdg_render_core::theme::Theme;
+
+    fn payload(yaml: &str) -> ChartPayload {
+        ChartPayload::from_yaml(&format!("diagram_type: gitgraph\n{yaml}")).unwrap()
+    }
+
+    fn scene(yaml: &str) -> Scene {
+        crate::layout(&payload(yaml), &Theme::builtin("light").unwrap()).unwrap()
+    }
+
+    fn errors(yaml: &str) -> Vec<(String, String)> {
+        crate::validate(&payload(yaml), &Theme::builtin("light").unwrap()).into_iter().filter(|i| i.error).map(|i| (i.path, i.message)).collect()
+    }
+
+    const RELEASE: &str = include_str!("../../../examples/gitgraph_release_flow/gitgraph_release_flow.yaml");
+
+    #[test]
+    fn errors_name_the_entry() {
+        let e = errors("commits: [{branch: main}, {merge: feture, into: main}]");
+        assert_eq!(e[0].0, "commits[1].merge", "{e:?}");
+        let e = errors("commits: [{branch: main}, {branch: dev, from: release}]");
+        assert_eq!(e[0].0, "commits[1].from", "{e:?}");
+        let e = errors("commits: [{branch: main}, {branch: dev}, {merge: dev, into: dev}]");
+        assert!(e[0].0 == "commits[2].merge" && e[0].1.contains("into itself"), "{e:?}");
+        let e = errors("commits: [{branch: main}, {branch: dev}, {branch: main}, {merge: main, into: dev}, {merge: main, into: dev}]");
+        assert!(e.len() == 1 && e[0].0 == "commits[4].merge" && e[0].1.contains("nothing to merge"), "{e:?}");
+        let e = errors("commits: [{branch: main, id: a}, {branch: dev, id: a}, {cherry_pick: b}]");
+        assert_eq!(e.iter().map(|e| e.0.as_str()).collect::<Vec<_>>(), ["commits[1].id", "commits[2].cherry_pick"]);
+        assert_eq!(errors("commits: [{branch: main}, {merge: main, into: dev}]")[0].0, "commits[1].into");
+        assert!(errors(RELEASE.trim_start_matches("diagram_type: gitgraph\n")).is_empty());
+    }
+
+    fn lanes(yaml: &str) -> Vec<usize> {
+        History::read(&payload(yaml), 8).0.lanes()
+    }
+
+    #[test]
+    fn lanes_go_main_first_then_by_start_and_free_once_merged() {
+        // b starts before a (a's first commit comes later), so b takes lane 1.
+        assert_eq!(lanes("commits: [m, {branch: b}, {branch: a, from: main}]"), [0, 1, 2]);
+        // a merged and did nothing since: c, starting after the merge, takes its lane.
+        assert_eq!(lanes("commits: [m, {branch: a}, {merge: a, into: main}, m2, {branch: c}]"), [0, 1, 1]);
+        // c starts at the merge itself: its branch-off would run down a's merge line.
+        assert_eq!(lanes("commits: [m, {branch: a}, {merge: a, into: main}, {branch: c}]"), [0, 1, 2]);
+        // a went on after its merge: its lane stays its own.
+        assert_eq!(lanes("commits: [m, {branch: a}, {merge: a, into: main}, {branch: a}, {branch: c, from: main}]"), [0, 1, 2]);
+        // c starts before a's merge, so a's line still runs there.
+        assert_eq!(lanes("commits: [m, {branch: a}, {branch: main}, {branch: c}, {merge: a, into: main}]"), [0, 1, 2]);
+    }
+
+    fn links(s: &Scene) -> Vec<&Link> {
+        s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Link(l) => Some(l),
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn connectors_join_dots_in_the_colour_of_the_branch_that_moves() {
+        let theme = Theme::builtin("light").unwrap();
+        let palette = &theme.chart.palette;
+        let s = scene("commits: [m1, {branch: feat}, {branch: main}, {merge: feat}]");
+        let l = links(&s);
+        assert_eq!(l.len(), 4);
+        for k in &l {
+            assert!(matches!(s.items[k.from].shape, Shape::Circle(_)) && matches!(s.items[k.to].shape, Shape::Circle(_)), "attached to dots");
+        }
+        // main to main, main to feat (feat moves), feat into main (feat moves), main to main.
+        let by_ends = |from: f64, to: f64| l.iter().filter(|k| k.points[0].0 == from && k.points.last().unwrap().0 == to).map(|k| k.stroke.color.clone()).collect::<Vec<_>>();
+        let x: Vec<f64> = l.iter().flat_map(|k| [k.points[0].0, k.points.last().unwrap().0]).collect();
+        let (t0, t1) = (x.iter().copied().fold(f64::INFINITY, f64::min), x.iter().copied().fold(0.0, f64::max));
+        assert!(by_ends(t0, t1).is_empty());
+        let off = l.iter().filter(|k| k.points.len() == 5).map(|k| k.stroke.color.clone()).collect::<Vec<_>>();
+        assert_eq!(off, [palette[1].clone(), palette[1].clone()], "branch-off and merge are rounded elbows in feat's colour");
+        // The merge commit is a ring: filled with the surface, stroked in main's colour.
+        let Shape::Circle(ring) = &s.items[l.iter().map(|k| k.to).max().unwrap()].shape else { panic!("the merge is a circle") };
+        assert_eq!(ring.fill.as_deref(), Some(theme.canvas.background.as_str()));
+        assert_eq!(ring.stroke.as_ref().map(|s| s.color.as_str()), Some(palette[0].as_str()));
+    }
+
+    /// The box each label item covers.
+    fn label_boxes(s: &Scene) -> Vec<(f64, f64, f64, f64)> {
+        s.items.iter().filter(|i| i.role == Role::Label && i.series.is_some()).filter_map(|i| match &i.shape {
+            Shape::Card(c) => Some((c.x, c.y, c.x + c.w, c.y + c.h)),
+            Shape::Text(t) => {
+                let top = match t.baseline {
+                    Baseline::Middle => t.y - t.height / 2.0,
+                    _ => t.y,
+                };
+                Some((t.x, top, t.x + t.width, top + t.height))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn labels_meet_no_label_dot_or_connector() {
+        for yaml in [RELEASE.to_string(), format!("{RELEASE}orientation: vertical\n")] {
+            let s = crate::layout(&ChartPayload::from_yaml(&yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+            let boxes = label_boxes(&s);
+            assert!(boxes.len() > 15, "{}", boxes.len());
+            for (k, a) in boxes.iter().enumerate() {
+                for b in &boxes[k + 1..] {
+                    assert!(a.2 <= b.0 + 0.01 || b.2 <= a.0 + 0.01 || a.3 <= b.1 + 0.01 || b.3 <= a.1 + 0.01, "{a:?} meets {b:?}");
+                }
+                for i in &s.items {
+                    match &i.shape {
+                        Shape::Circle(c) => assert!(c.cx + c.r <= a.0 || c.cx - c.r >= a.2 || c.cy + c.r <= a.1 || c.cy - c.r >= a.3, "a dot under {a:?}"),
+                        Shape::Link(l) => {
+                            for w in l.points.windows(2) {
+                                let ((x1, y1), (x2, y2)) = (w[0], w[1]);
+                                let crosses = x1.max(x2) > a.0 && x1.min(x2) < a.2 && y1.max(y2) > a.1 && y1.min(y2) < a.3;
+                                assert!(!crosses, "a connector through {a:?}: {w:?}");
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn vertical_runs_time_down_and_lanes_across() {
+        let s = scene("orientation: vertical\ncommits: [m1, {branch: feat, message: f}, {branch: main, message: m2}]");
+        let dots: Vec<(f64, f64)> = s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Circle(c) => Some((c.cx, c.cy)),
+            _ => None,
+        }).collect();
+        assert!(dots[0].1 < dots[1].1 && dots[1].1 < dots[2].1, "time runs down: {dots:?}");
+        assert!(dots[0].0 == dots[2].0 && dots[1].0 > dots[0].0, "feat's lane right of main's: {dots:?}");
+    }
+}

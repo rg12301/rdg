@@ -1,0 +1,19 @@
+diagram_type: gitgraph
+title: Release 2.4
+description: Features land on develop, a hotfix goes to main and develop, and develop ships as v2.4.0
+commits:
+  - {branch: main, id: a1f3c09, message: Release 2.3, tag: v2.3.0}
+  - {branch: develop, id: 5be2d17, message: Start 2.4}
+  - {branch: feature/sso, id: 0c47e8a, message: Add SAML login}
+  - {id: 9d12b44, message: Map IdP groups to roles}
+  - {branch: develop, id: e81f0a3, message: Upgrade Postgres driver}
+  - {branch: feature/billing, id: 47aa9c2, message: Usage-based invoices}
+  - {branch: hotfix/2.3.1, from: main, id: b3c5e70, message: Fix token refresh race}
+  - {merge: hotfix/2.3.1, into: main, tag: v2.3.1}
+  - {merge: hotfix/2.3.1, into: develop}
+  - {branch: feature/sso, id: 2e9f6d1, message: SSO settings page}
+  - {merge: feature/sso, into: develop}
+  - {branch: feature/billing, id: 6a03b8e, message: Invoice PDF export}
+  - {merge: feature/billing, into: develop}
+  - {branch: develop, id: f4d2a91, message: Update changelog}
+  - {merge: develop, into: main, tag: v2.4.0}

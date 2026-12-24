@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="442" height="333" viewBox="0 0 442 333" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Patching 1.4 while 1.5 moves on</text>
+  <line x1="24" y1="67" x2="418" y2="67" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <path d="M31 156C52.33 156 66.33 156 73 156C79.67 156 83 159.33 83 166C83 172.67 83 178.67 83 184" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M83 240C83 245.33 83 251.33 83 258C83 264.67 79.67 268 73 268C66.33 268 52.33 268 31 268" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M31 100C35 100 40.33 100 47 100C53.67 100 57 103.33 57 110C57 116.67 57 122.67 57 128" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <g>
+    <title>cherry-pick</title>
+    <path d="M31 156L57 212" fill="none" stroke="#8792a2" stroke-width="1.25" stroke-dasharray="4 3"/>
+  </g>
+  <path d="M31 100L31 156" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <path d="M57 128L57 212" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M83 184L83 240" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M31 156L31 268" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <path d="M31 268L31 296" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <g>
+    <title>Ship 1.4</title>
+    <circle cx="31" cy="100" r="7" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Freeze 1.4 for QA</title>
+    <circle cx="57" cy="128" r="7" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Fix crash on empty config</title>
+    <circle cx="31" cy="156" r="7" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Add search index</title>
+    <circle cx="83" cy="184" r="7" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Fix crash on empty config</title>
+    <circle cx="57" cy="212" r="7" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Rank results by recency</title>
+    <rect x="77" y="234" width="12" height="12" rx="2" fill="#00b894"/>
+  </g>
+  <circle cx="31" cy="268" r="4.75" fill="#f7f8fa" stroke="#257de0" stroke-width="2.5"/>
+  <g>
+    <title>Revert recency ranking</title>
+    <circle cx="31" cy="296" r="7" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <line x1="28" y1="299" x2="34" y2="293" stroke="#f7f8fa" stroke-width="1.5"/>
+  <line x1="28" y1="293" x2="34" y2="299" stroke="#f7f8fa" stroke-width="1.5"/>
+  <rect x="97" y="90.58" width="38.4" height="18.85" rx="9.43" fill="#cddff5"/>
+  <text x="116.2" y="104.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">main</text>
+  <text x="139.4" y="104.54" text-anchor="start" font-size="12" fill="#5b6474">1d4e7a2</text>
+  <text x="193.8" y="104.54" text-anchor="start" font-size="12" fill="#111827">Ship 1.4</text>
+  <rect x="97" y="118.58" width="84.6" height="18.85" rx="9.43" fill="#f6ddd2"/>
+  <text x="139.3" y="132.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">release/1.4</text>
+  <rect x="185.6" y="118.58" width="51.6" height="18.85" rx="9.43" fill="#e3e7ed"/>
+  <text x="211.4" y="132.16" text-anchor="middle" font-size="11" fill="#111827">v1.4.0</text>
+  <text x="241.2" y="132.54" text-anchor="start" font-size="12" fill="#5b6474">8b3f0c6</text>
+  <text x="295.6" y="132.54" text-anchor="start" font-size="12" fill="#111827">Freeze 1.4 for QA</text>
+  <text x="97" y="160.54" text-anchor="start" font-size="12" fill="#5b6474">5a9c1e4</text>
+  <text x="151.4" y="160.54" text-anchor="start" font-size="12" fill="#111827">Fix crash on empty config</text>
+  <rect x="97" y="174.58" width="104.4" height="18.85" rx="9.43" fill="#c6ebe6"/>
+  <text x="149.2" y="188.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">feature/search</text>
+  <text x="205.4" y="188.54" text-anchor="start" font-size="12" fill="#5b6474">e27d9b0</text>
+  <text x="259.8" y="188.54" text-anchor="start" font-size="12" fill="#111827">Add search index</text>
+  <rect x="97" y="202.58" width="51.6" height="18.85" rx="9.43" fill="#e3e7ed"/>
+  <text x="122.8" y="216.16" text-anchor="middle" font-size="11" fill="#111827">v1.4.1</text>
+  <text x="152.6" y="216.54" text-anchor="start" font-size="12" fill="#111827">Fix crash on empty config</text>
+  <text x="97" y="244.54" text-anchor="start" font-size="12" fill="#5b6474">0f6a3d8</text>
+  <text x="151.4" y="244.54" text-anchor="start" font-size="12" fill="#111827">Rank results by recency</text>
+  <text x="97" y="300.54" text-anchor="start" font-size="12" fill="#5b6474">9c4b2f1</text>
+  <text x="151.4" y="300.54" text-anchor="start" font-size="12" fill="#111827">Revert recency ranking</text>
+</svg>

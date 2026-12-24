@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -10,6 +10,7 @@ mod bar;
 mod chrome;
 pub mod format;
 mod gantt;
+mod gitgraph;
 mod heatmap;
 pub mod labels;
 mod line;
@@ -123,6 +124,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Scatter => scatter::issues(payload, theme.chart.point.max_series),
         ChartKind::Quadrant => quadrant::issues(payload),
         ChartKind::Tree => tree::issues(payload, theme.chart.palette.len()),
+        ChartKind::Gitgraph => gitgraph::issues(payload, theme.chart.palette.len()),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
@@ -133,6 +135,13 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
+        ChartKind::Gitgraph => {
+            issues.extend(not_for(&name, &other_kinds_data(payload)));
+            issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
+        }
+    }
+    if kind != ChartKind::Gitgraph {
+        issues.extend(not_for(&name, &[("commits", !payload.commits.is_empty())]));
     }
     issues
 }
@@ -161,5 +170,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Scatter => Ok(scatter::layout(payload, &ctx)),
         ChartKind::Quadrant => Ok(quadrant::layout(payload, &ctx)),
         ChartKind::Tree => Ok(tree::layout(payload, &ctx)),
+        ChartKind::Gitgraph => Ok(gitgraph::layout(payload, &ctx)),
     }
 }

@@ -125,6 +125,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     are one neutral fill or, with `branch_colors`, a tint per top-level branch;
     draw.io cards are single cells and connectors real attached edges; a broken
     flat list names the entry; docs section 212.
+  - *Git graphs*: `diagram_type: gitgraph` draws `commits` (commit, merge,
+    cherry-pick, with tags and Mermaid's normal/highlight/reverse types) in order,
+    one lane and palette colour per branch (main first, a merged lane reused),
+    branch-offs and merges as rounded elbows in the moving branch's colour, merge
+    commits as rings, and labels spread so none meets another or a line; across or
+    `orientation: vertical`; errors name the entry; docs section 213.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

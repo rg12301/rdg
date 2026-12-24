@@ -4652,3 +4652,69 @@ colour and text-ink rules. Test: `no_two_cards_overlap`,
 `a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head` (rdg-render-svg),
 `a_tree_card_keeps_its_muted_detail_and_its_elbow_has_no_head` (rdg-render-drawio),
 `test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry` (cli).
+
+## 213. A git graph gives each branch a lane, and its labels never meet (2026-12-24)
+
+`diagram_type: gitgraph` draws `commits` in the order written, each its own step
+along the time axis (left to right, or top to bottom with `orientation: vertical`).
+A commit is a `{branch, from, message, id, tag, type}` map, a plain string (a
+message), a `{merge, into, tag}` or a `{cherry_pick: <id>, branch}`. A branch exists
+once a commit names it and starts at the head of `from`, by default the branch of the
+entry before; an entry with no branch goes on that branch too, as Mermaid's
+`checkout` does. Every error names its entry: a merge or `into` of a branch that
+does not exist yet (with the closest name as a hint), a merge into itself, a merge
+of nothing new (the head is already an ancestor of the target), `from` on a branch
+that has started or naming one that has not, a duplicate id, a cherry-pick of an id
+no earlier commit has or of a commit already on the branch. More branches than the
+palette's eight is an error: colour is the branch's identity and is never cycled.
+
+**Lanes.** Main is lane 0 and slot 0; every later branch takes a palette slot in the
+order it starts and the first lane whose branch merged, did nothing since, and
+merged strictly before the new branch's start commit, else a new lane. Strictly:
+a branch starting at the merge commit itself would leave down the line the merge
+came up, so it reads as one branch running through. A lane is never reused while
+its branch can still commit, so a lane always holds one line at a time.
+
+**Lines.** A branch-off leaves its parent across the lanes at the parent's time and
+turns along the new lane; a merge runs along its lane and turns across at the merge
+commit. Each turn is a rounded elbow (`corner`, clamped to half of either leg),
+drawn as a `Link` (draw.io's curved edge through waypoints) in the colour of the
+branch that moves: the new branch at a branch-off, the merged branch at a merge.
+Longer connectors are drawn first, so where two branches leave one commit the
+nearer one's corner stays on top. A merge commit is a ring in its branch's colour;
+`highlight` is a square, `reverse` a dot crossed in the surface colour; a
+cherry-pick is a thin dashed grey line from the copied commit. In a hatching theme
+the greys repeat past slot 4, so those branches' lines are dashed (`hatch_dash`).
+
+**Labels.** A label is the branch's name in a pill tinted from its colour (at the
+branch's first commit), tag pills, then the message. Across, it stands above its
+dot like a flag, left edge at the dot, in the band over its lane; each band is as
+tall as its tallest label and the lanes move apart for it. The commits are then
+placed left to right greedily: each one `commit_gap` past the last, its label
+`label_spacing` past the previous label in its band, and a commit where a line turns
+across lanes `corner + label_gap` past every label in the bands it crosses, so no
+label meets another label, a dot or a line, and the graph is only as wide as its
+labels need. The message wraps at `wrap` characters; the id shows only when there
+is no message, since seven characters per commit widened the release example by a
+third for little. Down, each commit is a row `row_height` tall and the labels stand
+in one column right of all lanes, id then message on one line.
+
+In draw.io every commit is a vertex (an ellipse, the merge ring stroked, the
+highlight square a rounded rect) and every connector an edge whose `source` and
+`target` are those vertices, so dragging a commit drags its lines; labels are text
+and pill vertices.
+
+Measured on the examples: the release flow (15 entries, 5 branches, 5 lanes, 3 tags)
+is 1501 × 364 px; no lane is reused because every branch starts before the first
+merge. The vertical hotfix example (8 entries, 3 branches, a cherry-pick, a
+highlight and a reverse commit) is 3 lanes wide with every label on its row.
+Sources: Mermaid gitGraph syntax (`commit id/type/tag`, `branch`, `checkout`,
+`merge`, `cherry-pick`, lane order by creation, `parallelCommits` off);
+GitKraken's and `git log --graph`'s lane reuse once a branch ends; the dataviz
+method's fixed-order categorical colour, 2 px surface rings, and text in text
+inks. Test: `errors_name_the_entry`,
+`lanes_go_main_first_then_by_start_and_free_once_merged`,
+`connectors_join_dots_in_the_colour_of_the_branch_that_moves`,
+`labels_meet_no_label_dot_or_connector`, `vertical_runs_time_down_and_lanes_across`
+(rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
+`test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch` (cli).

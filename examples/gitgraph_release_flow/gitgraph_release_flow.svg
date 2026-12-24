@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1511" height="364" viewBox="0 0 1511 364" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Release 2.4</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Features land on develop, a hotfix goes to main and develop, and develop ships as v2.4.0</text>
+  <line x1="24" y1="84" x2="1486" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <path d="M31 140.85C31 252.45 31 311.58 31 318.25C31 324.92 34.33 328.25 41 328.25C47.67 328.25 226 328.25 576 328.25" fill="none" stroke="#ee7fac" stroke-width="2.5"/>
+  <path d="M576 328.25C746.4 328.25 834.93 328.25 841.6 328.25C848.27 328.25 851.6 324.92 851.6 318.25C851.6 311.58 851.6 252.45 851.6 140.85" fill="none" stroke="#ee7fac" stroke-width="2.5"/>
+  <path d="M576 328.25C770.4 328.25 870.93 328.25 877.6 328.25C884.27 328.25 887.6 324.92 887.6 318.25C887.6 311.58 887.6 268.07 887.6 187.7" fill="none" stroke="#ee7fac" stroke-width="2.5"/>
+  <path d="M504 187.7C504 236.83 504 264.73 504 271.4C504 278.07 507.33 281.4 514 281.4C520.67 281.4 529.33 281.4 540 281.4" fill="none" stroke="#f2a600" stroke-width="2.5"/>
+  <path d="M1104 281.4C1191.73 281.4 1238.93 281.4 1245.6 281.4C1252.27 281.4 1255.6 278.07 1255.6 271.4C1255.6 264.73 1255.6 236.83 1255.6 187.7" fill="none" stroke="#f2a600" stroke-width="2.5"/>
+  <path d="M31 140.85C31 158.75 31 171.03 31 177.7C31 184.37 34.33 187.7 41 187.7C47.67 187.7 56.33 187.7 67 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M67 187.7C67 205.6 67 217.88 67 224.55C67 231.22 70.33 234.55 77 234.55C83.67 234.55 92.33 234.55 103 234.55" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M923.6 234.55C1006.53 234.55 1051.33 234.55 1058 234.55C1064.67 234.55 1068 231.22 1068 224.55C1068 217.88 1068 205.6 1068 187.7" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M1291.6 187.7C1369.73 187.7 1412.13 187.7 1418.8 187.7C1425.47 187.7 1428.8 184.37 1428.8 177.7C1428.8 171.03 1428.8 158.75 1428.8 140.85" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M103 234.55L316.4 234.55" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M67 187.7L504 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M31 140.85L851.6 140.85" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <path d="M504 187.7L887.6 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M316.4 234.55L923.6 234.55" fill="none" stroke="#00b894" stroke-width="2.5"/>
+  <path d="M887.6 187.7L1068 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M540 281.4L1104 281.4" fill="none" stroke="#f2a600" stroke-width="2.5"/>
+  <path d="M1068 187.7L1255.6 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M1255.6 187.7L1291.6 187.7" fill="none" stroke="#f47230" stroke-width="2.5"/>
+  <path d="M851.6 140.85L1428.8 140.85" fill="none" stroke="#257de0" stroke-width="2.5"/>
+  <g>
+    <title>Release 2.3</title>
+    <circle cx="31" cy="140.85" r="7" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Start 2.4</title>
+    <circle cx="67" cy="187.7" r="7" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Add SAML login</title>
+    <circle cx="103" cy="234.55" r="7" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Map IdP groups to roles</title>
+    <circle cx="316.4" cy="234.55" r="7" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Upgrade Postgres driver</title>
+    <circle cx="504" cy="187.7" r="7" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Usage-based invoices</title>
+    <circle cx="540" cy="281.4" r="7" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Fix token refresh race</title>
+    <circle cx="576" cy="328.25" r="7" fill="#ee7fac" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <circle cx="851.6" cy="140.85" r="4.75" fill="#f7f8fa" stroke="#257de0" stroke-width="2.5"/>
+  <circle cx="887.6" cy="187.7" r="4.75" fill="#f7f8fa" stroke="#f47230" stroke-width="2.5"/>
+  <g>
+    <title>SSO settings page</title>
+    <circle cx="923.6" cy="234.55" r="7" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <circle cx="1068" cy="187.7" r="4.75" fill="#f7f8fa" stroke="#f47230" stroke-width="2.5"/>
+  <g>
+    <title>Invoice PDF export</title>
+    <circle cx="1104" cy="281.4" r="7" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <circle cx="1255.6" cy="187.7" r="4.75" fill="#f7f8fa" stroke="#f47230" stroke-width="2.5"/>
+  <g>
+    <title>Update changelog</title>
+    <circle cx="1291.6" cy="187.7" r="7" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <circle cx="1428.8" cy="140.85" r="4.75" fill="#f7f8fa" stroke="#257de0" stroke-width="2.5"/>
+  <rect x="37" y="108" width="38.4" height="18.85" rx="9.43" fill="#cddff5"/>
+  <text x="56.2" y="121.58" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">main</text>
+  <rect x="79.4" y="108" width="51.6" height="18.85" rx="9.43" fill="#e3e7ed"/>
+  <text x="105.2" y="121.58" text-anchor="middle" font-size="11" fill="#111827">v2.3.0</text>
+  <text x="135" y="121.96" text-anchor="start" font-size="12" fill="#111827">Release 2.3</text>
+  <rect x="73" y="154.85" width="58.2" height="18.85" rx="9.43" fill="#f6ddd2"/>
+  <text x="102.1" y="168.43" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">develop</text>
+  <text x="135.2" y="168.81" text-anchor="start" font-size="12" fill="#111827">Start 2.4</text>
+  <rect x="109" y="201.7" width="84.6" height="18.85" rx="9.43" fill="#c6ebe6"/>
+  <text x="151.3" y="215.28" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">feature/sso</text>
+  <text x="197.6" y="215.66" text-anchor="start" font-size="12" fill="#111827">Add SAML login</text>
+  <text x="322.4" y="215.66" text-anchor="start" font-size="12" fill="#111827">Map IdP groups to roles</text>
+  <text x="510" y="168.81" text-anchor="start" font-size="12" fill="#111827">Upgrade Postgres driver</text>
+  <rect x="546" y="248.55" width="111" height="18.85" rx="9.43" fill="#f6e8c8"/>
+  <text x="601.5" y="262.13" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">feature/billing</text>
+  <text x="661" y="262.51" text-anchor="start" font-size="12" fill="#111827">Usage-based invoices</text>
+  <rect x="582" y="295.4" width="91.2" height="18.85" rx="9.43" fill="#f5e0ea"/>
+  <text x="627.6" y="308.98" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">hotfix/2.3.1</text>
+  <text x="677.2" y="309.36" text-anchor="start" font-size="12" fill="#111827">Fix token refresh race</text>
+  <rect x="857.6" y="108" width="51.6" height="18.85" rx="9.43" fill="#e3e7ed"/>
+  <text x="883.4" y="121.58" text-anchor="middle" font-size="11" fill="#111827">v2.3.1</text>
+  <text x="929.6" y="215.66" text-anchor="start" font-size="12" fill="#111827">SSO settings page</text>
+  <text x="1110" y="262.51" text-anchor="start" font-size="12" fill="#111827">Invoice PDF export</text>
+  <text x="1297.6" y="168.81" text-anchor="start" font-size="12" fill="#111827">Update changelog</text>
+  <rect x="1434.8" y="108" width="51.6" height="18.85" rx="9.43" fill="#e3e7ed"/>
+  <text x="1460.6" y="121.58" text-anchor="middle" font-size="11" fill="#111827">v2.4.0</text>
+</svg>

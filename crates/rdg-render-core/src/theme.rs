@@ -135,6 +135,7 @@ pub struct ChartTheme {
     pub point: ChartPoint,
     pub quadrant: ChartQuadrant,
     pub tree: ChartTree,
+    pub gitgraph: ChartGitgraph,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -394,6 +395,57 @@ pub struct ChartTree {
     pub stack_gap: f64,
     /// A tree wider than this stacks leaf groups under their parents, px.
     pub max_width: f64,
+}
+
+/// Git graphs: commit dots on branch lanes, the connectors between them, and the labels
+/// (branch-name and tag pills, an id, the message) beside each commit. Lines and dots
+/// take the branch's palette slot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartGitgraph {
+    /// Radius of a commit dot, px (a highlight's square is as wide).
+    pub dot: f64,
+    /// Ring in the surface colour around a dot, px.
+    pub ring: f64,
+    /// Width of a branch's line and of every connector, px.
+    pub line_width: f64,
+    /// Radius of a connector's rounded corner, px.
+    pub corner: f64,
+    /// Across: between two commits along the time axis at least, px.
+    pub commit_gap: f64,
+    /// Across: between two lanes at least, px (a lane's labels stand in the gap above it).
+    pub lane_gap: f64,
+    /// Down: between two lanes, px.
+    pub lane_width: f64,
+    /// Down: one commit's row, px.
+    pub row_height: f64,
+    /// A dot to its label, px.
+    pub label_gap: f64,
+    /// Between two labels on one lane, px.
+    pub label_spacing: f64,
+    /// Across: messages wrap at this many characters.
+    pub wrap: usize,
+    pub label_size: f64,
+    pub label_color: String,
+    /// The muted `id` before a message.
+    pub id_color: String,
+    /// Branch-name and tag pills: text size, inner padding and the gap after each.
+    pub pill_size: f64,
+    pub pill_pad_x: f64,
+    pub pill_pad_y: f64,
+    pub pill_gap: f64,
+    /// Share of the branch colour in a branch-name pill (the rest: background).
+    pub branch_tint: f64,
+    /// A tag pill's fill and text.
+    pub tag_fill: String,
+    pub tag_color: String,
+    /// The dashed line from a cherry-picked commit to its copy.
+    pub pick_color: String,
+    pub pick_width: f64,
+    pub pick_dash: String,
+    /// Dash of the lines of branches past the fourth when the theme hatches (its greys
+    /// repeat there).
+    pub hatch_dash: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

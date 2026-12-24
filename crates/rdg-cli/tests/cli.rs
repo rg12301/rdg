@@ -1719,3 +1719,32 @@ fn test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("people[2].parent"), "stderr: {stderr}");
 }
+
+#[test]
+fn test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch() {
+    let yaml = "diagram_type: gitgraph\ncommits:\n  - {branch: main, message: Init, tag: v1.0}\n  - {branch: feature/login, message: Add login form}\n  - {branch: main, message: Fix typo}\n  - {merge: feature/login, into: main, tag: v1.1}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_gitgraph.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(svg.contains(">feature/login<") && svg.contains(">v1.1<") && svg.contains(">Add login form<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_gitgraph.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    // Every connector is an edge attached at both ends.
+    let edges = xml.matches("edge=\"1\"").count();
+    assert_eq!(edges, 4, "{xml}");
+    assert_eq!(xml.matches(" source=\"").count(), edges);
+    assert_eq!(xml.matches(" target=\"").count(), edges);
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: gitgraph chart"));
+
+    let bad = yaml.replace("merge: feature/login", "merge: feature/logn");
+    let output = run_with_stdin(&["-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("commits[3].merge") && stderr.contains("feature/login"), "stderr: {stderr}");
+}

@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +44,8 @@ pub enum ChartKind {
     Quadrant,
     /// A top-down hierarchy of cards (an org chart, a file tree), elbow connectors.
     Tree,
+    /// Commits on branch lanes along time, with branch-offs and merges.
+    Gitgraph,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -224,6 +226,9 @@ pub struct ChartPayload {
     /// Trees: each top-level branch in its palette colour (default: one neutral card).
     #[serde(default)]
     pub branch_colors: bool,
+    /// Git graphs: the history, oldest first: commits, merges and cherry-picks.
+    #[serde(default)]
+    pub commits: Vec<CommitDef>,
 }
 
 /// One node of a tree in the flat form: an `id`, its `label` and the `parent` it
@@ -577,6 +582,78 @@ pub struct QuadrantNames {
     pub bottom_right: Option<String>,
 }
 
+/// One git graph entry: a commit on `branch`, a merge (`merge` + `into`) or a
+/// cherry-pick. Written as a map, or as a plain message (a commit on the current branch).
+/// Which fields go together is checked by the layout, which names the entry.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CommitDef {
+    /// The branch it lands on (default: the branch of the entry before).
+    pub branch: Option<String>,
+    /// A new branch's first commit: the branch it starts from.
+    pub from: Option<String>,
+    pub message: Option<String>,
+    /// A short hash or name: shown before the message, named by `cherry_pick`.
+    pub id: Option<String>,
+    pub tags: Vec<String>,
+    pub kind: CommitType,
+    /// Makes the entry a merge of this branch's head.
+    pub merge: Option<String>,
+    /// With `merge`: the branch the merge lands on.
+    pub into: Option<String>,
+    /// Makes the entry a copy of the commit with this id.
+    pub cherry_pick: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitMap {
+    #[serde(default, deserialize_with = "opt_scalar")]
+    branch: Option<String>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    from: Option<String>,
+    #[serde(default, alias = "msg", deserialize_with = "opt_scalar")]
+    message: Option<String>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    id: Option<String>,
+    #[serde(default, alias = "tags", deserialize_with = "one_or_many")]
+    tag: Vec<String>,
+    #[serde(default, rename = "type")]
+    kind: CommitType,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    merge: Option<String>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    into: Option<String>,
+    #[serde(default, alias = "cherry-pick", deserialize_with = "opt_scalar")]
+    cherry_pick: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for CommitDef {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let v = serde_yaml::Value::deserialize(d)?;
+        if v.is_mapping() {
+            let c: CommitMap = serde_yaml::from_value(v).map_err(de::Error::custom)?;
+            return Ok(CommitDef { branch: c.branch, from: c.from, message: c.message, id: c.id, tags: c.tag, kind: c.kind, merge: c.merge, into: c.into, cherry_pick: c.cherry_pick });
+        }
+        Ok(CommitDef { message: Some(scalar_text(&v)?), ..CommitDef::default() })
+    }
+}
+
+/// How a commit is drawn, as Mermaid's `type`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CommitType {
+    /// A dot.
+    #[default]
+    #[serde(alias = "NORMAL")]
+    Normal,
+    /// A square: a commit to notice.
+    #[serde(alias = "HIGHLIGHT")]
+    Highlight,
+    /// A crossed dot: a revert.
+    #[serde(alias = "REVERSE")]
+    Reverse,
+}
+
 /// How tick and value numbers are written.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 pub enum NumberFormat {
@@ -747,6 +824,7 @@ impl ChartPayload {
             "scatter" | "bubble" => Ok(ChartKind::Scatter),
             "quadrant" => Ok(ChartKind::Quadrant),
             "tree" | "orgchart" => Ok(ChartKind::Tree),
+            "gitgraph" => Ok(ChartKind::Gitgraph),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -800,7 +878,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "center_label": { "type": "string", "description": "Donut: small text under the centre text" },
     "other": { "type": "integer", "minimum": 1, "description": "Pie and donut: keep this many slices and fold the rest into \"Other\"" },
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
-    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical" },
+    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical. Git graph: horizontal (default, time left to right) or vertical (time top to bottom)" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
     "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead). Heatmaps: the value in each cell (auto = cells at least 24 px and at most 400 of them). Scatter: point labels (auto = where they fit)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
@@ -891,9 +969,10 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
       }
     },
     "branch_colors": { "type": "boolean", "default": false, "description": "Trees: tint each top-level branch's cards in its palette colour (default: one neutral card)" },
+    "commits": { "type": "array", "items": { "$ref": "#/definitions/git_commit" }, "description": "Git graphs: the history, oldest first; each entry a commit on `branch` (default: the branch of the entry before, main at first), a merge (`merge` + `into`) or a cherry-pick; a new branch starts from `from` (default: the branch of the entry before)" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -907,7 +986,8 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["treemap"] } } }, "then": { "required": ["items"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["scatter", "bubble"] } } }, "then": { "anyOf": [{ "required": ["series"] }, { "required": ["points"] }] } },
       { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["gitgraph"] } } }, "then": { "required": ["commits"] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -985,6 +1065,26 @@ const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
         "milestone": { "type": "boolean", "description": "A diamond at the start, no duration" },
         "section": { "type": ["string", "number"], "description": "Flat tasks list: the section" }
       }
+    },
+    "git_commit": {
+      "oneOf": [
+        { "type": ["string", "number"], "description": "A commit on the current branch with this message" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "branch": { "type": ["string", "number"], "description": "The branch it lands on (default: the branch of the entry before); a new name starts a branch" },
+            "from": { "type": ["string", "number"], "description": "A new branch's first commit: the branch it starts from (default: the branch of the entry before)" },
+            "message": { "type": ["string", "number"], "description": "Text beside the commit" },
+            "id": { "type": ["string", "number"], "description": "A short hash or name, shown muted before the message; what cherry_pick names" },
+            "tag": { "type": ["string", "array"], "items": { "type": "string" }, "description": "One tag or a list, drawn as pills" },
+            "type": { "type": "string", "enum": ["normal", "highlight", "reverse"], "default": "normal", "description": "As in Mermaid: a dot, a square (highlight) or a crossed dot (reverse)" },
+            "merge": { "type": ["string", "number"], "description": "Makes the entry a merge commit of this branch's head" },
+            "into": { "type": ["string", "number"], "description": "With merge: the branch the merge lands on (default: the branch of the entry before)" },
+            "cherry_pick": { "type": ["string", "number"], "description": "Makes the entry a copy of the commit with this id, on `branch`" }
+          }
+        }
+      ]
     },
 "##;
 
@@ -1129,6 +1229,21 @@ mod tests {
         assert!(e.contains("did you mean `label`"), "{e}");
         assert!(ChartPayload::from_yaml("diagram_type: scatter\npoints: [[1, 2, 3]]\n").is_err());
         assert!(ChartPayload::from_yaml("diagram_type: scatter\npoints: [{x: 1}]\n").is_err(), "y is required");
+    }
+
+    #[test]
+    fn git_commits_parse_as_maps_or_plain_messages() {
+        let p = ChartPayload::from_yaml("diagram_type: gitGraph\norientation: vertical\ncommits:\n  - init\n  - {branch: develop, from: main, msg: start, id: a1, tags: [v1, latest], type: HIGHLIGHT}\n  - {merge: develop, into: main, tag: v2}\n  - {cherry-pick: a1, branch: main}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Gitgraph);
+        assert_eq!(p.orientation, Some(Orientation::Vertical));
+        assert_eq!(p.commits[0], CommitDef { message: Some("init".into()), ..CommitDef::default() });
+        let c = &p.commits[1];
+        assert_eq!((c.branch.as_deref(), c.from.as_deref(), c.message.as_deref(), c.id.as_deref()), (Some("develop"), Some("main"), Some("start"), Some("a1")));
+        assert_eq!((c.tags.clone(), c.kind), (vec!["v1".to_string(), "latest".into()], CommitType::Highlight));
+        assert_eq!((p.commits[2].merge.as_deref(), p.commits[2].into.as_deref(), p.commits[2].tags.clone()), (Some("develop"), Some("main"), vec!["v2".to_string()]));
+        assert_eq!(p.commits[3].cherry_pick.as_deref(), Some("a1"));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: gitgraph\ncommits: [{brnch: x}]\n").unwrap_err());
+        assert!(e.contains("did you mean `branch`"), "{e}");
     }
 
     #[test]

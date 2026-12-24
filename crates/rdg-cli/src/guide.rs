@@ -1026,6 +1026,42 @@ TREE AND ORG CHART
           as org charts draw individual contributors (the report says so).
   Colour  One neutral card by default; `branch_colors` tints each top-level
           branch in its palette slot (at most 8). Text is always in the text inks.
+
+GIT GRAPH
+  Commits in order, one lane per branch: `diagram_type: gitgraph` (or gitGraph).
+
+  diagram_type: gitgraph
+  title: Release 2.4
+  orientation: horizontal              # horizontal (time left to right) | vertical
+  commits:                             # in the order they happened
+    - {branch: main, message: Release 2.3, tag: v2.3.0}
+    - {branch: develop, message: Start 2.4}      # a new branch starts here
+    - {branch: feature/sso, id: 0c47e8a, message: Add SAML login}
+    - {message: Map IdP groups}        # no branch: the branch of the entry before
+    - {branch: hotfix, from: main, message: Fix token refresh}   # from: where it starts
+    - {merge: hotfix, into: main, tag: v2.3.1}   # into: default, the branch before
+    - {merge: feature/sso, into: develop}
+    - {cherry_pick: 0c47e8a, branch: main}       # a copy of the commit with that id
+    - Update changelog                 # a plain string: a commit with that message
+  # type: normal | highlight (a square) | reverse (a crossed dot)
+
+  Branches A branch exists once a commit names it; it starts at the head of `from`
+          (default: the branch of the entry before). Main is lane 0 and palette
+          slot 0, then each branch by its start; at most 8 branches. A lane is
+          taken again by a branch starting after the merge of a branch that did
+          nothing since.
+  Lines   A branch-off leaves its parent across the lanes and turns along the new
+          lane; a merge runs along its lane and turns into the merge commit (a
+          ring). Both are drawn in the colour of the branch that moves; a
+          cherry-pick is a dashed grey line.
+  Labels  The branch name (at its first commit), tags, then the message. Across,
+          labels stand above their dot (wrapped at 24 characters, the id only when
+          there is no message) and commits spread apart until no label meets
+          another or a line. Down, one row per commit, labels in a column on the
+          right with the id before the message.
+  Errors  Each names its entry: a merge of an unknown branch (commits[5].merge),
+          a merge into itself or of nothing new, `from` naming a branch that does
+          not exist yet, a duplicate id, a cherry-pick of an unknown id.
 ";
 
 pub fn text(topic: Topic) -> String {
