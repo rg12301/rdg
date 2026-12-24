@@ -4724,3 +4724,58 @@ Test: `annotate::tests::three_labelled_ends_on_one_face_stand_apart_so_each_text
 (rdg-render-core, through the review: three relations with text at both ends leave one
 class face by named ports, and no end label's box touches another arrow's line; on
 HEAD Account's "0..*" lies on the auditor's leg).
+
+## 118. One decision does not make a component diagram a flowchart (2026-12-24)
+
+A chart without `diagram_type` was a flowchart as soon as one node had a flow type
+(`decision`, `start`, `end`, `state`, `fork`, …), and an architecture diagram otherwise.
+ml_training_pipeline has sixteen components (queues, databases, services, functions,
+storage, a client, with their `db_type` and `language` logos) and one `approval gate`
+of `type: decision`, and that one diamond made the whole chart a flowchart: every
+component a box with its text inside instead of a tile (tiles are drawn in
+architecture diagrams only; `rdg --guide nodes`, "Tiles").
+
+The rule now weighs the two kinds: without `diagram_type`, a chart is a flowchart when
+it has flow nodes and its components are no more than twice as many; otherwise it is an
+architecture diagram. Components are the types a theme gives a category
+(`COMPONENT_TYPES`, rdg-schema, which a test keeps equal to `type_categories` in the
+light theme): client, user, browser, frontend, service, server, backend, function,
+lambda, faas, database, db, storage, table, entity, record, cache, redis, memcache,
+queue, broker, bus, proxy, gateway, api, cdn, auth, firewall, external, third_party.
+Untyped nodes and any other type count for neither side. An explicit `diagram_type`
+still wins.
+
+Why two to one and not one to one: the 22 bundled charts without `diagram_type` give
+no bound but ml_training_pipeline (1 flow node, 16 components; every other one has no
+flow node), so the bound comes from the bundled flowcharts, which name their type but
+show how flowcharts are written here: steps typed `service` or `function` for their
+colour, beside the decisions and terminals. Their flow and component counts are
+loan_approval 9 and 9, ci_pipeline_retries 7 and 8, incident_triage 7 and 10,
+swiggy_order 4 and 7. Without their `diagram_type`, "not outnumbered" would turn three
+of the four into architecture diagrams; twice as many keeps all four flowcharts (the
+closest, swiggy, at 1.75) and leaves ml_training_pipeline (16) far on the other side.
+docs/lld.yaml (2 decisions among 14 components, `diagram_type: flowchart` like its
+flow-free sibling hld.yaml, for the boxes) would resolve to architecture without its
+type; it names its type, so it does not change.
+
+An architecture diagram keeps a decision's diamond and the terminals' markers: the tile
+rule (`prepare_graph`) leaves a type whose theme shape is a diamond alone, and markers
+are chosen before any tile, so in SVG the gate is the same four-point path and in
+draw.io a `rhombus` cell, as in a flowchart.
+
+Measured over the 54 bundled drawings: ml_training_pipeline is the only output that
+changes, and it renders as the other architecture diagrams do, components as tiles with
+their logo badges. Its crossings stay at 1 and the canvas shrinks from 3733 x 683 to
+3435 x 624; it has more bends (15 to 19), one zigzag and one hook more, and
+`off_centre` falls from 3 to 0. The main line from the registry through the gate,
+the deployer and online inference to the drift detector is now straight. The decision's
+diamond keeps its card size, large beside 44 px tiles. Same CPU time over the harness
+(about 34 s user on both, interleaved). Tests:
+`tests::one_decision_among_components_stays_architecture_and_a_flow_of_steps_stays_flowchart`
+(rdg-schema: six components and one decision resolve to architecture, start, end, two
+decisions, two components and a plain step to flowchart, and two flow nodes with four
+components still to flowchart; on HEAD the first is a flowchart),
+`tests::a_decision_in_an_architecture_diagram_stays_a_diamond_and_its_terminals_markers`
+(rdg-render-drawio: the gate is a `rhombus` cell, start and end are markers, a service
+is a tile; on HEAD the chart is a flowchart) and
+`theme::tests::the_component_types_are_the_types_with_a_category` (rdg-render-core).

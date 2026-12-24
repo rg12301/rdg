@@ -437,6 +437,16 @@ fn default_diagram_type() -> String {
     "auto".to_owned()
 }
 
+/// The architecture component types: every type the built-in themes give a category
+/// (`type_categories` in `rdg-render-core/themes/light.yaml`, which a test there keeps
+/// equal to this list). [`DiagramPayload::resolved_diagram_type`] weighs them against
+/// the flow nodes.
+pub const COMPONENT_TYPES: &[&str] = &[
+    "client", "user", "browser", "frontend", "service", "server", "backend", "function", "lambda", "faas",
+    "database", "db", "storage", "table", "entity", "record", "cache", "redis", "memcache", "queue",
+    "broker", "bus", "proxy", "gateway", "api", "cdn", "auth", "firewall", "external", "third_party",
+];
+
 fn default_node_type() -> String {
     "default".to_owned()
 }
@@ -531,16 +541,21 @@ impl DiagramPayload {
             "state" | "state_machine" | "fsm" => "state",
             "arch" | "architecture" | "system" => "architecture",
             "flow" | "flowchart" | "process" => "flowchart",
-            // Unspecified: a chart with decisions, start/end markers or states is a
-            // flowchart (boxes with the text inside); anything else is an architecture
-            // diagram of components.
+            // Unspecified: a chart with flow nodes (decisions, start/end markers, states)
+            // is a flowchart (boxes with the text inside) unless its components outnumber
+            // them more than two to one; anything else is an architecture diagram of
+            // components (docs section 118). Flowchart steps are often typed `service` or
+            // `function` for their colour, so components alone do not make a diagram an
+            // architecture; one decision among many components does not make a flowchart.
             _ => {
                 let flow_types = [
                     "decision", "condition", "start", "start_state", "initial", "initial_state", "end", "end_state", "final", "final_state", "choice", "branch", "state",
                     "fork", "join", "sync", "synchronization", "bar", "junction", "history", "shallow_history", "history_shallow", "h", "deep_history",
                     "history_deep", "h*", "terminate",
                 ];
-                if self.nodes.iter().any(|n| flow_types.contains(&n.node_type.to_ascii_lowercase().as_str())) {
+                let count = |list: &[&str]| self.nodes.iter().filter(|n| list.contains(&n.node_type.to_ascii_lowercase().as_str())).count();
+                let flow = count(&flow_types);
+                if flow > 0 && count(COMPONENT_TYPES) <= 2 * flow {
                     "flowchart"
                 } else {
                     "architecture"
@@ -2113,6 +2128,20 @@ edges:
         assert_eq!(p.resolved_diagram_type(), "flowchart");
         let p = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, type: service}]\n").unwrap();
         assert_eq!(p.resolved_diagram_type(), "flowchart");
+    }
+
+    #[test]
+    fn one_decision_among_components_stays_architecture_and_a_flow_of_steps_stays_flowchart() {
+        let components = "nodes: [{id: q, type: queue}, {id: d, type: database}, {id: s, type: service}, {id: f, type: function}, \
+                          {id: t, type: storage}, {id: c, type: client}, {id: gate, type: decision}]\n";
+        assert_eq!(DiagramPayload::from_yaml(components).unwrap().resolved_diagram_type(), "architecture");
+        let flow = "nodes: [{id: a, type: start}, {id: b, label: Validate}, {id: c, type: decision}, {id: d, type: service}, \
+                    {id: e, type: function}, {id: f, type: decision}, {id: g, type: end}]\n";
+        assert_eq!(DiagramPayload::from_yaml(flow).unwrap().resolved_diagram_type(), "flowchart");
+        // The bound: components at most twice the flow nodes is a flowchart.
+        let edge = "nodes: [{id: a, type: start}, {id: b, type: service}, {id: c, type: service}, {id: d, type: end}, \
+                    {id: e, type: service}, {id: f, type: function}]\n";
+        assert_eq!(DiagramPayload::from_yaml(edge).unwrap().resolved_diagram_type(), "flowchart");
     }
 
     #[test]

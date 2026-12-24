@@ -1137,6 +1137,25 @@ mod tests {
     }
 
     #[test]
+    fn a_decision_in_an_architecture_diagram_stays_a_diamond_and_its_terminals_markers() {
+        let payload = DiagramPayload::from_yaml(
+            "nodes: [{id: s, type: start}, {id: q, type: queue}, {id: db, type: database}, {id: api, type: service}, {id: fn, type: function}, \
+             {id: st, type: storage}, {id: web, type: client}, {id: w, type: service}, {id: gate, label: Approved?, type: decision}, {id: e, type: end}]\n\
+             edges: [{from: s, to: web}, {from: web, to: api}, {from: api, to: gate}, {from: gate, to: w}, {from: w, to: e}]\n",
+        )
+        .unwrap();
+        assert_eq!(payload.resolved_diagram_type(), "architecture");
+        let xml = render(&payload, "light");
+        let style = |id: &str| {
+            let cell = xml.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}: {xml}"));
+            cell.split("style=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default().to_string()
+        };
+        assert!(style("gate").starts_with("rhombus;"), "{}", style("gate"));
+        assert!(style("s_mark").starts_with("ellipse;") && style("e_mark").starts_with("shape=endState;"), "{xml}");
+        assert!(xml.contains("<mxCell id=\"api_tile\""), "the components are tiles: {xml}");
+    }
+
+    #[test]
     fn test_class_preset_resolution_reflected_in_rendered_style() {
         let payload = DiagramPayload::from_yaml(
             r##"

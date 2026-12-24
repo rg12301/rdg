@@ -154,6 +154,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     neighbour's leg and cut it); the box grows along that face where it is too short.
     Ends without text keep the port pitch, and no bundled drawing changes; docs
     section 117.
+  - *One decision does not make a component diagram a flowchart*: without
+    `diagram_type`, a chart is a flowchart when it has flow nodes (`decision`, `start`,
+    `end`, `state`, `fork`, …) and its components (`service`, `database`, `queue`,
+    `client`, … — every type with a category) are no more than twice as many;
+    otherwise it is an architecture diagram. Before, one flow node was enough, so
+    ml_training_pipeline's single approval gate among sixteen components drew every
+    component as a box instead of a tile; it now draws as an architecture diagram, the
+    gate still a diamond. An explicit `diagram_type` still wins; docs section 118.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

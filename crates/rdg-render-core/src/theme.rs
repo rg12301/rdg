@@ -646,6 +646,15 @@ mod tests {
     }
 
     #[test]
+    fn the_component_types_are_the_types_with_a_category() {
+        let light = Theme::builtin("light").unwrap();
+        let themed: Vec<&str> = light.type_categories.keys().map(String::as_str).collect();
+        let mut listed = rdg_schema::COMPONENT_TYPES.to_vec();
+        listed.sort_unstable();
+        assert_eq!(themed, listed);
+    }
+
+    #[test]
     fn overrides_merge_into_the_extended_theme() {
         let t = Theme::from_yaml("extends: dark\nfont: {family: Inter}\ncategories: {backend: {stroke: \"#ff0000\"}}\n").unwrap();
         assert_eq!(t.mode, Mode::Dark);
