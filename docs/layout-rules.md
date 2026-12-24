@@ -4782,3 +4782,58 @@ direct labels in text inks). Test: `the_lens_formula_matches_a_numeric_count`,
 `sizes_that_leave_a_region_below_zero_are_refused` (rdg-chart),
 `a_venn_payload_reads_sets_in_long_and_short_form` (rdg-schema),
 `test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets` (cli).
+
+## 218. A radar starts at zero, at twelve, and shows at most three profiles (2026-12-24)
+
+A radar (`diagram_type: radar`) shows the profile of one to three things over 3 to 8
+measures that share a scale, so every spoke starts at zero in the centre and the
+first runs to 12 o'clock, the rest clockwise in `axes` order. Radial axes are not
+aligned and a polygon's area grows with the square of its values, so a radar misleads
+more easily than bars (Few 2005; Albo et al. 2016); rdg keeps it to the cases where
+the shape is the message. Fewer than 3 axes is an error that suggests a bar chart; a
+negative value is an error (a polygon's area means nothing below zero), as are `min`,
+a `null` (a hole in the polygon) and a value past the rim; past 8 axes the chart warns
+that the shape now depends on the axes' order more than on the data. At most 3 series
+(the scatter's limit, the palette slots that stay apart pairwise): more overlaid
+polygons stop reading, so the error suggests small multiples.
+
+The grid is concentric polygons, not circles, at the nice ticks of one scale from 0 to
+`max` (default: the data's largest value made round, about one ring per
+`radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
+line as the series' own edges do. Ring values are written once, along the first
+spoke, each on a small chip of the surface colour drawn over the series so a crossing
+outline never hides a number; the chips start `radar.tick_gap` right of the spoke,
+clear of the dots on it. A spoke may carry its own scale (`{name: Cost, max: 9000}`):
+then the rings mark shares of each rim, no ring carries a value, every spoke names its
+rim value in a muted line under its name, and the report says so.
+
+Each series is one closed path: a 2 px outline in its palette colour over a 15 %
+fill (`radar.fill_opacity`; the dataviz method's light area fill), the larger areas
+first so a smaller profile lies on top, then a dot (the line kind's marker: radius 4
+in a 2 px surface ring) at every value, `markers: false` leaving them off. Two or
+more series take the header legend; one takes none. Spoke names sit `radar.label_gap`
+outside the rim, anchored away from it by their angle: right of the centre they start
+at their point, left of it they end there, at 12 and 6 o'clock they are centred; the
+box slides vertically with the angle's cosine, from standing on its point at 12 to
+hanging under it at 6, so no name reaches back over the rim. Names wider than
+`radar.wrap_width` wrap, and the names on each side are kept a box apart by isotonic
+regression (`labels::spread`) when many spokes crowd one side. In draw.io each
+polygon and ring is one stencil (fill opacity kept), each spoke a free line, each
+name a text cell and each ring value a chip with its text, so all of it edits in place.
+
+Measured on the examples: the database evaluation (2 series, 6 axes, `max: 5`) draws
+rings at 1 to 5 and is 598 × 544 px; the service maturity scorecard (1 series, 7
+axes, values up to 90) nices its rim to 100 with rings every 20, has no legend and is
+564 × 495 px. Sources: Few (2005), "Keep radar graphs below the radar – far below",
+*DM Review*; Albo, Lanir, Bak & Rafaeli (2016), "Off the radar: comparative
+evaluation of radial visualization solutions for composite indicators", *IEEE TVCG*
+22(1); Mermaid `radar` (`graticule polygon`, one shared `max`); ECharts radar
+`indicator.max` (a spoke's own scale); Chart.js radial-linear tick backdrops. Test:
+`spokes_start_at_twelve_and_run_clockwise`,
+`the_grid_is_polygons_at_nice_ticks_labelled_on_the_first_spoke`,
+`a_series_is_a_closed_translucent_polygon_with_a_dot_per_value`,
+`spoke_names_sit_outside_the_rim_anchored_by_their_angle`,
+`spokes_with_their_own_max_name_it_and_rings_carry_no_values`,
+`a_radar_refuses_what_its_shape_would_misstate` (rdg-chart),
+`radar_axes_are_names_or_a_name_with_its_own_max` (rdg-schema),
+`test_radar_chart_renders_to_svg_and_drawio` (cli).

@@ -137,6 +137,7 @@ pub struct ChartTheme {
     pub tree: ChartTree,
     pub gitgraph: ChartGitgraph,
     pub venn: ChartVenn,
+    pub radar: ChartRadar,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -466,6 +467,27 @@ pub struct ChartVenn {
     pub gap: f64,
     /// Room a region label keeps from every circle edge, px.
     pub padding: f64,
+}
+
+/// Radar charts: spokes from one centre, polygon rings, a polygon per series. Outlines
+/// and dots take the line tokens (`line.width`, `marker_radius`, `marker_ring`), tick
+/// labels the axis tokens, spoke names the value-label colour.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartRadar {
+    /// Centre to rim, px.
+    pub radius: f64,
+    /// About one ring per this many px of radius.
+    pub ring_spacing: f64,
+    /// Fill opacity of a series' polygon.
+    pub fill_opacity: f64,
+    pub label_size: f64,
+    /// Rim to a spoke's name, px.
+    pub label_gap: f64,
+    /// A spoke name wider than this goes on two lines, px.
+    pub wrap_width: f64,
+    /// The tick-label spoke to its labels, px.
+    pub tick_gap: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

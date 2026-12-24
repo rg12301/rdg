@@ -1774,3 +1774,38 @@ fn test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("UpSet"), "stderr: {stderr}");
 }
+
+const RADAR_YAML: &str = "diagram_type: radar\ntitle: Database choice\nmax: 5\naxes: [Reads, Writes, Scaling, Ops, Ecosystem, Cost]\nseries:\n  - {name: Postgres, values: [4.5, 3.5, 2, 4.5, 5, 4]}\n  - {name: Cockroach, values: [3, 3.5, 5, 3, 2.5, 2.5]}\n";
+
+#[test]
+fn test_radar_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_radar_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], RADAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Two translucent polygons and a dot per value, every spoke named.
+    assert_eq!(svg.matches("fill-opacity=\"0.15\"").count(), 2, "{svg}");
+    assert_eq!(svg.matches("<circle").count(), 12, "{svg}");
+    assert!(svg.contains("<title>Cockroach · Scaling: 5</title>") && svg.contains(">Ecosystem</text>"), "{svg}");
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_radar_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], RADAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // The polygons (and the five rings) are editable stencils, spoke names text cells.
+    assert_eq!(xml.matches("shape=stencil(").count(), 7, "{xml}");
+    assert_eq!(xml.matches("fillOpacity=15;").count(), 2);
+    assert!(xml.contains(r#"value="Ecosystem" style="text;"#), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], RADAR_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: radar chart"));
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &RADAR_YAML.replace("[4.5, 3.5, 2,", "[4.5, -3.5, 2,"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("series[0].values[1]") && stderr.contains("below 0"), "stderr: {stderr}");
+}

@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +48,8 @@ pub enum ChartKind {
     Gitgraph,
     /// Two or three sets as overlapping circles, sized by their counts when given.
     Venn,
+    /// Series as closed polygons over spokes from one centre (a spider chart).
+    Radar,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -206,7 +208,7 @@ pub struct ChartPayload {
     /// Heatmaps: the low end of the colour domain (default: the data's, made round).
     #[serde(default)]
     pub min: Option<f64>,
-    /// Heatmaps: the high end of the colour domain.
+    /// Heatmaps: the high end of the colour domain. Radar: the value at the rim.
     #[serde(default)]
     pub max: Option<f64>,
     /// Heatmaps and treemaps: how cell values (and legend ticks) are written.
@@ -237,6 +239,34 @@ pub struct ChartPayload {
     /// Venn: what two or three sets share.
     #[serde(default)]
     pub overlaps: Vec<VennOverlap>,
+    /// Radar: the spokes, clockwise from 12 o'clock.
+    #[serde(default)]
+    pub axes: Vec<RadarAxis>,
+}
+
+/// One radar spoke: its name, and its own value at the rim when it has its own scale.
+/// Written as a name, or `{name, max}`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadarAxis {
+    pub name: String,
+    pub max: Option<f64>,
+}
+
+impl<'de> Deserialize<'de> for RadarAxis {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Long {
+            #[serde(alias = "label", deserialize_with = "scalar_label")]
+            name: String,
+            #[serde(default)]
+            max: Option<f64>,
+        }
+        match serde_yaml::Value::deserialize(d)? {
+            v @ serde_yaml::Value::Mapping(_) => serde_yaml::from_value::<Long>(v).map(|l| RadarAxis { name: l.name, max: l.max }).map_err(de::Error::custom),
+            v => Ok(RadarAxis { name: scalar_text(&v)?, max: None }),
+        }
+    }
 }
 
 /// One node of a tree in the flat form: an `id`, its `label` and the `parent` it
@@ -892,6 +922,7 @@ impl ChartPayload {
             "tree" | "orgchart" => Ok(ChartKind::Tree),
             "gitgraph" => Ok(ChartKind::Gitgraph),
             "venn" => Ok(ChartKind::Venn),
+            "radar" => Ok(ChartKind::Radar),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -905,7 +936,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     },
     "series": {
       "type": "array",
-      "description": "Charts: the series (at most the theme palette's length, 8, a scatter's 3; fold the rest into \"Other\"), each with one value per category or its own points",
+      "description": "Charts: the series (at most the theme palette's length, 8, a scatter's or radar's 3; fold the rest into \"Other\"), each with one value per category (radar: per axis) or its own points",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -1014,7 +1045,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "scale": { "type": "string", "enum": ["sequential", "diverging"], "default": "sequential", "description": "Heatmaps: one hue light to dark (sequential), or two hues either side of a neutral midpoint (diverging)" },
     "midpoint": { "type": "number", "default": 0, "description": "Heatmaps, diverging: the value drawn in the neutral colour" },
     "min": { "type": "number", "description": "Heatmaps: the low end of the colour domain (default: the data's, made round)" },
-    "max": { "type": "number", "description": "Heatmaps: the high end of the colour domain (default: the data's, made round)" },
+    "max": { "type": "number", "description": "Heatmaps: the high end of the colour domain (default: the data's, made round). Radar: the value at the rim of every spoke without its own max (default: the data's, made round)" },
     "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "Heatmaps and treemaps: how cell values (and legend ticks) are written (as an axis `format`)" },
     "legend_title": { "type": "string", "description": "Heatmaps: the colour legend's title" },
     "items": { "type": "array", "items": { "$ref": "#/definitions/treemap_item" }, "description": "Treemaps: the top-level items (at most 8, each a palette colour; fold the rest into \"Other\"), nested under `children`" },
@@ -1072,9 +1103,28 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
         }
       }
     },
+    "axes": {
+      "type": "array",
+      "minItems": 3,
+      "description": "Radar: the spokes, clockwise from 12 o'clock (3 to 8 read well); series values follow this order",
+      "items": {
+        "oneOf": [
+          { "type": ["string", "number"], "description": "The spoke's name; it shares the chart's scale" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": ["string", "number"] },
+              "max": { "type": "number", "exclusiveMinimum": 0, "description": "This spoke's own value at the rim (its own scale)" }
+            }
+          }
+        ]
+      }
+    },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -1090,7 +1140,8 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } },
       { "if": { "properties": { "diagram_type": { "enum": ["gitgraph"] } } }, "then": { "required": ["commits"] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["venn"] } } }, "then": { "required": ["sets"] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["venn"] } } }, "then": { "required": ["sets"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["radar"] } } }, "then": { "required": ["axes", "series"] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -1326,6 +1377,16 @@ mod tests {
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: venn\nsets: [{label: a, sise: 1}]\n").unwrap_err());
         assert!(e.contains("did you mean `size`"), "{e}");
         assert!(ChartPayload::from_yaml("diagram_type: venn\nsets: [{size: 1}]\n").is_err(), "a set needs an id or a label");
+    }
+
+    #[test]
+    fn radar_axes_are_names_or_a_name_with_its_own_max() {
+        let p = ChartPayload::from_yaml("diagram_type: radar\nmax: 5\naxes: [Speed, 2026, {name: Cost, max: 9000}]\nseries: [{name: A, values: [1, 2, 3000]}]\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Radar);
+        assert_eq!(p.axes, [RadarAxis { name: "Speed".into(), max: None }, RadarAxis { name: "2026".into(), max: None }, RadarAxis { name: "Cost".into(), max: Some(9000.0) }]);
+        assert_eq!(p.max, Some(5.0));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: radar\naxes: [{name: a, mx: 1}]\n").unwrap_err());
+        assert!(e.contains("did you mean `max`"), "{e}");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, `radar`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -17,6 +17,7 @@ mod line;
 mod mindmap;
 mod pie;
 mod quadrant;
+mod radar;
 mod timeline;
 mod sankey;
 mod treemap;
@@ -127,6 +128,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Tree => tree::issues(payload, theme.chart.palette.len()),
         ChartKind::Gitgraph => gitgraph::issues(payload, theme.chart.palette.len()),
         ChartKind::Venn => venn::issues(payload),
+        ChartKind::Radar => radar::issues(payload, theme.chart.point.max_series),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
@@ -134,7 +136,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Bar => {}
         ChartKind::Scatter | ChartKind::Quadrant => issues.extend(not_for(&name, &other_kinds_data(payload))),
         ChartKind::Line | ChartKind::Area => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
-        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree => {
+        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree | ChartKind::Radar => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
         ChartKind::Gitgraph | ChartKind::Venn => {
@@ -147,6 +149,9 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
     }
     if kind != ChartKind::Venn {
         issues.extend(not_for(&name, &[("sets", !payload.sets.is_empty()), ("overlaps", !payload.overlaps.is_empty())]));
+    }
+    if kind != ChartKind::Radar {
+        issues.extend(not_for(&name, &[("axes", !payload.axes.is_empty())]));
     }
     issues
 }
@@ -177,5 +182,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Tree => Ok(tree::layout(payload, &ctx)),
         ChartKind::Gitgraph => Ok(gitgraph::layout(payload, &ctx)),
         ChartKind::Venn => Ok(venn::layout(payload, &ctx)),
+        ChartKind::Radar => Ok(radar::layout(payload, &ctx)),
     }
 }

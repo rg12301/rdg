@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="564" height="495" viewBox="0 0 564 495" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Payments API maturity scorecard</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Share of the production-readiness checklist met in each area, November review</text>
+  <line x1="24" y1="84" x2="539" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <path d="M314 264L339.02 276.05L345.2 303.12L327.88 324.83L300.12 324.83L282.8 303.12L288.98 276.05Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M314 232L364.04 256.1L376.4 310.24L341.77 353.66L286.23 353.66L251.6 310.24L263.96 256.1Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M314 200L389.06 236.14L407.59 317.36L355.65 382.49L272.35 382.49L220.41 317.36L238.94 236.14Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M314 168L414.07 216.19L438.79 324.48L369.54 411.32L258.46 411.32L189.21 324.48L213.93 216.19Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M314 136L439.09 196.24L469.99 331.6L383.42 440.16L244.58 440.16L158.01 331.6L188.91 196.24Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="314" y2="136" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="314" y1="296" x2="439.09" y2="196.24" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="469.99" y2="331.6" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="383.42" y2="440.16" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="244.58" y2="440.16" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="158.01" y2="331.6" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="314" y1="296" x2="188.91" y2="196.24" stroke="#e3e7ed" stroke-width="1"/>
+  <text x="314" y="120.44" text-anchor="middle" font-size="12" fill="#111827">Observability</text>
+  <text x="448.48" y="188.25" text-anchor="start" font-size="12" fill="#111827">Testing</text>
+  <text x="481.69" y="340.61" text-anchor="start" font-size="12" fill="#111827">Security</text>
+  <text x="388.63" y="462.8" text-anchor="start" font-size="12" fill="#111827">Documentation</text>
+  <text x="239.37" y="462.8" text-anchor="end" font-size="12" fill="#111827">Incident response</text>
+  <text x="146.31" y="340.61" text-anchor="end" font-size="12" fill="#111827">Deployment safety</text>
+  <text x="179.52" y="188.25" text-anchor="end" font-size="12" fill="#111827">Capacity planning</text>
+  <g>
+    <title>Payments API</title>
+    <path d="M314 160L404.07 224.17L454.39 328.04L345.24 360.87L266.79 394.03L189.21 324.48L266.46 258.09Z" fill="#257de0" fill-opacity="0.15" stroke="#257de0" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Observability: 85</title>
+    <circle cx="314" cy="160" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Testing: 72</title>
+    <circle cx="404.07" cy="224.17" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Security: 90</title>
+    <circle cx="454.39" cy="328.04" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Documentation: 45</title>
+    <circle cx="345.24" cy="360.87" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Incident response: 68</title>
+    <circle cx="266.79" cy="394.03" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Deployment safety: 80</title>
+    <circle cx="189.21" cy="324.48" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Payments API · Capacity planning: 38</title>
+    <circle cx="266.46" cy="258.09" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <rect x="324" y="256.58" width="17.2" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="326" y="268.16" text-anchor="start" font-size="11" fill="#5b6474">20</text>
+  <rect x="324" y="224.58" width="17.2" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="326" y="236.16" text-anchor="start" font-size="11" fill="#5b6474">40</text>
+  <rect x="324" y="192.58" width="17.2" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="326" y="204.16" text-anchor="start" font-size="11" fill="#5b6474">60</text>
+  <rect x="324" y="160.57" width="17.2" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="326" y="172.16" text-anchor="start" font-size="11" fill="#5b6474">80</text>
+  <rect x="324" y="128.57" width="23.8" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="326" y="140.16" text-anchor="start" font-size="11" fill="#5b6474">100</text>
+</svg>

@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree, radar): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -722,7 +722,7 @@ CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
-`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph` or `venn`. It has no nodes, edges or groups; title, description, theme,
+`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn` or `radar`. It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -1078,6 +1078,29 @@ VENN
   each region shows its label and its own count (a pair's size less what all three
   share), outside on a leader when it does not fit. An overlap larger than one of its
   sets, or naming an unknown set, is an error.
+
+RADAR
+  The profile of one to three things over 3 to 8 measures on one scale:
+  `diagram_type: radar`. Spokes run from 12 o'clock clockwise, in `axes` order.
+
+  diagram_type: radar
+  title: Choosing the orders database
+  max: 5                               # the value at the rim (default: data, nice'd)
+  axes: [Read latency, Write throughput, Horizontal scaling, Operability]
+  series:                              # at most 3; one value per axis, in order
+    - {name: PostgreSQL, values: [4.5, 3.5, 2, 4.5]}
+    - {name: CockroachDB, values: [3, 3.5, 5, 3]}
+  markers: auto                        # false: no dot at each value
+  format: auto                         # how ring values are written
+
+  Own scale  {name: Cost, max: 9000} gives a spoke its own rim; then the rings
+          mark shares of each rim and every spoke names its max (the report says so).
+  Zero    The centre is 0 on every spoke: values >= 0 (a negative is an error,
+          and so is `min`). A value past its rim is an error naming it.
+  Axes    Fewer than 3 is an error: draw bars. More than 8 warns: a radar's area
+          and shape depend on the axes' order, and crowded spokes stop reading.
+  Series  At most 3 polygons overlap legibly; more is an error (small multiples).
+          Two or more take a legend. Ring values sit on the first spoke only.
 ";
 
 pub fn text(topic: Topic) -> String {

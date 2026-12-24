@@ -138,6 +138,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     outside their circles, region counts at each region's most open point or on a
     leader; 4 or more sets, an overlap larger than a set, or an unknown set is an
     error; docs section 214.
+  - *Radar charts*: `diagram_type: radar` draws up to three `series` over 3 to 8
+    `axes`: spokes from 12 o'clock clockwise, zero at the centre, concentric
+    polygon rings at nice ticks valued on the first spoke only, and each series a
+    closed 2 px outline over a 15 % fill with a dot per value; spoke names sit
+    outside the rim, anchored away from it by their angle; `max` (or a spoke's own
+    `{name, max}`) sets the rim; fewer than 3 axes, a negative value or a missing
+    one is an error, past 8 axes a warning; polygons are draw.io stencils; docs
+    section 218.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
