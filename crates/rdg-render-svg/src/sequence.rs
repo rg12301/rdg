@@ -81,8 +81,9 @@ pub fn render_sequence_svg(
     }
 
     // Participant groups, behind everything.
+    let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
     for g in &seq.groups {
-        let gl = group_look(theme, &compiled.groups[g.group]);
+        let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let mut a = vec![
             ("x", f1(g.x)),
             ("y", f1(g.y)),

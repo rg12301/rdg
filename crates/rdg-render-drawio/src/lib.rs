@@ -155,10 +155,11 @@ pub fn render_drawio(
     // A group's cell id and absolute top-left, for the cells placed inside it.
     let cell_of = |g: usize| rects[g].map(|(x, y, _, _)| (compiled.groups[g].id.as_str(), (x.round(), y.round())));
     let parent_of = |g: Option<usize>| g.and_then(cell_of).unwrap_or(("1", (0.0, 0.0)));
+    let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let (parent_id, (px, py)) = parent_of(compiled.group_tree.parent[gi]);
-        let look = group_look(theme, group);
+        let look = group_look(theme, group).on_fill(theme, group, backdrops[gi].as_deref());
         let style_owned = group_style(theme, &look);
         // The title as the layout measured it: split onto two lines when long.
         let title = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
@@ -203,7 +204,7 @@ pub fn render_drawio(
             Some(p) => p,
             None => continue,
         };
-        let look = node_look(theme, node_data);
+        let look = node_look(theme, node_data).on_fill(theme, node_data, tokens, compiled.group_of(node_idx).and_then(|g| backdrops[g].as_deref()));
         let tooltip = node_data.metadata.as_deref().unwrap_or("");
         let is_icon_node = look.shape == "icon";
         let is_tile = look.shape == "tile";

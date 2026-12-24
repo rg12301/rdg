@@ -5202,3 +5202,48 @@ polygon, no box between them; on HEAD both are plain rects) and
 `tests::one_ink_flowchart_legend_draws_other_as_its_decisions_diamond`
 (rdg-render-drawio: the Backend swatch is a glyph cell and Other a `rhombus`; on HEAD
 neither).
+
+## 127. Text on an author's fill reads on that fill (2026-12-24)
+
+A group's `fill:` is drawn as the author wrote it, opaque and in any theme, but the text
+the renderer sets straight on it took the theme's colours, which are chosen for the
+theme's own canvas and tints. custom_style's core group is filled `#eef2ff` (pale
+indigo): in `light` its title reads 5.79:1 and the caption under its `orders-api` tile
+15.86:1, but in `dark` the title took `#8090a5` (2.91:1, section 125), the caption the
+dark theme's light ink `#f8fafc` (1.07:1, gone) and the tile's detail line `[Go]`
+`#94a3b8` (2.29:1). A dark fill in `light` fails the same way: on `#1e293b` the title
+read 2.26:1, a caption 1.21:1, a detail line 2.45:1.
+
+The rule: text the renderer draws straight on a group's fill reads at least 4.5:1
+against what lies under it, wherever an author's `fill:` is part of that. "Straight on"
+means a group's title, and the caption and detail lines of a node drawn without a card
+of its own: a tile, a node drawn as its logo, a flowchart or state marker (start, end,
+choice, junction, history, terminate) whose caption sits under the mark, and a fork or
+join bar's label. What lies under it is the group's paint over every enclosing group's
+over the canvas (a fill at its alpha, inner over outer), so a theme-tinted group inside
+an author's fill counts too. Such text keeps the colour it had when that colour passes;
+otherwise it takes whichever of the theme's two inks reads better there: its text
+colour (`text.primary`) or its canvas colour (`canvas.background`, the ink a tile's glyph
+already takes on its tile). On a mid-tone fill where neither reaches 4.5:1, pure black
+or pure white, whichever reads better (one of them always reaches 4.58:1). An author's
+`text_color` on the group or the node wins, as written. The fill is never recoloured:
+it is the author's colour, and the text is what has to read on it.
+
+Stacks with no author's `fill:` are left alone (section 125 already makes the theme's
+tints read), as are the one-ink themes, which ignore `fill:`. The same applies to a
+sequence diagram's participant groups. Not covered: edge labels, which stand on their
+own background chip (section 99), and a node with a card of its own, whose text stands
+on that card; a card whose tint is translucent shows the group's fill through it, which
+this rule does not measure.
+
+custom_style in `dark` now draws its title, `orders-api` and `[Go]` in `#020617`
+(18.04:1 on `#eef2ff`); on `#1e293b` in `light` they take `#f7f8fa` (13.77:1), and in
+`dark` the title moves from `#8090a5` (4.49:1) to `#f8fafc` while the caption and detail
+line, which pass, keep theirs. Over the 54 harness drawings in `light`, `dark`,
+`mono-light`, `mono-dark` and `classic`, SVG and draw.io, only custom_style in `dark`
+changes: those three colours (`fill` in SVG, `fontColor` and the detail line's `color`
+in draw.io). Every bundled output is byte-identical, and no layout metric moves. Test:
+`tests::text_on_an_authors_group_fill_reads_on_that_fill` (rdg-render-svg: a tile in a
+group filled `#eef2ff` in `dark` and `#1e293b` in `light`; the title, the caption and
+the detail line each read at least 4.5:1 on the fill, and a group's own `text_color`
+is drawn as written; on HEAD it fails at once, `dark`'s title at 2.91:1).

@@ -218,6 +218,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     are decisions. Logos now count toward the key, so a one-ink legend keeps Data and
     Messaging for stores and queues drawn as their logos; colour themes key colours on
     the page only, and render as before; docs section 126.
+  - *Text on an author's fill reads on that fill*: a group's title, and the caption
+    and detail lines of a tile, logo, marker or bar inside it, take the theme's text or
+    canvas ink, whichever reads, when the colour they had falls under 4.5:1 on the
+    group's own `fill:` (in `dark`, custom_style's pale `#eef2ff` group showed its title
+    at 2.91:1 and the `orders-api` caption at 1.07:1; both now 18:1). The fill stays as
+    written and a `text_color` still wins; only that drawing in `dark` changes;
+    docs section 127.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

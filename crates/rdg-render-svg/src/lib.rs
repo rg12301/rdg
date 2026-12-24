@@ -334,9 +334,10 @@ pub fn render_svg(
     let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     let (inset_x, inset_y) = rdg_layout::groups::group_title_inset(tokens);
     let (icon_size, icon_gap) = rdg_layout::groups::group_icon_size(tokens);
+    let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
-        let look = group_look(theme, group);
+        let look = group_look(theme, group).on_fill(theme, group, backdrops[gi].as_deref());
         let mut attrs = vec![
             ("x", f1(gx)),
             ("y", f1(gy)),
@@ -460,7 +461,7 @@ pub fn render_svg(
     for node_idx in compiled.graph.node_indices() {
         let nd = &compiled.graph[node_idx];
         let Some(nl) = layout.positions.get(&node_idx) else { continue };
-        let look = node_look(theme, nd);
+        let look = node_look(theme, nd).on_fill(theme, nd, tokens, compiled.group_of(node_idx).and_then(|g| backdrops[g].as_deref()));
         icon_n += 1;
         draw_node(&mut w, theme, tokens, nd, nl, &look, icon_n, &shadow_attr)?;
     }
@@ -1283,6 +1284,31 @@ mod tests {
                 let r = contrast(&look.title_color, &bg);
                 assert!(r >= 4.5, "{name}: group `{}` inside four, {} on {bg}: {r:.2}:1", g.id, look.title_color);
             }
+        }
+    }
+
+    #[test]
+    fn text_on_an_authors_group_fill_reads_on_that_fill() {
+        // A pale `fill:` in `dark` (custom_style's) and a dark one in `light`: the group's
+        // title, a tile's caption and its detail line, drawn straight on the fill, read at
+        // least 4.5:1 on it; a `text_color` of the author's own stays as written.
+        let text_fill = |svg: &str, content: &str| -> String {
+            let at = svg.find(&format!(">{content}<")).unwrap_or_else(|| panic!("`{content}` drawn: {svg}"));
+            let tag = &svg[svg[..at].rfind("<text ").unwrap()..at];
+            attr(tag, "fill").unwrap().to_string()
+        };
+        for (theme, fill) in [("dark", "#eef2ff"), ("light", "#1e293b")] {
+            let yaml = format!(
+                "nodes: [{{id: api, title: orders-api, type: service, language: go}}, {{id: web, title: Web, type: client}}]\nedges: [{{from: web, to: api}}]\ngroups: [{{id: core, label: Core, nodes: [api], fill: '{fill}', color: '#4338ca'}}]\n"
+            );
+            let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), theme);
+            for content in ["Core", "orders-api", "[Go]"] {
+                let ink = text_fill(&svg, content);
+                let r = contrast(&ink, fill);
+                assert!(r >= 4.5, "{theme}: `{content}` in {ink} on the group's {fill}: {r:.2}:1");
+            }
+            let own = yaml.replace("color: '#4338ca'", "color: '#4338ca', text_color: '#4338ca'");
+            assert_eq!(text_fill(&render(&DiagramPayload::from_yaml(&own).unwrap(), theme), "Core"), "#4338ca", "{theme}: the author's text_color");
         }
     }
 

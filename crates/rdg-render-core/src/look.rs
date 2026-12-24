@@ -218,6 +218,99 @@ pub fn group_look(theme: &Theme, g: &GroupDef) -> GroupLook {
     }
 }
 
+/// WCAG AA contrast for small text.
+const MIN_CONTRAST: f64 = 4.5;
+
+/// What lies under text drawn straight on each group (its title, and the captions of
+/// nodes drawn without a card of their own): the group's paint over its parents' over
+/// the canvas. `Some` only where an author's `fill:` is in that stack; on the theme's
+/// own tints `group.title_color` and the theme's inks already read (docs section 125).
+pub fn fill_backdrops(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<String>> {
+    let mut under: Vec<Option<([f64; 3], bool)>> = vec![None; compiled.groups.len()];
+    for gi in compiled.group_tree.outer_first() {
+        let g = &compiled.groups[gi];
+        let below = match compiled.group_tree.parent[gi] {
+            Some(p) => under[p],
+            None => rgb(&theme.canvas.background).map(|c| (c, false)),
+        };
+        let look = group_look(theme, g);
+        let authored = g.fill.is_some() && theme.custom_colors;
+        under[gi] = below.zip(rgb(&look.fill)).map(|((b, any), f)| (std::array::from_fn(|i| b[i] + (f[i] - b[i]) * look.fill_opacity), any || authored));
+    }
+    under.into_iter().map(|u| u.filter(|&(_, authored)| authored).map(|(c, _)| format!("#{:02x}{:02x}{:02x}", c[0].round() as u8, c[1].round() as u8, c[2].round() as u8))).collect()
+}
+
+impl GroupLook {
+    /// The title on an author's `fill:` (`backdrop`, from [`fill_backdrops`]) in an ink
+    /// that reads on it (docs section 127); an author's `text_color` stays as written.
+    pub fn on_fill(mut self, theme: &Theme, g: &GroupDef, backdrop: Option<&str>) -> Self {
+        if let Some(bg) = backdrop.filter(|_| g.text_color.is_none() || !theme.custom_colors) {
+            self.title_color = ink_on(theme, &self.title_color, bg);
+        }
+        self
+    }
+}
+
+impl NodeLook {
+    /// A node drawn without a card of its own (a tile, a logo, a flowchart marker, a
+    /// bar) sets its caption on the canvas, which inside a group is the group's paint:
+    /// on an author's `fill:` (`backdrop`) its caption and detail lines take an ink that
+    /// reads there (docs section 127). An author's `text_color` stays as written.
+    pub fn on_fill(mut self, theme: &Theme, nd: &NodeData, tokens: &DesignTokens, backdrop: Option<&str>) -> Self {
+        let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || self.shape == "bar";
+        if let Some(bg) = backdrop.filter(|_| on_canvas && (nd.text_color.is_none() || !theme.custom_colors)) {
+            self.title_color = ink_on(theme, &self.title_color, bg);
+            self.detail_color = ink_on(theme, &self.detail_color, bg);
+        }
+        self
+    }
+}
+
+/// `default` when it reads at least 4.5:1 on `backdrop` (or either is no `#rrggbb`);
+/// else whichever of the theme's two inks, its text colour and its canvas colour (the
+/// ink a tile's glyph takes on its colour), reads better there; and should neither
+/// reach 4.5:1 (a mid-tone fill), pure black or white, one of which always does.
+fn ink_on(theme: &Theme, default: &str, backdrop: &str) -> String {
+    let ratio = |c: &str| rgb(c).zip(rgb(backdrop)).map(|(a, b)| contrast(a, b));
+    if ratio(default).is_none_or(|r| r >= MIN_CONTRAST) {
+        return default.to_string();
+    }
+    let best = [&theme.text.primary, &theme.canvas.background]
+        .into_iter()
+        .filter_map(|c| ratio(c).map(|r| (c, r)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .filter(|&(_, r)| r >= MIN_CONTRAST);
+    match best {
+        Some((c, _)) => c.clone(),
+        None if ratio("#000000") >= ratio("#ffffff") => "#000000".into(),
+        None => "#ffffff".into(),
+    }
+}
+
+/// `#rrggbb` or `#rgb` as 0–255 channels.
+fn rgb(c: &str) -> Option<[f64; 3]> {
+    let h = c.trim().strip_prefix('#')?;
+    let ch = |s: &str| u8::from_str_radix(s, 16).ok().map(f64::from);
+    match h.len() {
+        6 => Some([ch(&h[0..2])?, ch(&h[2..4])?, ch(&h[4..6])?]),
+        3 => Some([ch(&h[0..1])? * 17.0, ch(&h[1..2])? * 17.0, ch(&h[2..3])? * 17.0]),
+        _ => None,
+    }
+}
+
+/// WCAG 2 contrast ratio of two 0–255 sRGB colours.
+fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let lum = |c: [f64; 3]| {
+        let lin = |v: f64| {
+            let s = v / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
+    };
+    let (la, lb) = (lum(a), lum(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
 /// An edge's final look: its style from the theme, then its own overrides.
 pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
     let mut e = theme.edge_look(ed.edge_style.as_deref());

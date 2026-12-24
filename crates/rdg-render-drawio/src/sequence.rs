@@ -135,8 +135,9 @@ pub fn render_sequence_drawio(
     };
 
     // Participant groups.
+    let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
     for g in &seq.groups {
-        let gl = group_look(theme, &compiled.groups[g.group]);
+        let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let style = format!(
             "rounded=1;absoluteArcSize=1;arcSize={};html=1;whiteSpace=wrap;fillColor={};fillOpacity={};strokeColor={};strokeWidth={};{}verticalAlign=top;align=left;spacingLeft={};spacingTop={};fontFamily={};fontSize={};fontColor={};fontStyle={};connectable=0;",
             2.0 * gl.corner_radius,
