@@ -336,16 +336,46 @@ pub fn caption_mark(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f
 
 /// A fork or join's synchronisation bar: across the flow, as long as the ports of its
 /// busier side need at the minimum port pitch (at least three of them), and
-/// [`DesignTokens::bar_thickness`] along it (docs section 114).
+/// [`DesignTokens::bar_thickness`] along it (docs section 114). A label grows the box
+/// past the bar's end to hold it ([`bar_parts`], docs section 116).
 fn bar_size(compiled: &CompiledGraph, idx: NodeIndex, config: &LayoutConfig) -> (f64, f64) {
     let side = |dir| compiled.graph.edges_directed(idx, dir).filter(|e| e.source() != e.target()).count();
     let busier = side(petgraph::Direction::Incoming).max(side(petgraph::Direction::Outgoing)).max(3);
     // n ports over 70% of a face sit `0.7 * len / (n + 1)` apart (as `grow_for_degree`).
     let len = ((busier + 1) as f64 * config.tokens.min_port_pitch() / 0.7 / 4.0).ceil() * 4.0;
     let thick = config.tokens.bar_thickness();
+    let label = bar_label_size(&compiled.graph[idx], &config.tokens);
     match config.direction {
-        LayoutDirection::TopToBottom => (len, thick),
-        LayoutDirection::LeftToRight => (thick, len),
+        LayoutDirection::TopToBottom => (len + label.map_or(0.0, |(w, _)| thick + w), thick),
+        LayoutDirection::LeftToRight => (label.map_or(thick, |(w, _)| w.max(thick)), len + label.map_or(0.0, |(_, h)| thick + h)),
+    }
+}
+
+/// Size of the label a fork or join prints beside its bar (docs section 116): its
+/// caption lines in the caption's font, whole pixels; `None` for an unlabelled bar.
+pub fn bar_label_size(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<(f64, f64)> {
+    let t = match nd.font_size {
+        Some(fs) => DesignTokens { font_size: fs, detail_font_size: fs * tokens.detail_font_size / tokens.font_size, ..*tokens },
+        None => *tokens,
+    };
+    let (w, h) = caption_text_size(nd, &t);
+    (h > 0.0).then(|| (w.ceil(), h.ceil()))
+}
+
+/// A fork or join's drawn bar inside its box, and the box of its label (docs section
+/// 116). The label sits a bar's thickness past the bar's end, where [`bar_size`] grew
+/// the box for it: in a top-to-bottom flow past the right end, centred on the bar; in
+/// `direction: lr` past the bottom end, the box as wide as the label and the bar centred
+/// across it. An unlabelled bar is its box.
+pub fn bar_parts(nl: &NodeLayout, thick: f64, label: Option<(f64, f64)>) -> (NodeLayout, Option<NodeLayout>) {
+    let Some((w, h)) = label else { return (nl.clone(), None) };
+    // Across a top-to-bottom flow the box is as thick as the bar.
+    if nl.height <= thick + 0.5 {
+        let bar = NodeLayout { x: nl.x, y: nl.y, width: nl.width - thick - w, height: nl.height };
+        (bar, Some(NodeLayout { x: nl.x + nl.width - w, y: nl.y + (nl.height - h) / 2.0, width: w, height: h }))
+    } else {
+        let bar = NodeLayout { x: nl.x + (nl.width - thick) / 2.0, y: nl.y, width: thick, height: nl.height - thick - h };
+        (bar, Some(NodeLayout { x: nl.x + (nl.width - w) / 2.0, y: nl.y + nl.height - h, width: w, height: h }))
     }
 }
 
@@ -355,17 +385,21 @@ fn bar_size(compiled: &CompiledGraph, idx: NodeIndex, config: &LayoutConfig) -> 
 /// line with its node (docs section 115). Never shorter than [`bar_size`]: a span that
 /// fits keeps the placed bar, slid only as far as needed to cover it. Only neighbours in
 /// the bar's own group count, and the bar stops a node spacing short of any other node
-/// across the flow from it.
+/// across the flow from it, its label included (docs section 116).
 fn stretch_bars(compiled: &CompiledGraph, result: &mut LayoutResult, config: &LayoutConfig) {
     let margin = config.tokens.min_port_pitch() / 2.0;
     let gap = f64::from(config.node_spacing);
+    let thick = config.tokens.bar_thickness();
     for bar in compiled.graph.node_indices().filter(|&n| marker_shape(&compiled.graph[n].node_type) == Some("bar")) {
-        let Some(b) = result.positions.get(&bar).cloned() else { continue };
+        let Some(placed) = result.positions.get(&bar).cloned() else { continue };
+        let (b, _) = bar_parts(&placed, thick, bar_label_size(&compiled.graph[bar], &config.tokens));
         // (start, length) across the flow, and along it.
         let across = b.width >= b.height;
         let cross = |nl: &NodeLayout| if across { (nl.x, nl.width) } else { (nl.y, nl.height) };
         let along = |nl: &NodeLayout| if across { (nl.y, nl.height) } else { (nl.x, nl.width) };
-        let ((b0, blen), (f0, flen)) = (cross(&b), along(&b));
+        let ((b0, blen), (f0, flen)) = (cross(&b), along(&placed));
+        // How far the box runs on past the bar's end, to the label.
+        let room = cross(&placed).1 - blen;
         let group = compiled.group_of(bar);
         let inside = |n| group.is_none_or(|g| compiled.group_of(n).is_some_and(|d| compiled.group_tree.contains(g, d)));
         // Centres across the flow of the nodes arrows from (or to) the bar meet.
@@ -398,14 +432,14 @@ fn stretch_bars(compiled: &CompiledGraph, result: &mut LayoutResult, config: &La
             if c0 + clen / 2.0 < b0 + blen / 2.0 {
                 lo = lo.max((c0 + clen + gap).min(b0));
             } else {
-                hi = hi.min((c0 - gap).max(b0 + blen));
+                hi = hi.min((c0 - gap - room).max(b0 + blen));
             }
         }
         let nl = result.positions.get_mut(&bar).expect("the bar was placed above");
         if across {
-            (nl.x, nl.width) = (lo, hi - lo);
+            (nl.x, nl.width) = (lo, hi - lo + room);
         } else {
-            (nl.y, nl.height) = (lo, hi - lo);
+            (nl.y, nl.height) = (lo, hi - lo + room);
         }
     }
 }
@@ -423,9 +457,8 @@ pub fn caption_gap(tokens: &DesignTokens) -> f64 {
     tokens.px(0.5)
 }
 
-/// Box for a `mark`-sized shape with the node's caption lines (and technology line)
-/// underneath, rounded up to 4px.
-fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f64, f64) {
+/// Width and height of a node's caption lines (and technology line), unrounded.
+fn caption_text_size(data: &rdg_graph::NodeData, t: &DesignTokens) -> (f64, f64) {
     let lines: Vec<LabelLine> = node_lines(data, t.wrap_chars_normal).into_iter().filter(|l| !l.text.trim().is_empty()).collect();
     let font = |l: &LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
     let mut text_w = lines.iter().map(|l| strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
@@ -434,6 +467,13 @@ fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f
         text_w = text_w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
         text_h += t.line_height(t.detail_font_size);
     }
+    (text_w, text_h)
+}
+
+/// Box for a `mark`-sized shape with the node's caption lines (and technology line)
+/// underneath, rounded up to 4px.
+fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f64, f64) {
+    let (text_w, text_h) = caption_text_size(data, t);
     let w = (text_w + t.px(2.0)).max(mark + t.px(2.0));
     // No caption (an unlabelled start or end dot): the box is the mark.
     let h = if text_h > 0.0 { mark + caption_gap(t) + text_h } else { mark };

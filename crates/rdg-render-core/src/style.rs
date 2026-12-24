@@ -42,8 +42,9 @@ pub enum Outline {
     /// A state's pill: a box whose corners are quarter circles of [`pill_radius`].
     Pill,
     /// A fork or join's bar: a thin box with fully rounded ends, met along its long
-    /// faces (docs sections 114 and 115).
-    Bar,
+    /// faces (docs sections 114 and 115), `thick` px across; a `label` (its size) grows
+    /// the box past the bar's end ([`rdg_layout::bar_parts`], docs section 116).
+    Bar { thick: f64, label: Option<(f64, f64)> },
 }
 
 /// Corner radius of the pill both renderers draw for a state (draw.io's `arcSize=40`).
@@ -78,7 +79,7 @@ pub fn outline_of(nd: &rdg_graph::NodeData, tokens: &rdg_layout::DesignTokens) -
         return Outline::Captioned { mark, shape };
     }
     if rdg_layout::marker_shape(&nd.node_type) == Some("bar") {
-        return Outline::Bar;
+        return Outline::Bar { thick: tokens.bar_thickness(), label: rdg_layout::bar_label_size(nd, tokens) };
     }
     match nd.shape.as_deref() {
         Some("cylinder") => Outline::Cylinder { cap: tokens.cylinder_cap },

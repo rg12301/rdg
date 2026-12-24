@@ -421,14 +421,6 @@ pub fn validate_against_theme(payload: &DiagramPayload, theme: &rdg_render_core:
                 hint: did_you_mean(&ty, known.iter().copied()).or_else(|| Some("see `rdg --help` NODE TYPES".into())),
             });
         }
-        if rdg_graph::marker_shape(&ty) == Some("bar") && (!n.label.trim().is_empty() || n.text().is_some()) {
-            out.push(Diagnostic {
-                level: Level::Warning,
-                path: format!("nodes[{i}].label"),
-                message: format!("a `{}` is drawn as a bar, which prints no caption", n.node_type),
-                hint: Some("drop the label, or put it on the arrow in or out".into()),
-            });
-        }
     }
     // Colour means category: a hand-picked colour breaks that code (and the legend).
     if theme.custom_colors {
@@ -563,13 +555,12 @@ mod tests {
     }
 
     #[test]
-    fn uml_pseudo_states_are_known_and_a_labelled_bar_warns() {
+    fn uml_pseudo_states_are_known() {
         let d = diags(
             "diagram_type: state\nnodes:\n  - {id: f, type: fork}\n  - {id: j, label: Sync, type: join}\n  - {id: h, type: H*}\n  - {id: x, type: junction}\n  - {id: t, type: terminate}\n\
              edges:\n  - {from: f, to: h}\n  - {from: h, to: j}\n  - {from: j, to: x}\n  - {from: x, to: t}\n",
         );
-        assert_eq!(d.len(), 1, "{d:#?}");
-        assert!(d[0].contains("nodes[1].label") && d[0].contains("prints no caption"), "{d:#?}");
+        assert!(d.is_empty(), "{d:#?}");
     }
 
     #[test]

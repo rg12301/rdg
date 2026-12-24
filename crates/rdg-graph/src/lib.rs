@@ -233,7 +233,7 @@ pub enum NotePlacement {
 /// Flowchart marker drawn as a small fixed shape with its caption underneath, from a
 /// node's type (any case): `start`, `end`, `choice`, and the UML pseudo-states
 /// `junction`, `history`, `deep_history` and `terminate`; or `bar`, a fork or join's
-/// synchronisation bar, which carries no caption (docs section 114). The one list of
+/// synchronisation bar, whose label sits beside it (docs sections 114 and 116). The one list of
 /// marker aliases: what is drawn as a marker is also what drops an unlabelled caption
 /// (docs section 106).
 pub fn marker_shape(node_type: &str) -> Option<&'static str> {
@@ -338,11 +338,8 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
         let data = NodeData {
             id: node_def.id.clone(),
             // A start/end dot or a choice diamond with no label stays unlabelled: its
-            // id is a handle for edges, not a caption to print. A fork or join's bar never
-            // prints one (docs section 114).
-            label: if (node_def.label.trim().is_empty() && node_def.text().is_none() && marker_shape(&node_def.node_type).is_some())
-                || marker_shape(&node_def.node_type) == Some("bar")
-            {
+            // id is a handle for edges, not a caption to print.
+            label: if node_def.label.trim().is_empty() && node_def.text().is_none() && marker_shape(&node_def.node_type).is_some() {
                 String::new()
             } else {
                 node_def.resolved_label()
@@ -987,12 +984,12 @@ edges: []
         ] {
             assert_eq!(marker_shape(ty), Some(marker), "{ty}");
         }
-        // A bar prints no caption, even a labelled one; a labelled history keeps its own.
+        // A labelled bar and a labelled history keep their labels (docs section 116).
         let mut payload = make_payload(&[("f", "Split"), ("h", "Resume")], &[("f", "h")]);
         payload.nodes[0].node_type = "fork".into();
         payload.nodes[1].node_type = "history".into();
         let compiled = build_graph(&payload).expect("build should succeed");
-        assert_eq!(compiled.graph[compiled.node_map["f"]].label, "");
+        assert_eq!(compiled.graph[compiled.node_map["f"]].label, "Split");
         assert_eq!(compiled.graph[compiled.node_map["h"]].label, "Resume");
     }
 

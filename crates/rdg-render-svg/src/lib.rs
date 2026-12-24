@@ -612,11 +612,17 @@ pub(crate) fn draw_node(
         return node_text(w, theme, tokens, nd, look, cx, top, None, None);
     }
     match look.shape.as_str() {
-        // A fork or join: the box is the bar, filled, with no caption (docs section 114).
+        // A fork or join: the bar, filled (docs section 114), and its label, if any,
+        // in the box past the bar's end (docs section 116).
         "bar" => {
-            let rx = nl.width.min(nl.height) / 2.0;
-            let attrs = [("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1(rx)), ("fill", look.fill.clone())];
-            return el(w, "rect", &attrs);
+            let (bar, label) = rdg_layout::bar_parts(nl, tokens.bar_thickness(), rdg_layout::bar_label_size(nd, tokens));
+            let rx = bar.width.min(bar.height) / 2.0;
+            let attrs = [("x", f1(bar.x)), ("y", f1(bar.y)), ("width", f1(bar.width)), ("height", f1(bar.height)), ("rx", f1(rx)), ("fill", look.fill.clone())];
+            el(w, "rect", &attrs)?;
+            return match label {
+                Some(l) => node_text(w, theme, tokens, nd, look, l.x + l.width / 2.0, l.y, None, None),
+                None => Ok(()),
+            };
         }
         "diamond" => {
             let d = format!(
@@ -1006,18 +1012,17 @@ mod tests {
     #[test]
     fn a_fork_is_a_bar_whose_branches_leave_its_long_face_square_and_spread() {
         let payload = DiagramPayload::from_yaml(
-            "diagram_type: state\nnodes: [{id: p, label: Paid, type: state}, {id: f, label: Split, type: fork}, {id: a, label: Packing, type: state}, \
+            "diagram_type: state\nnodes: [{id: p, label: Paid, type: state}, {id: f, type: fork}, {id: a, label: Packing, type: state}, \
              {id: b, label: Invoicing, type: state}, {id: c, label: Billing, type: state}, {id: h, type: history}]\n\
              edges: [{from: p, to: f}, {from: f, to: a}, {from: f, to: b}, {from: f, to: c}, {from: c, to: h}]\n",
         )
         .unwrap();
         let svg = render(&payload, "light");
         let num = |c: &str, k: &str| -> f64 { c.split(&format!(" {k}=\"")).nth(1).and_then(|v| v.split('"').next()).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN) };
-        // The bar: one filled rect across the flow, a few px thick, with no caption.
+        // The bar: one filled rect across the flow, a few px thick.
         let bars: Vec<&str> = svg.split("<rect").skip(1).filter(|c| num(c, "height") < 8.0 && num(c, "width") > 40.0).collect();
         assert_eq!(bars.len(), 1, "{svg}");
         let (x, y, w, h) = (num(bars[0], "x"), num(bars[0], "y"), num(bars[0], "width"), num(bars[0], "height"));
-        assert!(!svg.contains("Split"), "a bar prints no caption");
         // Each branch starts on the bar's bottom face and leaves it straight down; no two
         // share a point.
         let mut starts = Vec::new();
@@ -1037,6 +1042,79 @@ mod tests {
         starts.dedup();
         assert_eq!(starts.len(), 3, "three branches from three points: {svg}");
         assert!(svg.contains(">H</text>"), "the history marker shows H: {svg}");
+    }
+
+    #[test]
+    fn a_labelled_fork_and_join_print_their_labels_beside_their_bars_clear_of_the_arrows() {
+        let yaml = |dir: &str| {
+            format!(
+                "diagram_type: state\ndirection: {dir}\nnodes: [{{id: r, label: Received, type: state}}, {{id: f, label: split order into parallel work, type: fork}}, \
+                 {{id: a, label: Check stock, type: state}}, {{id: b, label: Charge card, type: state}}, {{id: c, label: Notify customer, type: state}}, \
+                 {{id: d, label: Log audit, type: state}}, {{id: j, label: all done, type: join}}, {{id: z, label: Done, type: state}}]\n\
+                 edges: [{{from: r, to: f}}, {{from: f, to: a}}, {{from: f, to: b}}, {{from: f, to: c}}, {{from: f, to: d}}, \
+                 {{from: a, to: j}}, {{from: b, to: j}}, {{from: c, to: j}}, {{from: d, to: j}}, {{from: j, to: z}}]\n"
+            )
+        };
+        // Through the review, as the command line draws it, in each direction.
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        for (dir, direction) in [("tb", rdg_layout::LayoutDirection::TopToBottom), ("lr", rdg_layout::LayoutDirection::LeftToRight)] {
+            let mut compiled = build_graph(&DiagramPayload::from_yaml(&yaml(dir)).unwrap()).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let config = LayoutConfig { tokens, direction, ..LayoutConfig::default() };
+            let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &tokens), &tokens);
+            let r = rdg_render_core::review::compute_reviewed_layout(&compiled, &config, tokens.max_review_passes, &decision).unwrap();
+            let svg = render_svg(&compiled, &r.layout, &r.edge_plans, &theme, None, &tokens).unwrap();
+            let num = |c: &str, k: &str| -> f64 { c.split(&format!(" {k}=\"")).nth(1).and_then(|v| v.split('"').next()).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN) };
+            let tb = dir == "tb";
+            // The two bars, each a few px thick across the flow.
+            let bars: Vec<(f64, f64, f64, f64)> = svg
+                .split("<rect")
+                .skip(1)
+                .map(|c| (num(c, "x"), num(c, "y"), num(c, "width"), num(c, "height")))
+                .filter(|&(_, _, w, h)| if tb { h < 8.0 && w > 40.0 } else { w < 8.0 && h > 40.0 })
+                .collect();
+            assert_eq!(bars.len(), 2, "{dir}: {svg}");
+            // Each printed line's box: (x0, y0, x1, y1) around its text.
+            let line = |text: &str| -> (f64, f64, f64, f64) {
+                let c = svg.split("<text ").find(|c| c.contains(&format!("<tspan>{text}</tspan>"))).unwrap_or_else(|| panic!("{dir}: `{text}` is printed: {svg}"));
+                let (x, y, size) = (num(&format!(" {c}"), "x"), num(&format!(" {c}"), "y"), num(&format!(" {c}"), "font-size"));
+                let w = text.chars().count() as f64 * tokens.char_width(size);
+                (x - w / 2.0, y - size, x + w / 2.0, y + 0.35 * size)
+            };
+            // Every arrow's segments, control points included.
+            let segments: Vec<((f64, f64), (f64, f64))> = svg
+                .split("<path d=\"M ")
+                .skip(1)
+                .flat_map(|c| {
+                    let v: Vec<f64> = c.split('"').next().unwrap_or("").split_whitespace().filter_map(|t| t.parse().ok()).collect();
+                    let pts: Vec<(f64, f64)> = v.chunks_exact(2).map(|p| (p[0], p[1])).collect();
+                    pts.windows(2).map(|w| (w[0], w[1])).collect::<Vec<_>>()
+                })
+                .collect();
+            let crosses = |(x0, y0, x1, y1): (f64, f64, f64, f64)| {
+                segments.iter().any(|&((ax, ay), (bx, by))| ax.min(bx) <= x1 && ax.max(bx) >= x0 && ay.min(by) <= y1 && ay.max(by) >= y0)
+            };
+            for (lines, bar) in [(&["split order into", "parallel work"][..], bars[0]), (&["all done"][..], bars[1])] {
+                let (bx, by, bw, bh) = bar;
+                let boxes: Vec<_> = lines.iter().map(|t| line(t)).collect();
+                let (x0, y0) = boxes.iter().fold((f64::MAX, f64::MAX), |(x, y), b| (x.min(b.0), y.min(b.1)));
+                let (x1, y1) = boxes.iter().fold((f64::MIN, f64::MIN), |(x, y), b| (x.max(b.2), y.max(b.3)));
+                if tb {
+                    // Past the bar's right end, a few px off it, centred on the bar.
+                    assert!(x0 >= bx + bw && x0 <= bx + bw + 3.0 * bh, "{dir} {lines:?}: {x0} vs the bar's end {}", bx + bw);
+                    assert!(((y0 + y1) / 2.0 - (by + bh / 2.0)).abs() < 4.0, "{dir} {lines:?}: centred on the bar");
+                } else {
+                    // Past the bar's bottom end, a few px off it, centred across it.
+                    assert!(y0 >= by + bh && y0 <= by + bh + 3.0 * bw, "{dir} {lines:?}: {y0} vs the bar's end {}", by + bh);
+                    assert!(((x0 + x1) / 2.0 - (bx + bw / 2.0)).abs() < 1.0, "{dir} {lines:?}: centred across the bar");
+                }
+                for b in &boxes {
+                    assert!(!crosses(*b), "{dir} {lines:?}: no arrow runs through the label: {svg}");
+                }
+            }
+        }
     }
 
     #[test]

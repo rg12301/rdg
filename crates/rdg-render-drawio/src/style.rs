@@ -55,6 +55,17 @@ pub fn node_style(theme: &Theme, look: &NodeLook, label_top: f64) -> String {
     }
 }
 
+/// A fork or join's label: free text in the box beside its bar (docs section 116), in
+/// the font its caption would take.
+pub fn bar_label_style(theme: &Theme, look: &NodeLook) -> String {
+    format!(
+        "text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;connectable=0;fontFamily={};fontSize={};fontColor={};fontStyle=0;",
+        look.font.as_deref().unwrap_or(&theme.font.family),
+        look.title_size,
+        look.title_color,
+    )
+}
+
 /// The shape of a marker (start, end, choice, junction, history, terminate), drawn as a
 /// child cell at the top of its node's (invisible) box.
 pub fn marker_style(look: &NodeLook) -> String {

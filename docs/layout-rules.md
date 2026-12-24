@@ -4510,8 +4510,9 @@ The far-face part of the rule was found on a test render: with only the short en
 ruled out, one branch of a three-way fork left the bar's top face, went up and over the
 drawing and came down into its target.
 
-A bar prints no caption: a label on a fork or join is dropped at build time
-(`build_graph`) and `--check` warns about it (label the arrows instead). The SVG draws
+A bar printed no caption: a label on a fork or join was dropped at build time
+(`build_graph`) and `--check` warned about it; since section 116 the label prints
+beside the bar's end. The SVG draws
 the bar as a filled rect with fully rounded ends; draw.io as a vertex with
 `rounded=1;arcSize=50;fillColor=<ink>;strokeColor=none;` and an empty value, the cell
 the edges connect to. The other marks are child cells as for start and end: a junction
@@ -4529,13 +4530,15 @@ other branches step sideways off them (section on fan-outs: no bend is added to 
 a child; section 115 stretches the bar over the branches, so they drop straight). The same probes through each router alone (`RDG_ROUTER=channels|ortho|composite`,
 `RDG_LEGACY_ROUTER=1`) keep every end on a long face. Same CPU time over the harness.
 Tests: `tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph: every alias, and
-a labelled fork drops its caption while a labelled history keeps it),
+a labelled fork drops its caption while a labelled history keeps it; since section 116
+both keep theirs),
 `tests::a_fork_is_a_bar_whose_branches_leave_its_long_face_square_and_spread`
 (rdg-render-svg: one bar and no card text; three branches from three points on its
 bottom face, each leaving straight down; nothing on its ends; the history shows H),
 `tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter`
 (rdg-render-drawio: the cells parse; the bar's style and empty value; H and H*), and in
-rdg-cli `validate::tests::uml_pseudo_states_are_known_and_a_labelled_bar_warns`.
+rdg-cli `validate::tests::uml_pseudo_states_are_known_and_a_labelled_bar_warns` (since
+section 116 `uml_pseudo_states_are_known`, with no warning).
 
 ## 115. A fork's bar spans its branches (2026-12-24)
 
@@ -4602,3 +4605,59 @@ Test: `routing::tests::a_forks_bar_spans_its_branches_and_each_drops_straight_in
 (rdg-render-core, through the review: every branch and arrival of a four-way fork and
 join is one straight segment at its state's middle, and each bar spans its outermost
 states' middles; on HEAD the outer branch to "Log audit" bent twice).
+
+## 116. A labelled fork or join keeps its name (2026-12-24)
+
+UML lets a fork or join carry a name, and a join a join specification
+(`{joinSpec = A and B}`); authors label bars too ("split order", "all done"). Section
+114 dropped the label at build time and `--check` warned about it, so the author's words
+were lost. The label now prints beside the bar, out of the flow: a bar's thickness
+(6 px) past its end, in a top-to-bottom flow past the right end and vertically centred on
+the bar, in `direction: lr` past the bottom end and centred across the bar. The build no
+longer drops it and `--check` no longer warns.
+
+The label is part of the node's box, as a marker's caption is (section 106), not a label
+placed by the label search (section 8): the layout then keeps room for it, the routers
+treat it as part of an obstacle, and the label search keeps edge labels off it, with no
+new kind of placed label. `bar_size` grows the box along the bar by the gap and the
+label (its caption lines in the caption font, `bar_label_size`); in `lr` the box is also
+as wide as the label, the bar centred across it. `bar_parts` (rdg-layout) is the one
+place that splits a box back into the drawn bar and the label's box, and everything
+that needs the bar asks it: `stretch_bars` stretches the bar alone and carries the room
+past its far end (and a node level with the bar keeps the label, not only the bar, a node
+spacing away); `Outline::Bar` carries the thickness and the label size, so its port
+range is the bar's straight face only, `attach_point` takes an end from the box's face
+to the bar's (in `lr` the box's long faces stand off the bar by half the label's width,
+as a captioned mark's sides stand off its caption box), the lineup's straight range
+keeps off the bar's rounded ends, and the face rule (`bar_face`) reads the bar's own
+orientation. The box keeps the bar's thickness across the flow in a top-to-bottom flow,
+so a two-line label stands a few px above and below the bar's band without moving its
+faces.
+
+The SVG draws the bar and then the label's lines with the caption's text
+(`node_text`), centred in the label's box. draw.io keeps the bar cell an empty filled
+vertex, now with the bar's geometry rather than the box's, its edges' exit and entry
+points taken against that cell, and writes the label as a text cell `<id>_label`
+(`text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;…`, the
+caption's font and colour) in the label's box, in the bar's parent.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none has
+a bar); same CPU time over the harness (37.2 s user against 36.8 s on HEAD). Every
+unlabelled probe of section 115 renders byte-identically in SVG and draw.io. Probes,
+each with "split order into parallel work" on the fork and "all done" on the join: the
+four-way fork and join, the order lifecycle top to bottom and `lr`, the bar with a
+neighbour, uneven branch widths, a branch pulled aside, one branch far off, a fork in a
+group, and `{joinSpec = A and B}` on a join: every label sits 6 px past its bar's end,
+clear of every arrow and box, with each router (`RDG_ROUTER=ortho|channels`,
+`RDG_LEGACY_ROUTER=1`) and the review. In the grouped probe the review picks another
+route for the branch leaving the group (down the middle with one hopped crossing, where
+the unlabelled drawing goes round the group's left side), since the box is wider. Tests:
+`tests::a_labelled_fork_and_join_print_their_labels_beside_their_bars_clear_of_the_arrows`
+(rdg-render-svg, through the review in both directions: each label's lines lie past the
+bar's end, within three thicknesses of it, centred on the bar, crossing no arrow
+segment; on HEAD the label is not printed) and
+`tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter` (rdg-render-drawio:
+the bar cell stays empty and its label is a text cell; on HEAD there is no label cell);
+`tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph) now has the labelled fork
+keep its label, and rdg-cli's `validate::tests::uml_pseudo_states_are_known` expects no
+warning.

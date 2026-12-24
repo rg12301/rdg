@@ -125,12 +125,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     own label cells at its ends; docs section 113.
   - *A state machine forks, joins and remembers*: `type: fork` and `join` (`sync`,
     `synchronization`, `bar`) draw UML's synchronisation bar, a short thick bar across
-    the flow (vertical in `direction: lr`), as long as its busier side's arrows need,
-    with no caption; every arrow meets one of its long faces square, spread along it,
-    never its ends. `junction` draws a small dot, `history` (`shallow_history`, `h`) a
-    ring with H, `deep_history` (`history_deep`, `h*`) one with H*, and `terminate` a
-    cross, all markers like `start` and `end` (no caption when unlabelled, arrivals on
-    the mark); before, each was a plain card; docs section 114.
+    the flow (vertical in `direction: lr`), as long as its busier side's arrows need
+    (its label prints beside it, docs section 116); every arrow meets one of its long
+    faces square, spread along it, never its ends. `junction` draws a small dot,
+    `history` (`shallow_history`, `h`) a ring with H, `deep_history` (`history_deep`,
+    `h*`) one with H*, and `terminate` a cross, all markers like `start` and `end` (no
+    caption when unlabelled, arrivals on the mark); before, each was a plain card; docs
+    section 114.
   - *A fork's bar spans its branches*: once the states around it are placed, a fork
     or join bar reaches across the middles of its branches (or arrivals) and half a
     port pitch beyond the outermost, so each branch drops straight from the bar into
@@ -138,6 +139,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     other box level with it and stays inside its own group. Arrows into a bar meet its
     upstream face and arrows out its downstream one, whichever way a fold turned the
     drawing; docs section 115.
+  - *A labelled fork or join keeps its name*: a fork or join's label (a name, or a join
+    specification such as `{joinSpec = A and B}`) was dropped and `--check` warned
+    about it; now it prints beside the bar, a bar's thickness past its end, out of the
+    flow: past the right end in a top-to-bottom flow, centred on the bar, and past the
+    bottom end in `direction: lr`, centred across it. The layout keeps room for it, so
+    no box or arrow lands on it, and the arrows still meet the bar's long faces; in
+    draw.io the bar stays an empty filled cell and the label is a text cell beside it.
+    Unlabelled bars draw as before; docs section 116.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -918,7 +927,7 @@ which types render as a bare logo (`icon.node_types`), the icon style (`color` o
 State machines' UML pseudo-states are built-in markers in the theme's ink: `start`,
 `end`, `choice`, `junction` (a small dot), `history` (H), `deep_history` (H*),
 `terminate` (a cross), and `fork` / `join` (`sync`, `synchronization`, `bar`), a
-synchronisation bar across the flow with no caption.
+synchronisation bar across the flow with its label, if any, beside its end.
 
 Brand logos are the full-colour [devicon](https://devicon.dev) set (MIT); see
 [`crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md`](crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md).

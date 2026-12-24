@@ -232,6 +232,8 @@ pub fn render_drawio(
         }
 
         let (parent_id, (px, py)) = parent_of(compiled.group_of(node_idx));
+        // A fork or join's cell is its bar; its label is a text cell beside it (docs section 116).
+        let (nl, bar_label) = &cell_rect(node_data, nl, tokens);
         let (rel_x, rel_y) = (nl.x - px, nl.y - py);
 
         // A `link` makes the shape clickable in draw.io, represented by wrapping the
@@ -274,6 +276,10 @@ pub fn render_drawio(
         w.write_event(Event::End(BytesEnd::new("mxCell")))?;
         if wrapped_in_user_object {
             w.write_event(Event::End(BytesEnd::new("UserObject")))?;
+        }
+        if let Some(l) = bar_label {
+            let value = format_html_label_with_details(node_data, theme, &look, tokens, None);
+            write_child(&mut w, &format!("{}_label", node_data.id), &value, &style::bar_label_style(theme, &look), parent_id, (l.x - px, l.y - py, l.width, l.height))?;
         }
 
         // A marker's shape, centred at the top of its box above the caption.
@@ -401,11 +407,14 @@ pub fn render_drawio(
         // captioned node's mark), as relative coordinates with perimeter projection off —
         // draw.io would otherwise project a bounding-box point toward the centre, landing
         // it off the face normal.
-        let rel = |nl: &rdg_layout::NodeLayout, (px, py): (f64, f64)| ((px - nl.x) / nl.width, (py - nl.y) / nl.height);
+        let rel = |n: petgraph::stable_graph::NodeIndex, nl: &rdg_layout::NodeLayout, (px, py): (f64, f64)| {
+            let cell = cell_rect(&compiled.graph[n], nl, tokens).0;
+            ((px - cell.x) / cell.width, (py - cell.y) / cell.height)
+        };
         let exit_s_idx = if edge_data.reversed { dst } else { src };
         let exit_attr = match layout.positions.get(&exit_s_idx) {
             Some(nl) => {
-                let (ex, ey) = rel(nl, rdg_render_core::routing::node_attach_point(compiled, exit_s_idx, nl, src_side, port_frac, tokens));
+                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::node_attach_point(compiled, exit_s_idx, nl, src_side, port_frac, tokens));
                 format!("exitX={ex:.5};exitY={ey:.5};exitDx=0;exitDy=0;exitPerimeter=0;")
             }
             None => format!("exitX={port_frac:.5};exitY=1.0;exitDx=0;exitDy=0;"),
@@ -413,7 +422,7 @@ pub fn render_drawio(
         let entry_s_idx = if edge_data.reversed { src } else { dst };
         let entry_attr = match layout.positions.get(&entry_s_idx) {
             Some(nl) => {
-                let (ex, ey) = rel(nl, rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
+                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
                 format!("entryX={ex:.5};entryY={ey:.5};entryDx=0;entryDy=0;entryPerimeter=0;")
             }
             None => format!("entryX={entry_port_frac:.5};entryY=0.0;entryDx=0;entryDy=0;"),
@@ -650,6 +659,16 @@ pub(crate) fn write_canvas_cell<W: std::io::Write>(w: &mut Writer<W>, width: f64
 }
 
 /// A decorative child cell of `parent` at `rect` (relative to it).
+/// The rect of a node's cell: its box, or for a fork or join the bar in it, with the box
+/// of the label beside the bar (docs section 116).
+fn cell_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &DesignTokens) -> (rdg_layout::NodeLayout, Option<rdg_layout::NodeLayout>) {
+    if rdg_layout::marker_shape(&nd.node_type) == Some("bar") {
+        rdg_layout::bar_parts(nl, tokens.bar_thickness(), rdg_layout::bar_label_size(nd, tokens))
+    } else {
+        (nl.clone(), None)
+    }
+}
+
 fn write_child<W: std::io::Write>(w: &mut Writer<W>, id: &str, value: &str, style: &str, parent: &str, rect: (f64, f64, f64, f64)) -> Result<()> {
     let mut c = BytesStart::new("mxCell");
     c.push_attribute(("id", id));
@@ -1107,8 +1126,11 @@ mod tests {
             }
         }
         let (value, style) = &cells["f"];
-        assert!(value.is_empty(), "a bar prints no caption: {value}");
+        assert!(value.is_empty(), "the bar cell has no value: {value}");
         assert!(style.starts_with("rounded=1;arcSize=50;fillColor=") && style.contains("strokeColor=none"), "{style}");
+        // Its label is a text cell beside it (docs section 116).
+        let (value, style) = cells.get("f_label").unwrap_or_else(|| panic!("the fork's label has a cell: {xml}"));
+        assert!(value.contains("Split") && style.starts_with("text;"), "{value} {style}");
         assert_eq!(cells["h_mark"].0, "H");
         assert_eq!(cells["d_mark"].0, "H*");
         assert!(cells["h_mark"].1.starts_with("ellipse;") && cells["h_mark"].1.contains("fillColor=none"), "{}", cells["h_mark"].1);
