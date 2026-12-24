@@ -5296,3 +5296,65 @@ stands under its own line, not on a leader across the other; on HEAD its leader 
 and `tests::a_branch_label_stands_past_the_trunk_its_branches_share` (rdg-render-core:
 two branches share a 120 px trunk out of a decision, one running straight on; both labels
 stand past it; on HEAD `SEV-2` sits on the trunk 24 px down).
+
+## 129. Every line the drawing uses is in the key (2026-12-24)
+
+Sections 120 and 122 keyed every line an architecture diagram draws, but a style the
+theme gives no label was keyed nowhere else, and two styles drew one line. docs/hld and
+docs/lld are flowcharts made of `flow` and `data` arrows (4 of 8 and 8 of 15 are
+`flow`): their legends listed "Data read/write" (and hld's "Async / event") and nothing
+for the other half of the arrows. And `stream` drew exactly as `data` (the database
+hue, 1.75 px, solid) under the same label, so deep_nesting's, layout_hints' and
+multi_region_aws' replication streams could not be told from a read or write, on the
+page or in the key.
+
+The rule: in every diagram that has a legend, sequence diagrams aside, every edge style
+an arrow uses has one entry, unless its line (colour, width, dash) is already in the
+key. Sequence diagrams are left as they were: their legend keys the categories and the
+labelled styles only (their messages are a separate piece of work).
+
+1. *The plain arrow, by name.* In an architecture diagram the plain line stays "Call /
+   request". Elsewhere it is keyed when an arrow names a style that draws it (`flow`,
+   `sync`, `call`: no colour, width, dash or ends of their own), under that style's
+   name, "Flow", in the same place: after the categories, before the other arrows.
+   Arrows with no style still bring no entry there (section 120: a flowchart's arrow
+   means "then"). In an architecture diagram a `flow` arrow is the plain arrow, so it is
+   "Call / request" and adds nothing.
+2. *A style without a label is keyed by its name* (`style_name`: "Reply", "Directed
+   association") when it draws a line the key does not hold yet (an architecture
+   diagram's `reply` is "Reply", where section 122 called it by its dash; its alias
+   `return` draws the same line and adds nothing). A style that draws the plain line
+   with ends of its own (crow's feet, UML ends, a two-way arrow) is left to its ends, as
+   section 122 left arrows that differ only there.
+3. *Lines drawn their own way* (section 122) are keyed in every diagram with a legend
+   but a sequence, not only in architecture.
+4. *`stream` has a look of its own*: the data hue and width, long-dashed (`dash: "12
+   4"`), labelled "Stream". It is the only theme entry changed (light; dark, mono-light,
+   mono-dark and classic inherit it). The long dash sets it apart from every other
+   pattern in the theme (`async` `6 4`, `error` `6 3`, `auth` `4 3`, `reply` `4 4`,
+   dotted `2 3`), and from `data` by dash alone, so it holds in the black-and-white
+   themes, where both are black.
+
+Entries keep one order: categories, the plain arrow, the styles in order of first use,
+then lines arrows draw their own way. None of the new names brings a legend on:
+`legend_enabled` still counts only categories and labelled styles, so "Flow" and the
+generic lines are left out of the theme default's two meanings ("Stream" has a
+label and counts, like "Data read/write"). No bundled legend turns on or off.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287461, and the rest); only deep_nesting's height moves. Five diagrams
+change, each pair of outputs, and nothing in them but the legend and the stream strokes
+(checked by stripping both and comparing): hld and lld gain "Flow"; deep_nesting,
+layout_hints and multi_region_aws gain "Stream" and draw their stream long-dashed. Only
+deep_nesting grows: its longer legend no longer fits beside the title and takes a row of
+its own, 43 px taller. docs/architecture is byte-identical (its `flow` and `sync` arrows
+are "Call / request"), and so are the eight sequence diagrams in all five themes, though
+their replies still go unkeyed; no bundled sequence draws `stream`. Same CPU time over
+the harness (26.4 s user against 27.4 s on HEAD). Tests:
+`tests::a_flow_arrow_is_in_the_key_of_every_diagram_type` (rdg-render-svg: a flowchart
+whose plain arrow is `flow` lists Frontend, Backend, Messaging, "Flow", "Async / event";
+the same chart as an architecture diagram lists "Call / request" and no "Flow"; on HEAD
+the flowchart lists no arrow but "Async / event") and
+`tests::stream_and_data_draw_apart_and_are_both_keyed` (rdg-render-svg: a `data` and a
+`stream` arrow draw different strokes and list "Data read/write" and "Stream", in
+`light` and `mono-light`; on HEAD both draw `stroke="#7c3aed" stroke-width="1.8"`).

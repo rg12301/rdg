@@ -1395,6 +1395,36 @@ mod tests {
         assert_eq!(entries, ["Legend", "Frontend", "Backend", "Messaging", "Call / request", "Async / event", "Dotted line"], "{xml}");
     }
 
+    /// The legend's entries after its heading, in order.
+    fn legend_entries(xml: &str) -> Vec<&str> {
+        let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
+        legend.split("</text>").filter_map(|c| c.rsplit('>').next()).filter(|t| !t.is_empty()).skip(1).collect()
+    }
+
+    #[test]
+    fn a_flow_arrow_is_in_the_key_of_every_diagram_type() {
+        // A flowchart has no "Call / request" entry, so a `flow` arrow is keyed by its
+        // name, first among the arrows; in an architecture diagram it is the plain arrow.
+        let yaml = KEYED.replace("{from: web, to: api}", "{from: web, to: api, edge_style: flow}");
+        let flow = render(&DiagramPayload::from_yaml(&format!("diagram_type: flowchart\n{yaml}")).unwrap(), "light");
+        assert_eq!(legend_entries(&flow), ["Frontend", "Backend", "Messaging", "Flow", "Async / event"], "{flow}");
+        let arch = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "light");
+        assert_eq!(legend_entries(&arch), ["Frontend", "Backend", "Messaging", "Call / request", "Async / event"], "{arch}");
+    }
+
+    #[test]
+    fn stream_and_data_draw_apart_and_are_both_keyed() {
+        let yaml = KEYED.replace("{from: web, to: api}", "{from: web, to: api, edge_style: data}").replace("edge_style: async", "edge_style: stream");
+        for theme in ["light", "mono-light"] {
+            let xml = render(&DiagramPayload::from_yaml(&yaml).unwrap(), theme);
+            // The two arrows, their paths stripped, draw different lines.
+            let strokes: Vec<&str> = xml.split("<path d=\"").skip(1).filter_map(|c| c.split_once("/>").map(|(p, _)| p)).filter(|p| p.contains("marker-end")).map(|p| p.split_once('"').map_or(p, |(_, rest)| rest)).collect();
+            assert_eq!(strokes.len(), 2, "{theme}: {strokes:?}");
+            assert_ne!(strokes[0], strokes[1], "{theme}: data and stream draw alike");
+            assert_eq!(legend_entries(&xml), ["Frontend", "Backend", "Messaging", "Data read/write", "Stream"], "{theme}: {xml}");
+        }
+    }
+
     #[test]
     fn black_and_white_legend_swatches_tell_categories_apart() {
         // Every swatch in the legend, its place stripped, before the text it keys.

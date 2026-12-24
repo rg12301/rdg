@@ -231,6 +231,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `investigate` in `mono-light`: 7 such leaders to 0), and a decision's branch label
     keeps within reach of where its line parts from its siblings', so it is not pulled
     back onto the trunk they share. Only those drawings change; docs section 128.
+  - *Every line the drawing uses is in the key*: in every diagram with a legend but a
+    sequence, each edge style its arrows use has an entry unless its line is already
+    keyed. A flowchart's `flow` arrows are "Flow" (hld and lld left half their arrows
+    out), and `stream` is drawn long-dashed in the data colour with an entry of its own
+    instead of passing for `data` ("Data read/write"), in the black-and-white themes
+    too. Arrows with no style and ends-only styles (crow's feet, UML) bring no entry;
+    sequence diagrams are left as they were; only deep_nesting grows (43 px); docs
+    section 129.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -1004,7 +1012,7 @@ state, sequence — is coloured by the same rules unless the YAML customises it:
 | `neutral` | anything else | grey `#94a3b8` |
 
 Edge styles also carry meaning: `async` is dashed in the messaging colour with an open
-head, `data`/`stream` is thicker in the data colour, `auth` and `error`/`fallback` use
+head, `data` is thicker in the data colour and `stream` long-dashed in it, `auth` and `error`/`fallback` use
 the security colour; ER (`one_to_many`, …) and UML (`association`, `inheritance`,
 `composition`, …) ends are built in; in a class diagram an edge with no style is a
 navigable association (`directed_association`, an open head). Shapes (`database` → cylinder, `decision` → diamond), icon sizes,

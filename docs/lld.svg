@@ -223,7 +223,9 @@
   <text x="372.0" y="124.1" font-size="10" fill="#5b6474">Other</text>
   <rect x="422.0" y="113.6" width="22" height="14" rx="3" fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.25"/>
   <text x="452.0" y="124.1" font-size="10" fill="#5b6474">Data</text>
-  <line x1="496.0" y1="120.6" x2="518.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="526.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="496.0" y1="120.6" x2="518.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="526.0" y="124.1" font-size="10" fill="#5b6474">Flow</text>
+  <line x1="570.0" y1="120.6" x2="592.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="600.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
   <line x1="24.0" y1="144.0" x2="968.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

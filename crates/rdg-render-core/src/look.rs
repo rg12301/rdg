@@ -373,8 +373,8 @@ const PLAIN_ARROW: &str = "Call / request";
 pub fn legend_enabled(theme: &Theme, compiled: &CompiledGraph) -> bool {
     // Explicit `legend:` wins; otherwise the theme's default, when there are at least two
     // meanings to explain (a single colour needs no key). Only categories and labelled
-    // styles count: the plain arrow and the looks named by their drawing ("Dotted line")
-    // carry no meaning of their own and do not call for a key.
+    // styles count: the plain arrow, styles keyed by their bare name ("Flow", "Reply") and
+    // the looks named by their drawing ("Dotted line") do not call for a key.
     compiled.legend.unwrap_or_else(|| {
         let meaning = |it: &LegendItem| match it {
             LegendItem::Category { .. } => true,
@@ -386,8 +386,10 @@ pub fn legend_enabled(theme: &Theme, compiled: &CompiledGraph) -> bool {
 
 /// Legend entries: every category drawn (one drawn only as logos when the swatches
 /// carry glyphs, since a colour swatch has nothing of it to stand for), then the arrows
-/// — in an architecture diagram the plain arrow first when one is drawn ("Call /
-/// request"), then every labelled edge style used — in order of first appearance.
+/// — the plain arrow first when one is drawn ("Call / request" in an architecture
+/// diagram, elsewhere the name of a style drawing it, "Flow"), then every edge style used
+/// that draws a line of its own, then lines arrows draw their own way — in order of
+/// first appearance. A sequence diagram keys only its labelled styles.
 pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> {
     // Every category drawn: boxes, tiles and logos alike (not markers), but not a node
     // wearing a custom `color:`, whose colour is not its category's.
@@ -451,45 +453,72 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
             }
         }
     }
-    // The plain arrow: any arrow drawn like the theme's unstyled line.
+    // The plain arrow: any arrow drawn like the theme's unstyled line. An architecture
+    // diagram calls it "Call / request"; elsewhere it is keyed only when an arrow names a
+    // style that draws it (`flow`), under that style's name. Sequence diagrams key only
+    // their labelled styles.
     let draws = |l: &ResolvedEdge| (l.color.clone(), l.width.to_bits(), l.dash.clone(), l.head.clone(), l.head_fill, l.tail.clone());
+    let line = |l: &ResolvedEdge| (l.color.clone(), l.width.to_bits(), l.dash.clone());
+    let label_of = |style: &str| theme.edge_styles.get(style).and_then(|l| l.label.clone());
     let base = theme.edge_look(None);
-    let mut arrows = compiled.edge_order.iter().filter_map(|&e| compiled.graph.edge_weight(e));
-    if compiled.diagram_type == "architecture" && arrows.any(|ed| draws(&edge_look(theme, ed)) == draws(&base)) {
-        out.push(LegendItem::Edge { label: PLAIN_ARROW.to_string(), look: base.clone() });
+    let arrows = || compiled.edge_order.iter().filter_map(|&e| compiled.graph.edge_weight(e));
+    let sequence = compiled.diagram_type == "sequence";
+    let plain = if compiled.diagram_type == "architecture" {
+        arrows().any(|ed| draws(&edge_look(theme, ed)) == draws(&base)).then(|| PLAIN_ARROW.to_string())
+    } else if sequence {
+        None
+    } else {
+        arrows().filter(|ed| draws(&edge_look(theme, ed)) == draws(&base)).find_map(|ed| ed.edge_style.as_deref().map(str::to_ascii_lowercase).filter(|s| label_of(s).is_none()).map(|s| style_name(&s)))
+    };
+    if let Some(label) = plain {
+        out.push(LegendItem::Edge { label, look: base.clone() });
     }
+    let mut keyed: Vec<_> = out.iter().filter_map(|it| if let LegendItem::Edge { look, .. } = it { Some(line(look)) } else { None }).collect();
     let mut seen_edges: Vec<String> = Vec::new();
     for &e in &compiled.edge_order {
         let Some(ed) = compiled.graph.edge_weight(e) else { continue };
         let Some(style) = ed.edge_style.as_deref().map(str::to_ascii_lowercase) else { continue };
-        let Some(label) = theme.edge_styles.get(&style).and_then(|l| l.label.clone()) else { continue };
+        let look = theme.edge_look(Some(&style));
+        let label = match label_of(&style) {
+            Some(label) => label,
+            // A style the theme gives no label is keyed by its name when it draws a line
+            // the key does not hold yet. One that draws the plain line with ends of its
+            // own (crow's feet, UML ends, a two-way arrow) is left to its ends: the key's
+            // samples draw none.
+            None if sequence || line(&look) == line(&base) || keyed.contains(&line(&look)) => continue,
+            None => style_name(&style),
+        };
         if seen_edges.contains(&label) {
             continue;
         }
         seen_edges.push(label.clone());
-        out.push(LegendItem::Edge { label, look: theme.edge_look(Some(&style)) });
+        keyed.push(line(&look));
+        out.push(LegendItem::Edge { label, look });
     }
-    // Any other line an architecture arrow draws (its own `line_style:`, colour or width)
-    // gets an entry named for how it differs from the plain line: its label is already on
-    // the drawing, and a dash the key does not list reads as a keyed one. Lines only: the
-    // key's samples draw no ends, and an arrow's ends explain themselves.
-    if compiled.diagram_type == "architecture" {
-        let line = |l: &ResolvedEdge| (l.color.clone(), l.width.to_bits(), l.dash.clone());
-        let mut keyed: Vec<_> = out.iter().filter_map(|it| if let LegendItem::Edge { look, .. } = it { Some(line(look)) } else { None }).collect();
-        for &e in &compiled.edge_order {
-            let Some(ed) = compiled.graph.edge_weight(e) else { continue };
-            let look = edge_look(theme, ed);
-            if keyed.contains(&line(&look)) {
-                continue;
-            }
-            keyed.push(line(&look));
-            if let Some(label) = line_name(&look, &base).filter(|l| !seen_edges.contains(l)) {
-                seen_edges.push(label.clone());
-                out.push(LegendItem::Edge { label, look });
-            }
+    // Any other line an arrow draws (its own `line_style:`, colour or width) gets an entry
+    // named for how it differs from the plain line: its label is already on the drawing,
+    // and a dash the key does not list reads as a keyed one. Lines only: the key's samples
+    // draw no ends, and an arrow's ends explain themselves.
+    for ed in arrows().filter(|_| !sequence) {
+        let look = edge_look(theme, ed);
+        if keyed.contains(&line(&look)) {
+            continue;
+        }
+        keyed.push(line(&look));
+        if let Some(label) = line_name(&look, &base).filter(|l| !seen_edges.contains(l)) {
+            seen_edges.push(label.clone());
+            out.push(LegendItem::Edge { label, look });
         }
     }
     out
+}
+
+/// The key's name for a style the theme gives no label: its own name in words ("flow" →
+/// "Flow", "directed_association" → "Directed association").
+fn style_name(style: &str) -> String {
+    let words = style.replace('_', " ");
+    let mut c = words.chars();
+    c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 /// A generic name for an arrow's line from what sets it apart from the plain line `base`

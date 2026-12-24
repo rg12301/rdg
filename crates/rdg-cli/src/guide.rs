@@ -99,7 +99,7 @@ NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cy
               fork|join|sync|synchronization|bar (a bar)  junction
               history|shallow_history|h  deep_history|history_deep|h*  terminate
               participant|actor   Anything else renders as a neutral card (--check warns).
-EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
+EDGE STYLES   flow (default)  async  sync|call  reply|return  data  stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
               one_to_zero_or_one
               inheritance  realization  composition  aggregation  dependency
@@ -525,7 +525,8 @@ Styles (edge_style)
   async                 dashed amber line, open arrow (events, queues)
   sync | call           synchronous call
   reply | return        dashed return arrow
-  data | stream         thicker indigo line (reads/writes, replication)
+  data                  thicker indigo line (reads/writes)
+  stream                thicker indigo long-dashed line (streams, replication)
   error | fallback      dashed red line, hollow arrow
   bidirectional         arrows at both ends
   one_to_many, many_to_many, one_to_one, zero_to_many,

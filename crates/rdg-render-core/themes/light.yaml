@@ -167,7 +167,7 @@ edge_styles:
   call:          {}
   async:         {color: "@messagebus", dash: "6 4", head: open, head_fill: false, label: Async / event}
   data:          {color: "@database", width: 1.75, label: Data read/write}
-  stream:        {color: "@database", width: 1.75, label: Data read/write}
+  stream:        {color: "@database", width: 1.75, dash: "12 4", label: Stream}
   auth:          {color: "@security", dash: "4 3", label: Auth flow}
   error:         {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
   fallback:      {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
