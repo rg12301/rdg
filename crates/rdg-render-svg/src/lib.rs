@@ -354,6 +354,11 @@ pub fn render_svg(
         let ty = gy + inset_y + tokens.line_height(f.group_title_size) * 0.8;
         if let Some(icon) = group.resolved_icon() {
             if let Some(m) = rdg_icons::render_icon_svg(&icon, theme.icon_style(), tx, ty - icon_size * 0.8, icon_size, &format!("g{gi}-")) {
+                // The same light plate as a card's inline logo, so dark marks show.
+                if let Some(plate) = theme.icon.backdrop.as_ref().filter(|_| !rdg_icons::is_glyph(&icon)) {
+                    let y = ty - icon_size * 0.8;
+                    el(&mut w, "rect", &[("x", f1(tx - 1.0)), ("y", f1(y - 1.0)), ("width", f1(icon_size + 2.0)), ("height", f1(icon_size + 2.0)), ("rx", "3".into()), ("fill", plate.clone())])?;
+                }
                 w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 tx += icon_size + icon_gap;
             }
@@ -661,11 +666,13 @@ pub(crate) fn draw_node(
             if let Some(m) = rdg_icons::render_icon_svg(&look.glyph, rdg_icons::IconStyle::Mono(&theme.canvas.background), x0 + (size - g) / 2.0, nl.y + (size - g) / 2.0, g, &format!("n{n}-")) {
                 w.write_event(Event::Text(BytesText::from_escaped(m)))?;
             }
-            // Brand badge (the language, the product) straddling the bottom-right corner.
+            // Brand badge (the language, the product) straddling the bottom-right corner,
+            // on the theme's light plate where the canvas is dark (logos are drawn for light).
             let b = tokens.tile_badge_size;
             if let Some(key) = nd.icon.as_deref().filter(|_| b > 0.0) {
                 let (bx, by) = (x0 + size - b * 0.35, nl.y + size - b * 0.35);
-                el(w, "circle", &[("cx", f1(bx)), ("cy", f1(by)), ("r", f1(b / 2.0 + 1.5)), ("fill", theme.canvas.background.clone()), ("stroke", look.stroke.clone()), ("stroke-width", "1".into())])?;
+                let disc = theme.icon.backdrop.as_ref().unwrap_or(&theme.canvas.background);
+                el(w, "circle", &[("cx", f1(bx)), ("cy", f1(by)), ("r", f1(b / 2.0 + 1.5)), ("fill", disc.clone()), ("stroke", look.stroke.clone()), ("stroke-width", "1".into())])?;
                 if let Some(m) = rdg_icons::render_icon_svg(key, theme.icon_style(), bx - b * 0.36, by - b * 0.36, b * 0.72, &format!("n{n}b-")) {
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
@@ -1216,6 +1223,80 @@ mod tests {
         // The classic theme keeps boxes.
         let classic = render(&payload, "classic");
         assert!(classic.contains("fill-opacity"), "{classic}");
+    }
+
+    /// WCAG relative luminance of `#rgb` / `#rrggbb`.
+    fn luminance(hex: &str) -> f64 {
+        let h = hex.trim_start_matches('#');
+        let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
+        let ch = |i: usize| {
+            let c = f64::from(u8::from_str_radix(&h[i..i + 2], 16).unwrap_or_else(|_| panic!("colour {hex}"))) / 255.0;
+            if c <= 0.039_28 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4)
+    }
+
+    fn contrast(a: &str, b: &str) -> f64 {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    }
+
+    fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+        tag.split(&format!(" {name}=\"")).nth(1).and_then(|r| r.split('"').next())
+    }
+
+    #[test]
+    fn a_brand_logo_stands_on_a_badge_it_shows_against() {
+        // Rust's mark sets no fill (black by default) and AWS's wordmark is near black: on
+        // the dark theme's canvas-coloured disc both vanished, and the one-ink theme
+        // painted AWS's backing tile in its ink, a solid square. For every badge (the disc
+        // and the logo drawn straight after it): each shape carries its own paint (its
+        // `fill`, or an enclosing group's); the paint of the shape with the most path data
+        // (the bulk of the mark) has a contrast ratio of at least 3:1 with the disc; and no
+        // filled straight-edged shape covers half the logo's box.
+        let payload = DiagramPayload::from_yaml("nodes: [{id: api, title: api, type: service, language: rust}, {id: dns, title: dns, type: proxy, provider: aws}]\nedges: [{from: api, to: dns}]\n").unwrap();
+        for theme in ["dark", "mono-light"] {
+            let xml = render(&payload, theme);
+            let starts: Vec<usize> = xml.match_indices("<svg class=\"node-tech-icon\"").map(|(i, _)| i).collect();
+            let mut badges = 0;
+            for start in starts {
+                let Some(circle) = xml[..start].rfind("<circle").map(|c| &xml[c..start]).filter(|c| c.ends_with("/>") && !c[1..].contains('<')) else { continue };
+                badges += 1;
+                let disc = attr(circle, "fill").expect("disc fill");
+                let logo = &xml[start..start + xml[start..].find("</svg>").unwrap()];
+                let vb: Vec<f64> = attr(logo, "viewBox").unwrap().split(' ').map(|v| v.parse().unwrap()).collect();
+                let (mut groups, mut skip, mut bulk) = (Vec::<Option<String>>::new(), 0, (0, String::new()));
+                for tag in logo.split('<').skip(2) {
+                    let tag = tag.split('>').next().unwrap();
+                    let name = tag.trim_start_matches('/').split([' ', '/']).next().unwrap();
+                    if ["defs", "clipPath", "linearGradient", "radialGradient", "mask", "filter"].contains(&name) {
+                        if tag.starts_with('/') { skip -= 1 } else if !tag.ends_with('/') { skip += 1 }
+                        continue;
+                    }
+                    if skip > 0 { continue }
+                    if name == "g" {
+                        if tag.starts_with('/') { groups.pop(); } else { groups.push(attr(tag, "fill").map(str::to_string)) }
+                        continue;
+                    }
+                    if !["path", "circle", "rect", "polygon", "ellipse"].contains(&name) { continue }
+                    let fill = attr(tag, "fill").map(str::to_string).or_else(|| groups.iter().rev().find_map(Clone::clone));
+                    // A shape with no fill paints SVG's default black.
+                    let fill = fill.unwrap_or_else(|| "#000000".to_string());
+                    let paint = if fill == "none" { attr(tag, "stroke").expect("stroke").to_string() } else { fill.clone() };
+                    let d = attr(tag, "d").unwrap_or("");
+                    if fill != "none" && d.chars().all(|c| !c.is_ascii_alphabetic() || "MmHhVvLlZz".contains(c)) {
+                        let nums: Vec<f64> = d.split(|c: char| c.is_ascii_alphabetic() || c == ' ' || c == ',').filter_map(|v| v.parse().ok()).collect();
+                        // Only absolute `M x y h w v h H x z`-style boxes need measuring here.
+                        if let [_, _, w, h, ..] = nums[..] {
+                            assert!(w.abs() * h.abs() < vb[2] * vb[3] / 2.0, "{theme}: a filled tile covers the logo: <{tag}>");
+                        }
+                    }
+                    if d.len() >= bulk.0 { bulk = (d.len(), paint) }
+                }
+                assert!(contrast(disc, &bulk.1) >= 3.0, "{theme}: logo {} on disc {disc}: {:.2}:1", bulk.1, contrast(disc, &bulk.1));
+            }
+            assert_eq!(badges, 2, "{theme}: {xml}");
+        }
     }
 
     /// A component diagram with a client, a service and a queue, a plain call and an

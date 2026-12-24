@@ -5038,3 +5038,49 @@ the written order; the grouped probes are byte-identical. Same CPU time over the
 harness (37.1 and 38.1 s user against 37.7 and 39.8 s on HEAD). Test:
 `separate_parts_keep_the_order_they_were_written_in` (rdg-layout: on HEAD `c` stands
 left of `a`, x 24 against 222).
+
+## 124. A logo stands on a backing it shows against (2026-12-24)
+
+Brand logos are drawn for a light page, and in the `dark` theme three of the places a
+logo stands were filled with the canvas colour, `#020617`. A tile's badge disc took the
+canvas colour (both backends), and the logo before a group's caption stood on the
+group's 7 % tint of nearly the same colour. Dark marks vanished. Rust's mark sets no
+fill at all, so it draws black, 1.04:1 on that disc, and showed as an empty black ring;
+the crate logo before every lld caption was gone. AWS's wordmark (`#252f3e`) was 1.5:1
+and Sentry's purple 1.6:1, and only the red steam of Java's cup stood out. An icon
+node's halo and a card's inline logo already sat on the theme's light plate,
+`icon.backdrop` (`#e2e8f0` in `dark`, null elsewhere), added for the same reason.
+
+The rule: a brand logo is always drawn on a backing it contrasts with. The badge disc
+and the caption logo now take `icon.backdrop` where the theme sets one, and the canvas
+colour where it does not, so the plate is one key for every logo in a theme. The disc
+keeps its ring in the category colour; the caption logo gets the card's plate, a
+rounded square 1 px larger than the logo each way. draw.io draws the same: the ring
+cell's `fillColor` is the plate, and the caption's `<img>` carries the card's
+`background-color`. Recolouring logo by logo was the other way, and it is fragile: every
+new logo would need its own light variant. A light disc is what draw.io's own shape
+libraries and the icon sets assume.
+
+A logo shape with no `fill` paints SVG's default black (Rust's, Go's gopher outlines,
+Postgres's outline, …): on the light plate that reads, so the logos are left as shipped.
+
+In the one-ink themes (`mono-light`, `mono-dark`) a logo is drawn in the theme's ink.
+The hand-drawn AWS mark (Simple Icons carries no Amazon logo) was a filled tile with the
+smile on it, so painting both in the ink gave a solid square. Its tile is now an
+outline, and the one ink shows a square with the smile in it. A logo that has only a
+full-colour form is drawn desaturated, which on `mono-dark`'s near-black disc made a
+dark mark (Sentry) disappear. When the ink is light (Rec. 709 luma over one half), the
+grey logo is now drawn as its negative, so its marks come out on the ink's side.
+`mono-light`'s ink is dark, and it keeps the plain desaturation byte for byte.
+
+Measured over the 54 harness drawings: no metric changes (crossings 194, bends 945, and
+the rest). The bundled outputs, all in light themes, are byte-identical.
+The badge disc goes from 1.04:1 to 17:1 for Rust, 1.5 to 11:1 for AWS and 1.6 to
+10:1 for Sentry. Tests: `tests::a_brand_logo_stands_on_a_badge_it_shows_against`
+(rdg-render-svg: a `language: rust` tile and a `provider: aws` tile in `dark` and
+`mono-light`, where the paint of each badge logo's shape with the most path data (a
+shape with no fill counting as black) stands at least 3:1 against the disc, and no filled
+straight-edged shape covers half the logo's box. On HEAD it fails two ways: Rust's black
+path at 1.04:1 on `#020617`, and in `mono-light` the AWS tile `M2 3h20v18H2z` filled in
+the ink). Also the draw.io tile test (the dark
+ring is `#e2e8f0`) and the rdg-icons mono test (a light ink draws the negative).

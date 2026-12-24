@@ -166,11 +166,13 @@ pub fn render_drawio(
             .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
             .collect::<Vec<_>>()
             .join("<br>");
-        let group_value = match group.resolved_icon().and_then(|k| rdg_icons::icon_as_data_uri(&k, theme.icon_style())) {
-            Some(uri) => format!(
-                "<img src=\"{uri}\" width=\"{s}\" height=\"{s}\" style=\"vertical-align:middle;margin-right:{gap}px;\"/>{title}",
+        let group_value = match group.resolved_icon().and_then(|k| rdg_icons::icon_as_data_uri(&k, theme.icon_style()).map(|uri| (k, uri))) {
+            Some((key, uri)) => format!(
+                "<img src=\"{uri}\" width=\"{s}\" height=\"{s}\" style=\"vertical-align:middle;margin-right:{gap}px;{plate}\"/>{title}",
                 s = rdg_layout::groups::group_icon_size(tokens).0,
                 gap = rdg_layout::groups::group_icon_size(tokens).1,
+                // On a dark canvas the logo sits on the theme's light plate, as in a card.
+                plate = theme.icon.backdrop.as_deref().filter(|_| !rdg_icons::is_glyph(&key)).map_or(String::new(), |c| format!("background-color:{c};border-radius:3px;padding:1px;")),
             ),
             None => title,
         };
@@ -314,7 +316,8 @@ pub fn render_drawio(
             if let Some(uri) = node_data.icon.as_deref().filter(|_| b > 0.0).and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style())) {
                 let (bx, by) = (x0 + size - b * 0.35, size - b * 0.35);
                 let r = b / 2.0 + 1.5;
-                let ring = format!("ellipse;fillColor={};strokeColor={};strokeWidth=1;connectable=0;editable=0;", theme.canvas.background, look.stroke);
+                let disc = theme.icon.backdrop.as_ref().unwrap_or(&theme.canvas.background);
+                let ring = format!("ellipse;fillColor={disc};strokeColor={};strokeWidth=1;connectable=0;editable=0;", look.stroke);
                 write_child(&mut w, &format!("{}_badge_ring", node_data.id), "", &ring, &node_data.id, (bx - r, by - r, 2.0 * r, 2.0 * r))?;
                 let badge_style = format!(
                     "shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;editable=0;",
@@ -1114,6 +1117,9 @@ mod tests {
         let xml = render(&payload, "standard");
         assert!(xml.contains("id=\"api_tile\"") && xml.contains("id=\"api_glyph\"") && xml.contains("id=\"api_badge\""), "{xml}");
         assert!(xml.contains("fillColor=#059669;strokeColor=none"), "the tile is the category colour");
+        // On the dark canvas the badge disc is the theme's light plate, not the canvas.
+        let dark = render(&payload, "dark");
+        assert!(dark.contains("ellipse;fillColor=#e2e8f0;"), "{dark}");
     }
 
     #[test]

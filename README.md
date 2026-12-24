@@ -197,6 +197,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     first at the left top to bottom and at the top left to right, instead of last
     written first. The order inside each part is unchanged, and no bundled drawing
     changes; docs section 123.
+  - *A logo stands on a backing it shows against*: in the `dark` theme a tile's badge
+    disc and the logo before a group's caption sit on the theme's light plate
+    (`icon.backdrop`), as icon nodes and card logos already did, in SVG and draw.io, so
+    dark marks show: Rust's went from 1.04:1 to 17:1 and AWS's from 1.5:1 to 11:1. In
+    the one-ink themes AWS is no longer a solid
+    square, and on `mono-dark` a logo with only a colour form is drawn as its negative.
+    Light outputs render as before; docs section 124.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

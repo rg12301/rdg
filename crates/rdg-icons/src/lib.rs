@@ -93,14 +93,15 @@ static ICONS: LazyLock<HashMap<&'static str, IconDef>> = LazyLock::new(|| {
     vendored!("digitalocean", "#0080ff", "digitalocean.svg");
 
     // AWS: Simple Icons carries no Amazon-family marks (removed at Amazon's request), so
-    // this stays hand-drawn — a generic dark-cloud-tile approximation, not a copy of the
-    // registered trademark.
+    // this stays hand-drawn — a generic tile-and-smile approximation, not a copy of the
+    // registered trademark. The tile is an outline: a one-ink theme paints every colour
+    // in its ink, and a filled tile swallowed the smile into a solid square.
     m.insert(
         "aws",
         IconDef {
             name: "aws",
             default_color: "#ff9900",
-            svg_body: r##"<path fill="#232f3e" d="M2 3h20v18H2z"/><path fill="#ff9900" d="M6 15.5c3.2 2 8.8 2 12 0l-.8-1.2c-2.8 1.8-7.6 1.8-10.4 0L6 15.5zm11.2-.2l1.6 1.2.2-2-1.8.8z"/>"##,
+            svg_body: r##"<path fill="none" stroke="#232f3e" stroke-width="2" d="M3 4h18v16H3z"/><path fill="#ff9900" d="M6 15.5c3.2 2 8.8 2 12 0l-.8-1.2c-2.8 1.8-7.6 1.8-10.4 0L6 15.5zm11.2-.2l1.6 1.2.2-2-1.8.8z"/>"##,
         },
     );
 
@@ -338,15 +339,27 @@ pub fn icon_document(key: &str, style: IconStyle) -> Option<String> {
         },
         IconStyle::Mono(ink) => match get_icon(key) {
             Some(i) => Some(glyph_doc(i, Some(ink))),
-            // Only a colour logo exists: draw it desaturated.
+            // Only a colour logo exists: draw it desaturated, and as its negative when the
+            // ink is light (a dark canvas), so its marks stand on the ink's side.
             None => color_logo(key).map(|doc| {
                 let (vb, inner) = split_svg(strip_prolog(doc));
-                format!(
-                    r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><filter id="mono"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#mono)">{inner}</g></svg>"#
-                )
+                let filter = if is_light(ink) {
+                    r#"<filter id="mono" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 0 0 0 1 0"/></filter>"#
+                } else {
+                    r#"<filter id="mono"><feColorMatrix type="saturate" values="0"/></filter>"#
+                };
+                format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{filter}<g filter="url(#mono)">{inner}</g></svg>"#)
             }),
         },
     }
+}
+
+/// Whether a `#rgb` / `#rrggbb` colour is light (Rec. 709 luma over one half).
+fn is_light(hex: &str) -> bool {
+    let h = hex.trim_start_matches('#');
+    let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
+    let ch = |i: usize| h.get(i..i + 2).and_then(|c| u8::from_str_radix(c, 16).ok()).map_or(0.0, |v| f64::from(v) / 255.0);
+    0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4) > 0.5
 }
 
 fn strip_prolog(doc: &str) -> &str {
@@ -677,6 +690,8 @@ mod tests {
         assert!(glyph.contains("stroke=\"#222222\"") && !glyph.contains("currentColor"));
         // Logo-only keys still render in mono, desaturated.
         assert!(icon_document("zig", IconStyle::Mono("#000")).unwrap().contains("saturate"));
+        // In a light ink (a dark canvas) as its negative, so a dark mark comes out light.
+        assert!(icon_document("sentry", IconStyle::Mono("#fafafa")).unwrap().contains("values=\"-0.2126 "));
     }
 
     #[test]

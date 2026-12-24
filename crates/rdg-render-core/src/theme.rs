@@ -335,8 +335,9 @@ pub struct IconTheme {
     pub node_types: Vec<String>,
     /// Put the category glyph in cards that have no brand icon.
     pub category_glyphs: bool,
-    /// Plate drawn behind an icon node's logo, or null — dark themes use a light one
-    /// so dark brand marks (Kafka, GitHub, …) stay visible.
+    /// Plate drawn behind a brand logo (an icon node's halo, a tile's badge disc, the
+    /// logo before a card or group title), or null for the canvas — dark themes use a
+    /// light one so dark brand marks (Rust, Kafka, GitHub, …) stay visible.
     pub backdrop: Option<String>,
     /// The tile a component is drawn as (see `node.style: tile`).
     pub tile: Tile,
