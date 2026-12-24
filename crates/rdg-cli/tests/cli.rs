@@ -1690,8 +1690,10 @@ fn test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry() {
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     let svg = std::fs::read_to_string(&svg_path).expect("svg written");
     assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
-    // Four connectors, square elbows with no heads; every card's text present.
-    assert_eq!(svg.matches("<polyline").count(), 4, "{svg}");
+    // Four connectors in two families, each family one path of square elbows with no
+    // heads (each stretch drawn once); every card's text present.
+    assert_eq!(svg.matches(r##"fill="none" stroke="#9aa3b2""##).count(), 2, "{svg}");
+    assert!(svg.contains(r#"<path d="M142 175V157H266V175M204 139V157""#), "{svg}");
     for label in [">CEO<", ">Ada Byron<", ">CTO<", ">Frontend<"] {
         assert!(svg.contains(label), "{label}");
     }

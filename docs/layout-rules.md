@@ -4596,7 +4596,8 @@ Buchheim do, each parent centred over its first and last child, children
 `level_gap` below. Connectors are the org chart's square elbows: down from the
 parent's bottom middle to a bus halfway down the gap, along it, down into the child's
 top middle; a lone child centred under its parent is one straight drop. They carry no
-heads: in a hierarchy the direction is the page's.
+heads: in a hierarchy the direction is the page's. In SVG a parent's connectors are
+one path, each stretch drawn once (section 226).
 
 A wide level is the org chart's problem: twenty people with three or four reports per
 manager drew 1,681 px wide, the file tree below 2,970 px, both of them mostly one long
@@ -5235,3 +5236,43 @@ never compete with the data. Test:
 dots on every ring value of the first two spokes) and
 `the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`
 (rdg-chart).
+
+## 226. A tree draws each connector stretch once (2026-12-24)
+
+Section 212 drew each parent-to-child connector as its own polyline: down from the
+parent, along the bus, down into the child. Siblings therefore all drew their
+parent's drop, and every child right of the first drew again the stretch of bus its
+elder siblings had drawn; the columns of section 222 did the same down their trunks.
+The stroke is opaque, but the anti-aliased edges of the copies stack, so a shared
+stretch read heavier than a lone one: the bus right of `crates/` in the rdg source
+tree was visibly darker than its left half, and the drop under `rdg/` darker than any
+child's. On the rdg source tree 3,615 of 6,816 drawn px of connector were a second
+or later copy, on the engineering org 577 of 2,421.
+
+Now the SVG writer draws the plain connectors (no head) that leave one mark in one
+stroke as one path. Its pieces are the connectors' straight pieces, each merged with
+the collinear pieces it overlaps or touches, so the parent's drop, the bus from its
+leftmost to its rightmost foot, each child's own drop, a trunk and each member's arm
+are each drawn once. Two pieces that end at one point, and nothing else ending there,
+are one subpath, so an elbow at the end of a bus or the foot of a trunk keeps its
+mitred square corner, as the polyline drew it. A piece ending inside another (a drop
+from the bus, an arm off a trunk) ends on the other's centre line, inside its stroke,
+and a path's stroke is one shape, painted once, so a T junction gets no double ink
+either. The path stands where the first connector of the family stood, under every
+card. A family of one keeps its polyline.
+
+draw.io is unchanged: each connector stays one `orthogonalEdgeStyle` edge attached
+to its parent's and its child's cells (section 212), so a dragged card keeps its
+connector; overlapping edges are draw.io's normal form. The scene is unchanged too:
+the merge is the SVG writer's, keyed on the arrows' `from` and stroke, so draw.io
+keeps the per-child edges it needs. Mindmaps draw their links as tapering curves of
+their own (section 206), not as connectors, and gantt dependency arrows carry heads,
+so neither is merged.
+
+Measured: the rdg source tree draws 3,201 px of connector in 15 elements, from 6,816
+px in 33; the engineering org 1,844 px in 8, from 2,421 in 19, every distinct stretch
+still drawn; the layouts and the draw.io files are byte-identical. Zoomed to 6x at
+the junctions, the shared stretches match the lone ones and every elbow is square
+with no gap. Test:
+`a_tree_draws_each_connector_stretch_once_and_leaves_none_out` (rdg-render-svg; on
+the old writer two pieces share the 18 px drop under `rdg/`).

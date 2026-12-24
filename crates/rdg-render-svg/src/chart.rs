@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Corners, Frame, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -76,7 +76,34 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
         close(&mut w, "defs")?;
     }
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", scene.background.clone())])?;
-    for item in &scene.items {
+    // Plain connectors (no head, no title) leaving one mark in one stroke, such as a
+    // tree parent's elbows, are one path where the first of them stands, so the
+    // stretches they share are inked once: (first item, every member).
+    let mut families: Vec<(usize, Vec<&Arrow>)> = Vec::new();
+    let mut later = vec![false; scene.items.len()];
+    for (i, item) in scene.items.iter().enumerate() {
+        let Shape::Arrow(a) = &item.shape else { continue };
+        if a.head > 0.0 || a.from.is_none() || item.name.is_some() {
+            continue;
+        }
+        match families.iter_mut().find(|(_, f)| f[0].from == a.from && f[0].stroke == a.stroke) {
+            Some((_, f)) => {
+                f.push(a);
+                later[i] = true;
+            }
+            None => families.push((i, vec![a])),
+        }
+    }
+    for (i, item) in scene.items.iter().enumerate() {
+        if later[i] {
+            continue;
+        }
+        if let Some((_, f)) = families.iter().find(|(first, f)| *first == i && f.len() > 1) {
+            let mut attrs = vec![("d", connector_path(f)), ("fill", "none".into())];
+            attrs.extend(stroke_attrs(&f[0].stroke));
+            el(&mut w, "path", &attrs)?;
+            continue;
+        }
         let titled = item.role == Role::Mark && item.name.is_some();
         if titled {
             open(&mut w, "g", &[])?;
@@ -91,6 +118,82 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
     }
     close(&mut w, "svg")?;
     Ok(String::from_utf8(buf)?)
+}
+
+/// The path data of connectors that share stretches: every axis-aligned piece merged
+/// with the collinear pieces it overlaps or touches, so each stretch is drawn once, then
+/// pieces chained where exactly two end at one point, so an elbow keeps its square
+/// corner. A piece ending inside another (a drop from a bus) ends on its centre line,
+/// inside the other's stroke, and one path's stroke is one shape, so no junction is
+/// inked twice. Other pieces are kept as they are.
+fn connector_path(arrows: &[&Arrow]) -> String {
+    const EPS: f64 = 1e-6;
+    // (vertical, the fixed coordinate, from, to) with from < to; then the slanted pieces.
+    let mut straight: Vec<(bool, f64, f64, f64)> = Vec::new();
+    let mut slanted: Vec<((f64, f64), (f64, f64))> = Vec::new();
+    for pair in arrows.iter().flat_map(|a| a.points.windows(2)) {
+        let &[(x1, y1), (x2, y2)] = pair else { continue };
+        if (y1 - y2).abs() < EPS && (x1 - x2).abs() >= EPS {
+            straight.push((false, y1, x1.min(x2), x1.max(x2)));
+        } else if (x1 - x2).abs() < EPS && (y1 - y2).abs() >= EPS {
+            straight.push((true, x1, y1.min(y2), y1.max(y2)));
+        } else if (x1 - x2).abs() >= EPS || (y1 - y2).abs() >= EPS {
+            slanted.push(((x1, y1), (x2, y2)));
+        }
+    }
+    straight.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.total_cmp(&b.2)));
+    let mut pieces: Vec<((f64, f64), (f64, f64))> = Vec::new();
+    let mut run: Option<(bool, f64, f64, f64)> = None;
+    let end = |(v, c, lo, hi): (bool, f64, f64, f64)| if v { ((c, lo), (c, hi)) } else { ((lo, c), (hi, c)) };
+    for s in straight {
+        match &mut run {
+            Some(r) if r.0 == s.0 && (r.1 - s.1).abs() < EPS && s.2 <= r.3 + EPS => r.3 = r.3.max(s.3),
+            _ => pieces.extend(run.replace(s).map(end)),
+        }
+    }
+    pieces.extend(run.map(end));
+    pieces.extend(slanted);
+    let same = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < EPS && (a.1 - b.1).abs() < EPS;
+    let ends_at = |p: (f64, f64)| pieces.iter().filter(|&&(a, b)| same(a, p) || same(b, p)).count();
+    let step = |d: &mut String, from: (f64, f64), to: (f64, f64)| {
+        if (from.1 - to.1).abs() < EPS {
+            d.push_str(&format!("H{}", num(to.0)));
+        } else if (from.0 - to.0).abs() < EPS {
+            d.push_str(&format!("V{}", num(to.1)));
+        } else {
+            d.push_str(&format!("L{} {}", num(to.0), num(to.1)));
+        }
+    };
+    let mut used = vec![false; pieces.len()];
+    let mut d = String::new();
+    // Chains start at a free end (a card, a bus's T); a closed loop, if any, anywhere.
+    for closed in [false, true] {
+        for i in 0..pieces.len() {
+            let (a, b) = pieces[i];
+            let start = if ends_at(a) != 2 {
+                a
+            } else if ends_at(b) != 2 || closed {
+                b
+            } else {
+                continue;
+            };
+            if used[i] {
+                continue;
+            }
+            used[i] = true;
+            let mut at = if same(start, a) { b } else { a };
+            d.push_str(&format!("M{} {}", num(start.0), num(start.1)));
+            step(&mut d, start, at);
+            while ends_at(at) == 2 {
+                let Some(j) = (0..pieces.len()).find(|&j| !used[j] && (same(pieces[j].0, at) || same(pieces[j].1, at))) else { break };
+                used[j] = true;
+                let next = if same(pieces[j].0, at) { pieces[j].1 } else { pieces[j].0 };
+                step(&mut d, at, next);
+                at = next;
+            }
+        }
+    }
+    d
 }
 
 /// `fill` (and `fill-opacity` for a `#rrggbbaa` colour).
@@ -350,6 +453,67 @@ mod tests {
         let svg = render_chart_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
         assert!(!svg.contains("<path"), "{svg}");
+    }
+
+    /// Every straight piece the connector elements (stroked in `color`) of `svg` draw.
+    fn drawn_pieces(svg: &str, color: &str) -> Vec<((f64, f64), (f64, f64))> {
+        let attr = |line: &str, name: &str| line.split(&format!(" {name}=\"")).nth(1).and_then(|r| r.split('"').next()).map(str::to_string);
+        let mut pieces = Vec::new();
+        for line in svg.lines().filter(|l| l.contains(&format!(r#"fill="none" stroke="{color}""#))) {
+            // Each point in order, and whether the pen moves there without drawing.
+            let mut path: Vec<((f64, f64), bool)> = Vec::new();
+            if let Some(points) = attr(line, "points") {
+                for (i, p) in points.split(' ').enumerate() {
+                    let (x, y) = p.split_once(',').unwrap();
+                    path.push(((x.parse().unwrap(), y.parse().unwrap()), i == 0));
+                }
+            } else if let Some(d) = attr(line, "d") {
+                let spaced: String = d.chars().flat_map(|c| if c.is_ascii_alphabetic() { vec![' ', c, ' '] } else { vec![c] }).collect();
+                let mut words = spaced.split_whitespace();
+                while let Some(cmd) = words.next() {
+                    let mut n = || words.next().unwrap().parse::<f64>().unwrap();
+                    let (x, y) = path.last().map_or((0.0, 0.0), |p| p.0);
+                    let to = match cmd {
+                        "M" | "L" => ((n(), n()), cmd == "M"),
+                        "H" => ((n(), y), false),
+                        "V" => ((x, n()), false),
+                        other => panic!("a connector draws only straight pieces, not `{other}`"),
+                    };
+                    path.push(to);
+                }
+            }
+            pieces.extend(path.windows(2).filter(|w| !w[1].1).map(|w| (w[0].0, w[1].0)));
+        }
+        pieces
+    }
+
+    #[test]
+    fn a_tree_draws_each_connector_stretch_once_and_leaves_none_out() {
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let color = theme.chart.tree.line_color.clone();
+        let examples = [include_str!("../../../examples/tree_rdg_source/tree_rdg_source.yaml"), include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml")];
+        for yaml in examples {
+            let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+            let drawn = drawn_pieces(&render_chart_svg(&scene).unwrap(), &color);
+            // (vertical, the fixed coordinate, from, to), straight pieces only.
+            let span = |((x1, y1), (x2, y2)): ((f64, f64), (f64, f64))| if x1 == x2 { (true, x1, y1.min(y2), y1.max(y2)) } else { (false, y1, x1.min(x2), x1.max(x2)) };
+            for (i, &a) in drawn.iter().enumerate() {
+                for &b in &drawn[i + 1..] {
+                    let (a, b) = (span(a), span(b));
+                    let shared = a.3.min(b.3) - a.2.max(b.2);
+                    assert!(!(a.0 == b.0 && a.1 == b.1 && shared > 0.0), "two connector pieces share {shared} px: {a:?} and {b:?}");
+                }
+            }
+            // Nothing a scene connector runs along is left undrawn.
+            for item in &scene.items {
+                let Shape::Arrow(arrow) = &item.shape else { continue };
+                for pair in arrow.points.windows(2) {
+                    let s = span((pair[0], pair[1]));
+                    let covered = drawn.iter().map(|&d| span(d)).any(|d| d.0 == s.0 && (d.1 - s.1).abs() < 0.01 && d.2 <= s.2 + 0.01 && s.3 <= d.3 + 0.01);
+                    assert!(covered, "the connector piece {s:?} is not drawn");
+                }
+            }
+        }
     }
 
     #[test]

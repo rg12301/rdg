@@ -4,38 +4,20 @@
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Where rdg&apos;s charts live</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Crates and files on the chart path, from payload to drawing.</text>
   <line x1="24" y1="84" x2="969" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
-  <polyline points="530,141 530,159 289,159 289,177" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="289,210 289,228 80,228 80,246" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M771 193.5H785M785 300.5H771V159H289V177M530 141V159" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M497 270H511M497 443H511M511 616H497V228H80V246M289 210V228M335 228V246" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="80,294 80,330" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="38,363 38,405 52,405" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="38,363 38,461 52,461" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="289,210 289,228 335,228 335,246" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M38 405H52M52 461H38V363" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="335,294 335,330" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,405 307,405" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,461 307,461" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,517 307,517" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,573 307,573" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,629 307,629" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,685 307,685" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,741 307,741" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,797 307,797" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,853 307,853" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="293,363 293,909 307,909" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="289,210 289,228 497,228 497,270 511,270" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M293 405H307M293 461H307M293 517H307M293 573H307M293 629H307M293 685H307M293 741H307M293 797H307M293 853H307M307 909H293V363" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="525,294 525,328.5 539,328.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="553,345 553,387 567,387" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="289,210 289,228 497,228 497,443 511,443" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="525,467 525,501.5 539,501.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="553,518 553,560 567,560" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="289,210 289,228 497,228 497,616 511,616" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="525,640 525,674.5 539,674.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="553,691 553,733 567,733" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="553,691 553,789 567,789" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="525,640 525,837.5 539,837.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M525 674.5H539M539 837.5H525V640" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M553 733H567M567 789H553V691" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="553,854 553,896 567,896" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="530,141 530,159 771,159 771,193.5 785,193.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="799,210 799,252 813,252" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="530,141 530,159 771,159 771,300.5 785,300.5" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="799,317 799,359 813,359" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <rect x="474" y="108" width="112" height="33" rx="6" fill="#e8ecf1"/>
   <text x="530" y="129.04" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">rdg/</text>

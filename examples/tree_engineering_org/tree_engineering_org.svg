@@ -4,24 +4,13 @@
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Platform engineering, January 2027</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Reporting lines after the reorg. One team colour per director.</text>
   <line x1="24" y1="84" x2="824" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
-  <polyline points="457,156 457,174 174,174 174,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="174,240 174,258 80,258 80,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="38,324 38,366 52,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="38,324 38,422 52,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="38,324 38,478 52,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="174,240 174,258 268,258 268,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="212,324 212,366 226,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="212,324 212,422 226,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="212,324 212,478 226,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="457,156 457,174 500,174 500,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="500,240 500,258 420,258 420,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="378,324 378,366 392,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="378,324 378,422 392,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="378,324 378,478 392,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="500,240 500,258 580,258 580,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="538,324 538,366 552,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="538,324 538,422 552,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
-  <polyline points="457,156 457,174 740,174 740,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M174 192V174H740V192M457 156V174M500 174V192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M80 276V258H268V276M174 240V258" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M38 366H52M38 422H52M52 478H38V324" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M212 366H226M212 422H226M226 478H212V324" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M420 276V258H580V276M500 240V258" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M378 366H392M378 422H392M392 478H378V324" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <path d="M538 366H552M552 422H538V324" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <polyline points="740,240 740,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
   <rect x="394" y="108" width="126" height="48" rx="6" fill="#e8ecf1"/>
   <text x="457" y="129.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">VP Engineering</text>
