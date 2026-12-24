@@ -874,11 +874,13 @@ RULES
           02:05 (a time names its date at the first and where the date changes).
   Marks   A point is a dot on the axis with a stem to its label (date, label, then
           `detail`, muted and wrapped); a period (`end`) a rounded bar on its own lane
-          under the axis, its label beneath it.
+          under the axis, its label beneath it (down: beside it, where there is room).
   Labels  Across, labels go above or below the axis, whichever is lower, and climb a
-          level rather than overlap a label or cross a stem. Down, the axis runs on
-          the left and every label stands in one column, moved apart in order; the
-          axis grows (up to 3 plot heights) to keep each label by its date.
+          level rather than overlap a label or cross a stem; a tick label steps aside
+          from a stem. Down, the axis runs on the left and every label stands in one
+          column, moved apart in order; the axis grows (up to 1.5 plot heights) to
+          keep each label by its date, then cuts long empty stretches out, each
+          marked by a break with a tick either side.
   Sections Each section a palette colour (at most 8); two or more take a legend.
 
 SANKEY

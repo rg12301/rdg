@@ -7,7 +7,9 @@
 //! label or cross a stem; periods take lanes under the axis's tick labels. Down
 //! (`direction: vertical`) the axis runs down the left, periods on lanes beside it,
 //! and every label stands in one column right of them, moved apart by isotonic
-//! regression. Sections take palette slots, with a legend from two on.
+//! regression, a period's label anywhere along its bar; a crowded axis cuts its long
+//! empty stretches out behind a marked break. Sections take palette slots, with a
+//! legend from two on.
 
 use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, Orientation, Stack};
@@ -213,6 +215,48 @@ fn lane(ends: &mut Vec<f64>, from: f64, to: f64, gap: f64) -> usize {
     }
 }
 
+/// A time axis: `scale` linear over the whole domain, less `cuts` (empty stretches of
+/// time, ascending, each from one tick to another) that are drawn `gap` long instead.
+struct TimeAxis {
+    scale: Linear,
+    ticks: Vec<i64>,
+    text: Vec<String>,
+    cuts: Vec<(i64, i64)>,
+    gap: f64,
+}
+
+impl TimeAxis {
+    fn at(&self, t: i64) -> f64 {
+        let y = self.scale.map(t as f64);
+        if self.cuts.is_empty() {
+            return y;
+        }
+        y - self.cuts.iter().filter(|c| t >= c.1).map(|&(a, b)| self.scale.map(b as f64) - self.scale.map(a as f64) - self.gap).sum::<f64>()
+    }
+
+    fn length(&self) -> f64 {
+        self.at(self.scale.domain.1 as i64)
+    }
+
+    /// The ticks and their labels, less those a cut hides.
+    fn shown(&self) -> impl Iterator<Item = (i64, &String)> {
+        self.ticks.iter().copied().zip(&self.text).filter(|&(t, _)| !self.cuts.iter().any(|&(a, b)| t > a && t < b))
+    }
+}
+
+/// The empty stretches of time worth cutting: between two neighbouring `taken` spans
+/// (ascending, apart), from the first tick after the one to the last before the other,
+/// where that hides a tick.
+fn cuts(taken: &[(i64, i64)], ticks: &[i64]) -> Vec<(i64, i64)> {
+    taken
+        .windows(2)
+        .filter_map(|w| {
+            let inside: Vec<i64> = ticks.iter().copied().filter(|&t| t > w[0].1 && t < w[1].0).collect();
+            (inside.len() >= 3).then(|| (inside[0], inside[inside.len() - 1]))
+        })
+        .collect()
+}
+
 /// A side (true: above) and a level for flags at `xs` (ascending) reaching `rights`.
 /// Right to left, a flag takes on each side the level above every placed label it
 /// would cover, so no label overlaps another on its level and no stem (rising to its
@@ -270,43 +314,126 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let step = length * (ticks.get(1).zip(ticks.first()).map_or(d1 - d0, |(b, a)| b - a) as f64) / (d1 - d0) as f64;
             let need = if vertical { lh } else { text.iter().map(|t| ctx.text_width(t, ax.label_size)).fold(0.0, f64::max) } + ax.label_gap;
             if need <= step || count <= 1.0 {
-                return (Linear { domain: (d0 as f64, d1 as f64), range: (0.0, length) }, ticks, text);
+                let scale = Linear { domain: (d0 as f64, d1 as f64), range: (0.0, length) };
+                return TimeAxis { scale, ticks, text, cuts: Vec::new(), gap: 2.0 * lh };
             }
             count = (count * 0.75).max(1.0);
         }
     };
-    // Down, every label stands in one column, as near its date as the others allow:
-    // isotonic regression on the targets less the heights above them, the first name
-    // no higher than the axis's top. Clipping the free solution is the bounded one (the
-    // targets are ascending), and leaves the later labels in place.
-    let above: Vec<f64> = blocks.iter().scan(0.0, |s, b| {
-        let here = *s;
-        *s += b.h + tl.label_spacing;
-        Some(here)
-    }).collect();
-    let column_tops = |scale: &Linear| {
-        let wanted: Vec<f64> = events.iter().zip(&blocks).zip(&above).map(|((e, b), s)| scale.map(e.start as f64) - b.aim - s).collect();
-        let lo = -blocks.first().map_or(0.0, |b| b.aim);
-        spread(&wanted, 0.0, f64::NEG_INFINITY, f64::INFINITY).into_iter().zip(&above).map(|(u, s)| u.max(lo) + s).collect::<Vec<f64>>()
+    // Down, where each label's name may stand: at its dot, or anywhere along its bar.
+    let spans = |axis: &TimeAxis| -> Vec<(f64, f64)> {
+        events
+            .iter()
+            .map(|e| {
+                let y = axis.at(e.start);
+                e.end.map_or((y, y), |(end, _)| (y + tl.period / 2.0, (axis.at(end) - tl.period / 2.0).max(y + tl.period / 2.0)))
+            })
+            .collect()
+    };
+    // Every label stands in one column, as near its aim as the others allow: isotonic
+    // regression on the aims less the heights above them, the first name no higher than
+    // the axis's top. Clipping the free solution is the bounded one (the aims are taken
+    // in ascending order), and leaves the later labels in place.
+    let column = |aims: &[f64]| -> Vec<f64> {
+        let mut order: Vec<usize> = (0..aims.len()).collect();
+        order.sort_by(|&a, &b| aims[a].total_cmp(&aims[b]));
+        let above: Vec<f64> = order.iter().scan(0.0, |s, &i| {
+            let here = *s;
+            *s += blocks[i].h + tl.label_spacing;
+            Some(here)
+        }).collect();
+        let wanted: Vec<f64> = order.iter().zip(&above).map(|(&i, s)| aims[i] - blocks[i].aim - s).collect();
+        let lo = -order.first().map_or(0.0, |&i| blocks[i].aim);
+        let mut tops = vec![0.0; aims.len()];
+        for ((&i, u), s) in order.iter().zip(spread(&wanted, 0.0, f64::NEG_INFINITY, f64::INFINITY)).zip(&above) {
+            tops[i] = u.max(lo) + s;
+        }
+        tops
+    };
+    // How far each name stands from where it may: its dot, or the nearest end of its bar.
+    let strays = |tops: &[f64], spans: &[(f64, f64)]| -> Vec<f64> {
+        tops.iter().zip(&blocks).zip(spans).map(|((t, b), s)| (s.0 - t - b.aim).max(t + b.aim - s.1).max(0.0)).collect()
+    };
+    // The column's tops for an axis, and the worst stray. A period's label takes, of its
+    // bar's start, its end and the midpoints between the other aims along it, the place
+    // that leaves the labels nearest their dates (the worst stray, then the sum of
+    // squares; the earlier place on a tie).
+    let settle = |axis: &TimeAxis| -> (Vec<f64>, f64) {
+        let spans = spans(axis);
+        let score = |aims: &[f64]| {
+            let s = strays(&column(aims), &spans);
+            (s.iter().copied().fold(0.0, f64::max), s.iter().map(|x| x * x).sum::<f64>())
+        };
+        let mut aims: Vec<f64> = spans.iter().map(|s| s.0).collect();
+        for i in (0..events.len()).filter(|&i| events[i].end.is_some()) {
+            let (lo, hi) = spans[i];
+            let mut others: Vec<f64> = aims.iter().enumerate().filter(|&(j, _)| j != i).map(|(_, &a)| a).collect();
+            others.sort_by(f64::total_cmp);
+            let mut best = (lo, score(&aims));
+            for c in others.windows(2).map(|w| (w[0] + w[1]) / 2.0).filter(|&c| c > lo && c < hi).chain([hi]) {
+                aims[i] = c;
+                let s = score(&aims);
+                if s.0 < best.1.0 - 1e-6 || (s.0 < best.1.0 + 1e-6 && s.1 < best.1.1 - 1e-6) {
+                    best = (c, s);
+                }
+            }
+            aims[i] = best.0;
+        }
+        let tops = column(&aims);
+        let worst = strays(&tops, &spans).into_iter().fold(0.0, f64::max);
+        (tops, worst)
     };
     // The axis's length: the plot's width across. Down, tall enough for every label,
-    // then longer (to `stretch` plot heights) until each name is within a line of its date.
-    let mut length = if vertical { c.plot.height.max(above.last().zip(blocks.last()).map_or(0.0, |(s, b)| s + b.h)) } else { c.plot.width };
+    // then longer (to `stretch` plot heights) until each name is within a line of its
+    // date. Where the cap comes first, the long empty stretches are cut out (each drawn
+    // as a break `gap` long, with a tick either side), so the time the labels crowd
+    // takes the room; the cut axis is kept when it brings the labels nearer.
+    let tallest = blocks.iter().map(|b| b.h + tl.label_spacing).sum::<f64>() - tl.label_spacing;
+    let mut time_axis = fit(if vertical { c.plot.height.max(tallest) } else { c.plot.width });
     let mut tops = Vec::new();
     if vertical {
-        let (cap, tolerance) = ((c.plot.height * tl.stretch).max(length), ctx.line_height(tl.label_size));
-        loop {
-            let scale = fit(length).0;
-            tops = column_tops(&scale);
-            let worst = events.iter().zip(&blocks).zip(&tops).map(|((e, b), t)| (t + b.aim - scale.map(e.start as f64)).abs()).fold(0.0, f64::max);
-            if worst <= tolerance || length >= cap {
-                break;
+        let start = time_axis.scale.range.1;
+        let (cap, tolerance) = ((c.plot.height * tl.stretch).max(start), ctx.line_height(tl.label_size));
+        // Every instant an event takes, as spans merged where they meet.
+        let mut taken: Vec<(i64, i64)> = Vec::new();
+        for e in events {
+            let end = e.end.map_or(e.start, |t| t.0);
+            match taken.last_mut() {
+                Some(last) if e.start <= last.1 => last.1 = last.1.max(end),
+                _ => taken.push((e.start, end)),
             }
-            length = (length * 1.02).min(cap);
         }
+        let grow = |cutting: bool| {
+            let mut v = start;
+            loop {
+                let mut axis = fit(v);
+                if cutting {
+                    axis.cuts = cuts(&taken, &axis.ticks);
+                }
+                let (tops, worst) = settle(&axis);
+                let length = axis.length();
+                // Cut, the length is in proportion to `v` but for the breaks' gaps.
+                let next = if axis.cuts.is_empty() {
+                    (v * 1.02).min(cap)
+                } else {
+                    let gaps = axis.cuts.len() as f64 * axis.gap;
+                    (v * 1.02).min((cap - gaps) * v / (length - gaps))
+                };
+                if worst <= tolerance || length >= cap - 1e-6 || next <= v {
+                    return (axis, tops, worst);
+                }
+                v = next;
+            }
+        };
+        let linear = grow(false);
+        let cut = if linear.2 > tolerance { Some(grow(true)) } else { None };
+        (time_axis, tops, _) = match cut {
+            Some(cut) if !cut.0.cuts.is_empty() && cut.2 < linear.2 - 1e-6 => cut,
+            _ => linear,
+        };
     }
-    let (scale, ticks, tick_text) = fit(length);
-    let at = |t: i64| scale.map(t as f64);
+    let length = time_axis.length();
+    let at = |t: i64| time_axis.at(t);
 
     let mut items: Vec<Item> = Vec::new();
     let item = |role, series, name: Option<String>, shape| Item { role, series, name, shape };
@@ -326,13 +453,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         // --- Across ---------------------------------------------------------------------
         axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: 0.0, x2: length, y2: 0.0, stroke: axis_stroke })));
         let label_top = ax.tick_length + ax.label_gap / 2.0;
-        let mut tick_boxes = Vec::new();
-        for (&t, text) in ticks.iter().zip(&tick_text) {
-            axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: at(t), y1: 0.0, x2: at(t), y2: ax.tick_length, stroke: tick_stroke.clone() })));
-            let shape = ctx.text(at(t), label_top, text, Anchor::Middle, Baseline::Hanging, ax.label_size, false, &ax.label_color);
-            tick_boxes.push(shape.bounds());
-            axis.push(item(Role::Axis, None, None, shape));
-        }
+        let shown: Vec<(i64, &String)> = time_axis.shown().collect();
         // Periods: lanes under the tick labels, each a bar with its label under it.
         let lanes_top = label_top + lh + tl.lane_gap;
         let mut ends: Vec<f64> = Vec::new();
@@ -364,8 +485,47 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let points: Vec<usize> = (0..events.len()).filter(|&i| events[i].end.is_none()).collect();
         let xs: Vec<f64> = points.iter().map(|&i| at(events[i].start)).collect();
         let rights: Vec<f64> = points.iter().zip(&xs).map(|(&i, x)| x + tl.flag_gap + blocks[i].w).collect();
-        let blocked: Vec<bool> = xs.iter().map(|&x| period_boxes.iter().any(|b| x >= b.0 - tl.flag_gap && x <= b.2 + tl.flag_gap)).collect();
-        let spots = place(&xs, &rights, &blocked, tl.label_spacing);
+        let mut blocked: Vec<bool> = xs.iter().map(|&x| period_boxes.iter().any(|b| x >= b.0 - tl.flag_gap && x <= b.2 + tl.flag_gap)).collect();
+        // A tick label keeps half a flag gap from every stem below: moved off its tick
+        // just past the stems it would meet, to the nearer side that meets no other stem
+        // and no neighbour; where neither side will do, those stems' flags go above.
+        let clear = tl.flag_gap / 2.0;
+        let widths: Vec<f64> = shown.iter().map(|(_, text)| ctx.text_width(text, ax.label_size)).collect();
+        let (spots, tick_x) = loop {
+            let spots = place(&xs, &rights, &blocked, tl.label_spacing);
+            let below: Vec<usize> = (0..points.len()).filter(|&k| !spots[k].0).collect();
+            let meets = |k: usize, c: f64, w: f64| (xs[k] - c).abs() < w / 2.0 + clear - 1e-6;
+            let mut tick_x: Vec<f64> = Vec::with_capacity(shown.len());
+            let mut stuck = false;
+            for (j, (&(t, _), &w)) in shown.iter().zip(&widths).enumerate() {
+                let hit: Vec<usize> = below.iter().copied().filter(|&k| meets(k, at(t), w)).collect();
+                let (Some(&first), Some(&last)) = (hit.first(), hit.last()) else {
+                    tick_x.push(at(t));
+                    continue;
+                };
+                let apart = |c: f64, n: usize, x: f64| (c - x).abs() >= (w + widths[n]) / 2.0 + ax.label_gap;
+                let fits = |c: f64| {
+                    !below.iter().any(|&k| meets(k, c, w)) && (j == 0 || apart(c, j - 1, tick_x[j - 1])) && shown.get(j + 1).is_none_or(|n| apart(c, j + 1, at(n.0)))
+                };
+                let mut sides = [xs[first] - clear - w / 2.0, xs[last] + clear + w / 2.0];
+                sides.sort_by(|a, b| (a - at(t)).abs().total_cmp(&(b - at(t)).abs()));
+                match sides.into_iter().find(|&c| fits(c)) {
+                    Some(c) => tick_x.push(c),
+                    None => {
+                        hit.iter().for_each(|&k| blocked[k] = true);
+                        stuck = true;
+                        tick_x.push(at(t));
+                    }
+                }
+            }
+            if !stuck {
+                break (spots, tick_x);
+            }
+        };
+        for (&(t, text), &x) in shown.iter().zip(&tick_x) {
+            axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: at(t), y1: 0.0, x2: at(t), y2: ax.tick_length, stroke: tick_stroke.clone() })));
+            axis.push(item(Role::Axis, None, None, ctx.text(x, label_top, text, Anchor::Middle, Baseline::Hanging, ax.label_size, false, &ax.label_color)));
+        }
         for above in [true, false] {
             let picked: Vec<usize> = (0..points.len()).filter(|&k| spots[k].0 == above).collect();
             let side: Vec<usize> = picked.iter().map(|&k| points[k]).collect();
@@ -386,12 +546,6 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 };
                 stems.push(item(Role::Label, events[i].section, None, Shape::Line(Line { x1: x, y1: stem_from, x2: x, y2: stem_to, stroke: stem_stroke.clone() })));
                 texts.extend(b.items(ctx, x + tl.flag_gap, top, events[i].section));
-                if !above {
-                    // A tick label a stem passes keeps its text clear: a knock-out behind it.
-                    for &(a, b0, c, d) in tick_boxes.iter().filter(|bx| x >= bx.0 - 1.0 && x <= bx.2 + 1.0) {
-                        stems.push(item(Role::Axis, None, None, Shape::Rect(Rect { x: a - 2.0, y: b0, w: c - a + 4.0, h: d - b0, fill: surface.clone(), corners: Corners::default(), hatch: None })));
-                    }
-                }
             }
         }
         for &i in &points {
@@ -400,8 +554,20 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
     } else {
         // --- Down -----------------------------------------------------------------------
-        axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: 0.0, x2: 0.0, y2: length, stroke: axis_stroke })));
-        for (&t, text) in ticks.iter().zip(&tick_text) {
+        // The axis line, broken at each cut: its two ends a third of the gap apart, each
+        // crossed by a short slanted stroke.
+        let mut from = 0.0;
+        for &(a, b) in &time_axis.cuts {
+            let (y0, y1) = (at(a) + time_axis.gap / 3.0, at(b) - time_axis.gap / 3.0);
+            axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: from, x2: 0.0, y2: y0, stroke: axis_stroke.clone() })));
+            for y in [y0, y1] {
+                let (dx, dy) = (ax.tick_length + tl.axis_width, ax.tick_length / 2.0);
+                axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: -dx, y1: y + dy, x2: dx, y2: y - dy, stroke: axis_stroke.clone() })));
+            }
+            from = y1;
+        }
+        axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: from, x2: 0.0, y2: length, stroke: axis_stroke })));
+        for (t, text) in time_axis.shown() {
             axis.push(item(Role::Axis, None, None, Shape::Line(Line { x1: -ax.tick_length, y1: at(t), x2: 0.0, y2: at(t), stroke: tick_stroke.clone() })));
             axis.push(item(Role::Axis, None, None, ctx.text(-ax.tick_length - ax.label_gap / 2.0, at(t), text, Anchor::End, Baseline::Middle, ax.label_size, false, &ax.label_color)));
         }
@@ -418,7 +584,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let lanes_right = if ends.is_empty() { tl.dot_radius } else { lane_x(ends.len() - 1) + tl.period };
         // A leader's slant runs at least as far across as half its longest stray, so a
         // label set well off its date still reads as joined to it.
-        let stray = events.iter().zip(&blocks).zip(&tops).map(|((e, b), t)| (t + b.aim - at(e.start)).abs()).fold(0.0, f64::max);
+        let spans = spans(&time_axis);
+        let stray = strays(&tops, &spans).into_iter().fold(0.0, f64::max);
         let run = tl.stem.max(stray / 2.0);
         let column = lanes_right + tl.stem + run + tl.flag_gap;
         for (i, e) in events.iter().enumerate() {
@@ -429,7 +596,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                     let (y0, y1) = (y, at(e.end.map_or(e.start, |t| t.0)));
                     let bar = Rect { x: lane_x(l), y: y0, w: tl.period, h: (y1 - y0).max(tl.period), fill: color(e), corners: Corners::uniform(tl.period / 2.0), hatch: None };
                     marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Rect(bar)));
-                    (lane_x(l) + tl.period, y0 + tl.period / 2.0)
+                    // From the bar where the name stands beside it, else its nearer end.
+                    (lane_x(l) + tl.period, aim.clamp(spans[i].0, spans[i].1))
                 }
                 None => {
                     dots.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Circle(Circle { cx: 0.0, cy: y, r: tl.dot_radius, fill: Some(color(e)), stroke: Some(ring.clone()) })));
@@ -579,9 +747,10 @@ events:
 
     #[test]
     fn labels_that_stray_far_keep_a_short_axis_and_leaders_that_slant_gently() {
-        // Four labelled steps in four minutes, a long quiet hour, then the end: no axis a
-        // page or two tall puts every label beside its dot, so the labels stray instead.
-        let times = ["02:00", "02:01", "02:02", "02:03", "02:04", "03:30"];
+        // Six labelled steps in two minutes, a long quiet hour, then the end: no axis a
+        // page or two tall, even with the hour cut out, puts every label beside its dot,
+        // so the labels stray instead.
+        let times = ["02:00", "02:00", "02:01", "02:01", "02:02", "02:02", "03:30"];
         let events: String = times.iter().map(|t| format!("  - {{date: 2026-03-14T{t}, label: Step {t}, detail: two lines of detail under this step's name}}\n")).collect();
         let s = scene(&format!("diagram_type: timeline\ndirection: vertical\nevents:\n{events}"));
         let theme = Theme::builtin("light").unwrap();
@@ -622,6 +791,89 @@ events:
             let name = texts(&s).into_iter().find(|x| x.text == format!("Step {t}")).unwrap();
             let offset = (name.y + line / 2.0 - dot).abs();
             assert!(offset <= line, "Step {t} sits {offset} from its dot");
+        }
+    }
+
+    const INCIDENT: &str = include_str!("../../../examples/timeline_incident_vertical/timeline_incident_vertical.yaml");
+    const RDG_HISTORY: &str = include_str!("../../../examples/timeline_rdg_history/timeline_rdg_history.yaml");
+
+    #[test]
+    fn a_dense_vertical_timeline_keeps_each_name_near_its_dot_on_a_page_and_a_half() {
+        // Eight events crowd 02:05-02:52, then nothing until 03:20. Linear, the axis at
+        // its cap of 1.5 plot heights left the names up to 127 px from their dots.
+        let s = scene(INCIDENT);
+        let theme = Theme::builtin("light").unwrap();
+        let (tl, plot) = (&theme.chart.timeline, &theme.chart.plot);
+        let line = crate::chrome::Ctx::new(&theme).line_height(tl.label_size);
+        assert!(s.height <= plot.height * tl.stretch + 200.0, "the page is {} tall", s.height);
+        let ts = texts(&s);
+        for i in s.items.iter().filter(|i| i.role == Role::Mark && i.name.is_some()) {
+            let label = i.name.as_deref().unwrap().split(" · ").next().unwrap();
+            let name = ts.iter().find(|t| t.text == label).unwrap();
+            let y = name.y + line / 2.0;
+            // A point's name near its dot; a period's beside its bar, or near one end.
+            let (lo, hi) = match &i.shape {
+                Shape::Circle(c) => (c.cy, c.cy),
+                Shape::Rect(r) => (r.y, r.y + r.h),
+                _ => unreachable!(),
+            };
+            let stray = (lo - y).max(y - hi).max(0.0);
+            assert!(stray <= 3.0 * line, "{label} stands {stray} px from its date");
+        }
+        // The quiet stretch is cut out, and says so: a tick either side, none inside.
+        let ticks: Vec<&str> = s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Text(t) if i.role == Role::Axis => Some(t.text.as_str()),
+            _ => None,
+        }).collect();
+        assert!(ticks.contains(&"02:55") && ticks.contains(&"03:15"), "{ticks:?}");
+        assert!(!ticks.iter().any(|t| ["03:00", "03:05", "03:10"].contains(t)), "{ticks:?}");
+        let slants = s.items.iter().filter(|i| matches!(&i.shape, Shape::Line(l) if i.role == Role::Axis && l.x1 != l.x2 && l.y1 != l.y2)).count();
+        assert_eq!(slants, 2, "a break's two strokes");
+    }
+
+    /// Whether the segment from `a` to `b` passes through the box (Liang-Barsky).
+    fn crosses(a: (f64, f64), b: (f64, f64), bx: (f64, f64, f64, f64)) -> bool {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+        for (p, q) in [(-dx, a.0 - bx.0), (dx, bx.2 - a.0), (-dy, a.1 - bx.1), (dy, bx.3 - a.1)] {
+            if p == 0.0 {
+                if q <= 0.0 {
+                    return false;
+                }
+            } else if p < 0.0 {
+                t0 = t0.max(q / p);
+            } else {
+                t1 = t1.min(q / p);
+            }
+        }
+        t0 < t1
+    }
+
+    #[test]
+    fn no_stem_or_leader_crosses_a_tick_label() {
+        // The history's v2.0 (Jan 12, 2026) stood below, its stem through the "2026".
+        let mut yamls = vec![RDG_HISTORY.to_string(), format!("{RDG_HISTORY}direction: vertical\n"), INCIDENT.to_string()];
+        let mut seed = 7;
+        for _ in 0..20 {
+            let events: String = (0..12).map(|k| format!("  - {{date: {}-{:02}-{:02}, label: event {k}}}\n", 2020 + rng(&mut seed) % 6, 1 + rng(&mut seed) % 12, 1 + rng(&mut seed) % 28)).collect();
+            yamls.push(format!("diagram_type: timeline\nevents:\n{events}"));
+        }
+        for yaml in &yamls {
+            let s = scene(yaml);
+            let ticks: Vec<(String, (f64, f64, f64, f64))> = s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Text(t) if i.role == Role::Axis => Some((t.text.clone(), i.shape.bounds())),
+                _ => None,
+            }).collect();
+            let segments: Vec<((f64, f64), (f64, f64))> = s.items.iter().filter(|i| i.role == Role::Label).flat_map(|i| match &i.shape {
+                Shape::Line(l) => vec![((l.x1, l.y1), (l.x2, l.y2))],
+                Shape::Polyline(p) => p.points.windows(2).map(|w| (w[0], w[1])).collect(),
+                _ => Vec::new(),
+            }).collect();
+            for (a, b) in &segments {
+                for (text, bx) in &ticks {
+                    assert!(!crosses(*a, *b, *bx), "a leader from {a:?} to {b:?} crosses the tick label {text} at {bx:?}\n{yaml}");
+                }
+            }
         }
     }
 

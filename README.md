@@ -84,9 +84,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     axis: a point is a dot with a stem to its date, label and wrapped detail, a
     period (`end`) a rounded bar on a lane of its own; across, labels go above or
     below the axis and climb a level rather than overlap or cross a stem; down
-    (`direction: vertical`) every label stands in one column; dates print at the
+    (`direction: vertical`) every label stands in one column, a crowded axis cutting
+    long empty stretches out behind a marked break; dates print at the
     precision they were written (`2019`, `Jun 2019`, `02:05`), and two or more
-    sections take a legend; docs section 205.
+    sections take a legend; docs sections 205 and 229.
   - *Sankey diagrams*: `diagram_type: sankey` draws `links` (`{from, to, value}`)
     as bands as wide as their flows between node bars, laid out by a port of
     d3-sankey (longest-path columns with `justify`, `left`, `right` or `center`

@@ -1439,7 +1439,6 @@ the track grid above tried and lost on other grounds.
 - Imhof, "Positioning names on maps", 1975; Yoeli, "The logic of automated map lettering",
   1972.
 
-
 ## 18. Simple routes untaken: the instrument, and routing the compacted drawing again (2026-12-02)
 
 The reader's complaint after the rounds above: a drawing improves in one place and a
@@ -3125,7 +3124,6 @@ sits 32 px under Consumption (it was 23 px). youtube is byte-identical. Over eve
 example and doc SVG, group pairs side by side closer than 24 px went from 2 to 0. Test:
 `test_side_by_side_groups_keep_a_group_padding_apart` (cli).
 
-
 ## 68. A straight arrow meets its faces at their middles (2026-12-07)
 
 In cicd the build stage's bus member came straight down into lint + audit 16 px right
@@ -4107,17 +4105,20 @@ the text just right of it. Right to left, a flag takes on each side the level ab
 every placed label it would cover (its own box and the label spacing), so no two labels
 on a level overlap and no stem, rising to its own level, crosses a lower label; it goes
 to the side where that level is lower, alternating on a tie, and above wherever a stem
-below would cross a period's bar or label. A tick label a stem below passes keeps a
-knock-out in the canvas colour behind it. Down (`direction: vertical`), the axis runs
+below would cross a period's bar or label. A tick label a stem below would meet
+steps aside instead (section 229). Down (`direction: vertical`), the axis runs
 down the left with its tick labels left of it, periods on lanes right of it, and every
 label stands in one column right of the lanes, as near its date as the others allow:
 isotonic regression on the targets less the heights above them (`labels::spread` with
 no gap), clipped so the first name is no higher than the axis's top (for ascending
 targets the clipped free fit is the bounded one, so the later labels stay where they
-were). The axis is at least the plot's height, or the labels' total height when that is
-more, and then grows (2 % a step, the scale staying linear: time is the data) until
-every name sits within one text line of its date, up to `stretch` (1.5) plot heights;
-past that cap the spread does the rest, and the leaders carry the labels that stray. A
+were); a period's label may stand anywhere along its bar (section 229). The axis is
+at least the plot's height, or the labels' total height when that is more, and then
+grows (2 % a step, the scale staying linear: time is the data) until every name sits
+within one text line of its date, up to `stretch` (1.5) plot heights; where the cap
+comes first, the long empty stretches are cut out behind a marked break and the axis
+grown again (section 229); past that the spread does the rest, and the leaders carry
+the labels that stray. A
 moved label's leader runs level from its dot past the lanes, then slants to the label,
 running across at least half the longest stray (never less than `stem`), so every
 slant of the fan is gentle enough to follow and the column moves right by that run. Leaders are drawn over the period bars they
@@ -4142,7 +4143,8 @@ the period bar, at 2 the page is 900 px for strays a third shorter. Test:
 `the_domain_holds_every_date`, `times_of_day_name_their_date_once`,
 `down_the_axis_grows_until_each_name_is_within_a_line_of_its_date`,
 `labels_that_stray_far_keep_a_short_axis_and_leaders_that_slant_gently` (rdg-chart),
-`test_timeline_renders_to_svg_and_drawio_across_and_down` (cli).
+`test_timeline_renders_to_svg_and_drawio_across_and_down` (cli). Section 229 changed
+the incident's picture: its labels now stray at most 38 px, on the same 722 px page.
 
 ## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
 
@@ -5414,6 +5416,68 @@ sampling: labels under 4.5:1 went from 9 to 0; in classic from 50 to 0. Tests (r
 `every_series_colour_stands_off_its_canvas`, `the_header_rule_is_a_hairline_on_every_theme`
 (at most 2:1) and `ink_on_any_fill_reaches_aa` (a 4,096-colour sweep in every theme);
 all three fail on the old themes and chooser.
+
+## 229. A timeline's labels stay near their dots, and leaders keep off the ticks (2026-12-24)
+
+Down, the incident's labels drifted far below their dots: "Trust store patched on one
+canary" stood 127 px under its dot, "Rollout to every pod" 126 px, on leaders up to
+171 px long that ran as a fan of near-parallel slants the reader had to trace one by
+one, while the axis from 02:55 to 03:15 held nothing. Eight events crowd 02:05-02:52,
+their labels 31 to 61 px tall; at the 1.5 plot-height cap of section 205 the axis gave
+them 7.2 px a minute, and the clipped column pushed the whole pile down from the
+first label. Two rules, each general, bring them back.
+
+A period's label may stand anywhere along its bar, since its date line names both
+ends and its leader can leave the bar's side at any height. Of the bar's start (the
+old place), its end and the midpoints between the other labels' aims along it, the
+label takes the place that leaves every name nearest its date: the worst stray, then
+the sum of the squared strays, the earlier place on a tie; periods choose one after
+another in date order, and the column is spread with each label in the order of its
+aim. A name beside its bar has no stray, and its leader runs level from the bar's
+side, crossing no bar. "Checkout degraded" moves from 02:10, where three labels
+crowd, to 02:45, where 02:38 and 02:52 leave room. A label moves only where that
+brings some name nearer; on a tie it keeps its bar's start.
+
+Where the linear axis reaches its cap with a name still more than a line from its
+date, the long empty stretches are cut out, and the axis grows again to the same cap
+at the higher rate. A stretch is the time between two neighbouring taken spans (an
+event's date, or a period's start to its end, merged where they meet); its cut runs
+from the first tick after the one span to the last tick before the other, and only
+where that hides a tick (three ticks inside). Each cut is drawn two axis-label lines
+long (30 px): a tick and its label either side, the axis line stopping a third of the
+way in from each, and a short slanted stroke across each end, the usual mark of a
+broken axis, so no one reads the two sides as continuous; both sides keep one rate,
+so every distance off the break is true. The cut axis is kept only when its worst
+stray is smaller. The incident's cut is 02:55 to 03:15: 9.3 px a minute instead of
+7.2 on the same 540 px axis.
+
+Measured on the incident (model of the column first, then rendered): linear at the cap,
+the worst stray was 127 px; the floating period alone gives 67, the cut alone 77, both
+38, and that one is "On-call acknowledges", four minutes after a four-line label and
+a minute before the period: no reasonable rate places both, and freeing the column
+above the axis's top would only trade it for a label above the axis. The page stays
+722 px tall (the uncapped stretch was 1,262), every other name is within 18 px of
+its dot (a line is 16 px), the longest leader is 71 px (from 171), and since a slant runs
+across half the longest stray the column moves left, the page 431 px wide (from 476).
+The four dots inside the period's span still cross its 8 px bar on their way right:
+with the lanes and the column both right of the axis that cannot be avoided, and
+every other leader keeps off it.
+
+Across, the history's v2.0 (Jan 12, 2026) stood below the axis with its stem through
+the "2026" tick label, which a knock-out cut so the stem looked detached from its dot.
+A tick label now keeps half a flag gap from every stem below: it moves off its tick
+just past the stems it would meet, to the nearer side where it meets no other stem
+and keeps its label gap from both neighbours; only where neither side will do do
+those stems' flags go above, and the flags are placed again. The knock-out is gone.
+"2026" moves 11.4 px left, its box ending 3 px short of the stem and 2 px past its
+tick, so it still reads as that tick's; nothing else in the picture moves.
+Sending the flag above instead (the first cut) re-stacked the chart, from 722 to
+778 px with the below side four levels deep, and was dropped. Test:
+`a_dense_vertical_timeline_keeps_each_name_near_its_dot_on_a_page_and_a_half` (every
+name within three lines of its dot, the page under 1.5 plot heights plus 200 px, a tick
+either side of the break and none inside; the old layout fails at 100 px) and
+`no_stem_or_leader_crosses_a_tick_label` (both examples, the history down, 20 random
+sets; the old layout fails on "2026") (rdg-chart).
 
 ## 230. A treemap tile shows as much label as it can hold (2026-12-24)
 
