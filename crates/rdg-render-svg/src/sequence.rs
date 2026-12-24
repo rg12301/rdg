@@ -252,7 +252,7 @@ pub fn render_sequence_svg(
     }
 
     if let Some(l) = &frame.legend {
-        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align)?;
+        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, false)?;
     }
     if let Some((x0, x1, y)) = frame.rule {
         el(&mut w, "line", &[("x1", x0.to_string()), ("y1", f1(y)), ("x2", f1(x1)), ("y2", f1(y)), ("stroke", theme.title.rule_color.clone()), ("stroke-width", "1".into())])?;

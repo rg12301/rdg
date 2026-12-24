@@ -217,6 +217,8 @@ pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
 #[derive(Debug, Clone)]
 pub enum LegendItem {
     Category {
+        /// The category name the row stands for (see [`legend_category`]).
+        key: String,
         label: String,
         fill: String,
         fill_opacity: f64,
@@ -226,6 +228,8 @@ pub enum LegendItem {
         /// not a tinted box with a coloured border.
         solid: bool,
     },
+    /// An arrow style's row; arrows whose style has this legend label share it (see
+    /// [`legend_style`]).
     Edge { label: String, look: ResolvedEdge },
 }
 
@@ -243,13 +247,7 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
     let mut seen: Vec<String> = Vec::new();
     for idx in compiled.graph.node_indices() {
         let nd = &compiled.graph[idx];
-        // Only colours actually on the page: boxes (not logos or markers) that aren't
-        // wearing a custom `color:`.
-        let coloured = matches!(nd.shape.as_deref(), Some("card" | "rounded" | "cylinder" | "ellipse" | "diamond" | "actor" | "tile") | None);
-        if marker_shape(&nd.node_type).is_some() || !coloured || (theme.custom_colors && (nd.color.is_some() || nd.fill.is_some())) {
-            continue;
-        }
-        let c = nd.category.clone().unwrap_or_else(|| theme.category_of(&nd.node_type, None).to_string());
+        let Some(c) = legend_category(theme, nd) else { continue };
         if seen.contains(&c) {
             continue;
         }
@@ -257,6 +255,7 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
         let cat = theme.category(&c);
         let (fill, fill_opacity) = split_alpha(&cat.fill);
         out.push(LegendItem::Category {
+            key: c,
             label: cat.label.clone(),
             fill,
             fill_opacity,
@@ -268,15 +267,31 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
     let mut seen_edges: Vec<String> = Vec::new();
     for &e in &compiled.edge_order {
         let Some(ed) = compiled.graph.edge_weight(e) else { continue };
-        let Some(style) = ed.edge_style.as_deref().map(str::to_ascii_lowercase) else { continue };
-        let Some(label) = theme.edge_styles.get(&style).and_then(|l| l.label.clone()) else { continue };
+        let Some(label) = legend_style(theme, ed) else { continue };
         if seen_edges.contains(&label) {
             continue;
         }
         seen_edges.push(label.clone());
-        out.push(LegendItem::Edge { label, look: theme.edge_look(Some(&style)) });
+        let style = ed.edge_style.as_deref().map(str::to_ascii_lowercase);
+        out.push(LegendItem::Edge { label, look: theme.edge_look(style.as_deref()) });
     }
     out
+}
+
+/// The legend row a node counts under: its category, when the node is one of the
+/// colours on the page (a box, not a logo or a marker, not wearing a custom `color:`).
+pub fn legend_category(theme: &Theme, nd: &NodeData) -> Option<String> {
+    let coloured = matches!(nd.shape.as_deref(), Some("card" | "rounded" | "cylinder" | "ellipse" | "diamond" | "actor" | "tile") | None);
+    if marker_shape(&nd.node_type).is_some() || !coloured || (theme.custom_colors && (nd.color.is_some() || nd.fill.is_some())) {
+        return None;
+    }
+    Some(nd.category.clone().unwrap_or_else(|| theme.category_of(&nd.node_type, None).to_string()))
+}
+
+/// The legend row an arrow counts under: its style's legend label, when it has one.
+pub fn legend_style(theme: &Theme, ed: &EdgeData) -> Option<String> {
+    let style = ed.edge_style.as_deref()?.to_ascii_lowercase();
+    theme.edge_styles.get(&style).and_then(|l| l.label.clone())
 }
 
 /// Legend block size `(width, height)` for `items`, laid out as one row that wraps at

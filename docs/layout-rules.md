@@ -3854,9 +3854,11 @@ adds the same set to whatever the YAML asks for) turns on the recommended intera
 effects in the SVG output: today **highlight** and **tooltips**. A mapping picks them one
 by one: `interactive: {highlight: true, tooltips: false}`; a key the mapping does not know
 is an error. The expansion of `true` lives in one place (`Interactive::RECOMMENDED` in
-rdg-schema), so later effects (flow, steps) join it there. With any effect on, SVG output
-uses the built-in renderer: the draw.io CLI export cannot carry it (a `→` note says so).
-The .drawio output does not change, and sequence diagrams stay static even when it is on.
+rdg-schema), so later effects (steps) join it there; **flow** (section 302) is motion and
+stays out of it, asked for only by name. With any effect on, SVG output uses the built-in
+renderer: the draw.io CLI export cannot carry it (a `→` note says so). The .drawio output
+does not change (flow aside, section 302), and sequence diagrams stay static even when it
+is on.
 
 **Off, nothing changes.** With `interactive` unset or `false` the renderer writes none of
 the structure below: every bundled example renders to exactly the bytes it did before,
@@ -3888,10 +3890,12 @@ technology and the `metadata` note when present, one per line; for an arrow
 "From → To: label". The `aria-label`s stay either way.
 
 **Highlight, script tier.** A `<style>` and a CDATA `<script>` inside `<defs>` (about
-3.2 KB together; every CSS rule scoped by the root id; no fetches, no `eval`; plain
-ES2017). Hover or keyboard-focus a node: it, its arrows (with their labels, badges and
-dots) and its direct neighbours stay at full strength, every other node, arrow, label,
-badge and dot fades to 0.18, groups and the legend to 0.5. Hover an arrow (or its label):
+4.2 KB together with section 301; every CSS rule scoped by the root id; no fetches, no
+`eval`; plain ES2017). Hover or keyboard-focus a node: it, its arrows (with their labels,
+badges and dots) and its direct neighbours stay at full strength, every other node, arrow
+stroke, label, badge and dot fades to 0.18, groups and the legend to 0.5. An arrow fades
+stroke by stroke, not as one group, so one stroke of it can stay lit while the rest
+fades (the shared trunk below). Hover an arrow (or its label):
 the arrow, its labels, badges and dots and its two end nodes stay. Click, or Enter or
 Space on a focused item, pins it: it stays when the pointer leaves, and hover does nothing
 while pinned; clicking it again, clicking the background or Esc clears. At start-up the
@@ -3916,11 +3920,98 @@ every other node, arrow, label, badge and dot; no neighbour knowledge needed.
 | `<object>` / `<iframe>` | yes | yes (unless sandboxed) | everything |
 | `<img src>`, GitHub README, Confluence, draw.io import | no | no | the static picture |
 
-Not yet: the trunk of a bus is drawn as one member's line, so hovering another member
-lights its own branch, the dot and the target but not the shared stretch; keyboard focus
-follows paint order (every arrow, then every node).
+**A bus's shared trunk lights with every member.** A bus's trunk (the heavy stroke a
+fan's members share between their junction dot and the shared node, section 64) is drawn
+inside one member's arrow group, so it used to light only with that member: hovering
+another member (or its source node) lit its branch, the dot and the shared node, and the
+arrow seemed to stop at the dot. Now every stroke a bus shares (the heavy strokes of
+`trunk::strokes` and the thin stroke under the trunk's head) carries `data-edges` naming
+the trunk and every member that rides it (`trunk::riders`: a member that branches off at
+or after the stroke's end, or joins at or before its start), and the script lights such a
+stroke whenever any arrow it names is lit, raising it with the rest. Hovering the shared
+stroke itself (or the junction dot) lights every member, their ends, labels and badges.
+The CSS tier still fades whole arrows.
+
+Not yet: keyboard focus follows paint order (groups' titles, every arrow, every node, the
+legend).
 
 Tests: `interactive_off_writes_no_structure`, `interactive_on_wraps_every_node_arrow_label_and_badge`,
-`interactive_picks_one_effect_at_a_time`, `interactive_sequence_diagrams_stay_static`
-(rdg-render-svg); `interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys`
-(rdg-schema). Examples: `interactive_fan_services`, `interactive_triage_flow`.
+`interactive_picks_one_effect_at_a_time`, `interactive_sequence_diagrams_stay_static`,
+`interactive_a_shared_trunk_stroke_names_every_member_of_its_bus` (rdg-render-svg);
+`interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema).
+Examples: `interactive_fan_services`, `interactive_triage_flow`.
+
+## 301. A legend row or a group's title lights what it stands for (2026-12-24)
+
+With highlight on (section 300), the legend and group titles join the things a reader can
+point at.
+
+**Legend rows.** Each legend item becomes `<g class="rdg-legend-item" data-category="<c>"
+tabindex="0" aria-label="Legend: <label>">` for a category swatch, or the same with
+`data-style="<label>"` for an arrow style. Its members carry the same key: every node the
+row was built from carries `data-category` (the rule is one function, `look::legend_category`:
+a box, not a logo or a marker, not wearing a custom `color:`, keyed by its category), every
+arrow whose style has a legend label carries `data-style` (`look::legend_style`; rows are
+keyed by that label, since the legend merges styles that share one, such as `data` and
+`stream`). Hover, focus or click a row: the nodes of that category, or the arrows of that
+style with their labels, badges, dots and shared strokes, stay lit with the row itself;
+everything else fades, the other rows to 0.5. The keys are written only when a legend is
+drawn.
+
+**Group titles.** A group's title text (and its icon) is wrapped in `<g
+class="rdg-group-title" data-group="<id>" data-nodes="n2 n3" data-groups="g0 g1"
+tabindex="0" aria-label="Group <label>">`; the group's own `<g class="rdg-group">` gets
+`id="rdg-<hash>-g<k>"`. Only the title is a target: a pointer crossing the box's empty
+area between nodes does not flip to the group. Pointing at it treats the group as one
+super-node: its member nodes (nested groups included, `data-nodes` by node element id),
+all their arrows, and the nodes those arrows reach outside the group stay lit, with the
+group's box and the boxes nested in it (`data-groups`); the rest fades. A group with no
+title has no target.
+
+Pinning (click, Enter or Space), Esc and the background click work as for nodes; the lit
+nodes, arrows, labels and dots are raised as for nodes, the boxes and rows are not (a raised
+box would cover the lit nodes inside it).
+
+Tests: `interactive_legend_rows_and_their_members_share_keys`,
+`interactive_a_group_title_names_its_members` (rdg-render-svg). Examples:
+`interactive_fan_services` (a group and the theme's legend), `interactive_triage_flow`
+(`legend: true`), `interactive_event_flow`.
+
+## 302. Dashed arrows can march from source to head (2026-12-24)
+
+`interactive: {flow: true}` (alone or with the other effects) animates every dashed arrow
+(async, data with a dash, error, any arrow whose look has a dash pattern): its dashes march
+from its source towards its arrowhead, one pattern period per 0.8 s, linear, forever. It is
+**not** part of `interactive: true` or `--interactive`: motion stays opt-in.
+
+**SVG.** Every stroke of a dashed arrow gets `class="rdg-flow"` and its own custom
+properties, `style="--o:3.2;--p:10"`: `--o` is the stroke's anchored dash phase (the
+`stroke-dashoffset` that `fit_dash` gives it, section 62; omitted at 0) and `--p` one
+period of its pattern. One rule, `#rdg-<hash> .rdg-flow{animation:rdg-<hash>-flow .8s linear
+infinite}`, and `@keyframes rdg-<hash>-flow` from `stroke-dashoffset: --o` to `--o − --p`,
+both named by the root id so two diagrams on a page do not share them. A falling offset
+moves the dashes along the path; the path runs from the arrow's source to its target, and
+when the arrow's head is drawn at the path's start only (`head: none` with a `tail`), `--p`
+is negative and the dashes march the other way, to that head. The phase each stroke is
+anchored to at rest is the animation's first frame, so nothing jumps when it starts. The
+animation sits inside `@media (prefers-reduced-motion: no-preference)`: under reduced motion
+the arrows stand still, exactly as drawn without flow. It is pure CSS and needs no script,
+so it also plays where the SVG is shown as an image (`<img>`, a GitHub README). With flow on
+and highlight off, the file carries only what flow needs: the root `id`, the style and the
+per-stroke properties; no layers, no `class="rdg"`, no script. A legend's sample line stays
+still.
+
+**draw.io.** With flow on, every dashed edge cell of the .drawio gets `flowAnimation=1;`,
+which the draw.io viewer, lightbox and its SVG export animate (from the cell's source to its
+target). A dashed stroke cell that section 62 writes from its far end to land its dashes is
+written in the arrow's own direction instead, so it flows the right way. With flow off the
+.drawio is byte-identical to before.
+
+Measured: with every effect off all 108 bundled outputs are byte-identical. Flow adds 218
+bytes of style and about 25 bytes per dashed stroke (fan services: +436 bytes on top of
+highlight and tooltips; +469 alone).
+
+Tests: `interactive_flow_marches_every_dashed_stroke_towards_its_head` (rdg-render-svg),
+`flow_marks_exactly_the_dashed_edges_and_nothing_else_changes` (rdg-render-drawio),
+`interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema). Example:
+`interactive_event_flow`.

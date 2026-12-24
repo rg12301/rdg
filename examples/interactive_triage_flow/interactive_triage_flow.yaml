@@ -1,6 +1,8 @@
-# Interactive SVG (docs section 300): hover or tab to a step to see where it comes from
-# and where it leads; click to pin, Esc to clear. Copied from incident_triage_flow.
+# Interactive SVG (docs sections 300 and 301): hover or tab to a step to see where it
+# comes from and where it leads; click to pin, Esc to clear; hover a legend row to light
+# every step of its kind. Copied from incident_triage_flow.
 interactive: true
+legend: true
 title: "Incident triage"
 diagram_type: flowchart
 nodes:

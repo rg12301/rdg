@@ -1,6 +1,7 @@
-# Interactive SVG (docs section 300): hover, focus or click a service to see what it
-# talks to; the rest fades. Each node's tooltip gives its technology and note. Fan
-# arrows, a group, labels and step badges all join in. The .drawio is unchanged.
+# Interactive SVG (docs sections 300 and 301): hover, focus or click a service to see
+# what it talks to; the rest fades. Each node's tooltip gives its technology and note.
+# Fan arrows (their shared trunks light with every member), a group (hover its title),
+# the legend (hover a row), labels and step badges all join in. The .drawio is unchanged.
 title: "Fan arrows, interactive"
 description: "Hover or tab to a service; click to pin, Esc to clear"
 interactive: true

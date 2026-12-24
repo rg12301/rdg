@@ -413,6 +413,7 @@ pub fn render_drawio(
         // Line, arrowheads and label type from the theme's look for this edge style,
         // with the edge's own overrides; `style_extra` is appended verbatim.
         let look = edge_look(theme, edge_data);
+        let flow = compiled.interactive.flow && look.dash.is_some();
         let spot = if label.is_empty() { None } else { annotations.labels.get(&edge_idx) };
         // The placer may have wrapped the label onto two lines to fit a gap (html=1 label);
         // a folded label (one of a fan saying the same thing) is not drawn at all.
@@ -444,6 +445,11 @@ pub fn render_drawio(
             }
             edge_style.push_str(&style::edge_style_with(theme, &look, jumps_on));
             edge_style.push_str(edge_data.style_extra.as_deref().unwrap_or(""));
+            // Flow (docs section 302): draw.io's viewer and its SVG export march the
+            // dashes of a dashed edge from the cell's source to its target.
+            if flow {
+                edge_style.push_str("flowAnimation=1;");
+            }
             // Heavier where shared; mxGraph scales the dash pattern with the width itself.
             if s.heavy {
                 edge_style.push_str(&format!("strokeWidth={};", look.width * theme.edge.trunk_width));
@@ -470,8 +476,9 @@ pub fn render_drawio(
             let (mut source_pt, mut target_pt) = (source_pt, target_pt);
             // draw.io starts a dash pattern at the cell's source and cannot offset it: a
             // free stroke that should end on a dash, and need not start on one, is
-            // written from its far end.
-            if s.dash_to && !s.dash_from && i != main && !at_start && !at_end {
+            // written from its far end, unless its dashes march, which they do from the
+            // cell's source: then it keeps the arrow's direction.
+            if s.dash_to && !s.dash_from && i != main && !at_start && !at_end && !flow {
                 std::mem::swap(&mut source_pt, &mut target_pt);
                 points.reverse();
             }
@@ -915,6 +922,29 @@ mod tests {
             for style in dashed {
                 assert!(style.contains("fixDash=1"), "{style}");
             }
+        }
+    }
+
+    #[test]
+    fn flow_marks_exactly_the_dashed_edges_and_nothing_else_changes() {
+        // No legend: its sample lines are not arrows and stay still.
+        let yaml = "legend: false\ngroups: [{id: core, label: Core, nodes: [a, b]}]\n\
+            nodes: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}, {id: d, label: D}]\n\
+            edges:\n\
+            - {from: [a, b], to: c, label: emit, edge_style: async}\n\
+            - {from: c, to: d, label: read}\n\
+            - {from: d, to: a, edge_style: error}\n";
+        let with = |interactive: &str| render(&DiagramPayload::from_yaml(&format!("{interactive}{yaml}")).unwrap(), "light");
+        let plain = with("");
+        // Highlight and tooltips do not reach the .drawio.
+        assert_eq!(with("interactive: true\n"), plain);
+        assert!(!plain.contains("flowAnimation"));
+        let flow = with("interactive: {flow: true}\n");
+        let edges: Vec<&str> = flow.split("<mxCell ").filter(|c| c.contains("edge=\"1\"")).filter_map(|c| c.split("style=\"").nth(1)?.split('"').next()).collect();
+        let dashed = edges.iter().filter(|s| s.contains("dashed=1")).count();
+        assert!(dashed >= 3, "{edges:?}");
+        for s in &edges {
+            assert_eq!(s.contains("dashed=1"), s.contains("flowAnimation=1;"), "{s}");
         }
     }
 

@@ -22,7 +22,7 @@ use rdg_graph::{CompiledGraph, NodeData};
 use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LegendItem, NodeLook, edge_look, group_look, legend_heading_width, legend_row_width, legend_rows, node_look};
+use rdg_render_core::look::{LegendItem, NodeLook, edge_look, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -199,10 +199,12 @@ pub fn render_svg(
     let canvas_h = canvas_h.max(tokens.px(12.5));
 
     // The interactive structure (docs section 300): ids, layers and item groups, only
-    // when an effect is on; off, nothing below writes a byte of it.
+    // when highlight or tooltips is on; flow alone needs only the root id and its style
+    // (section 302). Off, nothing below writes a byte of it.
     let fx = compiled.interactive;
     let root = fx.any().then(|| interactive::root_id(compiled));
-    let on = root.is_some();
+    let on = fx.highlight || fx.tooltips;
+    let legend_keys = fx.highlight && frame.as_ref().is_some_and(|f| f.legend.is_some());
     let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
     let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
 
@@ -219,7 +221,10 @@ pub fn render_svg(
         ("font-family", f.family.clone()),
     ];
     if let Some(id) = &root {
-        root_attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
+        root_attrs.push(("id", id.clone()));
+    }
+    if on {
+        root_attrs.extend([("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
     }
     open(&mut w, "svg", &root_attrs)?;
 
@@ -261,8 +266,8 @@ pub fn render_svg(
         ))))?;
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
-    if let Some(id) = root.as_deref().filter(|_| fx.highlight) {
-        interactive::write_highlight(&mut w, id, &theme.text.primary)?;
+    if let Some(id) = root.as_deref().filter(|_| fx.highlight || fx.flow) {
+        interactive::write_effects(&mut w, id, &theme.text.primary, fx.highlight, fx.flow)?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
@@ -309,8 +314,12 @@ pub fn render_svg(
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let look = group_look(theme, group);
-        if on {
-            open(&mut w, "g", &[("class", "rdg-group".into()), ("data-group", group.id.clone())])?;
+        if let Some(id) = root.as_deref().filter(|_| on) {
+            let mut attrs = vec![("class", "rdg-group".into()), ("data-group", group.id.clone())];
+            if fx.highlight {
+                attrs.push(("id", format!("{id}-g{gi}")));
+            }
+            open(&mut w, "g", &attrs)?;
         }
         let mut attrs = vec![
             ("x", f1(gx)),
@@ -327,16 +336,38 @@ pub fn render_svg(
         el(&mut w, "rect", &attrs)?;
         let mut tx = gx + inset_x;
         let ty = gy + inset_y + tokens.line_height(f.group_title_size) * 0.8;
+        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
+            .into_iter()
+            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
+            .collect();
+        // The title (and its icon) is the group's hit target, so a pointer crossing the
+        // box between its nodes does not flip to the group (docs section 301).
+        let titled = fx.highlight && !title_lines.is_empty();
+        if titled {
+            let key = |prefix: char, mut ks: Vec<usize>| {
+                ks.sort_unstable();
+                ks.iter().map(|k| format!("{prefix}{k}")).collect::<Vec<_>>().join(" ")
+            };
+            let inner: Vec<usize> = (0..compiled.groups.len()).filter(|&d| compiled.group_tree.contains(gi, d)).collect();
+            open(
+                &mut w,
+                "g",
+                &[
+                    ("class", "rdg-group-title".into()),
+                    ("data-group", group.id.clone()),
+                    ("data-nodes", key('n', compiled.nodes_within(gi).iter().map(|n| n.index()).collect())),
+                    ("data-groups", key('g', inner)),
+                    ("tabindex", "0".into()),
+                    ("aria-label", format!("Group {}", interactive::plain(&group.label))),
+                ],
+            )?;
+        }
         if let Some(icon) = group.resolved_icon() {
             if let Some(m) = rdg_icons::render_icon_svg(&icon, theme.icon_style(), tx, ty - icon_size * 0.8, icon_size, &format!("g{gi}-")) {
                 w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 tx += icon_size + icon_gap;
             }
         }
-        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
-            .into_iter()
-            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
-            .collect();
         for (li, line) in title_lines.iter().enumerate() {
             let mut title_attrs = vec![
                 ("x", f1(tx)),
@@ -349,6 +380,9 @@ pub fn render_svg(
                 title_attrs.push(("font-family", font.clone()));
             }
             text_el(&mut w, &title_attrs, line)?;
+        }
+        if titled {
+            close(&mut w, "g")?;
         }
         if on {
             close(&mut w, "g")?;
@@ -385,8 +419,10 @@ pub fn render_svg(
     layer(&mut w, "rdg-edges")?;
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
-        if let Some(id) = &root {
-            open(&mut w, "g", &edge_attrs(compiled, e_idx, id))?;
+        if let Some(id) = root.as_deref().filter(|_| on) {
+            let mut attrs = edge_attrs(compiled, e_idx, id);
+            attrs.extend(legend_style(theme, &compiled.graph[e_idx]).filter(|_| legend_keys).map(|k| ("data-style", k)));
+            open(&mut w, "g", &attrs)?;
             if fx.tooltips {
                 tooltip(&mut w, &edge_words(compiled, e_idx, " → "))?;
             }
@@ -428,6 +464,20 @@ pub fn render_svg(
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
             attrs.extend(dash_attr(dash.as_deref()));
             attrs.extend(offset.map(|o| ("stroke-dashoffset", f1(o))));
+            // A stroke its bus shares lights with every member (docs section 300).
+            if fx.highlight {
+                let riders = trunk::riders(e_idx, &e.pts, edge_plans, s);
+                if !riders.is_empty() {
+                    let mut all: Vec<usize> = riders.iter().chain([&e_idx]).map(|i| i.index()).collect();
+                    all.sort_unstable();
+                    attrs.push(("data-edges", all.iter().map(|k| format!("e{k}")).collect::<Vec<_>>().join(" ")));
+                }
+            }
+            // Marching dashes towards the head: forward unless the head is drawn at the
+            // path's start only (docs section 302).
+            if let Some(style) = dash.as_deref().filter(|_| fx.flow).and_then(|d| interactive::flow_style(d, offset, e.head.is_some() || e.tail.is_none())) {
+                attrs.extend([("class", "rdg-flow".into()), ("style", style)]);
+            }
             if let Some(m) = e.head.as_ref().filter(|_| at_end) {
                 attrs.push(("marker-end", format!("url(#{m})")));
             }
@@ -462,19 +512,12 @@ pub fn render_svg(
         let Some(nl) = layout.positions.get(&node_idx) else { continue };
         let look = node_look(theme, nd);
         icon_n += 1;
-        if let Some(id) = &root {
+        if let Some(id) = root.as_deref().filter(|_| on) {
             let heading = interactive::plain(nd.heading());
-            open(
-                &mut w,
-                "g",
-                &[
-                    ("class", "rdg-node".into()),
-                    ("id", format!("{id}-n{}", node_idx.index())),
-                    ("data-id", nd.id.clone()),
-                    ("tabindex", "0".into()),
-                    ("aria-label", heading.clone()),
-                ],
-            )?;
+            let mut attrs = vec![("class", "rdg-node".into()), ("id", format!("{id}-n{}", node_idx.index())), ("data-id", nd.id.clone())];
+            attrs.extend(legend_category(theme, nd).filter(|_| legend_keys).map(|c| ("data-category", c)));
+            attrs.extend([("tabindex", "0".into()), ("aria-label", heading.clone())]);
+            open(&mut w, "g", &attrs)?;
             if fx.tooltips {
                 // The heading, then the technology and the `metadata` note, one per line.
                 let lines: Vec<String> = [Some(heading), nd.technology.as_deref().map(interactive::plain), nd.metadata.as_deref().map(str::trim).map(String::from)]
@@ -581,7 +624,7 @@ pub fn render_svg(
     // --- Legend ------------------------------------------------------------------------
     if let Some(l) = frame.as_ref().and_then(|f| f.legend.as_ref()) {
         layer(&mut w, "rdg-legend")?;
-        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align)?;
+        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, legend_keys)?;
         end_layer(&mut w)?;
     }
     if let Some((x0, x1, y)) = frame.as_ref().and_then(|f| f.rule) {
@@ -936,9 +979,10 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
 // ---------------------------------------------------------------------------
 
 /// The legend at `(x0, y0)`: rows wrapped at `max_w`, each row (and the heading) lined
-/// up inside the `block_w`-wide block per `align`.
+/// up inside the `block_w`-wide block per `align`. With `keys`, each item is a focusable
+/// group naming the category or arrow style it stands for (docs section 301).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items: &[LegendItem], x0: f64, y0: f64, max_w: f64, block_w: f64, align: Align) -> Result<()> {
+pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items: &[LegendItem], x0: f64, y0: f64, max_w: f64, block_w: f64, align: Align, keys: bool) -> Result<()> {
     let f = &theme.font;
     text_el(
         w,
@@ -951,6 +995,13 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
         let mut x = align.line_x(x0, block_w, legend_row_width(row, tokens));
         for (it, width) in row {
             let mid = y + row_h / 2.0;
+            if keys {
+                let (attr, key, label) = match it {
+                    LegendItem::Category { key, label, .. } => ("data-category", key, label),
+                    LegendItem::Edge { label, .. } => ("data-style", label, label),
+                };
+                open(w, "g", &[("class", "rdg-legend-item".into()), (attr, key.clone()), ("tabindex", "0".into()), ("aria-label", format!("Legend: {label}"))])?;
+            }
             let label = match it {
                 LegendItem::Category { label, fill, fill_opacity, stroke, solid, .. } => {
                     if *solid {
@@ -976,6 +1027,9 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
                 &[("x", f1(x + 30.0)), ("y", f1(mid + f.edge_label_size * 0.35)), ("font-size", format!("{}", f.edge_label_size)), ("fill", theme.text.muted.clone())],
                 label,
             )?;
+            if keys {
+                close(w, "g")?;
+            }
             x += width;
         }
         y += row_h;
@@ -1413,6 +1467,168 @@ edges:
         assert!(tips.contains("class=\"rdg-node\"") && tips.contains("<title>") && !tips.contains("<script"), "{tips}");
         let hl = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{INTERACTIVE_YAML}")).unwrap(), "light");
         assert!(hl.contains("<script>") && !hl.contains("<title>") && hl.contains("aria-label=\"Web app\""), "{hl}");
+    }
+
+    /// Every stroke of every arrow: its arrow's `data-edge` and its attributes.
+    fn arrow_paths(svg: &str) -> Vec<(String, HashMap<String, String>)> {
+        let mut reader = quick_xml::Reader::from_str(svg);
+        let mut stack: Vec<Option<String>> = Vec::new();
+        let mut out = Vec::new();
+        let attrs = |e: &BytesStart| -> HashMap<String, String> { e.attributes().map(|a| a.unwrap()).map(|a| (String::from_utf8_lossy(a.key.as_ref()).into_owned(), a.unescape_value().unwrap().into_owned())).collect() };
+        loop {
+            match reader.read_event().unwrap() {
+                Event::Start(e) => {
+                    let a = attrs(&e);
+                    stack.push(a.get("class").filter(|c| *c == "rdg-edge").map(|_| a["data-edge"].clone()));
+                }
+                Event::End(_) => {
+                    stack.pop();
+                }
+                Event::Empty(e) if e.name().as_ref() == b"path" => {
+                    if let Some(owner) = stack.iter().rev().flatten().next() {
+                        out.push((owner.clone(), attrs(&e)));
+                    }
+                }
+                Event::Eof => return out,
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn interactive_a_shared_trunk_stroke_names_every_member_of_its_bus() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{INTERACTIVE_YAML}")).unwrap(), "light");
+        let els = elements(&svg);
+        let paths = arrow_paths(&svg);
+        let shared: Vec<&(String, HashMap<String, String>)> = paths.iter().filter(|(_, a)| a.contains_key("data-edges")).collect();
+        // Each bus (the fan-out of gRPC, the fan-in of publish) meets at a dot, and the
+        // trunk's strokes past it name the same arrows the dot does: all its members.
+        let dots = with_class(&els, "rdg-dot");
+        assert!(dots.len() >= 2, "{svg}");
+        for dot in &dots {
+            let members = &dot["data-edges"];
+            assert!(members.split(' ').count() >= 3, "{dot:?}");
+            assert!(shared.iter().any(|(_, a)| &a["data-edges"] == members), "no shared stroke names {members}: {shared:?}");
+        }
+        for (owner, a) in &shared {
+            assert!(a["data-edges"].split(' ').any(|e| e == owner), "{owner}: {a:?}");
+        }
+        // The trunk's arrowhead stroke is shared too, so the arrow reaches its node.
+        assert!(shared.iter().any(|(_, a)| a.contains_key("marker-end")), "{shared:?}");
+        // A member's own branch is its own.
+        assert!(paths.iter().any(|(_, a)| !a.contains_key("data-edges")));
+        // Tooltips alone carry no highlight keys.
+        let tips = render(&DiagramPayload::from_yaml(&format!("interactive: {{tooltips: true}}\nlegend: true\n{INTERACTIVE_YAML}")).unwrap(), "light");
+        assert!(!arrow_paths(&tips).iter().any(|(_, a)| a.contains_key("data-edges")), "{tips}");
+        assert!(!tips.contains("rdg-legend-item") && !tips.contains("rdg-group-title") && !tips.contains("data-category"), "{tips}");
+    }
+
+    #[test]
+    fn interactive_legend_rows_and_their_members_share_keys() {
+        let payload = DiagramPayload::from_yaml(&format!("interactive: true\nlegend: true\n{INTERACTIVE_YAML}")).unwrap();
+        let svg = render(&payload, "light");
+        let els = elements(&svg);
+        let rows = with_class(&els, "rdg-legend-item");
+        let (nodes, edges) = (with_class(&els, "rdg-node"), with_class(&els, "rdg-edge"));
+        let (mut cats, mut styles) = (0, 0);
+        for row in &rows {
+            assert!(row["aria-label"].starts_with("Legend: ") && row["tabindex"] == "0", "{row:?}");
+            match (row.get("data-category"), row.get("data-style")) {
+                (Some(c), None) => {
+                    cats += 1;
+                    assert!(nodes.iter().any(|n| n.get("data-category") == Some(c)), "no node of {c}");
+                }
+                (None, Some(s)) => {
+                    styles += 1;
+                    assert!(edges.iter().any(|e| e.get("data-style") == Some(s)), "no arrow of {s}");
+                }
+                _ => panic!("{row:?}"),
+            }
+        }
+        assert!(cats >= 2 && styles >= 1, "{rows:?}");
+        // Every key an item carries names a row.
+        for (item, key) in nodes.iter().map(|n| (n, "data-category")).chain(edges.iter().map(|e| (e, "data-style"))) {
+            if let Some(k) = item.get(key) {
+                assert!(rows.iter().any(|r| r.get(key) == Some(k)), "{key}={k} has no row");
+            }
+        }
+        // The async arrows all carry their style's row.
+        assert_eq!(edges.iter().filter(|e| e.get("data-style").is_some_and(|s| s == "Async / event")).count(), 3, "{edges:?}");
+    }
+
+    #[test]
+    fn interactive_a_group_title_names_its_members() {
+        let yaml = format!("interactive: true\n{}", INTERACTIVE_YAML.replace("groups: [{id: core, label: Core, nodes: [orders, users, billing]}]", "groups: [{id: core, label: Core, nodes: [orders, users]}, {id: pay, label: Pay, parent: core, nodes: [billing]}]"));
+        let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "light");
+        let els = elements(&svg);
+        let root = els[0].1["id"].clone();
+        let key_of = |id: &str| els.iter().find(|(_, a)| a.get("data-id").is_some_and(|i| i == id)).map(|(_, a)| a["id"].trim_start_matches(&format!("{root}-")).to_string()).unwrap();
+        let titles = with_class(&els, "rdg-group-title");
+        assert_eq!(titles.len(), 2, "{svg}");
+        let core = titles.iter().find(|t| t["data-group"] == "core").unwrap();
+        let mut want: Vec<String> = ["orders", "users", "billing"].iter().map(|n| key_of(n)).collect();
+        want.sort_unstable();
+        let mut got: Vec<&str> = core["data-nodes"].split(' ').collect();
+        got.sort_unstable();
+        assert_eq!(got, want, "nested groups' nodes count");
+        assert_eq!(core["aria-label"], "Group Core");
+        assert_eq!(core["tabindex"], "0");
+        // `data-groups` names the group and the groups inside it, by their box ids.
+        let boxes = with_class(&els, "rdg-group");
+        for g in core["data-groups"].split(' ') {
+            assert!(boxes.iter().any(|b| b.get("id").is_some_and(|i| *i == format!("{root}-{g}"))), "{g}");
+        }
+        assert_eq!(core["data-groups"].split(' ').count(), 2);
+        let pay = titles.iter().find(|t| t["data-group"] == "pay").unwrap();
+        assert_eq!((pay["data-nodes"].as_str(), pay["data-groups"].split(' ').count()), (key_of("billing").as_str(), 1));
+        // The title, not the box, is the target: the box group itself is not focusable.
+        assert!(boxes.iter().all(|b| !b.contains_key("tabindex")));
+    }
+
+    #[test]
+    fn interactive_flow_marches_every_dashed_stroke_towards_its_head() {
+        // One arrow drawn with its head at its start: its dashes march back to it.
+        let yaml = format!("{INTERACTIVE_YAML}- {{from: web, to: bus, edge_style: async, head: none, tail: open}}\n");
+        let both = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true, flow: true}}\n{yaml}")).unwrap(), "light");
+        let id = elements(&both)[0].1["id"].clone();
+        let style = &both[both.find("<style>").unwrap()..both.find("</style>").unwrap()];
+        assert!(style.contains(&format!("@keyframes {id}-flow")) && style.contains("@media (prefers-reduced-motion:no-preference){#"), "{style}");
+        let paths = arrow_paths(&both);
+        let mut flowing = 0;
+        let (mut forward, mut back) = (0, 0);
+        for (_, a) in &paths {
+            let dashed = a.contains_key("stroke-dasharray");
+            assert_eq!(dashed, a.get("class").is_some_and(|c| c == "rdg-flow"), "{a:?}");
+            if !dashed {
+                assert!(!a.contains_key("style"), "{a:?}");
+                continue;
+            }
+            flowing += 1;
+            let props: HashMap<&str, f64> = a["style"].split(';').map(|kv| kv.split_once(':').unwrap()).map(|(k, v)| (k, v.parse().unwrap())).collect();
+            let period: f64 = a["stroke-dasharray"].split(' ').map(|v| v.parse::<f64>().unwrap()).sum();
+            assert!((props["--p"].abs() - period).abs() < 0.01, "{a:?}");
+            assert!((props.get("--o").copied().unwrap_or(0.0) - a.get("stroke-dashoffset").map_or(0.0, |o| o.parse().unwrap())).abs() < 1e-9, "{a:?}");
+            if a.contains_key("marker-end") {
+                assert!(props["--p"] > 0.0, "{a:?}");
+                forward += 1;
+            } else if a.contains_key("marker-start") {
+                assert!(props["--p"] < 0.0, "{a:?}");
+                back += 1;
+            }
+        }
+        assert!(flowing >= 4 && forward >= 1 && back == 1, "{flowing} {forward} {back}");
+        // Flow alone: the root id, the style and the same strokes; no layers, no script.
+        let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{flow: true}}\n{yaml}")).unwrap(), "light");
+        assert!(alone.contains(&format!("id=\"{id}\"")) && alone.contains("@keyframes") && !alone.contains("<script") && !alone.contains("class=\"rdg\"") && !alone.contains("rdg-edges") && !alone.contains("tabindex"), "{alone}");
+        let d_of = |svg: &str| {
+            let mut v: Vec<String> = elements(svg).into_iter().filter(|(_, a)| a.get("class").is_some_and(|c| c == "rdg-flow")).map(|(_, a)| a["d"].clone()).collect();
+            v.sort();
+            v
+        };
+        assert_eq!(d_of(&alone), d_of(&both));
+        // Flow off: no animation.
+        let off = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{yaml}")).unwrap(), "light");
+        assert!(!off.contains("@keyframes") && !off.contains("rdg-flow") && !off.contains("--p:"), "{off}");
     }
 
     #[test]

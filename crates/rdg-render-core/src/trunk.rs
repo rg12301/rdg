@@ -1161,6 +1161,23 @@ pub fn strokes(
     out
 }
 
+/// The other arrows whose line runs along stroke `s` of `e`'s `path`: on a trunk's
+/// shared stretch, the members that branch off at or after its end and those that join
+/// at or before its start (docs section 300), in index order.
+pub fn riders(e: EdgeIndex, path: &[Pt], plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, s: &Stroke) -> Vec<EdgeIndex> {
+    let mut out: Vec<EdgeIndex> = plans
+        .iter()
+        .filter(|(o, p)| {
+            **o != e
+                && (p.start.and_then(|t| arc_on_path(path, t)).is_some_and(|b| b >= s.to - 0.5)
+                    || p.junction.and_then(|t| arc_on_path(path, t)).is_some_and(|j| j <= s.from + 0.5))
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    out.sort_unstable();
+    out
+}
+
 /// The largest fillet a corner takes.
 const MAX_FILLET: f64 = 14.0;
 

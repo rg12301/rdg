@@ -692,20 +692,24 @@ pub struct Interactive {
     pub highlight: bool,
     /// A tooltip (`<title>`) on each node and arrow.
     pub tooltips: bool,
+    /// Marching dashes on every dashed arrow, from its source to its head (docs section
+    /// 302); motion, so not part of [`Self::RECOMMENDED`]. Also carried to the .drawio.
+    pub flow: bool,
 }
 
 impl Interactive {
-    /// What `interactive: true` and `--interactive` turn on. Later effects join here.
-    pub const RECOMMENDED: Self = Self { highlight: true, tooltips: true };
+    /// What `interactive: true` and `--interactive` turn on. Later effects join here;
+    /// `flow` stays out, since motion is opt-in.
+    pub const RECOMMENDED: Self = Self { highlight: true, tooltips: true, flow: false };
 
     /// `true` when any effect is on (the SVG then carries the interactive structure).
     pub fn any(self) -> bool {
-        self.highlight || self.tooltips
+        self.highlight || self.tooltips || self.flow
     }
 
     /// Every effect on in either.
     pub fn union(self, other: Self) -> Self {
-        Self { highlight: self.highlight || other.highlight, tooltips: self.tooltips || other.tooltips }
+        Self { highlight: self.highlight || other.highlight, tooltips: self.tooltips || other.tooltips, flow: self.flow || other.flow }
     }
 }
 
@@ -719,19 +723,21 @@ impl<'de> Deserialize<'de> for Interactive {
             highlight: bool,
             #[serde(default)]
             tooltips: bool,
+            #[serde(default)]
+            flow: bool,
         }
         struct Switch;
         impl<'de> serde::de::Visitor<'de> for Switch {
             type Value = Interactive;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("true, false or a mapping {highlight, tooltips}")
+                f.write_str("true, false or a mapping {highlight, tooltips, flow}")
             }
             fn visit_bool<E>(self, on: bool) -> Result<Interactive, E> {
                 Ok(if on { Interactive::RECOMMENDED } else { Interactive::default() })
             }
             fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<Interactive, M::Error> {
                 let p = Picks::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                Ok(Interactive { highlight: p.highlight, tooltips: p.tooltips })
+                Ok(Interactive { highlight: p.highlight, tooltips: p.tooltips, flow: p.flow })
             }
         }
         d.deserialize_any(Switch)
@@ -1730,7 +1736,7 @@ direction: tb                      # tb (top-to-bottom) | lr (left-to-right)
 title: "Distributed Order Processing System"
 description: "High-level service architecture, persistent storage, and event streams"
 numbered: true                     # number edges 1, 2, 3... in declaration order
-interactive: true                  # SVG: hover/click highlight + tooltips (or {highlight: true, tooltips: false})
+interactive: true                  # SVG: hover/click highlight + tooltips (or {highlight: true, tooltips: false, flow: true})
 
 canvas:
   margin: 32                       # outer canvas margin in px
@@ -1893,13 +1899,14 @@ const JSON_SCHEMA: &str = r##"{
           "type": "object",
           "properties": {
             "highlight": { "type": "boolean", "default": false, "description": "Hover, focus or click a node or arrow: it, its arrows and its neighbours stay, the rest fades" },
-            "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow" }
+            "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow" },
+            "flow": { "type": "boolean", "default": false, "description": "Marching dashes on every dashed arrow, from its source to its head, also in <img> and the .drawio (flowAnimation); off under reduced motion; not part of `true`" }
           },
           "additionalProperties": false
         }
       ],
       "default": false,
-      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips), or a mapping that picks them. Off: the output is unchanged. Not drawn in .drawio; sequence diagrams stay static"
+      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips), or a mapping that picks them (flow, the marching dashes, only this way). Off: the output is unchanged. Only flow reaches the .drawio; sequence diagrams stay static"
     },
     "icons": {
       "type": "object",
@@ -2677,9 +2684,13 @@ edges: []
         assert_eq!(off.interactive, Some(Interactive::default()));
         assert!(!Interactive::default().any());
         let pick = DiagramPayload::from_yaml("interactive: {highlight: true}\nnodes: []\n").unwrap();
-        assert_eq!(pick.interactive, Some(Interactive { highlight: true, tooltips: false }));
-        let err = DiagramPayload::from_yaml("interactive: {highlight: true, flow: true}\nnodes: []\n").unwrap_err();
-        assert!(format!("{err:#}").contains("unknown field `flow`"), "{err:#}");
+        assert_eq!(pick.interactive, Some(Interactive { highlight: true, tooltips: false, flow: false }));
+        assert!(on.interactive.is_some_and(|i| !i.flow), "motion stays opt-in");
+        let flow = DiagramPayload::from_yaml("interactive: {flow: true}\nnodes: []\n").unwrap();
+        assert_eq!(flow.interactive, Some(Interactive { highlight: false, tooltips: false, flow: true }));
+        assert!(flow.interactive.is_some_and(Interactive::any));
+        let err = DiagramPayload::from_yaml("interactive: {highlight: true, steps: true}\nnodes: []\n").unwrap_err();
+        assert!(format!("{err:#}").contains("unknown field `steps`"), "{err:#}");
         let err = DiagramPayload::from_yaml("interactive: {tooltip: true}\nnodes: []\n").unwrap_err();
         assert!(format!("{err:#}").contains("did you mean `tooltips`?"), "{err:#}");
         assert!(DiagramPayload::from_yaml("interactive: 3\nnodes: []\n").is_err());

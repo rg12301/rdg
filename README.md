@@ -38,6 +38,19 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     script of about 3 KB, no fetches; on, the SVG draws the same picture at rest and
     the .drawio is unchanged; off, every output is byte for byte as before; docs
     section 300.
+  - *A bus's shared trunk lights with every member*: in an interactive SVG, hovering any
+    arrow of a fan (or its node) now lights the heavy shared stroke to the dot's far
+    node too, so the arrow no longer seems to stop at the dot; hovering the shared stroke
+    or the dot lights every member; docs section 300.
+  - *Legend rows and group titles highlight their members*: hover, tab to or click a
+    legend row and the nodes of that category, or the arrows of that style, stay lit;
+    hover a group's title (not its box) and the group acts as one node: its members,
+    their arrows and the nodes they reach stay lit; docs section 301.
+  - *Flow animation*: `interactive: {flow: true}` marches the dashes of every dashed
+    arrow (async, error, …) from its source to its head, by CSS alone, so it plays in
+    `<img>` and GitHub READMEs too, and stops under reduced motion; the .drawio gets
+    `flowAnimation=1` on the same edges. Motion is opt-in: `interactive: true` leaves it
+    off; docs section 302.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the
