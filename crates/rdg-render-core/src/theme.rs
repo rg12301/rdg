@@ -152,7 +152,8 @@ pub struct SeqNoteStyle {
     /// Note text wraps at this many characters.
     pub wrap_chars: usize,
     /// Colours per note kind (`info`, `warning`, `error`, `success`); a kind not listed
-    /// here takes a built-in palette, and `note` takes the colours above.
+    /// here takes a built-in light pastel palette (so every built-in theme that is not
+    /// light lists all four), and `note` takes the colours above.
     #[serde(default)]
     pub kinds: std::collections::HashMap<String, NoteKindStyle>,
 }
@@ -731,6 +732,32 @@ mod tests {
             assert!(t.edge_look(Some("async")).dash.is_some(), "{name}: async edge outside sequences solid");
         }
         assert!(Theme::from_yaml("extends: light\nsequence: {message_styles: {async: {color: \"@nope\"}}}\n").is_err());
+    }
+
+    /// Docs section 101: every built-in theme gives each note kind colours of its own
+    /// mode: text readable on the fill, the fill on the canvas's side of mid-grey, and
+    /// greys only in a theme that turns colour off.
+    #[test]
+    fn every_theme_gives_note_kinds_colours_of_its_own_mode() {
+        use crate::look::luminance;
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            for kind in ["info", "warning", "error", "success"] {
+                let (fill, stroke, text) = t.sequence.note.colours(kind);
+                let rgb = |c: &str| hex_rgb(c).unwrap_or_else(|| panic!("{name} {kind}: {c} is not #rrggbb"));
+                let (lf, lt) = (luminance(rgb(&fill)), luminance(rgb(&text)));
+                let contrast = (lf.max(lt) + 0.05) / (lf.min(lt) + 0.05);
+                assert!(contrast >= 4.5, "{name} {kind}: text {text} on {fill} is {contrast:.2}:1");
+                // Black and white tie at luminance 0.179: a dark theme's fill is below it.
+                assert_eq!(lf < 0.179, t.mode == Mode::Dark, "{name} {kind}: fill {fill} (luminance {lf:.3}) is off the {:?} canvas's side", t.mode);
+                if !t.custom_colors {
+                    for c in [&fill, &stroke, &text] {
+                        let [r, g, b] = rgb(c);
+                        assert!(r == g && g == b, "{name} {kind}: {c} is not a grey");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

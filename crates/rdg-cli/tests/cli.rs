@@ -1780,3 +1780,54 @@ sequence:
         assert!(cell.contains("labelBackgroundColor=#"), "draw.io: the guard has a label background: {cell}");
     }
 }
+
+/// A note's kind colours follow the theme (docs section 101): every theme took one light
+/// pastel palette for `info`/`warning`/`error`/`success` notes, so `dark` drew bright boxes
+/// on a black canvas and the mono themes drew blue and red. Dark now gives each kind a
+/// dark fill of its hue, and mono-light the plain note's grey (the leading mark says which).
+#[test]
+fn test_a_notes_kind_colours_follow_the_theme() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {note: the cache is warm, over: b, kind: info}
+  - {from: b, to: a, label: fail, style: reply}
+  - {note: the request timed out, over: a, kind: error}
+";
+    let grey = |c: &str| c.len() == 7 && c[1..3] == c[3..5] && c[3..5] == c[5..7];
+    for (theme, info, error) in [("dark", "#172554", "#450a0a"), ("mono-light", "#f5f5f5", "#f5f5f5")] {
+        let check = |what: &str, fills: [String; 2]| {
+            assert_eq!(fills, [info.to_string(), error.to_string()], "{theme} {what}: note fills");
+            for f in &fills {
+                assert!(f != "#dbeafe" && f != "#fee2e2", "{theme} {what}: the light pastel {f}");
+                assert!(theme != "mono-light" || grey(f), "{theme} {what}: {f} is not a grey");
+            }
+        };
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // A note's body is the last filled path before its text.
+        let fill_before = |text: &str| -> String {
+            let at = svg.find(text).unwrap_or_else(|| panic!("{theme}: no note text {text:?}"));
+            let tag = svg[..at].rsplit("<path").find(|tag| !tag.contains("fill=\"none\"")).unwrap();
+            tag.split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_string()
+        };
+        check("svg", [fill_before("the cache is warm"), fill_before("the request timed out")]);
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let fill_of = |text: &str| -> String {
+            let cell = xml.split("id=\"seq_note_").skip(1).map(|c| c.split('>').next().unwrap()).find(|c| c.contains(text)).unwrap_or_else(|| panic!("{theme}: no note cell {text:?}"));
+            cell.split("fillColor=").nth(1).unwrap().split(';').next().unwrap().to_string()
+        };
+        check("draw.io", [fill_of("the cache is warm"), fill_of("the request timed out")]);
+    }
+}

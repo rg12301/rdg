@@ -26,6 +26,15 @@ edge_styles:
 sequence:
   lifeline: {color: "#475569"}
   activation: {fill: "@category", stroke: "#64748b"}
-  note: {fill: "#3f3a1c", stroke: "#a3872f", text: "#fde68a"}
+  note:
+    fill: "#3f3a1c"
+    stroke: "#a3872f"
+    text: "#fde68a"
+    # Kind notes take dark fills of their hue too, not light mode's pastels.
+    kinds:
+      info:    {fill: "#172554", stroke: "#3b82f6", text: "#bfdbfe"}
+      warning: {fill: "#422006", stroke: "#d97706", text: "#fde68a"}
+      error:   {fill: "#450a0a", stroke: "#dc2626", text: "#fecaca"}
+      success: {fill: "#052e16", stroke: "#16a34a", text: "#bbf7d0"}
   fragment: {stroke: "#64748b", tab_fill: "#1e293b", tab_text: "#f8fafc", guard_color: "#94a3b8"}
   divider: {color: "#334155"}

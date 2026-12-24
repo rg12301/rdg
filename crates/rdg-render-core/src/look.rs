@@ -270,7 +270,7 @@ fn readable_on(fg: &str, bg: &str) -> String {
 }
 
 /// WCAG 2 relative luminance of 0–255 sRGB channels.
-fn luminance(c: [f64; 3]) -> f64 {
+pub(crate) fn luminance(c: [f64; 3]) -> f64 {
     let lin = |v: f64| {
         let s = v / 255.0;
         if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }

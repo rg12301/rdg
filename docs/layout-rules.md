@@ -4295,3 +4295,44 @@ participant's bar and inside the frame) and
 comes after every lifeline and bar, has a backdrop rect just before it that covers its
 text, and does not overlap a bar; in draw.io each guard cell comes after the lifeline
 and bar cells and has a label background).
+
+## 101. A note's kind colours follow the theme (2026-12-24)
+
+A sequence note with a kind (`info`, `warning`, `error`, `success`, drawn with a leading
+ℹ ⚠ ✖ ✔) takes its colours from `sequence.note.kinds`, and a kind the theme does not
+list falls back to one built-in light pastel palette (info `#dbeafe` / `#3b82f6` /
+`#1e3a8a` as fill / stroke / text, warning `#fef3c7`, error `#fee2e2`, success
+`#dcfce7`). No built-in theme listed any kind, so every theme drew those pastels. In
+`dark` (canvas `#020617`) an info note was a `#dbeafe` box at 16.5:1 against the canvas,
+beside plain notes in dark olive (`#3f3a1c`); `mono-dark` did the same on `#0a0a0a`. In
+`mono-light` and `mono-dark`, whose premise is that meaning survives without colour,
+kind notes were blue, yellow, red and green.
+
+The rule: every built-in theme gives each note kind colours of its own mode. `dark`
+lists dark fills of each hue, the text at 10.3-12.3:1 on its fill and every fill at
+luminance about 0.02 (1.25-1.38:1 against the canvas, as a plain note sits):
+
+| kind    | fill      | stroke    | text      |
+|---------|-----------|-----------|-----------|
+| info    | `#172554` | `#3b82f6` | `#bfdbfe` |
+| warning | `#422006` | `#d97706` | `#fde68a` |
+| error   | `#450a0a` | `#dc2626` | `#fecaca` |
+| success | `#052e16` | `#16a34a` | `#bbf7d0` |
+
+`mono-light` gives all four kinds its plain note's colours (`#f5f5f5` / `#525252` /
+`#0a0a0a`) and `mono-dark` its own (`#171717` / `#a3a3a3` / `#fafafa`), listing all
+four so none is inherited from mono-light; the leading mark carries the kind. The change
+is in the theme files only; `SeqNoteStyle::colours` is unchanged. No option, flag or
+theme key is added.
+
+Untouched: `light` and `classic` list no kinds and keep the built-in palette, so their
+drawings do not change, nor does any bundled example (none uses a dark or mono theme).
+Plain notes keep their colours in every theme. A custom theme that lists kinds gets what
+it lists; one that lists none still gets the built-in palette, and one extending `dark`
+or a mono theme inherits that theme's kinds. Tests:
+`theme::tests::every_theme_gives_note_kinds_colours_of_its_own_mode` (core: for every
+built-in theme and kind the text reaches 4.5:1 on the fill, the fill's luminance is
+below 0.179 exactly when the theme is dark, and in themes with `custom_colors: false`
+fill, stroke and text are greys) and `test_a_notes_kind_colours_follow_the_theme` (cli:
+an info and an error note under `--theme dark` and `--theme mono-light`, in SVG and
+draw.io, are filled `#172554` / `#450a0a` and `#f5f5f5`, never the pastels).
