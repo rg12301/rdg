@@ -6,7 +6,7 @@ use rdg_graph::{CompiledGraph, EdgeData, NodeData};
 use rdg_layout::DesignTokens;
 use rdg_schema::GroupDef;
 
-use crate::theme::{ResolvedEdge, Theme, split_alpha};
+use crate::theme::{ResolvedEdge, Theme, hex_rgb, split_alpha};
 
 pub use rdg_layout::marker_shape;
 
@@ -217,10 +217,52 @@ pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
 /// the theme's plain greys (the edge colour, or the reply style's quieter one) is
 /// labelled in `edge_label.color`: the label is what the diagram says, and the thin
 /// line's grey is too faint for 10 px text. A message with a colour of its own (a
-/// style's or a category's) keeps it on its label when `use_edge_color` is on.
-pub fn message_label_color<'a>(theme: &'a Theme, look: &'a ResolvedEdge) -> &'a str {
+/// style's or a category's) keeps its hue on its label when `use_edge_color` is on,
+/// darkened or lightened just enough to read against the label background (section 94).
+pub fn message_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
     let plain = look.color == theme.edge.color || look.color == theme.edge_look(Some("reply")).color;
-    if theme.edge_label.use_edge_color && !plain { &look.color } else { &theme.edge_label.color }
+    if theme.edge_label.use_edge_color && !plain {
+        readable_on(&look.color, &theme.edge_label.background)
+    } else {
+        theme.edge_label.color.clone()
+    }
+}
+
+/// WCAG AA contrast for normal-size text.
+const MIN_CONTRAST: f64 = 4.5;
+
+/// `fg` as written when it reaches [`MIN_CONTRAST`] against `bg`; otherwise `fg` mixed
+/// toward black (on a light `bg`) or white (on a dark one) by the least amount that
+/// does. A colour that is not `#rrggbb` is returned as written.
+fn readable_on(fg: &str, bg: &str) -> String {
+    let (Some(f), Some(b)) = (hex_rgb(fg), hex_rgb(bg)) else { return fg.to_string() };
+    let lb = luminance(b);
+    let contrast = |c: [f64; 3]| {
+        let lc = luminance(c);
+        (lc.max(lb) + 0.05) / (lc.min(lb) + 0.05)
+    };
+    if contrast(f) >= MIN_CONTRAST {
+        return fg.to_string();
+    }
+    // Black and white tie at luminance 0.179; the far end always reaches 4.58:1.
+    let end = if lb > 0.179 { 0.0 } else { 255.0 };
+    let mix = |t: f64| f.map(|v| (v + (end - v) * t).round());
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..24 {
+        let mid = (lo + hi) / 2.0;
+        if contrast(mix(mid)) >= MIN_CONTRAST { hi = mid } else { lo = mid }
+    }
+    let [r, g, bl] = mix(hi).map(|v| v as u8);
+    format!("#{r:02x}{g:02x}{bl:02x}")
+}
+
+/// WCAG 2 relative luminance of 0–255 sRGB channels.
+fn luminance(c: [f64; 3]) -> f64 {
+    let lin = |v: f64| {
+        let s = v / 255.0;
+        if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
 }
 
 /// One legend entry.
@@ -330,4 +372,21 @@ pub fn legend_rows<'a>(items: &'a [LegendItem], theme: &Theme, tokens: &DesignTo
         x += w;
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_label_colour_too_faint_for_its_background_is_darkened_to_aa() {
+        let bg = hex_rgb("#f7f8fa").unwrap();
+        let out = readable_on("#ea580c", "#f7f8fa");
+        let c = hex_rgb(&out).unwrap();
+        let (lc, lb) = (luminance(c), luminance(bg));
+        assert!((lb + 0.05) / (lc + 0.05) >= MIN_CONTRAST, "{out}");
+        assert!(c[0] > c[1] && c[1] > c[2], "{out} is no longer orange");
+        assert_eq!(readable_on("#fb923c", "#020617"), "#fb923c", "a passing colour is unchanged");
+        assert_eq!(readable_on("red", "#f7f8fa"), "red");
+    }
 }

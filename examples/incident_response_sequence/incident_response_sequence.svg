@@ -45,13 +45,13 @@
   <rect x="674.0" y="1378.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 89.0 212.3 H 291.0"/>
   <rect x="113.0" y="194.8" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="190.0" y="205.7" text-anchor="middle" font-size="10" fill="#ea580c">1. alert: error rate &gt; 5%</text>
+  <text x="190.0" y="205.7" text-anchor="middle" font-size="10" fill="#c64a0a">1. alert: error rate &gt; 5%</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 334.9 H 679.0"/>
   <rect x="495.0" y="317.4" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="518.0" y="328.2" text-anchor="middle" font-size="10" fill="#ea580c">2. page</text>
+  <text x="518.0" y="328.2" text-anchor="middle" font-size="10" fill="#c64a0a">2. page</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 397.9 H 1231.6"/>
   <rect x="690.3" y="380.4" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="761.3" y="391.2" text-anchor="middle" font-size="10" fill="#ea580c">3. post &apos;investigating&apos;</text>
+  <text x="761.3" y="391.2" text-anchor="middle" font-size="10" fill="#c64a0a">3. post &apos;investigating&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 449.4 H 291.0"/>
   <rect x="340.0" y="431.9" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="384.0" y="442.7" text-anchor="middle" font-size="10" fill="#5b6474">4. acknowledge</text>
@@ -75,12 +75,12 @@
   <text x="619.0" y="809.6" text-anchor="middle" font-size="10" fill="#5b6474">10. mitigated</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 913.4 H 1045.6"/>
   <rect x="903.6" y="895.9" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="941.6" y="906.6" text-anchor="middle" font-size="10" fill="#ea580c">11. escalate</text>
+  <text x="941.6" y="906.6" text-anchor="middle" font-size="10" fill="#c64a0a">11. escalate</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 939.4 H 1073.6 V 963.4 H 1045.6"/>
   <text x="1079.6" y="954.7" font-size="10" fill="#5b6474">12. declare SEV-1</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1045.6 1052.3 H 1231.6"/>
   <rect x="1073.6" y="1034.8" width="130.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1138.6" y="1045.6" text-anchor="middle" font-size="10" fill="#ea580c">13. post &apos;identified&apos;</text>
+  <text x="1138.6" y="1045.6" text-anchor="middle" font-size="10" fill="#c64a0a">13. post &apos;identified&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1125.3 H 842.6"/>
   <rect x="873.1" y="1107.8" width="142.0" height="13.5" fill="#f7f8fa"/>
   <text x="944.1" y="1118.6" text-anchor="middle" font-size="10" fill="#5b6474">14. rollback deployment</text>
@@ -89,7 +89,7 @@
   <text x="944.1" y="1158.1" text-anchor="middle" font-size="10" fill="#5b6474">15. previous revision live</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 1239.8 H 1231.6"/>
   <rect x="896.3" y="1222.3" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="955.3" y="1233.1" text-anchor="middle" font-size="10" fill="#ea580c">16. post &apos;resolved&apos;</text>
+  <text x="955.3" y="1233.1" text-anchor="middle" font-size="10" fill="#c64a0a">16. post &apos;resolved&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1378.3 H 684.0"/>
   <rect x="879.6" y="1360.8" width="124.0" height="13.5" fill="#f7f8fa"/>
   <text x="941.6" y="1371.6" text-anchor="middle" font-size="10" fill="#5b6474">17. timeline request</text>

@@ -4029,4 +4029,31 @@ Measured over the bundled drawings, the eight sequence drawings change (SVG and 
 each only in its plain and reply labels' colour (`#8b95a5` and `#9aa3b2` to `#5b6474`);
 every other drawing is byte-identical. Test:
 `test_a_plain_message_label_is_in_the_label_colour` (cli: a plain message's and a reply's
-label in `#5b6474`, an async one's in its orange `#ea580c`).
+label in `#5b6474`, an async one's in a colour of its own; section 94 darkens it).
+
+## 94. A coloured message's label is darkened to read, its line keeps its colour (2026-12-24)
+
+Section 93 left a message with a colour of its own labelled in that colour. In the light
+theme an async message is `@messagebus`, `#ea580c`, and that orange as 10 px text on the
+`#f7f8fa` label background is 3.35:1, under WCAG AA's 4.5:1. The dark theme's async
+`#fb923c` on `#020617` is 8.91:1 and was fine.
+
+The rule, in sequence diagrams only: a label that takes its message's colour keeps that
+colour's hue but reaches 4.5:1 against `edge_label.background` (WCAG 2 relative
+luminance). A colour that already reaches it is used as written, byte for byte. One that
+does not is mixed toward black on a light label background (luminance over 0.179, where
+black and white tie) or toward white on a dark one, by the least fraction that reaches
+4.5:1 once the mix is rounded to `#rrggbb` (bisection over the fraction). The light
+async label becomes `#c64a0a` (4.51:1), still orange and apart from the plain label
+colour `#5b6474`. The line itself keeps `#ea580c`: only the label text changes. A colour
+that is not `#rrggbb` (a name, or one with alpha) is left as written. Plain and reply
+labels (section 93) are untouched, and so are the themes with `use_edge_color: false`.
+`look::message_label_color` decides it, through `look::readable_on`, and both renderers
+call it.
+
+Architecture and flow edge labels are not changed by this rule. Tests:
+`look::tests::a_label_colour_too_faint_for_its_background_is_darkened_to_aa` (core: the
+orange reaches 4.5:1 and stays orange, a passing colour is unchanged) and
+`test_a_coloured_message_label_reaches_aa_contrast` (cli: the light async label is at
+least 4.5:1 on `#f7f8fa`, is neither `#5b6474` nor `#ea580c`, and the line stays
+`#ea580c`).

@@ -439,17 +439,19 @@ pub fn split_alpha(c: &str) -> (String, f64) {
     }
 }
 
+/// The channels 0–255 of a `#rrggbb` colour; `None` for any other form.
+pub(crate) fn hex_rgb(c: &str) -> Option<[f64; 3]> {
+    let h = c.strip_prefix('#').filter(|h| h.len() == 6)?;
+    let ch = |i: usize| h.get(i..i + 2).and_then(|s| u8::from_str_radix(s, 16).ok()).map(f64::from);
+    Some([ch(0)?, ch(2)?, ch(4)?])
+}
+
 /// `fg` laid at opacity `alpha` over `bg`, as the solid `#rrggbb` it shows, so what lies
 /// behind (a lifeline) cannot show through. A colour that is not `#rrggbb[aa]` cannot be
 /// mixed: `fg` is then returned as written, solid.
 pub fn tint_over(fg: &str, alpha: f64, bg: &str) -> String {
-    let rgb = |c: &str| -> Option<[f64; 3]> {
-        let h = c.strip_prefix('#').filter(|h| h.len() == 6)?;
-        let ch = |i: usize| h.get(i..i + 2).and_then(|s| u8::from_str_radix(s, 16).ok()).map(f64::from);
-        Some([ch(0)?, ch(2)?, ch(4)?])
-    };
     let (fg_hex, fg_alpha) = split_alpha(fg);
-    let (Some(f), Some(b)) = (rgb(&fg_hex), rgb(&split_alpha(bg).0)) else { return fg.to_string() };
+    let (Some(f), Some(b)) = (hex_rgb(&fg_hex), hex_rgb(&split_alpha(bg).0)) else { return fg.to_string() };
     let a = alpha * fg_alpha;
     let c = |i: usize| (f[i] * a + b[i] * (1.0 - a)).round() as u8;
     format!("#{:02x}{:02x}{:02x}", c(0), c(1), c(2))

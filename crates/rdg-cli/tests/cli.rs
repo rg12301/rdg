@@ -1425,7 +1425,39 @@ sequence:
     };
     assert_eq!(fill("ask"), "#5b6474", "a plain message's label");
     assert_eq!(fill("done"), "#5b6474", "a reply's label");
-    assert_eq!(fill("ping"), "#ea580c", "an async message keeps its own colour");
+    assert_ne!(fill("ping"), "#5b6474", "an async message keeps a colour of its own");
+}
+
+/// A coloured message's label keeps its line's hue but reaches WCAG AA contrast (4.5:1)
+/// against the label background (docs section 94): the light theme's async orange
+/// #ea580c is 3.35:1 on #f7f8fa, so its label is a darker orange; the line keeps #ea580c.
+#[test]
+fn test_a_coloured_message_label_reaches_aa_contrast() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_contrast.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let text = svg.split("<text").skip(1).find(|t| t.contains(">ping</text>")).expect("ping label");
+    let fill = text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default();
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = (luminance("#f7f8fa") + 0.05) / (luminance(fill) + 0.05);
+    assert!(contrast >= 4.5, "label {fill} is {contrast:.2}:1 on #f7f8fa");
+    assert_ne!(fill, "#5b6474", "the label keeps its message's hue, not the plain label colour");
+    assert_ne!(fill, "#ea580c", "the label is darker than its line");
+    assert!(svg.contains("stroke=\"#ea580c\""), "the line keeps its colour");
 }
 
 /// A participant destroyed in one operand of an `alt` comes back after it (docs section

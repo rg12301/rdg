@@ -82,7 +82,7 @@
   <text x="724.5" y="657.6" text-anchor="middle" font-size="10" fill="#5b6474">10. UPDATE status=paid</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 640.0 703.9 H 1293.0"/>
   <rect x="909.5" y="686.4" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="950.5" y="697.1" text-anchor="middle" font-size="10" fill="#ea580c">11. OrderPaid</text>
+  <text x="950.5" y="697.1" text-anchor="middle" font-size="10" fill="#c64a0a">11. OrderPaid</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 743.4 H 444.0"/>
   <rect x="454.0" y="725.9" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="501.0" y="736.6" text-anchor="middle" font-size="10" fill="#5b6474">12. 201 Created</text>
@@ -123,13 +123,13 @@
   <text x="1391.0" y="1361.1" text-anchor="middle" font-size="10" fill="#5b6474">24. UPDATE status=shipped</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 1489.0 1407.3 H 1293.0"/>
   <rect x="1372.0" y="1389.8" width="100.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1422.0" y="1400.6" text-anchor="middle" font-size="10" fill="#ea580c">25. OrderShipped</text>
+  <text x="1422.0" y="1400.6" text-anchor="middle" font-size="10" fill="#c64a0a">25. OrderShipped</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 635.0 1504.3 H 71.0"/>
   <rect x="300.0" y="1486.8" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="353.0" y="1497.6" text-anchor="middle" font-size="10" fill="#ea580c">26. email receipt</text>
+  <text x="353.0" y="1497.6" text-anchor="middle" font-size="10" fill="#c64a0a">26. email receipt</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 635.0 1567.3 H 71.0"/>
   <rect x="288.0" y="1549.8" width="130.0" height="13.5" fill="#f7f8fa"/>
-  <text x="353.0" y="1560.6" text-anchor="middle" font-size="10" fill="#ea580c">27. push notification</text>
+  <text x="353.0" y="1560.6" text-anchor="middle" font-size="10" fill="#c64a0a">27. push notification</text>
   <path d="M 653.0 315.4 H 793.0 L 801.0 323.4 V 354.4 H 653.0 Z" fill="#fef9c3" stroke="#e2c55a" stroke-width="1"/>
   <path d="M 793.0 315.4 V 323.4 H 801.0" fill="none" stroke="#e2c55a" stroke-width="1"/>
   <text x="661.0" y="331.5" font-size="10" fill="#4a3f12">Idempotency-Key header</text>

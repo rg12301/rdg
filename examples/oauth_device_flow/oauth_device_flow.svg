@@ -57,7 +57,7 @@
   <text x="513.5" y="227.4" text-anchor="middle" font-size="10" fill="#5b6474">2. device_code, user_code, verification_uri</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 254.0 323.1 H 632.0"/>
   <rect x="298.0" y="305.6" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="345.0" y="316.4" text-anchor="middle" font-size="10" fill="#ea580c">3. display code</text>
+  <text x="345.0" y="316.4" text-anchor="middle" font-size="10" fill="#c64a0a">3. display code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 632.0 396.1 H 436.0"/>
   <rect x="460.0" y="378.6" width="148.0" height="13.5" fill="#f7f8fa"/>
   <text x="534.0" y="389.4" text-anchor="middle" font-size="10" fill="#5b6474">4. open verification_uri</text>

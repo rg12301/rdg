@@ -71,7 +71,7 @@
   <text x="394.5" y="628.1" text-anchor="middle" font-size="10" fill="#5b6474">10. mark confirmed</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 330.0 674.4 H 1263.0"/>
   <rect x="740.5" y="656.9" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="796.5" y="667.6" text-anchor="middle" font-size="10" fill="#ea580c">11. OrderConfirmed</text>
+  <text x="796.5" y="667.6" text-anchor="middle" font-size="10" fill="#c64a0a">11. OrderConfirmed</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 320.0 713.9 H 118.0"/>
   <rect x="178.0" y="696.4" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="707.1" text-anchor="middle" font-size="10" fill="#5b6474">12. confirmed</text>
@@ -107,7 +107,7 @@
   <text x="394.5" y="1309.6" text-anchor="middle" font-size="10" fill="#5b6474">22. mark cancelled</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 330.0 1355.8 H 1263.0"/>
   <rect x="740.5" y="1338.3" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="796.5" y="1349.1" text-anchor="middle" font-size="10" fill="#ea580c">23. OrderCancelled</text>
+  <text x="796.5" y="1349.1" text-anchor="middle" font-size="10" fill="#c64a0a">23. OrderCancelled</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 320.0 1395.3 H 118.0"/>
   <rect x="157.0" y="1377.8" width="124.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="1388.6" text-anchor="middle" font-size="10" fill="#5b6474">24. payment declined</text>

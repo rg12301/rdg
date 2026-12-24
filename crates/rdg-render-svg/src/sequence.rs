@@ -186,7 +186,7 @@ pub fn render_sequence_svg(
     let lh = tokens.line_height(lbl);
     for (msg, (look, head)) in seq.messages.iter().zip(&looks) {
         let lines = message_label_lines(compiled, msg.edge_idx);
-        let color = message_label_color(theme, look).to_string();
+        let color = message_label_color(theme, look);
         let mut attrs = vec![("fill", "none".to_string()), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
         attrs.extend(dash_attr(look.dash.as_deref()));
         if let Some(m) = head {

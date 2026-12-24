@@ -227,7 +227,7 @@ pub fn render_sequence_drawio(
     for msg in &seq.messages {
         let ed = &compiled.graph[msg.edge_idx];
         let mut look = edge_look(theme, ed);
-        look.label_color = Some(message_label_color(theme, &look).to_string());
+        look.label_color = Some(message_label_color(theme, &look));
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;

@@ -78,7 +78,7 @@
   <text x="900.0" y="707.7" font-size="10" fill="#5b6474">9. generate code</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 861.0 755.9 H 118.0"/>
   <rect x="331.5" y="738.4" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="369.5" y="749.1" text-anchor="middle" font-size="10" fill="#ea580c">10. SMS code</text>
+  <text x="369.5" y="749.1" text-anchor="middle" font-size="10" fill="#c64a0a">10. SMS code</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 795.4 H 320.0"/>
   <rect x="175.0" y="777.9" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="788.6" text-anchor="middle" font-size="10" fill="#5b6474">11. enter code</text>
@@ -108,7 +108,7 @@
   <text x="369.5" y="1152.1" text-anchor="middle" font-size="10" fill="#5b6474">19. response</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 664.0 1269.3 H 1286.0"/>
   <rect x="725.0" y="1251.8" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="796.0" y="1262.6" text-anchor="middle" font-size="10" fill="#ea580c">20. publish login_event</text>
+  <text x="796.0" y="1262.6" text-anchor="middle" font-size="10" fill="#c64a0a">20. publish login_event</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 664.0 1318.8 H 692.0 V 1342.8 H 664.0"/>
   <text x="698.0" y="1334.2" font-size="10" fill="#5b6474">21. record latency</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 320.0 1427.8 H 486.0"/>
