@@ -4241,3 +4241,31 @@ Test: `a_self_loop_is_drawn_outside_its_node_at_a_corner_of_its_own` (render-cor
 state with two loops; each end on the face its plan names, no leg inside the box, the
 two loops on different corners; it fails on the old planner, whose leg runs through
 the box).
+
+## 150. A bus's dot stands on its trunk's turn, not a jog short of it (2026-12-24)
+
+Section 64 seats a bus's members on a rung line a clearance and a lane past the
+border, and the trunk's leg runs on at least a lane beyond it before it turns to the
+shared node. When a member's rung leaves the dot on the line the trunk's turned leg
+runs on, the two parallel lines stand that far apart. The lineup's moves then slide
+the trunk's turned leg (its end onto a face's middle, section 70) and only stretch the
+leg the dot sits on, so the gap can shrink to a few pixels: on the diagram-types
+branch, observability's "query" fan-out from grafana rose at x 1295 to the dot, stepped
+7 px aside, and Tempo's branch carried on up at x 1288.
+
+Last in the lineup, a meeting point that stands less than a jog (24 px) short of its
+trunk's turn moves onto the turn, along the leg it sits on, when a member's rung
+leaves it on the side away from the leg the trunk turns into (so rung and turned leg
+are one line through the dot). Every member there moves its end with it: a rung moves
+across and the leg before it stretches, keeping its direction and at least a jog
+(the lineup's `move_end`); a member riding the trunk's leg to the dot rides on. No
+member may meet the point from the side the trunk turns to (it would run over the
+turned leg). The move keeps the lineup's clearances and judge: no defect count rises
+and labels keep their air. A rung a jog or more short of the turn reads as a bend of
+its own (plugin system's inheritance trunk turns 81 px past its dot) and stays.
+
+Measured over the bundled drawings: every output is byte-identical (none has a dot a
+jog short of its trunk's turn). On the diagram-types branch only observability changes:
+the trunk, the dot and Tempo's branch share x 1295. Test:
+`lineup::tests::a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it`
+(rdg-render-core).

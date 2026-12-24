@@ -315,25 +315,24 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_grafana_traces_db" value="" style="exitX=0.40056;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.86765;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;startArrow=oval;startFill=1;startSize=4;" edge="1" target="traces_db" parent="1">
+        <mxCell id="e_grafana_traces_db" value="" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.86765;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;startArrow=oval;startFill=1;startSize=4;" edge="1" target="traces_db" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1288.0" y="295.0" as="sourcePoint"/>
+            <mxPoint x="1295.0" y="295.0" as="sourcePoint"/>
             <Array as="points">
-              <mxPoint x="1288.0" y="205.0"/>
+              <mxPoint x="1295.0" y="205.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_grafana_logs_db" value="query" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;strokeWidth=2.8000000000000003;endArrow=none;" edge="1" source="grafana" parent="1">
-          <mxGeometry x="-0.7716" y="-0.0" relative="1" as="geometry">
-            <mxPoint x="1288.0" y="295.0" as="targetPoint"/>
+          <mxGeometry x="-0.7660" y="-0.0" relative="1" as="geometry">
+            <mxPoint x="1295.0" y="295.0" as="targetPoint"/>
             <Array as="points">
-              <mxPoint x="1295.0" y="295.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_grafana_logs_db_trunk1" value="" style="entryX=0.86765;entryY=0.33333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;startArrow=none;" edge="1" target="logs_db" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1288.0" y="295.0" as="sourcePoint"/>
+            <mxPoint x="1295.0" y="295.0" as="sourcePoint"/>
             <Array as="points">
             </Array>
           </mxGeometry>

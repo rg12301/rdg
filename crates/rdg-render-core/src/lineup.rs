@@ -67,6 +67,14 @@
 //! moves off its middle, the judge counts no more, and in the finished drawing no label goes onto a
 //! leader, comes a quarter pitch nearer a node box, another label or another line, or
 //! comes nearer another line than its own.
+//!
+//! Then a bus's meeting point that stands less than a jog short of its trunk's turn,
+//! where a member's rung leaves it on the line the trunk's turned leg runs on, moves
+//! onto the turn with its members: the moves above slide a trunk's leg and only stretch
+//! the leg the point sits on, which can leave the trunk arriving on one line and the
+//! rung carrying on along another a few pixels over, a sideways step at the dot. The
+//! rung moves across, the leg before it stretching (docs section 150); same clearances
+//! and the same judge.
 
 use std::collections::{HashMap, HashSet};
 
@@ -529,6 +537,75 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+    // Then a bus's meeting point a jog short of its trunk's turn moves onto it with its
+    // members; no node moves.
+    let mut tried: HashSet<(EdgeIndex, usize)> = HashSet::new();
+    'meet: loop {
+        let score = defects(compiled, layout, plans, tokens);
+        let air = label_air(compiled, layout, plans, tokens);
+        let routes = routes_of(compiled, layout, plans);
+        let ports = face_ports(&routes);
+        for (i, r) in routes.iter().enumerate() {
+            for j in 0..2 {
+                if r.port[j] || !tried.insert((r.edge, j)) {
+                    continue;
+                }
+                let Some((ax, d)) = onto_turn(&routes, i, j, tokens.polish_min_jog()) else { continue };
+                let Ok((l2, p2)) = moved_with(compiled, &start, layout, plans, &routes, &ports, i, &[], d, Shift::Meet(j, ax), node_spacing, tokens) else {
+                    continue;
+                };
+                let after = defects(compiled, &l2, &p2, tokens);
+                let keeps = after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6 && labels_keep(&air, &label_air(compiled, &l2, &p2, tokens), tokens);
+                if switches::debug(Topic::Spread) {
+                    let p = end_point(&r.pts, j);
+                    eprintln!("lineup: {} -> {} meets its bus at ({:.1},{:.1}), {d:.1} short of the trunk's turn: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, p.0, p.1, if keeps { "kept" } else { "worse" });
+                }
+                if keeps {
+                    *layout = l2;
+                    *plans = p2;
+                    continue 'meet;
+                }
+            }
+        }
+        break;
+    }
+}
+
+/// Where the meeting point at route `i`'s end `j` moves onto its host's turn (docs
+/// section 150), as the axis and the distance along it: the host carries the point on a
+/// leg that turns less than `jog` further on, into a leg that runs away from the side
+/// the route's own leg at the point (its rung) leaves by, so the turned leg and the rung
+/// would be one straight line through the point. `None` otherwise, or when another
+/// member meets there from the side the host turns to (it would run over the turned leg).
+fn onto_turn(routes: &[Route], i: usize, j: usize, jog: f64) -> Option<(usize, f64)> {
+    let t = end_point(&routes[i].pts, j);
+    // The host carries the point on a leg; a sibling member ending there carries nothing.
+    let meets = |q: &Route| (0..2).filter(|&e| !q.port[e] && seg_len(end_point(&q.pts, e), t) < TOL).map(|e| if e == 0 { q.pts[1] } else { q.pts[q.pts.len() - 2] }).collect::<Vec<Pt>>();
+    let host = routes.iter().enumerate().find(|&(h, q)| h != i && on_route(t, &q.pts) && meets(q).is_empty())?.1;
+    let rungs: Vec<Pt> = routes.iter().flat_map(meets).collect();
+    let p = &host.pts;
+    for k in (0..p.len() - 1).filter(|&k| on_segment(t, p[k], p[k + 1])) {
+        // The axis the host's leg runs along, and the side the route's rung leaves by.
+        let ax = if (p[k].1 - p[k + 1].1).abs() < TOL { 0 } else { 1 };
+        let own = if j == 0 { routes[i].pts[1] } else { routes[i].pts[routes[i].pts.len() - 2] };
+        let side = at(own, 1 - ax) - at(t, 1 - ax);
+        if (at(p[k], 1 - ax) - at(p[k + 1], 1 - ax)).abs() >= TOL || (at(own, ax) - at(t, ax)).abs() >= TOL || side.abs() < TOL {
+            continue;
+        }
+        for (c, o) in [(p[k], k.checked_sub(1).map(|m| p[m])), (p[k + 1], p.get(k + 2).copied())] {
+            let Some(o) = o else { continue };
+            let (d, turn) = (at(c, ax) - at(t, ax), at(o, 1 - ax) - at(c, 1 - ax));
+            if d.abs() < TOL || d.abs() >= jog || (at(o, ax) - at(c, ax)).abs() >= TOL || turn * side >= 0.0 {
+                continue;
+            }
+            // No member at the point leaves it toward the turned leg's side.
+            if rungs.iter().any(|q| (at(*q, ax) - at(t, ax)).abs() < TOL && (at(*q, 1 - ax) - at(t, 1 - ax)) * turn > 0.0) {
+                return None;
+            }
+            return Some((ax, d));
+        }
+    }
+    None
 }
 
 /// First, a bent arrow between two nodes whose facing faces now overlap (compaction or
@@ -578,7 +655,7 @@ fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut Layou
                     let how = match shift {
                         Shift::Straight(_, at) => format!("straight at {at:.1}"),
                         Shift::Jog(k, later) => format!("drops the step of leg {k} ({} leg moved)", if later { "later" } else { "earlier" }),
-                        Shift::Line(_) | Shift::End(_) => String::new(),
+                        Shift::Line(_) | Shift::End(_) | Shift::Meet(..) => String::new(),
                     };
                     eprintln!("lineup: {} -> {} {how}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
                 }
@@ -1119,6 +1196,9 @@ enum Shift {
     /// same way: the later of them (`true`) or the earlier moves onto the other's line
     /// ([`unjogged`]), no node moving.
     Jog(usize, bool),
+    /// The meeting point at the bent route's end `j` (a bus point, not a port) moves
+    /// along axis `ax`, every member end there with it ([`onto_turn`]), no node moving.
+    Meet(usize, usize),
 }
 
 /// [`moved`] for a given set of moving nodes, or one bent route's end slid along its
@@ -1145,6 +1225,7 @@ fn moved_with(
         Shift::Straight(sides, _) => face_axis(sides[0]),
         // No node moves and no end slides: the axis is not read.
         Shift::Jog(..) => 0,
+        Shift::Meet(_, ax) => ax,
     };
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
     let shifts = d.abs() >= TOL && !moving.is_empty();
@@ -1197,6 +1278,15 @@ fn moved_with(
         }
         Shift::End(j) => pts[i] = slid(&routes[i].pts, j, ax, d, stub, jog).ok_or(None)?,
         Shift::Jog(k, later) => pts[i] = unjogged(&routes[i].pts, k, later, stub, jog).ok_or(None)?,
+        Shift::Meet(j, _) => {
+            let t = end_point(&routes[i].pts, j);
+            for (k, r) in routes.iter().enumerate() {
+                for e in (0..2).filter(|&e| !r.port[e] && seg_len(end_point(&r.pts, e), t) < TOL) {
+                    move_end(&mut pts[k], e, ax, d, stub, jog).ok_or(None)?;
+                    changed[k] = true;
+                }
+            }
+        }
         Shift::Straight(faces, line) => {
             sides[i] = faces;
             pts[i] = [0, 1]
@@ -1514,4 +1604,35 @@ fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResul
         return Err(None);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fan-out from `s` below to `a` and `b` beside each other's column on the left:
+    /// the trunk to `b` rises from `s`'s top at x=1290 and turns left at y=177; `a`'s
+    /// branch starts on that leg 7 px short of the turn and rises at x=1283. The trunk
+    /// and the branch must leave the dot on one line (docs section 150).
+    #[test]
+    fn a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it() {
+        let payload = rdg_schema::DiagramPayload::from_yaml("nodes: [{id: s}, {id: a}, {id: b}]\nedges: [{from: s, to: [a, b]}]\n").unwrap();
+        let compiled = rdg_graph::build_graph(&payload).unwrap();
+        let mut positions = HashMap::new();
+        for (id, x, y, w) in [("s", 1250.0, 466.0, 80.0), ("a", 1105.0, 57.0, 120.0), ("b", 1105.0, 147.0, 120.0)] {
+            positions.insert(compiled.node_map[id], NodeLayout { x, y, width: w, height: 60.0 });
+        }
+        let mut layout = LayoutResult { positions, layered: Some(LayoutDirection::TopToBottom), ..Default::default() };
+        let edge = |to: &str| compiled.graph.edge_indices().find(|&e| compiled.graph[compiled.graph.edge_endpoints(e).unwrap().1].id == to).unwrap();
+        let (branch, trunk) = (edge("a"), edge("b"));
+        let plan = |waypoints: Vec<Pt>, start: Option<Pt>| EdgeRoutingPlan { src_side: Side::Top, dst_side: Side::Right, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start };
+        let mut plans: Plans = [(trunk, plan(vec![(1290.0, 177.0)], None)), (branch, plan(vec![(1283.0, 87.0)], Some((1283.0, 177.0))))].into_iter().collect();
+        line_up_arrows(&compiled, &mut layout, &mut plans, 40.0, &DesignTokens::default());
+        let trunk_path = edge_full_path(&compiled, &layout, trunk, &plans[&trunk]).unwrap();
+        let branch_path = edge_full_path(&compiled, &layout, branch, &plans[&branch]).unwrap();
+        // The trunk's last vertical leg before the dot, and the branch's first leg from it.
+        let rise = trunk_path.windows(2).find(|w| (w[0].0 - w[1].0).abs() < 0.5).expect("the trunk rises");
+        assert_eq!(branch_path[0], (rise[1].0, rise[1].1), "the dot stands off the trunk's turn: trunk {trunk_path:?}, branch {branch_path:?}");
+        assert_eq!(branch_path[1].0, rise[0].0, "the branch rises off the trunk's line: trunk {trunk_path:?}, branch {branch_path:?}");
+    }
 }
