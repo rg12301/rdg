@@ -5460,9 +5460,9 @@ third sets' outlines are dashed (`venn.hatch_dashes`, `6 4` and `2 3`). The regi
 labels keep their places and their ink.
 
 The scene has a new shape, a hatched path (`Shape::Hatched`): the SVG writer draws its
-fill, then its hatch pattern, then its stroke over both. draw.io draws no hatch, for
-bars and slices as for bands, so a hatched band is its stencil with its fill and
-outline, still one editable shape; a chip is a plain rect under its label; a venn
+fill, then its hatch pattern, then its stroke over both. In draw.io a hatched band is
+its stencil with its fill and outline, still one editable shape, and since section 238
+a second stencil over it carries the hatch; a chip is a plain rect under its label; a venn
 outline is an unfilled ellipse over its filled one. The signup funnel's subtitle said
 "under a fifth of those who start a trial pay"; 1.1K of 3.9K is 28 %, and the fifth
 (17.7 %) is of those who sign up, so it now says that.
@@ -5723,7 +5723,7 @@ pattern fill (`fillStyle=hatch`, or `cross-hatch` for both directions, its lines
 `fillColor` on a clear ground, `hachureGap` and `fillWeight` the theme's spacing and
 width, `hachureAngle` −45 or 45 so the stripes run as the SVG's), both editable. Until
 now draw.io dropped every hatch, so mono bars and treemap tiles in draw.io gain it too;
-pie and donut slices still have none there.
+pie and donut slices and sankey bands gain theirs in section 238.
 
 Measured on the examples in mono-light and mono-dark: of the latency change's 32
 cells the 18 above zero are hatched and the 14 below are plain, the nearest pair
@@ -5825,8 +5825,8 @@ would only repeat them; their output is byte for byte the same, as is every tree
 without `branch_colors`, such as the rdg source tree.
 
 In draw.io the card becomes a container cell holding the band, so the band moves with
-its card and the connectors still attach to the card; draw.io has no hatch fill, so
-there the band shows its grey alone, as hatched bars and treemap tiles already do.
+its card and the connectors still attach to the card; the band's hatch is a second
+cell over it in the same container, as for any hatched rect (section 233).
 
 Measured on the engineering org: in mono-light and mono-dark 19 of 20 cards carry a
 band, the drawing goes from 848 × 530 to 848 × 560 px (6 px for each of the five cards
@@ -5836,3 +5836,52 @@ both mono themes, cards of one branch share a cue; cards of different branches, 
 branch and the top node, differ in hatch, in having a band, or in greys at least 3:1
 apart; every band clears 3:1 on the canvas and every text line 4.5:1 on its card; the
 coloured themes draw no bands. It fails on the old code, where no card had a band.
+
+## 238. draw.io carries a mark's hatch whatever its shape (2026-12-24)
+
+In the mono themes the hatch is what tells series apart, and the SVG draws it on
+every mark that has one: bars, cells and tiles, but also pie and donut slices and
+sankey bands. The draw.io writer drew it only on rects (section 233). A mono sankey
+in draw.io lost the hatch that ties each band to its team, and mono pie and donut
+slices lost theirs.
+
+The comment that kept bands plain said draw.io patterns fill only rects. draw.io's
+source says otherwise. `mxShape` reads `fillStyle`, `hachureGap`, `fillWeight` and
+`hachureAngle` from any cell's style and hands them to its canvas in
+`configureCanvas`, outside sketch mode as in it; `mxSvgCanvas2D.updateFill` then
+fills whatever path the shape draws with `getFillPattern`'s `<pattern>`, rotated by
+`90 + hachureAngle`. A stencil (`shape=stencil(...)`) draws through `mxStencil`,
+whose `fill` and `fillstroke` ops call the same canvas, and the pie, ring and donut
+shapes (`mxShapeBasicPie`, `mxShapeBasicPartConcEllipse`, `mxShapeBasicDonut`) build
+their outline and call `fillAndStroke` on it. So the pattern fills a stencil or a
+slice as it fills a rect (draw.io 33.0.9, `mxgraph/src/shape/mxShape.js`,
+`util/mxSvgCanvas2D.js`, `shapes/mxBasic.js`).
+
+So every hatched mark is now written the way a hatched rect is: its own cell, then
+right after it, under the same parent and on the same geometry, a cell
+`<id>-hatch` of the same shape with `fillColor` the hatch ink and the pattern style
+(one helper for every shape, so the angle is the rect's: −45 for 45° and both, 45 for
+135°, the SVG's direction). A band's pattern cell is its stencil again, filled; a
+slice's is the same `mxgraph.basic.pie` or `partConcEllipse` with the same angles.
+Where the mark has a stroke (a band's 3:1 outline, a slice's separator) the pattern
+cell carries it too, because the SVG draws that stroke over the hatch; the stroke
+then lies twice on one line in one opaque ink, which looks as once. Both cells stay
+editable, and the mark keeps its tooltip. No hatched band or slice sits in a frame
+today, but the pattern cell takes its mark's parent whatever it is, as the tree's
+bands already do.
+
+Measured with the debug `rdg` on six examples in mono-light and mono-dark, the
+draw.io holds as many pattern cells as the SVG holds hatched fills: cloud cost
+allocation 13 (10 band stencils, 3 node rects), incident causes 3 pie slices, cloud
+spend 3 ring slices, engineering org 10 band rects, each inside its card's container,
+cloud costs 21 bars, latency change 35 cells and legend pieces; before, the first
+three had 3, 0 and 0. Every pattern cell follows its mark, with its parent and
+geometry; every parent exists and comes first, and every child's geometry lies
+inside its parent. With the pattern cells dropped, each file is byte for byte the
+old writer's. In light, dark and classic all eighteen files are unchanged, as are the
+bundled examples, which render in light. Not checked by eye: no draw.io renderer was
+at hand. Test: `a_hatched_band_or_slice_gets_a_pattern_cell_of_its_own_shape`
+(rdg-render-drawio; the cloud sankey, a pie and a donut in both mono themes: each
+hatched band or slice has one pattern cell after it, on its geometry and outline, in
+its hatch, and the file holds one pattern cell per hatched mark; on the old code the
+first band has none).

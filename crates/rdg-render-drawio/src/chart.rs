@@ -17,7 +17,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Card, Glyph, HatchKind, Hatched, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, Glyph, Hatch, HatchKind, Hatched, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -88,15 +88,9 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
                 let style = format!("{rounding}{}strokeColor=none;html=1;", fill_style(&r.fill));
                 vertex_in(&mut w, &id, &parent, "", tip, &style, (r.x, r.y, r.w, r.h))?;
-                // A hatch is a second cell over the first: draw.io's own pattern fill, its
-                // lines in `fillColor` on a clear ground, turned from upright as the SVG's.
+                // A hatch is a second cell over the first, so either stays editable.
                 if let Some(h) = &r.hatch {
-                    let (pattern, angle) = match h.kind {
-                        HatchKind::Forward => ("hatch", -45),
-                        HatchKind::Back => ("hatch", 45),
-                        HatchKind::Cross => ("cross-hatch", -45),
-                    };
-                    let style = format!("{rounding}fillColor={};fillStyle={pattern};hachureGap={};fillWeight={};hachureAngle={angle};strokeColor=none;html=1;", h.color, num(h.spacing), num(h.width));
+                    let style = format!("{rounding}{}strokeColor=none;html=1;", hatch_style(h));
                     vertex_in(&mut w, &format!("{id}-hatch"), &parent, "", None, &style, (r.x, r.y, r.w, r.h))?;
                 }
             }
@@ -107,8 +101,13 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                     (false, false) => format!("shape=mxgraph.basic.pie;startAngle={};endAngle={};", turn(wg.start), turn(wg.end)),
                     (false, true) => format!("shape=mxgraph.basic.partConcEllipse;startAngle={};endAngle={};arcWidth={};", turn(wg.start), turn(wg.end), turn((wg.r - wg.inner) / wg.r)),
                 };
-                let style = format!("{shape}html=1;fillColor={};{}", wg.fill, stroke_style(wg.stroke.as_ref()));
-                vertex_in(&mut w, &id, &parent, "", tip, &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
+                let bounds = (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r);
+                let stroke = stroke_style(wg.stroke.as_ref());
+                vertex_in(&mut w, &id, &parent, "", tip, &format!("{shape}html=1;fillColor={};{stroke}", wg.fill), bounds)?;
+                // The same slice again, the separator over its hatch as in the SVG.
+                if let Some(h) = &wg.hatch {
+                    vertex_in(&mut w, &format!("{id}-hatch"), &parent, "", None, &format!("{shape}html=1;{}{stroke}", hatch_style(h)), bounds)?;
+                }
             }
             Shape::Circle(c) => {
                 let style = format!("ellipse;html=1;{}{}", fill_style(c.fill.as_deref().unwrap_or("none")), stroke_style(c.stroke.as_ref()));
@@ -164,14 +163,20 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 vertex_in(&mut w, &id, &parent, "", tip, &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
             }
-            // A hatched band stays one editable path: draw.io patterns fill only rects (bars, cells, tiles).
             Shape::Path(p) | Shape::Hatched(Hatched { path: p, .. }) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 let (pw, ph) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
                 let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
                 let opacity = opacity.map(|o| format!("fillOpacity={};", num((o * 100.0).round()))).unwrap_or_default();
-                let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{}", compress(&stencil(p, x0, y0, pw, ph)), stroke_style(p.stroke.as_ref()));
+                let stroke = stroke_style(p.stroke.as_ref());
+                let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{stroke}", compress(&stencil(p, x0, y0, pw, ph)));
                 vertex_in(&mut w, &id, &parent, "", tip, &style, (x0, y0, pw, ph))?;
+                // A hatched band's hatch: the same path filled with the pattern, its outline over it.
+                if let Shape::Hatched(Hatched { hatch: h, .. }) = &*shape {
+                    let pattern = Path { fill: Some(h.color.clone()), ..p.clone() };
+                    let style = format!("shape=stencil({});html=1;{}{stroke}", compress(&stencil(&pattern, x0, y0, pw, ph)), hatch_style(h));
+                    vertex_in(&mut w, &format!("{id}-hatch"), &parent, "", None, &style, (x0, y0, pw, ph))?;
+                }
             }
             Shape::Diamond(d) => {
                 let style = format!("rhombus;html=1;fillColor={};{}", d.fill, stroke_style(d.stroke.as_ref()));
@@ -227,6 +232,17 @@ fn fill_style(fill: &str) -> String {
         (color, Some(alpha)) => format!("fillColor={color};fillOpacity={};", num(alpha * 100.0)),
         (color, None) => format!("fillColor={color};"),
     }
+}
+
+/// A hatch as draw.io's own pattern fill, whatever the shape it fills: its lines in
+/// `fillColor` on a clear ground, turned from upright as the SVG's.
+fn hatch_style(h: &Hatch) -> String {
+    let (pattern, angle) = match h.kind {
+        HatchKind::Forward => ("hatch", -45),
+        HatchKind::Back => ("hatch", 45),
+        HatchKind::Cross => ("cross-hatch", -45),
+    };
+    format!("fillColor={};fillStyle={pattern};hachureGap={};fillWeight={};hachureAngle={angle};", h.color, num(h.spacing), num(h.width))
 }
 
 fn stroke_style(s: Option<&Stroke>) -> String {
@@ -527,6 +543,57 @@ mod tests {
         assert!(x.contains(r#"id="chart-2-hatch""#) && x.contains("fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=45;"), "135° turns the other way");
         assert!(x.contains(r#"id="chart-3-hatch""#) && x.contains("fillStyle=cross-hatch;"));
         assert!(!x.contains(r#"id="chart-4-hatch""#), "a plain rect is one cell");
+    }
+
+    /// The style and the geometry of the cell `id` (inside its `UserObject`, if any).
+    fn cell<'a>(x: &'a str, id: &str) -> Option<(&'a str, &'a str)> {
+        let rest = x.split_once(&format!(r#"id="{id}""#))?.1;
+        let body = rest.split("</mxCell>").next()?;
+        let style = body.split_once(r#"style=""#)?.1.split('"').next()?;
+        let geometry = body.split_once("<mxGeometry ")?.1.split("/>").next()?;
+        Some((style, geometry))
+    }
+
+    #[test]
+    fn a_hatched_band_or_slice_gets_a_pattern_cell_of_its_own_shape() {
+        let cloud = include_str!("../../../examples/sankey_cloud_cost_allocation/sankey_cloud_cost_allocation.yaml");
+        let pie = "diagram_type: pie\ndata: {Support: 6, Compute: 48, Licences: 4, Storage: 21, Network: 12}\n";
+        let donut = "diagram_type: donut\ndata: {Support: 6, Compute: 48, Licences: 4, Storage: 21, Network: 12}\n";
+        for theme in ["mono-light", "mono-dark"] {
+            for yaml in [cloud, pie, donut] {
+                let payload = rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap();
+                let scene = rdg_chart::layout(&payload, &rdg_render_core::theme::Theme::builtin(theme).unwrap()).unwrap();
+                let x = render_chart_drawio(&scene).unwrap();
+                let mut hatched = 0;
+                for (n, item) in scene.items.iter().enumerate() {
+                    let hatch = match &item.shape {
+                        Shape::Hatched(h) => Some(&h.hatch),
+                        Shape::Wedge(w) => w.hatch.as_ref(),
+                        _ => continue,
+                    };
+                    let id = format!("chart-{}", n + 1);
+                    let pattern = cell(&x, &format!("{id}-hatch"));
+                    let Some(h) = hatch else {
+                        assert!(pattern.is_none(), "{theme}: {id} is plain, one cell");
+                        continue;
+                    };
+                    hatched += 1;
+                    let ((style, geometry), (fill_style, fill_geometry)) = (pattern.unwrap_or_else(|| panic!("{theme}: {id} has no pattern cell")), cell(&x, &id).unwrap());
+                    assert_eq!(geometry, fill_geometry, "{theme}: {id}'s pattern lies on it");
+                    // The same outline (the stencil, or the slice's shape and angles), filled with the pattern.
+                    assert_eq!(style.split("html=1;").next(), fill_style.split("html=1;").next(), "{theme}: {id}");
+                    assert!(style.contains(&hatch_style(h)), "{theme}: {id}: {style}");
+                    assert!(x.find(&format!(r#"id="{id}-hatch""#)) > x.find(&format!(r#"id="{id}""#)), "{theme}: the pattern goes over its mark");
+                }
+                assert!(hatched > 0, "{theme}: some mark is hatched");
+                assert_eq!(x.matches("fillStyle=").count(), scene.items.iter().map(|i| match &i.shape {
+                    Shape::Rect(r) => usize::from(r.hatch.is_some()),
+                    Shape::Wedge(w) => usize::from(w.hatch.is_some()),
+                    Shape::Hatched(_) => 1,
+                    _ => 0,
+                }).sum::<usize>(), "{theme}: one pattern cell per hatched mark");
+            }
+        }
     }
 
     #[test]
