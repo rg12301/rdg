@@ -44,3 +44,4 @@ chart:
   tree: {fill: "#1a2436", tint: 0.24, line_color: "#64748b"}
   gitgraph: {label_color: "#f8fafc", id_color: "#94a3b8", tag_fill: "#1e293b", tag_color: "#f8fafc", pick_color: "#64748b"}
   venn: {opacity: 0.35}   # a quarter of a hue vanishes into the dark canvas
+  waterfall: {increase: "#338ced", decrease: "#eb6263", total: "#94a3b8"}

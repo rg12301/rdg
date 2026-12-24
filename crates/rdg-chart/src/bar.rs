@@ -9,7 +9,7 @@
 //! labels and nothing else. A vertical chart whose widest category label is wider than
 //! its bars' band is drawn horizontally instead: labels are never rotated.
 
-use rdg_schema::chart::{ChartPayload, Labels, Orientation, Sort, Stack};
+use rdg_schema::chart::{AxisDef, ChartPayload, Labels, Orientation, Sort, Stack};
 
 use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
@@ -42,26 +42,9 @@ impl Data {
                 if !p.categories.is_empty() {
                     issues.push(Issue::error("categories", "`data` names its own categories; drop `categories`"));
                 }
-                data.categories.clear();
-                let mut values = Vec::new();
-                for (k, v) in map {
-                    let key = match k {
-                        serde_yaml::Value::String(s) => s.clone(),
-                        serde_yaml::Value::Number(n) => n.to_string(),
-                        _ => {
-                            issues.push(Issue::error("data", "every key of `data` is a category label"));
-                            continue;
-                        }
-                    };
-                    match v.as_f64() {
-                        Some(x) => values.push(x),
-                        None => {
-                            issues.push(Issue::error(&format!("data.{key}"), "expected a number"));
-                            values.push(0.0);
-                        }
-                    }
-                    data.categories.push(key);
-                }
+                let (categories, values, map_issues) = data_map(map);
+                data.categories = categories;
+                issues.extend(map_issues);
                 data.series.push(SeriesData { name: String::new(), values, color: None });
             }
             None => {
@@ -110,6 +93,56 @@ impl Data {
     }
 }
 
+/// The labels and values of a `data:` map (label → value), and every problem with it.
+pub(crate) fn data_map(map: &serde_yaml::Mapping) -> (Vec<String>, Vec<f64>, Vec<Issue>) {
+    let (mut labels, mut values, mut issues) = (Vec::new(), Vec::new(), Vec::new());
+    for (k, v) in map {
+        let key = match k {
+            serde_yaml::Value::String(s) => s.clone(),
+            serde_yaml::Value::Number(n) => n.to_string(),
+            _ => {
+                issues.push(Issue::error("data", "every key of `data` is a category label"));
+                continue;
+            }
+        };
+        match v.as_f64() {
+            Some(x) => values.push(x),
+            None => {
+                issues.push(Issue::error(&format!("data.{key}"), "expected a number"));
+                values.push(0.0);
+            }
+        }
+        labels.push(key);
+    }
+    (labels, values, issues)
+}
+
+/// Problems with an author's `min` and `max` on a value axis that must hold zero and
+/// the bars' extent `(lo, hi)`.
+pub(crate) fn zero_axis_issues(y: &AxisDef, (lo, hi): (f64, f64)) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    if let Some(min) = y.min {
+        if min > 0.0 {
+            issues.push(Issue::error("y.min", &format!("bars start at zero: the value axis must include 0 (min is {min})")));
+        } else if min > lo {
+            issues.push(Issue::error("y.min", &format!("{min} cuts off bars that reach {lo}")));
+        }
+    }
+    if let Some(max) = y.max {
+        if max < 0.0 {
+            issues.push(Issue::error("y.max", &format!("bars start at zero: the value axis must include 0 (max is {max})")));
+        } else if max < hi {
+            issues.push(Issue::error("y.max", &format!("{max} cuts off bars that reach {hi}")));
+        }
+    }
+    if let (Some(min), Some(max)) = (y.min, y.max) {
+        if min >= max {
+            issues.push(Issue::error("y", &format!("min ({min}) must be below max ({max})")));
+        }
+    }
+    issues
+}
+
 /// Every problem with a bar payload; `palette` is the theme's series limit.
 pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
     let (data, mut issues) = Data::read(p);
@@ -135,26 +168,8 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
         issues.push(Issue::warning("y", "a percent stack always runs from 0% to 100%; `y.min` and `y.max` are ignored"));
         return issues;
     }
-    let (lo, hi) = if issues.iter().any(|i| i.error) { (0.0, 0.0) } else { data.extent(p.stack) };
-    if let Some(min) = y.min {
-        if min > 0.0 {
-            issues.push(Issue::error("y.min", &format!("bars start at zero: the value axis must include 0 (min is {min})")));
-        } else if min > lo {
-            issues.push(Issue::error("y.min", &format!("{min} cuts off bars that reach {lo}")));
-        }
-    }
-    if let Some(max) = y.max {
-        if max < 0.0 {
-            issues.push(Issue::error("y.max", &format!("bars start at zero: the value axis must include 0 (max is {max})")));
-        } else if max < hi {
-            issues.push(Issue::error("y.max", &format!("{max} cuts off bars that reach {hi}")));
-        }
-    }
-    if let (Some(min), Some(max)) = (y.min, y.max) {
-        if min >= max {
-            issues.push(Issue::error("y", &format!("min ({min}) must be below max ({max})")));
-        }
-    }
+    let extent = if issues.iter().any(|i| i.error) { (0.0, 0.0) } else { data.extent(p.stack) };
+    issues.extend(zero_axis_issues(y, extent));
     issues
 }
 

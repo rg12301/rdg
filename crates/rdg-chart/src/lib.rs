@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, `radar`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -23,6 +23,9 @@ mod sankey;
 mod treemap;
 mod tree;
 mod venn;
+mod histogram;
+mod waterfall;
+mod funnel;
 pub mod scale;
 mod scatter;
 pub mod scene;
@@ -79,7 +82,7 @@ fn point_fields(p: &ChartPayload, points: bool, axes: bool) -> Vec<(&'static str
 }
 
 /// The data fields of the kinds that draw no points, for scatter and quadrant to refuse.
-fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 9] {
+fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 10] {
     [
         ("slices", !p.slices.is_empty()),
         ("root", p.root.is_some()),
@@ -90,6 +93,7 @@ fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 9] {
         ("values", !p.values.is_empty()),
         ("items", !p.items.is_empty()),
         ("people", !p.people.is_empty()),
+        ("steps", !p.steps.is_empty()),
     ]
 }
 
@@ -129,14 +133,17 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Gitgraph => gitgraph::issues(payload, theme.chart.palette.len()),
         ChartKind::Venn => venn::issues(payload),
         ChartKind::Radar => radar::issues(payload, theme.chart.point.max_series),
+        ChartKind::Histogram => histogram::issues(payload),
+        ChartKind::Waterfall => waterfall::issues(payload),
+        ChartKind::Funnel => funnel::issues(payload),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
         // Bar names its own (a series' `points` included).
         ChartKind::Bar => {}
         ChartKind::Scatter | ChartKind::Quadrant => issues.extend(not_for(&name, &other_kinds_data(payload))),
-        ChartKind::Line | ChartKind::Area => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
-        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree | ChartKind::Radar => {
+        ChartKind::Line | ChartKind::Area | ChartKind::Histogram | ChartKind::Waterfall => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
+        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree | ChartKind::Radar | ChartKind::Funnel => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
         ChartKind::Gitgraph | ChartKind::Venn => {
@@ -152,6 +159,14 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
     }
     if kind != ChartKind::Radar {
         issues.extend(not_for(&name, &[("axes", !payload.axes.is_empty())]));
+    }
+    // The histogram's binning and the waterfall's and funnel's steps, for every other kind
+    // (scatter and quadrant refuse `steps` with the other kinds' data).
+    if kind != ChartKind::Histogram {
+        issues.extend(not_for(&name, &[("bins", payload.bins.is_some()), ("bin_width", payload.bin_width.is_some())]));
+    }
+    if !matches!(kind, ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Scatter | ChartKind::Quadrant) {
+        issues.extend(not_for(&name, &[("steps", !payload.steps.is_empty())]));
     }
     issues
 }
@@ -183,5 +198,8 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Gitgraph => Ok(gitgraph::layout(payload, &ctx)),
         ChartKind::Venn => Ok(venn::layout(payload, &ctx)),
         ChartKind::Radar => Ok(radar::layout(payload, &ctx)),
+        ChartKind::Histogram => Ok(histogram::layout(payload, &ctx)),
+        ChartKind::Waterfall => Ok(waterfall::layout(payload, &ctx)),
+        ChartKind::Funnel => Ok(funnel::layout(payload, &ctx)),
     }
 }

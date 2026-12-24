@@ -138,6 +138,8 @@ pub struct ChartTheme {
     pub gitgraph: ChartGitgraph,
     pub venn: ChartVenn,
     pub radar: ChartRadar,
+    pub waterfall: ChartWaterfall,
+    pub funnel: ChartFunnel,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -488,6 +490,31 @@ pub struct ChartRadar {
     pub wrap_width: f64,
     /// The tick-label spoke to its labels, px.
     pub tick_gap: f64,
+}
+
+/// Waterfalls: a change floats from the running total in its direction's colour,
+/// a total stands on zero in a neutral one. The pair is the diverging pair's poles,
+/// blue for a rise and the accounting red for a fall: polarity, not good or bad.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartWaterfall {
+    pub increase: String,
+    pub decrease: String,
+    pub total: String,
+}
+
+/// Funnels: one row per stage, centred bars parted by the bar gap, coloured along the
+/// sequential ramp (an ordinal job: darkest first in light themes).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartFunnel {
+    /// Row height, px.
+    pub row: f64,
+    /// Where the first and the last stage sit on the sequential ramp (0 low, 1 high).
+    pub first: f64,
+    pub last: f64,
+    /// Space between the plot and the percent columns, and between those, px.
+    pub column_gap: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

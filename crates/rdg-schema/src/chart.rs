@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +50,12 @@ pub enum ChartKind {
     Venn,
     /// Series as closed polygons over spokes from one centre (a spider chart).
     Radar,
+    /// Raw numbers counted into bins on round edges, bars that touch.
+    Histogram,
+    /// Changes floating from a running total, totals standing on zero.
+    Waterfall,
+    /// Stages narrowing from the first, bars centred on one axis.
+    Funnel,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -197,7 +203,8 @@ pub struct ChartPayload {
     #[serde(default, deserialize_with = "scalar_labels")]
     pub columns: Vec<String>,
     /// Heatmaps: one list per row, one value per column; `null` is a cell with no data.
-    #[serde(default)]
+    /// Histograms: the raw numbers, one flat list (read as a single row).
+    #[serde(default, deserialize_with = "rows_or_list")]
     pub values: Vec<Vec<Option<f64>>>,
     /// Heatmaps: how values map to colour.
     #[serde(default)]
@@ -242,6 +249,15 @@ pub struct ChartPayload {
     /// Radar: the spokes, clockwise from 12 o'clock.
     #[serde(default)]
     pub axes: Vec<RadarAxis>,
+    /// Histograms: about this many bins, on round edges (default: Sturges' rule).
+    #[serde(default)]
+    pub bins: Option<usize>,
+    /// Histograms: the width of every bin (instead of `bins`).
+    #[serde(default)]
+    pub bin_width: Option<f64>,
+    /// Waterfalls: the steps, each a change or a `total`. Funnels: the stages (long form).
+    #[serde(default)]
+    pub steps: Vec<StepDef>,
 }
 
 /// One radar spoke: its name, and its own value at the rim when it has its own scale.
@@ -267,6 +283,20 @@ impl<'de> Deserialize<'de> for RadarAxis {
             v => Ok(RadarAxis { name: scalar_text(&v)?, max: None }),
         }
     }
+}
+
+/// One waterfall step (a change, or a total of the changes before it) or funnel stage.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepDef {
+    #[serde(alias = "name", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// The change (a waterfall total's: optional, checked against the running total).
+    #[serde(default)]
+    pub value: Option<f64>,
+    /// Waterfalls: a bar from zero to the running total.
+    #[serde(default)]
+    pub total: bool,
 }
 
 /// One node of a tree in the flat form: an `id`, its `label` and the `parent` it
@@ -870,6 +900,18 @@ fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<Strin
     }
 }
 
+/// A list of rows, or one flat list of numbers read as a single row (a histogram's).
+fn rows_or_list<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<Vec<Option<f64>>>, D::Error> {
+    let items = Vec::<serde_yaml::Value>::deserialize(d)?;
+    if items.iter().all(serde_yaml::Value::is_sequence) {
+        return items.into_iter().map(|row| serde_yaml::from_value(row).map_err(de::Error::custom)).collect();
+    }
+    if items.iter().any(serde_yaml::Value::is_sequence) {
+        return Err(de::Error::custom("`values` is one list of numbers or a list of rows, not both"));
+    }
+    Ok(vec![items.into_iter().map(|v| serde_yaml::from_value(v).map_err(de::Error::custom)).collect::<std::result::Result<_, _>>()?])
+}
+
 fn scalar_labels<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<String>, D::Error> {
     Vec::<serde_yaml::Value>::deserialize(d)?.iter().map(scalar_text).collect()
 }
@@ -923,6 +965,9 @@ impl ChartPayload {
             "gitgraph" => Ok(ChartKind::Gitgraph),
             "venn" => Ok(ChartKind::Venn),
             "radar" => Ok(ChartKind::Radar),
+            "histogram" => Ok(ChartKind::Histogram),
+            "waterfall" => Ok(ChartKind::Waterfall),
+            "funnel" => Ok(ChartKind::Funnel),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -1041,7 +1086,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "units": { "type": "string", "description": "Sankey and treemaps: written after every value in the labels (users, USD)" },
     "rows": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: row labels, top to bottom" },
     "columns": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: column labels, left to right (keep them short: they never rotate)" },
-    "values": { "type": "array", "items": { "type": "array", "items": { "type": ["number", "null"] } }, "description": "Heatmaps: one list per row, one value per column; null is a cell with no data (drawn empty and outlined)" },
+    "values": { "type": "array", "items": { "anyOf": [{ "type": "array", "items": { "type": ["number", "null"] } }, { "type": "number" }] }, "description": "Heatmaps: one list per row, one value per column; null is a cell with no data (drawn empty and outlined). Histograms: the raw numbers, one flat list" },
     "scale": { "type": "string", "enum": ["sequential", "diverging"], "default": "sequential", "description": "Heatmaps: one hue light to dark (sequential), or two hues either side of a neutral midpoint (diverging)" },
     "midpoint": { "type": "number", "default": 0, "description": "Heatmaps, diverging: the value drawn in the neutral colour" },
     "min": { "type": "number", "description": "Heatmaps: the low end of the colour domain (default: the data's, made round)" },
@@ -1122,9 +1167,25 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
         ]
       }
     },
+    "bins": { "type": "integer", "minimum": 1, "description": "Histograms: about this many bins, on round edges (default: Sturges' rule, ceil(log2 n) + 1)" },
+    "bin_width": { "type": "number", "exclusiveMinimum": 0, "description": "Histograms: the width of every bin, edges on its multiples (instead of bins)" },
+    "steps": {
+      "type": "array",
+      "description": "Waterfalls: the steps in order, each a change (+/-) or a total of everything before it. Funnels: the stages, widest first (instead of data)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label"],
+        "properties": {
+          "label": { "type": ["string", "number"] },
+          "value": { "type": "number", "description": "The change, or the stage's count; a waterfall total's is optional (it must equal the running total; on the first step it sets the opening balance)" },
+          "total": { "type": "boolean", "default": false, "description": "Waterfalls: a bar from zero to the running total, in the neutral colour" }
+        }
+      }
+    },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -1141,7 +1202,10 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } },
       { "if": { "properties": { "diagram_type": { "enum": ["gitgraph"] } } }, "then": { "required": ["commits"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["venn"] } } }, "then": { "required": ["sets"] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["radar"] } } }, "then": { "required": ["axes", "series"] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["radar"] } } }, "then": { "required": ["axes", "series"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["histogram"] } } }, "then": { "required": ["values"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["waterfall"] } } }, "then": { "required": ["steps"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["funnel"] } } }, "then": { "anyOf": [{ "required": ["data"] }, { "required": ["steps"] }] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -1441,5 +1505,34 @@ mod tests {
         // YAML accepts what JSON does not: a trailing comma before a closing bracket.
         let squeezed: String = s.split_whitespace().collect();
         assert!(!squeezed.contains(",}") && !squeezed.contains(",]"), "no trailing commas");
+    }
+
+    #[test]
+    fn values_are_rows_or_one_flat_list_and_steps_read_totals() {
+        let p = ChartPayload::from_yaml("diagram_type: histogram
+values: [3, 1.5, 4]
+bins: 5
+").unwrap();
+        assert_eq!((p.kind().unwrap(), p.values.clone(), p.bins), (ChartKind::Histogram, vec![vec![Some(3.0), Some(1.5), Some(4.0)]], Some(5)));
+        let p = ChartPayload::from_yaml("diagram_type: heatmap
+values: [[1, null], [2, 3]]
+").unwrap();
+        assert_eq!(p.values.len(), 2);
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: histogram
+values: [1, [2]]
+").unwrap_err());
+        assert!(e.contains("not both"), "{e}");
+        let p = ChartPayload::from_yaml("diagram_type: waterfall
+steps: [{label: Start, value: 10, total: true}, {label: 2026, value: -3}, {name: End, total: true}]
+").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Waterfall);
+        assert_eq!((p.steps[1].label.as_str(), p.steps[1].value, p.steps[2].value, p.steps[2].total), ("2026", Some(-3.0), None, true));
+        assert_eq!(ChartPayload::from_yaml("diagram_type: funnel
+data: {Visit: 10}
+").unwrap().kind().unwrap(), ChartKind::Funnel);
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: waterfall
+steps: [{label: a, totl: true}]
+").unwrap_err());
+        assert!(e.contains("did you mean `total`"), "{e}");
     }
 }

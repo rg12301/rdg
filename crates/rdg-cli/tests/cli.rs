@@ -1809,3 +1809,76 @@ fn test_radar_chart_renders_to_svg_and_drawio() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("series[0].values[1]") && stderr.contains("below 0"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Histograms, waterfalls and funnels
+// -----------------------------------------------------------------------
+
+/// Renders `yaml` to .svg and .drawio under `name`, checks both are well formed, and
+/// returns their text.
+fn render_both(name: &str, yaml: &str) -> (String, String) {
+    let mut out = Vec::new();
+    for ext in ["svg", "drawio"] {
+        let path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        out.push(std::fs::read_to_string(&path).expect("written"));
+        let _ = std::fs::remove_file(&path);
+    }
+    assert!(xml_tags(&out[0]).first().is_some_and(|t| t == "svg"));
+    assert_eq!(&xml_tags(&out[1])[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    (out.remove(0), out.remove(0))
+}
+
+/// `--check` on `yaml`: whether it passed, and what it printed.
+fn check(yaml: &str) -> (bool, String) {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    (output.status.success(), String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
+const HISTOGRAM_YAML: &str = "diagram_type: histogram\ntitle: Latency\nbin_width: 10\nx: {title: ms}\nvalues: [3, 8, 12, 14, 15, 27]\n";
+
+#[test]
+fn test_histogram_renders_bins_on_round_edges_and_refuses_rows() {
+    let (svg, xml) = render_both("histogram", HISTOGRAM_YAML);
+    // Three bins of 10, each titled with its edges and count.
+    assert_eq!(svg.matches("<title>").count(), 3, "{svg}");
+    assert!(svg.contains("<title>0\u{2013}10: 2</title>") && svg.contains("<title>20\u{2013}30: 1</title>"), "{svg}");
+    assert!(svg.contains(">ms</text>") && svg.contains(">30</text>"));
+    assert_eq!(xml.matches("rounded=1;").count(), 3, "{xml}");
+    let (ok, stderr) = check(HISTOGRAM_YAML);
+    assert!(ok && stderr.contains("✓ valid: histogram chart"), "stderr: {stderr}");
+    let (ok, stderr) = check("diagram_type: histogram\nvalues: [[1, 2], [3, 4]]\n");
+    assert!(!ok && stderr.contains("values"), "stderr: {stderr}");
+}
+
+const WATERFALL_YAML: &str = "diagram_type: waterfall\ntitle: Bridge\nsteps:\n  - {label: Start, value: 10, total: true}\n  - {label: Up, value: 4}\n  - {label: Down, value: -3}\n  - {label: End, total: true}\n";
+
+#[test]
+fn test_waterfall_renders_signed_steps_and_names_a_wrong_total() {
+    let (svg, xml) = render_both("waterfall", WATERFALL_YAML);
+    for want in ["<title>Start: 10</title>", "<title>Up: +4</title>", "<title>Down: \u{2212}3</title>", "<title>End: 11</title>", ">Increase<", ">Decrease<"] {
+        assert!(svg.contains(want), "{want}: {svg}");
+    }
+    // Three connectors, edges with no heads, between the four bars.
+    assert!(xml.matches("endArrow=none;startArrow=none;").count() >= 3, "{xml}");
+    let (ok, stderr) = check(WATERFALL_YAML);
+    assert!(ok && stderr.contains("✓ valid: waterfall chart"), "stderr: {stderr}");
+    let (ok, stderr) = check(&WATERFALL_YAML.replace("{label: End, total: true}", "{label: End, value: 12, total: true}"));
+    assert!(!ok && stderr.contains("steps[3].value") && stderr.contains("11"), "stderr: {stderr}");
+}
+
+const FUNNEL_YAML: &str = "diagram_type: funnel\ntitle: Signup\ndata: {Visited: 1000, Signed up: 250, Paid: 20}\n";
+
+#[test]
+fn test_funnel_renders_shares_and_warns_on_a_widening_stage() {
+    let (svg, xml) = render_both("funnel", FUNNEL_YAML);
+    for want in ["<title>Signed up: 250</title>", ">% of first<", ">% of previous<", ">25%<", ">8.0%<", ">2.0%<"] {
+        assert!(svg.contains(want), "{want}: {svg}");
+    }
+    assert!(xml.contains(r#"value="% of previous""#), "{xml}");
+    let (ok, stderr) = check(FUNNEL_YAML);
+    assert!(ok && stderr.contains("✓ valid: funnel chart"), "stderr: {stderr}");
+    let (ok, stderr) = check(&FUNNEL_YAML.replace("Paid: 20", "Paid: 400"));
+    assert!(ok && stderr.contains("data.Paid"), "a warning, not an error: {stderr}");
+}

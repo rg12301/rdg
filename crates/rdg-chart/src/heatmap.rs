@@ -61,13 +61,13 @@ fn hex([ll, a, b]: Lab) -> String {
 
 /// A theme ramp: its stops spread evenly over `t` in `[0, 1]`, mixed in OKLab between
 /// neighbours.
-struct Ramp {
+pub(crate) struct Ramp {
     stops: Vec<Lab>,
 }
 
 impl Ramp {
     /// `None` unless there are two or more stops, all hex.
-    fn new(stops: &[String]) -> Option<Ramp> {
+    pub(crate) fn new(stops: &[String]) -> Option<Ramp> {
         let stops: Vec<Lab> = stops.iter().map(|s| oklab(s)).collect::<Option<_>>()?;
         (stops.len() >= 2).then_some(Ramp { stops })
     }
@@ -77,7 +77,7 @@ impl Ramp {
         k as f64 / (self.stops.len() - 1) as f64
     }
 
-    fn at(&self, t: f64) -> String {
+    pub(crate) fn at(&self, t: f64) -> String {
         let n = self.stops.len() - 1;
         let x = t.clamp(0.0, 1.0) * n as f64;
         let k = (x.floor() as usize).min(n - 1);

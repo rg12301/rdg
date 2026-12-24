@@ -4783,6 +4783,131 @@ direct labels in text inks). Test: `the_lens_formula_matches_a_numeric_count`,
 `a_venn_payload_reads_sets_in_long_and_short_form` (rdg-schema),
 `test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets` (cli).
 
+## 215. A histogram bins raw numbers as d3 does, its bars touching on round edges (2026-12-24)
+
+A histogram (`diagram_type: histogram`) shows how one measure is spread. It takes the
+raw numbers, not counts, as one flat `values: [...]` list. `values` is the heatmap's
+field (a matrix of rows), so rather than a second field for one list of numbers the
+schema reads a flat list as a single row: a heatmap gains nothing it can misread (a
+one-row matrix was already legal), a histogram refuses more than one row, and a list
+mixing rows and numbers is an error. `null`, `.nan` and `.inf` are errors naming the
+item (`values[3]`): a histogram has no "missing" bin.
+
+Bins follow d3-array's `bin()`: the count is Sturges' rule (⌈log₂ n⌉ + 1) unless
+`bins` gives one; the domain is niced to that count and the thresholds are the ticks
+of the niced domain, so edges land on 1, 2 or 5 times a power of ten and `bins: 10`
+may give 8 or 12 (d3's "thresholds are a hint"). When the maximum lands on the last
+edge, d3 adds one more step so it is counted, and so does rdg. `bin_width` instead
+puts the edges on its multiples, floor(min) to past the max. Each bin holds its lower
+edge and not its upper (half-open), the last one closed. Equal values make one bin a
+unit wide. More than 200 bins is an error: past that the bars are under a pixel.
+
+The bars are the bar chart's, reused, not copied: one palette slot 0 fill, the 4 px
+rounded data end on top, standing on the zero rule. They touch: each bin is exactly
+its edges' width on a linear x scale, less the bar `gap` (2 px) as a surface seam, so
+an empty bin is a visible hole rather than a narrower gap. The x axis is continuous,
+the line chart's ticked axis, with labels on bin edges: every edge when they fit,
+else every 2nd, 5th or 10th (round multiples of the bin width), never rotated. The
+y axis is the bar chart's value axis on whole counts (no 0.5 ticks) from zero; a
+`y.min` above zero is refused as for bars. Counts sit over the bars when there are
+12 bins or fewer and every count fits its bar (`labels: true` forces them as far as
+they fit, `false` hides them). No legend: one series.
+
+Measured on the example (252 API response times, 54–508 ms): Sturges gives 9, niced
+to 10 bins of 50 ms from 50 to 550, drawn 722 × 570 px; the slow tail of cache misses
+(12 requests over 380 ms) shows as its own low hump, which a box plot or a mean would
+hide. Sources: Sturges (1926), "The choice of a class interval", *JASA* 21(153);
+d3-array `bin.js`, `threshold/sturges.js` and `ticks.js`; Wilkinson, *The Grammar of
+Graphics* (2005), ch. 7; the dataviz method's 2 px surface gap and rounded data end.
+Tests: `sturges_bins_sit_on_round_edges_as_in_d3`,
+`a_bin_width_puts_edges_on_its_multiples_half_open`,
+`bars_touch_but_for_the_gap_and_stand_on_zero`,
+`edge_labels_thin_out_on_round_multiples_and_counts_are_whole`,
+`validation_names_the_field` (rdg-chart),
+`values_are_rows_or_one_flat_list_and_steps_read_totals` (rdg-schema),
+`test_histogram_renders_bins_on_round_edges_and_refuses_rows` (cli).
+
+## 216. A waterfall floats each change from the running total, totals on zero (2026-12-24)
+
+A waterfall (`diagram_type: waterfall`) shows how a total moves from one value to
+another: a P&L bridge, an ARR bridge, a headcount plan. It takes `steps: [{label,
+value, total}]`. A change is a bar from the running total to the total after it; a
+`total: true` step is a bar from zero to the running total. The first step may be a
+total with a `value`, the opening balance; a later total's `value` is optional and,
+when given, must equal the running sum (else an error naming both numbers, as a
+treemap's parent sum is checked). A change without a value is an error.
+
+Colour is polarity, not identity, so it is not taken from the series slots: rises and
+falls are the theme's diverging poles (`chart.waterfall.increase`, a blue, and
+`decrease`, the accounting red), totals a neutral grey (`total`), since slot 0 is the
+same blue as a rise. The pair is diverging, not good/critical: a fall in cost is good
+news, so the colours say direction and the signed labels say the rest. Hatched themes
+hatch rises and falls in opposite directions and leave totals solid; the mono themes
+step the three greys apart. A legend names the kinds drawn.
+
+The value axis, band, gaps and rounded data end are the bar chart's: zero is always
+in the extent, so totals are honest lengths, and each bar is rounded at the end it
+runs to (the top of a rise, the bottom of a fall). A connector, the axis colour at
+the axis width, runs level from each bar's end across the band gap to the next bar's
+start, so the eye carries the running total. Each bar is labelled past that same end
+(over a rise, under a fall), changes signed with `+` and the true minus `−`, totals
+plain, all in one format; a label under the plot pushes the step labels down. Labels
+show when every one fits its band step, else none (a note says so). Step labels wrap
+at spaces to the bar's width, never rotate; when one word is wider than a bar the
+plot widens until it fits, as the bar chart's labels do. A first version wrapped
+labels to the band step (the bar plus its padding), which let "Opening ARR" and "New
+business" run into each other with one character between them; wrapping to the bar
+keeps the padding as air.
+
+Measured on the example (a Q3 ARR bridge, 7 steps from 12,400 to 14,480): 738 ×
+591 px, every label on one or two lines. Sources: Ethan Rasiel, *The McKinsey Way*
+(1999) on bridge charts; Vega-Lite's waterfall example (running-sum transform, level
+rules between bars); IBCS (International Business Communication Standards) SUCCESS
+rules for variance colouring; the dataviz method's diverging-pair and status-reserved
+rules. Tests: `changes_float_from_the_running_total_and_totals_stand_on_zero`,
+`a_connector_joins_each_end_to_the_next_start`,
+`every_bar_is_labelled_signed_past_the_end_it_runs_to`,
+`long_labels_wrap_at_spaces_and_a_long_word_widens_the_plot`,
+`validation_names_the_step` (rdg-chart),
+`values_are_rows_or_one_flat_list_and_steps_read_totals` (rdg-schema),
+`test_waterfall_renders_signed_steps_and_names_a_wrong_total` (cli).
+
+## 217. A funnel is centred bars as wide as their stages, with both shares (2026-12-24)
+
+A funnel (`diagram_type: funnel`) shows how many reach each stage of a process. It
+takes the bar chart's `data:` map (stage: count, in order) or `steps: [{label,
+value}]`. Counts are 0 or more and the first above 0 (a share of nothing is
+undefined); a stage larger than the one before is a warning, not an error, since
+re-entry and late tracking make it real data.
+
+Each stage is a bar centred on one vertical axis, as wide as its count against the
+largest stage's, in a row of `funnel.row` (40 px) parted from the next by the bar
+`gap` (2 px), corners the bar radius. Bars rather than trapezoids: a trapezoid's
+slanted sides draw a narrowing between stages that the data does not have, and its
+area overstates every stage but the last; centred bars keep the funnel silhouette
+while a stage's width is its count and nothing else. Stages are ordinal, so they
+take one hue stepping from dark to light along the theme's sequential ramp
+(`funnel.first` 0.9 to `funnel.last` 0.45 of it), the dataviz method's ordinal job,
+the lightest step still well off the surface; the dark theme's ramp runs the other
+way, light to dark, as its heatmaps do.
+
+A stage's name stands right-aligned left of the widest bar; its count sits in its bar
+in the ink that reads on the fill when it fits, else just past the bar's end in the
+text ink. Two right-aligned columns right of the plot, `funnel.column_gap` apart, give
+"% of first" and "% of previous" (the first row's previous is blank): whole percent
+from 10 %, one decimal under it, `<0.1%` for a sliver, so a 1.1 % conversion is not
+rounded to 1 %. No legend, no axis: every number is written.
+
+Measured on the example (a six-stage signup funnel, 48,200 visitors to 520 paid
+accounts): 1,010 × 407 px; the last stage is 1.1 % of the first, a 7 px bar with its
+count beside it. Sources: the dataviz method's ordinal (sequential) colour job and
+2 px gap; Few, *Show Me the Numbers* (2012) on bar length against area; Plotly's and
+ECharts' funnel series (centred stages, percent of initial and of previous). Tests:
+`stages_are_centred_bars_as_wide_as_their_values_a_gap_apart`,
+`each_stage_shows_its_value_and_its_shares_of_the_first_and_the_previous`,
+`validation_names_the_stage` (rdg-chart),
+`test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).
+
 ## 218. A radar starts at zero, at twelve, and shows at most three profiles (2026-12-24)
 
 A radar (`diagram_type: radar`) shows the profile of one to three things over 3 to 8

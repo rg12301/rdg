@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree, radar): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree, radar, histogram, waterfall, funnel): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -722,7 +722,7 @@ CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
-`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn` or `radar`. It has no nodes, edges or groups; title, description, theme,
+`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn`, `radar`, `histogram`, `waterfall` or `funnel`. It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -1101,6 +1101,59 @@ RADAR
           and shape depend on the axes' order, and crowded spokes stop reading.
   Series  At most 3 polygons overlap legibly; more is an error (small multiples).
           Two or more take a legend. Ring values sit on the first spoke only.
+
+HISTOGRAM
+  How one measure is spread: `diagram_type: histogram`, from the raw numbers.
+
+  diagram_type: histogram
+  title: Checkout API response times
+  x: {title: Response time (ms)}       # no min/max: the edges come from the data
+  y: {title: Requests}                 # the count axis, from 0
+  bins: 10                             # a rough count (default: Sturges); or
+  bin_width: 25                        # an exact width, edges on its multiples
+  values: [132, 118, 245, 97, 160, 410]   # one flat list (not rows)
+
+  Bins    As d3: the count is rounded to round edges (1, 2 or 5 times a power of
+          ten), so `bins: 10` may give 8 or 12. Each bin holds its lower edge;
+          the last also holds its upper one.
+  Drawing Bars touch but for the 2 px gap, one colour; the x axis is continuous
+          with ticks on bin edges. Counts sit over the bars when there are 12
+          bins or fewer and they fit (`labels: true` forces, `false` hides).
+
+WATERFALL
+  How a total moves from one value to another: `diagram_type: waterfall`.
+
+  diagram_type: waterfall
+  title: ARR bridge, Q3
+  y: {title: ARR ($K)}                 # zero always shown; no min above it
+  steps:
+    - {label: Opening ARR, value: 12400, total: true}   # first total: the start
+    - {label: New business, value: 1850}                # a change floats
+    - {label: Churn, value: -640}
+    - {label: Closing ARR, total: true}                 # value optional: the sum
+
+  Colour  Rises and falls in the theme's diverging pair (blue, red), totals in a
+          neutral grey; the legend names the three. Hatched themes hatch them.
+  Totals  Stand on zero. A later total's stated value must equal the running
+          total (else an error naming both).
+  Labels  Each bar shows its change signed (+1,850, −640) past the end it runs
+          to; totals show their value. A thin line joins each end to the next start.
+
+FUNNEL
+  How many reach each stage: `diagram_type: funnel`, stages in order.
+
+  diagram_type: funnel
+  title: Signup funnel
+  data:                                # stage: count, widest first
+    Visited pricing page: 48200
+    Started signup: 9640
+    Upgraded to paid: 520
+  # or `steps: [{label: Visited, value: 48200}, ...]`
+
+  Drawing Centred bars as wide as their counts (not trapezoids: nothing is drawn
+          between stages), a 2 px gap between rows, one hue stepping lighter.
+  Shares  Each row shows its count, its % of the first stage and its % of the
+          stage before. A stage larger than the one before is a warning.
 ";
 
 pub fn text(topic: Topic) -> String {

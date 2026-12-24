@@ -47,3 +47,4 @@ chart:
   quadrant: {name_color: "#525252"}
   tree: {fill: "#ececec", line_color: "#737373"}
   gitgraph: {label_color: "#0a0a0a", id_color: "#525252", tag_fill: "#e5e5e5", tag_color: "#0a0a0a", pick_color: "#737373"}
+  waterfall: {increase: "#a3a3a3", decrease: "#525252", total: "#262626"}

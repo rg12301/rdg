@@ -146,6 +146,22 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `{name, max}`) sets the rim; fewer than 3 axes, a negative value or a missing
     one is an error, past 8 axes a warning; polygons are draw.io stencils; docs
     section 218.
+  - *Histograms*: `diagram_type: histogram` bins one flat `values` list of raw
+    numbers as d3 does (Sturges' count on round edges, or `bins`, or an exact
+    `bin_width`), bars touching but for the 2 px gap over a continuous axis ticked on
+    bin edges, a count axis from zero and counts over the bars when they fit; docs
+    section 215.
+  - *Waterfalls*: `diagram_type: waterfall` draws `steps` (a `label` and a change
+    `value`, or `total: true`) as bars floating from the running total, rises and
+    falls in the theme's diverging pair and totals in neutral grey on zero, a thin
+    connector from each bar's end to the next start and every bar labelled signed;
+    a stated total that is not the running sum is an error naming both; docs
+    section 216.
+  - *Funnels*: `diagram_type: funnel` draws stages from a `data:` map (or `steps`)
+    as centred bars as wide as their counts, a row each parted by the 2 px gap, one
+    hue stepping lighter, each row with its count, its % of the first stage and its
+    % of the one before; a stage larger than the last is a warning; docs section
+    217.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
