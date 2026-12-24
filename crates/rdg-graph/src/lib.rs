@@ -84,6 +84,10 @@ pub struct NodeData {
 pub struct EdgeData {
     /// Optional edge label.
     pub label: Option<String>,
+    /// Optional text at the drawn source end and at the drawn target end (the YAML's
+    /// `from_label` and `to_label`: a multiplicity, a role).
+    pub from_label: Option<String>,
+    pub to_label: Option<String>,
     /// Optional semantic edge style (e.g. `async`, `error`, `data`, `bidirectional`).
     pub edge_style: Option<String>,
     /// `true` when this edge was reversed to break a cycle.
@@ -118,6 +122,10 @@ pub struct EdgeData {
     /// The set this edge is a member of (an index into [`CompiledGraph::sets`]) when it
     /// came from an arrow whose `from` or `to` listed several nodes.
     pub set: Option<usize>,
+    /// How far the tail's and the head's markers reach along the line from the node, in
+    /// px (0 for none): resolved from the theme before layout, so an end label keeps
+    /// clear of them.
+    pub end_marks: [f64; 2],
 }
 
 /// An arrow written with several nodes at one end, or the generalisation arrows of one
@@ -385,7 +393,9 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
         // UML draws the generalisation arrow from the child up to its parent: the edge
         // is stored parent -> child (so the layout ranks the parent above) and flagged
         // `reversed`, which the renderers undo when they draw it.
-        let style = edge_def.resolved_style();
+        // A class diagram's plain arrow is a navigable association: UML draws it with an
+        // open head, never the flow's filled one.
+        let style = edge_def.resolved_style().or_else(|| (diagram_type == "class").then(|| "directed_association".to_string()));
         let points_up = !is_sequence && style.as_deref().is_some_and(|s| matches!(s.to_ascii_lowercase().as_str(), "inheritance" | "realization" | "generalization" | "extends" | "implements"));
         for &src in &froms {
             for &dst in &tos {
@@ -395,6 +405,8 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
                     dst,
                     EdgeData {
                         label: edge_def.label.clone(),
+                        from_label: edge_def.from_label.clone(),
+                        to_label: edge_def.to_label.clone(),
                         edge_style: style.clone(),
                         reversed: points_up,
                         color: edge_def.color.clone(),
@@ -411,6 +423,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
                         font: edge_def.font.clone(),
                         font_size: edge_def.font_size,
                         set,
+                        end_marks: [0.0; 2],
                     },
                 );
                 edge_order.push(e_idx);
@@ -518,6 +531,8 @@ fn compile_steps(
                     dst,
                     EdgeData {
                         label: step.label.clone(),
+                        from_label: None,
+                        to_label: None,
                         edge_style: step.edge_style.as_ref().map(|s| s.to_ascii_lowercase()),
                         reversed: false,
                         color: step.color.clone(),
@@ -534,6 +549,7 @@ fn compile_steps(
                         font: None,
                         font_size: None,
                         set: None,
+                        end_marks: [0.0; 2],
                     },
                 );
                 edge_order.push(edge);

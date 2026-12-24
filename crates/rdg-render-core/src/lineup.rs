@@ -734,14 +734,13 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
     let routes = routes_of(compiled, &layout, &plans);
     let ext = |(x, y, w, h): (f64, f64, f64, f64)| (x, y, x + w, y + h);
     let gaps = ann
-        .labels
-        .iter()
-        .map(|(e, spot)| {
+        .all_labels()
+        .map(|(key, spot)| {
             let r = ext(spot.rect());
             let node = layout.positions.values().map(|nl| rect_gap(r, bounds(nl))).fold(f64::INFINITY, f64::min);
-            let label = ann.labels.iter().filter(|(o, _)| *o != e).map(|(_, o)| rect_gap(r, ext(o.rect()))).fold(f64::INFINITY, f64::min);
-            let line = |own: bool| routes.iter().filter(|q| (q.edge == *e) == own).flat_map(|q| q.pts.windows(2)).map(|w| rect_gap(r, seg_bounds(w[0], w[1]))).fold(f64::INFINITY, f64::min);
-            (*e, [node, label, line(true), line(false)])
+            let label = ann.all_labels().filter(|(o, _)| *o != key).map(|(_, o)| rect_gap(r, ext(o.rect()))).fold(f64::INFINITY, f64::min);
+            let line = |own: bool| routes.iter().filter(|q| (q.edge == key.0) == own).flat_map(|q| q.pts.windows(2)).map(|w| rect_gap(r, seg_bounds(w[0], w[1]))).fold(f64::INFINITY, f64::min);
+            (key, [node, label, line(true), line(false)])
         })
         .collect();
     (ann.labels.values().filter(|l| l.leader).count() + ann.floating.len(), gaps)
@@ -749,7 +748,7 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
 
 /// Per drawing, the labels on a leader or floating; per label, its gaps to the nearest
 /// node box, other label, its own line and other line ([`label_air`]).
-type Air = (usize, HashMap<EdgeIndex, [f64; 4]>);
+type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
 
 /// Whether the labels of `after` keep what those of `before` had: no more on a leader or
 /// floating; none more than a quarter pitch nearer a node box, another label or another

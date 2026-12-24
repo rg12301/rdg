@@ -65,7 +65,7 @@ TEN RULES (the rest: rdg --guide rules)
   8. Sequence: 3-8 participants in first-use order; one-line messages; fragments
      only for real control flow; replies as `style: reply`.
   9. Class/ERD: inheritance child → parent (drawn upward); 2-6 fields per class;
-     multiplicity on associations.
+     multiplicity at an association's ends (from_label, to_label).
  10. No hints unless the picture is wrong: same_rank, rank, constraint: false, lr.
 
 NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type, category,
@@ -77,6 +77,7 @@ NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type,
 EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one arrow
               fanning out to all three, drawn as a trunk with a branch per node, the
               nodes side by side with no box; `from: [a, b]` fans in), label,
+              from_label / to_label (small text at that end: a multiplicity, a role),
               edge_style, color, width, line_style (solid|dashed|dotted),
               label_color, font, font_size, head, tail,
               source_port / target_port (top|bottom|left|right),
@@ -100,6 +101,7 @@ EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
               one_to_zero_or_one
               inheritance  realization  composition  aggregation  dependency
+              association|assoc  directed_association|navigable
 
 DIAGRAM TYPES architecture (default) | flowchart | sequence | erd | class | state
 SEQUENCE      `participants:` + an ordered `sequence:` of messages, notes, fragments
@@ -232,11 +234,14 @@ LLD / CLASS (diagram_type: class)
     \"# retries: int\"). 2-6 fields per class: the ones that explain the design.
     An operation has its `(` before any `:`; `cb: Fn(i32)` is an attribute. An
     `enum` (or `enumeration`) lists its literals as bare names (\"PENDING\").
-  - Relations: `inheritance` (child → parent), `realization` (class → interface),
+  - Relations: `association` (a plain line), `directed_association` (navigable one
+    way: open head; an edge with no style draws so in a class diagram),
+    `inheritance` (child → parent), `realization` (class → interface),
     `composition` (owner → part, part cannot live alone), `aggregation` (owner →
     part), `dependency` (user → used), `one_to_many` etc. for data models.
     Inheritance points UP: declare the child → parent edge and rdg draws parents on
-    top. Label associations with multiplicity (\"1..*\", \"0..1\") or a role (\"assignee\").
+    top. Put multiplicities and roles at the ends: `from_label: \"1\"`,
+    `to_label: \"0..* orders\"`, drawn beside the line near each class.
   - One inheritance tree per diagram plus its collaborators; 8-20 classes.
   - No getters/setters, no framework base classes, no utility classes.
 
@@ -511,6 +516,9 @@ Styles (edge_style)
   one_to_zero_or_one    ER crow's-foot ends; the child end of zero_to_many is
                         \"zero or many\" (o<), of one_to_zero_or_one \"zero or one\" (o|)
   inheritance, realization, composition, aggregation, dependency   UML ends
+  association | assoc   plain line, no head (UML association)
+  directed_association | navigable   open head (navigable association; the default
+                        for an unstyled edge in a class diagram)
 
 Placement (automatic)
   Arrows are routed orthogonally around every node and group title, choosing the

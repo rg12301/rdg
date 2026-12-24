@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::Cursor;
 
 use petgraph::stable_graph::EdgeIndex;
+use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
 
 use rdg_graph::CompiledGraph;
@@ -541,6 +542,43 @@ pub fn render_drawio(
                 w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
             }
 
+            w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+        }
+
+        // End labels (a multiplicity, a role): label cells of the stroke that carries the
+        // end, at its source (x = -1) or target (x = 1), offset from there to the spot.
+        for (end, gx, name) in [(End::Tail, "-1", "from"), (End::Head, "1", "to")] {
+            let Some(spot) = annotations.end_labels.get(&(edge_idx, end)) else { continue };
+            let stroke = if end == End::Tail { own.iter().position(|s| s.from <= 0.0) } else { own.iter().rposition(|s| s.to >= total) };
+            let (Some(k), Some(&at)) = (stroke, if end == End::Tail { path.first() } else { path.last() }) else { continue };
+            let parent = if k == main { edge_id.clone() } else { format!("{edge_id}_trunk{k}") };
+            let label_color = look.label_color.as_deref().unwrap_or(if theme.edge_label.use_edge_color { look.color.as_str() } else { theme.edge_label.color.as_str() });
+            let style = format!(
+                "edgeLabel;html=1;resizable=0;points=[];align=center;verticalAlign=middle;labelBackgroundColor={};fontFamily={};fontSize={};fontColor={label_color};",
+                theme.edge_label.background,
+                look.font.as_deref().unwrap_or(&theme.font.family),
+                look.label_size,
+            );
+            let mut cell = BytesStart::new("mxCell");
+            let id = format!("{edge_id}_{name}");
+            cell.push_attribute(("id", id.as_str()));
+            cell.push_attribute(("value", spot.text.replace('\n', "<br>").as_str()));
+            cell.push_attribute(("style", style.as_str()));
+            cell.push_attribute(("vertex", "1"));
+            cell.push_attribute(("connectable", "0"));
+            cell.push_attribute(("parent", parent.as_str()));
+            w.write_event(Event::Start(cell))?;
+            let mut geo = BytesStart::new("mxGeometry");
+            geo.push_attribute(("x", gx));
+            geo.push_attribute(("relative", "1"));
+            geo.push_attribute(("as", "geometry"));
+            w.write_event(Event::Start(geo))?;
+            let mut pt = BytesStart::new("mxPoint");
+            pt.push_attribute(("x", format!("{:.1}", spot.cx - at.0).as_str()));
+            pt.push_attribute(("y", format!("{:.1}", spot.cy - at.1).as_str()));
+            pt.push_attribute(("as", "offset"));
+            w.write_event(Event::Empty(pt))?;
+            w.write_event(Event::End(BytesEnd::new("mxGeometry")))?;
             w.write_event(Event::End(BytesEnd::new("mxCell")))?;
         }
 

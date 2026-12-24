@@ -525,9 +525,8 @@ impl<'a> Builder<'a> {
         // is placed afresh); its band is a lane past the gap to its own line, or a lane
         // for one on a leader. A badge sits beside its line and holds its box alone.
         let mut labelled: Vec<(EdgeIndex, Rect, Option<Pt>, f64)> = ann
-            .labels
-            .iter()
-            .map(|(&e, s)| {
+            .all_labels()
+            .map(|((e, _), s)| {
                 let (x, y, w, h) = s.rect();
                 let own = if s.leader { 0.0 } else { (x - s.anchor.0).max(s.anchor.0 - x - w).max(0.0).hypot((y - s.anchor.1).max(s.anchor.1 - y - h).max(0.0)) };
                 (e, (x, y, w, h), (!s.leader).then_some(s.anchor), (own + lane).ceil() + 0.5)

@@ -116,6 +116,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     arrivals join on its top half a pitch apart; icon tiles keep their priced caption
     face (incident triage's "Create ticket" still drops straight into "Close incident");
     docs section 112.
+  - *A class association draws plain, and an end states its multiplicity*: a new
+    `edge_style: association` (`assoc`) draws UML's plain line and
+    `directed_association` (`navigable`) its open head, which an unstyled edge in a
+    class diagram now gets instead of the flow's filled one; `from_label` / `to_label`
+    put a multiplicity or role beside the line at each end, placed and judged like
+    any label, clear of the boxes and the end markers, and in draw.io as the edge's
+    own label cells at its ends; docs section 113.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -839,6 +846,8 @@ edges:
   - from: n1                   # source node id
     to: n2                     # target node id
     label: "SQL queries"       # optional edge label
+    from_label: "1"            # optional — small text at the `from` end (multiplicity, role)
+    to_label: "0..*"           # optional — the same at the `to` end
     edge_style: data           # optional: flow | async | data | auth | error | bidirectional | ...
     step: 2a                   # optional — badge text; branches 2a / 2b / 2.1, later edges continue at 3
 ```
@@ -885,8 +894,9 @@ state, sequence — is coloured by the same rules unless the YAML customises it:
 
 Edge styles also carry meaning: `async` is dashed in the messaging colour with an open
 head, `data`/`stream` is thicker in the data colour, `auth` and `error`/`fallback` use
-the security colour; ER (`one_to_many`, …) and UML (`inheritance`, `composition`, …)
-ends are built in. Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
+the security colour; ER (`one_to_many`, …) and UML (`association`, `inheritance`,
+`composition`, …) ends are built in; in a class diagram an edge with no style is a
+navigable association (`directed_association`, an open head). Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
 which types render as a bare logo (`icon.node_types`), the icon style (`color` or
 `mono`) and every font size and colour live in the theme too.
 

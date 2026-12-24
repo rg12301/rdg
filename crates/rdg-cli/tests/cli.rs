@@ -1511,3 +1511,65 @@ fn test_every_bundled_drawio_names_every_cell_once() {
     assert!(files.len() > 40, "only {} bundled .drawio files found", files.len());
     assert!(bad.is_empty(), "ids named twice:\n{}", bad.join("\n"));
 }
+
+/// A class association is a plain line, and each end states its multiplicity beside
+/// the line near its own class, clear of both boxes; in draw.io each is a label cell of
+/// the edge at its source or target end (docs section 113).
+#[test]
+fn test_an_association_draws_plain_and_its_ends_state_their_multiplicities() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: customer, label: Customer, type: class, fields: [\"- name: String\"]}\n  - {id: order, label: Order, type: class, fields: [\"- total: Money\"]}\nedges:\n  - {from: customer, to: order, edge_style: association, from_label: \"1\", to_label: \"0..*\"}\n";
+    let dir = std::env::temp_dir();
+    let (svg_out, drawio_out) = (dir.join(format!("rdg_cli_test_assoc_{}.svg", std::process::id())), dir.join(format!("rdg_cli_test_assoc_{}.drawio", std::process::id())));
+    for out in [&svg_out, &drawio_out] {
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    }
+    let svg = std::fs::read_to_string(&svg_out).expect("svg written");
+    let drawio = std::fs::read_to_string(&drawio_out).expect("drawio written");
+    let _ = (std::fs::remove_file(&svg_out), std::fs::remove_file(&drawio_out));
+    // The one edge: no marker at either end.
+    let paths: Vec<&str> = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).filter(|t| t.contains("fill=\"none\"")).collect();
+    assert_eq!(paths.len(), 1, "{paths:?}");
+    assert!(!paths[0].contains("marker-"), "an association has no arrowhead: {}", paths[0]);
+    let n: Vec<f64> = paths[0].split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+    let (tail, head) = ((n[0], n[1]), (n[n.len() - 2], n[n.len() - 1]));
+    // (x, y, w, h) of the rect whose drawing holds `text`.
+    let rect_of = |text: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{text}</text>"))).unwrap_or_else(|| panic!("no {text}"));
+        let tag = format!(" {}", c.split('>').next().unwrap());
+        (attr(&tag, "x").unwrap(), attr(&tag, "y").unwrap(), attr(&tag, "width").unwrap(), attr(&tag, "height").unwrap())
+    };
+    let gap = |a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)| ((a.0 - b.0 - b.2).max(b.0 - a.0 - a.2).max(0.0)).hypot((a.1 - b.1 - b.3).max(b.1 - a.1 - a.3).max(0.0));
+    let to_point = |r: (f64, f64, f64, f64), p: (f64, f64)| gap(r, (p.0, p.1, 0.0, 0.0));
+    let (customer, order) = (rect_of("Customer"), rect_of("Order"));
+    for (text, end, other) in [("1", tail, head), ("0..*", head, tail)] {
+        let r = rect_of(text);
+        assert!(gap(r, customer) >= 1.0 && gap(r, order) >= 1.0, "{text} at {r:?} touches a class box");
+        assert!(to_point(r, end) <= 30.0, "{text} at {r:?} stands {:.0}px from its end {end:?}", to_point(r, end));
+        assert!(to_point(r, end) < to_point(r, other), "{text} at {r:?} is nearer the other end");
+    }
+    // draw.io: label cells of the edge at its source (x=-1) and target (x=1) ends.
+    for (id, value, x) in [("e_customer_order_from", "1", "-1"), ("e_customer_order_to", "0..*", "1")] {
+        let cell = drawio.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}"));
+        let cell = cell.split("</mxCell>").next().unwrap();
+        assert!(cell.contains(&format!("value=\"{value}\"")) && cell.contains("connectable=\"0\"") && cell.contains("parent=\"e_customer_order\""), "{cell}");
+        assert!(cell.contains(&format!("<mxGeometry x=\"{x}\" relative=\"1\"")) && cell.contains("as=\"offset\""), "{cell}");
+        let offset = cell.split("<mxPoint").nth(1).unwrap();
+        let (dx, dy) = (attr(offset, "x").unwrap(), attr(offset, "y").unwrap());
+        assert!(dx.hypot(dy) <= 40.0, "{id} stands ({dx}, {dy}) from its end");
+    }
+}
+
+/// A class diagram's plain arrow is a navigable association: an open head, not the
+/// flow's filled one (docs section 113).
+#[test]
+fn test_an_unstyled_class_edge_gets_an_open_head() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: cart, label: Cart, type: class, fields: [\"- items: List\"]}\n  - {id: item, label: Item, type: class, fields: [\"- sku: String\"]}\nedges:\n  - {from: cart, to: item}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_open_head_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let edge = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).find(|t| t.contains("marker-end")).expect("an arrow with a head");
+    assert!(edge.contains("marker-end=\"url(#marker-open-"), "{edge}");
+}

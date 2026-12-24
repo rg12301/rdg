@@ -20,6 +20,7 @@ use petgraph::stable_graph::EdgeIndex;
 use rdg_graph::{CompiledGraph, NodeData};
 use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
+use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
 use rdg_render_core::look::{LegendItem, NodeLook, edge_look, group_look, legend_heading_width, legend_row_width, legend_rows, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
@@ -462,39 +463,39 @@ pub fn render_svg(
     // --- Edge labels and flow badges, on top ---------------------------------------------
     let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     for (edge_idx, e) in &edges {
-        let Some(spot) = annotations.labels.get(edge_idx) else { continue };
-        if annotations.folded.contains(edge_idx) {
-            continue;
-        }
-        let (x, y, pw, ph) = spot.rect();
-        let color = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
-        // A label standing off its line is tied to it by a thin leader, from the point
-        // on the line to the nearest point of the box.
-        if spot.leader {
-            let (ax, ay) = spot.anchor;
-            let (bx, by) = (ax.clamp(x, x + pw), ay.clamp(y, y + ph));
-            el(&mut w, "line", &[("x1", f1(ax)), ("y1", f1(ay)), ("x2", f1(bx)), ("y2", f1(by)), ("stroke", color.clone()), ("stroke-width", "0.8".into()), ("stroke-opacity", "0.8".into())])?;
-        }
-        el(
-            &mut w,
-            "rect",
-            &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", theme.edge_label.background.clone())],
-        )?;
-        let lines: Vec<&str> = spot.text.lines().collect();
-        let line_h = ph / lines.len().max(1) as f64;
-        for (i, line) in lines.iter().enumerate() {
-            let baseline = y + line_h * (i as f64 + 0.5) + e.look.label_size * 0.35;
-            let mut attrs = vec![
-                ("x", f1(spot.cx)),
-                ("y", f1(baseline)),
-                ("text-anchor", "middle".into()),
-                ("font-size", format!("{}", e.look.label_size)),
-                ("fill", color.clone()),
-            ];
-            if let Some(font) = &e.look.font {
-                attrs.push(("font-family", font.clone()));
+        let own = annotations.labels.get(edge_idx).filter(|_| !annotations.folded.contains(edge_idx));
+        let ends = [End::Tail, End::Head].into_iter().filter_map(|end| annotations.end_labels.get(&(*edge_idx, end)));
+        for spot in own.into_iter().chain(ends) {
+            let (x, y, pw, ph) = spot.rect();
+            let color = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
+            // A label standing off its line is tied to it by a thin leader, from the point
+            // on the line to the nearest point of the box.
+            if spot.leader {
+                let (ax, ay) = spot.anchor;
+                let (bx, by) = (ax.clamp(x, x + pw), ay.clamp(y, y + ph));
+                el(&mut w, "line", &[("x1", f1(ax)), ("y1", f1(ay)), ("x2", f1(bx)), ("y2", f1(by)), ("stroke", color.clone()), ("stroke-width", "0.8".into()), ("stroke-opacity", "0.8".into())])?;
             }
-            text_el(&mut w, &attrs, line)?;
+            el(
+                &mut w,
+                "rect",
+                &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", theme.edge_label.background.clone())],
+            )?;
+            let lines: Vec<&str> = spot.text.lines().collect();
+            let line_h = ph / lines.len().max(1) as f64;
+            for (i, line) in lines.iter().enumerate() {
+                let baseline = y + line_h * (i as f64 + 0.5) + e.look.label_size * 0.35;
+                let mut attrs = vec![
+                    ("x", f1(spot.cx)),
+                    ("y", f1(baseline)),
+                    ("text-anchor", "middle".into()),
+                    ("font-size", format!("{}", e.look.label_size)),
+                    ("fill", color.clone()),
+                ];
+                if let Some(font) = &e.look.font {
+                    attrs.push(("font-family", font.clone()));
+                }
+                text_el(&mut w, &attrs, line)?;
+            }
         }
     }
     for edge_idx in compiled.graph.edge_indices() {

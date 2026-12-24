@@ -87,6 +87,23 @@ pub struct EdgeAnnotations {
     /// with the same text say it once, on the one in the middle of the fan (or on the
     /// bundle's trunk), and a renderer must not fall back to drawing it itself.
     pub folded: std::collections::HashSet<EdgeIndex>,
+    /// Text at an arrow's ends (`from_label`, `to_label`: a multiplicity, a role), beside
+    /// the line near the node.
+    pub end_labels: HashMap<(EdgeIndex, End), LabelSpot>,
+}
+
+/// An end of a drawn arrow: where it leaves its source, or where it meets its target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum End {
+    Tail,
+    Head,
+}
+
+impl EdgeAnnotations {
+    /// Every label placed: each edge's own (`None`) and its end labels.
+    pub fn all_labels(&self) -> impl Iterator<Item = ((EdgeIndex, Option<End>), &LabelSpot)> {
+        self.labels.iter().map(|(e, s)| ((*e, None), s)).chain(self.end_labels.iter().map(|((e, end), s)| ((*e, Some(*end)), s)))
+    }
 }
 
 /// Size of an edge label's box (text plus the thin background pad both backends draw).
@@ -309,6 +326,13 @@ const W_BADGE_FAN: f64 = 0.5;
 const W_BADGE_FAN_SIDE: f64 = 6.0;
 /// Per px a label stands nearer another label than [`Scene::label_air`].
 const W_LABEL_AIR: f64 = 2.0;
+/// Half the width of an arrow's end marker, beside its line (a crow's foot's, the
+/// widest, is 0.8 heads of 7 px): an end label keeps out of the marker.
+const MARKER_ACROSS: f64 = 0.75;
+/// How far from its node an end label may stand, measured to the middle of its box.
+const END_LABEL_REACH: f64 = 6.0;
+/// Per px an end label stands further from its node: it reads as that end's.
+const W_END_DRIFT: f64 = 0.5;
 
 /// Bit of group `g` in a membership mask (groups past 63 share the last bit).
 fn group_bit(g: usize) -> u64 {
@@ -458,14 +482,15 @@ impl Scene {
     }
 
     /// What a label at `r` costs for standing within [`Scene::label_air`] of another
-    /// label: two texts that near read as one, or as each other's.
-    fn near_label(&self, r: Rect) -> f64 {
+    /// arrow's label: two texts that near read as one, or as each other's. The texts of
+    /// one arrow (its name, its ends') may stand together.
+    fn near_label(&self, r: Rect, own: EdgeIndex) -> f64 {
         let gap = |p: Rect| {
             let dx = (r.0 - (p.0 + p.2)).max(p.0 - (r.0 + r.2)).max(0.0);
             let dy = (r.1 - (p.1 + p.3)).max(p.1 - (r.1 + r.3)).max(0.0);
             dx.hypot(dy)
         };
-        self.placed.iter().filter(|&&(_, label, _)| label).map(|&(_, _, p)| W_LABEL_AIR * (self.label_air - gap(p)).max(0.0)).sum()
+        self.placed.iter().filter(|&&(e, label, _)| label && e != own).map(|&(_, _, p)| W_LABEL_AIR * (self.label_air - gap(p)).max(0.0)).sum()
     }
 
     /// What a label at `r` costs for standing level with another arrow's horizontal leg
@@ -744,6 +769,80 @@ pub fn place_edge_annotations(
         }
     }
 
+    // --- End labels -----------------------------------------------------------
+    // Text at an arrow's end (a multiplicity, a role) stands beside the stretch that
+    // meets the node, near it and clear of the end's marker, off the line by the gap a
+    // label keeps, and is judged against the scene like any label. A set's shared end
+    // is labelled once, on its trunk: a member that starts or ends on the trunk has no
+    // label there.
+    let mut ends: Vec<(usize, End, String)> = Vec::new();
+    for (i, (e, _)) in scene.paths.iter().enumerate() {
+        let data = &compiled.graph[*e];
+        let plan = edge_plans.get(e);
+        for (end, text, on_trunk) in [(End::Tail, &data.from_label, plan.is_some_and(|p| p.start.is_some())), (End::Head, &data.to_label, plan.is_some_and(|p| p.junction.is_some()))] {
+            if let Some(t) = text.as_deref().map(str::trim).filter(|t| !t.is_empty() && !on_trunk) {
+                ends.push((i, end, t.to_string()));
+            }
+        }
+    }
+    // Every arrow's end markers (heads, diamonds, triangles, crow's feet): the room each
+    // takes from the end point along the line's first stretch. No end text covers one,
+    // its own arrow's or a neighbour's on the same face.
+    let markers: Vec<Rect> = if ends.is_empty() {
+        Vec::new()
+    } else {
+        scene
+            .paths
+            .iter()
+            .flat_map(|(e, path)| {
+                let total = path_len(path);
+                let marks = compiled.graph[*e].end_marks;
+                [(path[0], point_at(path, 0.0).1, marks[0]), (path[path.len() - 1], { let d = point_at(path, total).1; (-d.0, -d.1) }, marks[1])]
+            })
+            .filter(|&(_, _, along)| along > 0.0)
+            .map(|(at, away, along)| {
+                let across = px(MARKER_ACROSS);
+                let tip = (at.0 + away.0 * along, at.1 + away.1 * along);
+                (at.0.min(tip.0) - across * away.1.abs(), at.1.min(tip.1) - across * away.0.abs(), (tip.0 - at.0).abs() + 2.0 * across * away.1.abs(), (tip.1 - at.1).abs() + 2.0 * across * away.0.abs())
+            })
+            .collect()
+    };
+    for (i, end, text) in ends {
+        let (edge_idx, path) = &scene.paths[i];
+        let total = path_len(path);
+        let (w, h) = edge_label_size(&text, tokens);
+        let mut best: Option<(f64, LabelSpot)> = None;
+        let mut d = 2.0;
+        // Never past the middle of its arrow, where it would read as the other end's.
+        while d <= px(END_LABEL_REACH).min(total / 2.0).max(2.0) + 1e-9 {
+            let s = if end == End::Tail { d } else { total - d };
+            let (p, dir, _) = point_at(path, s);
+            let horizontal = dir.0.abs() >= dir.1.abs();
+            // Always beside the line: a plate on the stroke would cut it into dashes.
+            for (gap, gap_pen) in [(px(0.5), 0.0), (px(1.0), 4.0), (px(1.5), 12.0)] {
+                let off = if horizontal { h / 2.0 + gap } else { w / 2.0 + gap };
+                for (k, sign) in [(0.0, 1.0), (2.0, -1.0)] {
+                    let (cx, cy) = if horizontal { (p.0, p.1 - off * sign) } else { (p.0 + off * sign, p.1) };
+                    let spot = LabelSpot { text: text.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: false, on_line: false };
+                    let r = spot.rect();
+                    let mut cost = scene.cost(r, *edge_idx, false, gap) + markers.iter().map(|&m| W_AREA * overlap_area(inflate(r, 2.0), m)).sum::<f64>() + scene.near_caption(r) + scene.near_label(r, *edge_idx) + scene.in_line(r, *edge_idx) + W_END_DRIFT * d + gap_pen + k;
+                    let (foreign, own_d) = scene.ownership(r, *edge_idx);
+                    if foreign < scene.attached_from(own_d) {
+                        cost += W_FLOATING;
+                    }
+                    if best.as_ref().is_none_or(|(b, _)| cost < b - 1e-9) {
+                        best = Some((cost, spot));
+                    }
+                }
+            }
+            d += 2.0;
+        }
+        if let Some((_, spot)) = best {
+            scene.placed.push((*edge_idx, true, spot.rect()));
+            out.end_labels.insert((*edge_idx, end), spot);
+        }
+    }
+
     // --- Labels ---------------------------------------------------------------
     // Repeated labels: the same text on three or more arrows leaving (or entering)
     // one node is said once, on the arrow in the middle of the fan — or, in a bundle,
@@ -989,7 +1088,7 @@ pub fn place_edge_annotations(
                             if within.is_some() && !scene.clear_of_groups(spot.rect()) {
                                 continue;
                             }
-                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect()) + scene.near_label(spot.rect());
+                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect()) + scene.near_label(spot.rect(), *edge_idx);
                             // On its line or on a leader, the label's own line is what
                             // the eye follows from it.
                             if !on_line && !spot.leader {
@@ -1034,7 +1133,8 @@ pub fn place_edge_annotations(
     // Refinement: each label re-placed against the final positions of all the others.
     for &(_, i) in &order {
         let e = scene.paths[i].0;
-        let Some(pos) = scene.placed.iter().position(|&(pe, is_label, _)| pe == e && is_label) else {
+        // Its own box, not one of its end labels'.
+        let Some(pos) = out.labels.get(&e).and_then(|l| scene.placed.iter().position(|&(pe, is_label, r)| pe == e && is_label && r == l.rect())) else {
             continue;
         };
         let removed = scene.placed.remove(pos);
@@ -1048,19 +1148,21 @@ pub fn place_edge_annotations(
     }
     // Report what still floats: a label whose nearest foreign line is inside its
     // ownership band (rule A1). Deterministic order: by edge index.
-    let mut labelled: Vec<(&EdgeIndex, &LabelSpot)> = out.labels.iter().collect();
-    labelled.sort_by_key(|(e, _)| e.index());
-    for (e, spot) in labelled {
+    let mut labelled: Vec<((EdgeIndex, Option<End>), &LabelSpot)> = out.all_labels().collect();
+    labelled.sort_by_key(|((e, end), _)| (e.index(), *end));
+    let mut floating = Vec::new();
+    for ((e, _), spot) in labelled {
         if spot.leader || spot.on_line {
             continue;
         }
-        let (foreign, own_d) = scene.ownership(spot.rect(), *e);
+        let (foreign, own_d) = scene.ownership(spot.rect(), e);
         let band = scene.attached_from(own_d);
         if foreign < band {
-            let name = compiled.graph.edge_endpoints(*e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
-            out.floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
+            let name = compiled.graph.edge_endpoints(e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
+            floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
         }
     }
+    out.floating = floating;
     if switches::debug(Topic::Annotate) {
         for f in &out.floating {
             eprintln!("floating label {f}");

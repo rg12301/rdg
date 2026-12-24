@@ -1544,9 +1544,19 @@ pub struct EdgeDef {
     #[serde(default, alias = "name", alias = "text")]
     pub label: Option<String>,
 
+    /// Optional text at the `from` end (a multiplicity such as `1`, a role name), drawn
+    /// small beside the line near that node.
+    #[serde(default, alias = "source_label", alias = "tail_label", alias = "from_multiplicity")]
+    pub from_label: Option<String>,
+
+    /// Optional text at the `to` end (a multiplicity such as `0..*`, a role name).
+    #[serde(default, alias = "target_label", alias = "head_label", alias = "to_multiplicity")]
+    pub to_label: Option<String>,
+
     /// Optional semantic edge style: `flow`, `async`, `error`, `data`, `bidirectional`,
     /// `sync`, `reply`, `self`, `one_to_many`, `many_to_many`, `one_to_one`, `zero_to_many`,
-    /// `one_to_zero_or_one`, `inheritance`, `composition`, `aggregation`, `realization`, `dependency`.
+    /// `one_to_zero_or_one`, `inheritance`, `composition`, `aggregation`, `realization`, `dependency`,
+    /// `association` (a plain line), `directed_association` (a navigable one: an open head).
     #[serde(default, alias = "style", alias = "type")]
     pub edge_style: Option<String>,
 
@@ -1653,6 +1663,8 @@ impl EdgeDef {
                 "composition" => "composition".to_string(),
                 "aggregation" => "aggregation".to_string(),
                 "dependency" => "dependency".to_string(),
+                "association" | "assoc" => "association".to_string(),
+                "directed_association" | "navigable" => "directed_association".to_string(),
                 other => other.to_string(),
             })
     }
@@ -1773,6 +1785,8 @@ edges:
     to: inventory_db
     label: "SQL UPDATE"
     edge_style: data
+    # from_label: "1"                # text at an end: a multiplicity or a role (class diagrams)
+    # to_label: "0..*"
 "##;
 
 const JSON_SCHEMA: &str = r##"{
@@ -1993,13 +2007,16 @@ const JSON_SCHEMA: &str = r##"{
           "from": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Source node ID (alias: source, src), or a list of ids: one arrow fanning in from all of them, drawn as a trunk with a branch per node" },
           "to": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Target node ID (alias: target, dst), or a list of ids: one arrow fanning out to all of them (only one end may be a list)" },
           "label": { "type": "string", "description": "Text rendered along connector" },
+          "from_label": { "type": "string", "description": "Text at the from end, e.g. a multiplicity (1, 0..*) or a role (alias: source_label, tail_label)" },
+          "to_label": { "type": "string", "description": "Text at the to end, e.g. a multiplicity (1, 0..*) or a role (alias: target_label, head_label)" },
           "edge_style": {
             "type": "string",
             "enum": [
               "flow", "async", "error", "data", "bidirectional",
               "sync", "reply", "self",
               "one_to_many", "many_to_many", "one_to_one", "zero_to_many", "one_to_zero_or_one",
-              "inheritance", "composition", "aggregation", "realization", "dependency"
+              "inheritance", "composition", "aggregation", "realization", "dependency",
+              "association", "directed_association"
             ],
             "default": "flow",
             "description": "Visual connector style with semantic arrowheads (ER crow's foot, UML markers, async dashed)"
@@ -2329,6 +2346,18 @@ edges:
             er_payload.edges[0].resolved_style().as_deref(),
             Some("one_to_many")
         );
+    }
+
+    #[test]
+    fn an_association_resolves_and_its_ends_carry_labels() {
+        let p = DiagramPayload::from_yaml(
+            "diagram_type: class\nnodes: [{id: a}, {id: b}]\nedges:\n  - {from: a, to: b, edge_style: assoc, from_label: '1', to_label: '0..*'}\n  - {from: a, to: b, style: navigable, source_label: owner, head_label: items}\n",
+        )
+        .unwrap();
+        assert_eq!(p.edges[0].resolved_style().as_deref(), Some("association"));
+        assert_eq!(p.edges[1].resolved_style().as_deref(), Some("directed_association"));
+        assert_eq!((p.edges[0].from_label.as_deref(), p.edges[0].to_label.as_deref()), (Some("1"), Some("0..*")));
+        assert_eq!((p.edges[1].from_label.as_deref(), p.edges[1].to_label.as_deref()), (Some("owner"), Some("items")));
     }
 
     // -----------------------------------------------------------------------

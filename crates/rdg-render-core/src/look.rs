@@ -64,6 +64,19 @@ pub fn prepare_graph(theme: &Theme, compiled: &mut CompiledGraph) {
         nd.category = Some(category);
         nd.shape = Some(shape);
     }
+    // How far each end's marker reaches along the line (the SVG draws a diamond two
+    // heads long and a crow's foot with a ring up to 2.8).
+    let reach = |kind: Option<&str>| match kind.map(str::to_ascii_lowercase).as_deref() {
+        None | Some("none" | "") => 0.0,
+        Some(k) if k.starts_with("diamond") => 2.0 * theme.edge.head_size,
+        Some(k) if k.starts_with("er") => 2.8 * theme.edge.head_size,
+        Some(_) => theme.edge.head_size,
+    };
+    let edges: Vec<_> = compiled.graph.edge_indices().collect();
+    for e in edges {
+        let look = edge_look(theme, &compiled.graph[e]);
+        compiled.graph[e].end_marks = [reach(look.tail.as_deref()), reach(Some(&look.head))];
+    }
 }
 
 /// A node's resolved look.

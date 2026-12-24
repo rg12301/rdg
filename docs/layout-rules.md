@@ -4388,3 +4388,78 @@ Test: `routing::tests::an_arrow_fed_from_below_meets_an_end_marker_on_its_mark`
 (rdg-render-core: an end marker ranked above its last step, through the whole review;
 no arrival on a captioned node's bottom face and no leave there against the flow; it
 fails on the old routers, where "Write audit trail" comes up into "Finished"'s caption).
+
+## 113. A class association draws plain, and an end states its multiplicity (2026-12-24)
+
+UML draws a class diagram's relations by their ends: an association is a plain line,
+or a line with an open head when it is navigable one way; inheritance and realization
+end in a hollow triangle, composition and aggregation in a diamond at the whole, a
+dependency in an open head on a dashed line. rdg had every one but the association, so
+an edge with no style in a class diagram got the flow's filled arrowhead, which is not
+UML; and multiplicities and role names could only go in the one label at the middle of
+the edge, so "1" and "0..*" could not stand at their ends.
+
+Two styles fill the gap (`resolved_style`, the theme's `edge_styles`):
+
+- `association` (`assoc`): a solid line with no marker at either end;
+- `directed_association` (`navigable`): a solid line with an open head at the `to` end.
+
+In a class diagram an edge with no `edge_style` is a `directed_association`
+(`build_graph`): a class pointing at another reads as one knowing the other. None of the
+six bundled class diagrams has an unstyled edge, so none of them changes.
+
+Two edge fields, `from_label` and `to_label` (aliases `source_label`/`target_label`,
+`tail_label`/`head_label`, `from_multiplicity`/`to_multiplicity`), put small text at
+an end of any edge in any diagram: a multiplicity, a role name, or both
+(`"0..* orders"`). Each is placed by the label search (section 8) as one more label,
+after the step badges and before the mid labels, with candidates anchored near its end
+instead of along the clear stretches:
+
+- along the line from 2 px to six units from the node, never past the arrow's middle,
+  where it would read as the other end's, at the gaps a label keeps (half a unit, one,
+  one and a half), on either side of the line;
+- every arrow's end markers are obstacles, its own and its neighbours' on the same
+  face: a rect from the node face as long as the marker reaches (a head, two heads
+  for a diamond, 2.8 for a crow's foot with its ring, resolved from the theme before
+  layout into `EdgeData::end_marks`) and 0.75 units to either side;
+- each spot pays what a label pays (boxes, titles, other lines, captions, other labels,
+  standing level with another arrow's leg, standing nearer a foreign line than its own)
+  plus half a point per px from its node, so of two clear spots the nearer wins;
+- the text is always beside its line, never on it: a plate on the stroke cuts it into
+  dashes, and a plain association would read as a dependency. Where the ends on one
+  face stand too close for text between them, the least-cost spot beside the line
+  wins, however crowded;
+- a set's shared end (a fan's trunk) carries no end label: a member starting or ending
+  on the trunk has none there.
+
+The placed spots go into `EdgeAnnotations::end_labels`, keyed by edge and end, and
+`EdgeAnnotations::all_labels` hands them with the mid labels to everyone who treats
+labels as obstacles: the lineup's label room, the canvas bounds, compaction's label
+items, the floating-label metric and the refinement sweep, which now finds an edge's own
+box by its rect (it had taken the edge's first placed label, by then an end label, and
+let the mid label collide with its own old box). Texts of one arrow (its name, its
+ends') no longer keep the label air from each other (`near_label`), so "1" beside the
+"lives at" label of its own short edge does not push either off the line; mid labels of
+different arrows keep it as before.
+
+The SVG draws an end label like any edge label, on its plate. draw.io gets the edge's
+own label cells, as draw.io writes them: `<id>_from` and `<id>_to`, `connectable="0"`,
+parented to the stroke that carries that end, with relative geometry `x="-1"` (the
+source end) or `x="1"` (the target end) and an `offset` from the end point to the
+label's centre, so they move with the edge when it is edited.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (no
+bundled diagram has an end label or an unstyled class edge). The probes (two
+associations with both ends labelled and a role, a composition with its diamond, a
+navigable association, three relations on one class face, an `lr` flow with labels and
+end labels) place every end text beside its own end, clear of the boxes and markers,
+but one: three relations leaving one class face 20 px apart, with texts 20 to 30 px
+wide, leave no clear spot beside the middle line short of its middle, so its "0..*"
+takes the least-cost spot, on the neighbour's leg near its corner. Ports spread wider
+than the text would clear it; the label search cannot move ports.
+Same CPU time over the harness.
+Tests: `tests::an_association_resolves_and_its_ends_carry_labels` (rdg-schema: the
+styles and the fields with their aliases), and in rdg-cli
+`test_an_association_draws_plain_and_its_ends_state_their_multiplicities` (no marker on
+an association; "1" and "0..*" near their own ends, clear of both class boxes; the two
+draw.io label cells at x=-1 and x=1) and `test_an_unstyled_class_edge_gets_an_open_head`.
