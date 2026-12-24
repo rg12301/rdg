@@ -575,8 +575,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   near its start instead of on it. Node labels read as a bold title plus smaller detail
   lines, and icons sit inside their shape.
 - **Agent-friendly CLI**: unknown YAML keys are errors with a did-you-mean; `--check`
-  validates without writing and lists every problem (bad ids, unknown types/styles/icons)
-  with its YAML path; `--format json` reports results as one JSON object;
+  validates without writing and lists every problem (bad ids, unknown types/styles/icons,
+  a sequence message to a destroyed participant) with its YAML path; `--format json` reports results as one JSON object;
   `--guide <topic>` and `--list-icons` replace the old 27 KB help page.
 - **Topology-dispatched layout**: `rdg` inspects each input graph (cyclicity, edge
   density, compound/nested group structure, connected components) and automatically

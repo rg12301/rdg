@@ -1493,3 +1493,27 @@ sequence:
     });
     assert!(on_a_lifeline, "the arrow at y {y} ends at x {end} on a drawn lifeline: {last}");
 }
+
+#[test]
+fn test_check_warns_on_a_message_to_a_destroyed_participant() {
+    // `b` is destroyed in the alt's first operand: a later message in that operand and a
+    // message after a destroy for good end on no lifeline; the one after the alt does not.
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+      - {from: a, to: b, label: late}
+  - {from: a, to: b, label: after}
+  - {from: a, to: b, label: close, destroy: true}
+  - {from: b, to: a, label: ghost}
+";
+    let out = run_with_stdin(&["--check"], yaml);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "a warning, not an error: {stderr}");
+    assert!(stderr.contains("sequence[0].steps[1].to: `b` was destroyed at sequence[0].steps[0], earlier in this operand, so this arrow ends on no lifeline"), "{stderr}");
+    assert!(stderr.contains("sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no lifeline"), "{stderr}");
+    assert!(!stderr.contains("sequence[1]."), "b is back after the alt: {stderr}");
+}

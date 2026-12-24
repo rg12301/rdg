@@ -319,6 +319,20 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         }
     }
     check_steps(&payload.sequence, "sequence", &ids, &mut push);
+    for g in lifeline_gaps(&payload.sequence) {
+        let (what, verb, item) = match g.path.rsplit('.').next() {
+            Some("from") => ("this arrow", "starts", "message"),
+            Some("to") => ("this arrow", "ends", "message"),
+            _ => ("this note", "stands", "note"),
+        };
+        let (when, after) = if g.in_operand { (", earlier in this operand", " or after the operand") } else { ("", "") };
+        push(
+            Level::Warning,
+            g.path,
+            format!("`{}` was destroyed at {}{when}, so {what} {verb} on no lifeline", g.id, g.at),
+            Some(format!("move the {item} before the destroy{after}, or drop `destroy`")),
+        );
+    }
 
     // --- edge values ----------------------------------------------------------------
     let edge_presets: Vec<&str> = payload.edge_styles.keys().map(String::as_str).collect();
@@ -351,6 +365,101 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
     }
 
     out
+}
+
+/// A message end or note on a participant at a point where it is destroyed, so it meets
+/// no lifeline (layout-rules section 95).
+#[derive(Debug)]
+struct Gap {
+    /// YAML path of the field naming the participant, e.g. `sequence[3].steps[1].to`.
+    path: String,
+    id: String,
+    /// The step whose `destroy: true` removed it.
+    at: String,
+    /// Destroyed in a conditional operand that has not ended yet: it comes back after it.
+    in_operand: bool,
+}
+
+/// Every [`Gap`] in a sequence script, by the rule the layout draws lifelines with
+/// (layout-rules section 91, `walk` in rdg-layout's sequence.rs): a destroy ends the
+/// receiver's lifeline for good, or, inside an operand of an `alt`, `opt`, `loop` or
+/// `break` (the innermost; `par`, `critical` and `region` are looked through), only until
+/// that operand ends, unless the receiver was created in that operand.
+fn lifeline_gaps(steps: &[rdg_schema::SeqStep]) -> Vec<Gap> {
+    #[derive(Default)]
+    struct Lives<'a> {
+        /// Destroyed participants: the destroying step's path, and the conditional
+        /// operand whose end brings them back (`None`: for good).
+        gone: HashMap<&'a str, (String, Option<usize>)>,
+        /// Messages walked when each participant was last created.
+        born: HashMap<&'a str, usize>,
+        /// Conditional operands being walked (innermost last): number, messages walked at their start.
+        open: Vec<(usize, usize)>,
+        operands: usize,
+        msgs: usize,
+        gaps: Vec<Gap>,
+    }
+    fn walk<'a>(steps: &'a [rdg_schema::SeqStep], path: &str, l: &mut Lives<'a>) {
+        use rdg_schema::SeqStepKind;
+        for (i, s) in steps.iter().enumerate() {
+            let p = format!("{path}[{i}]");
+            let gap = |l: &mut Lives<'a>, field: &str, id: &str| {
+                if let Some((at, until)) = l.gone.get(id) {
+                    let g = Gap { path: format!("{p}.{field}"), id: id.into(), at: at.clone(), in_operand: until.is_some() };
+                    l.gaps.push(g);
+                }
+            };
+            match s.kind() {
+                Ok(SeqStepKind::Message { from, to }) => {
+                    l.msgs += 1;
+                    // A self-message neither creates nor destroys (the layout skips both).
+                    let create = from != to && s.create == Some(true);
+                    let destroy = from != to && s.destroy == Some(true);
+                    gap(l, "from", from);
+                    // A created receiver gets the arrow on its new box.
+                    if from != to && !create {
+                        gap(l, "to", to);
+                    }
+                    if create {
+                        l.gone.remove(to);
+                        l.born.insert(to, l.msgs);
+                    }
+                    if destroy && !l.gone.contains_key(to) {
+                        let until = l.open.last().filter(|&&(_, start)| l.born.get(to).is_none_or(|&b| b <= start)).map(|&(n, _)| n);
+                        l.gone.insert(to, (p.clone(), until));
+                    }
+                }
+                Ok(SeqStepKind::Note) => {
+                    let sides = [("left_of", &s.left_of), ("right_of", &s.right_of)].into_iter().filter_map(|(f, v)| v.as_deref().map(|v| (f, v)));
+                    for (field, id) in sides.chain(s.over.iter().map(|o| ("over", o.as_str()))) {
+                        gap(l, field, id);
+                    }
+                }
+                Ok(SeqStepKind::Fragment { kind, .. }) => {
+                    let conditional = matches!(kind, "alt" | "opt" | "loop" | "break");
+                    let bodies = std::iter::once((&s.steps, format!("{p}.steps")))
+                        .chain(s.else_.iter().enumerate().map(|(j, b)| (&b.steps, format!("{p}.else[{j}].steps"))))
+                        .chain(s.and.iter().enumerate().map(|(j, b)| (&b.steps, format!("{p}.and[{j}].steps"))));
+                    for (body, bp) in bodies {
+                        if conditional {
+                            l.operands += 1;
+                            l.open.push((l.operands, l.msgs));
+                        }
+                        walk(body, &bp, l);
+                        if conditional {
+                            let (n, _) = l.open.pop().expect("pushed for this operand");
+                            l.gone.retain(|_, (_, until)| *until != Some(n));
+                        }
+                    }
+                }
+                // Reported by `check_steps`; a divider names no one.
+                Ok(SeqStepKind::Divider(_)) | Err(_) => {}
+            }
+        }
+    }
+    let mut l = Lives::default();
+    walk(steps, "sequence", &mut l);
+    l.gaps
 }
 
 /// Checks that need the resolved theme: every `category` it names, and `display` values.
@@ -508,6 +617,137 @@ mod tests {
         assert!(d.iter().any(|m| m.contains("sequence[0].to") && m.contains("did you mean `api`?")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("sequence[1]") && m.contains("needs `over`")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("sequence[2].steps[0]") && m.contains("exactly one")), "{d:#?}");
+    }
+
+    /// The lifeline warnings for a script over participants `a`, `b` (and `c`).
+    fn lifeline_warnings(script: &str) -> Vec<String> {
+        let yaml = format!("participants:\n  - {{id: a, label: A}}\n  - {{id: b, label: B}}\n  - {{id: c, label: C}}\nsequence:\n{script}");
+        diags(&yaml).into_iter().filter(|m| m.contains("no lifeline")).collect()
+    }
+
+    #[test]
+    fn warns_on_a_message_to_a_participant_destroyed_for_good() {
+        let d = lifeline_warnings("  - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: late}\n  - {from: b, to: a, label: ghost}\n  - {from: a, to: b, label: again, destroy: true}\n");
+        assert_eq!(d.len(), 3, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `b` was destroyed at sequence[0], so this arrow ends on no lifeline"), "{d:#?}");
+        assert!(d[0].contains("move the message before the destroy, or drop `destroy`"), "{d:#?}");
+        assert!(d[1].starts_with("warning: sequence[2].from:") && d[1].contains("starts on no lifeline"), "{d:#?}");
+        assert!(d[2].starts_with("warning: sequence[3].to:"), "a second destroy is a message to a destroyed participant: {d:#?}");
+    }
+
+    #[test]
+    fn warns_on_a_message_later_in_the_operand_that_destroyed_it() {
+        let d = lifeline_warnings("  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: late}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[0].steps[1].to: `b` was destroyed at sequence[0].steps[0], earlier in this operand"), "{d:#?}");
+        assert!(d[0].contains("or after the operand"), "{d:#?}");
+    }
+
+    #[test]
+    fn a_participant_destroyed_in_an_operand_is_back_after_it_and_in_the_next_branch() {
+        // After the fragment.
+        assert!(lifeline_warnings("  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: after}\n").is_empty());
+        // In the else branch, and inside a par looked through in the first one.
+        let d = lifeline_warnings(
+            "  - alt: done\n    steps:\n      - par: both\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n    else:\n      label: more\n      steps:\n        - {from: a, to: b, label: work}\n",
+        );
+        assert!(d.is_empty(), "{d:#?}");
+        // A nested opt brings it back at the opt's end, inside the loop.
+        let d = lifeline_warnings("  - loop: each\n    steps:\n      - opt: maybe\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: next}\n");
+        assert!(d.is_empty(), "{d:#?}");
+    }
+
+    #[test]
+    fn a_participant_created_and_destroyed_in_one_operand_stays_gone() {
+        let d = lifeline_warnings("  - opt: once\n    steps:\n      - {from: a, to: c, label: new, create: true}\n      - {from: a, to: c, label: drop, destroy: true}\n  - {from: a, to: c, label: after}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `c` was destroyed at sequence[0].steps[1], so"), "{d:#?}");
+    }
+
+    #[test]
+    fn a_destroy_inside_a_par_is_for_good() {
+        let d = lifeline_warnings("  - par: both\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    and:\n      - {from: a, to: a, label: log}\n  - {from: a, to: b, label: after}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `b` was destroyed at sequence[0].steps[0], so"), "{d:#?}");
+    }
+
+    #[test]
+    fn warns_on_a_note_by_a_destroyed_participant() {
+        let d = lifeline_warnings("  - {from: a, to: b, label: drop, destroy: true}\n  - {note: gone, over: [a, b]}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].over: `b` was destroyed at sequence[0], so this note stands on no lifeline"), "{d:#?}");
+    }
+
+    /// The check and the layout agree: a message end the check reports meets no drawn
+    /// lifeline stretch, and every other end meets one (ends above a participant's first
+    /// stretch, before it is created, are not judged; nor is a created receiver's).
+    #[test]
+    fn lifeline_warnings_agree_with_the_drawn_lifelines() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let mut scripts: Vec<(String, String)> = ["blue_green_rollout_sequence", "login_sequence", "checkout_sequence", "incident_response_sequence", "oauth_device_flow", "saga_payment_compensation", "webhook_retry_sequence"]
+            .iter()
+            .map(|name| (name.to_string(), std::fs::read_to_string(examples.join(name).join(format!("{name}.yaml"))).expect("bundled example")))
+            .collect();
+        let head = "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\nsequence:\n";
+        for script in [
+            "  - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: late}\n  - {from: b, to: a, label: ghost}\n",
+            "  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: late}\n    else:\n      - {from: a, to: b, label: work}\n  - {from: b, to: a, label: after}\n",
+            "  - opt: once\n    steps:\n      - {from: a, to: c, label: new, create: true}\n      - {from: a, to: c, label: drop, destroy: true}\n  - {from: a, to: c, label: after}\n",
+            "  - loop: each\n    steps:\n      - par: both\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n        and:\n          - {from: b, to: a, label: racing}\n      - {from: a, to: b, label: late}\n  - {from: a, to: b, label: after}\n",
+        ] {
+            scripts.push((script.into(), format!("{head}{script}")));
+        }
+        for (name, yaml) in scripts {
+            let payload = DiagramPayload::from_yaml(&yaml).unwrap();
+            let gaps = lifeline_gaps(&payload.sequence);
+            // Each message's step path, in script order (the order of the laid-out messages).
+            fn message_paths(steps: &[rdg_schema::SeqStep], path: &str, out: &mut Vec<String>) {
+                for (i, s) in steps.iter().enumerate() {
+                    let p = format!("{path}[{i}]");
+                    if s.from.is_some() {
+                        out.push(p.clone());
+                    }
+                    message_paths(&s.steps, &format!("{p}.steps"), out);
+                    s.else_.iter().enumerate().for_each(|(j, b)| message_paths(&b.steps, &format!("{p}.else[{j}].steps"), out));
+                    s.and.iter().enumerate().for_each(|(j, b)| message_paths(&b.steps, &format!("{p}.and[{j}].steps"), out));
+                }
+            }
+            let mut paths = Vec::new();
+            message_paths(&payload.sequence, "sequence", &mut paths);
+            let compiled = rdg_graph::build_graph(&payload).unwrap();
+            let layout = rdg_layout::compute_sequence_layout(&compiled, &rdg_layout::LayoutConfig::default()).unwrap();
+            let s = layout.sequence_info.unwrap();
+            assert_eq!(paths.len(), s.messages.len(), "{name}");
+            fn creates(items: &[rdg_graph::SeqItem], out: &mut Vec<bool>) {
+                for it in items {
+                    match it {
+                        rdg_graph::SeqItem::Message { create, .. } => out.push(*create),
+                        rdg_graph::SeqItem::Fragment { sections, .. } => sections.iter().for_each(|(_, body)| creates(body, out)),
+                        _ => {}
+                    }
+                }
+            }
+            let mut create = Vec::new();
+            creates(&compiled.sequence, &mut create);
+            for (k, m) in s.messages.iter().enumerate() {
+                let created = create[k];
+                for (field, node) in [("from", m.from_node), ("to", m.to_node)] {
+                    if field == "to" && (created || m.is_self_call) {
+                        continue;
+                    }
+                    let stretches: Vec<_> = s.lifelines.iter().filter(|l| l.node == node).collect();
+                    if stretches.first().is_none_or(|l| m.y < l.y0) {
+                        continue;
+                    }
+                    let drawn = stretches.iter().any(|l| l.y0 - 1e-6 <= m.y && m.y <= l.y1 + 1e-6);
+                    let warned = gaps.iter().any(|g| g.path == format!("{}.{field}", paths[k]));
+                    assert_eq!(drawn, !warned, "{name}: message {k} `{field}`: drawn on a lifeline {drawn}, warned {warned}; {gaps:#?}");
+                }
+            }
+            if name == "blue_green_rollout_sequence" || name == "login_sequence" {
+                assert!(gaps.is_empty(), "{name}: {gaps:#?}");
+            }
+        }
     }
 
     #[test]

@@ -4057,3 +4057,40 @@ orange reaches 4.5:1 and stays orange, a passing colour is unchanged) and
 `test_a_coloured_message_label_reaches_aa_contrast` (cli: the light async label is at
 least 4.5:1 on `#f7f8fa`, is neither `#5b6474` nor `#ea580c`, and the line stays
 `#ea580c`).
+
+## 95. `--check` warns on a message to a destroyed participant (2026-12-24)
+
+Before section 91 a message after a destroy pointed at empty canvas under the ✕ and
+nothing said so; section 91 fixed the one case where the participant should have come
+back (blue/green's message 18), but a script can still send a message to a participant
+that is gone, and the drawing then shows an arrow ending on no lifeline.
+
+`rdg --check`, and the diagnostics a render prints, now warn on every message whose
+sender or receiver is destroyed at that point, by section 91's rule: a destroy inside no
+`alt`, `opt`, `loop` or `break` operand removes the participant for good; one inside such
+an operand (the innermost; `par`, `critical` and `region` are looked through) removes it
+until that operand ends, so a later message in the same operand warns and one in the
+next `else` branch or after the fragment does not; a participant created in that operand
+and destroyed there stays gone. A destroy of a participant already gone is a message to
+it and warns too. A created receiver is not judged (its arrow ends on its new box), a
+self-message neither creates nor destroys (the layout skips both for one), and a note
+`over`, `left_of` or `right_of` a destroyed participant warns as well. Each warning names
+the step's field, the participant and the step that destroyed it, e.g.
+``sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no
+lifeline — move the message before the destroy, or drop `destroy` ``; inside the
+operand the message says "earlier in this operand" and the hint adds "or after the
+operand". It is a warning, not an error: the drawing is still made.
+
+The check walks the YAML steps (`lifeline_gaps` in rdg-cli's validate.rs), not the
+layout, which runs only after validation passes; the layout's `walk` keeps its own copy
+of the rule with geometry attached. A test pins the two together:
+`lifeline_warnings_agree_with_the_drawn_lifelines` lays out every bundled sequence
+diagram and four small scripts and checks that a message end is warned about exactly
+when it meets no drawn lifeline stretch. None of the bundled diagrams warns (blue/green
+and login, the two with a destroy, included); no drawing changes. Tests (rdg-cli
+validate): `warns_on_a_message_to_a_participant_destroyed_for_good`,
+`warns_on_a_message_later_in_the_operand_that_destroyed_it`,
+`a_participant_destroyed_in_an_operand_is_back_after_it_and_in_the_next_branch`,
+`a_participant_created_and_destroyed_in_one_operand_stays_gone`,
+`a_destroy_inside_a_par_is_for_good`, `warns_on_a_note_by_a_destroyed_participant`, and
+`test_check_warns_on_a_message_to_a_destroyed_participant` (cli).
