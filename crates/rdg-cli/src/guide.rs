@@ -1152,8 +1152,9 @@ FUNNEL
 
   Drawing Centred bars as wide as their counts (not trapezoids: nothing is drawn
           between stages), a 2 px gap between rows, one hue stepping lighter.
-  Shares  Each row shows its count, its % of the first stage and its % of the
-          stage before. A stage larger than the one before is a warning.
+  Shares  Each row shows its count, then its % of the first stage and of the
+          stage before in one column (`8.9% · 60%`; the first row just `100%`).
+          A stage larger than the one before is a warning.
 
 KANBAN
   A board of equal columns, cards stacked in each: `diagram_type: kanban`.

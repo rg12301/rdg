@@ -515,7 +515,10 @@ pub struct ChartFunnel {
     /// Where the first and the last stage sit on the sequential ramp (0 low, 1 high).
     pub first: f64,
     pub last: f64,
-    /// Space between the plot and the percent columns, and between those, px.
+    /// The widest stage's width, px: narrower than other charts' plots, so the share
+    /// column stays near the bars as they narrow.
+    pub width: f64,
+    /// Space between the plot and the share column, px.
     pub column_gap: f64,
 }
 

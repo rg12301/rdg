@@ -4890,7 +4890,8 @@ undefined); a stage larger than the one before is a warning, not an error, since
 re-entry and late tracking make it real data.
 
 Each stage is a bar centred on one vertical axis, as wide as its count against the
-largest stage's, in a row of `funnel.row` (40 px) parted from the next by the bar
+largest stage's (the widest `funnel.width`, 480 px; section 223), in a row of
+`funnel.row` (40 px) parted from the next by the bar
 `gap` (2 px), corners the bar radius. Bars rather than trapezoids: a trapezoid's
 slanted sides draw a narrowing between stages that the data does not have, and its
 area overstates every stage but the last; centred bars keep the funnel silhouette
@@ -4902,18 +4903,21 @@ way, light to dark, as its heatmaps do.
 
 A stage's name stands right-aligned left of the widest bar; its count sits in its bar
 in the ink that reads on the fill when it fits, else just past the bar's end in the
-text ink. Two right-aligned columns right of the plot, `funnel.column_gap` apart, give
-"% of first" and "% of previous" (the first row's previous is blank): whole percent
-from 10 %, one decimal under it, `<0.1%` for a sliver, so a 1.1 % conversion is not
-rounded to 1 %. No legend, no axis: every number is written.
+text ink. One column, `funnel.column_gap` right of the plot and headed "of first ·
+of previous", gives each stage's share of the first and of the one before as one
+text, `8.9% · 60%`, every row's `·` under the header's (section 223; the first row,
+with no stage before it, reads just `100%`): whole percent from 10 %, one decimal
+under it, `<0.1%` for a sliver, so a 1.1 % conversion is not rounded to 1 %. No
+legend, no axis: every number is written.
 
 Measured on the example (a six-stage signup funnel, 48,200 visitors to 520 paid
-accounts): 1,010 × 407 px; the last stage is 1.1 % of the first, a 7 px bar with its
-count beside it. Sources: the dataviz method's ordinal (sequential) colour job and
+accounts): 828 × 407 px (1,010 with two share columns and the 640 px plot); the last
+stage is 1.1 % of the first, a 5 px bar with its count beside it. Sources: the dataviz method's ordinal (sequential) colour job and
 2 px gap; Few, *Show Me the Numbers* (2012) on bar length against area; Plotly's and
 ECharts' funnel series (centred stages, percent of initial and of previous). Tests:
 `stages_are_centred_bars_as_wide_as_their_values_a_gap_apart`,
 `each_stage_shows_its_value_and_its_shares_of_the_first_and_the_previous`,
+`both_shares_share_one_column_their_separators_aligned`,
 `validation_names_the_stage` (rdg-chart),
 `test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).
 
@@ -5115,3 +5119,38 @@ order. Labels centred over their dots were tried in a simulation and measured
 1452 px: each merge still waits for half of every label. Test:
 `a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait` (rdg-chart);
 `labels_meet_no_label_dot_or_connector` still holds on both orientations.
+
+## 223. A funnel's two shares share one column (2026-12-24)
+
+The funnel of section 217 first wrote its shares in two right-aligned columns, "% of
+first" and "% of previous", 16 px apart, right of a plot as wide as every other
+chart's (640 px). The bars narrow fast (the example's second stage is a fifth of the
+first), so both columns stood a long way right of most of the bars, and the second
+column's own header and gap made the example 1,010 px wide for two short numbers a
+row.
+
+Now the two shares are one text per stage, `8.9% · 60%`, under one header, "of first
+· of previous": the order of the header is the order of the numbers, so the column
+needs no second header and no gap of its own. The first stage has no stage before it
+and reads just `100%`. Each row is placed so the middle of its `·` stands on the
+header's: the shares of the first stage end at one edge and the shares of the
+previous start at another, so both read as aligned columns whatever their widths
+(`100%` against `8.9%`, `5.0%` against `40%`), which right-aligning the whole text
+would not give. The first row's `100%` ends where the others' first shares do. Text
+widths are the theme font's character count times its advance, and the theme font is
+monospace, so the alignment is exact in the renderers.
+
+The funnel's widest stage now has its own width, `funnel.width` (480 px), rather than
+the shared `plot.width`: a funnel has no value axis to need the room, and a narrower
+plot keeps the share column near the bars. `funnel.column_gap` (16 px) is now only the
+space between the plot and the share column; there is no second column to part. The
+dark and mono themes inherit both from `light`, so every theme draws the same funnel
+geometry. Text keeps the text inks (axis title ink for the header, value-label ink
+for the shares), never the bar colour. In draw.io each share stays one editable text
+cell.
+
+Measured on the example (the six-stage signup funnel): 1,010 × 407 px before, 828 ×
+407 px after; the last stage's bar is 5 px (was 7 px). Test:
+`both_shares_share_one_column_their_separators_aligned` (rdg-chart, fails on the two
+columns: one share text per stage, each `·` under the header's),
+`test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).

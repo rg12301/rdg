@@ -162,8 +162,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Funnels*: `diagram_type: funnel` draws stages from a `data:` map (or `steps`)
     as centred bars as wide as their counts, a row each parted by the 2 px gap, one
     hue stepping lighter, each row with its count, its % of the first stage and its
-    % of the one before; a stage larger than the last is a warning; docs section
-    217.
+    % of the one before, both in one column (`8.9% · 60%`) aligned on the `·`; a
+    stage larger than the last is a warning; docs sections 217 and 223.
   - *Kanban boards*: `diagram_type: kanban` draws `columns` as equal lanes side by
     side, each headed by its name and card count (`3 / 4` against a `wip` limit, and
     a pill that says "over limit" when it is), cards stacked in order with tag pills,

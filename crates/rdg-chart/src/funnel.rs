@@ -5,8 +5,9 @@
 //! trapezoids, so a stage's width is its value and nothing between stages is drawn that
 //! the data does not hold. Stages are an ordinal sequence, so they step along the
 //! theme's sequential ramp (dataviz's ordinal job). A stage's name stands left of the
-//! widest bar, its value inside its bar where it fits (else just past its end), and two
-//! columns right of the plot give its share of the first stage and of the one before.
+//! widest bar, its value inside its bar where it fits (else just past its end), and one
+//! column right of the plot gives its share of the first stage and of the one before
+//! (`8.9% · 60%`), every row's `·` under the header's.
 
 use rdg_schema::chart::{ChartPayload, NumberFormat};
 
@@ -99,13 +100,16 @@ fn percent(share: f64) -> String {
     }
 }
 
+/// Between a stage's share of the first and its share of the previous.
+const SEP: &str = "\u{b7}";
+
 pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     // `crate::layout` refused any payload with errors.
     let (stages, _) = read(p);
     let c = &ctx.theme.chart;
     let (ax, bar, fun, vl) = (&c.axis, &c.bar, &c.funnel, &c.value_label);
     let n = stages.len();
-    let pw = c.plot.width;
+    let pw = fun.width;
     let most = stages.iter().map(|s| s.1).fold(0.0, f64::max);
     let values: Vec<f64> = stages.iter().map(|s| s.1).collect();
     let fmt = Format::for_ticks(most, most, p.format.unwrap_or(NumberFormat::Full), false).for_values(&values);
@@ -137,19 +141,28 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         items.push(item(Role::Axis, text(-ax.label_gap, mid, label, Anchor::End, ax.label_size, &ax.label_color)));
     }
 
-    // --- Shares: of the first stage, and of the one before ------------------------------
+    // --- Shares: of the first stage · of the one before, one column on its separator -----
+    // Each row is one text (one editable cell in draw.io), placed so its `·` stands on
+    // the header's: the two shares read as columns without a second column's gap.
     let first = stages[0].1;
-    let of_first: Vec<String> = values.iter().map(|v| percent(v / first)).collect();
-    let of_previous: Vec<String> = (0..n).map(|i| if i == 0 { String::new() } else if values[i - 1] > 0.0 { percent(values[i] / values[i - 1]) } else { "\u{2014}".into() }).collect();
-    let mut right = pw;
-    for (title, column) in [("% of first", &of_first), ("% of previous", &of_previous)] {
-        let wide = column.iter().map(|s| ctx.text_width(s, vl.size)).fold(ctx.text_width(title, ax.title_size), f64::max);
-        right += fun.column_gap + wide;
-        let title_lh = ctx.line_height(ax.title_size);
-        items.push(item(Role::Axis, ctx.text(right, -ax.label_gap - (1.0 - BASELINE) * title_lh, title, Anchor::End, Baseline::Alphabetic, ax.title_size, false, &ax.title_color)));
-        for (i, s) in column.iter().enumerate().filter(|(_, s)| !s.is_empty()) {
-            items.push(item(Role::Label, text(right, row(i) + fun.row / 2.0, s, Anchor::End, vl.size, &vl.color)));
-        }
+    let shares: Vec<(String, Option<String>)> = (0..n)
+        .map(|i| {
+            let previous = (i > 0).then(|| if values[i - 1] > 0.0 { percent(values[i] / values[i - 1]) } else { "\u{2014}".into() });
+            (percent(values[i] / first), previous)
+        })
+        .collect();
+    let (head_first, head_previous) = ("of first", "of previous");
+    // From a text's start to the middle of its `·` (or where it would stand).
+    let left = |a: &str, size: f64| ctx.text_width(&format!("{a} "), size) + ctx.text_width(SEP, size) / 2.0;
+    let mut lefts = vec![left(head_first, ax.title_size)];
+    lefts.extend(shares.iter().map(|(f, _)| left(f, vl.size)));
+    let sep = pw + fun.column_gap + lefts.iter().copied().fold(0.0, f64::max);
+    let title_lh = ctx.line_height(ax.title_size);
+    let head = format!("{head_first} {SEP} {head_previous}");
+    items.push(item(Role::Axis, ctx.text(sep - lefts[0], -ax.label_gap - (1.0 - BASELINE) * title_lh, &head, Anchor::Start, Baseline::Alphabetic, ax.title_size, false, &ax.title_color)));
+    for (i, ((f, p), l)) in shares.iter().zip(&lefts[1..]).enumerate() {
+        let s = p.as_ref().map_or_else(|| f.clone(), |p| format!("{f} {SEP} {p}"));
+        items.push(item(Role::Label, text(sep - l, row(i) + fun.row / 2.0, &s, Anchor::Start, vl.size, &vl.color)));
     }
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };
@@ -205,7 +218,7 @@ mod tests {
     fn each_stage_shows_its_value_and_its_shares_of_the_first_and_the_previous() {
         let s = scene(SIGNUP);
         let t: Vec<String> = texts(&s).into_iter().map(|t| t.text).collect();
-        for want in ["12,000", "3,000", "% of first", "% of previous", "100%", "25%", "10%", "40%", "0.5%", "5.0%"] {
+        for want in ["12,000", "3,000", "1,200", "of first \u{b7} of previous", "100%", "25% \u{b7} 25%", "10% \u{b7} 40%", "0.5% \u{b7} 5.0%"] {
             assert!(t.contains(&want.to_string()), "{want} missing: {t:?}");
         }
         // The narrow last stage's value stands past its bar, in the text ink.
@@ -213,6 +226,26 @@ mod tests {
         let paid = texts(&s).into_iter().find(|x| x.text == "60").unwrap();
         assert!(paid.left() >= r[3].x + r[3].w);
         assert_eq!(percent(0.0004), "<0.1%");
+    }
+
+    #[test]
+    fn both_shares_share_one_column_their_separators_aligned() {
+        let s = scene(SIGNUP);
+        let labels: Vec<Text> = s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Text(t) if i.role == Role::Label && t.text.ends_with('%') => Some(t.clone()),
+            _ => None,
+        }).collect();
+        let rows: Vec<&str> = labels.iter().map(|t| t.text.as_str()).collect();
+        assert_eq!(rows, ["100%", "25% \u{b7} 25%", "10% \u{b7} 40%", "0.5% \u{b7} 5.0%"], "one share text per stage");
+        // Monospace: the middle of the `·` is its share of the text's width.
+        let dot = |t: &Text| {
+            let chars: Vec<char> = t.text.chars().collect();
+            chars.iter().position(|c| *c == '\u{b7}').map(|k| t.left() + t.width * (k as f64 + 0.5) / chars.len() as f64)
+        };
+        let head = texts(&s).into_iter().find(|t| t.text == "of first \u{b7} of previous").unwrap();
+        let at = dot(&head).unwrap();
+        assert!(labels[1..].iter().all(|t| (dot(t).unwrap() - at).abs() < 1e-9), "every `\u{b7}` under the header's");
+        assert!(labels[0].left() + labels[0].width < at, "the first row's share ends before the separator");
     }
 
     #[test]

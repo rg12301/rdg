@@ -231,6 +231,6 @@ chart:
   venn: {opacity: 0.25, ring: 2, name_size: 13, region_size: 12, gap: 8, padding: 4}
   radar: {radius: 160, ring_spacing: 40, fill_opacity: 0.15, label_size: 12, label_gap: 12, wrap_width: 132, tick_gap: 12}
   waterfall: {increase: "#2370cd", decrease: "#dd3f40", total: "#6b7280"}
-  funnel: {row: 40, first: 0.9, last: 0.45, column_gap: 16}
+  funnel: {row: 40, width: 480, first: 0.9, last: 0.45, column_gap: 16}
   kanban: {lane: "#eceff3", lane_radius: 8, width: 248, gap: 12, padding: 10, name_size: 13, count_size: 12, card: "#ffffff", card_radius: 6, card_gap: 8, padding_x: 14, padding_y: 10, label_size: 12, meta_size: 11, row_gap: 6, tag_size: 10, tag_height: 18, tag_padding: 7, tag_gap: 4, tag_tint: 0.18, bar_width: 3, bar_inset: 5, priority: {urgent: "#dc3c3d", high: "#f18a59", medium: "#fbb315", low: "#9ca3af"}, over: "#dc3c3d"}
   journey: {step_width: 128, step_gap: 8, section_gap: 12, band: "#d9dee6", band_padding: 7, name_size: 12, level_gap: 26, track_gap: 16, ramp: ["#dd3f40", "#e69797", "#c9ced6", "#89afde", "#2370cd"], dot_radius: 10, dot_ring: 2, score_size: 11, line_color: "#9aa3b2", line_width: 2, card: "#e8ecf1", card_radius: 6, padding_x: 8, padding_y: 8, label_size: 12, chip: 10, chip_gap: 4}

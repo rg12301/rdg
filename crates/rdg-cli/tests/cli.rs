@@ -1873,10 +1873,10 @@ const FUNNEL_YAML: &str = "diagram_type: funnel\ntitle: Signup\ndata: {Visited: 
 #[test]
 fn test_funnel_renders_shares_and_warns_on_a_widening_stage() {
     let (svg, xml) = render_both("funnel", FUNNEL_YAML);
-    for want in ["<title>Signed up: 250</title>", ">% of first<", ">% of previous<", ">25%<", ">8.0%<", ">2.0%<"] {
+    for want in ["<title>Signed up: 250</title>", ">of first · of previous<", ">100%<", ">25% · 25%<", ">2.0% · 8.0%<"] {
         assert!(svg.contains(want), "{want}: {svg}");
     }
-    assert!(xml.contains(r#"value="% of previous""#), "{xml}");
+    assert!(xml.contains(r#"value="2.0% · 8.0%""#), "{xml}");
     let (ok, stderr) = check(FUNNEL_YAML);
     assert!(ok && stderr.contains("✓ valid: funnel chart"), "stderr: {stderr}");
     let (ok, stderr) = check(&FUNNEL_YAML.replace("Paid: 20", "Paid: 400"));
