@@ -4940,9 +4940,10 @@ polygons stop reading, so the error suggests small multiples.
 The grid is concentric polygons, not circles, at the nice ticks of one scale from 0 to
 `max` (default: the data's largest value made round, about one ring per
 `radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
-line as the series' own edges do. Ring values are written once, between the first
-two spokes where no value lies (section 224), each on a small chip of the surface
-colour drawn over the series so a crossing outline never hides a number. A spoke
+line as the series' own edges do. Every ring's value is written once, on its ring,
+in the gap between two neighbouring spokes that the outlines, dots and names leave
+clear (sections 224 and 225), each on a small chip of the surface colour drawn over
+the series so the fills never hide a number. A spoke
 may carry its own scale (`{name: Cost, max: 9000}`): then the rings mark shares of
 each rim, no ring carries a value, every spoke names its rim value in a muted line
 under its name, and the report says so.
@@ -5205,6 +5206,9 @@ columns: one share text per stage, each `·` under the header's),
 
 ## 224. A radar's ring values stand between two spokes, never on one (2026-12-24)
 
+*Section 225 replaces two parts of this rule: the values now take whichever gap the
+data leaves clear rather than always the first, and no value is left out.*
+
 Section 218 first wrote the ring values up the first spoke, at 12 o'clock, a little to
 its right. Every value on that spoke has its dot there too, so a series scoring 3
 put its dot beside the "3" chip, and the reader met two marks at one place, one data
@@ -5236,6 +5240,77 @@ never compete with the data. Test:
 dots on every ring value of the first two spokes) and
 `the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`
 (rdg-chart).
+
+## 225. A radar's ring values take the gap the data leaves clear, all of them (2026-12-24)
+
+Section 224 put the column of ring values between spokes 0 and 1 and left out a chip
+that could not keep a dot's reach from both. Review rejected it. In the service
+maturity scorecard the outline from Observability (85) to Testing (72) ran straight
+through the "80" chip, and "20" was missing; in the database evaluation both
+outlines passed under "4" and "3". A ring value the reader cannot read, or that is
+not there, is worse than one on a spoke. Dots never lie between spokes, but outlines
+do, so the place for the values depends on the data.
+
+So every gap between neighbouring spokes is a candidate. In each, every chip is first
+placed as section 224 places it: on its ring's edge, at the point with equal room
+from both spokes, a dot's reach plus `radar.tick_gap` from both. A chip whose place
+meets an outline slides along its ring's edge towards either spoke, half a pixel at a
+time, to the nearest place that meets nothing and still keeps that room. Then the gap
+is scored by what its chips meet: an outline segment within half its stroke plus the
+chip's own padding (2 px), a dot within its radius and surface ring plus the padding,
+a spoke line, or a spoke name. The gap whose chips meet the fewest wins. Ties go to
+the gap whose chips all kept a dot's reach from the spokes (see below), then to the
+one whose chips slid least, since a straight column reads as a scale, then to the
+first clockwise from 12 o'clock. A profile that leaves the first gap clear therefore
+keeps section 224's place, and the values move only when the data is in the way.
+
+No value is left out. A chip that cannot keep a dot's reach from both spokes, which
+happens near the centre where the gap narrows, first shrinks its padding from 2 px
+towards 1 px, then is pushed out along the gap's bisector half a pixel at a time.
+Pushed, it no longer sits centred on its ring, so the reading has to stay
+unambiguous: **a ring value names the ring whose line runs under its chip.** A centred
+chip has its ring through its middle. A pushed chip may go out only while its own
+ring's line still runs at least a stroke's width (2 px) into it, and never so far that
+the next ring's line, or the next ring's chip, reaches it; so every chip covers
+exactly one ring line, its own, and the values still climb in order from the centre.
+This is the least ambiguous of the places tried. A chip half way between two rings,
+or one resting on its ring from outside, reads as a value between them or as the
+next ring's; a chip just outside the gap, or on a leader, breaks the column. When
+pushing within that limit is not enough, the chip keeps only the spoke line's own
+clearance (half the grid stroke and `tick_gap`) instead of a dot's reach. The scoring
+then sees any dot the chip meets, so a gap that needs no such chip wins a tie. In
+the last resort, which none of the tests reach on 3 to 8 spokes, the chip stays
+centred on its ring with 1 px padding, wherever the spokes are, and is still drawn.
+
+The chips keep the axis ink on a backing of the surface colour, drawn over the series,
+in the dark theme as in the light. What the rule cannot do: a profile can cross the
+column in every gap, most easily on three or four spokes, where the chips stand
+nearly edge to edge along the bisector, or with a small profile that crosses the
+innermost rings everywhere. Then the gap that meets the least wins, and its chips
+stay on their rings, drawn over the outline.
+
+Measured on the examples. The database evaluation takes the gap between Ecosystem and
+Cost at our scale (9 o'clock): every chip is centred, "1" with 1 px padding and pushed
+1.5 px. Every gap but the first can be made clear, and only this one needs no slide.
+The service maturity scorecard takes the gap between Capacity planning and
+Observability: "20" is back, with 1 px padding and pushed 6 px, and "60" slides
+10.5 px along its ring towards Capacity planning, clear of the outline from Capacity
+planning to Observability. The gaps from Observability to Testing, Security to
+Documentation and Incident response to Deployment safety are clear too, but need
+slides of 38, 21.5 and 31.5 px; the other three only clear with "20" given less than
+a dot's reach from a spoke.
+Both examples keep their size (598 × 544 and 564 × 495 px), and no chip in either
+comes within 2 px of an outline or a dot. Sources: as section 224; the dataviz
+method's rule that labels never compete with the data. Test:
+`no_ring_value_meets_a_series_outline_or_dot` (72 generated radars: 3 to 8 spokes, 1
+to 3 series, scales written with one to three digits, the first series running along
+a ring between the first two spokes, where the old rule's chips stood; each outline
+sampled every quarter pixel at its stroke's width), `every_ring_value_has_its_chip` (3
+to 12 spokes, five scales: one chip per ring, its own ring's line under it), both
+failing on section 224's rule; `ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot`
+(now 3 to 8 spokes, every value present) and
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes` (a profile
+that leaves the first gap clear keeps the values there) (rdg-chart).
 
 ## 226. A tree draws each connector stretch once (2026-12-24)
 

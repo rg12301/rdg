@@ -81,14 +81,14 @@
     <title>CockroachDB · Cost at our scale: 2.5</title>
     <circle cx="225.72" cy="287" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
   </g>
-  <rect x="301.67" y="294.48" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
-  <text x="306.97" y="306.07" text-anchor="middle" font-size="11" fill="#5b6474">1</text>
-  <rect x="315.52" y="270.48" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
-  <text x="320.82" y="282.07" text-anchor="middle" font-size="11" fill="#5b6474">2</text>
-  <rect x="329.38" y="246.48" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
-  <text x="334.68" y="258.07" text-anchor="middle" font-size="11" fill="#5b6474">3</text>
-  <rect x="343.24" y="222.48" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
-  <text x="348.54" y="234.07" text-anchor="middle" font-size="11" fill="#5b6474">4</text>
-  <rect x="357.09" y="198.48" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
-  <text x="362.39" y="210.07" text-anchor="middle" font-size="11" fill="#5b6474">5</text>
+  <rect x="261.49" y="319.57" width="8.6" height="14.85" rx="1" fill="#f7f8fa"/>
+  <text x="265.79" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">1</text>
+  <rect x="234.27" y="319.57" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="239.57" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">2</text>
+  <rect x="206.56" y="319.58" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="211.86" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">3</text>
+  <rect x="178.85" y="319.58" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="184.15" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">4</text>
+  <rect x="151.14" y="319.57" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="156.44" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">5</text>
 </svg>

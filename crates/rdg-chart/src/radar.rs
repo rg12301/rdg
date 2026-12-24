@@ -3,9 +3,9 @@
 //!
 //! The centre is zero on every spoke, so a value is a distance from it on one shared,
 //! nice'd scale (or a spoke's own `max`). The grid is concentric polygons at the scale's
-//! ticks, labelled once, between the first two spokes where no value lies. A series is
-//! an outline in its colour over a light translucent fill, with a dot at each value;
-//! spoke names sit outside the rim, anchored away from it by their angle.
+//! ticks, each labelled once, in the gap between two spokes that the data leaves clear.
+//! A series is an outline in its colour over a light translucent fill, with a dot at
+//! each value; spoke names sit outside the rim, anchored away from it by their angle.
 
 use std::f64::consts::TAU;
 
@@ -17,7 +17,7 @@ use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Card, Circle, Item, Line, Path, Role, Scene, Seg, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Card, Circle, Item, Line, Path, Role, Scene, Seg, Shape, Stroke, Text, with_alpha};
 
 /// Every problem with a radar payload; `max_series` is the theme's series limit (the
 /// scatter's: the palette slots that stay apart pairwise).
@@ -155,12 +155,243 @@ fn area(pts: &[(f64, f64)]) -> f64 {
     pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs()
 }
 
-/// How far `chip` keeps from the line through the centre along unit `u`: 0 when it
-/// straddles the line, else its nearest corner's distance.
-fn clearance(chip: &Card, u: (f64, f64)) -> f64 {
-    let side = |x: f64, y: f64| x * u.1 - y * u.0;
-    let d = [(chip.x, chip.y), (chip.x + chip.w, chip.y), (chip.x, chip.y + chip.h), (chip.x + chip.w, chip.y + chip.h)].map(|(x, y)| side(x, y));
-    if d.iter().all(|&v| v > 0.0) || d.iter().all(|&v| v < 0.0) { d.iter().fold(f64::INFINITY, |m, v| m.min(v.abs())) } else { 0.0 }
+/// A straight piece of the drawing, from one end to the other.
+type Piece = ((f64, f64), (f64, f64));
+
+/// The least distance from `p` to the box of `c`: 0 inside it.
+fn to_point(c: &Card, p: (f64, f64)) -> f64 {
+    let dx = (c.x - p.0).max(p.0 - c.x - c.w).max(0.0);
+    let dy = (c.y - p.1).max(p.1 - c.y - c.h).max(0.0);
+    dx.hypot(dy)
+}
+
+/// The least distance between the box of `c` and the piece `a`..`b`: 0 when they meet.
+fn to_piece(c: &Card, (a, b): Piece) -> f64 {
+    // Liang-Barsky: the piece enters the box when its clipped stretch is not empty.
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+    let enters = [(-dx, a.0 - c.x), (dx, c.x + c.w - a.0), (-dy, a.1 - c.y), (dy, c.y + c.h - a.1)].into_iter().all(|(p, q)| {
+        if p.abs() < 1e-12 {
+            return q >= 0.0;
+        }
+        if p < 0.0 { t0 = t0.max(q / p) } else { t1 = t1.min(q / p) }
+        t0 <= t1
+    });
+    if enters {
+        return 0.0;
+    }
+    let len2 = (dx * dx + dy * dy).max(1e-12);
+    let to_corner = |(x, y): (f64, f64)| {
+        let t = (((x - a.0) * dx + (y - a.1) * dy) / len2).clamp(0.0, 1.0);
+        (x - a.0 - t * dx).hypot(y - a.1 - t * dy)
+    };
+    [(c.x, c.y), (c.x + c.w, c.y), (c.x, c.y + c.h), (c.x + c.w, c.y + c.h)].into_iter().map(to_corner).chain([to_point(c, a), to_point(c, b)]).fold(f64::INFINITY, f64::min)
+}
+
+/// What a ring value must not meet, each with the clearance it keeps: the series'
+/// outlines (half their stroke and a gap), their dots (the surface ring and a gap),
+/// the spokes and the spoke names.
+struct Obstacles {
+    outlines: Vec<Piece>,
+    dots: Vec<(f64, f64)>,
+    spokes: Vec<Piece>,
+    /// Left, top, right, bottom.
+    names: Vec<(f64, f64, f64, f64)>,
+    outline: f64,
+    dot: f64,
+    spoke: f64,
+    name: f64,
+}
+
+impl Obstacles {
+    /// How many of them `c` meets.
+    fn met(&self, c: &Card) -> usize {
+        let pieces = |all: &[Piece], clear: f64| all.iter().filter(|&&s| to_piece(c, s) < clear).count();
+        let dots = self.dots.iter().filter(|&&d| to_point(c, d) < self.dot).count();
+        let g = self.name;
+        let names = self.names.iter().filter(|&&(l, t, r, b)| c.x < r + g && l < c.x + c.w + g && c.y < b + g && t < c.y + c.h + g).count();
+        pieces(&self.outlines, self.outline) + dots + pieces(&self.spokes, self.spoke) + names
+    }
+}
+
+/// The ring values' column as placed in one gap: its chips in ring order, how many
+/// parts of the drawing they meet, how many chips had to give up a dot's reach from
+/// the spokes, and how far chips slid off the straight column, in px all told.
+struct Column {
+    chips: Vec<Card>,
+    met: usize,
+    compromises: usize,
+    slid: f64,
+}
+
+/// Everything that places the ring values' chips, in whichever gap between two
+/// neighbouring spokes.
+struct RingValues<'a> {
+    ctx: &'a Ctx<'a>,
+    n: usize,
+    radius: f64,
+    /// Each ring's radius in px and its value as written, from the centre out.
+    rings: Vec<(f64, String)>,
+    size: f64,
+    ink: &'a str,
+    surface: &'a str,
+    /// A chip's own padding either side of its text, and the least it may shrink to.
+    pad: f64,
+    floor: f64,
+    /// The room a chip keeps from both spokes: a dot's reach, or failing that the
+    /// spoke line's own clearance.
+    reach: f64,
+    near: f64,
+    /// How far into a chip its own ring's line must run.
+    cover: f64,
+    obstacles: Obstacles,
+}
+
+impl RingValues<'_> {
+    /// A chip for `label` centred at `(x, y)`, `pad` either side of its text.
+    fn card(&self, (x, y): (f64, f64), label: &str, pad: f64) -> Card {
+        let Shape::Text(text) = self.ctx.text(x, y, label, Anchor::Middle, Baseline::Middle, self.size, false, self.ink) else { unreachable!("ctx.text makes text") };
+        Card { x: text.left() - pad, y: text.top(), w: text.width + 2.0 * pad, h: text.height, fill: Some(self.surface.to_string()), radius: pad, underline: None, lines: vec![text] }
+    }
+
+    /// The column placed in gap `g`, between spokes `g` and `g + 1`. Rings go from the
+    /// rim in, so a chip pushed outward knows the chip it must not reach.
+    fn in_gap(&self, g: usize) -> Column {
+        let n = self.n as f64;
+        let (t0, t1) = (g as f64 / n, (g + 1) as f64 / n);
+        let (s0, s1) = (polar(1.0, t0), polar(1.0, t1));
+        let len = (s0.0 - s1.0).hypot(s0.1 - s1.1);
+        let gap = Gap {
+            spokes: [((0.0, 0.0), polar(self.radius, t0)), ((0.0, 0.0), polar(self.radius, t1))],
+            out: polar(1.0, (t0 + t1) / 2.0),
+            along: ((s0.0 - s1.0) / len, (s0.1 - s1.1) / len),
+            cos: (0.5 / n * TAU).cos(),
+        };
+        let mut chips: Vec<Option<Card>> = vec![None; self.rings.len()];
+        let mut column = Column { chips: Vec::new(), met: 0, compromises: 0, slid: 0.0 };
+        for i in (0..self.rings.len()).rev() {
+            let placed = self.place(&gap, i, chips.get(i + 1).and_then(Option::as_ref));
+            column.met += placed.met;
+            column.slid += placed.slid;
+            column.compromises += usize::from(placed.tier > 0);
+            chips[i] = Some(placed.chip);
+        }
+        column.chips = chips.into_iter().flatten().collect();
+        column
+    }
+
+    /// Ring `i`'s chip in `gap`, clear of `outer`, the next ring's chip.
+    fn place(&self, gap: &Gap, i: usize, outer: Option<&Card>) -> Placed {
+        let (rt, label) = &self.rings[i];
+        let [s0, s1] = gap.spokes;
+        let room = |c: &Card| to_piece(c, s0).min(to_piece(c, s1));
+        // Every ring's edge in a gap stands square to its bisector, this far out.
+        let line = rt * gap.cos;
+        let next = self.rings.get(i + 1).map(|(rn, _)| rn * gap.cos);
+        // A chip reads as its own ring's value while that ring's line runs `cover` into
+        // it and the next ring's line stays clear of it, as does the next chip.
+        let reads = |c: &Card| {
+            let (lo, hi) = gap.depth(c);
+            lo <= line - self.cover && next.is_none_or(|l| hi < l) && outer.is_none_or(|o| c.x >= o.x + o.w || o.x >= c.x + c.w || c.y >= o.y + o.h || o.y >= c.y + c.h)
+        };
+        // Pushed `push` out along the bisector, then slid along the edge to where it has
+        // equal room from both spokes: the room from one only shrinks as the room from
+        // the other grows, so halving finds it.
+        let at = |push: f64, pad: f64| {
+            let base = (gap.out.0 * (line + push), gap.out.1 * (line + push));
+            let shifted = |d: f64| self.card((base.0 + d * gap.along.0, base.1 + d * gap.along.1), label, pad);
+            let (mut lo, mut hi) = (-self.radius, self.radius);
+            for _ in 0..48 {
+                let d = (lo + hi) / 2.0;
+                let c = shifted(d);
+                if to_piece(&c, s0) > to_piece(&c, s1) { lo = d } else { hi = d }
+            }
+            shifted((lo + hi) / 2.0)
+        };
+        // Slid along its ring's edge, towards either spoke, the least way that clears what
+        // it meets, keeping `clear` from both spokes; with how far it went.
+        let slide = |chip: Card, clear: f64, strict: bool| {
+            if self.obstacles.met(&chip) == 0 {
+                return (chip, 0.0);
+            }
+            let (ax, ay) = gap.along;
+            let moved = |d: f64| Card { x: chip.x + d * ax, y: chip.y + d * ay, lines: chip.lines.iter().map(|t| Text { x: t.x + d * ax, y: t.y + d * ay, ..t.clone() }).collect(), ..chip.clone() };
+            for k in 1_u32.. {
+                let mut open = false;
+                for d in [f64::from(k) / 2.0, -f64::from(k) / 2.0] {
+                    let c = moved(d);
+                    let left = room(&c);
+                    if left < clear || left <= 0.0 {
+                        continue;
+                    }
+                    open = true;
+                    if (!strict || reads(&c)) && self.obstacles.met(&c) == 0 {
+                        return (c, d.abs());
+                    }
+                }
+                if !open {
+                    break;
+                }
+            }
+            (chip, 0.0)
+        };
+        // Up the ladder, a dot's reach from the spokes first and then only the spoke
+        // line's clearance: centred with its own padding, then with less down to the
+        // floor, then pushed outward with the floor's as long as its ring's line still
+        // runs `cover` into it. Each place that fits is slid clear if it can be; the
+        // first that meets nothing wins, else the first that meets the least.
+        let mut best: Option<Placed> = None;
+        for (tier, clear) in [(0, self.reach), (1, self.near)] {
+            let centred = [self.pad, (self.pad + self.floor) / 2.0, self.floor].map(|pad| at(0.0, pad));
+            let pushed = (1..).map(|k| at(f64::from(k) / 2.0, self.floor)).take_while(|c| gap.depth(c).0 <= line - self.cover);
+            for c in centred.into_iter().chain(pushed) {
+                if !reads(&c) || room(&c) < clear {
+                    continue;
+                }
+                let (chip, slid) = slide(c, clear, true);
+                let met = self.obstacles.met(&chip);
+                if best.as_ref().is_none_or(|b| met < b.met) {
+                    best = Some(Placed { chip, met, tier, slid });
+                }
+                if met == 0 {
+                    return best.expect("just set");
+                }
+            }
+        }
+        // Past the ladder: centred on its ring with the floor's padding, wherever the spokes are.
+        best.unwrap_or_else(|| {
+            let (chip, slid) = slide(at(0.0, self.floor), 0.0, false);
+            Placed { met: self.obstacles.met(&chip), chip, tier: 2, slid }
+        })
+    }
+}
+
+/// One gap between neighbouring spokes: the two spokes, unit vectors out along its
+/// bisector and along a ring's edge from the second spoke to the first, and the cosine
+/// of half its angle (how far out a ring's edge stands, per px of the ring's radius).
+struct Gap {
+    spokes: [Piece; 2],
+    out: (f64, f64),
+    along: (f64, f64),
+    cos: f64,
+}
+
+impl Gap {
+    /// How far out along the bisector a chip's nearest and farthest corners reach.
+    fn depth(&self, c: &Card) -> (f64, f64) {
+        let ps = [(c.x, c.y), (c.x + c.w, c.y), (c.x, c.y + c.h), (c.x + c.w, c.y + c.h)].map(|(x, y)| x * self.out.0 + y * self.out.1);
+        (ps.iter().copied().fold(f64::INFINITY, f64::min), ps.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+    }
+}
+
+/// A ring value's chip as placed: how many parts of the drawing it meets, the rung of
+/// the ladder it took (0 a dot's reach from the spokes, 1 the spoke line's clearance,
+/// 2 neither), and how far it slid along its ring's edge.
+struct Placed {
+    chip: Card,
+    met: usize,
+    tier: usize,
+    slid: f64,
 }
 
 /// The scale every spoke without its own `max` shares: its rim value, its ring values
@@ -268,15 +499,23 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             names[j].mid = at;
         }
     }
+    let mut name_boxes = Vec::new();
     for (j, nm) in names.iter().enumerate() {
         let who = Some(p.axes[j].name.clone());
         let mut y = nm.mid - nm.h / 2.0;
+        let mut texts = Vec::new();
         for line in &nm.lines {
-            items.push(item(Role::Axis, None, who.clone(), ctx.text(nm.x, y, line, nm.anchor, Baseline::Hanging, rd.label_size, false, &c.value_label.color)));
+            texts.push(ctx.text(nm.x, y, line, nm.anchor, Baseline::Hanging, rd.label_size, false, &c.value_label.color));
             y += lh;
         }
         if let Some(rim) = &nm.rim {
-            items.push(item(Role::Axis, None, who.clone(), ctx.text(nm.x, y, rim, nm.anchor, Baseline::Hanging, ax.label_size, false, &ax.label_color)));
+            texts.push(ctx.text(nm.x, y, rim, nm.anchor, Baseline::Hanging, ax.label_size, false, &ax.label_color));
+        }
+        for shape in texts {
+            if let Shape::Text(t) = &shape {
+                name_boxes.push((t.left(), t.top(), t.left() + t.width, t.top() + t.height));
+            }
+            items.push(item(Role::Axis, None, who.clone(), shape));
         }
     }
 
@@ -301,40 +540,43 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
     }
 
-    // --- Ring values, between the first two spokes ----------------------------------------------
-    // Between spokes 0 and 1, where no value ever lies: each centred on its ring's edge
-    // there, at the point of that edge with equal room from both spokes (the bisector,
-    // give or take the chip's shape), on a chip of the surface colour drawn over the
-    // series so a crossing outline never hides the number. A chip must keep a dot's reach
-    // plus `tick_gap` from both spokes; near the centre the wedge is too narrow for some,
-    // and those are left out (the evenly spaced rings still read without them).
+    // --- Ring values, in the gap the data leaves clear -----------------------------------------
+    // One column of chips, each on its ring's edge in one gap between neighbouring spokes,
+    // at the point with equal room from both, on a chip of the surface colour drawn over
+    // the series. Every gap is tried; the one whose chips meet the fewest outlines, dots,
+    // spokes and names wins, then the one whose chips all keep a dot's reach from the
+    // spokes, then the straightest column, then the first clockwise from 12 o'clock.
     if !own_scales {
         let pad = ctx.tokens.px(0.25);
-        let half = 0.5 / n as f64 * TAU;
-        let reach = ln.marker_radius + ln.marker_ring / 2.0 + rd.tick_gap;
-        let spokes = [polar(1.0, 0.0), polar(1.0, turn(1))];
-        // Along a ring's edge, from spoke 1 towards spoke 0.
-        let along = (spokes[0].0 - spokes[1].0, spokes[0].1 - spokes[1].1);
-        let along = (along.0 / along.0.hypot(along.1), along.1 / along.0.hypot(along.1));
-        for &t in &shared.rings {
-            let rt = r * t / shared.max;
-            let (mx, my) = polar(rt * half.cos(), half / TAU);
-            let chip_at = |d: f64| match ctx.text(mx + d * along.0, my + d * along.1, &shared.format.format(t), Anchor::Middle, Baseline::Middle, ax.label_size, false, &ax.label_color) {
-                Shape::Text(text) => Some(Card { x: text.left() - pad, y: text.top(), w: text.width + 2.0 * pad, h: text.height, fill: Some(surface.clone()), radius: pad, underline: None, lines: vec![text] }),
-                _ => None,
-            };
-            // Room from spoke 0 shrinks as the chip slides towards it and room from spoke 1
-            // grows: halve the edge until they meet.
-            let (mut lo, mut hi) = (-rt * half.sin(), rt * half.sin());
-            for _ in 0..48 {
-                let d = (lo + hi) / 2.0;
-                let Some(chip) = chip_at(d) else { break };
-                if clearance(&chip, spokes[0]) > clearance(&chip, spokes[1]) { lo = d } else { hi = d }
-            }
-            if let Some(chip) = chip_at((lo + hi) / 2.0).filter(|c| spokes.iter().all(|&u| clearance(c, u) >= reach)) {
-                items.push(item(Role::Axis, None, None, Shape::Card(chip)));
-            }
-        }
+        let values = RingValues {
+            ctx,
+            n,
+            radius: r,
+            rings: shared.rings.iter().map(|&t| (r * t / shared.max, shared.format.format(t))).collect(),
+            size: ax.label_size,
+            ink: &ax.label_color,
+            surface: &surface,
+            pad,
+            floor: ctx.tokens.px(0.125),
+            reach: ln.marker_radius + ln.marker_ring / 2.0 + rd.tick_gap,
+            near: c.grid.width / 2.0 + rd.tick_gap,
+            cover: ln.width,
+            obstacles: Obstacles {
+                outlines: shapes.iter().flat_map(|pts| pts.iter().zip(pts.iter().cycle().skip(1)).map(|(&a, &b)| (a, b))).collect(),
+                dots: if p.markers == Labels::Off { Vec::new() } else { shapes.concat() },
+                spokes: (0..n).map(|j| ((0.0, 0.0), polar(r, turn(j)))).collect(),
+                names: name_boxes,
+                outline: ln.width / 2.0 + pad,
+                dot: ln.marker_radius + ln.marker_ring / 2.0 + pad,
+                spoke: c.grid.width / 2.0 + rd.tick_gap,
+                name: pad,
+            },
+        };
+        let best = (0..n)
+            .map(|g| values.in_gap(g))
+            .min_by(|a, b| (a.met, a.compromises).cmp(&(b.met, b.compromises)).then(a.slid.total_cmp(&b.slid)))
+            .expect("a radar has at least 3 spokes");
+        items.extend(best.chips.into_iter().map(|chip| item(Role::Axis, None, None, Shape::Card(chip))));
     }
 
     let mut notes = Vec::new();
@@ -354,7 +596,6 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scene::Text;
     use rdg_render_core::theme::Theme;
 
     const TWO: &str = "diagram_type: radar\nmax: 5\naxes: [Read, Write, Scale, Ops, Ecosystem, Cost]\nseries:\n  - {name: Postgres, values: [4.5, 3.5, 2, 4.5, 5, 4]}\n  - {name: Cockroach, values: [3, 3.5, 5, 3, 2.5, 2.5]}\n";
@@ -435,17 +676,22 @@ mod tests {
             assert!((x - cx).abs() < 1e-9 && (cy - y - r * (k + 1) as f64 / 5.0).abs() < 1e-9);
             assert!(ring.fill.is_none());
         }
-        let labels = texts(&s, Role::Axis).into_iter().filter(|t| t.text.parse::<f64>().is_ok()).collect::<Vec<_>>();
+        // A profile that leaves the first gap clear keeps the values there: each centred
+        // on its ring's edge between spokes 0 and 1, within a few px of their bisector
+        // (30 degrees round).
+        let clear = scene("diagram_type: radar\nmax: 5\naxes: [Read, Write, Scale, Ops, Ecosystem, Cost]\nseries: [{name: P, values: [0.5, 0.5, 4, 4, 4, 4]}]\n");
+        let (cx, cy) = centre(&clear);
+        let labels = texts(&clear, Role::Axis).into_iter().filter(|t| t.text.parse::<f64>().is_ok()).collect::<Vec<_>>();
         assert_eq!(labels.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4", "5"]);
-        // Each centred on its ring's edge between spokes 0 and 1, within a few px of their
-        // bisector (30 degrees round).
         let b = ((TAU / 12.0).sin(), -(TAU / 12.0).cos());
-        for (k, t) in labels.iter().enumerate() {
+        for (k, t) in labels.iter().enumerate().skip(1) {
             let (x, y) = (t.x - cx, t.y - cy);
             let on = r * (k + 1) as f64 / 5.0 * (TAU / 12.0).cos();
             assert!((x * b.0 + y * b.1 - on).abs() < 1e-6 && t.anchor == Anchor::Middle, "{} off its ring at ({x}, {y})", t.text);
             assert!((x * b.1 - y * b.0).abs() < 4.0, "{} strays from the bisector: ({x}, {y})", t.text);
         }
+        // The database profiles cross that gap, so the values take the one they leave clear.
+        assert_eq!(chips(&s).len(), 5);
     }
 
     /// The ring-value chips of a scene.
@@ -462,22 +708,22 @@ mod tests {
     #[test]
     fn ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot() {
         let line = Theme::builtin("light").unwrap().chart.line;
-        for (n, vs) in (3..=12).flat_map(|n| [(n, [1, 2, 3]), (n, [3, 4, 5])]) {
+        // Up to 8 spokes, past which a radar warns: with a dot on the first ring of every
+        // spoke, as here, a wedge of 9 or more is too narrow for that ring's value anywhere.
+        for (n, vs) in (3..=8).flat_map(|n| [(n, [1, 2, 3]), (n, [3, 4, 5])]) {
             // A dot on every ring value of the first two spokes: where the values used to sit.
             let axes = (0..n).map(|j| format!("A{j}")).collect::<Vec<_>>().join(", ");
             let series: String = vs.iter().map(|v| format!("  - {{name: S{v}, values: [{v}, {v}{}]}}\n", ", 1".repeat(n - 2))).collect();
             let s = scene(&format!("diagram_type: radar\nmax: 5\naxes: [{axes}]\nseries:\n{series}"));
             let (cx, cy) = centre(&s);
             let cards = chips(&s);
-            assert!(cards.len() >= 3, "{n} spokes keep most ring values: {}", cards.len());
-            let (mid, ring) = (0.5 / n as f64 * TAU, 160.0 / 5.0);
-            let b = (mid.sin(), -mid.cos());
+            assert_eq!(cards.len(), 5, "{n} spokes keep every ring value");
+            // All in one gap between neighbouring spokes.
+            let wedge = TAU / n as f64;
+            let gap_of = |c: &Card| ((c.x + c.w / 2.0 - cx).atan2(cy - c.y - c.h / 2.0).rem_euclid(TAU) / wedge).floor();
+            let g = gap_of(&cards[0]);
             for c in &cards {
-                let (x, y) = (c.x + c.w / 2.0 - cx, c.y + c.h / 2.0 - cy);
-                let a = x.atan2(-y);
-                assert!(a > 0.0 && a < 2.0 * mid, "{n} spokes: chip {} not between the first two spokes", c.lines[0].text);
-                let on = c.lines[0].text.parse::<f64>().unwrap() * ring * mid.cos();
-                assert!((x * b.0 + y * b.1 - on).abs() < 1e-6, "{n} spokes: chip {} off its ring", c.lines[0].text);
+                assert!((gap_of(c) - g).abs() < 1e-9, "{n} spokes: chip {} not in gap {g}", c.lines[0].text);
                 for sh in shapes(&s, Role::Grid) {
                     if let Shape::Line(l) = sh {
                         // The spoke as points every half pixel: none inside the chip.
@@ -495,6 +741,110 @@ mod tests {
                         assert!((nx - d.cx).hypot(ny - d.cy) > reach, "{n} spokes: chip {} on a dot at ({}, {})", c.lines[0].text, d.cx, d.cy);
                     }
                 }
+            }
+        }
+    }
+
+    /// Radars of 3 to 8 spokes and 1 to 3 series, on scales written with one to three
+    /// digits. The first series runs along a ring between the first two spokes, right
+    /// through where that ring's value used to stand; every series dips near the centre
+    /// on two neighbouring spokes past those, so one gap is always left clear; the rest
+    /// come from a fixed sequence. (A profile can cross every gap's column, most easily
+    /// on three or four spokes, whose chips stand edge to edge; then nothing is clear.)
+    fn generated() -> Vec<String> {
+        let mut seed = 7_u64;
+        let mut next = move || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            ((seed >> 33) % 44 + 6) as f64 / 10.0
+        };
+        let mut out = Vec::new();
+        for n in 3..=8 {
+            let quiet = if n == 3 { [1, 2] } else { [2, 3] };
+            for k in 1..=3 {
+                for (along, unit) in [(3.0, 1.0), (2.0, 1.0), (4.0, 20.0), (1.0, 20.0)] {
+                    let axes = (0..n).map(|j| format!("A{j}")).collect::<Vec<_>>().join(", ");
+                    let series: String = (0..k)
+                        .map(|s| {
+                            let values: Vec<String> = (0..n)
+                                .map(|j| {
+                                    if quiet.contains(&j) {
+                                        0.1 * unit
+                                    } else if s == 0 && j < 2 {
+                                        along * unit
+                                    } else {
+                                        (next() * unit * 10.0).round() / 10.0
+                                    }
+                                })
+                                .map(|v| v.to_string())
+                                .collect();
+                            format!("  - {{name: S{s}, values: [{}]}}\n", values.join(", "))
+                        })
+                        .collect();
+                    out.push(format!("diagram_type: radar\nmax: {}\naxes: [{axes}]\nseries:\n{series}", 5.0 * unit));
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn no_ring_value_meets_a_series_outline_or_dot() {
+        let line = Theme::builtin("light").unwrap().chart.line;
+        for yaml in generated() {
+            let s = scene(&yaml);
+            let outlines: Vec<&Path> = s.items.iter().filter(|i| i.role == Role::Mark).filter_map(|i| if let Shape::Path(p) = &i.shape { Some(p) } else { None }).collect();
+            let dots: Vec<&Circle> = s.items.iter().filter_map(|i| if let Shape::Circle(c) = &i.shape { Some(c) } else { None }).collect();
+            for c in chips(&s) {
+                let gap = |x: f64, y: f64| (x.clamp(c.x, c.x + c.w) - x).hypot(y.clamp(c.y, c.y + c.h) - y);
+                for p in &outlines {
+                    let pts: Vec<(f64, f64)> = p.segs.iter().filter_map(|s| match *s { Seg::Move(x, y) | Seg::Line(x, y) => Some((x, y)), _ => None }).collect();
+                    for (a, b) in pts.iter().zip(pts.iter().cycle().skip(1)) {
+                        // Every quarter pixel of the outline, at its stroke's width.
+                        let steps = ((b.0 - a.0).hypot(b.1 - a.1) * 4.0).ceil().max(1.0) as usize;
+                        for k in 0..=steps {
+                            let f = k as f64 / steps as f64;
+                            let (x, y) = (a.0 + f * (b.0 - a.0), a.1 + f * (b.1 - a.1));
+                            assert!(gap(x, y) > line.width / 2.0, "chip {} meets an outline at ({x:.1}, {y:.1}) in\n{yaml}", c.lines[0].text);
+                        }
+                    }
+                }
+                for d in &dots {
+                    assert!(gap(d.cx, d.cy) > d.r + line.marker_ring / 2.0, "chip {} meets a dot at ({:.1}, {:.1}) in\n{yaml}", c.lines[0].text, d.cx, d.cy);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_ring_value_has_its_chip() {
+        let r = Theme::builtin("light").unwrap().chart.radar.radius;
+        let scales = [("max: 5", 2.0), ("max: 100", 50.0), ("max: 3", 1.5), ("max: 1000", 700.0), ("max: 7", 4.0)];
+        for (n, (max, v)) in (3..=12).flat_map(|n| scales.map(|s| (n, s))) {
+            let axes = (0..n).map(|j| format!("A{j}")).collect::<Vec<_>>().join(", ");
+            let values = vec![v.to_string(); n].join(", ");
+            let yaml = format!("diagram_type: radar\n{max}\naxes: [{axes}]\nseries: [{{name: S, values: [{values}]}}]\n");
+            let s = scene(&yaml);
+            let (cx, cy) = centre(&s);
+            // The rings, inside out, as polygons round the centre.
+            let rings: Vec<Vec<(f64, f64)>> = shapes(&s, Role::Grid)
+                .into_iter()
+                .filter_map(|sh| match sh {
+                    Shape::Path(p) => Some(p.segs.iter().filter_map(|s| match *s { Seg::Move(x, y) | Seg::Line(x, y) => Some((x - cx, y - cy)), _ => None }).collect()),
+                    _ => None,
+                })
+                .collect();
+            let cards = chips(&s);
+            assert_eq!(cards.len(), rings.len(), "{n} spokes, {max}: one chip per ring, got {:?}", cards.iter().map(|c| &c.lines[0].text).collect::<Vec<_>>());
+            for (c, ring) in cards.iter().zip(&rings) {
+                // Its own ring's line runs under the chip.
+                let under = ring.iter().zip(ring.iter().cycle().skip(1)).any(|(a, b)| {
+                    (0..=200).any(|k| {
+                        let f = f64::from(k) / 200.0;
+                        let (x, y) = (cx + a.0 + f * (b.0 - a.0), cy + a.1 + f * (b.1 - a.1));
+                        x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h
+                    })
+                });
+                assert!(under, "{n} spokes, {max}: chip {} is off its ring (radius {r})", c.lines[0].text);
             }
         }
     }
