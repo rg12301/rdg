@@ -26,29 +26,17 @@
         <mxCell id="seq_frag_0" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=34;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="24.0" y="559.4" width="1262.0" height="560.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_frag_0_guard" value="[password valid]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="64.0" y="559.4" width="100.0" height="21.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_0_sep_0" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="24.0" y="1066.3" as="sourcePoint"/>
             <mxPoint x="1286.0" y="1066.3" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_frag_0_sep_0_guard" value="[invalid password]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="32.0" y="1067.3" width="112.0" height="13.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_1" value="opt" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=34;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="71.0" y="592.9" width="962.0" height="372.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_frag_1_guard" value="[MFA enabled]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="111.0" y="592.9" width="82.0" height="21.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_2" value="par" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=34;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="607.0" y="1220.3" width="811.0" height="134.5" as="geometry"/>
-        </mxCell>
-        <mxCell id="seq_frag_2_guard" value="[fan-out]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="647.0" y="1220.3" width="58.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="seq_frag_2_sep_0" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -56,14 +44,8 @@
             <mxPoint x="1418.0" y="1291.3" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_frag_2_sep_0_guard" value="[metrics]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="615.0" y="1292.3" width="58.0" height="13.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_3" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=40;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="251.0" y="1378.8" width="314.0" height="124.0" as="geometry"/>
-        </mxCell>
-        <mxCell id="seq_frag_3_guard" value="[every 5 min]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="297.0" y="1378.8" width="82.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="seq_divider_0" value="" style="endArrow=none;html=1;strokeColor=#c3c9d3;strokeWidth=1;dashed=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -148,6 +130,24 @@
         </mxCell>
         <mxCell id="seq_activation_7" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="659.0" y="1066.3" width="10.0" height="41.0" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_0_guard" value="[password valid]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="64.0" y="559.4" width="100.0" height="21.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_0_sep_0_guard" value="[invalid password]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="32.0" y="1067.3" width="112.0" height="13.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_1_guard" value="[MFA enabled]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="111.0" y="592.9" width="82.0" height="21.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_2_guard" value="[fan-out]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="647.0" y="1220.3" width="58.0" height="21.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_2_sep_0_guard" value="[metrics]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="615.0" y="1292.3" width="58.0" height="13.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_3_guard" value="[every 5 min]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="297.0" y="1378.8" width="82.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="msg_0" value="1. enter email + password" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">

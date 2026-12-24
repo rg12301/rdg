@@ -1701,3 +1701,82 @@ sequence:
         }
     }
 }
+
+/// A fragment guard reads like a message label (docs section 100): it sits on a plate of
+/// the label background drawn over the lifelines and activation bars, and starts past a
+/// bar in its row. Guards had no plate and were drawn first, so a lifeline ran through
+/// nearly every one, and a guard starting on an active participant lost its `[` under the bar.
+#[test]
+fn test_a_fragment_guard_sits_on_a_plate_clear_of_activation_bars() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - loop: until the job is ready
+    steps:
+      - {from: b, to: c, label: poll}
+      - {from: c, to: b, label: status, style: reply}
+  - alt: found
+    steps:
+      - {from: b, to: a, label: done, style: reply}
+    else:
+      label: the store is still busy
+      steps:
+        - {from: b, to: a, label: later, style: reply}
+";
+    let tokens = rdg_layout::DesignTokens::default();
+    let (bar_w, cw) = (tokens.seq_activation_width, tokens.char_width(tokens.edge_label_font_size));
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let lifelines: Vec<(usize, f64, f64, f64)> = tags("<line")
+        .into_iter()
+        .filter(|(_, tag)| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|(i, tag)| (i, attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    let bars: Vec<(usize, (f64, f64, f64, f64))> = tags("<rect").into_iter().filter(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|(i, tag)| (i, rect(tag))).collect();
+    let guards: Vec<(usize, &str, f64, f64)> = tags("<text")
+        .into_iter()
+        .filter_map(|(i, tag)| {
+            let body = svg[i..].split('>').nth(1).unwrap().split('<').next().unwrap();
+            body.starts_with('[').then(|| (i, body, attr(tag, "x").unwrap(), attr(tag, "y").unwrap()))
+        })
+        .collect();
+    assert_eq!(guards.len(), 3, "{guards:?}");
+    assert!(lifelines.len() == 3 && !bars.is_empty(), "{lifelines:?} {bars:?}");
+    // The yaml makes the defect: a lifeline runs through a guard, and a guard beside the
+    // loop's tab would start in Server's bar.
+    let crossed = guards.iter().any(|&(_, g, x, _)| lifelines.iter().any(|&(_, lx, _, _)| x < lx && lx < x + g.chars().count() as f64 * cw));
+    assert!(crossed, "a lifeline passes under a guard: {guards:?} {lifelines:?}");
+    for &(at, g, x, y) in &guards {
+        assert!(lifelines.iter().all(|l| l.0 < at) && bars.iter().all(|b| b.0 < at), "{g} is drawn after every lifeline and bar");
+        let (plate_at, plate) = tags("<rect").into_iter().rfind(|(i, _)| *i < at).expect("a rect before the guard");
+        assert!(svg[plate_at..at].matches('<').count() == 1, "{g}: its plate is the element just before it");
+        let (px, py, pw, ph) = rect(plate);
+        let tw = g.chars().count() as f64 * cw;
+        assert!(px <= x && px + pw >= x + tw && py < y && py + ph > y, "{g}: the plate {:?} is behind its text at {x}, {y}", (px, py, pw, ph));
+        for &(_, (bx, by, bw, bh)) in &bars {
+            assert!(!(bx < px + pw && bx + bw > px && by < py + ph && by + bh > py), "{g}: the plate {:?} is on the bar {:?}", (px, py, pw, ph), (bx, by, bw, bh));
+        }
+    }
+
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let last_lifeline = xml.rfind("_lifeline\"").expect("lifeline cells");
+    let last_bar = xml.rfind("id=\"seq_activation_").expect("bar cells");
+    let cells: Vec<(usize, &str)> = xml.match_indices("_guard\"").map(|(i, _)| (i, xml[i..].split('>').next().unwrap())).collect();
+    assert_eq!(cells.len(), 3, "{cells:?}");
+    for &(at, cell) in &cells {
+        assert!(at > last_lifeline && at > last_bar, "draw.io: the guard is drawn over the lifelines and bars: {cell}");
+        assert!(cell.contains("labelBackgroundColor=#"), "draw.io: the guard has a label background: {cell}");
+    }
+}

@@ -20,23 +20,14 @@
         <mxCell id="seq_frag_0" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=34;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="24.0" y="433.9" width="1333.0" height="973.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_frag_0_guard" value="[payment succeeded]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="64.0" y="433.9" width="118.0" height="21.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_0_sep_0" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="24.0" y="1107.3" as="sourcePoint"/>
             <mxPoint x="1357.0" y="1107.3" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_frag_0_sep_0_guard" value="[card declined]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="32.0" y="1108.3" width="94.0" height="13.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_1" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=34;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="71.0" y="546.4" width="1239.0" height="539.0" as="geometry"/>
-        </mxCell>
-        <mxCell id="seq_frag_1_guard" value="[shipment scheduled]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="111.0" y="546.4" width="124.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="seq_frag_1_sep_0" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -44,14 +35,8 @@
             <mxPoint x="1310.0" y="785.4" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_frag_1_sep_0_guard" value="[no carrier capacity]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="79.0" y="786.4" width="130.0" height="13.5" as="geometry"/>
-        </mxCell>
         <mxCell id="seq_frag_2" value="critical" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=64;height=22;fillColor=#eef1f5;strokeColor=#8b95a5;strokeWidth=1.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=1;align=left;verticalAlign=top;spacingLeft=4;spacingTop=-1;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="1431.3" width="374.0" height="98.0" as="geometry"/>
-        </mxCell>
-        <mxCell id="seq_frag_2_guard" value="[orchestrator crash]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="208.0" y="1431.3" width="124.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="client_lifeline" value="" style="endArrow=none;html=1;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=6 6;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -127,6 +112,21 @@
         </mxCell>
         <mxCell id="seq_activation_10" value="" style="rounded=0;html=1;fillColor=#b3ddd1;strokeColor=#059669;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="708.0" y="1237.3" width="10.0" height="39.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_0_guard" value="[payment succeeded]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="64.0" y="433.9" width="118.0" height="21.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_0_sep_0_guard" value="[card declined]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="32.0" y="1108.3" width="94.0" height="13.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_1_guard" value="[shipment scheduled]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="111.0" y="546.4" width="124.0" height="21.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_1_sep_0_guard" value="[no carrier capacity]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="79.0" y="786.4" width="130.0" height="13.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_frag_2_guard" value="[orchestrator crash]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
+          <mxGeometry x="208.0" y="1431.3" width="124.0" height="21.5" as="geometry"/>
         </mxCell>
         <mxCell id="msg_0" value="1. place order" style="edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;rounded=0;edgeStyle=none;jumpStyle=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">

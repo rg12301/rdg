@@ -130,16 +130,10 @@ pub fn render_sequence_svg(
         )?;
         let baseline = fr.y + fr.tab_h / 2.0 + lbl * 0.35;
         text_el(&mut w, &[("x", f1(fr.x + tokens.px(0.75))), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("font-weight", "bold".into()), ("fill", fs.tab_text.clone())], &fr.kind)?;
-        if let Some(g) = &fr.label {
-            text_el(&mut w, &[("x", f1(fr.x + tab_w + tokens.px(1.0))), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("fill", fs.guard_color.clone())], &format!("[{g}]"))?;
-        }
-        for (sy, guard) in &fr.separators {
+        for (sy, _, _) in &fr.separators {
             let mut a = vec![("x1", f1(fr.x)), ("y1", f1(*sy)), ("x2", f1(fr.x + fr.w)), ("y2", f1(*sy)), ("stroke", fs.stroke.clone()), ("stroke-width", f1(fs.width))];
             a.extend(dash_attr(Some(&fs.separator_dash)));
             el(&mut w, "line", &a)?;
-            if let Some(g) = guard {
-                text_el(&mut w, &[("x", f1(fr.x + tokens.px(1.0))), ("y", f1(sy + tokens.line_height(lbl) * 0.85)), ("font-size", format!("{lbl}")), ("fill", fs.guard_color.clone())], &format!("[{g}]"))?;
-            }
         }
     }
 
@@ -182,8 +176,22 @@ pub fn render_sequence_svg(
         el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
     }
 
-    // Messages.
+    // Fragment guards, each on a plate like a message label's, over the lifelines, bars and
+    // group borders (the layout set them clear of the bars, inside their frame).
     let lh = tokens.line_height(lbl);
+    for fr in &seq.fragments {
+        let tab = fr.label.as_ref().map(|g| (g, fr.label_x, fr.y + fr.tab_h / 2.0 + lbl * 0.35));
+        let seps = fr.separators.iter().filter_map(|(sy, g, x)| g.as_ref().map(|g| (g, *x, sy + lh * 0.85)));
+        for (g, x, baseline) in tab.into_iter().chain(seps) {
+            let text = format!("[{g}]");
+            let tw = text.chars().count() as f64 * cw;
+            let top = baseline - lbl * 0.35 - lh / 2.0;
+            el(&mut w, "rect", &[("x", f1(x - MESSAGE_LABEL_PAD / 2.0)), ("y", f1(top)), ("width", f1(tw + MESSAGE_LABEL_PAD)), ("height", f1(lh)), ("fill", theme.edge_label.background.clone())])?;
+            text_el(&mut w, &[("x", f1(x)), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("fill", st.fragment.guard_color.clone())], &text)?;
+        }
+    }
+
+    // Messages.
     for (msg, (look, head)) in seq.messages.iter().zip(&looks) {
         let lines = message_label_lines(compiled, msg.edge_idx);
         let color = message_label_color(theme, look);

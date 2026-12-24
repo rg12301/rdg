@@ -8,28 +8,21 @@
   <rect x="24.0" y="347.1" width="998.0" height="667.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 24.0 347.1 H 58.0 V 362.6 L 52.0 368.6 H 24.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="30.0" y="361.3" font-size="10" font-weight="bold" fill="#111827">par</text>
-  <text x="66.0" y="361.3" font-size="10" fill="#5b6474">[approval and polling]</text>
   <line x1="24.0" y1="655.0" x2="1022.0" y2="655.0" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <rect x="71.0" y="680.5" width="802.0" height="321.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 71.0 680.5 H 111.0 V 696.0 L 105.0 702.0 H 71.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="77.0" y="694.8" font-size="10" font-weight="bold" fill="#111827">loop</text>
-  <text x="119.0" y="694.8" font-size="10" fill="#5b6474">[every interval seconds]</text>
   <rect x="124.0" y="753.5" width="696.0" height="236.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 124.0 753.5 H 158.0 V 769.0 L 152.0 775.0 H 124.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="130.0" y="767.8" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <text x="166.0" y="767.8" font-size="10" fill="#5b6474">[pending]</text>
   <line x1="124.0" y1="824.5" x2="820.0" y2="824.5" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="132.0" y="836.0" font-size="10" fill="#5b6474">[slow_down]</text>
   <line x1="124.0" y1="937.0" x2="820.0" y2="937.0" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="132.0" y="948.5" font-size="10" fill="#5b6474">[approved]</text>
   <rect x="207.0" y="1283.0" width="613.0" height="100.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 207.0 1283.0 H 241.0 V 1298.5 L 235.0 1304.5 H 207.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="213.0" y="1297.3" font-size="10" font-weight="bold" fill="#111827">opt</text>
-  <text x="249.0" y="1297.3" font-size="10" fill="#5b6474">[access token expired]</text>
   <rect x="139.0" y="1407.5" width="1055.0" height="242.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 139.0 1407.5 H 173.0 V 1423.0 L 167.0 1429.0 H 139.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="145.0" y="1421.8" font-size="10" font-weight="bold" fill="#111827">opt</text>
-  <text x="181.0" y="1421.8" font-size="10" fill="#5b6474">[user revokes]</text>
   <line x1="24.0" y1="1252.3" x2="1212.0" y2="1252.3" stroke="#c3c9d3" stroke-width="1.0"/>
   <rect x="595.0" y="1245.5" width="46.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
   <text x="618.0" y="1255.8" text-anchor="middle" font-size="10" fill="#5b6474">later</text>
@@ -49,6 +42,20 @@
   <rect x="773.0" y="1142.5" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
   <rect x="773.0" y="1332.0" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
   <rect x="1147.0" y="1535.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="64.0" y="351.1" width="136.0" height="13.5" fill="#f7f8fa"/>
+  <text x="66.0" y="361.3" font-size="10" fill="#5b6474">[approval and polling]</text>
+  <rect x="117.0" y="684.5" width="148.0" height="13.5" fill="#f7f8fa"/>
+  <text x="119.0" y="694.8" font-size="10" fill="#5b6474">[every interval seconds]</text>
+  <rect x="164.0" y="757.5" width="58.0" height="13.5" fill="#f7f8fa"/>
+  <text x="166.0" y="767.8" font-size="10" fill="#5b6474">[pending]</text>
+  <rect x="130.0" y="825.8" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="132.0" y="836.0" font-size="10" fill="#5b6474">[slow_down]</text>
+  <rect x="130.0" y="938.3" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <text x="132.0" y="948.5" font-size="10" fill="#5b6474">[approved]</text>
+  <rect x="247.0" y="1287.0" width="136.0" height="13.5" fill="#f7f8fa"/>
+  <text x="249.0" y="1297.3" font-size="10" fill="#5b6474">[access token expired]</text>
+  <rect x="179.0" y="1411.5" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <text x="181.0" y="1421.8" font-size="10" fill="#5b6474">[user revokes]</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 254.0 194.6 H 773.0"/>
   <rect x="256.0" y="177.1" width="178.0" height="13.5" fill="#f7f8fa"/>
   <text x="345.0" y="187.9" text-anchor="middle" font-size="10" fill="#5b6474">1. POST /device_authorization</text>

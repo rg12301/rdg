@@ -165,19 +165,9 @@ pub fn render_sequence_drawio(
             fr.tab_h, fs.tab_fill, fs.stroke, fs.width, f.family, fs.tab_text, tokens.px(0.5)
         );
         write_vertex(&mut w, &format!("seq_frag_{i}"), &esc(&fr.kind), &style, (fr.x, fr.y, fr.w, fr.h))?;
-        if let Some(g) = &fr.label {
-            let text = format!("[{g}]");
-            let tw = text.chars().count() as f64 * cw + 4.0;
-            write_vertex(&mut w, &format!("seq_frag_{i}_guard"), &esc(&text), &text_style(&fs.guard_color, lbl, false, "left"), (fr.x + tab_w + tokens.px(0.75), fr.y, tw, fr.tab_h))?;
-        }
-        for (j, (sy, guard)) in fr.separators.iter().enumerate() {
+        for (j, (sy, _, _)) in fr.separators.iter().enumerate() {
             let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", fs.stroke, fs.width, dash_style(Some(&fs.separator_dash)));
             write_line(&mut w, &format!("seq_frag_{i}_sep_{j}"), "", &style, &[(fr.x, *sy), (fr.x + fr.w, *sy)], None)?;
-            if let Some(g) = guard {
-                let text = format!("[{g}]");
-                let tw = text.chars().count() as f64 * cw + 4.0;
-                write_vertex(&mut w, &format!("seq_frag_{i}_sep_{j}_guard"), &esc(&text), &text_style(&fs.guard_color, lbl, false, "left"), (fr.x + tokens.px(1.0), *sy + 1.0, tw, lh))?;
-            }
         }
     }
 
@@ -221,6 +211,20 @@ pub fn render_sequence_drawio(
         let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
         let style = format!("rounded=0;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.25;connectable=0;");
         write_vertex(&mut w, &format!("seq_activation_{i}"), "", &style, (a.x, a.y0, a.width, a.y1 - a.y0))?;
+    }
+
+    // Fragment guards, after the lifelines and bars so they draw over them, on the label
+    // background as message labels are (the layout set them clear of the bars). The cells
+    // keep their old offsets from the text x: the tab guard's a quarter unit left of it.
+    let guard_style = format!("{}labelBackgroundColor={};", text_style(&fs.guard_color, lbl, false, "left"), theme.edge_label.background);
+    for (i, fr) in seq.fragments.iter().enumerate() {
+        let tab = fr.label.as_ref().map(|g| (format!("seq_frag_{i}_guard"), g, (fr.label_x - tokens.px(0.25), fr.y, fr.tab_h)));
+        let seps = fr.separators.iter().enumerate().filter_map(|(j, (sy, g, x))| g.as_ref().map(|g| (format!("seq_frag_{i}_sep_{j}_guard"), g, (*x, *sy + 1.0, lh))));
+        for (id, g, (x, y, h)) in tab.into_iter().chain(seps) {
+            let text = format!("[{g}]");
+            let tw = text.chars().count() as f64 * cw + 4.0;
+            write_vertex(&mut w, &id, &esc(&text), &guard_style, (x, y, tw, h))?;
+        }
     }
 
     // Messages, their labels above the arrow (right of a self-call's loop).

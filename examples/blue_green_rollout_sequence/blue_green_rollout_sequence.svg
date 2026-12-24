@@ -6,21 +6,16 @@
   <rect x="402.0" y="394.5" width="359.0" height="100.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 402.0 394.5 H 442.0 V 410.0 L 436.0 416.0 H 402.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="408.0" y="408.8" font-size="10" font-weight="bold" fill="#111827">loop</text>
-  <text x="450.0" y="408.8" font-size="10" fill="#5b6474">[until ready or timeout 10m]</text>
   <rect x="24.0" y="647.5" width="1093.0" height="515.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 24.0 647.5 H 64.0 V 663.0 L 58.0 669.0 H 24.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="30.0" y="661.8" font-size="10" font-weight="bold" fill="#111827">loop</text>
-  <text x="72.0" y="661.8" font-size="10" fill="#5b6474">[10% → 50% → 100%]</text>
   <rect x="77.0" y="760.0" width="987.0" height="390.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 77.0 760.0 H 111.0 V 775.5 L 105.0 781.5 H 77.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="83.0" y="774.2" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <text x="119.0" y="774.2" font-size="10" fill="#5b6474">[SLO met]</text>
   <line x1="77.0" y1="831.0" x2="1064.0" y2="831.0" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="85.0" y="842.5" font-size="10" fill="#5b6474">[SLO breached]</text>
   <rect x="219.0" y="1077.5" width="295.0" height="61.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 219.0 1077.5 H 265.0 V 1093.0 L 259.0 1099.0 H 219.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="225.0" y="1091.8" font-size="10" font-weight="bold" fill="#111827">break</text>
-  <text x="273.0" y="1091.8" font-size="10" fill="#5b6474">[rolled back]</text>
   <line x1="124.0" y1="116.2" x2="124.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="278.0" y1="104.0" x2="278.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="455.0" y1="134.0" x2="455.0" y2="1372.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -34,6 +29,16 @@
   <rect x="1179.0" y="584.0" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="1017.0" y="736.0" width="10.0" height="73.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="1017.0" y="831.0" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="448.0" y="398.5" width="172.0" height="13.5" fill="#f7f8fa"/>
+  <text x="450.0" y="408.8" font-size="10" fill="#5b6474">[until ready or timeout 10m]</text>
+  <rect x="70.0" y="651.5" width="112.0" height="13.5" fill="#f7f8fa"/>
+  <text x="72.0" y="661.8" font-size="10" fill="#5b6474">[10% → 50% → 100%]</text>
+  <rect x="117.0" y="764.0" width="58.0" height="13.5" fill="#f7f8fa"/>
+  <text x="119.0" y="774.2" font-size="10" fill="#5b6474">[SLO met]</text>
+  <rect x="83.0" y="832.2" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <text x="85.0" y="842.5" font-size="10" fill="#5b6474">[SLO breached]</text>
+  <rect x="271.0" y="1081.5" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <text x="273.0" y="1091.8" font-size="10" fill="#5b6474">[rolled back]</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 124.0 177.5 H 278.0"/>
   <rect x="160.0" y="160.0" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="201.0" y="170.8" text-anchor="middle" font-size="10" fill="#5b6474">1. tag v2.4.0</text>

@@ -102,14 +102,16 @@ pub struct SeqNote {
 pub struct SeqFragment {
     pub kind: String,
     pub label: Option<String>,
+    /// Where the tab guard's text starts (beside the tab, or past an activation bar).
+    pub label_x: f64,
     pub x: f64,
     pub y: f64,
     pub w: f64,
     pub h: f64,
     /// Height of the keyword tab.
     pub tab_h: f64,
-    /// `(y, guard)` of each `else` / `and` separator.
-    pub separators: Vec<(f64, Option<String>)>,
+    /// `(y, guard, guard text x)` of each `else` / `and` separator.
+    pub separators: Vec<(f64, Option<String>, f64)>,
     pub depth: usize,
 }
 
@@ -228,6 +230,17 @@ fn fragment_header_w(kind: &str, sections: &[(Option<String>, Vec<SeqItem>)], t:
         .map(|g| (g.chars().count() + 2) as f64 * m.lbl_cw)
         .fold(0.0, f64::max);
     tab + guard + t.px(2.0)
+}
+
+/// Where a guard's text of width `w` starts: at `x`, or past the right side of each
+/// activation bar (`bars`, x ranges at the guard's height) its plate would overlap, with
+/// the plate `clear` from it.
+fn guard_x(mut x: f64, w: f64, bars: &[(f64, f64)], clear: f64) -> f64 {
+    let half = MESSAGE_LABEL_PAD / 2.0;
+    while let Some(&(_, r)) = bars.iter().find(|&&(l, r)| l < x + w + half && r > x - half) {
+        x = r + half + clear;
+    }
+    x
 }
 
 /// Participant box size: a card sized to its label, or an actor figure with the label
@@ -688,6 +701,35 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         open: Vec::new(),
         bounds: Vec::new(),
     };
+    // A bar's y range as far as the walk has come: `None` before its start, open to the
+    // end while its end is still ahead.
+    let bar_span = |iv: &Interval, st: &Walk, lifeline_y0: &HashMap<NodeIndex, f64>| -> Option<(f64, f64)> {
+        let y0 = match iv.from {
+            Some(b) => *st.bounds.get(b)?,
+            None if iv.start >= st.k => return None,
+            // A participant created by the opening message starts its bar under its box.
+            None if msgs[iv.start].create && msgs[iv.start].dst == iv.node => lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start]),
+            None => st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 },
+        };
+        let y1 = match iv.until {
+            Some(b) => st.bounds.get(b).copied().unwrap_or(f64::INFINITY),
+            // A restored bar may end at its operand's first message.
+            None if iv.end > iv.start || iv.from.is_some() => {
+                if iv.end < st.k { st.ys[iv.end] + st.loop_hs[iv.end] } else { f64::INFINITY }
+            }
+            None => y0 + t.px(2.0),
+        };
+        Some((y0, y1.max(y0 + t.px(1.0))))
+    };
+    // The x ranges of the bars open somewhere in `ya..yb`.
+    type BarsIn<'a> = dyn Fn(&Walk, &HashMap<NodeIndex, f64>, f64, f64) -> Vec<(f64, f64)> + 'a;
+    let bars_in = |st: &Walk, lifeline_y0: &HashMap<NodeIndex, f64>, ya: f64, yb: f64| -> Vec<(f64, f64)> {
+        intervals
+            .iter()
+            .filter(|iv| bar_span(iv, st, lifeline_y0).is_some_and(|(y0, y1)| y0 < yb && y1 > ya))
+            .map(|iv| (bar_left(iv), bar_left(iv) + m.bar_w))
+            .collect()
+    };
 
     #[allow(clippy::too_many_arguments)]
     fn walk(
@@ -703,6 +745,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         pos_of: &HashMap<NodeIndex, usize>,
         px_of: &[f64],
         attach: &dyn Fn(NodeIndex, usize, f64, bool) -> f64,
+        bars_in: &BarsIn,
         group_edges: &[f64],
         positions: &mut HashMap<NodeIndex, NodeLayout>,
         lifeline_y0: &mut HashMap<NodeIndex, f64>,
@@ -815,7 +858,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     let slot = st.fragments.len();
                     let tab_h = m.lbl_lh + t.px(1.0);
                     let top = st.cursor + t.px(0.5);
-                    st.fragments.push(SeqFragment { kind: kind.clone(), label: sections[0].0.clone(), x: 0.0, y: top, w: 0.0, h: 0.0, tab_h, separators: Vec::new(), depth });
+                    st.fragments.push(SeqFragment { kind: kind.clone(), label: sections[0].0.clone(), label_x: 0.0, x: 0.0, y: top, w: 0.0, h: 0.0, tab_h, separators: Vec::new(), depth });
                     st.cursor = top + tab_h + t.px(1.0);
                     let mut inner: Option<(f64, f64)> = None;
                     let mut seps = Vec::new();
@@ -835,7 +878,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         if conditional {
                             st.open.push((st.cursor, Vec::new()));
                         }
-                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, group_edges, positions, lifeline_y0) {
+                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, bars_in, group_edges, positions, lifeline_y0) {
                             grow(&mut inner, a, b);
                         }
                         if conditional {
@@ -849,7 +892,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     // bar, never under it.
                     let pad = m.bar_w / 2.0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0);
                     let (mut x0, mut x1) = inner.map_or((px_of[0] - sizes[0].0 / 2.0, px_of[px_of.len() - 1] + sizes[sizes.len() - 1].0 / 2.0), |(a, b)| (a - pad, b + pad));
-                    let need = fragment_header_w(kind, sections, t, m);
+                    let mut need = fragment_header_w(kind, sections, t, m);
                     if x1 - x0 < need {
                         let c = (x0 + x1) / 2.0;
                         (x0, x1) = (c - need / 2.0, c + need / 2.0);
@@ -860,15 +903,35 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     // The left side keeps its full padding (the keyword tab); the right
                     // keeps half a bar and the frame margin, or its full padding where a
                     // nested frame reaches it, so nesting gaps stay.
-                    if let Some((a, b)) = inner {
-                        let clear = t.px(1.5);
+                    let clear = t.px(1.5);
+                    if let Some((a, _)) = inner {
+                        x0 = clear_of(x0, a, group_edges, clear, |x| x <= a - pad && x1 - x >= need);
+                    }
+                    // Each guard (on a plate over lifelines) starts past any activation bar
+                    // in its row (a separator's row is as tall as the tab), and the header
+                    // grows to hold it where it lands.
+                    let mut place = |g: &str, x: f64, y: f64| {
+                        let w = (g.chars().count() + 2) as f64 * m.lbl_cw;
+                        let gx = guard_x(x, w, &bars_in(st, lifeline_y0, y, y + tab_h), t.px(0.25));
+                        need = need.max(gx - x0 + w + t.px(1.5));
+                        gx
+                    };
+                    let label_x = sections[0].0.as_deref().map_or(0.0, |g| place(g, x0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0), top));
+                    let seps: Vec<_> = seps
+                        .into_iter()
+                        .map(|(sy, g)| {
+                            let x = g.as_deref().map_or(0.0, |g| place(g, x0 + t.px(1.0), sy));
+                            (sy, g, x)
+                        })
+                        .collect();
+                    x1 = x1.max(x0 + need);
+                    if let Some((_, b)) = inner {
                         let nested_right = st.fragments[slot + 1..].iter().any(|f| f.depth == depth + 1 && f.x + f.w >= b - 1e-6);
                         let right_pad = if nested_right { pad } else { m.bar_w / 2.0 + t.px(3.0) };
-                        x0 = clear_of(x0, a, group_edges, clear, |x| x <= a - pad && x1 - x >= need);
                         x1 = clear_of(x1, b, group_edges, clear, |x| x >= b + right_pad && x - x0 >= need);
                     }
                     let f = &mut st.fragments[slot];
-                    (f.x, f.w, f.h, f.separators) = (x0, x1 - x0, bottom - top, seps);
+                    (f.label_x, f.x, f.w, f.h, f.separators) = (label_x, x0, x1 - x0, bottom - top, seps);
                     grow(&mut ext, x0, x1);
                 }
                 SeqItem::Divider(label) => {
@@ -880,25 +943,14 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
         ext
     }
-    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &group_edges, &mut positions, &mut lifeline_y0);
+    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &bars_in, &group_edges, &mut positions, &mut lifeline_y0);
 
     let bottom = st.cursor + t.px(1.0);
     let activations: Vec<SeqActivation> = intervals
         .iter()
         .map(|iv| {
-            let y0 = match iv.from {
-                Some(b) => st.bounds[b],
-                // A participant created by the opening message starts its bar under its box.
-                None if msgs[iv.start].create && msgs[iv.start].dst == iv.node => lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start]),
-                None => st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 },
-            };
-            let y1 = match iv.until {
-                Some(b) => st.bounds[b],
-                // A restored bar may end at its operand's first message.
-                None if iv.end > iv.start || iv.from.is_some() => st.ys[iv.end] + st.loop_hs[iv.end],
-                None => y0 + t.px(2.0),
-            };
-            SeqActivation { node: iv.node, x: bar_left(iv), y0, y1: y1.max(y0 + t.px(1.0)), width: m.bar_w }
+            let (y0, y1) = bar_span(iv, &st, &lifeline_y0).expect("the walk has met every message");
+            SeqActivation { node: iv.node, x: bar_left(iv), y0, y1, width: m.bar_w }
         })
         .collect();
     // Each participant's lifeline, cut at each destroy and resumed after the operand it
@@ -989,6 +1041,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     }
     for f in &mut st.fragments {
         f.x += dx;
+        f.label_x += dx;
+        f.separators.iter_mut().for_each(|s| s.2 += dx);
     }
     for (msg, at) in st.messages.iter_mut().zip(&label_at) {
         msg.from_x += dx;
@@ -1288,6 +1342,25 @@ mod tests {
         let bar = s.activations.iter().find(|a| a.node == c.node_map["b"]).expect("b's bar");
         assert!(x1 <= bar.x || x0 >= bar.x + bar.width, "clear of b's bar: {x0}..{x1} {bar:?}");
         assert!((msg.label_x - (msg.from_x + msg.to_x) / 2.0).abs() > 1.0, "moved off the middle");
+    }
+
+    #[test]
+    fn a_guard_starts_past_an_activation_bar_in_its_row() {
+        // b is mid-call when the loop starts and is the loop's leftmost participant, so
+        // beside the tab its guard would start in b's bar: it starts past the bar, and the
+        // frame still holds it.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - loop: until the job is ready\n    steps:\n      - {from: b, to: c, label: poll}\n      - {from: c, to: b, label: status, style: reply}\n  - {from: b, to: a, label: done, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let f = &s.fragments[0];
+        let m = Metrics::new(&LayoutConfig::default().tokens);
+        let w = (f.label.as_deref().expect("a guard").chars().count() + 2) as f64 * m.lbl_cw;
+        let (x0, x1) = (f.label_x - MESSAGE_LABEL_PAD / 2.0, f.label_x + w + MESSAGE_LABEL_PAD / 2.0);
+        let bar = s.activations.iter().find(|a| a.node == c.node_map["b"] && a.y0 < f.y + f.tab_h && a.y1 > f.y).expect("b's bar in the tab row");
+        assert!(x0 >= bar.x + bar.width, "the guard's plate {x0}..{x1} starts past b's bar {bar:?}");
+        assert!(x1 < f.x + f.w, "inside the frame: {x1} {f:?}");
     }
 
     #[test]

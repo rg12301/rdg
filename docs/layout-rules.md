@@ -4256,3 +4256,42 @@ Tests: `look::tests::an_edge_label_reaches_aa_unless_the_author_chose_its_colour
 written, a passing colour is unchanged) and `test_an_edge_label_reaches_aa_contrast`
 (cli: a plain and an async label in the light theme and both in the dark theme reach
 4.5:1 in SVG and draw.io, and the lines keep `#8b95a5`, `#ea580c` and `#64748b`).
+
+## 100. A fragment guard sits on a plate, clear of activation bars (2026-12-24)
+
+A fragment's guard, the `[until ready]` beside a `loop`, `alt`, `opt`, `break`, `par` or
+`critical` tab and each operand's guard such as `[declined]` under an `else` / `and`
+separator, had no backing and was drawn before the lifelines and activation bars. Across
+the seven bundled sequence examples with guards, a dashed lifeline ran through 35 of the
+41 guards (in login_sequence the User lifeline through `[password valid]`). In
+incident_response_sequence the `break [rate < 1%]` guard started at x 477, on Runbook
+bot's lifeline, and that participant's opaque activation bar (x 472-482) was drawn over
+it and hid the `[`. In oauth_device_flow `[approval and polling]` crossed the "User
+devices" group's left border.
+
+The rule: a guard reads like a message label. It sits on a plate of
+`edge_label.background` as wide as its text plus the message label padding
+(`MESSAGE_LABEL_PAD`) and one line high, drawn after the lifelines, activation bars and
+group boxes, so they run under it. The plate stays inside its frame: in the tab's row it
+is half a unit under the frame's top line, under a separator it starts below the dashed
+line, and the frame's sides hold it. Where the plate would overlap an activation bar in
+the guard's row, the guard starts past that bar's right side with the plate a quarter
+unit clear of it, again past any bar it then meets. The layout decides this x (the bars'
+heights as far as its walk has reached, a bar still open counting as open to the end)
+and carries it on `SeqFragment` (`label_x` for the tab guard, the third field of each
+separator), so both renderers read one number; the fragment's header width grows to hold
+a shifted guard, its right side moving out. The text stays where it was otherwise: in
+the examples only the break guard moves, from x 477 to 486, and no frame or canvas
+changes size. draw.io writes the guard cells after the lifeline and bar cells (later
+cells draw on top) with `labelBackgroundColor` set to the label background, as message
+labels carry it. No option, flag or theme key is added.
+
+Untouched: messages, their labels, notes, frames, separators, keyword tabs, dividers and
+every non-sequence diagram; the drawings change only by the plates and the one shifted
+guard. Tests: `sequence::tests::a_guard_starts_past_an_activation_bar_in_its_row`
+(layout: a loop whose leftmost participant is mid-call puts its guard's plate past that
+participant's bar and inside the frame) and
+`test_a_fragment_guard_sits_on_a_plate_clear_of_activation_bars` (cli: in SVG each guard
+comes after every lifeline and bar, has a backdrop rect just before it that covers its
+text, and does not overlap a bar; in draw.io each guard cell comes after the lifeline
+and bar cells and has a label background).

@@ -8,19 +8,14 @@
   <rect x="24.0" y="433.9" width="1333.0" height="973.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 24.0 433.9 H 58.0 V 449.4 L 52.0 455.4 H 24.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="30.0" y="448.1" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <text x="66.0" y="448.1" font-size="10" fill="#5b6474">[payment succeeded]</text>
   <line x1="24.0" y1="1107.3" x2="1357.0" y2="1107.3" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="32.0" y="1118.8" font-size="10" fill="#5b6474">[card declined]</text>
   <rect x="71.0" y="546.4" width="1239.0" height="539.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 71.0 546.4 H 105.0 V 561.9 L 99.0 567.9 H 71.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="77.0" y="560.6" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <text x="113.0" y="560.6" font-size="10" fill="#5b6474">[shipment scheduled]</text>
   <line x1="71.0" y1="785.4" x2="1310.0" y2="785.4" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="79.0" y="796.8" font-size="10" fill="#5b6474">[no carrier capacity]</text>
   <rect x="138.0" y="1431.3" width="374.0" height="98.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 138.0 1431.3 H 202.0 V 1446.8 L 196.0 1452.8 H 138.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="144.0" y="1445.6" font-size="10" font-weight="bold" fill="#111827">critical</text>
-  <text x="210.0" y="1445.6" font-size="10" fill="#5b6474">[orchestrator crash]</text>
   <line x1="118.0" y1="148.8" x2="118.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="325.0" y1="168.8" x2="325.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="536.0" y1="138.8" x2="536.0" y2="1557.3" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -39,6 +34,16 @@
   <rect x="320.0" y="1107.3" width="10.0" height="288.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="890.0" y="1107.3" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="708.0" y="1237.3" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="64.0" y="437.9" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <text x="66.0" y="448.1" font-size="10" fill="#5b6474">[payment succeeded]</text>
+  <rect x="30.0" y="1108.6" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="32.0" y="1118.8" font-size="10" fill="#5b6474">[card declined]</text>
+  <rect x="111.0" y="550.4" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <text x="113.0" y="560.6" font-size="10" fill="#5b6474">[shipment scheduled]</text>
+  <rect x="77.0" y="786.6" width="130.0" height="13.5" fill="#f7f8fa"/>
+  <text x="79.0" y="796.8" font-size="10" fill="#5b6474">[no carrier capacity]</text>
+  <rect x="208.0" y="1435.3" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <text x="210.0" y="1445.6" font-size="10" fill="#5b6474">[orchestrator crash]</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 118.0 212.3 H 320.0"/>
   <rect x="175.0" y="194.8" width="88.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="205.7" text-anchor="middle" font-size="10" fill="#5b6474">1. place order</text>

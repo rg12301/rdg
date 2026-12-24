@@ -8,26 +8,20 @@
   <rect x="244.0" y="285.9" width="1034.6" height="124.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 244.0 285.9 H 278.0 V 301.4 L 272.0 307.4 H 244.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="250.0" y="300.1" font-size="10" font-weight="bold" fill="#111827">par</text>
-  <text x="286.0" y="300.1" font-size="10" fill="#5b6474">[notify]</text>
   <line x1="244.0" y1="356.9" x2="1278.6" y2="356.9" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <rect x="41.0" y="512.9" width="844.6" height="327.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 41.0 512.9 H 81.0 V 528.4 L 75.0 534.4 H 41.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="47.0" y="527.1" font-size="10" font-weight="bold" fill="#111827">loop</text>
-  <text x="89.0" y="527.1" font-size="10" fill="#5b6474">[up to 3 attempts]</text>
   <rect x="423.0" y="767.4" width="315.0" height="61.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 423.0 767.4 H 469.0 V 782.9 L 463.0 788.9 H 423.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="429.0" y="781.6" font-size="10" font-weight="bold" fill="#111827">break</text>
-  <text x="477.0" y="781.6" font-size="10" fill="#5b6474">[rate &lt; 1%]</text>
   <rect x="616.0" y="864.4" width="662.6" height="437.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 616.0 864.4 H 650.0 V 879.9 L 644.0 885.9 H 616.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="622.0" y="878.6" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <text x="658.0" y="878.6" font-size="10" fill="#5b6474">[still failing]</text>
   <line x1="616.0" y1="1198.8" x2="1278.6" y2="1198.8" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="624.0" y="1210.3" font-size="10" fill="#5b6474">[mitigated]</text>
   <rect x="765.6" y="1076.3" width="357.0" height="100.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 765.6 1076.3 H 829.6 V 1091.8 L 823.6 1097.8 H 765.6 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="771.6" y="1090.6" font-size="10" font-weight="bold" fill="#111827">critical</text>
-  <text x="837.6" y="1090.6" font-size="10" fill="#5b6474">[rollback]</text>
   <line x1="24.0" y1="1332.1" x2="1286.6" y2="1332.1" stroke="#c3c9d3" stroke-width="1.0"/>
   <rect x="617.3" y="1325.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
   <text x="655.3" y="1335.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
@@ -43,6 +37,18 @@
   <rect x="84.0" y="640.9" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="832.6" y="1125.3" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
   <rect x="674.0" y="1378.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
+  <rect x="284.0" y="289.9" width="52.0" height="13.5" fill="#f7f8fa"/>
+  <text x="286.0" y="300.1" font-size="10" fill="#5b6474">[notify]</text>
+  <rect x="87.0" y="516.9" width="112.0" height="13.5" fill="#f7f8fa"/>
+  <text x="89.0" y="527.1" font-size="10" fill="#5b6474">[up to 3 attempts]</text>
+  <rect x="484.0" y="771.4" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="486.0" y="781.6" font-size="10" fill="#5b6474">[rate &lt; 1%]</text>
+  <rect x="656.0" y="868.4" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="658.0" y="878.6" font-size="10" fill="#5b6474">[still failing]</text>
+  <rect x="622.0" y="1200.1" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="624.0" y="1210.3" font-size="10" fill="#5b6474">[mitigated]</text>
+  <rect x="835.6" y="1080.3" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <text x="837.6" y="1090.6" font-size="10" fill="#5b6474">[rollback]</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 89.0 212.3 H 291.0"/>
   <rect x="113.0" y="194.8" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="190.0" y="205.7" text-anchor="middle" font-size="10" fill="#c64a0a">1. alert: error rate &gt; 5%</text>
