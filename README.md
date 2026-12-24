@@ -143,12 +143,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     error; docs section 214.
   - *Radar charts*: `diagram_type: radar` draws up to three `series` over 3 to 8
     `axes`: spokes from 12 o'clock clockwise, zero at the centre, concentric
-    polygon rings at nice ticks valued on the first spoke only, and each series a
-    closed 2 px outline over a 15 % fill with a dot per value; spoke names sit
-    outside the rim, anchored away from it by their angle; `max` (or a spoke's own
-    `{name, max}`) sets the rim; fewer than 3 axes, a negative value or a missing
-    one is an error, past 8 axes a warning; polygons are draw.io stencils; docs
-    section 218.
+    polygon rings at nice ticks valued once, between the first two spokes where no
+    value's dot can meet them, and each series a closed 2 px outline over a 15 %
+    fill with a dot per value; spoke names sit outside the rim, anchored away from
+    it by their angle; `max` (or a spoke's own `{name, max}`) sets the rim; fewer
+    than 3 axes, a negative value or a missing one is an error, past 8 axes a
+    warning; polygons are draw.io stencils; docs sections 218 and 224.
   - *Histograms*: `diagram_type: histogram` bins one flat `values` list of raw
     numbers as d3 does (Sturges' count on round edges, or `bins`, or an exact
     `bin_width`), bars touching but for the 2 px gap over a continuous axis ticked on

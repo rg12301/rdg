@@ -3,9 +3,9 @@
 //!
 //! The centre is zero on every spoke, so a value is a distance from it on one shared,
 //! nice'd scale (or a spoke's own `max`). The grid is concentric polygons at the scale's
-//! ticks, labelled on the first spoke only. A series is an outline in its colour over a
-//! light translucent fill, with a dot at each value; spoke names sit outside the rim,
-//! anchored away from it by their angle.
+//! ticks, labelled once, between the first two spokes where no value lies. A series is
+//! an outline in its colour over a light translucent fill, with a dot at each value;
+//! spoke names sit outside the rim, anchored away from it by their angle.
 
 use std::f64::consts::TAU;
 
@@ -155,6 +155,14 @@ fn area(pts: &[(f64, f64)]) -> f64 {
     pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs()
 }
 
+/// How far `chip` keeps from the line through the centre along unit `u`: 0 when it
+/// straddles the line, else its nearest corner's distance.
+fn clearance(chip: &Card, u: (f64, f64)) -> f64 {
+    let side = |x: f64, y: f64| x * u.1 - y * u.0;
+    let d = [(chip.x, chip.y), (chip.x + chip.w, chip.y), (chip.x, chip.y + chip.h), (chip.x + chip.w, chip.y + chip.h)].map(|(x, y)| side(x, y));
+    if d.iter().all(|&v| v > 0.0) || d.iter().all(|&v| v < 0.0) { d.iter().fold(f64::INFINITY, |m, v| m.min(v.abs())) } else { 0.0 }
+}
+
 /// The scale every spoke without its own `max` shares: its rim value, its ring values
 /// (the rim last) and how the rings' labels are written.
 struct Scale {
@@ -293,15 +301,37 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
     }
 
-    // --- Ring values, on the first spoke only ---------------------------------------------------
-    // Over the series, each on a chip of the surface colour: a polygon may cross the
-    // spoke anywhere, and the number must still read. The chips start clear of the dots
-    // on that spoke.
+    // --- Ring values, between the first two spokes ----------------------------------------------
+    // Between spokes 0 and 1, where no value ever lies: each centred on its ring's edge
+    // there, at the point of that edge with equal room from both spokes (the bisector,
+    // give or take the chip's shape), on a chip of the surface colour drawn over the
+    // series so a crossing outline never hides the number. A chip must keep a dot's reach
+    // plus `tick_gap` from both spokes; near the centre the wedge is too narrow for some,
+    // and those are left out (the evenly spaced rings still read without them).
     if !own_scales {
         let pad = ctx.tokens.px(0.25);
+        let half = 0.5 / n as f64 * TAU;
+        let reach = ln.marker_radius + ln.marker_ring / 2.0 + rd.tick_gap;
+        let spokes = [polar(1.0, 0.0), polar(1.0, turn(1))];
+        // Along a ring's edge, from spoke 1 towards spoke 0.
+        let along = (spokes[0].0 - spokes[1].0, spokes[0].1 - spokes[1].1);
+        let along = (along.0 / along.0.hypot(along.1), along.1 / along.0.hypot(along.1));
         for &t in &shared.rings {
-            if let Shape::Text(text) = ctx.text(rd.tick_gap, -r * t / shared.max, &shared.format.format(t), Anchor::Start, Baseline::Middle, ax.label_size, false, &ax.label_color) {
-                let chip = Card { x: text.left() - pad, y: text.top(), w: text.width + 2.0 * pad, h: text.height, fill: Some(surface.clone()), radius: pad, underline: None, lines: vec![text] };
+            let rt = r * t / shared.max;
+            let (mx, my) = polar(rt * half.cos(), half / TAU);
+            let chip_at = |d: f64| match ctx.text(mx + d * along.0, my + d * along.1, &shared.format.format(t), Anchor::Middle, Baseline::Middle, ax.label_size, false, &ax.label_color) {
+                Shape::Text(text) => Some(Card { x: text.left() - pad, y: text.top(), w: text.width + 2.0 * pad, h: text.height, fill: Some(surface.clone()), radius: pad, underline: None, lines: vec![text] }),
+                _ => None,
+            };
+            // Room from spoke 0 shrinks as the chip slides towards it and room from spoke 1
+            // grows: halve the edge until they meet.
+            let (mut lo, mut hi) = (-rt * half.sin(), rt * half.sin());
+            for _ in 0..48 {
+                let d = (lo + hi) / 2.0;
+                let Some(chip) = chip_at(d) else { break };
+                if clearance(&chip, spokes[0]) > clearance(&chip, spokes[1]) { lo = d } else { hi = d }
+            }
+            if let Some(chip) = chip_at((lo + hi) / 2.0).filter(|c| spokes.iter().all(|&u| clearance(c, u) >= reach)) {
                 items.push(item(Role::Axis, None, None, Shape::Card(chip)));
             }
         }
@@ -386,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    fn the_grid_is_polygons_at_nice_ticks_labelled_on_the_first_spoke() {
+    fn the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes() {
         let s = scene(TWO);
         let (cx, cy) = centre(&s);
         let r = Theme::builtin("light").unwrap().chart.radar.radius;
@@ -407,8 +437,66 @@ mod tests {
         }
         let labels = texts(&s, Role::Axis).into_iter().filter(|t| t.text.parse::<f64>().is_ok()).collect::<Vec<_>>();
         assert_eq!(labels.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4", "5"]);
-        let gap = Theme::builtin("light").unwrap().chart.radar.tick_gap;
-        assert!(labels.iter().all(|t| t.x == cx + gap && t.anchor == Anchor::Start), "all on the first spoke, beside it");
+        // Each centred on its ring's edge between spokes 0 and 1, within a few px of their
+        // bisector (30 degrees round).
+        let b = ((TAU / 12.0).sin(), -(TAU / 12.0).cos());
+        for (k, t) in labels.iter().enumerate() {
+            let (x, y) = (t.x - cx, t.y - cy);
+            let on = r * (k + 1) as f64 / 5.0 * (TAU / 12.0).cos();
+            assert!((x * b.0 + y * b.1 - on).abs() < 1e-6 && t.anchor == Anchor::Middle, "{} off its ring at ({x}, {y})", t.text);
+            assert!((x * b.1 - y * b.0).abs() < 4.0, "{} strays from the bisector: ({x}, {y})", t.text);
+        }
+    }
+
+    /// The ring-value chips of a scene.
+    fn chips(s: &Scene) -> Vec<Card> {
+        s.items
+            .iter()
+            .filter_map(|i| match &i.shape {
+                Shape::Card(c) if i.role == Role::Axis => Some(c.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot() {
+        let line = Theme::builtin("light").unwrap().chart.line;
+        for (n, vs) in (3..=12).flat_map(|n| [(n, [1, 2, 3]), (n, [3, 4, 5])]) {
+            // A dot on every ring value of the first two spokes: where the values used to sit.
+            let axes = (0..n).map(|j| format!("A{j}")).collect::<Vec<_>>().join(", ");
+            let series: String = vs.iter().map(|v| format!("  - {{name: S{v}, values: [{v}, {v}{}]}}\n", ", 1".repeat(n - 2))).collect();
+            let s = scene(&format!("diagram_type: radar\nmax: 5\naxes: [{axes}]\nseries:\n{series}"));
+            let (cx, cy) = centre(&s);
+            let cards = chips(&s);
+            assert!(cards.len() >= 3, "{n} spokes keep most ring values: {}", cards.len());
+            let (mid, ring) = (0.5 / n as f64 * TAU, 160.0 / 5.0);
+            let b = (mid.sin(), -mid.cos());
+            for c in &cards {
+                let (x, y) = (c.x + c.w / 2.0 - cx, c.y + c.h / 2.0 - cy);
+                let a = x.atan2(-y);
+                assert!(a > 0.0 && a < 2.0 * mid, "{n} spokes: chip {} not between the first two spokes", c.lines[0].text);
+                let on = c.lines[0].text.parse::<f64>().unwrap() * ring * mid.cos();
+                assert!((x * b.0 + y * b.1 - on).abs() < 1e-6, "{n} spokes: chip {} off its ring", c.lines[0].text);
+                for sh in shapes(&s, Role::Grid) {
+                    if let Shape::Line(l) = sh {
+                        // The spoke as points every half pixel: none inside the chip.
+                        for k in 0..=400 {
+                            let f = f64::from(k) / 400.0;
+                            let (px, py) = (l.x1 + f * (l.x2 - l.x1), l.y1 + f * (l.y2 - l.y1));
+                            assert!(!(px > c.x && px < c.x + c.w && py > c.y && py < c.y + c.h), "{n} spokes: chip {} on a spoke", c.lines[0].text);
+                        }
+                    }
+                }
+                for sh in shapes(&s, Role::Mark) {
+                    if let Shape::Circle(d) = sh {
+                        let (nx, ny) = (d.cx.clamp(c.x, c.x + c.w), d.cy.clamp(c.y, c.y + c.h));
+                        let reach = d.r + line.marker_ring / 2.0;
+                        assert!((nx - d.cx).hypot(ny - d.cy) > reach, "{n} spokes: chip {} on a dot at ({}, {})", c.lines[0].text, d.cx, d.cy);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

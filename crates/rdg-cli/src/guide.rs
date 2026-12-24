@@ -1100,7 +1100,8 @@ RADAR
   Axes    Fewer than 3 is an error: draw bars. More than 8 warns: a radar's area
           and shape depend on the axes' order, and crowded spokes stop reading.
   Series  At most 3 polygons overlap legibly; more is an error (small multiples).
-          Two or more take a legend. Ring values sit on the first spoke only.
+          Two or more take a legend. Ring values sit once, between the first
+          two spokes, where no value's dot can meet them.
 
 HISTOGRAM
   How one measure is spread: `diagram_type: histogram`, from the raw numbers.

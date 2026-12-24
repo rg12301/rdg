@@ -4939,12 +4939,12 @@ polygons stop reading, so the error suggests small multiples.
 The grid is concentric polygons, not circles, at the nice ticks of one scale from 0 to
 `max` (default: the data's largest value made round, about one ring per
 `radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
-line as the series' own edges do. Ring values are written once, along the first
-spoke, each on a small chip of the surface colour drawn over the series so a crossing
-outline never hides a number; the chips start `radar.tick_gap` right of the spoke,
-clear of the dots on it. A spoke may carry its own scale (`{name: Cost, max: 9000}`):
-then the rings mark shares of each rim, no ring carries a value, every spoke names its
-rim value in a muted line under its name, and the report says so.
+line as the series' own edges do. Ring values are written once, between the first
+two spokes where no value lies (section 224), each on a small chip of the surface
+colour drawn over the series so a crossing outline never hides a number. A spoke
+may carry its own scale (`{name: Cost, max: 9000}`): then the rings mark shares of
+each rim, no ring carries a value, every spoke names its rim value in a muted line
+under its name, and the report says so.
 
 Each series is one closed path: a 2 px outline in its palette colour over a 15 %
 fill (`radar.fill_opacity`; the dataviz method's light area fill), the larger areas
@@ -4969,7 +4969,7 @@ evaluation of radial visualization solutions for composite indicators", *IEEE TV
 22(1); Mermaid `radar` (`graticule polygon`, one shared `max`); ECharts radar
 `indicator.max` (a spoke's own scale); Chart.js radial-linear tick backdrops. Test:
 `spokes_start_at_twelve_and_run_clockwise`,
-`the_grid_is_polygons_at_nice_ticks_labelled_on_the_first_spoke`,
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`,
 `a_series_is_a_closed_translucent_polygon_with_a_dot_per_value`,
 `spoke_names_sit_outside_the_rim_anchored_by_their_angle`,
 `spokes_with_their_own_max_name_it_and_rings_carry_no_values`,
@@ -5201,3 +5201,37 @@ Measured on the example (the six-stage signup funnel): 1,010 × 407 px before, 8
 `both_shares_share_one_column_their_separators_aligned` (rdg-chart, fails on the two
 columns: one share text per stage, each `·` under the header's),
 `test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).
+
+## 224. A radar's ring values stand between two spokes, never on one (2026-12-24)
+
+Section 218 first wrote the ring values up the first spoke, at 12 o'clock, a little to
+its right. Every value on that spoke has its dot there too, so a series scoring 3
+put its dot beside the "3" chip, and the reader met two marks at one place, one data
+and one scale. The values now stand between spokes 0 and 1, where no value ever
+lies: each chip is centred on its ring's edge in that wedge, at the point with equal
+room from both spokes. That point is the bisector for a chip as wide as it is tall
+and slides along the ring's edge by a few pixels otherwise, so a column of equal
+chips stays a straight line parallel to the bisector; it is found by halving the
+edge, since the room from one spoke only shrinks as the room from the other grows.
+Chart.js and ECharts write the values up a spoke, behind backdrops; rdg moves them
+off it because a radar's dots only ever lie on spokes.
+
+A chip must keep a dot's reach (`line.marker_radius` plus half the surface ring) and
+`radar.tick_gap` (now 1 px) from both spokes, so no dot anywhere on either spoke can
+touch it, whatever the data. Near the centre the wedge narrows, and a chip that does
+not fit is left out rather than pushed onto a spoke: the rings are evenly spaced, so
+the next value out still reads the scale. The chips keep the axis ink on a chip of the
+surface colour, drawn over the series, so the numbers read where the translucent
+fills cover them, in the dark theme as in the light; an outline crossing the wedge
+passes under a chip for a few pixels, as it passed under the old chips at the spoke.
+
+Measured on the examples: the database evaluation (6 spokes, rings 1 to 5) keeps all
+five values; the service maturity scorecard (7 spokes, rings every 20) leaves out
+"20", whose chip would come within a dot's reach of the second spoke; both keep their
+size (598 × 544 and 564 × 495 px). Sources: Chart.js radial-linear tick backdrops and
+ECharts radar `axisLabel`, both on a spoke; the dataviz method's rule that labels
+never compete with the data. Test:
+`ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot` (3 to 12 spokes,
+dots on every ring value of the first two spokes) and
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`
+(rdg-chart).

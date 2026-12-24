@@ -490,7 +490,8 @@ pub struct ChartRadar {
     pub label_gap: f64,
     /// A spoke name wider than this goes on two lines, px.
     pub wrap_width: f64,
-    /// The tick-label spoke to its labels, px.
+    /// A ring value's chip to the reach of a dot on either spoke beside it, px; a chip
+    /// with less room is left out.
     pub tick_gap: f64,
 }
 
