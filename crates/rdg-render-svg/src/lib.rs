@@ -198,36 +198,6 @@ pub fn render_svg(
     let canvas_w = canvas_w.max(tokens.px(15.0));
     let canvas_h = canvas_h.max(tokens.px(12.5));
 
-    // The interactive structure (docs section 300): ids, layers and item groups, only
-    // when highlight or tooltips is on; flow alone needs only the root id and its style
-    // (section 302). Off, nothing below writes a byte of it.
-    let fx = compiled.interactive;
-    let root = fx.any().then(|| interactive::root_id(compiled));
-    let on = fx.highlight || fx.tooltips;
-    let legend_keys = fx.highlight && frame.as_ref().is_some_and(|f| f.legend.is_some());
-    let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
-    let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
-
-    let mut buf = Vec::with_capacity(16384);
-    let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
-    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
-    let mut root_attrs = vec![
-        ("xmlns", "http://www.w3.org/2000/svg".into()),
-        ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
-        ("version", "1.1".into()),
-        ("width", format!("{}", canvas_w.round())),
-        ("height", format!("{}", canvas_h.round())),
-        ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
-        ("font-family", f.family.clone()),
-    ];
-    if let Some(id) = &root {
-        root_attrs.push(("id", id.clone()));
-    }
-    if on {
-        root_attrs.extend([("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
-    }
-    open(&mut w, "svg", &root_attrs)?;
-
     // --- Resolve edges first: their looks decide which markers exist -------------
     let mut markers = Markers::default();
     struct EdgeDraw {
@@ -250,6 +220,43 @@ pub fn render_svg(
         edges.push((edge_idx, EdgeDraw { pts, look, head, tail }));
     }
 
+    // The interactive structure (docs section 300): ids, layers and item groups, only
+    // when highlight, tooltips or steps (on a diagram that has steps, section 303) is on;
+    // flow alone needs only the root id and its style (section 302). Off, nothing below
+    // writes a byte of it.
+    let fx = compiled.interactive;
+    let drawn: Vec<EdgeIndex> = edges.iter().map(|(i, _)| *i).collect();
+    let step_order = if fx.steps { interactive::step_order(compiled, &drawn) } else { Vec::new() };
+    let steps = !step_order.is_empty();
+    let on = fx.highlight || fx.tooltips || steps;
+    let root = (on || fx.flow).then(|| interactive::root_id(compiled));
+    let legend_keys = fx.highlight && frame.as_ref().is_some_and(|f| f.legend.is_some());
+    let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
+    let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
+
+    let mut buf = Vec::with_capacity(16384);
+    let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
+    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
+    let mut root_attrs = vec![
+        ("xmlns", "http://www.w3.org/2000/svg".into()),
+        ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
+        ("version", "1.1".into()),
+        ("width", format!("{}", canvas_w.round())),
+        ("height", format!("{}", canvas_h.round())),
+        ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
+        ("font-family", f.family.clone()),
+    ];
+    if let Some(id) = &root {
+        root_attrs.push(("id", id.clone()));
+    }
+    if on {
+        root_attrs.extend([("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
+    }
+    if steps {
+        root_attrs.push(("data-steps", step_order.join(" ")));
+    }
+    open(&mut w, "svg", &root_attrs)?;
+
     // --- Background, grid, defs ------------------------------------------------------
     let bg = background.unwrap_or(&theme.canvas.background).to_string();
     open(&mut w, "defs", &[])?;
@@ -266,8 +273,9 @@ pub fn render_svg(
         ))))?;
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
-    if let Some(id) = root.as_deref().filter(|_| fx.highlight || fx.flow) {
-        interactive::write_effects(&mut w, id, &theme.text.primary, fx.highlight, fx.flow)?;
+    if let Some(id) = root.as_deref().filter(|_| fx.highlight || fx.flow || steps) {
+        let colours = interactive::StepColours { canvas: &bg, border: &theme.text.muted, button: &theme.badge.fill, text: &theme.text.primary };
+        interactive::write_effects(&mut w, id, &theme.text.primary, fx.highlight, fx.flow, steps.then_some(colours))?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
@@ -412,7 +420,6 @@ pub fn render_svg(
     let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.pts.as_slice())).collect();
     let head_len = |e: &EdgeDraw| (if e.tail.is_some() { theme.edge.head_size } else { 0.0 }, if e.head.is_some() { theme.edge.head_size } else { 0.0 });
     let strokes = trunk::strokes(&paths, edge_plans, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
-    let drawn: Vec<EdgeIndex> = edges.iter().map(|(i, _)| *i).collect();
     // Where each drawn stroke starts and ends: a junction dot belongs to every arrow
     // with a stroke ending at it.
     let mut stroke_ends: Vec<(EdgeIndex, (f64, f64))> = Vec::new();
@@ -464,8 +471,8 @@ pub fn render_svg(
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
             attrs.extend(dash_attr(dash.as_deref()));
             attrs.extend(offset.map(|o| ("stroke-dashoffset", f1(o))));
-            // A stroke its bus shares lights with every member (docs section 300).
-            if fx.highlight {
+            // A stroke its bus shares lights with every member (docs sections 300, 303).
+            if fx.highlight || steps {
                 let riders = trunk::riders(e_idx, &e.pts, edge_plans, s);
                 if !riders.is_empty() {
                     let mut all: Vec<usize> = riders.iter().chain([&e_idx]).map(|i| i.index()).collect();
@@ -1629,6 +1636,48 @@ edges:
         // Flow off: no animation.
         let off = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{yaml}")).unwrap(), "light");
         assert!(!off.contains("@keyframes") && !off.contains("rdg-flow") && !off.contains("--p:"), "{off}");
+    }
+
+    // Steps declared out of reading order (`16a` before `16`) and a set whose members
+    // share one step.
+    const STEPS_YAML: &str = "numbered: true\n\
+        nodes: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}, {id: d, label: D}, {id: e, label: E}, {id: f, label: F}]\n\
+        edges:\n\
+        - {from: a, to: b}\n\
+        - {from: b, to: [c, d], label: fan}\n\
+        - {from: d, to: e, step: 16a}\n\
+        - {from: c, to: e, step: 16}\n\
+        - {from: e, to: f}\n";
+
+    #[test]
+    fn interactive_steps_play_the_badges_in_reading_order() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
+        let els = elements(&svg);
+        let order: Vec<&str> = els[0].1["data-steps"].split(' ').collect();
+        assert_eq!(order, ["1", "2", "16", "16a", "17"], "16a after 16, the set's members one step");
+        let edges = with_class(&els, "rdg-edge");
+        assert_eq!(edges.len(), 6);
+        for e in &edges {
+            assert!(order.contains(&e["data-step"].as_str()), "{e:?}");
+        }
+        assert!(edges.iter().filter(|e| e["data-from"] == "b").all(|e| e["data-step"] == "2"));
+        let defs = &svg[svg.find("<defs>").unwrap()..svg.find("</defs>").unwrap()];
+        assert!(defs.contains(".rdg-step") && defs.contains("--rdg-cbg:") && defs.contains("rdg-ctl") && defs.contains("data-steps"), "{defs}");
+        // Steps alone: the structure and the steps script, no highlight, no tooltips.
+        let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        assert!(alone.contains("data-steps=\"1 2 16 16a 17\"") && alone.contains("class=\"rdg-edge\"") && alone.contains("rdg-ctl"), "{alone}");
+        assert!(!alone.contains("rdg-js") && !alone.contains("<title>"), "{alone}");
+    }
+
+    #[test]
+    fn interactive_steps_write_nothing_when_off_or_without_steps() {
+        let off = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true, tooltips: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        assert!(off.contains("data-step=") && !off.contains("data-steps") && !off.contains("rdg-step") && !off.contains("rdg-ctl"), "{off}");
+        let unnumbered = STEPS_YAML.replace("numbered: true\n", "").replace(", step: 16a", "").replace(", step: 16", "");
+        let plain = render(&DiagramPayload::from_yaml(&unnumbered).unwrap(), "light");
+        assert_eq!(render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{unnumbered}")).unwrap(), "light"), plain);
+        let on = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{unnumbered}")).unwrap(), "light");
+        assert!(on.contains("rdg-js") && !on.contains("data-step") && !on.contains("rdg-step") && !on.contains("rdg-ctl"), "{on}");
     }
 
     #[test]

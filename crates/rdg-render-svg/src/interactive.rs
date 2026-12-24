@@ -62,10 +62,49 @@ pub(crate) fn owners(compiled: &CompiledGraph, e: EdgeIndex, drawn: &[EdgeIndex]
     ids.iter().map(|k| format!("e{k}")).collect::<Vec<_>>().join(" ")
 }
 
-/// The style (and, with highlight, the script) of the effects that are on, every rule
-/// scoped by the root id (docs sections 300 to 302). No fetches, no `eval`; the ring
-/// takes the theme's text colour, so it shows on light and dark canvases alike.
-pub(crate) fn write_effects(w: &mut W, root: &str, ring: &str, highlight: bool, flow: bool) -> Result<()> {
+/// The steps of the drawn arrows, each once, in the order their badges read (docs
+/// section 303): by number, a branch after its trunk (`16`, `16a`, `16b`, `17`). The
+/// members of a set carry one step, so they are one step here.
+pub(crate) fn step_order<'a>(compiled: &'a CompiledGraph, drawn: &[EdgeIndex]) -> Vec<&'a str> {
+    // Runs of digits compare as numbers, the rest as text; a shorter label that is the
+    // start of a longer one comes first.
+    #[derive(PartialEq, Eq, PartialOrd, Ord)]
+    enum Run<'s> {
+        Number(u64),
+        Text(&'s str),
+    }
+    let runs = |s: &'a str| {
+        let mut out = Vec::new();
+        let mut rest = s;
+        while let Some(c) = rest.chars().next() {
+            let digit = c.is_ascii_digit();
+            let end = rest.find(|ch: char| ch.is_ascii_digit() != digit).unwrap_or(rest.len());
+            let (run, tail) = rest.split_at(end);
+            // A step label is at most 6 characters, so a run of digits fits.
+            out.push(if digit { Run::Number(run.parse().unwrap_or(u64::MAX)) } else { Run::Text(run) });
+            rest = tail;
+        }
+        out
+    };
+    let mut steps: Vec<&str> = drawn.iter().filter_map(|&e| compiled.graph[e].step.as_deref()).collect();
+    steps.sort_by_cached_key(|s| runs(s));
+    steps.dedup();
+    steps
+}
+
+/// Colours of the step control (docs section 303): the pill's fill (the canvas, drawn at
+/// 0.92), its border, the buttons and the count.
+pub(crate) struct StepColours<'a> {
+    pub canvas: &'a str,
+    pub border: &'a str,
+    pub button: &'a str,
+    pub text: &'a str,
+}
+
+/// The style (and, with highlight or steps, the scripts) of the effects that are on,
+/// every rule scoped by the root id (docs sections 300 to 303). No fetches, no `eval`;
+/// the ring takes the theme's text colour, so it shows on light and dark canvases alike.
+pub(crate) fn write_effects(w: &mut W, root: &str, ring: &str, highlight: bool, flow: bool, steps: Option<StepColours>) -> Result<()> {
     let mut css = String::new();
     if highlight {
         css.push_str(&STYLE.replace("%%", ring));
@@ -73,10 +112,25 @@ pub(crate) fn write_effects(w: &mut W, root: &str, ring: &str, highlight: bool, 
     if flow {
         css.push_str(FLOW);
     }
+    if let Some(c) = &steps {
+        css.push_str(&format!("#@@{{--rdg-cbg:{};--rdg-cline:{};--rdg-cbtn:{};--rdg-ctxt:{}}}", c.canvas, c.border, c.button, c.text));
+        css.push_str(STEPS_STYLE);
+        // Highlight's style already eases the same opacities.
+        if !highlight {
+            css.push_str(STEPS_EASE);
+        }
+    }
     let style = format!("<style>{}</style>", css.replace("@@", root));
     w.write_event(Event::Text(BytesText::from_escaped(style)))?;
+    let mut js = String::new();
     if highlight {
-        let script = format!("<script><![CDATA[{}]]></script>", SCRIPT.replace("@@", root));
+        js.push_str(SCRIPT);
+    }
+    if steps.is_some() {
+        js.push_str(STEPS_SCRIPT);
+    }
+    if !js.is_empty() {
+        let script = format!("<script><![CDATA[{}]]></script>", js.replace("@@", root));
         w.write_event(Event::Text(BytesText::from_escaped(script)))?;
     }
     Ok(())
@@ -148,4 +202,72 @@ R.addEventListener('click',v=>{var x=pick(v.target);pin(x&&x!=P?x:null)});\
 R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});\
 R.addEventListener('focusout',()=>{if(!P)clear()});\
 R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();pin(x!=P?x:null);if(!P)show(x)}})}\
+document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();";
+
+// Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)
+// and, at half strength, earlier steps' (`.rdg-past`). The control's colours come from
+// the custom properties on the root.
+const STEPS_STYLE: &str = "\
+#@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-edge path){opacity:.18}\
+#@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-edge path).rdg-past{opacity:.5}\
+#@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-edge path).rdg-now{opacity:1}\
+#@@.rdg-step :is(.rdg-groups,.rdg-legend>*){opacity:.5}\
+#@@:focus:not(:focus-visible),#@@ .rdg-btn:focus:not(:focus-visible){outline:none}\
+#@@ .rdg-btn:focus-visible{outline:2px solid var(--rdg-ctxt)}\
+#@@ .rdg-ctl>rect{fill:var(--rdg-cbg);fill-opacity:.92;stroke:var(--rdg-cline)}\
+#@@ .rdg-btn{cursor:pointer}\
+#@@ .rdg-btn rect{fill:transparent}\
+#@@ .rdg-btn path{fill:var(--rdg-cbtn)}\
+#@@ .rdg-btn[aria-disabled=true]{opacity:.35;cursor:default}\
+#@@ .rdg-ctl text{fill:var(--rdg-ctxt);font-size:12px;font-variant-numeric:tabular-nums}";
+
+const STEPS_EASE: &str = "\
+@media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-groups,.rdg-legend>*){transition:opacity .15s}}";
+
+// The steps in `data-steps` order; step k lights its arrows (strokes, labels, badges,
+// dots, and the shared strokes of a bus they ride) and their ends, earlier steps at half
+// strength, and raises the step's own items with `<use>` copies. A control (drawn here,
+// no bytes in the file) sits in the first canvas corner that covers no node, label,
+// badge, title or legend: prev, play/pause, next and "k / n". Arrow keys, Home and End
+// step; Esc or a click on the background goes back to the resting picture; a badge
+// (or its raised copy) jumps to its step. While a step shows, capture listeners keep hover, focus, clicks and
+// pins from the highlight; entering or leaving clears the highlight's state through the
+// events it already answers (Esc, pointer leaving), sent untrusted so these listeners let
+// them pass.
+const STEPS_SCRIPT: &str = "\
+(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('@@');if(!R)return;\
+function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N={},I={},ids=s=>s?s.split(' '):[],\
+mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},\
+PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
+pill=mk(C,'rect',{height:28,rx:14}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 2)'});mk(b,'rect',{width:24,height:24,rx:12});b.P=mk(b,'path',{d:d});return b},\
+bp=btn(4,'Previous step','M16 7v10l-8-5z'),bq=btn(28,'Play',PLAY),bn=btn(52,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{x:86,y:18,'aria-live':'polite'}),w;\
+A('.rdg-node').forEach(x=>{N[x.dataset.id]=x});A('.rdg-edge').forEach(g=>{I[g.dataset.edge]=O.indexOf(g.dataset.step)});\
+if(!R.hasAttribute('tabindex'))R.setAttribute('tabindex','-1');\
+tx.textContent=n+' / '+n;try{w=tx.getComputedTextLength()}catch(e){w=0}w=96+Math.ceil(w||(String(n).length*2+3)*7);pill.setAttribute('width',w);\
+var vb=R.viewBox.baseVal,VW=vb.width,VH=vb.height,r=R.getBoundingClientRect(),z=Math.min(4,Math.max(1,r.width?VW/r.width:1)),cw=w*z,ch=28*z,m=8*z,bx=[];\
+A('.rdg-node,.rdg-label,.rdg-badge,.rdg-legend,.rdg-group-title').concat(Array.from(R.children).filter(x=>/^(text|line)$/.test(x.localName))).forEach(x=>{try{var b=x.getBBox();if(b.width||b.height)bx.push(b)}catch(e){}});\
+var at=[[VW-cw-m,VH-ch-m],[m,VH-ch-m],[VW-cw-m,m],[m,m]],free=s=>!bx.some(b=>b.x<s[0]+cw+4&&s[0]-4<b.x+b.width&&b.y<s[1]+ch+4&&s[1]-4<b.y+b.height);\
+at=at.find(free)||at[0];C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+z+')');\
+function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
+for(var e in L){G.push(L[e]);ns.push(N[L[e].dataset.from],N[L[e].dataset.to])}\
+P=A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges));D=A('.rdg-dot').filter(d=>has(d.dataset.edges));B=A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge));\
+G.forEach(g=>g.querySelectorAll('path').forEach(on));[P,D,ns,B].forEach(l=>l.forEach(on));\
+if(c=='rdg-now'){var got=[];[G,P.filter(p=>!(p.parentNode.dataset.edge in L)),D,ns,B].forEach(l=>l.forEach(x=>{if(x&&got.indexOf(x)<0){got.push(x);if(!x.id)x.id=R.id+'-s'+q++;mk(T,'use',{href:'#'+x.id})}}))}}\
+function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k){R.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));R.dispatchEvent(new MouseEvent('mouseleave'))}\
+k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past'));M=[];T.textContent='';R.classList.toggle('rdg-step',k>0);\
+if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[e]=R.querySelector('.rdg-edge[data-edge=\"'+e+'\"]');light(past,'rdg-past');light(now,'rdg-now')}paint()}\
+function paint(){tx.textContent=k+' / '+n;bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
+function stop(){clearInterval(t);t=null}\
+function act(b){if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
+var up=(v,s)=>{var x=v.target;if(x.parentNode==T)x=R.querySelector(x.getAttribute('href'));return x&&x.closest?x.closest(s):null},quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()};\
+['mouseover','mouseleave','focusin','focusout'].forEach(e=>R.addEventListener(e,quiet,true));\
+R.addEventListener('click',v=>{var b=up(v,'.rdg-btn'),g=up(v,'.rdg-badge'),i;\
+if(C.contains(v.target)){v.stopImmediatePropagation();if(b)act(b)}\
+else if(g&&R.contains(g)&&(i=I[ids(g.dataset.edge)[0]])>=0){v.stopImmediatePropagation();stop();set(i+1)}\
+else if(k){v.stopImmediatePropagation();if(!up(v,'[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-legend-item,.rdg-group-title')){stop();set(0)}}},true);\
+R.addEventListener('keydown',v=>{if(!v.isTrusted)return;var K=v.key,b=up(v,'.rdg-btn'),f={ArrowLeft:k-1,ArrowRight:k+1,Home:1,End:n}[K];\
+if(b&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation();act(b)}\
+else if(f!=null){v.preventDefault();v.stopImmediatePropagation();stop();set(f)}\
+else if(k&&K=='Escape'){v.stopImmediatePropagation();stop();set(0)}\
+else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()}\
 document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();";

@@ -3851,10 +3851,10 @@ the trunk, the dot and Tempo's branch share x 1295. Test:
 
 `interactive: true` at the top of the YAML (or `--interactive` on the command line, which
 adds the same set to whatever the YAML asks for) turns on the recommended interactive
-effects in the SVG output: today **highlight** and **tooltips**. A mapping picks them one
+effects in the SVG output: **highlight**, **tooltips** and **steps** (section 303). A mapping picks them one
 by one: `interactive: {highlight: true, tooltips: false}`; a key the mapping does not know
 is an error. The expansion of `true` lives in one place (`Interactive::RECOMMENDED` in
-rdg-schema), so later effects (steps) join it there; **flow** (section 302) is motion and
+rdg-schema), so later effects join it there; **flow** (section 302) is motion and
 stays out of it, asked for only by name. With any effect on, SVG output uses the built-in
 renderer: the draw.io CLI export cannot carry it (a `→` note says so). The .drawio output
 does not change (flow aside, section 302), and sequence diagrams stay static even when it
@@ -4015,3 +4015,75 @@ Tests: `interactive_flow_marches_every_dashed_stroke_towards_its_head` (rdg-rend
 `flow_marks_exactly_the_dashed_edges_and_nothing_else_changes` (rdg-render-drawio),
 `interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema). Example:
 `interactive_event_flow`.
+
+## 303. A numbered diagram can be played one step at a time (2026-12-24)
+
+A numbered diagram (`numbered: true`, or arrows with their own `step:`) already badges each
+arrow with its step. `interactive: {steps: true}`, and `interactive: true` (it joins the
+recommended set: it shows nothing on a diagram without steps and never moves unless the
+reader presses play), lets a reader play those badges as a story.
+
+**The order.** The distinct step texts of the drawn arrows, in the order the badges read:
+by number, a branch after its trunk, so `16a` comes after `16` wherever it was declared, and
+`3.2` before `3.10` (runs of digits compare as numbers, the rest as text). The members of a
+set carry one step, so they are one step; two arrows given the same `step:` are one step
+too. The renderer writes the order on the root, `data-steps="1 2 3 16 16a 17"`; each arrow's
+group carries its `data-step` as before (section 300). Step labels hold no spaces (a number
+and an optional branch, at most 6 characters), so the list is space-separated.
+
+**What each step shows.** Step 0, before the first, is the resting picture. At step k the
+step's arrows (every stroke, the shared strokes of a bus they ride, their labels, badges,
+far-end badges and junction dots) and the two end nodes of each are at full strength and
+raised over anything covering them (`<use>` copies in a top layer, as highlight raises);
+the arrows of earlier steps and the nodes they touched sit at 0.5, so the path so far
+reads as history; every other node, arrow, label, badge and dot fades to 0.18, groups and
+legend rows to 0.5, the same fade as highlight's. Opacity changes take 150 ms, none under
+`prefers-reduced-motion: reduce`.
+
+**The control.** The script draws it (the file carries no bytes for it beyond the script
+and style): a pill with ◀ (previous), ▶ / ❚❚ (play, pause), ▶| (next) and the count
+`2 / 7`, its width fixed to the widest count. Its colours come from custom properties the
+style sets on the root: the canvas background at 0.92 opacity for the pill, a border in
+the theme's muted text colour, the step badge colour for the buttons, the text colour for
+the count; a button that cannot act (previous at step 0, next at the last) dims to 0.35.
+It sits 8 px inside the first canvas corner, of bottom-right, bottom-left, top-right and
+top-left, whose rectangle (4 px of air around it) overlaps no node, label, badge, group
+title, title line or legend (their `getBBox`); with none free, bottom-right. On a diagram
+shown smaller than its own size (an inline SVG scaled to its column) the control grows
+by the same factor, up to 4, so it keeps its size on screen.
+
+**Keys and clicks.** The buttons are focusable (`tabindex="0"`, `role="button"`,
+`aria-label` "Previous step", "Play" / "Pause", "Next step"; the count is `aria-live`) and
+work with Enter or Space. With the diagram focused (any node, arrow or button of it, or the
+diagram itself: the script makes the root focusable with `tabindex="-1"`, so a click on
+the background focuses it) ← and → step back and forth, Home and End jump to the first and
+last step. Play moves to the next step at once and then every 1.6 s, and stops at the last
+step; play at the last step starts again from the first; pause holds; a manual step pauses.
+Esc or a click on the background goes back to step 0. Clicking a badge (or the raised copy
+of one) jumps to its step, also from the resting picture.
+
+**How it meets hover.** While a step shows, hover, focus, clicks on items and Enter or Space
+on them do nothing to the view: capture listeners on the root stop those events before the
+highlight script sees them. Entering a step clears highlight's state (a pin, a hover) and
+leaving it resets highlight's notion of the hovered item, both by sending it the events it
+already answers (Esc, the pointer leaving), so back at step 0 hover works as before. With
+steps on and highlight off the file carries the same layers and item groups (with the
+shared strokes' `data-edges`), the step style and only the steps script.
+
+**Where it works.** Script tier only (section 300's table): a browser opening the file,
+inline HTML parsed with the page, `<object>`. Where scripts are stripped or the SVG is an
+image nothing is drawn and the picture is the resting one. The .drawio is unchanged, and
+sequence diagrams stay static for now.
+
+**Off, nothing changes.** Steps off, or a diagram without steps, writes nothing for steps:
+`interactive: {steps: true}` on a diagram without badges renders exactly as without
+`interactive`. Measured: with every effect off all 108 bundled outputs are byte-identical,
+and of the existing interactive examples only `interactive_fan_services` (numbered)
+changes, by the steps style and script and its `data-steps`. On top of highlight and
+tooltips, steps add 1,019 bytes of style, 4,769 bytes of script and the `data-steps`
+attribute (CI pipeline: 17 steps, +5,843 bytes; fan services: +5,811).
+
+Tests: `interactive_steps_play_the_badges_in_reading_order`,
+`interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
+`interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema). Example:
+`interactive_ci_pipeline`.

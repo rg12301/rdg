@@ -109,7 +109,7 @@ struct Cli {
     #[arg(long, default_value = "auto")]
     svg_engine: String,
 
-    /// SVG: turn on the recommended interactive effects (highlight + tooltips), in
+    /// SVG: turn on the recommended interactive effects (highlight, tooltips, steps), in
     /// addition to the YAML's `interactive:`; renders with the native engine.
     #[arg(long)]
     interactive: bool,

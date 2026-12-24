@@ -84,7 +84,7 @@ EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one 
               but does not push its target down a rank), class (an edge_styles preset),
               style_extra
 TOP LEVEL     title, description, diagram_type, direction, theme, legend, numbered,
-              interactive (SVG: true, or {highlight, tooltips, flow}),
+              interactive (SVG: true, or {highlight, tooltips, flow, steps}),
               icons (name: svg file or inline <svg>), groups (id, label, nodes: node or
               group ids, parent, rank, fill, text_color, font, font_size, stroke_width,
               line_style), nodes, edges, same_rank (lists of ids to draw side by side),
@@ -374,9 +374,10 @@ Top level
                                or {extends: <name>, …overrides} (see --guide theming)
   legend                       true: legend of the categories and edge styles used
   numbered                     true: badge each edge with its step number
-  interactive                  true: SVG hover/click highlight + tooltips; or pick
-                               {highlight: bool, tooltips: bool, flow: bool}; flow
-                               (marching dashes) only this way (see --guide output)
+  interactive                  true: SVG hover/click highlight + tooltips + step
+                               playback; or pick {highlight: bool, tooltips: bool,
+                               flow: bool, steps: bool}; flow (marching dashes) only
+                               this way (see --guide output)
   rank_spacing, node_spacing   px overrides (default: proportional to node size)
   canvas                       {margin: px, background: \"#hex\"}
   spacing                      {rank, node, group_gap_x, group_gap_y}
@@ -707,6 +708,11 @@ technology, `metadata`). Pick effects with `interactive: {highlight: true, toolt
 false}`. It uses the built-in renderer, draws the same picture at rest, and needs a viewer
 that runs the SVG's script (a browser opening the file, inline HTML, <object>); with
 scripts stripped, hovering still fades the rest; in <img> (a README) nothing moves.
+On a numbered diagram (`numbered: true` or per-edge `step`) it also adds step playback
+(`steps`): a small control in a free corner of the canvas (previous, play/pause, next,
+\"2 / 7\") and ←/→, Home and End light one step at a time, its arrows and their ends at
+full strength, earlier steps at half; play advances every 1.6 s and stops at the last
+step; Esc or a background click goes back; clicking a badge jumps to its step.
 Flow is motion, so `true` leaves it off: `interactive: {flow: true}` (with or without the
 others) marches the dashes of every dashed arrow towards its head, by CSS alone (so also
 in <img>), still under reduced motion, and adds flowAnimation=1 to those edges in the
