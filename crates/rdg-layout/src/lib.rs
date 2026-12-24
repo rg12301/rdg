@@ -496,9 +496,68 @@ pub(crate) fn grow_for_degree(
         .count();
     // n ports over 70% of a face sit `0.7 * len / (n + 1)` apart.
     let len_for = |n: usize| ((n + 1) as f64 * config.tokens.min_port_pitch() / 0.7 / 4.0).ceil() * 4.0;
-    let new_h = if data.height.is_some() { h } else { h.max(len_for(degree.div_ceil(3))) };
-    let new_w = if data.width.is_some() { w } else { w.max(len_for(degree.div_ceil(2))) };
+    // Ends that carry text stand their rooms apart (docs section 117): the face across
+    // the flow holds the busier direction's labelled ends at the widest room — every
+    // end that names its port, and like the degree rule above half of the others (the
+    // routers spread the rest onto the side faces).
+    let lr = config.direction == LayoutDirection::LeftToRight;
+    let labelled = |dir| {
+        let (mut named, mut free, mut room) = (0usize, 0usize, 0.0f64);
+        for e in compiled.graph.edges_directed(idx, dir).filter(|e| e.source() != e.target()) {
+            let r = end_text_room(compiled, e.id(), idx, !lr, &config.tokens);
+            if r > 0.0 {
+                let port = if dir == petgraph::Direction::Outgoing { &e.weight().source_port } else { &e.weight().target_port };
+                if port.is_some() { named += 1 } else { free += 1 }
+                room = room.max(r);
+            }
+        }
+        (named + free.div_ceil(2), room)
+    };
+    let (k, room) = std::cmp::max_by(labelled(petgraph::Direction::Outgoing), labelled(petgraph::Direction::Incoming), |a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let text_len = if k >= 3 { ((k - 1) as f64 * room / 0.7 / 4.0).ceil() * 4.0 } else { 0.0 };
+    let new_h = if data.height.is_some() { h } else { h.max(len_for(degree.div_ceil(3))).max(if lr { text_len } else { 0.0 }) };
+    let new_w = if data.width.is_some() { w } else { w.max(len_for(degree.div_ceil(2))).max(if lr { 0.0 } else { text_len }) };
     (new_w, new_h)
+}
+
+/// Size of an edge label's box (text plus the thin background pad both backends draw).
+pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
+    let lines: Vec<&str> = text.lines().collect();
+    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
+    // Text width at the theme's edge-label size and glyph width, plus the background pad.
+    let font = tokens.edge_label_font_size;
+    let w = longest * tokens.char_width(font) + 6.0;
+    let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
+    (w.max(tokens.px(2.5)), h)
+}
+
+/// The room an arrow's end on `node` keeps from a neighbouring end on the same face
+/// when both carry end text (`from_label`/`to_label`, docs section 117): its text's
+/// plate across the line (its width on a top or bottom face, `horizontal_face`, where
+/// the line leaves vertically; its height on a side), the gap a label keeps from its
+/// own line and the lane every other line keeps from a label. 0 for an end with no text.
+pub fn end_text_room(compiled: &CompiledGraph, e: petgraph::stable_graph::EdgeIndex, node: NodeIndex, horizontal_face: bool, tokens: &DesignTokens) -> f64 {
+    let data = &compiled.graph[e];
+    let text = match compiled.graph.edge_endpoints(e) {
+        Some((s, _)) if s == node => data.from_label.as_deref(),
+        Some((_, t)) if t == node => data.to_label.as_deref(),
+        _ => None,
+    };
+    match text.map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) => {
+            let (w, h) = edge_label_size(t, tokens);
+            (if horizontal_face { w } else { h }) + tokens.px(0.5) + tokens.channel_pitch().max(10.0)
+        }
+        None => 0.0,
+    }
+}
+
+/// The pitch two neighbouring ends on one face keep: `base`, or when both carry end
+/// text the wider of their rooms ([`end_text_room`]), so the text between them fits
+/// beside its own line clear of the other. Not on a face of two ends (`face_ends`,
+/// counting both): each text then stands on its outer side.
+pub fn end_pitch(base: f64, a: f64, b: f64, face_ends: usize) -> f64 {
+    if a > 0.0 && b > 0.0 && face_ends >= 3 { base.max(a).max(b) } else { base }
 }
 
 /// The ideal edge length the force-directed and fCoSE engines relax toward. Node

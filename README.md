@@ -147,6 +147,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     no box or arrow lands on it, and the arrows still meet the bar's long faces; in
     draw.io the bar stays an empty filled cell and the label is a text cell beside it.
     Unlabelled bars draw as before; docs section 116.
+  - *Ends that carry text stand apart*: when three or more arrows meet one face of a
+    box and their ends carry `from_label` / `to_label` text, their ports now stand far
+    enough apart for each text to sit beside its own line, clear of the next arrow's
+    line (three class relations leaving one face, where "0..*" lay across a
+    neighbour's leg and cut it); the box grows along that face where it is too short.
+    Ends without text keep the port pitch, and no bundled drawing changes; docs
+    section 117.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

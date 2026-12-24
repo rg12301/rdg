@@ -1070,6 +1070,19 @@ fn plan_all_edge_routes_legacy(
             _ => (0.2, 0.8),
         };
         let mut assigned = canonical_port_fractions(edges.len(), lo, hi);
+        // Ends that carry text stand their room apart (docs section 117): where the even
+        // spread leaves two of them closer, the face's ends pack about its middle, each
+        // gap the pitch or the two texts' room, shrunk to the range if need be.
+        let horizontal = matches!(side, Side::Top | Side::Bottom);
+        let len = if horizontal { layout.positions[&n].width } else { layout.positions[&n].height };
+        let rooms: Vec<f64> = edges.iter().map(|fe| rdg_layout::end_text_room(compiled, fe.edge_idx, n, horizontal, tokens)).collect();
+        let gaps: Vec<f64> = rooms.windows(2).map(|r| rdg_layout::end_pitch(tokens.min_port_pitch(), r[0], r[1], edges.len()) / len).collect();
+        if assigned.windows(2).zip(&gaps).any(|(w, g)| w[1] - w[0] < g - 1e-9) {
+            let span: f64 = gaps.iter().sum();
+            let scale = ((hi - lo) / span).min(1.0);
+            let start = (lo + hi) / 2.0 - span * scale / 2.0;
+            assigned = std::iter::once(start).chain(gaps.iter().scan(start, |at, g| { *at += g * scale; Some(*at) })).collect();
+        }
         // A bar spans the nodes it meets (docs section 115): each end in line with its
         // other node, while those stand a port pitch apart.
         if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {

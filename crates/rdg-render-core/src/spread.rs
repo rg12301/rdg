@@ -75,21 +75,25 @@ pub(crate) struct Ends {
     spans: Vec<[(f64, f64); 2]>,
     /// Port pitch on each path's start / end face.
     pitch: Vec<[f64; 2]>,
+    /// Room each path's start / end keeps from a neighbour that also carries end text
+    /// (`rdg_layout::end_text_room`, docs section 117).
+    room: Vec<[f64; 2]>,
 }
 
 impl Ends {
     /// The interval the port of path `pi` (start when `start`) may take: its face's
-    /// range, kept a pitch from every other port on the same face.
+    /// range, kept a pitch (or two texts' room) from every other port on the same face.
     fn port_range(&self, pi: usize, start: bool) -> (f64, f64) {
         let which = usize::from(!start);
         let me = self.ports[pi][which];
         let (mut lo, mut hi) = self.spans[pi][which];
-        let pitch = self.pitch[pi][which];
+        let ends = if self.room[pi][which] > 0.0 { self.ports.iter().flatten().filter(|o| o.node == me.node && o.side == me.side).count() } else { 0 };
         for (pj, ps) in self.ports.iter().enumerate() {
             for (w, other) in ps.iter().enumerate() {
                 if (pj == pi && w == which) || other.node != me.node || other.side != me.side {
                     continue;
                 }
+                let pitch = rdg_layout::end_pitch(self.pitch[pi][which], self.room[pi][which], self.room[pj][w], ends);
                 if other.at <= me.at {
                     lo = lo.max(other.at + pitch);
                 } else {
@@ -295,7 +299,7 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
     ids.sort_by_key(|e| e.index());
     let mut paths: Vec<Vec<Pt>> = Vec::new();
     let mut path_edge: Vec<EdgeIndex> = Vec::new();
-    let mut ends = Ends { ports: Vec::new(), spans: Vec::new(), pitch: Vec::new() };
+    let mut ends = Ends { ports: Vec::new(), spans: Vec::new(), pitch: Vec::new(), room: Vec::new() };
     for e in ids {
         let plan = &plans[&e];
         let (Some(p), Some((s, d, snl, dnl))) = (edge_full_path(compiled, layout, e, plan), resolve_edge_layout(compiled, layout, e)) else {
@@ -317,6 +321,8 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
         ]);
         ends.spans.push([ss, ds]);
         ends.pitch.push([sp, dp]);
+        let room = |n: NodeIndex, side: Side| rdg_layout::end_text_room(compiled, e, n, matches!(side, Side::Top | Side::Bottom), tokens);
+        ends.room.push([room(s, plan.src_side), room(d, plan.dst_side)]);
         paths.push(p);
         path_edge.push(e);
     }
@@ -1180,6 +1186,7 @@ mod tests {
             ],
             spans: vec![[(-30.0, 30.0), (90.0, 110.0)], [(-30.0, 30.0), (0.0, 0.0)]],
             pitch: vec![[12.0; 2], [12.0; 2]],
+            room: vec![[0.0; 2]; 2],
         };
         let paths2 = vec![paths[0].clone(), vec![(20.0, 0.0), (20.0, 10.0)]];
         let ls = legs(&paths2, Some(&ends), true, 6.0, 12.0);

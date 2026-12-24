@@ -1315,6 +1315,10 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
         // their order by edge.
         members.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
         let n_ports = members.len();
+        // Neighbours a pitch apart, or the room two ends with text keep (docs section 117).
+        let real_horizontal = matches!(ctx.frame.side(side), Side::Top | Side::Bottom);
+        let rooms: Vec<f64> = members.iter().map(|m| rdg_layout::end_text_room(ctx.compiled, work[m.0].e, n, real_horizontal, ctx.tokens)).collect();
+        let gaps: Vec<f64> = rooms.windows(2).map(|r| rdg_layout::end_pitch(pitch, r[0], r[1], n_ports)).collect();
         let mut xs: Vec<f64> = if n_ports == 1 {
             let want = members[0].2;
             vec![if want >= lo && want <= hi && (want - centre).abs() > 0.5 { want } else { centre }]
@@ -1323,7 +1327,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             // face a pitch apart (straight lines); else each snapped into a cluster of
             // `n_ports` pitches around the face's middle, then kept a pitch apart.
             let wants: Vec<f64> = members.iter().map(|m| m.2).collect();
-            let all_fit = wants.iter().all(|&x| x >= lo && x <= hi) && wants.windows(2).all(|p| p[1] - p[0] >= pitch - 1e-6);
+            let all_fit = wants.iter().all(|&x| x >= lo && x <= hi) && wants.windows(2).zip(&gaps).all(|(p, g)| p[1] - p[0] >= g - 1e-6);
             if all_fit {
                 for ((wi, is_exit, _), x) in members.iter().zip(wants) {
                     let w = &mut work[*wi];
@@ -1336,12 +1340,13 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
                 }
                 continue;
             }
-            let half = n_ports as f64 * pitch / 2.0;
+            let span: f64 = gaps.iter().sum();
+            let half = (span + pitch) / 2.0;
             let (clo, chi) = ((centre - half).max(lo), (centre + half).min(hi));
             let mut v: Vec<f64> = members.iter().map(|m| m.2.clamp(clo, chi)).collect();
-            let spacing = pitch.min((chi - clo) / (n_ports as f64 - 1.0).max(1.0));
+            let scale = ((chi - clo) / span).min(1.0);
             for i in 1..v.len() {
-                v[i] = v[i].max(v[i - 1] + spacing);
+                v[i] = v[i].max(v[i - 1] + gaps[i - 1] * scale);
             }
             let over = v.last().map_or(0.0, |&l| (l - chi).max(0.0));
             for x in &mut v {
@@ -1353,7 +1358,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
                 *first = first.max(clo);
             }
             for i in 1..v.len() {
-                v[i] = v[i].max(v[i - 1] + spacing);
+                v[i] = v[i].max(v[i - 1] + gaps[i - 1] * scale);
             }
             v
         };
@@ -1374,7 +1379,8 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             if pinned.iter().any(|&(pk, _)| pk == k) {
                 continue;
             }
-            for &(_, px) in &pinned {
+            for &(pk, px) in &pinned {
+                let pitch = rdg_layout::end_pitch(pitch, rooms[k], rooms[pk], n_ports);
                 if (*x - px).abs() < pitch {
                     let moved = if *x >= px { px + pitch } else { px - pitch };
                     *x = if moved >= lo && moved <= hi { moved } else if px + pitch <= hi { px + pitch } else { (px - pitch).max(lo) };

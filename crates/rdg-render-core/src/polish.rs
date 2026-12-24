@@ -595,6 +595,26 @@ impl<'a> Polisher<'a> {
             if new_pitch + 0.01 < old_pitch.min(self.tokens.min_port_pitch()) {
                 return Err("crowds a sibling port");
             }
+            // Two ends with text keep their room (docs section 117): never nearer than
+            // it and than they stood.
+            let horizontal = matches!(side, Side::Top | Side::Bottom);
+            let room = rdg_layout::end_text_room(self.compiled, e, node, horizontal, self.tokens);
+            if room > 0.0 {
+                let (old_side, old_frac) = if is_exit { (old.src_side, old.exit_port) } else { (old.dst_side, old.entry_port) };
+                for (&oe, op) in self.plans.iter() {
+                    let Some((os, od, _, _)) = self.endpoints(oe).filter(|_| oe != e) else { continue };
+                    for (on, oside, ofrac) in [(os, op.src_side, op.exit_port), (od, op.dst_side, op.entry_port)] {
+                        if on != node || oside != side {
+                            continue;
+                        }
+                        let need = rdg_layout::end_pitch(self.tokens.min_port_pitch(), room, rdg_layout::end_text_room(self.compiled, oe, node, horizontal, self.tokens), new_fracs.len());
+                        let (now, was) = ((frac - ofrac).abs() * face_len, if old_side == side { (old_frac - ofrac).abs() * face_len } else { f64::INFINITY });
+                        if now + 0.01 < need && now + 0.01 < was {
+                            return Err("crowds a sibling's end text");
+                        }
+                    }
+                }
+            }
         }
         Ok(())
     }

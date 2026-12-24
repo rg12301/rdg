@@ -4454,9 +4454,9 @@ associations with both ends labelled and a role, a composition with its diamond,
 navigable association, three relations on one class face, an `lr` flow with labels and
 end labels) place every end text beside its own end, clear of the boxes and markers,
 but one: three relations leaving one class face 20 px apart, with texts 20 to 30 px
-wide, leave no clear spot beside the middle line short of its middle, so its "0..*"
-takes the least-cost spot, on the neighbour's leg near its corner. Ports spread wider
-than the text would clear it; the label search cannot move ports.
+wide, left no clear spot beside the middle line short of its middle, so its "0..*"
+took the least-cost spot, on the neighbour's leg near its corner. The label search
+cannot move ports; since section 117 the ports of ends with text stand far enough apart.
 Same CPU time over the harness.
 Tests: `tests::an_association_resolves_and_its_ends_carry_labels` (rdg-schema: the
 styles and the fields with their aliases), and in rdg-cli
@@ -4661,3 +4661,66 @@ the bar cell stays empty and its label is a text cell; on HEAD there is no label
 `tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph) now has the labelled fork
 keep its label, and rdg-cli's `validate::tests::uml_pseudo_states_are_known` expects no
 warning.
+
+## 117. Ends that carry text stand apart (2026-12-24)
+
+Section 113 left one crowded case: three relations leaving one class face, their ports
+a port pitch (about 20 px) apart, with end texts 20 to 30 px wide. No spot beside the
+middle line was clear of its neighbours, so its "0..*" lay on the auditor's leg near
+the corner and its plate cut a 28 px gap in the stroke. The label search only picks
+spots once the routes are laid; the room has to come from the ports.
+
+Two neighbouring ends on one face that both carry end text now stand at least their
+room apart (`end_pitch`, rdg-layout). An end's room is `end_text_room`: its text's
+plate across the line (the plate's width on a top or bottom face, where the line leaves
+vertically, its height on a side face), plus the half unit a label keeps from its own
+line, plus the lane every other line keeps from a label (`channel_pitch`, at least
+10 px). That is the room the label search needs to put the text beside its own line
+and still count it clear of the next one. The pair keeps the larger of the two rooms
+and the port pitch. Ends without text, and a pair where only one end has text, keep
+the port pitch as before. On a face with only two ends the rule does not apply: each
+text stands on its outer side, with nothing to cross.
+
+Every pass that spreads or moves ports keeps the wider pitch:
+
+- the grid search's port pins (`Occupancy::ports_near`, through each `Pin`'s `room`)
+  and its straightening and jog passes, which slide a port only where it keeps the room
+  from the face's other ports;
+- the channel router's port assignment (`assign_ports`): the cluster about the face's
+  middle steps by each pair's pitch, shrunk to the face only where the face is too
+  short, and a pinned port pushes its neighbours its room away;
+- the heuristic planner (`RDG_LEGACY_ROUTER`): where the even spread leaves two ends
+  with text closer than their room, the face's ends pack about its middle at their
+  pitches, shrunk to the face's range if need be;
+- the parallel spread (`spread_parallels`, `Ends::port_range`) and the polish pass,
+  whose guard refuses a move that brings an end with text nearer a neighbour with text
+  than both their room and where it stood.
+
+The box grows to admit it (`grow_for_degree`): across the flow (its width top to bottom,
+its height in `direction: lr`) a box holds the busier direction's ends with text at the
+widest room: `(k - 1) × room / 0.7`, for k of three or more, as the degree rule sizes a
+face. Here k counts every end that names its port and half of the others, since the
+routers spread unnamed ends onto the side faces, as the degree rule does.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (no
+bundled diagram has an end label); same CPU time over the harness (53.9 s user against
+53.3 s on HEAD over two interleaved runs). Probes,
+before and after: three relations on Account's bottom face, with named and unnamed
+ports; four relations with long role names ("0..* holders", "1 primary owner") on one
+face top to bottom and in `lr`, named and unnamed; arrivals into one top face; a wide
+fan; labelled and plain ends mixed on one face; the probes of section 113. With three
+named ports on Account's bottom face, the ports stand about 61 px apart in the
+160 px box and every text sits beside its own line, with no plate on another arrow's
+stroke. With four named ports and long role names, Account grows from 160 to 508 px and
+both plates that lay on strokes clear. The unnamed probes and the two-end faces render
+byte-identically: the routers already split those ends across faces. Through each
+router alone (`RDG_ROUTER=channels|ortho|composite`, `RDG_LEGACY_ROUTER=1`) the three-
+and four-relation probes clear on every router. One plate on a stroke remains, and it
+has another cause: in the `lr` probe with named ports, "0..* accounts" lies on its own
+arrow's vertical leg, because the stub before the turn (about 44 px) is shorter than
+the 84 px text. It does so on HEAD as well. The channel router alone also keeps
+HEAD's "0..* accounts" on a side-face leg in the unnamed four-relation probe.
+Test: `annotate::tests::three_labelled_ends_on_one_face_stand_apart_so_each_text_clears_the_other_lines`
+(rdg-render-core, through the review: three relations with text at both ends leave one
+class face by named ports, and no end label's box touches another arrow's line; on
+HEAD Account's "0..*" lies on the auditor's leg).

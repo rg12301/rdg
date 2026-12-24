@@ -106,16 +106,7 @@ impl EdgeAnnotations {
     }
 }
 
-/// Size of an edge label's box (text plus the thin background pad both backends draw).
-pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
-    let lines: Vec<&str> = text.lines().collect();
-    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
-    // Text width at the theme's edge-label size and glyph width, plus the background pad.
-    let font = tokens.edge_label_font_size;
-    let w = longest * tokens.char_width(font) + 6.0;
-    let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
-    (w.max(tokens.px(2.5)), h)
-}
+pub use rdg_layout::edge_label_size;
 
 /// The label split onto two lines at the space nearest its middle, if it has one and
 /// is long enough for wrapping to help.
@@ -1474,5 +1465,25 @@ mod tests {
         let through: f64 = path.windows(2).map(|w| clip_len(w[0], w[1], lr)).sum();
         assert!((through - lr.3).abs() < 1e-6, "the line runs through the label: {spot:?} {path:?}");
         assert!(spot.along > lr.3 / 2.0 + tokens.px(BEND_CLEAR) && spot.along < path_len(&path) - lr.3 / 2.0 - tokens.px(BEND_CLEAR), "{spot:?}");
+    }
+
+    #[test]
+    fn three_labelled_ends_on_one_face_stand_apart_so_each_text_clears_the_other_lines() {
+        // Account's three relations all leave its bottom face, each end with text: the
+        // ports stand far enough apart for every text to sit beside its own line, on no
+        // other arrow's (docs section 117).
+        let yaml = "diagram_type: class\nnodes:\n  - {id: account, label: Account, type: class, fields: [\"- id: UUID\", \"+ balance(): Money\"]}\n  - {id: owner, label: Owner, type: class, fields: [\"- name: String\"]}\n  - {id: signer, label: Signer, type: class, fields: [\"- name: String\"]}\n  - {id: auditor, label: Auditor, type: class, fields: [\"- firm: String\"]}\nedges:\n  - {from: account, to: owner, edge_style: association, from_label: \"1..*\", to_label: \"0..* holders\", source_port: bottom}\n  - {from: account, to: signer, edge_style: association, from_label: \"0..*\", to_label: \"1\", source_port: bottom}\n  - {from: account, to: auditor, edge_style: aggregation, from_label: \"0..1\", to_label: \"0..*\", source_port: bottom}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let ann = place_edge_annotations(&compiled, &r.layout, &r.edge_plans, &config.tokens, Seat::OnLine);
+        assert_eq!(ann.end_labels.len(), 6);
+        for (&(e, end), spot) in &ann.end_labels {
+            for (&o, plan) in r.edge_plans.iter().filter(|(o, _)| **o != e) {
+                let pts = crate::routing::edge_full_path(&compiled, &r.layout, o, plan).unwrap();
+                assert!(pts.windows(2).all(|w| seg_rect_dist(w[0], w[1], spot.rect()) > 0.0), "{end:?} text {:?} {:?} lies on another arrow's line {pts:?}", spot.text, spot.rect());
+            }
+        }
     }
 }
