@@ -5455,3 +5455,34 @@ change, which the bets react to. Test:
 `tests::an_arrow_keeps_off_a_tiles_badge` (rdg-render-svg, through the review: four
 badged tiles and a database; no arrow ends within a disc or 2 px of it. On HEAD the
 straight arrow from n0 to n1 left from under n0's badge).
+
+## 132. Code in a label keeps its own spacing (2026-12-25)
+
+A label or detail line may hold inline code in backticks, drawn in the theme's code face.
+In the SVG it showed spaces the source does not have: ``(`serde_yaml`)`` read as
+"( serde_yaml )", and ``(`node_styles` /`` as "( node_styles /". The cause was the
+writer, not the parser or the layout. Each styled run of a line is its own `<tspan>`,
+and the SVG writer indents its output, so a line break and an indent stood between two
+tspans. SVG draws that whitespace as one space. A first fix wrote the tspans as one run.
+That showed a second fault: librsvg drops a space at the start or end of an element's
+text, so ``(`petgraph` + FAS)`` became "(petgraph+ FAS)". Browsers keep it.
+
+The rule: a line's text is written as one run, with no whitespace between its pieces
+that the source does not have. A space at the edge of a styled piece goes outside its
+tspan, between the elements, where every renderer keeps it. The characters of each
+printed line are then the source line without its markup, in SVG and draw.io. The
+draw.io label was right already: its HTML puts the `<code>` run right beside its
+neighbours. Widths do not change. The size estimate (`strip_markdown_tokens`, and the
+inline icon's text width) counted the characters without the extra spaces already. Only
+the drawing changes.
+
+Of the 54 bundled drawings, 44 SVGs change, and only in where whitespace sits inside
+`<text>`. A plain line now reads `<text …><tspan>Created</tspan></text>` on one line, and
+an empty label drops its empty tspan. No .drawio changes, and every layout total is the
+same (crossings 194, bends 945, width 53812, height 58407). Only hld and lld show a
+difference you can see: every code span in their labels loses its stray spaces. Test:
+`tests::code_in_a_label_keeps_its_own_spacing`, in rdg-render-svg and rdg-render-drawio.
+The labels are ``(`serde_yaml`)``, ``a `b` c`` and ``(`petgraph` + FAS)``. Each printed line's
+characters, joined in order, are the source without backticks, and no tspan's text
+starts or ends with a space. On HEAD the SVG test failed: "(serde_yaml)" read as
+"\n    (\n    serde_yaml\n    )\n  ".

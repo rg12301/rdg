@@ -797,6 +797,11 @@ fn node_text(
             text_attrs.push(("font-family", font.clone()));
         }
         open(w, "text", &text_attrs)?;
+        // The spans go out as one run, each space between tspans rather than at a tspan's
+        // edge: the indenting writer would put a line break between two tspans (drawn as
+        // a space), and librsvg drops a space at the edge of an element (docs section 132).
+        let mut run = Vec::new();
+        let rw = &mut Writer::new(Cursor::new(&mut run));
         for span in parse_inline_spans(&pl.text) {
             let t = if span.style.is_math {
                 latex_to_unicode(&span.text)
@@ -823,10 +828,18 @@ fn node_text(
             if span.style.is_strikethrough {
                 attrs.push(("text-decoration", "line-through".into()));
             }
-            open(w, "tspan", &attrs)?;
-            w.write_event(Event::Text(BytesText::new(&t)))?;
-            close(w, "tspan")?;
+            let core = t.trim();
+            if core.is_empty() {
+                rw.write_event(Event::Text(BytesText::new(&t)))?;
+                continue;
+            }
+            rw.write_event(Event::Text(BytesText::new(&t[..t.len() - t.trim_start().len()])))?;
+            open(rw, "tspan", &attrs)?;
+            rw.write_event(Event::Text(BytesText::new(core)))?;
+            close(rw, "tspan")?;
+            rw.write_event(Event::Text(BytesText::new(&t[t.trim_end().len()..])))?;
         }
+        w.write_event(Event::Text(BytesText::from_escaped(String::from_utf8(run)?)))?;
         close(w, "text")?;
     }
     if let Some(t) = nd.technology.as_deref().filter(|t| !nd.label.contains(*t)) {
@@ -1182,6 +1195,31 @@ mod tests {
                     assert!(!crosses(*b), "{dir} {lines:?}: no arrow runs through the label: {svg}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn code_in_a_label_keeps_its_own_spacing() {
+        // Docs section 132: each printed line's characters are its source without the
+        // backticks, and no tspan starts or ends with a space (librsvg drops those).
+        let mut p = payload_with_types(&[("n1", "service"), ("n2", "service"), ("n3", "service")]);
+        p.nodes[0].label = "Schema Parser\n(`serde_yaml`)".into();
+        p.nodes[1].label = "a `b` c".into();
+        p.nodes[2].label = "(`petgraph` + FAS)".into();
+        let svg = render(&p, "light");
+        let lines: Vec<String> = svg
+            .split("<text ")
+            .skip(1)
+            .map(|c| {
+                let inner = c.split_once('>').map_or("", |(_, r)| r).split("</text>").next().unwrap_or("");
+                inner.split('<').map(|s| s.split_once('>').map_or(s, |(_, t)| t)).collect()
+            })
+            .collect();
+        for want in ["(serde_yaml)", "a b c", "(petgraph + FAS)"] {
+            assert!(lines.iter().any(|l| l == want), "`{want}` is printed as written: {lines:?}");
+        }
+        for t in svg.split("<tspan").skip(1).filter_map(|c| c.split_once('>')?.1.split("</tspan>").next()) {
+            assert_eq!(t, t.trim(), "a tspan's text has no space at its edge: {svg}");
         }
     }
 

@@ -25,67 +25,37 @@
   <path d="M 408.0 636.0 L 408.0 1081.0 Q 408.0 1095.0 394.0 1095.0 L 314.0 1095.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 437.0 636.0 L 437.0 1170.0 Q 437.0 1184.0 423.0 1184.0 L 270.0 1184.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="254.0" cy="105.0" r="12.0" fill="#111827"/>
-  <text x="254.0" y="135.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan></tspan>
-  </text>
+  <text x="254.0" y="135.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="167.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="196.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Created</tspan>
-  </text>
+  <text x="254.0" y="196.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Created</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="265.0" width="150.0" height="72.0" rx="28.8"/>
-  <text x="254.0" y="305.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Awaiting payment</tspan>
-  </text>
+  <text x="254.0" y="305.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Awaiting payment</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 254.0 385.0 L 272.0 403.0 L 254.0 421.0 L 236.0 403.0 Z"/>
-  <text x="254.0" y="437.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan></tspan>
-  </text>
+  <text x="254.0" y="437.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="469.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Paid</tspan>
-  </text>
+  <text x="254.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Paid</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="469.0" width="130.0" height="50.0" rx="20.0"/>
-  <text x="89.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Payment failed</tspan>
-  </text>
+  <text x="89.0" y="498.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Payment failed</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="575.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Picking</tspan>
-  </text>
+  <text x="254.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Picking</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="678.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="707.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Packed</tspan>
-  </text>
+  <text x="254.0" y="707.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Packed</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="776.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="805.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Shipped</tspan>
-  </text>
+  <text x="254.0" y="805.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Shipped</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="874.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="903.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Delivered</tspan>
-  </text>
+  <text x="254.0" y="903.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Delivered</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="362.0" y="564.0" width="120.0" height="72.0" rx="28.8"/>
-  <text x="422.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Cancelled</tspan>
-  </text>
+  <text x="422.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Cancelled</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="972.0" width="150.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="1001.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Return requested</tspan>
-  </text>
+  <text x="254.0" y="1001.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Return requested</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="1070.0" width="120.0" height="50.0" rx="20.0"/>
-  <text x="254.0" y="1099.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Refunded</tspan>
-  </text>
+  <text x="254.0" y="1099.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Refunded</tspan></text>
   <circle cx="254.0" cy="1184.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="254.0" cy="1184.0" r="10.0" fill="#111827"/>
-  <text x="254.0" y="1216.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan></tspan>
-  </text>
+  <text x="254.0" y="1216.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <circle cx="89.0" cy="600.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="89.0" cy="600.0" r="10.0" fill="#111827"/>
-  <text x="89.0" y="632.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan></tspan>
-  </text>
+  <text x="89.0" y="632.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <rect x="258.0" y="228.8" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="285.0" y="240.1" text-anchor="middle" font-size="10" fill="#8b95a5">checkout</text>
   <rect x="258.0" y="348.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>

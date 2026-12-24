@@ -917,6 +917,31 @@ mod tests {
     }
 
     #[test]
+    fn code_in_a_label_keeps_its_own_spacing() {
+        // Docs section 132: each HTML label line reads as its source without the backticks.
+        let mut p = two_node_payload();
+        p.nodes[0].label = "Schema Parser\n(`serde_yaml`)\n(`petgraph` + FAS)".into();
+        p.nodes[1].label = "a `b` c".into();
+        let xml = render(&p, "light");
+        let lines: Vec<String> = xml
+            .split(" value=\"")
+            .skip(1)
+            .flat_map(|c| {
+                let html = c.split('"').next().unwrap_or("").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&");
+                html.split("<br/>")
+                    .map(|line| {
+                        let chars: String = line.split('<').map(|s| s.split_once('>').map_or(s, |(_, t)| t)).collect();
+                        chars.split_whitespace().collect::<Vec<_>>().join(" ")
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        for want in ["(serde_yaml)", "a b c", "(petgraph + FAS)"] {
+            assert!(lines.iter().any(|l| l == want), "`{want}` is printed as written: {lines:?}");
+        }
+    }
+
+    #[test]
     fn test_drawio_has_mandatory_root_cells() {
         let xml = render(&one_node_payload(), "standard");
         assert!(xml.contains("<mxCell id=\"0\""));

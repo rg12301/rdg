@@ -25,87 +25,47 @@
   <path d="M 339.0 1472.0 L 339.0 1520.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 429.0 1215.0 L 446.3 1215.0 Q 453.0 1215.0 453.0 1208.3 L 453.0 1103.7 Q 453.0 1090.0 439.3 1090.0 L 404.0 1090.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="339.0" cy="122.0" r="12.0" fill="#111827"/>
-  <text x="339.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Application received</tspan>
-  </text>
+  <text x="339.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Application received</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="208.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="237.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Run KYC checks</tspan>
-  </text>
+  <text x="339.0" y="237.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Run KYC checks</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 306.0 L 434.0 361.0 L 339.0 416.0 L 244.0 361.0 Z"/>
-  <text x="339.0" y="357.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Identity</tspan>
-  </text>
-  <text x="339.0" y="373.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>verified?</tspan>
-  </text>
+  <text x="339.0" y="357.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Identity</tspan></text>
+  <text x="339.0" y="373.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>verified?</tspan></text>
   <circle cx="538.0" cy="480.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="538.0" cy="480.0" r="10.0" fill="#111827"/>
-  <text x="538.0" y="512.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Reject (identity)</tspan>
-  </text>
+  <text x="538.0" y="512.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Reject (identity)</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="259.0" y="467.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="496.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Pull credit report</tspan>
-  </text>
+  <text x="339.0" y="496.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pull credit report</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="259.0" y="568.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="597.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Compute risk score</tspan>
-  </text>
+  <text x="339.0" y="597.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Compute risk score</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 666.0 L 429.0 711.0 L 339.0 756.0 L 249.0 711.0 Z"/>
-  <text x="339.0" y="715.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Score band?</tspan>
-  </text>
+  <text x="339.0" y="715.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Score band?</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="473.0" y="804.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="533.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Auto-approve</tspan>
-  </text>
+  <text x="533.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Auto-approve</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="254.0" y="804.0" width="170.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Manual underwriting</tspan>
-  </text>
+  <text x="339.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Manual underwriting</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="804.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Senior credit review</tspan>
-  </text>
+  <text x="114.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Senior credit review</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 902.0 L 424.0 947.0 L 339.0 992.0 L 254.0 947.0 Z"/>
-  <text x="339.0" y="951.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Approved?</tspan>
-  </text>
+  <text x="339.0" y="951.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Approved?</tspan></text>
   <circle cx="163.0" cy="1064.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="163.0" cy="1064.0" r="10.0" fill="#111827"/>
-  <text x="163.0" y="1096.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Reject (credit)</tspan>
-  </text>
+  <text x="163.0" y="1096.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Reject (credit)</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="1040.0" width="130.0" height="72.0" rx="6.0"/>
-  <text x="339.0" y="1080.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Generate offer</tspan>
-  </text>
+  <text x="339.0" y="1080.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Generate offer</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 1160.0 L 429.0 1215.0 L 339.0 1270.0 L 249.0 1215.0 Z"/>
-  <text x="339.0" y="1211.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Customer</tspan>
-  </text>
-  <text x="339.0" y="1227.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>accepts?</tspan>
-  </text>
+  <text x="339.0" y="1211.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Customer</tspan></text>
+  <text x="339.0" y="1227.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>accepts?</tspan></text>
   <circle cx="158.5" cy="1334.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="158.5" cy="1334.0" r="10.0" fill="#111827"/>
-  <text x="158.5" y="1366.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Offer expired</tspan>
-  </text>
+  <text x="158.5" y="1366.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Offer expired</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="264.0" y="1321.0" width="150.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="1350.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>E-sign agreement</tspan>
-  </text>
+  <text x="339.0" y="1350.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>E-sign agreement</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="1422.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="339.0" y="1451.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Disburse funds</tspan>
-  </text>
+  <text x="339.0" y="1451.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Disburse funds</tspan></text>
   <circle cx="339.0" cy="1536.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="339.0" cy="1536.0" r="10.0" fill="#111827"/>
-  <text x="339.0" y="1568.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Loan active</tspan>
-  </text>
+  <text x="339.0" y="1568.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Loan active</tspan></text>
   <rect x="448.0" y="341.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="458.0" y="352.8" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
   <rect x="343.0" y="428.4" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>

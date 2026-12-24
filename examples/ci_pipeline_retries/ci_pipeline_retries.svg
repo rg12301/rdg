@@ -22,69 +22,37 @@
   <path d="M 114.0 1231.0 L 114.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 311.0 1242.0 L 311.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="114.0" cy="165.0" r="12.0" fill="#111827"/>
-  <text x="114.0" y="195.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Push to main</tspan>
-  </text>
+  <text x="114.0" y="195.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Push to main</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="54.0" y="251.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="280.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Build image</tspan>
-  </text>
+  <text x="114.0" y="280.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Build image</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 114.0 349.0 L 199.0 394.0 L 114.0 439.0 L 29.0 394.0 Z"/>
-  <text x="114.0" y="398.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Build OK?</tspan>
-  </text>
+  <text x="114.0" y="398.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Build OK?</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="54.0" y="487.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="516.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Run tests</tspan>
-  </text>
+  <text x="114.0" y="516.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Run tests</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 114.0 585.0 L 204.0 630.0 L 114.0 675.0 L 24.0 630.0 Z"/>
-  <text x="114.0" y="634.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Tests pass?</tspan>
-  </text>
+  <text x="114.0" y="634.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Tests pass?</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 361.0 695.0 L 476.0 755.0 L 361.0 815.0 L 246.0 755.0 Z"/>
-  <text x="361.0" y="751.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Flaky retry</tspan>
-  </text>
-  <text x="361.0" y="767.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>&lt; 3 attempts?</tspan>
-  </text>
+  <text x="361.0" y="751.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Flaky retry</tspan></text>
+  <text x="361.0" y="767.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>&lt; 3 attempts?</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="34.0" y="730.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="759.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Deploy to staging</tspan>
-  </text>
+  <text x="114.0" y="759.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Deploy to staging</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="54.0" y="836.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="865.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Smoke tests</tspan>
-  </text>
+  <text x="114.0" y="865.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Smoke tests</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 114.0 934.0 L 199.0 979.0 L 114.0 1024.0 L 29.0 979.0 Z"/>
-  <text x="114.0" y="983.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Smoke OK?</tspan>
-  </text>
-  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="29.0" y="1072.0" width="170.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="47.0" y="1087.0" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></svg><text x="127.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Manual approval</tspan>
-  </text>
+  <text x="114.0" y="983.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Smoke OK?</tspan></text>
+  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="29.0" y="1072.0" width="170.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="47.0" y="1087.0" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></svg><text x="127.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Manual approval</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="49.0" y="1181.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="1210.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Deploy to prod</tspan>
-  </text>
+  <text x="114.0" y="1210.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Deploy to prod</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="251.0" y="1072.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="311.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Rollback</tspan>
-  </text>
+  <text x="311.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Rollback</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="231.0" y="1170.0" width="160.0" height="72.0" rx="6.0"/>
-  <text x="311.0" y="1210.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Notify #ci-alerts</tspan>
-  </text>
+  <text x="311.0" y="1210.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Notify #ci-alerts</tspan></text>
   <circle cx="114.0" cy="1306.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="114.0" cy="1306.0" r="10.0" fill="#111827"/>
-  <text x="114.0" y="1338.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Released</tspan>
-  </text>
+  <text x="114.0" y="1338.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Released</tspan></text>
   <circle cx="311.0" cy="1306.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
   <circle cx="311.0" cy="1306.0" r="10.0" fill="#111827"/>
-  <text x="311.0" y="1338.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Failed</tspan>
-  </text>
+  <text x="311.0" y="1338.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Failed</tspan></text>
   <rect x="118.0" y="450.9" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="130.0" y="462.1" text-anchor="middle" font-size="10" fill="#8b95a5">yes</text>
   <rect x="213.0" y="374.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>

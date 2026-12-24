@@ -252,6 +252,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     marketplace's email-worker → Mailgun, video_conferencing's auth-service →
     Enterprise and an adtech entry move; 3 of 25 such ends clear, and the rest share a
     full face; docs section 131.
+  - *Code in a label keeps its own spacing*: a backtick code span in a label or detail
+    line no longer gets a space on either side in the SVG (hld's "( serde_yaml )" is
+    "(serde_yaml)" again). The tspans of a line are written as one run, and a space
+    at a piece's edge sits between the elements, where librsvg keeps it too. The
+    draw.io labels were right already; no width or layout changes; docs section 132.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
