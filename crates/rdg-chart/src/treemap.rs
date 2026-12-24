@@ -282,16 +282,17 @@ fn break_name(name: &str, max: usize) -> Vec<String> {
 }
 
 /// `name` cut short with an ellipsis, longest first, only where the cut still names the
-/// cell: every word but the last kept whole (a name of one word is never cut), at least
-/// half of the last word's letters and 3 kept, and no other label in the chart starting
-/// with what is kept.
+/// cell: every word but the last kept whole; of the last word at least half its letters
+/// and 3 kept, or, when it is the whole name and so names the cell alone, 4 letters
+/// (60 % of a shorter word); and no other label in the chart starting with what is kept.
 fn abbreviations(name: &str, labels: &[String]) -> Vec<String> {
-    let Some((head, last)) = name.trim().rsplit_once(' ') else { return Vec::new() };
+    let (head, last) = name.trim().rsplit_once(' ').map_or((String::new(), name.trim()), |(h, l)| (format!("{h} "), l));
     let letters: Vec<char> = last.chars().collect();
-    let least = letters.len().div_ceil(2).max(3);
-    (least..letters.len())
+    let n = letters.len();
+    let least = if head.is_empty() { 4.min((3 * n).div_ceil(5)) } else { n.div_ceil(2) }.max(3);
+    (least..n)
         .rev()
-        .map(|k| format!("{head} {}", letters[..k].iter().collect::<String>()))
+        .map(|k| format!("{head}{}", letters[..k].iter().collect::<String>()))
         .filter(|kept| {
             let kept = kept.to_lowercase();
             labels.iter().all(|l| l == name || !l.to_lowercase().starts_with(&kept))
@@ -659,8 +660,8 @@ items:
         // name is cut short where its first word stays and over half the last, then the value.
         let nat = leaf_text(&ctx, "NAT gateways", "16", &labels(&["NAT gateways"]), 55.0, 92.0);
         assert_eq!(nat, ["NAT", "gatewa…", "16"]);
-        // A one-word name is never cut: the value alone.
-        assert_eq!(leaf_text(&ctx, "annotate", "1,357", &labels(&["annotate"]), 52.0, 108.0), ["1,357"]);
+        // A one-word name too wide for its tile is cut short where 4 letters stay.
+        assert_eq!(leaf_text(&ctx, "annotate", "1,357", &labels(&["annotate"]), 52.0, 108.0), ["annot…", "1,357"]);
         // A capital after a small letter is a break: both halves, then the value.
         assert_eq!(leaf_text(&ctx, "CloudFront", "12", &labels(&["CloudFront"]), 41.0, 92.0), ["Cloud", "Front", "12"]);
         // One line of room: the name cut short alone beats the value alone.
@@ -691,7 +692,24 @@ items:
         let labels: Vec<String> = ["Load balancers", "Load balancing", "Backups"].iter().map(|s| s.to_string()).collect();
         // "Load balanc…" would fit "Load balancing" too, and under half of "balancers" is too little.
         assert_eq!(abbreviations("Load balancers", &labels), ["Load balancer…", "Load balance…"]);
-        assert!(abbreviations("Backups", &labels).is_empty(), "one word is never cut");
+        assert_eq!(abbreviations("Backups", &labels), ["Backup…", "Backu…", "Back…"], "one word keeps 4 letters");
+        assert_eq!(abbreviations("scene", &labels), ["scen…", "sce…"], "or 60 % of a shorter word");
+    }
+
+    #[test]
+    fn a_one_word_name_too_wide_for_its_tile_is_cut_short_not_dropped() {
+        let theme = Theme::builtin("light").unwrap();
+        let ctx = Ctx::new(&theme);
+        let labels = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        // 44 × 88 px holds 5 characters a line: "sugiyama" (8) does not fit, its stem does.
+        let all = labels(&["sugiyama", "sequence", "timeline", "time"]);
+        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 88.0), ["sugi…", "977"]);
+        // One line of room: the cut name alone beats the value alone.
+        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 25.0), ["sugi…"]);
+        // "time…" would name the leaf "time" too: refused, so the value alone.
+        assert_eq!(leaf_text(&ctx, "timeline", "629", &all, 44.0, 43.0), ["629"]);
+        // 4 characters a line leave "seq…", under 4 letters of an 8-letter word: the value.
+        assert_eq!(leaf_text(&ctx, "sequence", "819", &all, 37.0, 88.0), ["819"]);
     }
 
     #[test]

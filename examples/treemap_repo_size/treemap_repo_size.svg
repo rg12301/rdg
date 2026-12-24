@@ -54,7 +54,8 @@
   <g>
     <title>Graph pipeline › render-core › annotate: 1,357</title>
     <rect x="133" y="283" width="52" height="108" fill="#79aeea"/>
-    <text x="137" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">1,357</text>
+    <text x="137" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">annot…</text>
+    <text x="137" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,357</text>
   </g>
   <g>
     <title>Graph pipeline › render-core › trunk: 1,332</title>
@@ -65,7 +66,8 @@
   <g>
     <title>Graph pipeline › render-core › spread: 1,249</title>
     <rect x="239" y="283" width="47" height="108" fill="#79aeea"/>
-    <text x="243" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">1,249</text>
+    <text x="243" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">spre…</text>
+    <text x="243" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,249</text>
   </g>
   <g>
     <title>Graph pipeline › render-core › polish: 1,238</title>
@@ -111,7 +113,8 @@
   <g>
     <title>Graph pipeline › layout › sugiyama: 977</title>
     <rect x="334" y="289" width="44" height="88" fill="#79aeea"/>
-    <text x="338" y="304.58" text-anchor="start" font-size="11" fill="#0b0b0b">977</text>
+    <text x="338" y="304.58" text-anchor="start" font-size="11" fill="#0b0b0b">sugi…</text>
+    <text x="338" y="319.43" text-anchor="start" font-size="11" fill="#0b0b0b">977</text>
   </g>
   <g>
     <title>Graph pipeline › layout › sequence: 819</title>
@@ -143,7 +146,8 @@
   <g>
     <title>Graph pipeline › dispatch: 470</title>
     <rect x="376" y="435" width="41" height="48" fill="#79aeea"/>
-    <text x="380" y="450.58" text-anchor="start" font-size="11" fill="#0b0b0b">470</text>
+    <text x="380" y="450.58" text-anchor="start" font-size="11" fill="#0b0b0b">disp…</text>
+    <text x="380" y="465.43" text-anchor="start" font-size="11" fill="#0b0b0b">470</text>
   </g>
   <g>
     <title>Charts: 7,127</title>
@@ -164,7 +168,8 @@
   <g>
     <title>Charts › kinds › sankey: 806</title>
     <rect x="469" y="163" width="44" height="69" fill="#f5a881"/>
-    <text x="473" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">806</text>
+    <text x="473" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">sank…</text>
+    <text x="473" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">806</text>
   </g>
   <g>
     <title>Charts › kinds › line: 665</title>
@@ -175,12 +180,14 @@
   <g>
     <title>Charts › kinds › timeline: 629</title>
     <rect x="419" y="234" width="54" height="43" fill="#f5a881"/>
-    <text x="423" y="249.58" text-anchor="start" font-size="11" fill="#0b0b0b">629</text>
+    <text x="423" y="249.58" text-anchor="start" font-size="11" fill="#0b0b0b">timel…</text>
+    <text x="423" y="264.43" text-anchor="start" font-size="11" fill="#0b0b0b">629</text>
   </g>
   <g>
     <title>Charts › kinds › heatmap: 577</title>
     <rect x="419" y="279" width="54" height="39" fill="#f5a881"/>
-    <text x="423" y="294.58" text-anchor="start" font-size="11" fill="#0b0b0b">577</text>
+    <text x="423" y="294.58" text-anchor="start" font-size="11" fill="#0b0b0b">heatm…</text>
+    <text x="423" y="309.43" text-anchor="start" font-size="11" fill="#0b0b0b">577</text>
   </g>
   <g>
     <title>Charts › kinds › mindmap: 576</title>
@@ -212,7 +219,8 @@
   <g>
     <title>Charts › foundation › scene: 553</title>
     <rect x="479" y="340" width="37" height="41" fill="#f5a881"/>
-    <text x="483" y="355.58" text-anchor="start" font-size="11" fill="#0b0b0b">553</text>
+    <text x="483" y="355.58" text-anchor="start" font-size="11" fill="#0b0b0b">sce…</text>
+    <text x="483" y="370.43" text-anchor="start" font-size="11" fill="#0b0b0b">553</text>
   </g>
   <g>
     <title>Charts › foundation › time: 476</title>
@@ -297,7 +305,8 @@
   <g>
     <title>Writers › render-svg › other: 858</title>
     <rect x="581" y="423" width="39" height="60" fill="#f4c764"/>
-    <text x="585" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">858</text>
+    <text x="585" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">oth…</text>
+    <text x="585" y="453.43" text-anchor="start" font-size="11" fill="#0b0b0b">858</text>
   </g>
   <g>
     <title>Writers › icons: 919</title>

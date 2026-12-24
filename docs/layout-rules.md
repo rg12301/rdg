@@ -5837,6 +5837,48 @@ branch and the top node, differ in hatch, in having a band, or in greys at least
 apart; every band clears 3:1 on the canvas and every text line 4.5:1 on its card; the
 coloured themes draw no bands. It fails on the old code, where no card had a band.
 
+## 237. A treemap tile too narrow for its one-word name shows it cut short (2026-12-24)
+
+Section 230 never cut a one-word name, so a tile a character or two too narrow for its
+name fell to its value alone. In the rdg treemap that left 13 tiles showing only a
+number (annotate 1,357 at 52 × 108 px, spread 1,249, sugiyama 977, sankey 806,
+timeline 629, heatmap 577 and others), and a reader of the static picture could not
+tell which module was which: the number names nothing, and there is no hover on paper.
+The theme's one treemap label size (11 px) is also its smallest chart text, so a
+smaller font was not available.
+
+Now a one-word name may be cut short too, on the same rung as before (after the whole
+name, before the value), as long as the cut keeps 4 letters, or 60 % of a word too short
+for that (3 of 5), and never under 3; the multi-word rule (every word but the last whole,
+at least half the last word and 3 letters) is unchanged, as is the check that no other
+label in the chart starts with what is kept, so "time…" for timeline is refused beside
+the leaf "time" and that tile keeps its value. A one-word name stands alone, so it keeps
+more of itself than the last word of a longer name, whose earlier words already name
+the tile. The cut name goes over the value when both fit, and alone when only one line
+does; tiles that still fit neither keep their value or nothing, and every tile keeps
+its tooltip. A tile that fitted a label before shows the same one.
+
+Two other ways were weighed and left out. Turning the name 90° on tall narrow tiles
+would reach two more tiles here (sequence 37 × 88 and main 32 × 80), but every other
+chart kind keeps its text level (bar, heatmap, waterfall and quadrant all say so),
+turned text reads more slowly, and in draw.io a tile's lines are one value, so the name
+cannot turn while the value stays level. Hyphenating a word across two lines
+("anno-/tate") needs a dictionary to break at syllables, and a guessed break reads
+worse than a clean stem with an ellipsis.
+
+Measured on the examples, tiles showing their value alone, before and after: lines of
+Rust in rdg 13 of 43 to 4 (now annot…, spre…, sugi…, disp…, sank…, timel…, heatm…,
+sce… and render-svg's oth…, each over its value; sequence, mindmap, time and main
+are too narrow for 4 letters or 60 % and keep their values); the cloud bill 1 of 15
+to 1 (Backups, 37 px wide, would keep only "Bac"). Every other tile and every header
+is unchanged, in all four themes. Test:
+`a_one_word_name_too_wide_for_its_tile_is_cut_short_not_dropped` (a 44 × 88 px leaf
+named "sugiyama" shows "sugi…" over its value, and "sugi…" alone with one line of room;
+"time…" is refused beside "time"; it fails on section 230's rule, which showed the
+value alone), with `a_name_is_cut_short_only_where_it_still_names_its_cell`,
+`a_tall_narrow_leaf_shows_some_label_never_nothing` and
+`labels_never_exceed_their_cell` updated (rdg-chart).
+
 ## 238. draw.io carries a mark's hatch whatever its shape (2026-12-24)
 
 In the mono themes the hatch is what tells series apart, and the SVG draws it on
