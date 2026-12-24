@@ -41,6 +41,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     label nearer than a stub to another, the same gap the lineup's label guard
     measures, so labels no longer stack into one block (kubernetes' "scale signal")
     and youtube's "query" drops its step; docs section 85.
+  - *A bus's dot stands on its trunk's turn*: a meeting point left less than a jog
+    short of the trunk's turn, where a member's rung carries the turned leg on, moves
+    onto the turn, so trunk and branch are one line through the dot instead of a
+    sideways step (observability's "query" fan-out on the diagram-types branch);
+    docs section 150.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
