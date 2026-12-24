@@ -5386,7 +5386,8 @@ hues clear 5.4:1 on its canvas. The light and classic themes keep the validated
 reference palette, whose orange, aqua, yellow and magenta sit at 1.9 to 2.7:1 on their
 near-white canvases by the palette's own design; every series there is named by a
 legend or a direct label (the dataviz relief rule), and those four are the only
-exceptions the test allows.
+exceptions the test allows. Keeping them was put to the user and decided (2026-12-24):
+they stay, so this is settled, not an open question.
 
 **The dark title rule.** `dark` set no `title.rule_color`, so it inherited light's
 `#d0d5de`: on `#020617` a 13.7:1 near-white bar, brighter than every gridline and axis
