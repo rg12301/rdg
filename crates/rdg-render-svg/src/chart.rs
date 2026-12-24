@@ -93,6 +93,16 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
     Ok(String::from_utf8(buf)?)
 }
 
+/// `fill` (and `fill-opacity` for a `#rrggbbaa` colour).
+fn fill_attrs(fill: &str) -> Vec<(&'static str, String)> {
+    let (color, alpha) = split_alpha(fill);
+    let mut a = vec![("fill", color.to_string())];
+    if let Some(alpha) = alpha {
+        a.push(("fill-opacity", num(alpha)));
+    }
+    a
+}
+
 fn stroke_attrs(s: &Stroke) -> Vec<(&'static str, String)> {
     let mut a = vec![("stroke", s.color.clone()), ("stroke-width", num(s.width))];
     if let Some(d) = &s.dash {
@@ -149,10 +159,12 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
                     if r.corners.tl > 0.0 {
                         a.push(("rx", num(r.corners.tl)));
                     }
-                    a.push(("fill", fill));
+                    a.extend(fill_attrs(&fill));
                     a
                 } else {
-                    vec![("d", rounded_rect(r.x, r.y, r.w, r.h, r.corners)), ("fill", fill)]
+                    let mut a = vec![("d", rounded_rect(r.x, r.y, r.w, r.h, r.corners))];
+                    a.extend(fill_attrs(&fill));
+                    a
                 }
             };
             let name = if r.corners.is_uniform() { "rect" } else { "path" };
@@ -204,7 +216,8 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             }
         }
         Shape::Circle(c) => {
-            let mut a = vec![("cx", num(c.cx)), ("cy", num(c.cy)), ("r", num(c.r)), ("fill", c.fill.clone().unwrap_or_else(|| "none".into()))];
+            let mut a = vec![("cx", num(c.cx)), ("cy", num(c.cy)), ("r", num(c.r))];
+            a.extend(fill_attrs(c.fill.as_deref().unwrap_or("none")));
             if let Some(s) = &c.stroke {
                 a.extend(stroke_attrs(s));
             }

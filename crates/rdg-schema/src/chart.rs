@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +38,10 @@ pub enum ChartKind {
     Heatmap,
     /// Nested rectangles, each as big as its value.
     Treemap,
+    /// Points on two numeric axes; bubbles when points carry `size`.
+    Scatter,
+    /// Points on a square split into four named quadrants.
+    Quadrant,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -111,19 +115,37 @@ pub struct ChartPayload {
     #[serde(default)]
     pub sort: Option<Sort>,
     /// Value labels at the bar ends: `auto` (one series, at most 12 bars), `true`, `false`.
-    /// Heatmaps: the value in each cell.
+    /// Heatmaps: the value in each cell. Scatter: point labels (`auto`: where they fit).
     #[serde(default)]
     pub labels: Labels,
     /// Line and area charts: a dot at every point: `auto` (at most 12 points per
     /// series), `true`, `false`.
     #[serde(default)]
     pub markers: Labels,
-    /// The category axis.
+    /// The category axis (scatter and quadrant: the horizontal value axis).
     #[serde(default)]
     pub x: Option<AxisDef>,
     /// The value axis (also for horizontal bars).
     #[serde(default)]
     pub y: Option<AxisDef>,
+    /// Scatter: a least-squares line per series.
+    #[serde(default)]
+    pub trend: bool,
+    /// Scatter: the bubble size channel (`title`, `max`, `format`).
+    #[serde(default)]
+    pub size: Option<AxisDef>,
+    /// Quadrant: the labelled points; scatter: one unnamed series (instead of `series`).
+    #[serde(default)]
+    pub points: Option<Vec<PointDef>>,
+    /// Quadrant: where the dividers cross (default: the middle of each axis).
+    #[serde(default)]
+    pub split: Option<SplitDef>,
+    /// Quadrant: the four quadrants' names.
+    #[serde(default)]
+    pub quadrants: Option<QuadrantNames>,
+    /// Quadrant: numeric ticks on both axes (default: only the `low` / `high` words).
+    #[serde(default)]
+    pub ticks: bool,
     /// Mindmaps: the central topic, its branches nested under `children`.
     #[serde(default)]
     pub root: Option<MindmapNode>,
@@ -391,10 +413,10 @@ pub struct SeriesDef {
     /// One value per category; `null` is a gap (NaN here).
     #[serde(default, alias = "data", deserialize_with = "values_with_gaps")]
     pub values: Vec<f64>,
-    /// Line and area charts: `[x, y]` pairs instead of `values`, x a number or an ISO
-    /// date; a `null` y is a gap (NaN here).
-    #[serde(default, deserialize_with = "xy_points")]
-    pub points: Vec<(String, f64)>,
+    /// Line, area and scatter charts: points instead of `values`, `[x, y]` or
+    /// `{x, y, label, size}`; each kind reads `x` its own way (see [`PointDef`]).
+    #[serde(default)]
+    pub points: Vec<PointDef>,
     /// Fill colour (honoured when the theme allows custom colours).
     #[serde(default, alias = "colour")]
     pub color: Option<String>,
@@ -424,6 +446,103 @@ pub struct AxisDef {
     pub max: Option<f64>,
     #[serde(default)]
     pub format: Option<NumberFormat>,
+    /// Scatter: a log scale (every value above 0).
+    #[serde(default)]
+    pub log: bool,
+    /// Quadrant: the word at the axis' low end.
+    #[serde(default)]
+    pub low: Option<String>,
+    /// Quadrant: the word at the axis' high end.
+    #[serde(default)]
+    pub high: Option<String>,
+}
+
+/// One point of a line, area, scatter or quadrant chart: `{x, y, label, size, color}`
+/// or `[x, y]`. `x` is kept as written (numbers as their text) for each kind to read its
+/// own way: line and area take a number or an ISO date, scatter and quadrant a number
+/// ([`PointDef::x_number`]). A `null` y is a gap (NaN here).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PointDef {
+    pub x: String,
+    pub y: f64,
+    /// Scatter and quadrant: text beside the point.
+    pub label: Option<String>,
+    /// Scatter: bubble size, the circle's area proportional to it.
+    pub size: Option<f64>,
+    /// Scatter and quadrant: fill colour (honoured when the theme allows custom colours).
+    pub color: Option<String>,
+}
+
+impl PointDef {
+    /// `x` read as a number; `None` when it is not one (a date, a word).
+    pub fn x_number(&self) -> Option<f64> {
+        self.x.parse().ok()
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PointMap {
+    #[serde(deserialize_with = "scalar_label")]
+    x: String,
+    #[serde(deserialize_with = "nullable")]
+    y: f64,
+    #[serde(default, alias = "name", deserialize_with = "optional_label")]
+    label: Option<String>,
+    #[serde(default)]
+    size: Option<f64>,
+    #[serde(default, alias = "colour")]
+    color: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for PointDef {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = PointDef;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a point: {x, y, label, size} or [x, y]")
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> std::result::Result<PointDef, A::Error> {
+                const TWO: &str = "two values, [x, y]";
+                let x: serde_yaml::Value = seq.next_element()?.ok_or_else(|| de::Error::invalid_length(0, &TWO))?;
+                let y: Option<f64> = seq.next_element()?.ok_or_else(|| de::Error::invalid_length(1, &TWO))?;
+                if seq.next_element::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::invalid_length(3, &TWO));
+                }
+                Ok(PointDef { x: scalar_text(&x)?, y: y.unwrap_or(f64::NAN), ..PointDef::default() })
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> std::result::Result<PointDef, A::Error> {
+                let m = PointMap::deserialize(de::value::MapAccessDeserializer::new(map))?;
+                Ok(PointDef { x: m.x, y: m.y, label: m.label, size: m.size, color: m.color })
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+/// Quadrant divider positions, in data units.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SplitDef {
+    #[serde(default)]
+    pub x: Option<f64>,
+    #[serde(default)]
+    pub y: Option<f64>,
+}
+
+/// The names written in the four quadrants.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuadrantNames {
+    #[serde(default)]
+    pub top_left: Option<String>,
+    #[serde(default)]
+    pub top_right: Option<String>,
+    #[serde(default)]
+    pub bottom_left: Option<String>,
+    #[serde(default)]
+    pub bottom_right: Option<String>,
 }
 
 /// How tick and value numbers are written.
@@ -524,9 +643,13 @@ fn values_with_gaps<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<
     Ok(Vec::<Option<f64>>::deserialize(d)?.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect())
 }
 
-/// `[x, y]` pairs: x a label (a number or a date), y a number or `null` (NaN).
-fn xy_points<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<(String, f64)>, D::Error> {
-    Vec::<(serde_yaml::Value, Option<f64>)>::deserialize(d)?.into_iter().map(|(x, y)| Ok((scalar_text(&x)?, y.unwrap_or(f64::NAN)))).collect()
+fn optional_label<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<String>, D::Error> {
+    scalar_label(d).map(Some)
+}
+
+/// A number, with `null` (a gap) read as NaN.
+fn nullable<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<f64, D::Error> {
+    Ok(Option::<f64>::deserialize(d)?.unwrap_or(f64::NAN))
 }
 
 fn opt_scalar<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<String>, D::Error> {
@@ -589,6 +712,8 @@ impl ChartPayload {
             "sankey" => Ok(ChartKind::Sankey),
             "heatmap" => Ok(ChartKind::Heatmap),
             "treemap" => Ok(ChartKind::Treemap),
+            "scatter" | "bubble" => Ok(ChartKind::Scatter),
+            "quadrant" => Ok(ChartKind::Quadrant),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -602,7 +727,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     },
     "series": {
       "type": "array",
-      "description": "Charts: the series (at most the theme palette's length, 8; fold the rest into \"Other\"), each with one value per category",
+      "description": "Charts: the series (at most the theme palette's length, 8, a scatter's 3; fold the rest into \"Other\"), each with one value per category or its own points",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -612,8 +737,8 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
           "values": { "type": "array", "items": { "type": ["number", "null"] }, "description": "One value per category; null is a gap in a line or area" },
           "points": {
             "type": "array",
-            "description": "Line and area charts: [x, y] pairs instead of values; x a number or an ISO date (2026-01-05), y a number or null (a gap)",
-            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": ["string", "number"] }, { "type": ["number", "null"] }] }
+            "description": "Line, area and scatter charts: points instead of values, [x, y] or {x, y, label, size}; x a number (line and area: or an ISO date, 2026-01-05), y a number (line and area: or null, a gap)",
+            "items": { "$ref": "#/definitions/chart_point" }
           },
           "color": { "type": "string", "description": "Fill colour (themes with custom_colors only)" }
         }
@@ -644,10 +769,16 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
     "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
-    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead). Heatmaps: the value in each cell (auto = cells at least 24 px and at most 400 of them)" },
+    "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead). Heatmaps: the value in each cell (auto = cells at least 24 px and at most 400 of them). Scatter: point labels (auto = where they fit)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
-    "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only" },
+    "x": { "$ref": "#/definitions/chart_axis", "description": "Charts: the category (or time) axis: a title only. Scatter and quadrant: the horizontal value axis" },
     "y": { "$ref": "#/definitions/chart_axis", "description": "Charts: the value axis (also for horizontal bars)" },
+    "trend": { "type": "boolean", "default": false, "description": "Scatter charts: a dashed least-squares line per series" },
+    "size": { "$ref": "#/definitions/chart_axis", "description": "Scatter charts: the bubble size channel (title, max, format)" },
+    "points": { "type": "array", "items": { "$ref": "#/definitions/chart_point" }, "description": "Quadrant charts: the labelled points ({label, x, y}). Scatter: one unnamed series (instead of series)" },
+    "split": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "description": "Quadrant charts: where the dividers cross (default: each axis' middle)" },
+    "quadrants": { "type": "object", "additionalProperties": false, "properties": { "top_left": { "type": "string" }, "top_right": { "type": "string" }, "bottom_left": { "type": "string" }, "bottom_right": { "type": "string" } }, "description": "Quadrant charts: the four quadrants' names" },
+    "ticks": { "type": "boolean", "default": false, "description": "Quadrant charts: numeric ticks on both axes (default: only the low/high words)" },
     "root": { "$ref": "#/definitions/mindmap_node", "description": "Mindmaps: the central topic; first-level branches (at most 8) under `children`" },
     "layout": { "type": "string", "enum": ["balanced", "right"], "default": "balanced", "description": "Mindmaps: branches split left and right by leaf count (balanced) or all to the right" },
     "today": { "type": ["string", "number"], "description": "Gantt: the date of the dashed Today line (ISO date; never read from the clock)" },
@@ -712,8 +843,22 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "depth": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Treemaps: how many levels are drawn (default: all, at most 3); a cell at the last level stands for its whole subtree" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap"] } }, "required": ["diagram_type"] },
-  "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }, { "required": ["slices"] }, { "required": ["sections"] }, { "required": ["tasks"] }, { "required": ["events"] }, { "required": ["root"] }, { "required": ["links"] }, { "required": ["values"] }, { "required": ["items"] }] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant"] } }, "required": ["diagram_type"] },
+  "then": {
+    "allOf": [
+      { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["line", "area"] } } }, "then": { "anyOf": [{ "required": ["series"] }, { "required": ["data"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["pie", "donut"] } } }, "then": { "anyOf": [{ "required": ["data"] }, { "required": ["slices"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["mindmap"] } } }, "then": { "required": ["root"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["gantt"] } } }, "then": { "anyOf": [{ "required": ["sections"] }, { "required": ["tasks"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["timeline"] } } }, "then": { "required": ["events"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["sankey"] } } }, "then": { "required": ["links"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["heatmap"] } } }, "then": { "required": ["values"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["treemap"] } } }, "then": { "required": ["items"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["scatter", "bubble"] } } }, "then": { "anyOf": [{ "required": ["series"] }, { "required": ["points"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } }
+    ]
+  },
   "else": { "required": ["nodes", "edges"] },
 "##;
 
@@ -748,10 +893,30 @@ const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
       "additionalProperties": false,
       "properties": {
         "title": { "type": "string" },
-        "min": { "type": "number", "description": "Value axis start (bars and areas: at most 0)" },
-        "max": { "type": "number", "description": "Value axis end (bars and areas: at least 0)" },
-        "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "auto: 1,234 under 10,000 and 12K above; ~s: always compact; , (full): always in full" }
+        "min": { "type": "number", "description": "Value axis start (bars and areas: at most 0; quadrant: default 0)" },
+        "max": { "type": "number", "description": "Value axis end (bars and areas: at least 0; quadrant: default 1)" },
+        "format": { "type": "string", "enum": ["auto", "~s", "s", "si", ",", "full"], "description": "auto: 1,234 under 10,000 and 12K above; ~s: always compact; , (full): always in full" },
+        "log": { "type": "boolean", "default": false, "description": "Scatter: a log scale (every value above 0)" },
+        "low": { "type": "string", "description": "Quadrant: the word at the axis' low end" },
+        "high": { "type": "string", "description": "Quadrant: the word at the axis' high end" }
       }
+    },
+    "chart_point": {
+      "oneOf": [
+        { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": ["string", "number"] }, { "type": ["number", "null"] }], "description": "[x, y]" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "type": ["string", "number"], "description": "A number (line and area: or an ISO date)" },
+            "y": { "type": ["number", "null"], "description": "A number (line and area: null is a gap)" },
+            "label": { "type": ["string", "number"], "description": "Scatter and quadrant: text beside the point (quadrant: required)" },
+            "size": { "type": "number", "minimum": 0, "description": "Scatter: bubble size, proportional to the circle's area" },
+            "color": { "type": "string", "description": "Scatter and quadrant: fill colour (themes with custom_colors only)" }
+          }
+        }
+      ]
     },
     "gantt_task": {
       "type": "object",
@@ -788,17 +953,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_chart_kind_is_in_the_json_schemas_two_enums() {
+    fn every_chart_kind_is_in_the_json_schemas_enums_and_one_branch() {
         // JSON is YAML, and the crate already parses YAML.
         let schema: serde_yaml::Value = serde_yaml::from_str(crate::DiagramPayload::json_schema()).expect("the schema parses");
         let words = |v: &serde_yaml::Value| v.as_sequence().expect("an enum").iter().map(|k| k.as_str().expect("a word").to_owned()).collect::<Vec<_>>();
         let types = words(&schema["properties"]["diagram_type"]["enum"]);
         let charts = words(&schema["if"]["properties"]["diagram_type"]["enum"]);
+        // Each kind's required fields: one conditional branch per group of kinds.
+        let branches: Vec<Vec<String>> = schema["then"]["allOf"].as_sequence().expect("a branch per kind").iter().map(|b| words(&b["if"]["properties"]["diagram_type"]["enum"])).collect();
         for kind in CHART_KINDS {
             assert!(types.iter().any(|t| t == kind), "diagram_type lacks {kind}: {types:?}");
             assert!(charts.iter().any(|t| t == kind), "the chart branch lacks {kind}: {charts:?}");
+            assert_eq!(branches.iter().filter(|b| b.iter().any(|t| t == kind)).count(), 1, "{kind} needs exactly one required-fields branch: {branches:?}");
         }
-        assert!(types.iter().all(|t| t.chars().all(|c| c.is_ascii_lowercase())), "one word per entry: {types:?}");
+        let listed = branches.concat();
+        assert!(listed.iter().all(|t| CHART_KINDS.contains(&t.as_str())), "a branch names a kind that is not a chart: {listed:?}");
+        assert!(types.iter().chain(&charts).chain(&listed).all(|t| t.chars().all(|c| c.is_ascii_lowercase())), "one word per entry: {types:?} {charts:?} {listed:?}");
     }
 
     #[test]
@@ -830,8 +1000,8 @@ mod tests {
         assert_eq!(p.categories, ["2026-01-05", "2026-01-12"]);
         assert!(p.series[0].values[0] == 120.0 && p.series[0].values[1].is_nan());
         let pts = &p.series[1].points;
-        assert_eq!((pts[0].0.as_str(), pts[0].1, pts[2].0.as_str()), ("2026-01-05", 480.0, "3"));
-        assert!(pts[1].1.is_nan() && p.series[1].values.is_empty());
+        assert_eq!((pts[0].x.as_str(), pts[0].y, pts[2].x.as_str()), ("2026-01-05", 480.0, "3"));
+        assert!(pts[1].y.is_nan() && p.series[1].values.is_empty());
         assert!(is_chart_kind("diagram_type: area\n"));
     }
 
@@ -874,6 +1044,24 @@ mod tests {
         assert_eq!((p.items[1].label.as_str(), p.items[1].value), ("2026", Some(9.0)));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: treemap\nitems: [{label: a, valu: 1}]\n").unwrap_err());
         assert!(e.contains("did you mean `value`"), "{e}");
+    }
+
+    #[test]
+    fn points_parse_in_long_and_short_form() {
+        let p = ChartPayload::from_yaml("diagram_type: scatter\nseries:\n  - name: a\n    points: [{x: 1, y: 2, label: 2024, size: 30}, [3, 4.5]]\nx: {log: true}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Scatter);
+        assert_eq!(p.series[0].points[0], PointDef { x: "1".into(), y: 2.0, label: Some("2024".into()), size: Some(30.0), color: None });
+        assert_eq!(p.series[0].points[1], PointDef { x: "3".into(), y: 4.5, ..PointDef::default() });
+        assert_eq!(p.series[0].points[1].x_number(), Some(3.0));
+        assert!(p.x.unwrap().log);
+        let q = ChartPayload::from_yaml("type: quadrant\npoints: [{label: SSO, x: 0.2, y: 0.8}]\nsplit: {x: 0.4}\nquadrants: {top_left: Quick wins}\n").unwrap();
+        assert_eq!(q.kind().unwrap(), ChartKind::Quadrant);
+        assert_eq!(q.split.unwrap().x, Some(0.4));
+        assert_eq!(q.points.unwrap()[0].x_number(), Some(0.2));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: scatter\npoints: [{x: 1, y: 2, lable: a}]\n").unwrap_err());
+        assert!(e.contains("did you mean `label`"), "{e}");
+        assert!(ChartPayload::from_yaml("diagram_type: scatter\npoints: [[1, 2, 3]]\n").is_err());
+        assert!(ChartPayload::from_yaml("diagram_type: scatter\npoints: [{x: 1}]\n").is_err(), "y is required");
     }
 
     #[test]

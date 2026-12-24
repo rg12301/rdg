@@ -1,0 +1,22 @@
+# A 2×2: effort against impact, every feature labelled.
+diagram_type: quadrant
+title: Q3 roadmap candidates
+description: Scored by the product team; effort in engineer-weeks, normalised.
+x: {title: Effort, low: Low, high: High}
+y: {title: Impact, low: Low, high: High}
+quadrants:
+  top_left: Quick wins
+  top_right: Big bets
+  bottom_left: Fill-ins
+  bottom_right: Money pits
+points:
+  - {label: SSO, x: 0.25, y: 0.82}
+  - {label: Audit log export, x: 0.18, y: 0.64}
+  - {label: Rewrite billing, x: 0.9, y: 0.66}
+  - {label: Mobile app, x: 0.78, y: 0.86}
+  - {label: Dark mode, x: 0.2, y: 0.3}
+  - {label: Custom roles, x: 0.55, y: 0.72}
+  - {label: CSV import, x: 0.32, y: 0.58}
+  - {label: Plugin API, x: 0.84, y: 0.38}
+  - {label: Usage alerts, x: 0.38, y: 0.42}
+  - {label: Legacy UI cleanup, x: 0.66, y: 0.14}

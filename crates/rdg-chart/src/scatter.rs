@@ -1,0 +1,733 @@
+//! Scatter and bubble charts: points on two numeric axes.
+//!
+//! Both axes are read, so both are nice'd (no forced zero) and both carry hairline
+//! gridlines; `log: true` makes an axis logarithmic. A point is a dot of `point.radius`
+//! in its series' colour, a little transparent so overlaps show, inside a ring in the
+//! surface colour. When any point carries `size` the chart is a bubble chart: a bubble's
+//! area is proportional to its size (radius ∝ √size over [0, max]), the largest drawn
+//! first, with a size legend. Point labels sit beside their point (right, left, above,
+//! below) wherever they cover no point and no other label, and are left off otherwise.
+
+use std::f64::consts::FRAC_1_SQRT_2;
+
+use rdg_schema::chart::{AxisDef, ChartPayload, Labels, NumberFormat, Orientation, PointDef, Sort, Stack};
+
+use crate::Issue;
+use crate::chrome::{Ctx, Header, LegendEntry, assemble};
+use crate::format::{Format, exponent};
+use crate::scale::{nice, tick_step, ticks};
+use crate::scene::{Anchor, Baseline, Circle, Item, Line, Polyline, Role, Scene, Shape, Stroke, with_alpha};
+
+/// A series as drawn: from `series`, or the top-level `points` as one unnamed series.
+struct Series<'a> {
+    name: &'a str,
+    color: Option<&'a str>,
+    points: &'a [PointDef],
+    /// YAML path of the points (`series[1].points`).
+    path: String,
+}
+
+fn series(p: &ChartPayload) -> Vec<Series<'_>> {
+    match &p.points {
+        Some(pts) if p.series.is_empty() => vec![Series { name: "", color: None, points: pts, path: "points".into() }],
+        _ => p.series.iter().enumerate().map(|(i, s)| Series { name: &s.name, color: s.color.as_deref(), points: &s.points, path: format!("series[{i}].points") }).collect(),
+    }
+}
+
+/// Every problem with a scatter payload; `max_series` is the theme's series limit.
+pub(crate) fn issues(p: &ChartPayload, max_series: usize) -> Vec<Issue> {
+    let mut out = crate::not_for(
+        "scatter",
+        &[
+            ("categories", !p.categories.is_empty()),
+            ("data", p.data.is_some()),
+            ("stack", p.stack != Stack::None),
+            ("orientation", p.orientation.is_some_and(|o| o != Orientation::Vertical)),
+            ("sort", p.sort.is_some_and(|s| s != Sort::None)),
+            ("split", p.split.is_some()),
+            ("quadrants", p.quadrants.is_some()),
+            ("ticks", p.ticks),
+        ],
+    );
+    match (&p.points, p.series.is_empty()) {
+        (Some(_), false) => out.push(Issue::error("points", "give either `points` (one series) or `series`, not both")),
+        (None, true) => out.push(Issue::error("series", "a scatter chart needs `series` (each with `points`) or `points`")),
+        _ => {}
+    }
+    if p.series.len() > max_series {
+        out.push(Issue {
+            error: true,
+            path: "series".into(),
+            message: format!("{} series, but a scatter keeps at most {max_series} apart by colour", p.series.len()),
+            hint: Some("draw one chart per group (small multiples), or fold the smaller groups into one \"Other\" series".into()),
+        });
+    }
+    for (i, s) in p.series.iter().enumerate() {
+        if !s.values.is_empty() {
+            out.push(Issue::error(&format!("series[{i}].values"), "scatter series take `points` ({x, y} or [x, y]), not `values`"));
+        }
+        if s.name.is_empty() && p.series.len() > 1 {
+            out.push(Issue::warning(&format!("series[{i}].name"), "a series without a name has an empty legend entry"));
+        }
+    }
+    let all = series(p);
+    for s in all.iter().filter(|s| s.points.is_empty()) {
+        out.push(Issue::error(&s.path, "no points"));
+    }
+    let (x, y) = (p.x.clone().unwrap_or_default(), p.y.clone().unwrap_or_default());
+    for (name, def) in [("x", &x), ("y", &y)] {
+        out.extend(crate::not_for("scatter", &[(&format!("{name}.low"), def.low.is_some()), (&format!("{name}.high"), def.high.is_some())]));
+        if let (Some(min), Some(max)) = (def.min, def.max) {
+            if min >= max {
+                out.push(Issue::error(name, &format!("min ({min}) must be below max ({max})")));
+            }
+        }
+        if def.log && def.min.is_some_and(|m| m <= 0.0) {
+            out.push(Issue::error(&format!("{name}.min"), "a log axis holds only values above 0"));
+        }
+    }
+    let sized = all.iter().flat_map(|s| s.points).filter(|q| q.size.is_some()).count();
+    let total: usize = all.iter().map(|s| s.points.len()).sum();
+    for s in &all {
+        for (j, q) in s.points.iter().enumerate() {
+            let at = |f: &str| format!("{}[{j}].{f}", s.path);
+            let y_text = if q.y.is_nan() { "null".to_string() } else { q.y.to_string() };
+            for (f, v, text, def) in [("x", q.x_number().unwrap_or(f64::NAN), q.x.as_str(), &x), ("y", q.y, y_text.as_str(), &y)] {
+                if !v.is_finite() {
+                    out.push(Issue::error(&at(f), &format!("`{text}` is not a finite number")));
+                } else if def.log && v <= 0.0 {
+                    out.push(Issue::error(&at(f), &format!("{v} cannot be drawn on a log axis (every value must be above 0)")));
+                } else if def.min.is_some_and(|m| v < m) || def.max.is_some_and(|m| v > m) {
+                    out.push(Issue::error(&at(f), &format!("{v} is outside `{f}.min` … `{f}.max`")));
+                }
+            }
+            match q.size {
+                Some(v) if !v.is_finite() || v < 0.0 => out.push(Issue::error(&at("size"), &format!("a bubble size is 0 or more (got {v})"))),
+                None if sized > 0 => out.push(Issue::error(&at("size"), &format!("{sized} of {total} points have a `size`: a bubble chart needs one on every point"))),
+                _ => {}
+            }
+        }
+    }
+    if let Some(def) = &p.size {
+        out.extend(crate::not_for("scatter", &[("size.min", def.min.is_some()), ("size.log", def.log), ("size.low", def.low.is_some()), ("size.high", def.high.is_some())]));
+        let largest = all.iter().flat_map(|s| s.points).filter_map(|q| q.size).fold(0.0, f64::max);
+        match def.max {
+            Some(m) if m <= 0.0 => out.push(Issue::error("size.max", "the size scale runs from 0 to `max`, so `max` is above 0")),
+            Some(m) if m < largest => out.push(Issue::error("size.max", &format!("{m} is below the largest size ({largest})"))),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A point's x as a number: validation refused any point whose x is not one.
+pub(crate) fn x_of(q: &PointDef) -> f64 {
+    q.x_number().expect("validated: x is a number")
+}
+
+/// One numeric axis: its domain, its ticks with their labels, and the pixel range.
+pub(crate) struct Axis {
+    domain: (f64, f64),
+    log: bool,
+    range: (f64, f64),
+    pub ticks: Vec<f64>,
+    pub labels: Vec<String>,
+}
+
+impl Axis {
+    /// The axis over `values`: nice'd with no forced zero (powers of ten for a log axis),
+    /// `def.min` / `def.max` winning, about `count` ticks, mapped onto `range`.
+    pub fn new(values: &[f64], def: &AxisDef, count: f64, range: (f64, f64)) -> Axis {
+        let mode = def.format.unwrap_or(NumberFormat::Auto);
+        let (lo, hi) = values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
+        if def.log {
+            let (lo, hi) = if lo.is_finite() { (lo, hi) } else { (1.0, 10.0) };
+            let d0 = def.min.unwrap_or_else(|| step_125(lo, false));
+            let d1 = def.max.unwrap_or_else(|| step_125(hi, true)).max(d0 * 2.0);
+            let ticks = log_ticks(d0, d1, count);
+            // Each tick in its own precision: one decade's step is the next one's tenth.
+            let labels = ticks.iter().map(|&t| Format::for_ticks(t, t, mode, false).for_values(&[t]).format(t)).collect();
+            return Axis { domain: (d0, d1), log: true, range, ticks, labels };
+        }
+        let (lo, hi) = match (lo.is_finite(), lo == hi) {
+            (false, _) => (0.0, 1.0),
+            (true, true) => {
+                let pad = if lo == 0.0 { 1.0 } else { lo.abs() / 10.0 };
+                (lo - pad, hi + pad)
+            }
+            (true, false) => (lo, hi),
+        };
+        let n = nice((def.min.unwrap_or(lo), def.max.unwrap_or(hi)), count);
+        let domain = (def.min.unwrap_or(n.0), def.max.unwrap_or(n.1));
+        let ticks = ticks(domain.0, domain.1, count);
+        let step = tick_step(domain.0, domain.1, count).abs();
+        let fmt = Format::for_ticks(step, domain.0.abs().max(domain.1.abs()), mode, false);
+        let labels = ticks.iter().map(|&t| fmt.format(t)).collect();
+        Axis { domain, log: false, range, ticks, labels }
+    }
+
+    /// `v` in the axis' own units: itself, or its log for a log axis.
+    fn t(&self, v: f64) -> f64 {
+        if self.log { v.log10() } else { v }
+    }
+
+    /// Pixel position of `t`, a value in the axis' own units ([`Axis::t`]).
+    fn map_t(&self, t: f64) -> f64 {
+        let (d0, d1) = (self.t(self.domain.0), self.t(self.domain.1));
+        let (r0, r1) = self.range;
+        if d1 == d0 { r0 } else { r0 + (t - d0) / (d1 - d0) * (r1 - r0) }
+    }
+
+    pub fn map(&self, v: f64) -> f64 {
+        self.map_t(self.t(v))
+    }
+}
+
+/// The 1-2-5 value (1, 2 or 5 × 10ⁿ) nearest `v` at or above it (`up`), or at or below
+/// it: where a log axis ends, so it wastes at most a little of a decade on either side.
+fn step_125(v: f64, up: bool) -> f64 {
+    let e = exponent(v);
+    let steps = (e - 1..=e + 1).flat_map(|e| [1u32, 2, 5].map(|m| format!("{m}e{e}").parse::<f64>().expect("a decimal literal")));
+    let tol = v * 1e-9;
+    if up { steps.filter(|&c| c >= v - tol).fold(f64::INFINITY, f64::min) } else { steps.filter(|&c| c <= v + tol).fold(0.0, f64::max) }
+}
+
+/// Ticks of a log axis over `[d0, d1]`: powers of ten, with 2× and 5× between them when
+/// the span is short enough for every one to fit `count`; every n-th power when even the
+/// powers are too many.
+pub(crate) fn log_ticks(d0: f64, d1: f64, count: f64) -> Vec<f64> {
+    let (e0, e1) = (d0.log10().floor() as i32, d1.log10().ceil() as i32);
+    let decades = (d1 / d0).log10();
+    let (mults, stride): (&[u32], i32) = if decades * 3.0 <= count { (&[1, 2, 5], 1) } else { (&[1], ((decades / count).ceil() as i32).max(1)) };
+    let inside = |v: f64| v >= d0 * (1.0 - 1e-9) && v <= d1 * (1.0 + 1e-9);
+    (e0..=e1)
+        .filter(|e| (e - e0) % stride == 0)
+        .flat_map(|e| mults.iter().map(move |m| format!("{m}e{e}").parse::<f64>().expect("a decimal literal")))
+        .filter(|&v| inside(v))
+        .collect()
+}
+
+/// A point as drawn: a filled circle of radius `r` (the ring around it is extra).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Dot {
+    pub cx: f64,
+    pub cy: f64,
+    pub r: f64,
+}
+
+/// The circle of a dot: `fill` inside `r`, then `ring` px of `surface` outside it.
+pub(crate) fn dot_shape(d: Dot, fill: String, ring: f64, surface: &str) -> Shape {
+    Shape::Circle(Circle { cx: d.cx, cy: d.cy, r: d.r + ring / 2.0, fill: Some(fill), stroke: Some(Stroke { color: surface.to_string(), width: ring, dash: None }) })
+}
+
+/// A box `(x0, y0, x1, y1)`.
+pub(crate) type Bounds = (f64, f64, f64, f64);
+
+/// Where a label went: its text box's top-left, and whether it stands off its point
+/// (then a leader joins them).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Placement {
+    pub x: f64,
+    pub y: f64,
+    pub leader: bool,
+}
+
+/// A label to place: the dot it names and its text box's size.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Wanted {
+    pub dot: usize,
+    pub w: f64,
+    pub h: f64,
+}
+
+fn boxes_meet(a: Bounds, b: Bounds, pad: f64) -> bool {
+    a.0 < b.2 + pad && b.0 < a.2 + pad && a.1 < b.3 + pad && b.1 < a.3 + pad
+}
+
+fn box_meets_dot(b: Bounds, d: Dot) -> bool {
+    let (nx, ny) = (d.cx.clamp(b.0, b.2), d.cy.clamp(b.1, b.3));
+    (nx - d.cx).hypot(ny - d.cy) < d.r
+}
+
+/// Candidate text boxes for a `w`×`h` label beside dot `d` at distance `gap`: right,
+/// left, above, below; with `far`, the four diagonals and then all eight again a line
+/// height further out each step, five steps (those stand off and get a leader).
+fn candidates(d: Dot, w: f64, h: f64, gap: f64, far: bool) -> Vec<(Bounds, bool)> {
+    let mut out = Vec::new();
+    for step in 0..if far { 6 } else { 1 } {
+        let g = gap + f64::from(step) * h;
+        let (r, e) = (d.r + g, (d.r + g) * FRAC_1_SQRT_2);
+        let mut at = |x: f64, y: f64| out.push(((x, y, x + w, y + h), step > 0));
+        at(d.cx + r, d.cy - h / 2.0);
+        at(d.cx - r - w, d.cy - h / 2.0);
+        at(d.cx - w / 2.0, d.cy - r - h);
+        at(d.cx - w / 2.0, d.cy + r);
+        if far {
+            at(d.cx + e, d.cy - e - h);
+            at(d.cx + e, d.cy + e);
+            at(d.cx - e - w, d.cy - e - h);
+            at(d.cx - e - w, d.cy + e);
+        }
+    }
+    out
+}
+
+/// A spot for each label beside its dot that covers no dot, no other label (with `gap`
+/// of air) and no `blocked` box, inside `bounds`. A spot that stands off has a leader,
+/// which crosses no other dot, label or leader where such a spot is left; a point inside
+/// a tight cluster has none, so its leader may cross dots, and failing that leaders.
+/// `None` where every spot is taken. The most
+/// hemmed-in labels choose first, so a free one does not take a crowded one's only spot;
+/// ties keep the given order.
+pub(crate) fn place_labels(dots: &[Dot], wanted: &[Wanted], bounds: Bounds, blocked: &[Bounds], gap: f64, far: bool) -> Vec<Option<Placement>> {
+    let fixed_ok = |b: Bounds| b.0 >= bounds.0 && b.1 >= bounds.1 && b.2 <= bounds.2 && b.3 <= bounds.3 && !dots.iter().any(|&d| box_meets_dot(b, d)) && !blocked.iter().any(|&o| boxes_meet(b, o, 0.0));
+    let leader_ok = |own: usize, seg: Segment| dots.iter().enumerate().all(|(j, d)| j == own || !segment_meets_dot(seg, *d));
+    let loose: Vec<Vec<(Bounds, bool)>> = wanted.iter().map(|l| candidates(dots[l.dot], l.w, l.h, gap, far).into_iter().filter(|&(b, _)| fixed_ok(b)).collect()).collect();
+    let strict: Vec<Vec<(Bounds, bool)>> = wanted.iter().zip(&loose).map(|(l, c)| c.iter().copied().filter(|&(b, lead)| !lead || leader_ok(l.dot, leader_segment(dots[l.dot], b))).collect()).collect();
+    let mut order: Vec<usize> = (0..wanted.len()).collect();
+    order.sort_by_key(|&i| strict[i].len());
+    let mut placed: Vec<Bounds> = Vec::new();
+    let mut leaders: Vec<Segment> = Vec::new();
+    let mut out = vec![None; wanted.len()];
+    let tiers = [(&strict, true), (&loose, true), (&loose, false)];
+    for (i, (cands, tidy)) in tiers.iter().flat_map(|&t| order.iter().map(move |&i| (i, t))) {
+        if out[i].is_some() {
+            continue;
+        }
+        let d = dots[wanted[i].dot];
+        let free = |&&(b, lead): &&(Bounds, bool)| {
+            let seg = leader_segment(d, b);
+            !placed.iter().any(|&o| boxes_meet(b, o, gap / 2.0))
+                && (!tidy || !leaders.iter().any(|&l| (lead && segments_cross(l, seg)) || segment_meets_box(l, b)))
+                && (!tidy || !lead || !placed.iter().any(|&o| segment_meets_box(seg, o)))
+        };
+        if let Some(&(b, lead)) = cands[i].iter().find(free) {
+            placed.push(b);
+            if lead {
+                leaders.push(leader_segment(d, b));
+            }
+            out[i] = Some(Placement { x: b.0, y: b.1, leader: lead });
+        }
+    }
+    out
+}
+
+/// A line segment `((x1, y1), (x2, y2))`.
+type Segment = ((f64, f64), (f64, f64));
+
+/// From dot `d`'s edge to the nearest point of box `b`.
+fn leader_segment(d: Dot, b: Bounds) -> Segment {
+    let (nx, ny) = (d.cx.clamp(b.0, b.2), d.cy.clamp(b.1, b.3));
+    let len = (nx - d.cx).hypot(ny - d.cy).max(1e-9);
+    ((d.cx + (nx - d.cx) / len * d.r, d.cy + (ny - d.cy) / len * d.r), (nx, ny))
+}
+
+fn segment_meets_dot((a, b): Segment, d: Dot) -> bool {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let len2 = (dx * dx + dy * dy).max(1e-12);
+    let t = (((d.cx - a.0) * dx + (d.cy - a.1) * dy) / len2).clamp(0.0, 1.0);
+    (a.0 + t * dx - d.cx).hypot(a.1 + t * dy - d.cy) < d.r
+}
+
+/// True when the segment passes through the box's inside (touching its edge does not count).
+fn segment_meets_box((a, b): Segment, o: Bounds) -> bool {
+    let shift = |p: (f64, f64)| (p.0 - o.0, p.1 - o.1);
+    clip(shift(a), shift(b), o.2 - o.0, o.3 - o.1).is_some_and(|(p, q)| (p.0 - q.0).hypot(p.1 - q.1) > 1e-6)
+}
+
+fn segments_cross((a, b): Segment, (c, d): Segment) -> bool {
+    let side = |p: (f64, f64), q: (f64, f64), r: (f64, f64)| (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+    let (d1, d2, d3, d4) = (side(c, d, a), side(c, d, b), side(a, b, c), side(a, b, d));
+    d1 * d2 < 0.0 && d3 * d4 < 0.0
+}
+
+/// The leader from dot `d` to the text box at `p` (`w`×`h`): from the dot's edge to the
+/// box's nearest point.
+pub(crate) fn leader(d: Dot, p: Placement, w: f64, h: f64, stroke: Stroke) -> Shape {
+    let ((x1, y1), (x2, y2)) = leader_segment(d, (p.x, p.y, p.x + w, p.y + h));
+    Shape::Line(Line { x1, y1, x2, y2, stroke })
+}
+
+/// Reference sizes for the bubble legend, largest first: the largest 1-2-5 value up to
+/// `max`, then the 1-2-5 values at or under a quarter and a sixteenth of it.
+fn size_legend_values(max: f64) -> Vec<f64> {
+    let below = |v: f64| {
+        let e = exponent(v);
+        [5u32, 2, 1].iter().map(|m| format!("{m}e{e}").parse::<f64>().expect("a decimal literal")).find(|&c| c <= v * (1.0 + 1e-9)).unwrap_or(v)
+    };
+    let top = below(max);
+    let mut out = vec![top];
+    for v in [below(top / 4.0), below(top / 16.0)] {
+        if out.last().is_some_and(|&l| v < l) {
+            out.push(v);
+        }
+    }
+    out
+}
+
+/// Clips the segment `a`–`b` to the box `(0, 0)`–`(w, h)` (Liang–Barsky).
+fn clip(a: (f64, f64), b: (f64, f64), w: f64, h: f64) -> Option<((f64, f64), (f64, f64))> {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for (p, q) in [(-dx, a.0), (dx, w - a.0), (-dy, a.1), (dy, h - a.1)] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else if p < 0.0 {
+            t0 = t0.max(q / p);
+        } else {
+            t1 = t1.min(q / p);
+        }
+    }
+    (t0 < t1).then_some(((a.0 + t0 * dx, a.1 + t0 * dy), (a.0 + t1 * dx, a.1 + t1 * dy)))
+}
+
+pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
+    // `crate::layout` refused any payload with errors.
+    let c = &ctx.theme.chart;
+    let (ax, pt) = (&c.axis, &c.point);
+    let all = series(p);
+    let k = all.len();
+    let (xdef, ydef) = (p.x.clone().unwrap_or_default(), p.y.clone().unwrap_or_default());
+    let surface = p.canvas.as_ref().and_then(|c| c.background.clone()).unwrap_or_else(|| ctx.theme.canvas.background.clone());
+    let mut notes = Vec::new();
+
+    // --- Sizes and scales ---------------------------------------------------------------
+    let bubbles = all.iter().flat_map(|s| s.points).any(|q| q.size.is_some());
+    let size_max = p.size.as_ref().and_then(|s| s.max).unwrap_or_else(|| all.iter().flat_map(|s| s.points).filter_map(|q| q.size).fold(0.0, f64::max));
+    let radius = |size: f64| if size_max > 0.0 { pt.bubble_max * (size / size_max).sqrt() } else { 0.0 };
+    // The axes stop short of the plot's edge by the largest mark, so no mark crosses
+    // into the tick labels.
+    let inset = if bubbles { pt.bubble_max } else { pt.radius } + pt.ring;
+    let (pw, ph) = (c.plot.width, c.plot.height);
+    let xs: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(x_of)).collect();
+    let ys: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(|q| q.y)).collect();
+    let xa = Axis::new(&xs, &xdef, (pw / ax.tick_spacing_x).max(2.0), (inset, pw - inset));
+    let ya = Axis::new(&ys, &ydef, (ph / ax.tick_spacing_y).max(2.0), (ph - inset, inset));
+    let fills: Vec<String> = all.iter().enumerate().map(|(i, s)| s.color.filter(|_| ctx.theme.custom_colors).map_or_else(|| c.palette[i].clone(), str::to_string)).collect();
+
+    let mut items: Vec<Item> = Vec::new();
+    let item = |role, series, shape| Item { role, series, name: None, shape };
+
+    // --- Gridlines and tick labels --------------------------------------------------------
+    let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
+    for &t in &xa.ticks {
+        let x = xa.map(t);
+        items.push(item(Role::Grid, None, Shape::Line(Line { x1: x, y1: 0.0, x2: x, y2: ph + ax.tick_length, stroke: grid.clone() })));
+    }
+    for &t in &ya.ticks {
+        let y = ya.map(t);
+        items.push(item(Role::Grid, None, Shape::Line(Line { x1: -ax.tick_length, y1: y, x2: pw, y2: y, stroke: grid.clone() })));
+    }
+    let (gap, lh) = (ax.label_gap, ctx.line_height(ax.label_size));
+    let label = |x, y, s: &str, anchor, baseline| item(Role::Axis, None, ctx.text(x, y, s, anchor, baseline, ax.label_size, false, &ax.label_color));
+    for (&t, s) in xa.ticks.iter().zip(&xa.labels) {
+        items.push(label(xa.map(t), ph + ax.tick_length + gap, s, Anchor::Middle, Baseline::Hanging));
+    }
+    for (&t, s) in ya.ticks.iter().zip(&ya.labels) {
+        items.push(label(-ax.tick_length - gap, ya.map(t), s, Anchor::End, Baseline::Middle));
+    }
+
+    // --- Trend lines ----------------------------------------------------------------------
+    if p.trend {
+        for (si, s) in all.iter().enumerate() {
+            let pts: Vec<(f64, f64)> = s.points.iter().map(|q| (xa.t(x_of(q)), ya.t(q.y))).collect();
+            let n = pts.len() as f64;
+            let (mx, my) = (pts.iter().map(|q| q.0).sum::<f64>() / n, pts.iter().map(|q| q.1).sum::<f64>() / n);
+            let sxx: f64 = pts.iter().map(|q| (q.0 - mx).powi(2)).sum();
+            if pts.len() < 2 || sxx == 0.0 {
+                notes.push(format!("{}: a trend needs points at two or more x values, so none is drawn", if s.name.is_empty() { "the series" } else { s.name }));
+                continue;
+            }
+            let b = pts.iter().map(|q| (q.0 - mx) * (q.1 - my)).sum::<f64>() / sxx;
+            let (t0, t1) = pts.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, z), q| (a.min(q.0), z.max(q.0)));
+            let end = |t: f64| (xa.map_t(t), ya.map_t(my + b * (t - mx)));
+            if let Some((a, z)) = clip(end(t0), end(t1), pw, ph) {
+                let stroke = Stroke { color: fills[si].clone(), width: pt.trend_width, dash: Some(pt.trend_dash.clone()) };
+                let name = if s.name.is_empty() { "trend (least squares)".to_string() } else { format!("{} · trend (least squares)", s.name) };
+                items.push(Item { role: Role::Mark, series: Some(si), name: Some(name), shape: Shape::Line(Line { x1: a.0, y1: a.1, x2: z.0, y2: z.1, stroke }) });
+            }
+        }
+    }
+
+    // --- Points ---------------------------------------------------------------------------
+    let fmt_x = Format::for_ticks(1.0, 1.0, xdef.format.unwrap_or(NumberFormat::Auto), false).for_values(&xs);
+    let fmt_y = Format::for_ticks(1.0, 1.0, ydef.format.unwrap_or(NumberFormat::Auto), false).for_values(&ys);
+    let size_fmt = Format::for_ticks(1.0, size_max, p.size.as_ref().and_then(|s| s.format).unwrap_or(NumberFormat::Auto), false);
+    struct Mark<'a> {
+        series: usize,
+        dot: Dot,
+        point: &'a PointDef,
+    }
+    let mut marks: Vec<Mark> = Vec::new();
+    for (si, s) in all.iter().enumerate() {
+        for q in s.points {
+            let r = if bubbles { radius(q.size.unwrap_or(0.0)) } else { pt.radius };
+            marks.push(Mark { series: si, dot: Dot { cx: xa.map(x_of(q)), cy: ya.map(q.y), r }, point: q });
+        }
+    }
+    // Large bubbles first, so small ones sit on top (a stable sort keeps author order).
+    if bubbles {
+        marks.sort_by(|a, b| b.dot.r.total_cmp(&a.dot.r));
+    }
+    let opacity = if bubbles { pt.bubble_opacity } else { pt.opacity };
+    for m in &marks {
+        let fill = m.point.color.as_deref().filter(|_| ctx.theme.custom_colors).unwrap_or(&fills[m.series]);
+        let mut name = format!("({}, {})", fmt_x.format(x_of(m.point)), fmt_y.format(m.point.y));
+        if let Some(v) = m.point.size {
+            name = format!("{name}, size {}", size_fmt.for_values(&[v]).format(v));
+        }
+        for prefix in [m.point.label.as_deref(), Some(all[m.series].name)].into_iter().flatten().filter(|s| !s.is_empty()) {
+            name = format!("{prefix}: {name}");
+        }
+        items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), shape: dot_shape(m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
+    }
+
+    // --- Point labels ---------------------------------------------------------------------
+    if p.labels != Labels::Off {
+        let vl = &c.value_label;
+        let dots: Vec<Dot> = marks.iter().map(|m| Dot { r: m.dot.r + pt.ring, ..m.dot }).collect();
+        let texts: Vec<(usize, &str)> = marks.iter().enumerate().filter_map(|(i, m)| m.point.label.as_deref().map(|l| (i, l))).collect();
+        let wanted: Vec<Wanted> = texts.iter().map(|&(i, l)| Wanted { dot: i, w: ctx.text_width(l, vl.size), h: ctx.line_height(vl.size) }).collect();
+        let placed = place_labels(&dots, &wanted, (0.0, 0.0, pw, ph), &[], pt.label_gap, p.labels == Labels::On);
+        let leader_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+        let mut skipped = Vec::new();
+        for ((&(i, l), w), spot) in texts.iter().zip(&wanted).zip(&placed) {
+            let Some(at) = spot else {
+                skipped.push(l);
+                continue;
+            };
+            if at.leader {
+                items.push(item(Role::Label, Some(marks[i].series), leader(dots[i], *at, w.w, w.h, leader_stroke.clone())));
+            }
+            items.push(item(Role::Label, Some(marks[i].series), ctx.text(at.x, at.y, l, Anchor::Start, Baseline::Hanging, vl.size, false, &vl.color)));
+        }
+        if !skipped.is_empty() {
+            notes.push(format!("{} point label(s) left off for want of room beside the point: {}", skipped.len(), skipped.join(", ")));
+        }
+    }
+
+    // --- Axis titles ----------------------------------------------------------------------
+    let title_lh = ctx.line_height(ax.title_size);
+    let title = |x, y, s: &str, anchor, baseline| item(Role::Axis, None, ctx.text(x, y, s, anchor, baseline, ax.title_size, false, &ax.title_color));
+    if let Some(t) = xdef.title.as_deref() {
+        items.push(title(pw / 2.0, ph + ax.tick_length + gap + lh + gap, t, Anchor::Middle, Baseline::Hanging));
+    }
+    if let Some(t) = ydef.title.as_deref() {
+        // Over the tick labels, from the left edge of their column (as bar charts do).
+        let top_label = ya.ticks.iter().map(|&t| ya.map(t) - lh / 2.0).fold(0.0, f64::min);
+        let widest = ya.labels.iter().map(|s| ctx.text_width(s, ax.label_size)).fold(0.0, f64::max);
+        let bottom = top_label - gap - (1.0 - crate::scene::BASELINE) * title_lh;
+        items.push(title(-ax.tick_length - gap - widest, bottom, t, Anchor::Start, Baseline::Alphabetic));
+    }
+
+    // --- Size legend ----------------------------------------------------------------------
+    if bubbles && size_max > 0.0 {
+        let lg = &c.legend;
+        let x0 = pw + lg.item_gap;
+        let mut top = 0.0;
+        if let Some(t) = p.size.as_ref().and_then(|s| s.title.as_deref()) {
+            items.push(item(Role::Legend, None, ctx.text(x0, 0.0, t, Anchor::Start, Baseline::Hanging, ax.title_size, false, &ax.title_color)));
+            top = title_lh + gap;
+        }
+        // The largest circle's label is centred on its top: room for its upper half.
+        top += ctx.line_height(lg.size) / 2.0;
+        let values = size_legend_values(size_max);
+        let fmt = size_fmt.for_values(&values);
+        let big = radius(values[0]);
+        let base = top + 2.0 * big;
+        let ring = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+        // Nested circles on one base; each value's label level with its circle's top,
+        // spread apart where small circles' tops crowd.
+        let tops: Vec<f64> = values.iter().map(|&v| base - 2.0 * radius(v)).collect();
+        let at = crate::labels::spread(&tops, ctx.line_height(lg.size), top, f64::INFINITY);
+        let (cx, x1) = (x0 + big, x0 + 2.0 * big + gap);
+        for ((&v, &y), &ly) in values.iter().zip(&tops).zip(&at) {
+            let r = radius(v);
+            items.push(item(Role::Legend, None, Shape::Circle(Circle { cx, cy: base - r, r, fill: None, stroke: Some(ring.clone()) })));
+            items.push(item(Role::Legend, None, Shape::Polyline(Polyline { points: vec![(cx, y), (x1 - gap, y), (x1, ly)], stroke: ring.clone() })));
+            items.push(item(Role::Legend, None, ctx.text(x1 + lg.gap / 2.0, ly, &fmt.format(v), Anchor::Start, Baseline::Middle, lg.size, false, &lg.color)));
+        }
+    }
+
+    // --- Legend and frame -----------------------------------------------------------------
+    let legend = if p.legend.unwrap_or(k >= 2) {
+        (0..k).map(|s| LegendEntry { series: s, name: all[s].name.to_string(), fill: fills[s].clone(), hatch: None }).collect()
+    } else {
+        Vec::new()
+    };
+    let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend };
+    let canvas = p.canvas.as_ref();
+    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::Text;
+    use rdg_render_core::theme::Theme;
+
+    fn scene(yaml: &str) -> Scene {
+        let theme = Theme::builtin("light").unwrap();
+        crate::layout(&ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap()
+    }
+
+    fn circles(s: &Scene) -> Vec<(String, Circle)> {
+        s.items
+            .iter()
+            .filter(|i| i.role == Role::Mark)
+            .filter_map(|i| match &i.shape {
+                Shape::Circle(c) => Some((i.name.clone().unwrap_or_default(), c.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn axis_texts(s: &Scene) -> Vec<Text> {
+        s.items
+            .iter()
+            .filter(|i| i.role == Role::Axis)
+            .filter_map(|i| match &i.shape {
+                Shape::Text(t) => Some(t.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn both_axes_are_nice_with_no_forced_zero() {
+        let a = Axis::new(&[42.0, 450.0, 120.0], &AxisDef::default(), 8.0, (0.0, 640.0));
+        assert_eq!(a.domain, (0.0, 450.0));
+        let a = Axis::new(&[1003.0, 1047.0], &AxisDef::default(), 8.0, (0.0, 640.0));
+        assert_eq!(a.domain, (1000.0, 1050.0), "zero is not pulled in");
+        assert_eq!(a.labels.first().map(String::as_str), Some("1,000"));
+        let s = scene("diagram_type: scatter\npoints: [[2.1, 98.2], [2.9, 99.6], [2.4, 98.9]]\n");
+        let ticks: Vec<String> = axis_texts(&s).into_iter().map(|t| t.text).collect();
+        assert!(ticks.contains(&"98.2".to_string()) && !ticks.contains(&"0".to_string()), "{ticks:?}");
+    }
+
+    #[test]
+    fn a_log_axis_ticks_at_powers_of_ten() {
+        assert_eq!(log_ticks(1.0, 100.0, 8.0), [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0]);
+        assert_eq!(log_ticks(1.0, 1e6, 8.0), [1.0, 10.0, 100.0, 1e3, 1e4, 1e5, 1e6]);
+        assert_eq!(log_ticks(0.01, 1e10, 4.0), [0.01, 10.0, 1e4, 1e7, 1e10]);
+        let def = AxisDef { log: true, ..AxisDef::default() };
+        let a = Axis::new(&[1.0, 80.0], &def, 8.0, (0.0, 300.0));
+        assert_eq!(a.domain, (1.0, 100.0));
+        assert_eq!(a.labels, ["1", "2", "5", "10", "20", "50", "100"]);
+        assert!((a.map(10.0) - 150.0).abs() < 1e-9 && (a.map(100.0) - 300.0).abs() < 1e-9, "equal ratios, equal distances");
+        // The domain ends at the nearest 1-2-5 values, not whole decades.
+        let a = Axis::new(&[9.0, 820.0], &def, 8.0, (0.0, 300.0));
+        assert_eq!(a.domain, (5.0, 1000.0));
+        assert_eq!(a.labels, ["5", "10", "20", "50", "100", "200", "500", "1,000"]);
+        let a = Axis::new(&[0.01, 1e6], &def, 8.0, (0.0, 300.0));
+        assert_eq!(a.labels, ["0.01", "0.1", "1", "10", "100", "1,000", "10K", "100K", "1M"]);
+    }
+
+    #[test]
+    fn bubble_area_is_proportional_to_size() {
+        let s = scene("diagram_type: bubble\npoints: [{x: 1, y: 1, size: 100}, {x: 2, y: 2, size: 400}, {x: 3, y: 3, size: 25}]\n");
+        let theme = Theme::builtin("light").unwrap();
+        let pt = &theme.chart.point;
+        let cs = circles(&s);
+        // Drawn largest first; drawn radius less the half ring is the mark's.
+        let r: Vec<f64> = cs.iter().map(|(_, c)| c.r - pt.ring / 2.0).collect();
+        assert!((r[0] - pt.bubble_max).abs() < 1e-9 && r[0] > r[1] && r[1] > r[2], "{r:?}");
+        let area = |r: f64| r * r;
+        assert!((area(r[0]) / area(r[1]) - 4.0).abs() < 1e-9);
+        assert!((area(r[1]) / area(r[2]) - 4.0).abs() < 1e-9);
+        // A size legend with nice reference values.
+        let legend: Vec<String> = s.items.iter().filter(|i| i.role == Role::Legend).filter_map(|i| match &i.shape {
+            Shape::Text(t) => Some(t.text.clone()),
+            _ => None,
+        }).collect();
+        assert_eq!(legend, ["200", "50", "10"]);
+        assert_eq!(size_legend_values(3200.0), [2000.0, 500.0, 100.0]);
+    }
+
+    #[test]
+    fn points_are_translucent_dots_in_a_surface_ring() {
+        let s = scene("diagram_type: scatter\nseries: [{name: a, points: [[1, 2], [3, 4]]}, {name: b, points: [{x: 2, y: 3, label: mid}]}]\n");
+        let theme = Theme::builtin("light").unwrap();
+        let cs = circles(&s);
+        assert_eq!(cs.len(), 3);
+        let (name, c) = &cs[2];
+        assert_eq!(name, "b: mid: (2, 3)");
+        assert_eq!(c.fill.as_deref(), Some(format!("{}d9", theme.chart.palette[1]).as_str()));
+        let ring = c.stroke.as_ref().unwrap();
+        assert_eq!((ring.color.as_str(), ring.width), (theme.canvas.background.as_str(), theme.chart.point.ring));
+        assert_eq!(c.r, theme.chart.point.radius + theme.chart.point.ring / 2.0);
+        assert!(s.items.iter().any(|i| i.role == Role::Legend), "two series get a legend");
+    }
+
+    /// A deterministic xorshift for the property test.
+    fn rng(seed: &mut u64) -> f64 {
+        *seed ^= *seed << 13;
+        *seed ^= *seed >> 7;
+        *seed ^= *seed << 17;
+        (*seed >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    #[test]
+    fn placed_labels_never_overlap_points_or_each_other() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15;
+        for round in 0..40 {
+            let n = 5 + round;
+            let dots: Vec<Dot> = (0..n).map(|_| Dot { cx: rng(&mut seed) * 400.0, cy: rng(&mut seed) * 240.0, r: 3.0 + rng(&mut seed) * 12.0 }).collect();
+            let wanted: Vec<Wanted> = (0..n).map(|i| Wanted { dot: i, w: 20.0 + rng(&mut seed) * 60.0, h: 15.0 }).collect();
+            let blocked = [(0.0, 0.0, 80.0, 16.0)];
+            let bounds = (0.0, 0.0, 400.0, 240.0);
+            for far in [false, true] {
+                let placed = place_labels(&dots, &wanted, bounds, &blocked, 4.0, far);
+                let boxes: Vec<Bounds> = placed.iter().zip(&wanted).filter_map(|(p, w)| p.map(|p| (p.x, p.y, p.x + w.w, p.y + w.h))).collect();
+                assert!(!boxes.is_empty());
+                for (i, &b) in boxes.iter().enumerate() {
+                    assert!(b.0 >= 0.0 && b.1 >= 0.0 && b.2 <= 400.0 && b.3 <= 240.0, "inside the plot");
+                    assert!(!dots.iter().any(|&d| box_meets_dot(b, d)), "a label over a point");
+                    assert!(!boxes_meet(b, blocked[0], 0.0));
+                    assert!(boxes[i + 1..].iter().all(|&o| !boxes_meet(b, o, 0.0)), "two labels overlap");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_label_tries_right_then_left_then_above() {
+        let dots = [Dot { cx: 100.0, cy: 50.0, r: 6.0 }, Dot { cx: 120.0, cy: 50.0, r: 6.0 }];
+        let wanted = [Wanted { dot: 0, w: 30.0, h: 14.0 }];
+        let placed = place_labels(&dots, &wanted, (0.0, 0.0, 300.0, 100.0), &[], 4.0, false);
+        // Right is blocked by the second dot: the label goes left of its point.
+        assert_eq!(placed[0], Some(Placement { x: 100.0 - 6.0 - 4.0 - 30.0, y: 43.0, leader: false }));
+    }
+
+    #[test]
+    fn validation_names_the_field() {
+        let p = ChartPayload::from_yaml("diagram_type: scatter\nseries:\n  - {name: a, points: [{x: 1, y: 2, size: 4}, [0, 3]]}\nx: {log: true}\nsplit: {x: 1}\n").unwrap();
+        let paths: Vec<String> = issues(&p, 3).into_iter().filter(|i| i.error).map(|i| i.path).collect();
+        assert_eq!(paths, ["split", "series[0].points[1].x", "series[0].points[1].size"]);
+        // x as written must read as a number; a null y is no gap here.
+        let p = ChartPayload::from_yaml("diagram_type: scatter\npoints: [[2026-01-05, 1], [2, null]]\n").unwrap();
+        let e: Vec<(String, String)> = issues(&p, 3).into_iter().map(|i| (i.path, i.message)).collect();
+        assert_eq!(e, [("points[0].x".to_string(), "`2026-01-05` is not a finite number".to_string()), ("points[1].y".into(), "`null` is not a finite number".into())]);
+        let p = ChartPayload::from_yaml("diagram_type: scatter\nseries: [{name: a, points: [[1, 1]]}, {name: b, points: [[1, 1]]}, {name: c, points: [[1, 1]]}, {name: d, points: [[1, 1]]}]\n").unwrap();
+        let e = issues(&p, 3);
+        assert_eq!(e[0].path, "series");
+        assert!(e[0].hint.as_deref().unwrap().contains("small multiples"));
+    }
+
+    #[test]
+    fn a_trend_line_follows_least_squares() {
+        let s = scene("diagram_type: scatter\ntrend: true\nseries: [{name: a, points: [[0, 1], [1, 3], [2, 5]]}]\n");
+        let line = s.items.iter().find_map(|i| match (&i.shape, i.role) {
+            (Shape::Line(l), Role::Mark) => Some(l.clone()),
+            _ => None,
+        });
+        let l = line.expect("a trend line");
+        let cs = circles(&s);
+        // y = 1 + 2x passes through every point: the line runs from the first to the last.
+        assert!((l.x1 - cs[0].1.cx).abs() < 1e-9 && (l.y1 - cs[0].1.cy).abs() < 1e-9);
+        assert!((l.x2 - cs[2].1.cx).abs() < 1e-9 && (l.y2 - cs[2].1.cy).abs() < 1e-9);
+        assert!(l.stroke.dash.is_some());
+    }
+}

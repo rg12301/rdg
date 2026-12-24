@@ -46,17 +46,17 @@
   </g>
   <g>
     <title>Visual design · Mar 16, 2026, 10d, 60% done</title>
-    <rect x="358" y="254.2" width="114.29" height="15.6" rx="4" fill="#257de04d"/>
+    <rect x="358" y="254.2" width="114.29" height="15.6" rx="4" fill="#257de0" fill-opacity="0.3"/>
   </g>
   <path d="M362 254.2H426.57V269.8H362A4 4 0 0 1 358 265.8V258.2A4 4 0 0 1 362 254.2Z" fill="#257de0"/>
   <g>
     <title>Public API · Mar 16, 2026, 21d, 40% done</title>
-    <rect x="358" y="306.2" width="240" height="15.6" rx="4" fill="#f472304d"/>
+    <rect x="358" y="306.2" width="240" height="15.6" rx="4" fill="#f47230" fill-opacity="0.3"/>
   </g>
   <path d="M362 306.2H454V321.8H362A4 4 0 0 1 358 317.8V310.2A4 4 0 0 1 362 306.2Z" fill="#f47230"/>
   <g>
     <title>iOS and Android app · Mar 26, 2026, 21d, 10% done</title>
-    <rect x="472.29" y="332.2" width="240" height="15.6" rx="4" fill="#f472304d"/>
+    <rect x="472.29" y="332.2" width="240" height="15.6" rx="4" fill="#f47230" fill-opacity="0.3"/>
   </g>
   <path d="M476.29 332.2H496.29V347.8H476.29A4 4 0 0 1 472.29 343.8V336.2A4 4 0 0 1 476.29 332.2Z" fill="#f47230"/>
   <g>
@@ -69,12 +69,12 @@
   </g>
   <g>
     <title>Pricing and plans · Mar 16, 2026, 14d, 80% done</title>
-    <rect x="358" y="436.2" width="160" height="15.6" rx="4" fill="#00b8944d"/>
+    <rect x="358" y="436.2" width="160" height="15.6" rx="4" fill="#00b894" fill-opacity="0.3"/>
   </g>
   <path d="M362 436.2H486V451.8H362A4 4 0 0 1 358 447.8V440.2A4 4 0 0 1 362 436.2Z" fill="#00b894"/>
   <g>
     <title>Landing page · Mar 30, 2026, 14d, 20% done</title>
-    <rect x="518" y="462.2" width="160" height="15.6" rx="4" fill="#00b8944d"/>
+    <rect x="518" y="462.2" width="160" height="15.6" rx="4" fill="#00b894" fill-opacity="0.3"/>
   </g>
   <path d="M522 462.2H550V477.8H522A4 4 0 0 1 518 473.8V466.2A4 4 0 0 1 522 462.2Z" fill="#00b894"/>
   <g>

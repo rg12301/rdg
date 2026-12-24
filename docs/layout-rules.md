@@ -3999,78 +3999,6 @@ Dependency outage outside on the left. Test: `slices_turn_once_clockwise_from_tw
 `every_slice_is_labelled_and_outside_labels_never_overlap` (rdg-chart),
 `a_crowded_pair_shares_the_shortfall` (labels), `test_donut_chart_renders_to_svg_and_drawio` (cli).
 
-## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
-
-A mindmap (`diagram_type: mindmap`) is a central topic and its nested `children`,
-drawn as a horizontal tidy tree. With `layout: balanced` (the default) the
-first-level branches are split in author order, the first ones right and the rest
-left, at the cut whose two halves hold the most nearly equal number of leaves (the
-right half the larger on a tie; both sides keep a branch); each side reads top to
-bottom. `layout: right` puts every branch on the right. A topic's children start
-`mindmap.level_gap` past its own outer edge, as XMind and MindNode place them, not in
-a column as wide as the widest topic of their level: with columns, one long label
-pushed every topic of the next level out, and a short parent reached its children by
-a long straight stem (the postmortem's "Root cause" ran about 250 px straight to "Pool
-size cut…"). Siblings still start at one x, their parent's edge plus the gap. Each
-side is laid out by Reingold and Tilford's rule, made aware of x: a subtree's contour
-holds, per level, its vertical extent and how far out it runs, the band of a level
-reaching back to the edge its curves leave from; a subtree is packed under its elder
-siblings' wherever two levels' bands meet across the page, any level against any
-level, since a long sibling can now reach out under a short one's children. The gap is
-`sibling_gap` between topics with one parent, `cousin_gap` between deeper topics of
-neighbouring subtrees and `branch_gap` between first-level branches; the packing is done from the
-top and from the bottom and averaged, so a small subtree between two big ones floats
-midway (Walker's and Buchheim's improvement, here by the symmetric average), and a
-parent's branch point (a box's middle, an underline) is centred on its first and last
-child's. A lone child is the exception: centred, it sat on its parent's line, its
-underline running on from the parent's so the two read as one long label ("Validate pool
-settings in CI Owner Payments team"). It hangs from that line instead, its top on it, so
-its branch bends down across the level gap like any sibling's and the parent's line
-visibly ends before the child's begins. The root's sides keep the centring: a box joined
-to a box reads as two topics either way. The cost is the contours' squared
-length per packing, levels times levels for each pair of neighbouring subtrees. A level's
-band is the union of its topics' spans, so it can hold two subtrees further apart than
-their topics alone would need; it never lets them meet.
-
-The root is a pill in the theme's primary text ink with the more legible of the value
-label inks on it. First-level branches take the palette's slots in order (at most as
-many branches as slots, 8; more is an error asking for a shared topic), and every
-descendant inherits its branch's colour, so a branch reads as one hue (Buzan; Mermaid
-#5156). A first-level topic is bold text on a `tint` share of its colour over the
-canvas; a deeper topic is plain text standing on an underline in its colour,
-markmap-style, so the map needs no boxes; text is always in the text ink. Branches are
-curves from a parent's edge (a box's side middle, an underline's end) to the child's
-start, their slope at the middle a cubic S-curve's, 3, 2 and 1.5 px wide into levels 1,
-2 and 3+ (`stroke_widths`), the underline as wide as the branch into it and as long as
-its own label. A branch leaves its parent's edge and bends at once; since the band of
-the children's level reaches back over that gap, no sibling's label lies in a curve's
-way. A label wider than `wrap_width` goes on two lines,
-broken at the space that balances them (the first line the longer on a tie); nothing
-is clipped. A map more than 4 levels deep warns.
-
-In draw.io a topic is one cell (a rounded filled box, or a `partialRectangle` with only
-its bottom border), and a branch is a `curved=1` edge with no arrows attached to its two
-topics by fixed exit and entry points, so dragging a topic keeps its branches on it;
-the SVG draws each branch with the same quadratic pieces draw.io draws through the
-waypoints, so the two outputs agree.
-
-Measured on the examples: the launch plan's five branches hold 5, 4, 2, 2 and 2
-leaves; the cut after two puts 9 right and 6 left (the next cut, 11 against 4, is
-worse), and no two of its 24 topics' boxes meet. The postmortem (`layout: right`) puts
-its four branches one under another, each branch point centred on its children's, with long
-causes on two lines; every child starts 44 px past its own parent, so "Pool size cut…"
-sits a gap from "Root cause" and hangs below its middle, "Owner Payments team" a gap
-from "Validate pool settings in CI" and below its underline, each on a bent branch, and "Alerts" stands on an underline as long as its word, its sub-topics pushing
-"Canary ran at 1% traffic" below them because that label reaches out under them. Sources: Reingold & Tilford (1981), "Tidier Drawings of Trees";
-Walker (1990); Buchheim, Jünger & Leipert (2002); markmap's underlined topics; XMind and
-FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. Test: `no_two_topics_overlap`,
-`a_child_sits_on_its_parents_side`, `a_child_starts_a_level_gap_past_its_own_parent`,
-`the_balanced_split_equalises_leaf_counts`,
-`colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
-`a_lone_child_hangs_from_its_parents_line_on_a_curve`,
-`a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
-(cli).
-
 ## 204. A gantt task starts when the last task it waits for ends (2026-12-24)
 
 A gantt chart (`diagram_type: gantt`) is a plan, so its dates are derived, not typed
@@ -4210,6 +4138,233 @@ to 02:16 move down by under 50 px. Test:
 `down_the_axis_grows_until_each_name_is_within_a_line_of_its_date` (rdg-chart),
 `test_timeline_renders_to_svg_and_drawio_across_and_down` (cli).
 
+## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
+
+A mindmap (`diagram_type: mindmap`) is a central topic and its nested `children`,
+drawn as a horizontal tidy tree. With `layout: balanced` (the default) the
+first-level branches are split in author order, the first ones right and the rest
+left, at the cut whose two halves hold the most nearly equal number of leaves (the
+right half the larger on a tie; both sides keep a branch); each side reads top to
+bottom. `layout: right` puts every branch on the right. A topic's children start
+`mindmap.level_gap` past its own outer edge, as XMind and MindNode place them, not in
+a column as wide as the widest topic of their level: with columns, one long label
+pushed every topic of the next level out, and a short parent reached its children by
+a long straight stem (the postmortem's "Root cause" ran about 250 px straight to "Pool
+size cut…"). Siblings still start at one x, their parent's edge plus the gap. Each
+side is laid out by Reingold and Tilford's rule, made aware of x: a subtree's contour
+holds, per level, its vertical extent and how far out it runs, the band of a level
+reaching back to the edge its curves leave from; a subtree is packed under its elder
+siblings' wherever two levels' bands meet across the page, any level against any
+level, since a long sibling can now reach out under a short one's children. The gap is
+`sibling_gap` between topics with one parent, `cousin_gap` between deeper topics of
+neighbouring subtrees and `branch_gap` between first-level branches; the packing is done from the
+top and from the bottom and averaged, so a small subtree between two big ones floats
+midway (Walker's and Buchheim's improvement, here by the symmetric average), and a
+parent's branch point (a box's middle, an underline) is centred on its first and last
+child's. A lone child is the exception: centred, it sat on its parent's line, its
+underline running on from the parent's so the two read as one long label ("Validate pool
+settings in CI Owner Payments team"). It hangs from that line instead, its top on it, so
+its branch bends down across the level gap like any sibling's and the parent's line
+visibly ends before the child's begins. The root's sides keep the centring: a box joined
+to a box reads as two topics either way. The cost is the contours' squared
+length per packing, levels times levels for each pair of neighbouring subtrees. A level's
+band is the union of its topics' spans, so it can hold two subtrees further apart than
+their topics alone would need; it never lets them meet.
+
+The root is a pill in the theme's primary text ink with the more legible of the value
+label inks on it. First-level branches take the palette's slots in order (at most as
+many branches as slots, 8; more is an error asking for a shared topic), and every
+descendant inherits its branch's colour, so a branch reads as one hue (Buzan; Mermaid
+#5156). A first-level topic is bold text on a `tint` share of its colour over the
+canvas; a deeper topic is plain text standing on an underline in its colour,
+markmap-style, so the map needs no boxes; text is always in the text ink. Branches are
+curves from a parent's edge (a box's side middle, an underline's end) to the child's
+start, their slope at the middle a cubic S-curve's, 3, 2 and 1.5 px wide into levels 1,
+2 and 3+ (`stroke_widths`), the underline as wide as the branch into it and as long as
+its own label. A branch leaves its parent's edge and bends at once; since the band of
+the children's level reaches back over that gap, no sibling's label lies in a curve's
+way. A label wider than `wrap_width` goes on two lines,
+broken at the space that balances them (the first line the longer on a tie); nothing
+is clipped. A map more than 4 levels deep warns.
+
+In draw.io a topic is one cell (a rounded filled box, or a `partialRectangle` with only
+its bottom border), and a branch is a `curved=1` edge with no arrows attached to its two
+topics by fixed exit and entry points, so dragging a topic keeps its branches on it;
+the SVG draws each branch with the same quadratic pieces draw.io draws through the
+waypoints, so the two outputs agree.
+
+Measured on the examples: the launch plan's five branches hold 5, 4, 2, 2 and 2
+leaves; the cut after two puts 9 right and 6 left (the next cut, 11 against 4, is
+worse), and no two of its 24 topics' boxes meet. The postmortem (`layout: right`) puts
+its four branches one under another, each branch point centred on its children's, with long
+causes on two lines; every child starts 44 px past its own parent, so "Pool size cut…"
+sits a gap from "Root cause" and hangs below its middle, "Owner Payments team" a gap
+from "Validate pool settings in CI" and below its underline, each on a bent branch, and "Alerts" stands on an underline as long as its word, its sub-topics pushing
+"Canary ran at 1% traffic" below them because that label reaches out under them. Sources: Reingold & Tilford (1981), "Tidier Drawings of Trees";
+Walker (1990); Buchheim, Jünger & Leipert (2002); markmap's underlined topics; XMind and
+FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. Test: `no_two_topics_overlap`,
+`a_child_sits_on_its_parents_side`, `a_child_starts_a_level_gap_past_its_own_parent`,
+`the_balanced_split_equalises_leaf_counts`,
+`colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
+`a_lone_child_hangs_from_its_parents_line_on_a_curve`,
+`a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
+(cli).
+
+## 207. A scatter reads both axes, and a bubble's area is its size (2026-12-24)
+
+A scatter's points are read against both axes, so both are value axes: each is the
+data's extent made round (d3's `nice`, about one tick per 80 px across and per 40 px
+down) with no zero pulled in, since a point's position, not a length, carries its
+value, and hairline gridlines run both ways. `log: true` makes an axis logarithmic
+(any value at or below 0 there is an error naming the point): it ends at the nearest
+1-2-5 values outside the data (5 to 1,000 for latencies of 9 to 820 ms, not 1 to
+1,000), ticks at powers of ten, with 2× and 5× between them when every one fits the
+tick count, and each tick is written in its own precision (0.01, 0.1, 1, 10K). The axes
+stop short of the plot's edge by the largest mark, so no point or bubble runs into
+the tick labels.
+A point is a dot of `point.radius` (4 px) in its series' colour at 0.85 opacity,
+inside a 2 px ring in the surface colour, so overlapping points stay apart. When any
+point carries `size` the chart is a bubble chart (every point then needs one): the
+area is proportional to the size, the radius `bubble_max`·√(size / max) over a domain
+from 0 (28 px for the largest), the largest drawn first so small ones sit on top, at
+0.7 opacity; a size legend to the right nests circles for three 1-2-5 reference values
+(the largest at or under the maximum, then a quarter and a sixteenth of it), their
+labels spread apart where small circles' tops crowd. A scatter keeps to
+`point.max_series` (3) series, the palette slots that stay apart in every pair; more is
+an error that suggests small multiples or an "Other" series. Point labels (on points
+that carry `label`, in the text colour) go right of their point, else left, above or
+below, at the first of those that covers no point and no other label; the most hemmed-in
+label chooses first, and one with no clear spot is left off and reported (`labels:
+false` drops them all; `labels: true` also tries the diagonals and spots further out,
+with a leader). `trend: true` adds a dashed least-squares line per series (in the axes'
+own units, so a log axis fits a power law), clipped to the plot.
+Points and labels are separate cells in draw.io (points as ellipses with their fill
+opacity), so a reader can move a label by hand.
+
+A point is one type for every kind that has points (`PointDef`): `[x, y]` or
+`{x, y, label, size, color}`, `x` kept as written and a `null` y read as a gap. A line
+reads `x` as a number or an ISO date; a scatter or quadrant reads it as a number, and a
+date, a word or a `null` y there is an error naming the field
+(`series[0].points[2].x`). A line point's `label`, `size` or `color` is an error, as is
+a scatter or quadrant field on any other kind.
+
+Measured on the examples: service latency (14 services, two series, x on a log axis
+from 5 to 1,000 ms) places all 14 labels with none left off; the bubble markets chart
+(nine segments, 95 to 1,850 $M) draws Enterprise storage at 28 px and Edge compute at
+6.3 px (area ratio 19.5, the size ratio), with a 1,000 / 200 / 50 size legend. Test:
+`both_axes_are_nice_with_no_forced_zero`, `a_log_axis_ticks_at_powers_of_ten`,
+`bubble_area_is_proportional_to_size`, `points_are_translucent_dots_in_a_surface_ring`,
+`placed_labels_never_overlap_points_or_each_other` (40 rounds of up to 44 random
+points, a fixed seed, both placement modes), `a_label_tries_right_then_left_then_above`,
+`a_trend_line_follows_least_squares` (rdg-chart),
+`test_scatter_chart_renders_to_svg_and_drawio` (cli). Sources: Cleveland and McGill
+(position on a common scale), Observable Plot's dot mark (r ∝ √value from 0, 30 px
+maximum) and the dataviz mark specs (r ≥ 4, a 2 px surface ring, at most three series
+for a scatter).
+
+## 208. A quadrant is a square of four named regions, every point labelled (2026-12-24)
+
+A quadrant chart (`diagram_type: quadrant`) sorts items into four regions by two
+scores, so the position within the square matters more than the numbers: the plot is
+a square of `quadrant.size` (440 px), its axes run over `[min, max]` (0 to 1 unless
+given) and carry no numbers unless `ticks: true`; instead each axis has its `low` and
+`high` words at its ends and its title in the middle, as in strategy charts (under the
+square for x; to its left, right-aligned and never rotated, for y). Two dividers in the
+axis colour, 1.5 px, cross at `split` (each axis' middle unless given; a split on or
+outside an end is an error). Each quadrant is tinted with a palette slot at 5 %
+opacity, so the regions read without competing with the points, and named in muted
+text, regular weight, in its outer corner (top names at the top, left names left), out
+of the way of points, which cluster toward the middle. Points are drawn as a scatter's
+are, and every point is labelled: beside it where there is room (right, left, above,
+below, then the diagonals), else up to five line heights further out with a leader;
+labels keep off points, other labels, the quadrant names and the dividers, and leaders
+off other points, labels and leaders where any such spot is left. The points never
+move. A point outside the axes is an error naming it (`points[3].x`) with a hint to
+widen the axis; so is a point without a label.
+
+Measured on the example (ten roadmap features): every label sits beside its point with
+no leader, none crosses a divider (Usage alerts, 0.38 from a divider at 0.5, takes its
+left), and none touches a quadrant name. A stress test of twelve points 9 px apart
+labels all twelve with no label over a point or another label, the inner points through
+leaders. Test: `the_dividers_cross_at_the_split_on_a_square_plot`,
+`every_point_is_labelled_and_no_number_is_shown_by_default`, `ticks_true_shows_numbers`,
+`an_out_of_range_point_is_rejected_with_its_path` (rdg-chart),
+`test_quadrant_chart_renders_and_rejects_a_point_off_the_square` (cli). Sources:
+Mermaid's `quadrantChart` (axis words, four quadrant titles, points in [0, 1]) and the
+dataviz design notes (square aspect, muted corner names, faint tints, direct labels with
+nudging).
+
+## 209. A heatmap colours each cell by its value, and prints it where it fits (2026-12-24)
+
+A heatmap (`diagram_type: heatmap`) is a matrix: `rows` and `columns` label it, and
+`values` holds one list per row, one number per column, `null` for a cell with no
+data. Rows and columns keep the author's order (the natural order of weekdays, hours
+or regions). Both are bands with no padding (Vega-Lite's `rectBandPaddingInner` 0):
+cells are as big as the theme's plot allows, square, at most `heatmap.max_cell`
+(56 px), so a small matrix stays compact instead of stretching to the plot. A column
+widens past square only to hold its label (and its values), never past an equal share
+of the plot's width; a row grows only to hold a line of its label, the plot growing
+down for it. Band edges fall on whole pixels and every cell is inset by half of the
+2 px surface gap, so cells are parted by the canvas colour and never stroked.
+Column labels stand over the matrix and row labels at its left, right-aligned, with
+no ticks and no gridlines. Labels never rotate: when the widest column label is wider
+than an equal share of the plot, validation warns and asks for shorter labels.
+
+Colour comes from the theme's ramps, mixed in OKLab between their stops (evenly
+spaced), so lightness changes evenly along the ramp and never turns back. `scale:
+sequential` uses `chart.sequential`, one hue light (low) to dark (high); the dark theme
+reverses it, so low values recede into the dark canvas, as the dataviz method asks
+("flips anchor in dark"). `scale: diverging` uses `chart.diverging` (low pole, neutral
+grey, high pole) with the neutral at `midpoint` (default 0) and a domain symmetric
+about it, so equal distances above and below the midpoint get equal colour distances
+and the smaller side is not exaggerated. The domain is the data's extent made round
+(d3's `nice`; a diverging arm made round on its own), and `min` and `max` replace the
+round ends; a value beyond them takes the ramp's end colour and warns. No rainbow is
+possible: a ramp is one hue, or two hues through grey.
+
+A value is printed in its cell when `labels` says so: `auto` prints when every cell
+is at least `label_min_cell` (24 px) on both sides, there are at most
+`label_max_cells` (400) cells, and every value fits with the value label's padding;
+`true` prints every value that fits. Text is the theme's near-black or white ink,
+whichever contrasts more with the cell, and every cell shares one number format (the
+legend's, with as many decimals as the values need). A cell with no data is drawn
+empty, outlined by a dashed line in the axis colour, and the legend gains a "No data"
+key so the hole is explained.
+
+The legend sits over the matrix, under the header: its title (`legend_title`), a
+200 × 10 px gradient bar and up to `legend_ticks` (5) round ticks inside the domain
+(the most that d3's `ticks` gives without exceeding five). The first tick label starts
+at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
+gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
+cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
+vertex, the empty ones too (no fill, dashed outline).
+
+Mono themes need no hatching: their ramps are greys and the printed values carry the
+reading.
+
+Measured on the examples: deploys by weekday and 3-hour slot is a 7 × 8 matrix of
+square 51 px bands (360 px over seven rows, under the 56 px cap; each cell 49 or 50 px inside its gap), its 0–41 deploys on a
+0–50 domain with ticks 0, 20 and 40, all 56 values printed, the darkest cells' labels
+in white; the latency change by service and region is 7 × 5, its columns 85 px wide
+for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (ticks −40 to
+40), three empty cells outlined and a "No data" key. Sources: Wilkinson & Friendly
+(2009), "The History of the Cluster Heat Map"; Vega-Lite's rect heatmap; d3-scale's
+`scaleDiverging`; Ottosson (2020), "A perceptual color space for image processing"
+(OKLab); the dataviz method's sequential, diverging and in-fill label rules. Test:
+`min_midpoint_and_max_take_the_ramp_ends_and_the_neutral`,
+`a_diverging_domain_is_symmetric_about_its_midpoint`,
+`the_legend_has_three_to_five_round_ticks_and_hugs_the_data`,
+`oklab_interpolation_is_monotonic_in_lightness`,
+`a_cell_label_flips_to_white_on_a_dark_cell`, `a_null_cell_has_no_fill_and_no_label`,
+`a_matrix_of_the_wrong_shape_names_the_row`,
+`cells_are_square_and_parted_by_the_surface_gap`,
+`column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
+`the_legend_is_one_gradient_piece_per_ramp_interval`,
+`values_are_left_off_cells_too_small_to_hold_them`,
+`column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
+(rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
+`test_heatmap_check_prints_valid_and_a_ragged_matrix_fails` (cli).
+
 ## 210. A sankey is d3-sankey's layout, its bands as wide as their flows (2026-12-24)
 
 A sankey (`diagram_type: sankey`) draws `links` (`{from, to, value}`) as bands
@@ -4286,77 +4441,6 @@ Diagrams". Test: `bands_carry_each_nodes_flow_through`,
 `past_the_palette_whole_columns_turn_grey`, `validation_names_the_field` (rdg-chart),
 `test_sankey_renders_to_svg_and_drawio`, `test_sankey_cycle_is_rejected_with_its_path`
 (cli).
-
-## 209. A heatmap colours each cell by its value, and prints it where it fits (2026-12-24)
-
-A heatmap (`diagram_type: heatmap`) is a matrix: `rows` and `columns` label it, and
-`values` holds one list per row, one number per column, `null` for a cell with no
-data. Rows and columns keep the author's order (the natural order of weekdays, hours
-or regions). Both are bands with no padding (Vega-Lite's `rectBandPaddingInner` 0):
-cells are as big as the theme's plot allows, square, at most `heatmap.max_cell`
-(56 px), so a small matrix stays compact instead of stretching to the plot. A column
-widens past square only to hold its label (and its values), never past an equal share
-of the plot's width; a row grows only to hold a line of its label, the plot growing
-down for it. Band edges fall on whole pixels and every cell is inset by half of the
-2 px surface gap, so cells are parted by the canvas colour and never stroked.
-Column labels stand over the matrix and row labels at its left, right-aligned, with
-no ticks and no gridlines. Labels never rotate: when the widest column label is wider
-than an equal share of the plot, validation warns and asks for shorter labels.
-
-Colour comes from the theme's ramps, mixed in OKLab between their stops (evenly
-spaced), so lightness changes evenly along the ramp and never turns back. `scale:
-sequential` uses `chart.sequential`, one hue light (low) to dark (high); the dark theme
-reverses it, so low values recede into the dark canvas, as the dataviz method asks
-("flips anchor in dark"). `scale: diverging` uses `chart.diverging` (low pole, neutral
-grey, high pole) with the neutral at `midpoint` (default 0) and a domain symmetric
-about it, so equal distances above and below the midpoint get equal colour distances
-and the smaller side is not exaggerated. The domain is the data's extent made round
-(d3's `nice`; a diverging arm made round on its own), and `min` and `max` replace the
-round ends; a value beyond them takes the ramp's end colour and warns. No rainbow is
-possible: a ramp is one hue, or two hues through grey.
-
-A value is printed in its cell when `labels` says so: `auto` prints when every cell
-is at least `label_min_cell` (24 px) on both sides, there are at most
-`label_max_cells` (400) cells, and every value fits with the value label's padding;
-`true` prints every value that fits. Text is the theme's near-black or white ink,
-whichever contrasts more with the cell, and every cell shares one number format (the
-legend's, with as many decimals as the values need). A cell with no data is drawn
-empty, outlined by a dashed line in the axis colour, and the legend gains a "No data"
-key so the hole is explained.
-
-The legend sits over the matrix, under the header: its title (`legend_title`), a
-200 × 10 px gradient bar and up to `legend_ticks` (5) round ticks inside the domain
-(the most that d3's `ticks` gives without exceeding five). The first tick label starts
-at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
-gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
-cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
-vertex, the empty ones too (no fill, dashed outline).
-
-Mono themes need no hatching: their ramps are greys and the printed values carry the
-reading.
-
-Measured on the examples: deploys by weekday and 3-hour slot is a 7 × 8 matrix of
-square 51 px bands (360 px over seven rows, under the 56 px cap; each cell 49 or 50 px inside its gap), its 0–41 deploys on a
-0–50 domain with ticks 0, 20 and 40, all 56 values printed, the darkest cells' labels
-in white; the latency change by service and region is 7 × 5, its columns 85 px wide
-for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (ticks −40 to
-40), three empty cells outlined and a "No data" key. Sources: Wilkinson & Friendly
-(2009), "The History of the Cluster Heat Map"; Vega-Lite's rect heatmap; d3-scale's
-`scaleDiverging`; Ottosson (2020), "A perceptual color space for image processing"
-(OKLab); the dataviz method's sequential, diverging and in-fill label rules. Test:
-`min_midpoint_and_max_take_the_ramp_ends_and_the_neutral`,
-`a_diverging_domain_is_symmetric_about_its_midpoint`,
-`the_legend_has_three_to_five_round_ticks_and_hugs_the_data`,
-`oklab_interpolation_is_monotonic_in_lightness`,
-`a_cell_label_flips_to_white_on_a_dark_cell`, `a_null_cell_has_no_fill_and_no_label`,
-`a_matrix_of_the_wrong_shape_names_the_row`,
-`cells_are_square_and_parted_by_the_surface_gap`,
-`column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
-`the_legend_is_one_gradient_piece_per_ramp_interval`,
-`values_are_left_off_cells_too_small_to_hold_them`,
-`column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
-(rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
-`test_heatmap_check_prints_valid_and_a_ragged_matrix_fails` (cli).
 
 ## 211. A treemap is squarified, its cells as big as their values (2026-12-24)
 

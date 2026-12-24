@@ -106,6 +106,17 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
     value (`units`) at its top-left only when that fits; a stated parent value that
     is not its children's sum is an error naming both; docs section 211.
+  - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
+    three series of points on two nice'd value axes with no forced zero (either one
+    logarithmic with `log: true`), translucent dots in a surface ring, labels beside
+    their points where there is room (the rest counted in a note), an optional
+    least-squares `trend`, and bubbles whose area is a third number with a nested
+    size legend; docs section 207.
+  - *Quadrant charts*: `diagram_type: quadrant` draws a square split into four tinted,
+    named regions at `split`, axes with low/high words instead of numbers, and every
+    point labelled, labels nudged off points, names and dividers (with a leader when
+    crowded) while points never move; a point off the square is an error naming it;
+    docs section 208.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

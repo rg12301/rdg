@@ -125,7 +125,7 @@ impl Data {
                 issues.push(Issue::warning(&format!("{path}.name"), "a series without a name has no end label or legend entry"));
             }
             let pts = if uses_points {
-                s.points.iter().enumerate().map(|(j, (x, y))| Raw { x: x.clone(), y: *y, x_path: format!("{path}.points[{j}][0]"), y_path: format!("{path}.points[{j}][1]") }).collect()
+                s.points.iter().enumerate().map(|(j, q)| Raw { x: q.x.clone(), y: q.y, x_path: format!("{path}.points[{j}][0]"), y_path: format!("{path}.points[{j}][1]") }).collect()
             } else {
                 p.categories.iter().zip(&s.values).enumerate().map(|(j, (x, y))| Raw { x: x.clone(), y: *y, x_path: format!("categories[{j}]"), y_path: format!("{path}.values[{j}]") }).collect()
             };
@@ -212,6 +212,15 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize, area: bool) -> Vec<Issue>
     }
     if !area && p.stack != Stack::None {
         issues.push(Issue { error: true, path: "stack".into(), message: "a line chart does not stack".into(), hint: Some("use `diagram_type: area` to stack series".into()) });
+    }
+    for (i, s) in p.series.iter().enumerate() {
+        for (j, q) in s.points.iter().enumerate() {
+            for (f, set) in [("label", q.label.is_some()), ("size", q.size.is_some()), ("color", q.color.is_some())] {
+                if set {
+                    issues.push(Issue::error(&format!("series[{i}].points[{j}].{f}"), &format!("`{f}` is a scatter point field; a {kind} chart's point is its x and y")));
+                }
+            }
+        }
     }
     if p.orientation == Some(Orientation::Horizontal) {
         issues.push(Issue::error("orientation", &format!("a {kind} chart runs along x; only bar charts turn horizontal")));
@@ -688,6 +697,10 @@ mod tests {
         assert_eq!(errors("diagram_type: area\nstack: stacked\nseries: [{name: a, points: [[1, 2], [2, 3]]}, {name: b, points: [[1, 2]]}]\n"), ["series[1]"]);
         assert_eq!(errors("diagram_type: line\ncategories: [a, b]\nseries: [{name: a, values: [1]}]\n"), ["series[0].values"]);
         assert_eq!(errors("diagram_type: line\nseries: [{name: a, points: [[1, 2], [1, 3]]}]\n"), ["series[0].points[1][0]"]);
+        // Scatter and quadrant fields are refused, not dropped.
+        assert_eq!(errors("diagram_type: line\ntrend: true\nx: {log: true}\nseries: [{name: a, points: [{x: 1, y: 2, label: a}, [2, 3]]}]\n"), ["series[0].points[0].label", "trend", "x.log"]);
+        assert_eq!(errors("diagram_type: pie\ndata: {a: 1}\npoints: [[1, 2]]\n"), ["points"]);
+        assert_eq!(errors("diagram_type: scatter\npoints: [[1, 2]]\nslices: [{label: a, value: 1}]\n"), ["slices"]);
         let nine: String = (0..9).map(|i| format!("{{name: s{i}, values: [1]}}")).collect::<Vec<_>>().join(", ");
         assert_eq!(errors(&format!("diagram_type: line\ncategories: [a]\nseries: [{nine}]\n")), ["series"]);
         // Four-digit whole numbers are years; 4096 is not.

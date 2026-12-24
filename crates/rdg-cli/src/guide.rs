@@ -721,9 +721,9 @@ const CHARTS: &str = "\
 CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
-`column`), `line`, `area`, `pie`, `donut`, `gantt` or `timeline`. It has no nodes,
-edges or groups; title, description, theme, legend and canvas work as in every
-diagram.
+`column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
+`bubble`) or `quadrant`. It has no nodes, edges or groups; title, description, theme,
+legend and canvas work as in every diagram.
 
   diagram_type: bar
   title: Quarterly revenue
@@ -965,6 +965,37 @@ TREEMAP
           spaces; a label that does not fit is left off, never clipped (the report
           counts them). A legend appears only when a top-level block is too small
           for its name.
+SCATTER AND BUBBLE
+  diagram_type: scatter                # alias `bubble`
+  x: {title: p50 latency (ms), log: true}   # min, max, format; log: true for a log axis
+  y: {title: Error rate (%)}           # no zero forced: both axes fit the data
+  series:                              # at most 3; or one unnamed `points:` list
+    - name: User-facing
+      points:
+        - {x: 42, y: 0.31, label: checkout}
+        - [120, 1.8]                   # short form: [x, y]
+  labels: auto                         # auto (skip crowded) | true (leaders) | false
+  trend: false                         # true: a dashed least-squares line per series
+  size: {title: Revenue ($M)}          # bubbles: give every point a `size`
+
+  Bubbles    Area is proportional to `size` (from 0); a size legend sits on the right.
+  Log axes   Every value must be above 0; ticks at 1, 10, 100 (2 and 5 between when
+             they fit).
+  Series     More than 3 is an error: use small multiples or an \"Other\" series.
+
+QUADRANT
+  diagram_type: quadrant
+  x: {title: Effort, low: Low, high: High}   # min/max default 0 and 1
+  y: {title: Impact, low: Low, high: High}
+  split: {x: 0.5, y: 0.5}              # where the dividers cross (default: middle)
+  quadrants: {top_left: Quick wins, top_right: Big bets,
+              bottom_left: Fill-ins, bottom_right: Money pits}
+  ticks: false                         # true: numbers on both axes
+  points:
+    - {label: SSO, x: 0.25, y: 0.82}   # a label is required; `color` optional
+
+  Every point is labelled; labels move (with a leader if far), points never do.
+  A point outside [min, max] is an error naming it (points[3].x).
 ";
 
 pub fn text(topic: Topic) -> String {

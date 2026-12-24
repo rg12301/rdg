@@ -132,6 +132,8 @@ pub struct ChartTheme {
     pub sankey: ChartSankey,
     pub heatmap: ChartHeatmap,
     pub treemap: ChartTreemap,
+    pub point: ChartPoint,
+    pub quadrant: ChartQuadrant,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -314,6 +316,45 @@ pub struct ChartTimeline {
     /// A vertical timeline's axis grows to at most this many plot heights to keep each
     /// label within a line of its date.
     pub stretch: f64,
+}
+
+/// Scatter and quadrant points, bubbles, their labels and trend lines.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartPoint {
+    /// A plain point's radius, px.
+    pub radius: f64,
+    /// Ring in the surface colour around every point, px, so overlaps stay apart.
+    pub ring: f64,
+    /// Fill opacity of a plain point.
+    pub opacity: f64,
+    /// Radius of the largest bubble, px (radius grows with the square root of size).
+    pub bubble_max: f64,
+    /// Fill opacity of a bubble.
+    pub bubble_opacity: f64,
+    /// At most this many series (the palette's slots that stay apart all pairwise).
+    pub max_series: usize,
+    /// Point to label, px.
+    pub label_gap: f64,
+    /// Trend line width, px, and dash pattern.
+    pub trend_width: f64,
+    pub trend_dash: String,
+}
+
+/// Quadrant charts: the square plot, its tints, dividers and quadrant names.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartQuadrant {
+    /// Side of the square plot, px.
+    pub size: f64,
+    /// Opacity of each quadrant's tint (palette slots 1–4).
+    pub tint: f64,
+    /// Divider width, px (drawn in the axis colour).
+    pub divider_width: f64,
+    pub name_size: f64,
+    pub name_color: String,
+    /// Quadrant name to the plot's edge, px.
+    pub name_inset: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

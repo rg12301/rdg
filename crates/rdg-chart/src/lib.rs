@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -15,15 +15,17 @@ pub mod labels;
 mod line;
 mod mindmap;
 mod pie;
+mod quadrant;
 mod timeline;
 mod sankey;
 mod treemap;
 pub mod scale;
+mod scatter;
 pub mod scene;
 pub mod time;
 
 use rdg_render_core::theme::Theme;
-use rdg_schema::chart::{ChartKind, ChartPayload};
+use rdg_schema::chart::{AxisDef, ChartKind, ChartPayload};
 
 pub use scene::Scene;
 
@@ -47,29 +49,84 @@ impl Issue {
     }
 }
 
+/// An error for each field in `fields` (name, given) that is given but means nothing to
+/// a `kind` chart, so a stray key is never silently dropped.
+fn not_for(kind: &str, fields: &[(&str, bool)]) -> Vec<Issue> {
+    fields.iter().filter(|(_, given)| *given).map(|(f, _)| Issue::error(f, &format!("`{f}` does not apply to a {kind} chart"))).collect()
+}
+
+/// The scatter and quadrant fields, for the other kinds to refuse with [`not_for`]:
+/// `points` as the caller reads it, and the axis words only for kinds with `x` and `y`
+/// (the others refuse those whole).
+fn point_fields(p: &ChartPayload, points: bool, axes: bool) -> Vec<(&'static str, bool)> {
+    let axis = |a: &Option<AxisDef>, f: fn(&AxisDef) -> bool| a.as_ref().is_some_and(f);
+    let mut fields = vec![("points", points), ("trend", p.trend), ("size", p.size.is_some()), ("split", p.split.is_some()), ("quadrants", p.quadrants.is_some()), ("ticks", p.ticks)];
+    if axes {
+        fields.extend([
+            ("x.log", axis(&p.x, |a| a.log)),
+            ("y.log", axis(&p.y, |a| a.log)),
+            ("x.low", axis(&p.x, |a| a.low.is_some())),
+            ("x.high", axis(&p.x, |a| a.high.is_some())),
+            ("y.low", axis(&p.y, |a| a.low.is_some())),
+            ("y.high", axis(&p.y, |a| a.high.is_some())),
+        ]);
+    }
+    fields
+}
+
+/// The data fields of the kinds that draw no points, for scatter and quadrant to refuse.
+fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 8] {
+    [
+        ("slices", !p.slices.is_empty()),
+        ("root", p.root.is_some()),
+        ("sections", !p.sections.is_empty()),
+        ("tasks", !p.tasks.is_empty()),
+        ("events", !p.events.is_empty()),
+        ("links", !p.links.is_empty()),
+        ("values", !p.values.is_empty()),
+        ("items", !p.items.is_empty()),
+    ]
+}
+
 /// Every problem with `payload` drawn in `theme` (which sets the series limit).
 pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
-    match payload.kind() {
-        Ok(ChartKind::Bar) => {
+    let kind = match payload.kind() {
+        Ok(kind) => kind,
+        Err(e) => return vec![Issue::error("diagram_type", &e.to_string())],
+    };
+    let mut issues = match kind {
+        ChartKind::Bar => {
             let mut issues = bar::issues(payload, theme.chart.palette.len());
             issues.extend(pie::fields_on_bar(payload));
             issues
         }
-        Ok(ChartKind::Line) => line::issues(payload, theme.chart.palette.len(), false),
-        Ok(ChartKind::Area) => line::issues(payload, theme.chart.palette.len(), true),
-        Ok(kind @ (ChartKind::Pie | ChartKind::Donut)) => pie::issues(payload, kind, theme.chart.palette.len()),
-        Ok(ChartKind::Mindmap) => {
+        ChartKind::Line => line::issues(payload, theme.chart.palette.len(), false),
+        ChartKind::Area => line::issues(payload, theme.chart.palette.len(), true),
+        kind @ (ChartKind::Pie | ChartKind::Donut) => pie::issues(payload, kind, theme.chart.palette.len()),
+        ChartKind::Mindmap => {
             let mut issues = mindmap::issues(payload, theme.chart.palette.len());
             issues.extend(treemap::values_on_mindmap(payload));
             issues
         }
-        Ok(ChartKind::Gantt) => gantt::issues(payload, theme.chart.palette.len()),
-        Ok(ChartKind::Timeline) => timeline::issues(payload, theme.chart.palette.len()),
-        Ok(ChartKind::Sankey) => sankey::issues(payload),
-        Ok(ChartKind::Heatmap) => heatmap::issues(payload, &chrome::Ctx::new(theme)),
-        Ok(ChartKind::Treemap) => treemap::issues(payload, theme.chart.palette.len()),
-        Err(e) => vec![Issue::error("diagram_type", &e.to_string())],
+        ChartKind::Gantt => gantt::issues(payload, theme.chart.palette.len()),
+        ChartKind::Timeline => timeline::issues(payload, theme.chart.palette.len()),
+        ChartKind::Sankey => sankey::issues(payload),
+        ChartKind::Heatmap => heatmap::issues(payload, &chrome::Ctx::new(theme)),
+        ChartKind::Treemap => treemap::issues(payload, theme.chart.palette.len()),
+        ChartKind::Scatter => scatter::issues(payload, theme.chart.point.max_series),
+        ChartKind::Quadrant => quadrant::issues(payload),
+    };
+    let name = payload.diagram_type.trim().to_ascii_lowercase();
+    match kind {
+        // Bar names its own (a series' `points` included).
+        ChartKind::Bar => {}
+        ChartKind::Scatter | ChartKind::Quadrant => issues.extend(not_for(&name, &other_kinds_data(payload))),
+        ChartKind::Line | ChartKind::Area => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
+        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap => {
+            issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
+        }
     }
+    issues
 }
 
 /// Lays `payload` out in `theme`.
@@ -93,5 +150,7 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Sankey => Ok(sankey::layout(payload, &ctx)),
         ChartKind::Heatmap => Ok(heatmap::layout(payload, &ctx)),
         ChartKind::Treemap => Ok(treemap::layout(payload, &ctx)),
+        ChartKind::Scatter => Ok(scatter::layout(payload, &ctx)),
+        ChartKind::Quadrant => Ok(quadrant::layout(payload, &ctx)),
     }
 }

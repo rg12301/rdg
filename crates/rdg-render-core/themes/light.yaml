@@ -224,3 +224,5 @@ chart:
   sankey: {node_width: 24, node_padding: 8, link_opacity: 0.35, label_gap: 6, label_spacing: 2}
   heatmap: {max_cell: 56, gap: 2, radius: 0, label_min_cell: 24, label_max_cells: 400, empty_dash: "3 2", legend_width: 200, legend_height: 10, legend_ticks: 5, legend_label_gap: 2}
   treemap: {header: 18, gap: 2, padding: 4, label_size: 11, header_size: 11, leaf_tint: 0.6, inner_tint: 0.8}
+  point: {radius: 4, ring: 2, opacity: 0.85, bubble_max: 28, bubble_opacity: 0.7, max_series: 3, label_gap: 4, trend_width: 1.5, trend_dash: "6 4"}
+  quadrant: {size: 440, tint: 0.05, divider_width: 1.5, name_size: 12, name_color: "#6b7280", name_inset: 10}

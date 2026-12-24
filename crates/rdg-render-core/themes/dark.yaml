@@ -40,3 +40,4 @@ chart:
   gantt: {label_color: "#f8fafc", section_color: "#f8fafc", band: "#0b1426", weekend: "#131e33", milestone: "#f8fafc", arrow_color: "#64748b", today_color: "#94a3b8"}
   timeline: {stem_color: "#334155", label_color: "#f8fafc", date_color: "#94a3b8", detail_color: "#94a3b8"}
   legend: {color: "#94a3b8"}
+  quadrant: {name_color: "#94a3b8"}

@@ -1621,3 +1621,57 @@ fn test_treemap_check_prints_valid_and_a_sum_mismatch_fails() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("items[1].value") && stderr.contains("20") && stderr.contains("21"), "stderr: {stderr}");
 }
+
+const SCATTER_YAML: &str = "diagram_type: scatter\ntitle: Latency\nx: {title: p50 (ms), log: true}\nseries:\n  - name: Web\n    points: [{x: 42, y: 0.3, label: checkout}, {x: 120, y: 1.8, label: search}]\n  - name: Batch\n    points: [[300, 0.1], [450, 0.4]]\n";
+
+#[test]
+fn test_scatter_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_scatter.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], SCATTER_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Four points, translucent, each titled with its series, label and coordinates.
+    assert_eq!(svg.matches("<circle").count(), 4, "{svg}");
+    assert!(svg.contains("<title>Web: checkout: (42, 0.3)</title>"), "{svg}");
+    assert!(svg.contains("fill-opacity=\"0.85\""));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_scatter.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], SCATTER_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("ellipse;").count(), 4, "points are editable ellipses");
+    assert!(xml.contains("fillOpacity=85.1;"));
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], SCATTER_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: scatter chart"));
+}
+
+#[test]
+fn test_quadrant_chart_renders_and_rejects_a_point_off_the_square() {
+    let yaml = "diagram_type: quadrant\nx: {title: Effort, low: Low, high: High}\ny: {title: Impact}\nquadrants: {top_left: Quick wins}\npoints:\n  - {label: SSO, x: 0.25, y: 0.8}\n  - {label: Billing, x: 0.9, y: 0.65}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_quadrant.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(svg.contains(">Quick wins<") && svg.contains(">SSO<") && svg.contains(">Billing<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_quadrant.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert!(xml_tags(&xml).iter().filter(|t| *t == "mxCell").count() > 10);
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: quadrant chart"));
+
+    let bad = yaml.replace("x: 0.9", "x: 1.4");
+    let output = run_with_stdin(&["-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("points[1].x"), "stderr: {stderr}");
+}

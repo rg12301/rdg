@@ -64,4 +64,15 @@ mod tests {
         // Longer than the room: it starts at `lo`.
         assert!(close(&spread(&[5.0, 5.0, 5.0], 10.0, 0.0, 15.0), &[0.0, 10.0, 20.0]));
     }
+
+    #[test]
+    fn crowded_labels_part_symmetrically_in_any_order() {
+        // Two labels wanting one spot part symmetrically about it.
+        assert_eq!(spread(&[10.0, 10.0], 10.0, -100.0, 100.0), [5.0, 15.0]);
+        // Three in a row: the middle one keeps its place.
+        assert_eq!(spread(&[0.0, 1.0, 2.0], 10.0, -100.0, 100.0), [-9.0, 1.0, 11.0]);
+        // Order is kept even when the wanted positions are out of order.
+        let v = spread(&[30.0, 0.0, 5.0], 4.0, -100.0, 100.0);
+        assert!(v.windows(2).all(|w| w[1] - w[0] >= 4.0 - 1e-9), "{v:?}");
+    }
 }

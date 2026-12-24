@@ -113,6 +113,8 @@ impl Data {
 /// Every problem with a bar payload; `palette` is the theme's series limit.
 pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
     let (data, mut issues) = Data::read(p);
+    let points = p.points.is_some() || p.series.iter().any(|s| !s.points.is_empty());
+    issues.extend(crate::not_for("bar", &crate::point_fields(p, points, true)));
     if data.series.len() > palette {
         issues.push(Issue {
             error: true,

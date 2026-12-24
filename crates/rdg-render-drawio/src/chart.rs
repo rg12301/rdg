@@ -62,7 +62,7 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
             Shape::Rect(r) => {
                 let radius = r.corners.max();
                 let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
-                let style = format!("{rounding}fillColor={};strokeColor=none;html=1;", r.fill);
+                let style = format!("{rounding}{}strokeColor=none;html=1;", fill_style(&r.fill));
                 vertex(&mut w, &id, "", &style, (r.x, r.y, r.w, r.h))?;
             }
             Shape::Wedge(wg) => {
@@ -76,7 +76,7 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 vertex(&mut w, &id, "", &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
             }
             Shape::Circle(c) => {
-                let style = format!("ellipse;html=1;fillColor={};{}", c.fill.as_deref().unwrap_or("none"), stroke_style(c.stroke.as_ref()));
+                let style = format!("ellipse;html=1;{}{}", fill_style(c.fill.as_deref().unwrap_or("none")), stroke_style(c.stroke.as_ref()));
                 vertex(&mut w, &id, "", &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
             }
             Shape::Text(t) => {
@@ -167,6 +167,14 @@ fn empty(w: &mut W, name: &str, attrs: &[(&str, &str)]) -> Result<()> {
 fn turn(v: f64) -> String {
     let s = format!("{:.4}", v);
     s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// `fillColor` (and `fillOpacity` for a `#rrggbbaa` colour).
+fn fill_style(fill: &str) -> String {
+    match split_alpha(fill) {
+        (color, Some(alpha)) => format!("fillColor={color};fillOpacity={};", num(alpha * 100.0)),
+        (color, None) => format!("fillColor={color};"),
+    }
 }
 
 fn stroke_style(s: Option<&Stroke>) -> String {
