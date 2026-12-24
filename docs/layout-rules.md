@@ -5352,6 +5352,69 @@ with no gap. Test:
 `a_tree_draws_each_connector_stretch_once_and_leaves_none_out` (rdg-render-svg; on
 the old writer two pieces share the 18 px drop under `rdg/`).
 
+## 227. Every mark clears 3:1 against its surface, every label 4.5:1 (2026-12-24)
+
+A reader review sampled the themes' pixels and found three colour defects that no
+layout rule could fix, because they were in the themes and in the ink chooser.
+
+**Series greys.** The mono palettes held a grey that stood about 1.5:1 off the canvas
+(`#d4d4d4` on white, `#404040` on `#0a0a0a`) and one at 2.5:1 (`#a3a3a3` on white).
+Bars and wedges carry a hatch beside their grey, but a line, a dot, a git lane, a
+mindmap branch or an area's edge carries only the grey, so whole series nearly
+vanished: the `feature/billing` lane of the release flow, the LATAM band and its key
+in the traffic areas, the last branch of both mindmaps. And the second mono grey,
+`#737373`, was the axis ink, so the timeline's second series sat on the axis as bumps
+in it. A mark needs 3:1 against the surface it stands on (WCAG 1.4.11), and it must not
+take the axis or grid ink, or it reads as chart furniture.
+
+So each mono theme now draws its series from four greys that all clear 3:1 and sit
+0.15 OkLab lightness apart, the dataviz validator's normal-vision floor for
+neighbours: `#141414`, `#393939`, `#636363`, `#919191` on white (18.4, 11.6, 6.0 and
+3.15:1), and `#f2f2f2`, `#bebebe`, `#8d8d8d`, `#606060` on `#0a0a0a` (17.7, 10.7, 6.0 and
+3.15:1). Four greys under one 3:1 ceiling cannot be further apart than that, so the
+order does the rest: the first two series take the end grey and the third, 0.31
+apart, so the common two-series chart gets the widest pair; slots 4 to 7 reuse the
+greys in another order, and the hatch by slot (none, 45°, 135°, both), the dashed git
+lanes past the fourth and the direct labels keep every slot a different pair. "Other"
+is the grey nearest the canvas, unhatched, a pair no slot uses. The axis moves outside
+the greys' range, lighter than all four on white (`#b3b3b3`, 2.1:1, the light
+theme's own recessive axis is 2.4:1) and darker than all four on black (`#404040`),
+so no series equals or neighbours it. The coloured themes needed nothing: dark's eight
+hues clear 5.4:1 on its canvas. The light and classic themes keep the validated
+reference palette, whose orange, aqua, yellow and magenta sit at 1.9 to 2.7:1 on their
+near-white canvases by the palette's own design; every series there is named by a
+legend or a direct label (the dataviz relief rule), and those four are the only
+exceptions the test allows.
+
+**The dark title rule.** `dark` set no `title.rule_color`, so it inherited light's
+`#d0d5de`: on `#020617` a 13.7:1 near-white bar, brighter than every gridline and axis
+under it. mono-light and mono-dark inherited it too (a blue-grey on a grey theme, and
+a bright bar on black). Each now names a hairline for its own canvas, about as faint
+as light's 1.39:1: dark `#273449` (1.61:1), mono-light `#d9d9d9` (1.41:1), mono-dark
+`#333333` (1.57:1). classic inherits light's, which suits its `#f8fafc` (1.41:1).
+
+**Text at 4.45:1.** The value-label ink picks whichever of the theme's `on_dark` and
+`on_light` contrasts more with the fill. On a mid-tone fill both fall just short:
+`#0b0b0b` on `#dc3c3d` (the kanban's over-limit pill) is 4.46:1 and white 4.41:1, and
+the same on the heatmap's `#2778d6` and the treemap's `#008871`. Now, when the better
+theme ink is under 4.5:1, the label takes pure black or pure white, whichever
+contrasts more; on any fill one of them reaches 4.58:1 (where they tie). A theme ink
+that passes is kept, so only those labels change (black 4.74 to 4.76:1 on the three
+fills); the hatch ink, chosen the same way, follows. The quadrant chart's region
+names, `#6b7280` on light's tinted quadrants, came out at 4.29 to 4.40:1; light now
+uses its muted text ink `#5b6474` (5.29:1 and up). dark and the mono themes already
+cleared 4.5:1. classic's muted slate `#64748b` failed more widely: 4.22:1 on the
+quadrants and down to 3.67:1 on tree cards, kanban lanes and gantt bands (50 labels
+over the chart examples). classic now takes slate-600 `#475569`, already its arrow
+label ink, for every muted text role (5.8:1 and up on those tints); its arrows keep
+`#64748b`.
+
+Measured over every chart example in light, dark, mono-light and mono-dark by pixel
+sampling: labels under 4.5:1 went from 9 to 0; in classic from 50 to 0. Tests (rdg-chart, chrome):
+`every_series_colour_stands_off_its_canvas`, `the_header_rule_is_a_hairline_on_every_theme`
+(at most 2:1) and `ink_on_any_fill_reaches_aa` (a 4,096-colour sweep in every theme);
+all three fail on the old themes and chooser.
+
 ## 230. A treemap tile shows as much label as it can hold (2026-12-24)
 
 Section 211 labelled a leaf with its name over its value, else its name alone, else

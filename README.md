@@ -41,6 +41,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     label nearer than a stub to another, the same gap the lineup's label guard
     measures, so labels no longer stack into one block (kubernetes' "scale signal")
     and youtube's "query" drops its step; docs section 85.
+  - *Every mark clears 3:1, every label 4.5:1*: the mono themes' series greys all
+    stand 3:1 off the canvas and off the axis ink, dark and mono draw a faint title
+    rule of their own instead of light's near-white one, a label on a mid-tone fill
+    falls back to pure black or white, and quadrant region names read 4.5:1; docs
+    section 227.
 - **Unreleased — new diagram kinds**:
   - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
     100 % stacked bars from `categories` + `series` (or a `data:` map), every bar

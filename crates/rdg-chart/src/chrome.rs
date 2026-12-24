@@ -11,6 +11,9 @@ use rdg_render_core::theme::Theme;
 
 use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Line, Rect, Role, Scene, Shape, Stroke, Text};
 
+/// WCAG AA contrast for small text.
+pub(crate) const MIN_CONTRAST: f64 = 4.5;
+
 /// Theme plus the design tokens the graph kinds size text and margins with.
 pub(crate) struct Ctx<'a> {
     pub theme: &'a Theme,
@@ -66,13 +69,19 @@ impl<'a> Ctx<'a> {
     }
 
     /// The theme's text colour for text on `fill`: whichever of `on_dark` and `on_light`
-    /// contrasts more with it.
+    /// contrasts more with it. When even that one falls under 4.5:1 (a mid-tone fill),
+    /// pure black or pure white, whichever contrasts more: on any fill one of them
+    /// reaches 4.58:1.
     pub fn ink_on(&self, fill: &str) -> &str {
         let v = &self.theme.chart.value_label;
         let lum = |c: &str| relative_luminance(c).unwrap_or(0.0);
-        let contrast = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+        let ratio = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
         let f = lum(fill);
-        if contrast(f, lum(&v.on_dark)) >= contrast(f, lum(&v.on_light)) { &v.on_dark } else { &v.on_light }
+        let (dark, light) = (ratio(f, lum(&v.on_dark)), ratio(f, lum(&v.on_light)));
+        match dark.max(light) {
+            best if best >= MIN_CONTRAST => if dark >= light { &v.on_dark } else { &v.on_light },
+            _ => if ratio(f, 1.0) >= ratio(f, 0.0) { "#ffffff" } else { "#000000" },
+        }
     }
 }
 
@@ -244,5 +253,56 @@ mod tests {
         let ctx = Ctx::new(&theme);
         assert_eq!(ctx.ink_on("#1757ac"), theme.chart.value_label.on_dark);
         assert_eq!(ctx.ink_on("#f2a600"), theme.chart.value_label.on_light);
+    }
+
+    #[test]
+    fn ink_on_any_fill_reaches_aa() {
+        // Every colour on a 16-step grid, mid-tones included (#dc3c3d, #2778d6, #008871 sit
+        // under 4.5:1 with both theme inks); a theme ink that passes is kept.
+        let steps = (0..=255u8).step_by(17);
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            let theme = Theme::builtin(name).unwrap();
+            let (ctx, v) = (Ctx::new(&theme), &theme.chart.value_label);
+            for r in steps.clone() {
+                for g in steps.clone() {
+                    for b in steps.clone() {
+                        let fill = format!("#{r:02x}{g:02x}{b:02x}");
+                        let ink = ctx.ink_on(&fill);
+                        assert!(contrast(ink, &fill) >= MIN_CONTRAST, "{name}: {ink} on {fill} is {:.2}:1", contrast(ink, &fill));
+                        if contrast(&v.on_dark, &fill).max(contrast(&v.on_light, &fill)) >= MIN_CONTRAST {
+                            assert!(ink == v.on_dark || ink == v.on_light, "{name}: {fill} keeps the theme's ink");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_series_colour_stands_off_its_canvas() {
+        // A line, dot, lane or band edge needs 3:1 against the canvas (WCAG 1.4.11), and
+        // must not take the axis or grid ink, or its marks read as chart furniture. The
+        // light family keeps the validated reference palette, whose orange, aqua, yellow
+        // and magenta sit under 3:1 on near-white by design: every series is also named
+        // by a legend or a direct label (the relief rule).
+        const RELIEVED: [&str; 4] = ["#f47230", "#00b894", "#f2a600", "#ee7fac"];
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            let theme = Theme::builtin(name).unwrap();
+            let (c, bg) = (&theme.chart, &theme.canvas.background);
+            for (i, slot) in c.palette.iter().enumerate() {
+                let relieved = matches!(*name, "light" | "classic") && RELIEVED.contains(&slot.as_str());
+                assert!(relieved || contrast(slot, bg) >= 3.0, "{name}: slot {i} {slot} is {:.2}:1 on {bg}", contrast(slot, bg));
+                assert!(!slot.eq_ignore_ascii_case(&c.axis.color) && !slot.eq_ignore_ascii_case(&c.grid.color), "{name}: slot {i} {slot} is chart furniture's ink");
+            }
+        }
+    }
+
+    #[test]
+    fn the_header_rule_is_a_hairline_on_every_theme() {
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            let theme = Theme::builtin(name).unwrap();
+            let ratio = contrast(&theme.title.rule_color, &theme.canvas.background);
+            assert!((1.1..=2.0).contains(&ratio), "{name}: rule {} is {ratio:.2}:1 on its canvas", theme.title.rule_color);
+        }
     }
 }

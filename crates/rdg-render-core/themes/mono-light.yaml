@@ -5,7 +5,7 @@ name: mono-light
 custom_colors: false
 canvas: {background: "#ffffff", grid: null}
 text: {primary: "#0a0a0a", muted: "#525252", dim: "#a3a3a3"}
-title: {color: "#0a0a0a", description_color: "#525252"}
+title: {color: "#0a0a0a", description_color: "#525252", rule_color: "#d9d9d9"}
 node: {detail_color: "#525252"}
 group: {fill_opacity: 0.0}
 edge: {color: "#404040"}
@@ -31,14 +31,16 @@ sequence:
   fragment: {stroke: "#404040", tab_fill: "#f5f5f5", tab_text: "#0a0a0a", guard_color: "#525252"}
   divider: {color: "#a3a3a3"}
 chart:
-  # Four greys, darkest first, then the same greys in another order: with the
-  # hatch (none, 45°, 135°, both by slot) every slot is a different pair.
-  palette: ["#262626", "#737373", "#a3a3a3", "#d4d4d4", "#a3a3a3", "#d4d4d4", "#262626", "#737373"]
+  # Four greys 0.15 OkLab lightness apart, each at least 3:1 on the canvas (the
+  # lightest 3.15:1), the axis lighter than all of them. The first two series take
+  # the darkest and the third grey, twice that apart; then the same greys in another
+  # order: with the hatch (none, 45°, 135°, both by slot) every slot is a different pair.
+  palette: ["#141414", "#636363", "#393939", "#919191", "#636363", "#919191", "#141414", "#393939"]
   sequential: ["#f5f5f5", "#d4d4d4", "#a3a3a3", "#737373", "#525252", "#404040", "#262626"]
   diverging: ["#262626", "#efefef", "#737373"]
-  other: "#d4d4d4"     # unhatched, a pair no slot uses
+  other: "#919191"     # unhatched, a pair no slot uses
   hatch: true
-  axis: {color: "#737373", label_color: "#525252", title_color: "#525252"}
+  axis: {color: "#b3b3b3", label_color: "#525252", title_color: "#525252"}
   grid: {color: "#e5e5e5"}
   value_label: {color: "#0a0a0a"}
   gantt: {label_color: "#0a0a0a", section_color: "#0a0a0a", band: "#f5f5f5", weekend: "#e9e9e9", milestone: "#0a0a0a", arrow_color: "#737373", today_color: "#525252"}

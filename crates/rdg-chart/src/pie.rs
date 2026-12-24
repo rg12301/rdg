@@ -12,15 +12,13 @@
 use rdg_schema::chart::{ChartKind, ChartPayload, Labels, NumberFormat, Orientation, Sort, Stack};
 
 use crate::Issue;
-use crate::chrome::{Ctx, Header, LegendEntry, assemble, contrast};
+use crate::chrome::{Ctx, Header, LegendEntry, MIN_CONTRAST, assemble, contrast};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::scene::{Anchor, Baseline, Item, Polyline, Role, Scene, Shape, Stroke, Wedge};
 
 /// A pie should read at a glance: past this many slices it warns.
 const MANY_SLICES: usize = 6;
-/// WCAG AA contrast for small text: below it a label inside a slice moves outside.
-const MIN_CONTRAST: f64 = 4.5;
 /// The name an author gives the catch-all slice, and the one a fold makes.
 const OTHER: &str = "Other";
 

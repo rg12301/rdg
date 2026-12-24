@@ -10,10 +10,10 @@
   <rect x="290" y="328" width="220" height="220" fill="#f2a600" fill-opacity="0.05"/>
   <line x1="290" y1="108" x2="290" y2="548" stroke="#9aa3b2" stroke-width="1.5" shape-rendering="crispEdges"/>
   <line x1="70" y1="328" x2="510" y2="328" stroke="#9aa3b2" stroke-width="1.5" shape-rendering="crispEdges"/>
-  <text x="80" y="130.64" text-anchor="start" font-size="12" fill="#6b7280">Quick wins</text>
-  <text x="500" y="130.64" text-anchor="end" font-size="12" fill="#6b7280">Big bets</text>
-  <text x="80" y="534.44" text-anchor="start" font-size="12" fill="#6b7280">Fill-ins</text>
-  <text x="500" y="534.44" text-anchor="end" font-size="12" fill="#6b7280">Money pits</text>
+  <text x="80" y="130.64" text-anchor="start" font-size="12" fill="#5b6474">Quick wins</text>
+  <text x="500" y="130.64" text-anchor="end" font-size="12" fill="#5b6474">Big bets</text>
+  <text x="80" y="534.44" text-anchor="start" font-size="12" fill="#5b6474">Fill-ins</text>
+  <text x="500" y="534.44" text-anchor="end" font-size="12" fill="#5b6474">Money pits</text>
   <g>
     <title>SSO: (0.25, 0.82)</title>
     <circle cx="180" cy="187.2" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
