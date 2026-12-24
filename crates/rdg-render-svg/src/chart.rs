@@ -377,6 +377,15 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             }
             el(w, "polygon", &a)?;
         }
+        Shape::Marker(m) => {
+            let pts: Vec<String> = m.corners().iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" "))];
+            a.extend(fill_attrs(&m.fill));
+            if let Some(s) = &m.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "polygon", &a)?;
+        }
         Shape::Arrow(ar) if ar.head <= 0.0 => {
             let pts: Vec<String> = ar.points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
             let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];

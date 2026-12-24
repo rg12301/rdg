@@ -364,7 +364,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
         parts
             .iter()
             .zip(&wedges)
-            .map(|(s, w)| LegendEntry { series: s.slot.unwrap_or(c.palette.len()), name: s.label.clone(), fill: w.fill.clone(), hatch: w.hatch.clone() })
+            .map(|(s, w)| LegendEntry { series: s.slot.unwrap_or(c.palette.len()), name: s.label.clone(), fill: w.fill.clone(), hatch: w.hatch.clone(), marker: None })
             .collect()
     } else {
         Vec::new()

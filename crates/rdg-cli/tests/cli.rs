@@ -1631,8 +1631,9 @@ fn test_scatter_chart_renders_to_svg_and_drawio() {
     let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], SCATTER_YAML);
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     let svg = std::fs::read_to_string(&svg_path).expect("svg written");
-    // Four points, translucent, each titled with its series, label and coordinates.
-    assert_eq!(svg.matches("<circle").count(), 4, "{svg}");
+    // Four points, translucent, each titled with its series, label and coordinates; Web's
+    // are dots and Batch's squares, and each legend swatch is its series' marker.
+    assert_eq!((svg.matches("<circle").count(), svg.matches("<polygon").count()), (3, 3), "{svg}");
     assert!(svg.contains("<title>Web: checkout: (42, 0.3)</title>"), "{svg}");
     assert!(svg.contains("fill-opacity=\"0.85\""));
     assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
@@ -1643,7 +1644,7 @@ fn test_scatter_chart_renders_to_svg_and_drawio() {
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
     assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
-    assert_eq!(xml.matches("ellipse;").count(), 4, "points are editable ellipses");
+    assert_eq!((xml.matches("ellipse;").count(), xml.matches("rounded=0;html=1;").count()), (3, 3), "points are editable ellipses and squares");
     assert!(xml.contains("fillOpacity=85.1;"));
     let _ = std::fs::remove_file(&drawio_path);
 

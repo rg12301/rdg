@@ -120,10 +120,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     sections 211 and 230.
   - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
     three series of points on two nice'd value axes with no forced zero (either one
-    logarithmic with `log: true`), translucent dots in a surface ring, labels beside
+    logarithmic with `log: true`), translucent markers in a surface ring (each series
+    its own shape, dot, square, triangle, in the legend too), labels beside
     their points where there is room (the rest counted in a note), an optional
     least-squares `trend`, and bubbles whose area is a third number with a nested
-    size legend; docs section 207.
+    size legend; docs sections 207 and 234.
   - *Quadrant charts*: `diagram_type: quadrant` draws a square split into four tinted,
     named regions at `split`, axes with low/high words instead of numbers, and every
     point labelled, labels nudged off points, names and dividers (with a leader when

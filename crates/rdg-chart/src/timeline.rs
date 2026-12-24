@@ -619,7 +619,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     items.extend(dots);
     items.extend(texts);
     let legend = if data.sections.len() >= 2 && p.legend != Some(false) {
-        data.sections.iter().enumerate().map(|(s, name)| LegendEntry { series: s, name: name.clone(), fill: c.palette[s].clone(), hatch: None }).collect()
+        data.sections.iter().enumerate().map(|(s, name)| LegendEntry { series: s, name: name.clone(), fill: c.palette[s].clone(), hatch: None, marker: None }).collect()
     } else {
         Vec::new()
     };

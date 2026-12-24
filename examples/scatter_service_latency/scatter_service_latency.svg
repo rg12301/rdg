@@ -4,9 +4,9 @@
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Service latency against error rate</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Last 7 days, p50 per service. Search and payments are</text>
   <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">slow and noisy; the batch workers are slow by design.</text>
-  <rect x="24" y="105.12" width="10" height="10" rx="2" fill="#257de0"/>
+  <circle cx="29" cy="110.12" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   <text x="40" y="114.28" text-anchor="start" font-size="11" fill="#5b6474">User-facing</text>
-  <rect x="128.6" y="105.12" width="10" height="10" rx="2" fill="#f47230"/>
+  <polygon points="128.6,105.12 138.6,105.12 138.6,115.12 128.6,115.12" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   <text x="144.6" y="114.28" text-anchor="start" font-size="11" fill="#5b6474">Background workers</text>
   <line x1="24" y1="130" x2="710" y2="130" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="54" y1="182" x2="54" y2="546" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
@@ -91,23 +91,23 @@
   </g>
   <g>
     <title>Background workers: invoicing: (310, 0.10)</title>
-    <circle cx="552.53" cy="528.15" r="5" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+    <polygon points="547.53,523.15 557.53,523.15 557.53,533.15 547.53,533.15" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Background workers: reindex: (450, 0.40)</title>
-    <circle cx="597.55" cy="486.62" r="5" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+    <polygon points="592.55,481.62 602.55,481.62 602.55,491.62 592.55,491.62" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Background workers: exports: (820, 0.25)</title>
-    <circle cx="670.03" cy="507.38" r="5" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+    <polygon points="665.03,502.38 675.03,502.38 675.03,512.38 665.03,512.38" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Background workers: notifications: (150, 1.10)</title>
-    <circle cx="464.84" cy="389.69" r="5" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+    <polygon points="459.84,384.69 469.84,384.69 469.84,394.69 459.84,394.69" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Background workers: image-resize: (600, 0.70)</title>
-    <circle cx="632.3" cy="445.08" r="5" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+    <polygon points="627.3,440.08 637.3,440.08 637.3,450.08 627.3,450.08" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <text x="218.73" y="529.54" text-anchor="start" font-size="11" fill="#111827">auth</text>
   <text x="321.08" y="503.23" text-anchor="start" font-size="11" fill="#111827">checkout</text>

@@ -216,7 +216,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     let legend = if p.legend != Some(false) {
-        actors.iter().enumerate().map(|(i, a)| LegendEntry { series: i, name: (*a).to_string(), fill: c.palette[i].clone(), hatch: ctx.hatch(i, &c.palette[i]) }).collect()
+        actors.iter().enumerate().map(|(i, a)| LegendEntry { series: i, name: (*a).to_string(), fill: c.palette[i].clone(), hatch: ctx.hatch(i, &c.palette[i]), marker: None }).collect()
     } else {
         Vec::new()
     };

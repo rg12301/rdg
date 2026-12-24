@@ -5737,6 +5737,57 @@ where colour cannot carry the reading); WCAG 2.2 success criterion 1.4.11; Brewe
 only; fails on the old ramps) (rdg-chart) and
 `a_hatched_rect_is_its_fill_then_a_pattern_cell_over_it` (rdg-render-drawio).
 
+## 234. A scatter's series differ by marker shape, not by grey alone (2026-12-24)
+
+A reader review of the service latency chart in mono-dark and mono-light could not
+tell its two series apart: User-facing and Background workers were the same dot in two
+greys, and even at 250 % zoom the "notifications" dot (Background) and the
+"catalog" dot (User-facing) read as one kind. Section 227 widened the greys (the first
+two slots are the end grey and the third, 0.31 OkLab lightness apart), but lightness is
+weak on a mark 8 px across, and bars and areas get a hatch in mono for exactly this
+reason while a point has no room for one. The dataviz method asks that identity is
+never carried by colour alone.
+
+So a scatter's series now differ by marker shape as well as colour: by series slot, a
+dot, a square, a triangle pointing up and a diamond, repeating. This holds in every
+theme, not only the mono ones: a hatch is a mono-only device because a bar has room for
+it in any theme and its area carries colour well, but a point is the mark where hue is
+weakest (8 px of colour), and a shape costs nothing in a colour theme while it keeps
+the series apart in print, in greyscale and for a colour-blind reader. Slot 0 stays the dot, so a single-series scatter and every quadrant
+chart are unchanged. Sizes follow the dot (radius 4, 8 px across): a triangle, its
+centroid on the point, and a diamond have the dot's area (10.8 × 9.3 px and 10.0 px
+across); a square at the dot's area would be 7.1 px, under the 8 px the dataviz mark
+specs ask of a marker, so it is as wide as the dot (8 px, 1.27 times the area). Each
+keeps the 2 px surface ring (its outline pushed a ring's half outward, mitred, so the
+visible fill is exactly the glyph), so overlapping marks of different shapes still part
+cleanly. A label keeps off a dot's ring and off every corner of a glyph's fill, which
+for a square or diamond is the same circle as a dot's, so labels stand as far beside
+every shape (the triangle's base corners reach 0.2 px further); an axis still ends where
+the whole mark, ring corners included, stays inside the plot.
+
+The legend shows each series' marker in place of the square swatch, in its colour at
+the points' opacity, centred where the swatch was. Bubbles keep the dot in every series,
+and their legend shows dots: a bubble's area is its size, and readers compare areas
+across different shapes unevenly, so a square bubble would read larger than a round
+one of the same size; their series stay apart by colour, a legend and their labels, and
+their marks are large enough (6 to 28 px) for colour to carry. draw.io gets the markers
+as its own shapes, `rounded=0` for the square, `triangle;direction=north` and
+`rhombus`, with `fillOpacity` and the surface stroke, so each stays an editable cell; the
+scene has one new primitive for them (`Marker`, a glyph in a box), written by both
+writers.
+
+Measured on the examples: service latency's five Background workers become squares in
+all four themes and its legend shows a dot and a square; every label and tick keeps its
+place (the text of the SVG is byte-identical). The bubble markets and quadrant examples
+are unchanged in every theme. Test: `series_differ_by_marker_shape_and_each_legend_swatch_matches`
+(three series in light, dark, mono-light and mono-dark: one shape per series, dot,
+square, triangle, and each legend swatch the shape of its series; fails on the old
+circles and square swatches), `every_marker_is_at_least_the_dot_across_and_about_its_area`,
+`bubbles_stay_dots_whatever_the_series` (rdg-chart). Sources: the dataviz method
+(identity never by colour alone; markers of at least 8 px in a 2 px surface ring;
+composite encoding of hue and shape) and d3's `symbol` set (circle, square, triangle,
+diamond at one area).
+
 ## 235. In mono, a tree's teams keep their own cue (2026-12-24)
 
 A reader review of the engineering org chart in mono-light and mono-dark found its

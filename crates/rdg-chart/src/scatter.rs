@@ -5,10 +5,12 @@
 //! in its series' colour, a little transparent so overlaps show, inside a ring in the
 //! surface colour. When any point carries `size` the chart is a bubble chart: a bubble's
 //! area is proportional to its size (radius ∝ √size over [0, max]), the largest drawn
-//! first, with a size legend. Point labels sit beside their point (right, left, above,
-//! below) wherever they cover no point and no other label, and are left off otherwise.
+//! first, with a size legend. Series differ by marker shape as well as by colour (a dot,
+//! a square, a triangle, a diamond), except bubbles, which stay dots. Point labels sit
+//! beside their point (right, left, above, below) wherever they cover no point and no
+//! other label, and are left off otherwise.
 
-use std::f64::consts::FRAC_1_SQRT_2;
+use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
 use rdg_schema::chart::{AxisDef, ChartPayload, Labels, NumberFormat, Orientation, PointDef, Sort, Stack};
 
@@ -16,7 +18,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::{Format, exponent};
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Circle, Item, Line, Polyline, Role, Scene, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Glyph, Item, Line, Marker, Polyline, Role, Scene, Shape, Stroke, with_alpha};
 
 /// A series as drawn: from `series`, or the top-level `points` as one unnamed series.
 struct Series<'a> {
@@ -266,6 +268,54 @@ pub(crate) fn dot_shape(d: Dot, fill: String, ring: f64, surface: &str) -> Shape
     Shape::Circle(Circle { cx: d.cx, cy: d.cy, r: d.r + ring / 2.0, fill: Some(fill), stroke: Some(Stroke { color: surface.to_string(), width: ring, dash: None }) })
 }
 
+/// The marker of series slot `slot`: the dot (`None`), then a square, a triangle and a
+/// diamond, repeating, so series differ by shape as well as by colour.
+fn glyph(slot: usize) -> Option<Glyph> {
+    [None, Some(Glyph::Square), Some(Glyph::Triangle), Some(Glyph::Diamond)][slot % 4]
+}
+
+/// The box of `glyph` standing for dot `d`, its outline pushed `out` px outward. A square
+/// is as wide as the dot (at the dot's area it would be 7.1 px across, under the dot's
+/// 8 px); a triangle, its centroid on the point, and a diamond have the dot's area.
+fn glyph_box(glyph: Glyph, d: Dot, out: f64) -> Bounds {
+    let around = |hw: f64, up: f64, down: f64| (d.cx - hw, d.cy - up, d.cx + hw, d.cy + down);
+    match glyph {
+        Glyph::Square => around(d.r + out, d.r + out, d.r + out),
+        Glyph::Triangle => {
+            // Area 3√3 ρ² for inradius ρ; moving each side out by `out` adds `out` to ρ.
+            let rho = d.r * (PI / (3.0 * 3f64.sqrt())).sqrt() + out;
+            around(rho * 3f64.sqrt(), 2.0 * rho, rho)
+        }
+        Glyph::Diamond => {
+            // Area 2q² for half-diagonal q; a side `out` further out adds `out`·√2 to q.
+            let q = d.r * (PI / 2.0).sqrt() + out * SQRT_2;
+            around(q, q, q)
+        }
+    }
+}
+
+/// The marker of `glyph` for dot `d`, its outline pushed `out` px outward.
+fn marker(glyph: Glyph, d: Dot, out: f64, fill: String, stroke: Option<Stroke>) -> Marker {
+    let (x0, y0, x1, y1) = glyph_box(glyph, d, out);
+    Marker { glyph, x: x0, y: y0, w: x1 - x0, h: y1 - y0, fill, stroke }
+}
+
+/// The mark of series slot `slot` at dot `d` ([`glyph`]): `fill` inside the dot's outline,
+/// then `ring` px of `surface` outside it, as [`dot_shape`] draws a dot.
+fn mark_shape(slot: usize, d: Dot, fill: String, ring: f64, surface: &str) -> Shape {
+    match glyph(slot) {
+        None => dot_shape(d, fill, ring, surface),
+        Some(g) => Shape::Marker(marker(g, d, ring / 2.0, fill, Some(Stroke { color: surface.to_string(), width: ring, dash: None }))),
+    }
+}
+
+/// How far the mark of series slot `slot` for a dot of radius `r` reaches from its point,
+/// its outline pushed `out` px outward: to its farthest corner.
+fn mark_reach(slot: usize, r: f64, out: f64) -> f64 {
+    let Some(g) = glyph(slot) else { return r + out };
+    marker(g, Dot { cx: 0.0, cy: 0.0, r }, out, String::new(), None).corners().iter().map(|&(x, y)| x.hypot(y)).fold(0.0, f64::max)
+}
+
 /// A box `(x0, y0, x1, y1)`.
 pub(crate) type Bounds = (f64, f64, f64, f64);
 
@@ -443,12 +493,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let bubbles = all.iter().flat_map(|s| s.points).any(|q| q.size.is_some());
     let size_max = p.size.as_ref().and_then(|s| s.max).unwrap_or_else(|| all.iter().flat_map(|s| s.points).filter_map(|q| q.size).fold(0.0, f64::max));
     let radius = |size: f64| if size_max > 0.0 { pt.bubble_max * (size / size_max).sqrt() } else { 0.0 };
+    // A bubble's area is its size, which only a dot shows fairly: bubbles keep the dot.
+    let slot = |s: usize| if bubbles { 0 } else { s };
     let (pw, ph) = (c.plot.width, c.plot.height);
     let xs: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(x_of)).collect();
     let ys: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(|q| q.y)).collect();
     // Each axis ends on a tick far enough out that every mark, ring and all, stays inside
     // the plot, so none crosses into the tick labels.
-    let reach: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(|q| if bubbles { radius(q.size.unwrap_or(0.0)) } else { pt.radius } + pt.ring)).collect();
+    let reach: Vec<f64> = all.iter().enumerate().flat_map(|(si, s)| s.points.iter().map(move |q| mark_reach(slot(si), if bubbles { radius(q.size.unwrap_or(0.0)) } else { pt.radius }, pt.ring))).collect();
     let xa = Axis::new(&xs, &reach, &xdef, (pw / ax.tick_spacing_x).max(2.0), (0.0, pw));
     let ya = Axis::new(&ys, &reach, &ydef, (ph / ax.tick_spacing_y).max(2.0), (ph, 0.0));
     let fills: Vec<String> = all.iter().enumerate().map(|(i, s)| s.color.filter(|_| ctx.theme.custom_colors).map_or_else(|| c.palette[i].clone(), str::to_string)).collect();
@@ -527,13 +579,15 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for prefix in [m.point.label.as_deref(), Some(all[m.series].name)].into_iter().flatten().filter(|s| !s.is_empty()) {
             name = format!("{prefix}: {name}");
         }
-        items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), shape: dot_shape(m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
+        items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), shape: mark_shape(slot(m.series), m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
     }
 
     // --- Point labels ---------------------------------------------------------------------
     if p.labels != Labels::Off {
         let vl = &c.value_label;
-        let dots: Vec<Dot> = marks.iter().map(|m| Dot { r: m.dot.r + pt.ring, ..m.dot }).collect();
+        // A label keeps off a dot and its ring, and off every corner of a glyph's fill, so
+        // it stands as far beside a square or a diamond as beside a dot.
+        let dots: Vec<Dot> = marks.iter().map(|m| Dot { r: mark_reach(slot(m.series), m.dot.r, 0.0).max(m.dot.r + pt.ring), ..m.dot }).collect();
         let texts: Vec<(usize, &str)> = marks.iter().enumerate().filter_map(|(i, m)| m.point.label.as_deref().map(|l| (i, l))).collect();
         let wanted: Vec<Wanted> = texts.iter().map(|&(i, l)| Wanted { dot: i, w: ctx.text_width(l, vl.size), h: ctx.line_height(vl.size) }).collect();
         let placed = place_labels(&dots, &wanted, (0.0, 0.0, pw, ph), &[], pt.label_gap, p.labels == Labels::On);
@@ -599,7 +653,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Legend and frame -----------------------------------------------------------------
     let legend = if p.legend.unwrap_or(k >= 2) {
-        (0..k).map(|s| LegendEntry { series: s, name: all[s].name.to_string(), fill: fills[s].clone(), hatch: None }).collect()
+        let swatch = |s: usize| mark_shape(slot(s), Dot { cx: 0.0, cy: 0.0, r: pt.radius }, with_alpha(&fills[s], opacity), pt.ring, &surface);
+        (0..k).map(|s| LegendEntry { series: s, name: all[s].name.to_string(), fill: fills[s].clone(), hatch: None, marker: Some(swatch(s)) }).collect()
     } else {
         Vec::new()
     };
@@ -732,17 +787,78 @@ mod tests {
 
     #[test]
     fn points_are_translucent_dots_in_a_surface_ring() {
-        let s = scene("diagram_type: scatter\nseries: [{name: a, points: [[1, 2], [3, 4]]}, {name: b, points: [{x: 2, y: 3, label: mid}]}]\n");
+        let s = scene("diagram_type: scatter\nseries: [{name: a, points: [[1, 2], {x: 3, y: 4, label: top}]}, {name: b, points: [[2, 3]]}]\n");
         let theme = Theme::builtin("light").unwrap();
         let cs = circles(&s);
-        assert_eq!(cs.len(), 3);
-        let (name, c) = &cs[2];
-        assert_eq!(name, "b: mid: (2, 3)");
-        assert_eq!(c.fill.as_deref(), Some(format!("{}d9", theme.chart.palette[1]).as_str()));
+        assert_eq!(cs.len(), 2, "the first series' points are dots");
+        let (name, c) = &cs[1];
+        assert_eq!(name, "a: top: (3, 4)");
+        assert_eq!(c.fill.as_deref(), Some(format!("{}d9", theme.chart.palette[0]).as_str()));
         let ring = c.stroke.as_ref().unwrap();
         assert_eq!((ring.color.as_str(), ring.width), (theme.canvas.background.as_str(), theme.chart.point.ring));
         assert_eq!(c.r, theme.chart.point.radius + theme.chart.point.ring / 2.0);
         assert!(s.items.iter().any(|i| i.role == Role::Legend), "two series get a legend");
+    }
+
+    /// The glyph of a mark or swatch: `None` for a dot.
+    fn glyph_of(shape: &Shape) -> Option<Glyph> {
+        match shape {
+            Shape::Circle(_) => None,
+            Shape::Marker(m) => Some(m.glyph),
+            other => panic!("not a point mark: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn series_differ_by_marker_shape_and_each_legend_swatch_matches() {
+        let yaml = "diagram_type: scatter\nseries: [{name: a, points: [[1, 2], [2, 3]]}, {name: b, points: [[2, 2], [3, 1]]}, {name: c, points: [[1, 3], [3, 3]]}]\n";
+        for name in ["light", "dark", "mono-light", "mono-dark"] {
+            let theme = Theme::builtin(name).unwrap();
+            let s = crate::layout(&ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+            let mut seen = Vec::new();
+            for k in 0..3 {
+                let marks: Vec<Option<Glyph>> = s.items.iter().filter(|i| i.role == Role::Mark && i.series == Some(k)).map(|i| glyph_of(&i.shape)).collect();
+                assert_eq!(marks.len(), 2);
+                assert!(marks.iter().all(|g| *g == marks[0]), "{name}: one series, one shape");
+                let swatch = s.items.iter().find(|i| i.role == Role::Legend && i.series == Some(k) && !matches!(i.shape, Shape::Text(_))).expect("a swatch");
+                assert_eq!(glyph_of(&swatch.shape), marks[0], "{name}: series {k}'s swatch shows its marker");
+                seen.push(marks[0]);
+            }
+            assert_eq!(seen, [None, Some(Glyph::Square), Some(Glyph::Triangle)], "{name}");
+        }
+        assert_eq!(glyph(3), Some(Glyph::Diamond));
+        assert_eq!(glyph(4), None, "the order repeats");
+    }
+
+    #[test]
+    fn every_marker_is_at_least_the_dot_across_and_about_its_area() {
+        let d = Dot { cx: 50.0, cy: 20.0, r: 4.0 };
+        let dot = PI * d.r * d.r;
+        for g in [Glyph::Square, Glyph::Triangle, Glyph::Diamond] {
+            let m = marker(g, d, 0.0, String::new(), None);
+            assert!(m.w >= 2.0 * d.r - 1e-9 && m.h >= 2.0 * d.r - 1e-9, "{g:?} is {} x {}", m.w, m.h);
+            let c = m.corners();
+            // Shoelace area, and the centroid on the point.
+            let area = c.iter().zip(c.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs() / 2.0;
+            match g {
+                Glyph::Square => assert!((area - 4.0 * d.r * d.r).abs() < 1e-9, "as wide as the dot"),
+                _ => assert!((area - dot).abs() < 1e-9, "{g:?} has the dot's area: {area} vs {dot}"),
+            }
+            let n = c.len() as f64;
+            let (mx, my) = (c.iter().map(|p| p.0).sum::<f64>() / n, c.iter().map(|p| p.1).sum::<f64>() / n);
+            assert!((mx - d.cx).abs() < 1e-9 && (my - d.cy).abs() < 1e-9, "{g:?} centres on its point");
+            // The ring's outline, `out` px off each side, holds the fill.
+            let ringed = marker(g, d, 1.0, String::new(), None);
+            assert!(ringed.x < m.x && ringed.y < m.y && ringed.x + ringed.w > m.x + m.w && ringed.y + ringed.h > m.y + m.h);
+        }
+    }
+
+    #[test]
+    fn bubbles_stay_dots_whatever_the_series() {
+        let s = scene("diagram_type: bubble\nseries: [{name: a, points: [{x: 1, y: 1, size: 4}]}, {name: b, points: [{x: 2, y: 2, size: 9}]}]\n");
+        let marks: Vec<&Item> = s.items.iter().filter(|i| i.role == Role::Mark || (i.role == Role::Legend && i.series.is_some() && !matches!(i.shape, Shape::Text(_)))).collect();
+        assert_eq!(marks.len(), 4);
+        assert!(marks.iter().all(|i| matches!(i.shape, Shape::Circle(_))), "an area is shown fairly only by a dot");
     }
 
     /// A deterministic xorshift for the property test.

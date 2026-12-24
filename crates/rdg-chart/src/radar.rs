@@ -638,7 +638,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         notes.push("spokes have their own scales, so the rings mark shares of each rim and each spoke names its rim value".to_string());
     }
     let legend = if p.legend.unwrap_or(k >= 2) {
-        (0..k).map(|s| LegendEntry { series: s, name: p.series[s].name.clone(), fill: fills[s].clone(), hatch: None }).collect()
+        (0..k).map(|s| LegendEntry { series: s, name: p.series[s].name.clone(), fill: fills[s].clone(), hatch: None, marker: None }).collect()
     } else {
         Vec::new()
     };

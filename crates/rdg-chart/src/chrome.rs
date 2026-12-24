@@ -108,6 +108,9 @@ pub(crate) struct LegendEntry {
     pub name: String,
     pub fill: String,
     pub hatch: Option<Hatch>,
+    /// The series' point marker centred on `(0, 0)`, drawn in the swatch's place, for a
+    /// kind whose marks differ by shape; `None` for the square swatch.
+    pub marker: Option<Shape>,
 }
 
 /// The header above the plot.
@@ -163,8 +166,15 @@ fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>
                 cy += row_h;
             }
             let mid = cy + row_h / 2.0;
-            let swatch = Rect { x: lx, y: mid - l.swatch / 2.0, w: l.swatch, h: l.swatch, fill: e.fill.clone(), corners: Corners::uniform(l.radius), hatch: e.hatch.clone() };
-            push(Role::Legend, Some(e.series), Shape::Rect(swatch));
+            let swatch = match &e.marker {
+                Some(m) => {
+                    let mut m = m.clone();
+                    m.translate(lx + l.swatch / 2.0, mid);
+                    m
+                }
+                None => Shape::Rect(Rect { x: lx, y: mid - l.swatch / 2.0, w: l.swatch, h: l.swatch, fill: e.fill.clone(), corners: Corners::uniform(l.radius), hatch: e.hatch.clone() }),
+            };
+            push(Role::Legend, Some(e.series), swatch);
             push(Role::Legend, Some(e.series), ctx.text(lx + l.swatch + l.gap, mid, &e.name, Anchor::Start, Baseline::Middle, l.size, false, &l.color));
             header_w = header_w.max(lx + w - x);
             lx += w + l.item_gap;

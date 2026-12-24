@@ -414,7 +414,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Legend and frame ---------------------------------------------------------------
     let legend = if p.legend.unwrap_or(k >= 2) {
-        (0..k).map(|s| LegendEntry { series: s, name: data.series[s].name.clone(), fill: fills[s].clone(), hatch: ctx.hatch(s, &fills[s]) }).collect()
+        (0..k).map(|s| LegendEntry { series: s, name: data.series[s].name.clone(), fill: fills[s].clone(), hatch: ctx.hatch(s, &fills[s]), marker: None }).collect()
     } else {
         Vec::new()
     };

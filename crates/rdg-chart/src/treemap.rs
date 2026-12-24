@@ -475,7 +475,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             .enumerate()
             .map(|(i, n)| {
                 let fill = tint(&draw.colors[i], &draw.background, tm.leaf_tint);
-                LegendEntry { series: i, name: n.label.clone(), hatch: ctx.hatch(i, &fill), fill }
+                LegendEntry { series: i, name: n.label.clone(), hatch: ctx.hatch(i, &fill), fill, marker: None }
             })
             .collect()
     } else {

@@ -17,7 +17,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Card, HatchKind, Hatched, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, Glyph, HatchKind, Hatched, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -176,6 +176,15 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
             Shape::Diamond(d) => {
                 let style = format!("rhombus;html=1;fillColor={};{}", d.fill, stroke_style(d.stroke.as_ref()));
                 vertex_in(&mut w, &id, &parent, "", tip, &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
+            }
+            Shape::Marker(m) => {
+                let shape = match m.glyph {
+                    Glyph::Square => "rounded=0;",
+                    Glyph::Triangle => "triangle;direction=north;",
+                    Glyph::Diamond => "rhombus;",
+                };
+                let style = format!("{shape}html=1;{}{}", fill_style(&m.fill), stroke_style(m.stroke.as_ref()));
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (m.x, m.y, m.w, m.h))?;
             }
             Shape::Arrow(a) => arrow(&mut w, scene, &id, a)?,
         }

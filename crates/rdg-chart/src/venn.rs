@@ -672,7 +672,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         notes.push(format!("{} region(s) have no area in the drawing, so their labels are left off: {}", missing.len(), missing.join(", ")));
     }
 
-    let legend = if p.legend == Some(true) { p.sets.iter().enumerate().map(|(i, s)| LegendEntry { series: i, name: s.label.clone(), fill: with_alpha(&colors[i], v.opacity), hatch: None }).collect() } else { Vec::new() };
+    let legend = if p.legend == Some(true) { p.sets.iter().enumerate().map(|(i, s)| LegendEntry { series: i, name: s.label.clone(), fill: with_alpha(&colors[i], v.opacity), hatch: None, marker: None }).collect() } else { Vec::new() };
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend };
     let canvas = p.canvas.as_ref();
     assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)

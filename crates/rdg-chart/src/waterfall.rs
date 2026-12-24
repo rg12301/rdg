@@ -267,7 +267,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         Kind::ALL
             .into_iter()
             .filter(|k| steps.iter().any(|s| s.kind == *k))
-            .map(|k| LegendEntry { series: k.slot(), name: k.name().into(), fill: fill(k).clone(), hatch: ctx.hatch(k.slot(), fill(k)) })
+            .map(|k| LegendEntry { series: k.slot(), name: k.name().into(), fill: fill(k).clone(), hatch: ctx.hatch(k.slot(), fill(k)), marker: None })
             .collect()
     } else {
         Vec::new()

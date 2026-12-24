@@ -65,6 +65,7 @@ pub enum Shape {
     Card(Card),
     Link(Link),
     Diamond(Diamond),
+    Marker(Marker),
     Arrow(Arrow),
     Gradient(Gradient),
     Frame(Frame),
@@ -383,6 +384,43 @@ impl Diamond {
     }
 }
 
+/// The outline of a point marker that is not a dot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Glyph {
+    Square,
+    /// Pointing up.
+    Triangle,
+    Diamond,
+}
+
+/// A point marker filling the box at `(x, y)`, `w` wide and `h` tall: a square, a
+/// triangle with its apex at the top's middle, or a diamond with its corners at the
+/// sides' middles (draw.io's `rounded=0`, `triangle;direction=north` and `rhombus`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Marker {
+    pub glyph: Glyph,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// `#rrggbbaa` for transparency.
+    pub fill: String,
+    pub stroke: Option<Stroke>,
+}
+
+impl Marker {
+    /// The corners clockwise from the top-left (the square), the apex (the triangle) or
+    /// the top (the diamond).
+    pub fn corners(&self) -> Vec<(f64, f64)> {
+        let (x0, y0, x1, y1, xm, ym) = (self.x, self.y, self.x + self.w, self.y + self.h, self.x + self.w / 2.0, self.y + self.h / 2.0);
+        match self.glyph {
+            Glyph::Square => vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
+            Glyph::Triangle => vec![(xm, y0), (x1, y1), (x0, y1)],
+            Glyph::Diamond => vec![(xm, y0), (x1, ym), (xm, y1), (x0, ym)],
+        }
+    }
+}
+
 /// A connector through `points` with a filled head `head` px long at the last point
 /// (none when `head` is 0: a plain connector). `from` and `to` are the indices (in
 /// [`Scene::items`]) of the marks it joins, so draw.io keeps it attached when a mark
@@ -475,6 +513,7 @@ impl Shape {
             Shape::Gradient(g) => (g.x, g.y, g.x + g.w, g.y + g.h),
             Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),
             Shape::Diamond(d) => (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.cx + d.w / 2.0, d.cy + d.h / 2.0),
+            Shape::Marker(m) => (m.x, m.y, m.x + m.w, m.y + m.h),
         }
     }
 
@@ -504,6 +543,7 @@ impl Shape {
             }
             Shape::Link(l) => l.points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
             Shape::Diamond(d) => (d.cx, d.cy) = (d.cx + dx, d.cy + dy),
+            Shape::Marker(m) => (m.x, m.y) = (m.x + dx, m.y + dy),
             Shape::Gradient(g) => (g.x, g.y) = (g.x + dx, g.y + dy),
         }
     }

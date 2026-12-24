@@ -17,13 +17,13 @@
         <mxCell id="chart-3" value="slow and noisy; the batch workers are slow by design." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="24" y="71.85" width="349.8" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-4" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;fillColor=#257de0;strokeColor=none;html=1;" vertex="1" parent="1">
+        <mxCell id="chart-4" value="" style="ellipse;html=1;fillColor=#257de0;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="24" y="105.12" width="10" height="10" as="geometry"/>
         </mxCell>
         <mxCell id="chart-5" value="User-facing" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="40" y="102.7" width="72.6" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-6" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;fillColor=#f47230;strokeColor=none;html=1;" vertex="1" parent="1">
+        <mxCell id="chart-6" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="128.6" y="105.12" width="10" height="10" as="geometry"/>
         </mxCell>
         <mxCell id="chart-7" value="Background workers" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
@@ -260,19 +260,19 @@
         <mxCell id="chart-61" value="" style="ellipse;html=1;fillColor=#257de0;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="252.71" y="509.31" width="10" height="10" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-62" value="" style="ellipse;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="chart-62" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="547.53" y="523.15" width="10" height="10" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-63" value="" style="ellipse;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="chart-63" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="592.55" y="481.62" width="10" height="10" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-64" value="" style="ellipse;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="chart-64" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="665.03" y="502.38" width="10" height="10" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-65" value="" style="ellipse;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="chart-65" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="459.84" y="384.69" width="10" height="10" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-66" value="" style="ellipse;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="chart-66" value="" style="rounded=0;html=1;fillColor=#f47230;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="627.3" y="440.08" width="10" height="10" as="geometry"/>
         </mxCell>
         <mxCell id="chart-67" value="auth" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
