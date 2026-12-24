@@ -24,25 +24,48 @@ pub fn build_orthogonal_svg_path(
 /// vertical one in a half circle this big (width twice this).
 pub const JUMP_RADIUS: f64 = 0.625;
 
+/// A crossing a line hops: where, and the largest radius the crossing line leaves room
+/// for ([`hop_room`]).
+pub type Hop = ((f64, f64), f64);
+
 /// A straight run from `from` to `to`, with a hop over every point of `jumps` that lies
 /// on it (horizontal runs only: the horizontal line always jumps the vertical one, so a
-/// reader never has to work out which line carries on).
-fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[(f64, f64)], r: f64) {
-    if (from.1 - to.1).abs() < 0.5 && (to.0 - from.0).abs() > 2.0 * r + 2.0 {
+/// reader never has to work out which line carries on). A hop keeps 1 px of straight
+/// line on each side, so one too near the run's end is drawn smaller (docs section 130).
+fn run_with_jumps(d: &mut String, from: (f64, f64), to: (f64, f64), jumps: &[Hop], r: f64) {
+    if (from.1 - to.1).abs() < 0.5 {
         let dir = if to.0 > from.0 { 1.0 } else { -1.0 };
-        let (lo, hi) = (from.0.min(to.0) + r + 1.0, from.0.max(to.0) - r - 1.0);
-        let mut xs: Vec<f64> = jumps.iter().filter(|j| (j.1 - from.1).abs() < 0.75 && j.0 > lo && j.0 < hi).map(|j| j.0).collect();
-        xs.sort_by(f64::total_cmp);
+        let (lo, hi) = (from.0.min(to.0), from.0.max(to.0));
+        let mut hops: Vec<(f64, f64)> =
+            jumps.iter().filter(|j| (j.0 .1 - from.1).abs() < 0.75).map(|&((x, _), room)| (x, r.min(room).min(x - lo - 1.0).min(hi - x - 1.0))).filter(|h| h.1 >= 1.0).collect();
+        hops.sort_by(|a, b| a.0.total_cmp(&b.0));
         if dir < 0.0 {
-            xs.reverse();
+            hops.reverse();
         }
-        xs.dedup_by(|a, b| (*a - *b).abs() < 2.0 * r);
+        hops.dedup_by(|a, b| (a.0 - b.0).abs() < 2.0 * r);
         let sweep = if dir > 0.0 { 1 } else { 0 };
-        for x in xs {
+        for (x, r) in hops {
             let _ = write!(d, " L {:.1} {:.1} A {r:.1} {r:.1} 0 0 {sweep} {:.1} {:.1}", x - dir * r, from.1, x + dir * r, from.1);
         }
     }
     let _ = write!(d, " L {:.1} {:.1}", to.0, to.1);
+}
+
+/// The room a crossing at `at` leaves a hop over the vertical leg of `other` through it:
+/// the hop rises above the horizontal line, so it stays 1 px under that leg's upper end
+/// or bend, where the crossing line turns back across it (docs section 130).
+pub fn hop_room(at: (f64, f64), other: &[(f64, f64)]) -> f64 {
+    other
+        .windows(2)
+        .filter(|w| (w[0].0 - at.0).abs() < 0.75 && (w[1].0 - at.0).abs() < 0.75 && w[0].1.min(w[1].1) < at.1 && at.1 < w[0].1.max(w[1].1))
+        .map(|w| at.1 - w[0].1.min(w[1].1) - 1.0)
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// Whether `p` lies on the axis-aligned segment `a`-`b`.
+fn on_leg(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> bool {
+    let (x0, x1, y0, y1) = (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1));
+    x0 - 0.75 < p.0 && p.0 < x1 + 0.75 && y0 - 0.75 < p.1 && p.1 < y1 + 0.75
 }
 
 /// [`build_orthogonal_svg_path`] with line jumps at `jumps` (points on this path's
@@ -61,14 +84,16 @@ pub fn build_orthogonal_svg_path_with_jumps(
     all_points.push(p1);
     all_points.extend_from_slice(waypoints);
     all_points.push(p2);
-    let radii = fillet_radii(&all_points, tees);
-    build_with_radii(&all_points, &radii, jumps, jump_radius)
+    let radii = fillet_radii(&all_points, tees, jumps, jump_radius + 1.0);
+    let hops: Vec<Hop> = jumps.iter().map(|&j| (j, f64::INFINITY)).collect();
+    build_with_radii(&all_points, &radii, &hops, jump_radius)
 }
 
 /// The fillet each inner corner of `points` takes, 0 for a square one: it scales with
 /// the legs beside it ([`rdg_render_core::trunk::fillet`]), the first measured from
-/// the previous fillet's end.
-pub fn fillet_radii(points: &[(f64, f64)], tees: &[(f64, f64)]) -> Vec<f64> {
+/// the previous fillet's end, and ends `clear` short of any of `crossings` on either
+/// leg, so the line is straight where it hops or is hopped (docs section 130).
+pub fn fillet_radii(points: &[(f64, f64)], tees: &[(f64, f64)], crossings: &[(f64, f64)], clear: f64) -> Vec<f64> {
     let mut radii = Vec::new();
     let Some(&first) = points.first() else { return radii };
     let mut current_pt = first;
@@ -76,7 +101,8 @@ pub fn fillet_radii(points: &[(f64, f64)], tees: &[(f64, f64)]) -> Vec<f64> {
         let (corner, next) = (w[1], w[2]);
         let len1 = (corner.0 - current_pt.0).hypot(corner.1 - current_pt.1);
         let len2 = (next.0 - corner.0).hypot(next.1 - corner.1);
-        let r = rdg_render_core::trunk::fillet(len1, len2);
+        let room = crossings.iter().filter(|&&c| on_leg(c, w[0], corner) || on_leg(c, corner, next)).map(|c| (c.0 - corner.0).hypot(c.1 - corner.1) - clear);
+        let r = room.fold(rdg_render_core::trunk::fillet(len1, len2), f64::min);
         // A corner that holds a tee stays square: a fillet there curves the line away
         // from the dot, and the arrow joining at the dot reads as joining beside it.
         let tee = tees.iter().any(|t| (t.0 - corner.0).hypot(t.1 - corner.1) <= r);
@@ -94,7 +120,7 @@ pub fn fillet_radii(points: &[(f64, f64)], tees: &[(f64, f64)]) -> Vec<f64> {
 /// The path through `points` with the fillet `radii[i]` at inner corner `i` (square
 /// under 1 px), each no longer than the legs beside it: a stroke cut from a longer
 /// line keeps that line's corners (docs section 62).
-pub fn build_with_radii(points: &[(f64, f64)], radii: &[f64], jumps: &[(f64, f64)], jump_radius: f64) -> String {
+pub fn build_with_radii(points: &[(f64, f64)], radii: &[f64], jumps: &[Hop], jump_radius: f64) -> String {
     let n = points.len();
     if n <= 1 {
         return String::new();
@@ -205,6 +231,23 @@ mod tests {
         assert!(back.contains("A 5.0 5.0 0 0 0 45.0 10.0"), "{back}");
         let vertical = build_orthogonal_svg_path_with_jumps((10.0, 0.0), (10.0, 100.0), &[], &[(10.0, 50.0)], 5.0, &[]);
         assert!(!vertical.contains('A'), "{vertical}");
+    }
+
+    #[test]
+    fn a_crossing_one_lane_before_a_bend_still_hops() {
+        // Docs section 130: a vertical line 15 px before the bend; the 14 px fillet
+        // shrinks so the hop keeps 1 px of straight line on each side.
+        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 60.0), &[(100.0, 10.0)], &[(85.0, 10.0)], 5.0, &[]);
+        assert_eq!(d, "M 0.0 10.0 L 80.0 10.0 A 5.0 5.0 0 0 1 90.0 10.0 L 91.0 10.0 Q 100.0 10.0 100.0 19.0 L 100.0 60.0");
+    }
+
+    #[test]
+    fn a_crossing_too_near_a_bend_takes_a_smaller_hop() {
+        // 4 px before the bend: the corner goes square and the hop fits the 3 px left.
+        let d = build_orthogonal_svg_path_with_jumps((0.0, 10.0), (100.0, 60.0), &[(100.0, 10.0)], &[(96.0, 10.0)], 5.0, &[]);
+        assert_eq!(d, "M 0.0 10.0 L 93.0 10.0 A 3.0 3.0 0 0 1 99.0 10.0 L 100.0 10.0 L 100.0 60.0");
+        // A crossing line that bends back 4 px above leaves the same room.
+        assert_eq!(hop_room((50.0, 30.0), &[(0.0, 26.0), (50.0, 26.0), (50.0, 100.0)]), 3.0);
     }
 
     #[test]

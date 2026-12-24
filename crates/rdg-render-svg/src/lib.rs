@@ -407,11 +407,17 @@ pub fn render_svg(
     let strokes = trunk::strokes(&paths, edge_plans, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
-        let jumps: Vec<(f64, f64)> = if jumps_on {
-            edges.iter().enumerate().filter(|(o, _)| *o != k).flat_map(|(_, (_, other))| rdg_render_core::polish::crossing_points(&e.pts, &other.pts)).collect()
+        let jumps: Vec<path::Hop> = if jumps_on {
+            edges
+                .iter()
+                .enumerate()
+                .filter(|(o, _)| *o != k)
+                .flat_map(|(_, (_, other))| rdg_render_core::polish::crossing_points(&e.pts, &other.pts).into_iter().map(|c| (c, path::hop_room(c, &other.pts))))
+                .collect()
         } else {
             Vec::new()
         };
+        let jump_radius = tokens.px(path::JUMP_RADIUS);
         // The line is drawn once, stroke by stroke: heavier where its bundle shares it
         // (docs section 58), each stroke's dashes anchored where members meet it
         // (section 62).
@@ -421,7 +427,8 @@ pub fn render_svg(
         // Corners as the whole line takes them, so a stroke cut near one keeps its curve.
         let line = &e.pts;
         let last = line.len() - 1;
-        let radii = path::fillet_radii(line, &tees);
+        let crossings: Vec<(f64, f64)> = jumps.iter().map(|j| j.0).collect();
+        let radii = path::fillet_radii(line, &tees, &crossings, jump_radius + 1.0);
         let radius_at = |p: (f64, f64)| line[1..last].iter().position(|q| (q.0 - p.0).abs() < 1e-6 && (q.1 - p.1).abs() < 1e-6).map_or(0.0, |i| radii[i]);
         for s in own {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
@@ -431,7 +438,7 @@ pub fn render_svg(
             }
             let n = pts.len();
             let corners: Vec<f64> = if own.len() == 1 { radii.clone() } else { pts[1..n - 1].iter().map(|&p| radius_at(p)).collect() };
-            let d = path::build_with_radii(&pts, &corners, &jumps, tokens.px(path::JUMP_RADIUS));
+            let d = path::build_with_radii(&pts, &corners, &jumps, jump_radius);
             let weight = if s.heavy { theme.edge.trunk_width } else { 1.0 };
             let len = path::path_length(&d);
             // One pattern at every weight, so lines that end at one bus point and overlap

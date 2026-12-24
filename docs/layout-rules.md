@@ -5358,3 +5358,53 @@ the flowchart lists no arrow but "Async / event") and
 `tests::stream_and_data_draw_apart_and_are_both_keyed` (rdg-render-svg: a `data` and a
 `stream` arrow draw different strokes and list "Data read/write" and "Stream", in
 `light` and `mono-light`; on HEAD both draw `stroke="#7c3aed" stroke-width="1.8"`).
+
+## 130. Every crossing hops (2026-12-24)
+
+Where one arrow crosses another, the horizontal line hops over the vertical one in a
+5 px half circle (section 8, rule R14), so a crossing cannot be read as a junction. Some
+crossings were drawn plain in drawings where every other crossing hops:
+social_graph_dense's erin and frank arrows, healthcare_records_platform's two lines
+over the vertical at x = 830, hybrid_cloud_deployment's `alb_a` arrow over `app_a1`'s.
+A hop was only drawn on the straight part of a horizontal leg, at least its radius plus
+1 px (6 px) inside both ends of that part, and the straight part stops where a corner's
+fillet starts, up to 14 px before the bend. So a vertical line crossing within about
+20 px of a bend was skipped, and that is exactly one lane: where the router puts the
+next parallel line. Counted over the 54 harness drawings (every pair of arrow strokes
+that properly cross, and whether a hop is drawn within 1.5 px of the point), 26 of 208
+crossings had no hop in `light` and `dark` and 25 of 205 in `mono-light`; every one was
+a crossing 13 to 20 px from the bend of the leg that should hop. netflix_architecture
+and incident_triage_flow drew no hop at all: their one crossing was such a case. The
+discover and enforce arrows of data_mesh_domains the review named already hop on HEAD
+(the layout has moved since); its two plain crossings were others.
+
+The rule: every crossing of two arrows' strokes hops. A fillet ends at least the hop's
+radius plus 1 px short of any crossing on either of its legs: it shrinks, and a corner
+whose fillet would come under 1 px is square. Both lines are then straight across the
+hop, the one that hops and the one hopped over. Where even a square corner leaves less
+room, the hop is drawn smaller: it keeps 1 px of straight line on each side along its
+leg, and stays 1 px under the upper end or bend of the line it crosses (a hop rises
+above its leg, and that is where the crossing line turns back across it); a hop that
+would come under 1 px is left out (no drawing has one). The fillets of corners with no
+crossing near them, the hop's 5 px radius and the rule that two crossings closer than
+two radii share one hop are unchanged. Hops are drawn after layout, so no route changes.
+The draw.io output is unchanged: draw.io draws its own jumps (`jumpStyle=arc`) and was
+not checked here.
+
+Unhopped crossings over the 54 drawings go from 26 to 0 in `light` and `dark` and from
+25 to 0 in `mono-light`. 24 take a full hop beside a fillet trimmed by up to 5 px (by none
+where the crossing sat exactly 6 px inside the straight part, which the old strict
+test refused); two take a
+smaller one: netflix_architecture's (radius 4, beside a square corner: the vertical
+line runs 5 px from the bend) and social_graph_dense's (radius 3: the erin and frank
+arrows run 4 px apart for 14 px before they cross, so the vertical one turns 4 px above
+the crossing, and its corner goes square). Both read as crossings now; both are cramped,
+and the cause there is the routing, not the hop. Fifteen bundled SVGs change, each only
+in the paths of arrows that cross near a bend (four of them only by a fillet 1 or 2 px
+smaller on a line another hops over); no layout metric moves (crossings 194, bends 945,
+close pairs 14, length 287461). Tests: `path::tests::a_crossing_one_lane_before_a_bend_still_hops`
+(rdg-render-svg: a horizontal leg crossed 15 px before its bend hops, its fillet 9 px;
+on HEAD it draws no hop under a 14 px fillet) and
+`path::tests::a_crossing_too_near_a_bend_takes_a_smaller_hop` (rdg-render-svg: crossed
+4 px before the bend, the corner is square and the hop's radius 3, and a crossing line
+that turns 4 px above leaves the same room; on HEAD no hop).

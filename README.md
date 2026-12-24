@@ -239,6 +239,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     too. Arrows with no style and ends-only styles (crow's feet, UML) bring no entry;
     sequence diagrams are left as they were; only deep_nesting grows (43 px); docs
     section 129.
+  - *Every crossing hops*: a crossing a lane beside a bend no longer goes without its
+    hop (26 such crossings over the bundled drawings, among them social_graph_dense's
+    erin and frank arrows and the line at x = 830 in healthcare_records_platform). A
+    fillet stops 6 px short of a crossing on either leg, so both lines are straight
+    across the hop; where a square corner still leaves too little room the hop is drawn
+    smaller. No route changes; draw.io keeps its own jumps; docs section 130.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
