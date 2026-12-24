@@ -5,21 +5,21 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Lakehouse data platform</text>
   <rect x="35.0" y="108.0" width="188.0" height="728.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="47.0" y="127.9" font-size="11" font-weight="bold" fill="#94a3b8">Sources</text>
+  <text x="47.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Sources</text>
   <rect x="288.0" y="296.0" width="394.0" height="438.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="300.0" y="315.9" font-size="11" font-weight="bold" fill="#94a3b8">Ingestion</text>
+  <text x="300.0" y="315.9" font-size="11" font-weight="bold" fill="#525f73">Ingestion</text>
   <rect x="746.0" y="560.0" width="770.0" height="574.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="758.0" y="579.9" font-size="11" font-weight="bold" fill="#94a3b8">Lakehouse</text>
+  <text x="758.0" y="579.9" font-size="11" font-weight="bold" fill="#525f73">Lakehouse</text>
   <rect x="785.0" y="615.0" width="152.0" height="335.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="797.0" y="634.9" font-size="11" font-weight="bold" fill="#94a3b8">Bronze (raw)</text>
+  <text x="797.0" y="634.9" font-size="11" font-weight="bold" fill="#525f73">Bronze (raw)</text>
   <rect x="1015.0" y="615.0" width="148.0" height="480.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1027.0" y="634.9" font-size="11" font-weight="bold" fill="#94a3b8">Silver (cleaned)</text>
+  <text x="1027.0" y="634.9" font-size="11" font-weight="bold" fill="#525f73">Silver (cleaned)</text>
   <rect x="1227.0" y="726.0" width="184.0" height="295.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1239.0" y="745.9" font-size="11" font-weight="bold" fill="#94a3b8">Gold (marts)</text>
+  <text x="1239.0" y="745.9" font-size="11" font-weight="bold" fill="#525f73">Gold (marts)</text>
   <rect x="47.0" y="900.0" width="176.0" height="489.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="59.0" y="919.9" font-size="11" font-weight="bold" fill="#94a3b8">Compute &amp; orchestration</text>
+  <text x="59.0" y="919.9" font-size="11" font-weight="bold" fill="#525f73">Compute &amp; orchestration</text>
   <rect x="1581.0" y="655.0" width="364.0" height="285.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1593.0" y="674.9" font-size="11" font-weight="bold" fill="#94a3b8">Serving</text>
+  <text x="1593.0" y="674.9" font-size="11" font-weight="bold" fill="#525f73">Serving</text>
   <path d="M 161.0 188.0 L 362.0 188.0 Q 376.0 188.0 376.0 202.0 L 376.0 344.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 401.0 369.0 L 485.0 369.0 Q 499.0 369.0 499.0 383.0 L 499.0 411.5 Q 499.0 421.0 508.5 421.0 L 533.0 421.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 154.0 272.0 L 371.0 272.0 A 5.0 5.0 0 0 1 381.0 272.0 L 551.0 272.0 Q 565.0 272.0 565.0 286.0 L 565.0 389.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>

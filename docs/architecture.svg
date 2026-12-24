@@ -6,15 +6,15 @@
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Global E-Commerce Order &amp; Analytics Platform</text>
   <text x="24.0" y="68.6" text-anchor="start" font-size="11" fill="#5b6474">Microservice Container Architecture with Event Streaming and Distributed Persistence</text>
   <rect x="451.0" y="168.0" width="409.0" height="313.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="463.0" y="187.9" font-size="11" font-weight="bold" fill="#94a3b8">Client &amp; Edge Ingress</text>
+  <text x="463.0" y="187.9" font-size="11" font-weight="bold" fill="#525f73">Client &amp; Edge Ingress</text>
   <rect x="360.0" y="545.0" width="479.0" height="351.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="372.0" y="564.9" font-size="11" font-weight="bold" fill="#94a3b8">Transactional</text>
-  <text x="372.0" y="579.7" font-size="11" font-weight="bold" fill="#94a3b8">Core Services</text>
+  <text x="372.0" y="564.9" font-size="11" font-weight="bold" fill="#525f73">Transactional</text>
+  <text x="372.0" y="579.7" font-size="11" font-weight="bold" fill="#525f73">Core Services</text>
   <rect x="24.0" y="656.0" width="220.0" height="492.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="675.9" font-size="11" font-weight="bold" fill="#94a3b8">Async Event</text>
-  <text x="36.0" y="690.7" font-size="11" font-weight="bold" fill="#94a3b8">Streaming</text>
+  <text x="36.0" y="675.9" font-size="11" font-weight="bold" fill="#525f73">Async Event</text>
+  <text x="36.0" y="690.7" font-size="11" font-weight="bold" fill="#525f73">Streaming</text>
   <rect x="358.0" y="960.0" width="742.0" height="188.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="370.0" y="979.9" font-size="11" font-weight="bold" fill="#94a3b8">Persistent Storage Tier</text>
+  <text x="370.0" y="979.9" font-size="11" font-weight="bold" fill="#525f73">Persistent Storage Tier</text>
   <path d="M 567.0 306.0 L 567.0 324.7 Q 567.0 332.0 574.3 332.0 L 649.8 332.0 Q 659.0 332.0 659.0 341.2 L 659.0 365.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 747.0 241.0 L 692.0 241.0 Q 678.0 241.0 678.0 255.0 L 678.0 365.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 668.0 455.0 L 668.0 619.0 Q 668.0 633.0 682.0 633.0 L 728.0 633.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

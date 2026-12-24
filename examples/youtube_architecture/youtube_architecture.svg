@@ -5,14 +5,14 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">YouTube-style Video Platform</text>
   <rect x="497.0" y="108.0" width="309.0" height="280.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="509.0" y="127.9" font-size="11" font-weight="bold" fill="#94a3b8">Edge / Delivery</text>
+  <text x="509.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Edge / Delivery</text>
   <rect x="371.0" y="453.0" width="892.0" height="284.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="383.0" y="472.9" font-size="11" font-weight="bold" fill="#94a3b8">API Layer</text>
+  <text x="383.0" y="472.9" font-size="11" font-weight="bold" fill="#525f73">API Layer</text>
   <rect x="24.0" y="670.0" width="292.0" height="509.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="689.9" font-size="11" font-weight="bold" fill="#94a3b8">Video Processing</text>
-  <text x="36.0" y="704.7" font-size="11" font-weight="bold" fill="#94a3b8">Pipeline</text>
+  <text x="36.0" y="689.9" font-size="11" font-weight="bold" fill="#525f73">Video Processing</text>
+  <text x="36.0" y="704.7" font-size="11" font-weight="bold" fill="#525f73">Pipeline</text>
   <rect x="451.0" y="843.0" width="763.0" height="336.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="463.0" y="862.9" font-size="11" font-weight="bold" fill="#94a3b8">Data Stores</text>
+  <text x="463.0" y="862.9" font-size="11" font-weight="bold" fill="#525f73">Data Stores</text>
   <path d="M 598.0 181.0 L 629.0 181.0 Q 641.0 181.0 641.0 193.0 L 641.0 284.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 730.0 234.0 L 730.0 295.0 Q 730.0 309.0 716.0 309.0 L 649.0 309.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 548.0 181.0 L 488.0 181.0 Q 474.0 181.0 474.0 195.0 L 474.0 501.0 Q 474.0 515.0 488.0 515.0 L 736.0 515.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

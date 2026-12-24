@@ -4,9 +4,9 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="33.6" font-size="20" font-weight="bold" fill="#111827">Checkout with payment and fulfilment</text>
   <rect x="558.0" y="64.0" width="338.0" height="1551.3" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="566.0" y="80.8" font-size="11" font-weight="bold" fill="#94a3b8">Backend</text>
+  <text x="566.0" y="80.8" font-size="11" font-weight="bold" fill="#525f73">Backend</text>
   <rect x="1099.0" y="64.0" width="256.0" height="1551.3" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1107.0" y="80.8" font-size="11" font-weight="bold" fill="#94a3b8">Data</text>
+  <text x="1107.0" y="80.8" font-size="11" font-weight="bold" fill="#525f73">Data</text>
   <rect x="24.0" y="536.4" width="1316.0" height="558.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 24.0 536.4 H 58.0 V 551.9 L 52.0 557.9 H 24.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="30.0" y="550.6" font-size="10" font-weight="bold" fill="#111827">alt</text>

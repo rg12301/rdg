@@ -5084,3 +5084,51 @@ straight-edged shape covers half the logo's box. On HEAD it fails two ways: Rust
 path at 1.04:1 on `#020617`, and in `mono-light` the AWS tile `M2 3h20v18H2z` filled in
 the ink). Also the draw.io tile test (the dark
 ring is `#e2e8f0`) and the rdg-icons mono test (a light ink draws the negative).
+
+## 125. A group's title reads on its own tint (2026-12-24)
+
+A group's caption (11 px bold) took its border colour: the default category's stroke for
+a plain group, the category's hue for a categorised one, the author's `color:` for a
+coloured one. The plain border is a faint grey on purpose, so the caption was the
+faintest text on the page. It stands on the group's own tint, the border colour at
+`group.fill_opacity` over whatever is beneath, and a nested group's tint stacks on its
+parents'. In `light`, `#94a3b8` read 2.33:1 on a top-level group and 2.09:1 four deep
+(hybrid_cloud_deployment's subnets, multi_region_aws, deep_nesting); in `dark`,
+`#475569` read 2.57 and 2.29:1; in `classic`, `#cbd5e1` read 1.37 and 1.26:1. The hues
+did little better in the light themes: `cloud` 3.28:1, `backend` 3.35, `messagebus`
+3.16, `security` 2.63 in `light`, and 1.6 to 2.8 in `classic`. Small text needs 4.5:1.
+
+The rule: a group's title reads at least 4.5:1 on its own tint, four groups deep (the
+deepest any bundled drawing nests), in every built-in theme, whatever colour tints the
+group. The caption now takes a colour of its own, `group.title_color`, as a node's
+caption takes the theme's ink rather than its category's hue: the border and the tint
+still say what the group is, and the title is text. An author's `text_color` still wins,
+and so does a category's `text` where a theme sets one. The colours are slate greys of
+the old caption's hue, the lightest that pass with room on the worst tint, so the order
+node caption, group title, edge label stays: `#525f73` in `light` (and `classic`, which
+inherits it), `#8090a5` in `dark`. The black-and-white themes keep the grey they had,
+`#737373` and `#a3a3a3` (the tint there is 0 %), set explicitly so they do not inherit
+the slate. A theme file that names no `title_color` gets `#525f73`, as one without a
+`rule_color` gets the light rule, so a full theme printed from an older rdg still loads.
+
+Measured on the tints the renderer paints: `light` 5.88:1 on a top-level group and 5.28
+four deep, `dark` 5.98 and 5.32, `classic` 5.98 and 5.51, `mono-light` 4.74 and
+`mono-dark` 7.85 (unchanged). On one more group inside those four, tinted by any
+category or by a saturated `color:` (red, green, amber, cyan, indigo, pink, violet,
+orange), the caption stays at 4.88:1 or more in `light`, 4.66 in `dark` and 4.72 in
+`classic`. A group's own opaque `fill:` is the author's choice and no theme colour can
+promise to read on every one: custom_style's `#eef2ff` gives 5.79:1 in `light` but 2.91
+in `dark`, where the title used to take the author's indigo; a `text_color` fixes it.
+
+The other muted text was measured too and passes, so it is left as it is: node detail
+lines (`light` `#5b6474`, 4.54:1 at worst on an entity card's tint; `dark` `#94a3b8`,
+5.90), the legend's entries and the title's description line (`light` 5.61, `dark` 7.87,
+`classic` 4.55 on the canvas).
+
+Only colours change: in the 32 bundled drawings with groups, both outputs, every
+difference is a group title's colour (`fill` in SVG, `fontColor` in draw.io), and masking
+the colours leaves the files identical. No layout metric moves over the 54 harness
+drawings. Test: `tests::a_group_title_reads_on_its_own_tint` (rdg-render-svg: in every
+built-in theme, the caption of a plain group one to four deep, and of a group tinted by
+each category or by eight saturated colours inside those four, reads at least 4.5:1 on
+the stacked tint; on HEAD it fails at once, `light`'s top-level caption at 2.33:1).

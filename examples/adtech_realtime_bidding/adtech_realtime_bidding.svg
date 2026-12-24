@@ -5,19 +5,19 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Real-time bidding platform</text>
   <rect x="370.0" y="108.0" width="188.0" height="296.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="382.0" y="127.9" font-size="11" font-weight="bold" fill="#94a3b8">Ad exchange</text>
+  <text x="382.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Ad exchange</text>
   <rect x="150.0" y="468.0" width="399.0" height="304.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="162.0" y="487.9" font-size="11" font-weight="bold" fill="#94a3b8">Bidder fleet</text>
+  <text x="162.0" y="487.9" font-size="11" font-weight="bold" fill="#525f73">Bidder fleet</text>
   <rect x="340.0" y="841.0" width="791.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="352.0" y="860.9" font-size="11" font-weight="bold" fill="#94a3b8">Campaign services</text>
+  <text x="352.0" y="860.9" font-size="11" font-weight="bold" fill="#525f73">Campaign services</text>
   <rect x="24.0" y="841.0" width="204.0" height="304.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="860.9" font-size="11" font-weight="bold" fill="#94a3b8">ML scoring</text>
+  <text x="36.0" y="860.9" font-size="11" font-weight="bold" fill="#525f73">ML scoring</text>
   <rect x="678.0" y="476.0" width="601.0" height="296.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="690.0" y="495.9" font-size="11" font-weight="bold" fill="#94a3b8">Event pipeline</text>
+  <text x="690.0" y="495.9" font-size="11" font-weight="bold" fill="#525f73">Event pipeline</text>
   <rect x="293.0" y="1128.0" width="713.0" height="168.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="305.0" y="1147.9" font-size="11" font-weight="bold" fill="#94a3b8">Stores</text>
+  <text x="305.0" y="1147.9" font-size="11" font-weight="bold" fill="#525f73">Stores</text>
   <rect x="1356.0" y="468.0" width="224.0" height="304.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1368.0" y="487.9" font-size="11" font-weight="bold" fill="#94a3b8">Reporting</text>
+  <text x="1368.0" y="487.9" font-size="11" font-weight="bold" fill="#525f73">Reporting</text>
   <path d="M 464.0 234.0 L 464.0 288.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 439.0 323.0 L 278.0 323.0 Q 264.0 323.0 264.0 337.0 L 264.0 516.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 264.0 606.0 L 264.0 656.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

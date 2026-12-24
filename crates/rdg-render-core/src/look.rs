@@ -197,7 +197,7 @@ pub fn group_look(theme: &Theme, g: &GroupDef) -> GroupLook {
     };
     GroupLook {
         fill,
-        title_color: g.text_color.clone().filter(|_| custom).map(|c| theme.color_ref(&c)).or_else(|| cat.text.clone()).unwrap_or_else(|| stroke.clone()),
+        title_color: g.text_color.clone().filter(|_| custom).map(|c| theme.color_ref(&c)).or_else(|| cat.text.clone()).unwrap_or_else(|| theme.group.title_color.clone()),
         stroke,
         fill_opacity,
         stroke_width: g.stroke_width.unwrap_or(theme.group.stroke_width),

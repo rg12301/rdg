@@ -5,29 +5,29 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Multiplayer game backend</text>
   <rect x="752.0" y="108.0" width="509.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="764.0" y="127.9" font-size="11" font-weight="bold" fill="#94a3b8">Clients</text>
+  <text x="764.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Clients</text>
   <rect x="692.0" y="358.0" width="464.0" height="278.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="704.0" y="377.9" font-size="11" font-weight="bold" fill="#94a3b8">Edge</text>
+  <text x="704.0" y="377.9" font-size="11" font-weight="bold" fill="#525f73">Edge</text>
   <rect x="377.0" y="700.0" width="1257.0" height="542.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="389.0" y="719.9" font-size="11" font-weight="bold" fill="#94a3b8">Platform services</text>
+  <text x="389.0" y="719.9" font-size="11" font-weight="bold" fill="#525f73">Platform services</text>
   <rect x="409.0" y="748.0" width="376.0" height="462.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="421.0" y="767.9" font-size="11" font-weight="bold" fill="#94a3b8">Matchmaking &amp; sessions</text>
+  <text x="421.0" y="767.9" font-size="11" font-weight="bold" fill="#525f73">Matchmaking &amp; sessions</text>
   <rect x="1398.0" y="761.0" width="204.0" height="436.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1410.0" y="780.9" font-size="11" font-weight="bold" fill="#94a3b8">Economy</text>
+  <text x="1410.0" y="780.9" font-size="11" font-weight="bold" fill="#525f73">Economy</text>
   <rect x="843.0" y="897.0" width="497.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="855.0" y="916.9" font-size="11" font-weight="bold" fill="#94a3b8">Social</text>
+  <text x="855.0" y="916.9" font-size="11" font-weight="bold" fill="#525f73">Social</text>
   <rect x="48.0" y="1326.0" width="672.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/><svg class="node-tech-icon" x="60.0" y="1333.9" width="15.0" height="15.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet">
   <path fill="#00599c" d="M118.766 95.82c.89-1.543 1.441-3.28 1.441-4.843V36.78c0-1.558-.55-3.297-1.441-4.84l-55.32 31.94Zm0 0"/>
   <path fill="#004482" d="m68.36 126.586 46.933-27.094c1.352-.781 2.582-2.129 3.473-3.672l-55.32-31.94L8.12 95.82c.89 1.543 2.121 2.89 3.473 3.672l46.933 27.094c2.703 1.562 7.13 1.562 9.832 0Zm0 0"/>
   <path fill="#659ad2" d="M118.766 31.941c-.891-1.546-2.121-2.894-3.473-3.671L68.359 1.172c-2.703-1.563-7.129-1.563-9.832 0L11.594 28.27C8.89 29.828 6.68 33.66 6.68 36.78v54.196c0 1.562.55 3.3 1.441 4.843L63.445 63.88Zm0 0"/>
   <path fill="#fff" d="M63.445 26.035c-20.867 0-37.843 16.977-37.843 37.844s16.976 37.844 37.843 37.844c13.465 0 26.024-7.247 32.77-18.91L79.84 73.335c-3.38 5.84-9.66 9.465-16.395 9.465-10.433 0-18.922-8.488-18.922-18.922 0-10.434 8.49-18.922 18.922-18.922 6.73 0 13.017 3.629 16.39 9.465l16.38-9.477c-6.75-11.664-19.305-18.91-32.77-18.91zM92.88 57.57v4.207h-4.207v4.203h4.207v4.207h4.203V65.98h4.203v-4.203h-4.203V57.57H92.88zm15.766 0v4.207h-4.204v4.203h4.204v4.207h4.207V65.98h4.203v-4.203h-4.203V57.57h-4.207z"/>
-</svg><text x="81.0" y="1345.9" font-size="11" font-weight="bold" fill="#94a3b8">Game server fleet</text>
+</svg><text x="81.0" y="1345.9" font-size="11" font-weight="bold" fill="#525f73">Game server fleet</text>
   <rect x="227.0" y="1555.0" width="297.0" height="300.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="239.0" y="1574.9" font-size="11" font-weight="bold" fill="#94a3b8">Telemetry</text>
+  <text x="239.0" y="1574.9" font-size="11" font-weight="bold" fill="#525f73">Telemetry</text>
   <rect x="784.0" y="1326.0" width="606.0" height="168.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="796.0" y="1345.9" font-size="11" font-weight="bold" fill="#94a3b8">Stores</text>
+  <text x="796.0" y="1345.9" font-size="11" font-weight="bold" fill="#525f73">Stores</text>
   <rect x="1454.0" y="1326.0" width="378.0" height="152.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1466.0" y="1345.9" font-size="11" font-weight="bold" fill="#94a3b8">External</text>
+  <text x="1466.0" y="1345.9" font-size="11" font-weight="bold" fill="#525f73">External</text>
   <path d="M 826.0 246.0 L 826.0 282.0 Q 826.0 296.0 840.0 296.0 L 903.0 296.0 A 5.0 5.0 0 0 1 913.0 296.0 L 973.0 296.0 A 5.0 5.0 0 0 1 983.0 296.0 L 1066.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1007.0 246.0 L 1007.0 282.0 Q 1007.0 296.0 1021.0 296.0 L 1066.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 1066.0 296.0 L 1066.0 399.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>

@@ -273,8 +273,17 @@ pub struct GroupStyle {
     pub corner_radius: f64,
     pub title_uppercase: bool,
     pub title_bold: bool,
+    /// Title colour of a group that sets no `text_color` (a category's `text` wins when
+    /// it has one): one muted ink, dark enough to read on any group's tint, nested or
+    /// coloured, so a caption never takes the border's faint grey or a light hue.
+    #[serde(default = "default_group_title_color")]
+    pub title_color: String,
     /// Category for groups that don't name one.
     pub default_category: String,
+}
+
+fn default_group_title_color() -> String {
+    "#525f73".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

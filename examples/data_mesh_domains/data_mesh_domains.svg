@@ -6,15 +6,15 @@
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Data mesh</text>
   <text x="24.0" y="68.6" text-anchor="start" font-size="11" fill="#5b6474">Domain teams publishing data products to a shared platform, consumed across domains</text>
   <rect x="226.0" y="168.0" width="184.0" height="416.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="238.0" y="187.9" font-size="11" font-weight="bold" fill="#94a3b8">Sales domain</text>
+  <text x="238.0" y="187.9" font-size="11" font-weight="bold" fill="#525f73">Sales domain</text>
   <rect x="474.0" y="304.0" width="204.0" height="280.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="486.0" y="323.9" font-size="11" font-weight="bold" fill="#94a3b8">Supply domain</text>
+  <text x="486.0" y="323.9" font-size="11" font-weight="bold" fill="#525f73">Supply domain</text>
   <rect x="24.0" y="787.0" width="328.0" height="273.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="806.9" font-size="11" font-weight="bold" fill="#94a3b8">Finance domain</text>
+  <text x="36.0" y="806.9" font-size="11" font-weight="bold" fill="#525f73">Finance domain</text>
   <rect x="457.0" y="652.0" width="364.0" height="608.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="469.0" y="671.9" font-size="11" font-weight="bold" fill="#94a3b8">Platform</text>
+  <text x="469.0" y="671.9" font-size="11" font-weight="bold" fill="#525f73">Platform</text>
   <rect x="489.0" y="820.0" width="157.0" height="408.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="501.0" y="839.9" font-size="11" font-weight="bold" fill="#94a3b8">Lakehouse</text>
+  <text x="501.0" y="839.9" font-size="11" font-weight="bold" fill="#525f73">Lakehouse</text>
   <path d="M 318.0 294.0 L 318.0 336.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 318.0 430.0 L 318.0 480.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 576.0 430.0 L 576.0 480.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>

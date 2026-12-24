@@ -6,15 +6,15 @@
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">CI/CD across environments</text>
   <text x="24.0" y="68.6" text-anchor="start" font-size="11" fill="#5b6474">One pipeline promoting a build through three environments, with rollback and approvals</text>
   <rect x="385.0" y="192.0" width="184.0" height="296.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="397.0" y="211.9" font-size="11" font-weight="bold" fill="#94a3b8">Source</text>
+  <text x="397.0" y="211.9" font-size="11" font-weight="bold" fill="#525f73">Source</text>
   <rect x="24.0" y="433.0" width="328.0" height="429.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="36.0" y="452.9" font-size="11" font-weight="bold" fill="#94a3b8">CI</text>
+  <text x="36.0" y="452.9" font-size="11" font-weight="bold" fill="#525f73">CI</text>
   <rect x="525.0" y="590.0" width="169.0" height="272.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="537.0" y="609.9" font-size="11" font-weight="bold" fill="#94a3b8">dev</text>
+  <text x="537.0" y="609.9" font-size="11" font-weight="bold" fill="#525f73">dev</text>
   <rect x="89.0" y="926.0" width="302.0" height="400.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="101.0" y="945.9" font-size="11" font-weight="bold" fill="#94a3b8">staging</text>
+  <text x="101.0" y="945.9" font-size="11" font-weight="bold" fill="#525f73">staging</text>
   <rect x="122.0" y="1393.0" width="602.0" height="152.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="134.0" y="1412.9" font-size="11" font-weight="bold" fill="#94a3b8">production</text>
+  <text x="134.0" y="1412.9" font-size="11" font-weight="bold" fill="#525f73">production</text>
   <path d="M 477.0 334.0 L 477.0 384.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 452.0 409.0 L 260.0 409.0 Q 246.0 409.0 246.0 423.0 L 246.0 481.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 246.0 589.0 L 107.0 589.0 Q 100.0 589.0 100.0 596.0 L 100.0 614.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

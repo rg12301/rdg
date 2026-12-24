@@ -1246,6 +1246,43 @@ mod tests {
     }
 
     #[test]
+    fn a_group_title_reads_on_its_own_tint() {
+        // A caption stands on its group's tint drawn over every enclosing group's (fill at
+        // fill-opacity, inner over outer), four deep in the bundled drawings. On that stack,
+        // and on one more group tinted by a category or a saturated `color:`, every built-in
+        // theme's caption reads at least 4.5:1. (A `fill:` of the author's own is theirs.)
+        let rgb = |h: &str| -> [f64; 3] { [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&h[i..i + 2], 16).unwrap())) };
+        let over = |fg: &str, bg: &str, a: f64| {
+            let (f, under) = (rgb(fg), rgb(bg));
+            let [r, g, b] = [0, 1, 2].map(|i| (a * f[i] + (1.0 - a) * under[i]).round() as u8);
+            format!("#{r:02x}{g:02x}{b:02x}")
+        };
+        // (id, the group's colour keys): a plain group first, then the coloured ones.
+        let mut specs = vec![("n".to_string(), String::new())];
+        specs.extend(["frontend", "backend", "database", "messagebus", "cloud", "security", "external"].map(|c| (c.to_string(), format!(", category: {c}"))));
+        specs.extend(["#dc2626", "#16a34a", "#ca8a04", "#0891b2", "#4338ca", "#db2777", "#7c3aed", "#ea580c"].iter().enumerate().map(|(i, c)| (format!("c{i}"), format!(", color: '{c}'"))));
+        let nodes: Vec<String> = specs.iter().map(|(id, _)| format!("{{id: {id}}}")).collect();
+        let groups: Vec<String> = specs.iter().map(|(id, keys)| format!("{{id: {id}, label: {id}, nodes: [{id}]{keys}}}")).collect();
+        let payload = DiagramPayload::from_yaml(&format!("nodes: [{}]\ngroups: [{}]\n", nodes.join(", "), groups.join(", "))).unwrap();
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            let theme = rdg_render_core::theme::Theme::builtin(name).unwrap();
+            let neutral = group_look(&theme, &payload.groups[0]);
+            let mut deep = theme.canvas.background.clone();
+            for depth in 1..=4 {
+                deep = over(&neutral.fill, &deep, neutral.fill_opacity);
+                let r = contrast(&neutral.title_color, &deep);
+                assert!(r >= 4.5, "{name}: a caption {depth} deep, {} on {deep}: {r:.2}:1", neutral.title_color);
+            }
+            for g in &payload.groups[1..] {
+                let look = group_look(&theme, g);
+                let bg = over(&look.fill, &deep, look.fill_opacity);
+                let r = contrast(&look.title_color, &bg);
+                assert!(r >= 4.5, "{name}: group `{}` inside four, {} on {bg}: {r:.2}:1", g.id, look.title_color);
+            }
+        }
+    }
+
+    #[test]
     fn a_brand_logo_stands_on_a_badge_it_shows_against() {
         // Rust's mark sets no fill (black by default) and AWS's wordmark is near black: on
         // the dark theme's canvas-coloured disc both vanished, and the one-ink theme

@@ -5,7 +5,7 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Custom icons and per-component styling</text>
   <rect x="24.0" y="334.0" width="295.0" height="288.0" rx="10.0" fill="#eef2ff" fill-opacity="1.000" stroke="#4338ca" stroke-width="1.2"/>
-  <text x="36.0" y="353.9" font-size="14" font-weight="bold" fill="#4338ca" font-family="Georgia, serif">Core (custom look)</text>
+  <text x="36.0" y="353.9" font-size="14" font-weight="bold" fill="#525f73" font-family="Georgia, serif">Core (custom look)</text>
   <path d="M 212.0 276.0 L 212.0 382.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 212.0 480.0 L 212.0 530.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 187.0 407.0 L 127.0 407.0 Q 113.0 407.0 113.0 421.0 L 113.0 686.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>

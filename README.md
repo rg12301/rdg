@@ -204,6 +204,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the one-ink themes AWS is no longer a solid
     square, and on `mono-dark` a logo with only a colour form is drawn as its negative.
     Light outputs render as before; docs section 124.
+  - *A group's title reads on its own tint*: group and boundary captions take a theme
+    colour of their own (`group.title_color`: slate `#525f73` in `light` and `classic`,
+    `#8090a5` in `dark`) instead of the border's faint grey or a category's light hue,
+    and read at least 4.5:1 four groups deep in every built-in theme (light was 2.09:1,
+    dark 2.29:1, classic 1.26:1; now 5.28, 5.32 and 5.51). A `text_color` still wins.
+    Only those colours change in the grouped drawings; docs section 125.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

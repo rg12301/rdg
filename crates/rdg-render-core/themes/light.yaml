@@ -48,6 +48,7 @@ group:
   corner_radius: 10
   title_uppercase: false
   title_bold: true
+  title_color: "#525f73"   # captions read 4.5:1 on any group's tint, nested or coloured
   default_category: neutral
 
 # Node type → shape (card, cylinder, ellipse, diamond); unlisted types are cards.
