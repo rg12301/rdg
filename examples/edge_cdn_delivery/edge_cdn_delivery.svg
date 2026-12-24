@@ -136,9 +136,11 @@
   <text x="324.0" y="124.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
   <rect x="420.0" y="113.6" width="14" height="14" rx="4" fill="#059669"/>
   <text x="446.0" y="124.1" font-size="10" fill="#5b6474">Backend</text>
-  <line x1="508.0" y1="120.6" x2="530.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="538.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
-  <line x1="648.0" y1="120.6" x2="670.0" y2="120.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="678.0" y="124.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="508.0" y1="120.6" x2="530.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="538.0" y="124.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="642.0" y1="120.6" x2="664.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="672.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="782.0" y1="120.6" x2="804.0" y2="120.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="812.0" y="124.1" font-size="10" fill="#5b6474">Async / event</text>
   <line x1="24.0" y1="144.0" x2="1180.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

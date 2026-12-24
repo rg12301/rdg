@@ -273,39 +273,48 @@
           <mxGeometry x="1572.4" y="28.0" width="43.6" height="14.9" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_0_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#2563eb;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="1108.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="974.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_0_label" value="Frontend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="1134.0" y="48.9" width="68.0" height="23.5" as="geometry"/>
+          <mxGeometry x="1000.0" y="48.9" width="68.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_1_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#059669;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="1206.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="1072.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_1_label" value="Backend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="1232.0" y="48.9" width="62.0" height="23.5" as="geometry"/>
+          <mxGeometry x="1098.0" y="48.9" width="62.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_2_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#7c3aed;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="1298.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="1164.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_2_label" value="Data" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="1324.0" y="48.9" width="44.0" height="23.5" as="geometry"/>
+          <mxGeometry x="1190.0" y="48.9" width="44.0" height="23.5" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_3_line" value="" style="endArrow=none;html=1;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
+        <mxCell id="legend_0_3_line" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1234.0" y="60.6" as="sourcePoint"/>
+            <mxPoint x="1256.0" y="60.6" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend_0_3_label" value="Call / request" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1264.0" y="48.9" width="104.0" height="23.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend_0_4_line" value="" style="endArrow=none;html=1;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1368.0" y="60.6" as="sourcePoint"/>
             <mxPoint x="1390.0" y="60.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_0_3_label" value="Async / event" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_4_label" value="Async / event" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="1398.0" y="48.9" width="98.0" height="23.5" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_4_line" value="" style="endArrow=none;html=1;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;" edge="1" parent="1">
+        <mxCell id="legend_0_5_line" value="" style="endArrow=none;html=1;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1496.0" y="60.6" as="sourcePoint"/>
             <mxPoint x="1518.0" y="60.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_0_4_label" value="Data read/write" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_5_label" value="Data read/write" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="1526.0" y="48.9" width="110.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="diagram_header_rule" value="" style="line;strokeWidth=1;strokeColor=#d0d5de;html=1;connectable=0;" vertex="1" parent="1">

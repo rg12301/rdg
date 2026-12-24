@@ -442,9 +442,10 @@ fn default_diagram_type() -> String {
 /// equal to this list). [`DiagramPayload::resolved_diagram_type`] weighs them against
 /// the flow nodes.
 pub const COMPONENT_TYPES: &[&str] = &[
-    "client", "user", "browser", "frontend", "service", "server", "backend", "function", "lambda", "faas",
+    "client", "user", "person", "browser", "frontend", "service", "server", "backend", "function", "lambda", "faas",
     "database", "db", "storage", "table", "entity", "record", "cache", "redis", "memcache", "queue",
-    "broker", "bus", "proxy", "gateway", "api", "cdn", "auth", "firewall", "external", "third_party",
+    "broker", "bus", "proxy", "gateway", "api", "cdn", "load_balancer", "lb", "dns", "nat", "auth", "firewall",
+    "external", "third_party",
 ];
 
 fn default_node_type() -> String {

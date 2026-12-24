@@ -308,18 +308,20 @@
   <rect x="579.0" y="1579.8" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="597.0" y="1591.0" text-anchor="middle" font-size="10" fill="#8b95a5">query</text>
   <text x="2139.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="1353.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="1379.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="1451.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
-  <text x="1477.0" y="64.1" font-size="10" fill="#5b6474">External</text>
-  <rect x="1549.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="1575.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="1671.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
-  <text x="1697.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
-  <rect x="1769.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1795.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="1861.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="1887.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="1219.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="1245.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="1317.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <text x="1343.0" y="64.1" font-size="10" fill="#5b6474">External</text>
+  <rect x="1415.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="1441.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="1537.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
+  <text x="1563.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
+  <rect x="1635.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="1661.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="1727.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="1753.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <line x1="1797.0" y1="60.6" x2="1819.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="1827.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
   <line x1="1931.0" y1="60.6" x2="1953.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1961.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
   <line x1="2059.0" y1="60.6" x2="2081.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>

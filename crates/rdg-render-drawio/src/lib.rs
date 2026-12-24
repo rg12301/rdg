@@ -739,8 +739,22 @@ pub(crate) fn write_legend<W: std::io::Write>(
             let id = format!("legend_{r}_{k}");
             let mid = y + row_h / 2.0;
             let label = match it {
-                LegendItem::Category { label, fill, fill_opacity, stroke, solid, .. } => {
-                    if *solid {
+                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph } => {
+                    if let Some(key) = glyph {
+                        // Colours alone would not tell the swatches apart: a small tile
+                        // with its glyph, or the glyph in the category's ink.
+                        let (ink, gx, gs) = if *solid {
+                            let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
+                            write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 9.0, 18.0, 18.0))?;
+                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                        } else {
+                            (stroke.as_str(), x + 3.0, 16.0)
+                        };
+                        if let Some(uri) = rdg_icons::icon_as_data_uri(key, rdg_icons::IconStyle::Mono(ink)) {
+                            let style = format!("shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;", uri.replacen(";base64,", ",", 1));
+                            write_vertex(w, &format!("{id}_glyph"), "", &style, (gx, mid - gs / 2.0, gs, gs))?;
+                        }
+                    } else if *solid {
                         let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
                         write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 4.0, mid - 7.0, 14.0, 14.0))?;
                     } else {
@@ -1223,6 +1237,18 @@ edges:
         let end = xml.split("id=\"step_").filter(|c| c.contains("_end\"")).count();
         assert!(end >= 2, "{end} end badges");
         assert!(xml.split("id=\"step_").filter(|c| c.contains("_end\"")).all(|c| !c.contains("strokeColor=none")));
+    }
+
+    #[test]
+    fn plain_arrows_are_named_in_the_legend_after_the_categories() {
+        let payload = DiagramPayload::from_yaml(
+            "nodes: [{id: web, title: Web, type: client}, {id: api, title: orders-api, type: service}, {id: q, title: events, type: queue, display: tile}]\n\
+             edges: [{from: web, to: api}, {from: api, to: q, edge_style: async}]\n",
+        )
+        .unwrap();
+        let xml = render(&payload, "light");
+        let at = |s: &str| xml.find(&format!("value=\"{s}\"")).unwrap_or_else(|| panic!("no legend entry `{s}`: {xml}"));
+        assert!(at("Messaging") < at("Call / request") && at("Call / request") < at("Async / event"), "categories, then the plain arrow, then the styles");
     }
 
     #[test]

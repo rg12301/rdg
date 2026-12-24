@@ -148,14 +148,16 @@
   <rect x="536.0" y="265.5" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="575.0" y="276.8" text-anchor="middle" font-size="10" fill="#8b95a5">origin fetch</text>
   <text x="1223.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="773.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="799.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="871.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="897.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="993.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1019.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="1081.0" y="53.6" width="22" height="14" rx="3" fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.25"/>
-  <text x="1111.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="639.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="665.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="737.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="763.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="859.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="885.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="947.0" y="53.6" width="22" height="14" rx="3" fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.25"/>
+  <text x="977.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <line x1="1021.0" y1="60.6" x2="1043.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="1051.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
   <line x1="1155.0" y1="60.6" x2="1177.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1185.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
   <line x1="24.0" y1="84.0" x2="1263.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>

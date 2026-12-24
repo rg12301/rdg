@@ -55,9 +55,9 @@ pub fn prepare_graph(theme: &Theme, compiled: &mut CompiledGraph) {
         let shape = if is_sequence && shape != "actor" { "card".to_string() } else { shape };
         let is_box = matches!(shape.as_str(), "card" | "rounded" | "cylinder" | "ellipse" | "diamond");
         if nd.icon.is_none() && ((is_box && theme.icon.category_glyphs && nd.fields.is_empty()) || shape == "icon") {
-            nd.icon = Some(theme.category(&category).glyph.clone());
+            nd.icon = Some(node_glyph(theme, &ty, &category).to_string());
         }
-        // A tile's icon is its brand badge; the tile itself shows the category glyph.
+        // A tile's icon is its brand badge; the tile itself shows the node's glyph.
         if shape == "tile" && nd.icon.as_deref().is_some_and(|k| rdg_icons::is_glyph(k) || !rdg_icons::has_color_logo(k)) {
             nd.icon = None;
         }
@@ -79,12 +79,27 @@ pub fn prepare_graph(theme: &Theme, compiled: &mut CompiledGraph) {
     }
 }
 
+/// The glyph a node of type `ty` in `category` shows: its category's, except for the
+/// types a reader must tell apart inside one category — a person from a web app, a load
+/// balancer from a CDN — which carry their own.
+fn node_glyph<'a>(theme: &'a Theme, ty: &str, category: &str) -> &'a str {
+    match ty.to_ascii_lowercase().as_str() {
+        "user" | "person" | "actor" => "glyph-user",
+        "load_balancer" | "lb" => "glyph-lb",
+        "cdn" => "glyph-cdn",
+        "dns" => "glyph-dns",
+        "nat" => "glyph-nat",
+        _ => &theme.category(category).glyph,
+    }
+}
+
 /// A node's resolved look.
 #[derive(Debug, Clone)]
 pub struct NodeLook {
     /// `card`, `cylinder`, `ellipse`, `diamond`, `icon`, `tile`, `start`, `end`, `choice`.
     pub shape: String,
-    /// The category's glyph key (what a tile shows).
+    /// The node's glyph key (what a tile shows): its category's, or its type's own (a
+    /// person, a load balancer).
     pub glyph: String,
     /// Font family override for this node's text.
     pub font: Option<String>,
@@ -132,7 +147,7 @@ pub fn node_look(theme: &Theme, nd: &NodeData) -> NodeLook {
     let detail_size = title_size * theme.font.node_detail_size / theme.font.node_title_size;
     NodeLook {
         shape,
-        glyph: cat.glyph.clone(),
+        glyph: node_glyph(theme, &nd.node_type, &category).to_string(),
         font: nd.font.clone(),
         title_size,
         detail_size,
@@ -234,7 +249,10 @@ pub enum LegendItem {
         fill: String,
         fill_opacity: f64,
         stroke: String,
-        glyph: String,
+        /// The glyph drawn on the swatch, when the colours alone would leave two
+        /// categories' swatches alike (black-and-white themes): the category's glyph,
+        /// or, when none of its nodes draws that, the first node's own (a person).
+        glyph: Option<String>,
         /// The swatch is a solid tile in the category colour (the diagram draws tiles),
         /// not a tinted box with a coloured border.
         solid: bool,
@@ -242,15 +260,24 @@ pub enum LegendItem {
     Edge { label: String, look: ResolvedEdge },
 }
 
+/// What an arrow drawn in the theme's plain line means in an architecture diagram: the
+/// legend's name for it.
+const PLAIN_ARROW: &str = "Call / request";
+
 /// Whether to draw a legend: the diagram's `legend:` wins over the theme's default.
 pub fn legend_enabled(theme: &Theme, compiled: &CompiledGraph) -> bool {
     // Explicit `legend:` wins; otherwise the theme's default, when there are at least two
-    // meanings to explain (a single colour needs no key).
-    compiled.legend.unwrap_or_else(|| theme.legend.enabled && legend_items(theme, compiled).len() >= 2)
+    // meanings to explain (a single colour needs no key, and the plain arrow alone does
+    // not call for one).
+    compiled.legend.unwrap_or_else(|| {
+        let plain = |it: &LegendItem| matches!(it, LegendItem::Edge { label, .. } if label == PLAIN_ARROW);
+        theme.legend.enabled && legend_items(theme, compiled).iter().filter(|it| !plain(it)).count() >= 2
+    })
 }
 
-/// Legend entries: every category used by a node, then every labelled edge style used,
-/// in order of first appearance.
+/// Legend entries: every category used by a node, then the arrows — in an architecture
+/// diagram the plain arrow first when one is drawn ("Call / request"), then every
+/// labelled edge style used — in order of first appearance.
 pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> {
     let mut out = Vec::new();
     let mut seen: Vec<String> = Vec::new();
@@ -269,14 +296,38 @@ pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> 
         seen.push(c.clone());
         let cat = theme.category(&c);
         let (fill, fill_opacity) = split_alpha(&cat.fill);
+        // The category's own glyph when one of its nodes draws it, else this node's.
+        let mut drawn = compiled.graph.node_weights().filter(|o| o.category.as_deref() == Some(c.as_str())).map(|o| node_glyph(theme, &o.node_type, &c));
+        let glyph = if drawn.any(|g| g == cat.glyph) { cat.glyph.clone() } else { node_glyph(theme, &nd.node_type, &c).to_string() };
         out.push(LegendItem::Category {
             label: cat.label.clone(),
             fill,
             fill_opacity,
             stroke: cat.stroke.clone(),
-            glyph: cat.glyph.clone(),
+            glyph: Some(glyph),
             solid: nd.shape.as_deref() == Some("tile"),
         });
+    }
+    // Swatches only need a glyph when two of them would look the same.
+    let looks = |it: &LegendItem| match it {
+        LegendItem::Category { stroke, solid: true, .. } => Some((true, String::new(), 0, stroke.clone())),
+        LegendItem::Category { fill, fill_opacity, stroke, .. } => Some((false, fill.clone(), fill_opacity.to_bits(), stroke.clone())),
+        LegendItem::Edge { .. } => None,
+    };
+    let alike = out.iter().enumerate().any(|(i, a)| out[..i].iter().any(|b| looks(a) == looks(b)));
+    if !alike {
+        for it in &mut out {
+            if let LegendItem::Category { glyph, .. } = it {
+                *glyph = None;
+            }
+        }
+    }
+    // The plain arrow: any arrow drawn like the theme's unstyled line.
+    let draws = |l: &ResolvedEdge| (l.color.clone(), l.width.to_bits(), l.dash.clone(), l.head.clone(), l.head_fill, l.tail.clone());
+    let base = theme.edge_look(None);
+    let mut arrows = compiled.edge_order.iter().filter_map(|&e| compiled.graph.edge_weight(e));
+    if compiled.diagram_type == "architecture" && arrows.any(|ed| draws(&edge_look(theme, ed)) == draws(&base)) {
+        out.push(LegendItem::Edge { label: PLAIN_ARROW.to_string(), look: base });
     }
     let mut seen_edges: Vec<String> = Vec::new();
     for &e in &compiled.edge_order {
@@ -333,4 +384,26 @@ pub fn legend_rows<'a>(items: &'a [LegendItem], theme: &Theme, tokens: &DesignTo
         x += w;
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_person_a_web_app_and_each_network_piece_show_their_own_glyph() {
+        let types = ["user", "browser", "load_balancer", "cdn", "dns", "nat"];
+        let nodes: Vec<String> = types.iter().map(|t| format!("{{id: {t}, title: {t}, type: {t}}}")).collect();
+        let payload = rdg_schema::DiagramPayload::from_yaml(&format!("nodes: [{}]\n", nodes.join(", "))).unwrap();
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        for name in ["light", "mono-light"] {
+            let theme = Theme::builtin(name).unwrap();
+            prepare_graph(&theme, &mut compiled);
+            let glyphs: Vec<String> = compiled.graph.node_weights().map(|nd| node_look(&theme, nd).glyph).collect();
+            for (i, g) in glyphs.iter().enumerate() {
+                assert!(rdg_icons::is_glyph(g) && rdg_icons::has_icon(g), "{name}: {} draws `{g}`", types[i]);
+                assert!(glyphs[..i].iter().all(|o| o != g), "{name}: {} draws the same glyph as another type: {glyphs:?}", types[i]);
+            }
+        }
+    }
 }

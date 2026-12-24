@@ -899,13 +899,25 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
     )?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;
-    for row in legend_rows(items, theme, tokens, max_w).iter() {
+    for (r, row) in legend_rows(items, theme, tokens, max_w).iter().enumerate() {
         let mut x = align.line_x(x0, block_w, legend_row_width(row, tokens));
-        for (it, width) in row {
+        for (k, (it, width)) in row.iter().enumerate() {
             let mid = y + row_h / 2.0;
             let label = match it {
-                LegendItem::Category { label, fill, fill_opacity, stroke, solid, .. } => {
-                    if *solid {
+                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph } => {
+                    if let Some(key) = glyph {
+                        // Colours alone would not tell the swatches apart: a small tile
+                        // with its glyph, or the glyph in the category's ink.
+                        let (ink, gx, gs) = if *solid {
+                            el(w, "rect", &[("x", f1(x + 2.0)), ("y", f1(mid - 9.0)), ("width", "18".into()), ("height", "18".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                        } else {
+                            (stroke.as_str(), x + 3.0, 16.0)
+                        };
+                        if let Some(m) = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Mono(ink), gx, mid - gs / 2.0, gs, &format!("legend{r}-{k}-")) {
+                            w.write_event(Event::Text(BytesText::from_escaped(m)))?;
+                        }
+                    } else if *solid {
                         el(w, "rect", &[("x", f1(x + 4.0)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
                     } else {
                         el(
@@ -1167,6 +1179,45 @@ mod tests {
         // The classic theme keeps boxes.
         let classic = render(&payload, "classic");
         assert!(classic.contains("fill-opacity"), "{classic}");
+    }
+
+    /// A component diagram with a client, a service and a queue, a plain call and an
+    /// async event.
+    const KEYED: &str = "nodes: [{id: web, title: Web, type: client}, {id: api, title: orders-api, type: service}, {id: q, title: events, type: queue, display: tile}]\n\
+                         edges: [{from: web, to: api}, {from: api, to: q, edge_style: async}]\n";
+
+    #[test]
+    fn plain_arrows_are_named_in_the_legend_after_the_categories() {
+        let xml = render(&DiagramPayload::from_yaml(KEYED).unwrap(), "light");
+        let at = |s: &str| xml.find(&format!(">{s}</text>")).unwrap_or_else(|| panic!("no legend entry `{s}`: {xml}"));
+        assert!(at("Messaging") < at("Call / request") && at("Call / request") < at("Async / event"), "categories, then the plain arrow, then the styles");
+        // A flowchart's arrows mean "then", not a call: no entry there.
+        let flow = render(&DiagramPayload::from_yaml(&format!("diagram_type: flowchart\n{KEYED}")).unwrap(), "light");
+        assert!(!flow.contains("Call / request"), "{flow}");
+    }
+
+    #[test]
+    fn black_and_white_legend_swatches_tell_categories_apart() {
+        // Every swatch in the legend, its place stripped, before the text it keys.
+        let swatches = |xml: &str| -> Vec<String> {
+            let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
+            legend
+                .split("</text>")
+                .skip(1)
+                .filter_map(|chunk| chunk.find("<text").map(|i| &chunk[..i]))
+                .filter(|sw| !sw.trim_start().starts_with("<line"))
+                .map(|sw| sw.split(' ').filter(|t| !t.starts_with("x=") && !t.starts_with("y=")).collect::<Vec<_>>().join(" "))
+                .collect()
+        };
+        for theme in ["mono-light", "mono-dark", "light"] {
+            let sw = swatches(&render(&DiagramPayload::from_yaml(KEYED).unwrap(), theme));
+            assert_eq!(sw.len(), 3, "{theme}: {sw:?}");
+            for (i, a) in sw.iter().enumerate() {
+                assert!(sw[..i].iter().all(|b| a != b), "{theme}: two swatches alike: {a}");
+            }
+        }
+        // Colour themes keep their plain colour swatches.
+        assert!(!swatches(&render(&DiagramPayload::from_yaml(KEYED).unwrap(), "light")).iter().any(|s| s.contains("<svg")));
     }
 
     #[test]

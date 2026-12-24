@@ -398,6 +398,7 @@ Top level
   theme                        light | dark | mono-light | mono-dark | classic,
                                or {extends: <name>, …overrides} (see --guide theming)
   legend                       true: legend of the categories and edge styles used
+                               (in architecture, the plain arrow too: Call / request)
   numbered                     true: badge each edge with its step number
   rank_spacing, node_spacing   px overrides (default: proportional to node size)
   canvas                       {margin: px, background: \"#hex\"}
@@ -456,10 +457,11 @@ NODES
 Types → category (colour) and shape, in the default theme
   service | server | backend | function | lambda   backend      card
   proxy | gateway | api | cdn                       cloud        card
+  load_balancer | lb | dns | nat                    cloud        card
   database | db | storage | table | entity          database     cylinder
   cache | redis | memcache                          database     card
   queue | broker | bus                              messagebus   card
-  client | user | browser | frontend                frontend     card
+  client | user | person | browser | frontend       frontend     card
   auth | firewall                                   security     card
   external | third_party                            external     card
   decision | condition                                           diamond
@@ -485,7 +487,8 @@ Text
 Tiles (architecture diagrams)
   A component is drawn as a small square in its category's colour with the
   category's glyph (a service, a client, a gateway, …) and the title and details
-  underneath — no box around the text. Its language or product logo is a small badge
+  underneath — no box around the text. A user, load_balancer, cdn, dns or nat has a
+  glyph of its own, so a person or a load balancer stands apart from its category. Its language or product logo is a small badge
   on the tile's corner. Databases, caches and queues with a real logo (db_type:
   postgres, redis, kafka, …) are drawn *as* the logo with the label below. Arrows meet
   a tile or logo at the middle of its face. Flowcharts, state machines, tables and

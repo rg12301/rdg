@@ -4829,3 +4829,76 @@ with an end leading on giving none; on HEAD every case gives nothing) and
 with a decision and a loop, and a state machine with a fork, a join, a choice and a
 history state in a group: no diagnostics). `validate::tests::uml_pseudo_states_are_known`
 now gives its fork two branches and its join two arrivals, so it stays warning-free.
+
+## 120. An architecture key names every arrow and tells its kinds apart (2026-12-24)
+
+The legend of an architecture diagram listed its categories and the labelled edge
+styles (`Async / event`, `Data read/write`, …) and nothing for the arrow most diagrams
+are made of: about 60 % of the bundled edges carry no style and draw in the theme's
+plain grey line, and the key left the reader to guess what that line means. C4's advice
+is that every diagram needs a key and every arrow kind belongs in it. Two more gaps hid
+behind the colours. In the black-and-white themes every category's swatch resolved to
+the same fill and stroke (a black square for every tile), so the key showed three or
+five identical squares beside different words. And a tile shows its category's glyph,
+so a person and a web app (both `frontend`) drew the same browser window, and a load
+balancer, DNS and NAT (no category: the neutral square) could not be told from each
+other.
+
+Three changes, in `look.rs` (rdg-render-core) and both backends' legends:
+
+1. *The plain arrow has an entry.* In a diagram that resolves to `architecture`, when
+   any drawn arrow resolves to the plain line (the same colour, width, dash and ends as
+   an arrow with no style: `edge_look` against `theme.edge_look(None)`), the legend
+   lists it as "Call / request" (`PLAIN_ARROW`) with a sample of that line. Entries keep
+   one order: categories first, then the arrow kinds, the plain one first and then the
+   labelled styles in order of first use. Flowcharts, state machines, ER, class and
+   sequence diagrams get no such entry: there an arrow means "then", a transition, a
+   relation or a message, which their kind already says. The entry never brings a
+   legend on by itself: the theme's default still asks for two meanings besides it, so
+   a one-colour diagram of plain arrows stays without a key.
+2. *Swatches that would look alike carry their glyph.* `legend_items` compares the
+   category swatches as they would be drawn (a solid tile: its colour; a tinted box: its
+   fill, opacity and stroke). When any two match, every category swatch carries a glyph
+   (`LegendItem::Category::glyph`): a solid swatch becomes an 18 px tile of the category
+   colour with its glyph in the canvas colour, as the tiles draw it; a box swatch
+   becomes the glyph alone, 16 px, in the category's stroke. The glyph is the
+   category's own when one of its nodes draws it, else that of its first node (a
+   category holding only people shows the person). In the colour themes no two swatches
+   match and the legend draws as before.
+3. *A type that must stand apart inside its category has its own glyph* (`node_glyph`):
+   `user`, `person` and `actor` draw the existing person glyph (`glyph-user`, until now
+   unused by the themes), and four new glyphs in the house style (24-unit stroke paths,
+   round caps, rdg-icons) mark network pieces: `glyph-lb`, one arrow splitting into
+   three, for `load_balancer` and `lb`; `glyph-cdn`, an origin ringed by three edge
+   nodes, for `cdn`; `glyph-dns`, a signpost, for `dns`; `glyph-nat`, two arrows
+   crossing a dashed boundary, for `nat`. Every other type keeps its category's glyph.
+   `client` stays a web app: most of the 59 bundled `client` nodes are apps (Web, iOS,
+   Android, Browser, Smart TV, dashboards); the people among them are social_graph_dense's
+   eight followers (a flowchart), oauth_sequence's User and multi_region_aws's Users,
+   and a person is better typed `user`. `load_balancer`, `lb`, `dns` and `nat` join the
+   `cloud` category and `person` joins `frontend` (`type_categories` in the light
+   theme, and so `COMPONENT_TYPES`, the list section 118 weighs). `actor` keeps no
+   category, since a sequence diagram's actors colour their activations by it.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287790, and the rest). 26 bundled diagrams change, each pair of
+outputs (SVG and draw.io): all 26 architecture diagrams with a legend gain the "Call /
+request" entry; four of them also change a tile's glyph, cicd_environments ("Release
+manager"), data_mesh_domains ("ML team") and observability_platform ("On-call
+engineer") a `user` to the person, marketplace_platform's `cdn` to the CDN glyph. Four
+grow taller because the longer legend no longer fits beside the title or wraps once
+more: k8s_deployment, multi_region_aws and video_conferencing_platform by one band
+(43 px), layout_hints by one legend row (24 px). The flowcharts with a legend (hld,
+lld, swiggy_order_flow, …) and the sequences are byte-identical. Same CPU time over the
+harness (26.5 s against 27.0 s on HEAD). Tests:
+`tests::plain_arrows_are_named_in_the_legend_after_the_categories` (rdg-render-svg and
+rdg-render-drawio: a client, a service and a queue joined by a plain and an async arrow
+list Messaging, then "Call / request", then "Async / event"; the same chart as a
+flowchart lists no plain arrow; on HEAD there is no entry),
+`tests::black_and_white_legend_swatches_tell_categories_apart` (rdg-render-svg: in
+mono-light, mono-dark and light the three swatches differ once their places are
+stripped; on HEAD mono-light draws three equal black squares) and
+`look::tests::a_person_a_web_app_and_each_network_piece_show_their_own_glyph`
+(rdg-render-core: `user`, `browser`, `load_balancer`, `cdn`, `dns` and `nat` draw six
+different glyphs in light and mono-light; on HEAD `user` and `browser` both draw
+`glyph-frontend` and three of the network types the neutral square).

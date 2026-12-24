@@ -100,7 +100,9 @@
   <text x="176.0" y="107.1" font-size="10" fill="#5b6474">Backend</text>
   <rect x="242.0" y="96.6" width="14" height="14" rx="4" fill="#7c3aed"/>
   <text x="268.0" y="107.1" font-size="10" fill="#5b6474">Data</text>
-  <line x1="312.0" y1="103.6" x2="334.0" y2="103.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="342.0" y="107.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="312.0" y1="103.6" x2="334.0" y2="103.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="342.0" y="107.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="446.0" y1="103.6" x2="468.0" y2="103.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="476.0" y="107.1" font-size="10" fill="#5b6474">Async / event</text>
   <line x1="24.0" y1="127.0" x2="643.0" y2="127.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

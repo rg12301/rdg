@@ -123,14 +123,16 @@
   <rect x="3024.0" y="157.5" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="3072.0" y="168.8" text-anchor="middle" font-size="10" fill="#ea580c">retrain trigger</text>
   <text x="3371.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="2823.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="2849.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="2915.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="2941.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
-  <rect x="2985.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
-  <text x="3015.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
-  <rect x="3069.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="3095.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="2689.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="2715.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="2781.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="2807.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="2851.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="2881.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
+  <rect x="2935.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="2961.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <line x1="3029.0" y1="60.6" x2="3051.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="3059.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
   <line x1="3163.0" y1="60.6" x2="3185.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="3193.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
   <line x1="3291.0" y1="60.6" x2="3313.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>

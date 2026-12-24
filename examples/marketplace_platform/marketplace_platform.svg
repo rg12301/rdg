@@ -95,7 +95,7 @@
   <rect x="770.0" y="156.0" width="44.0" height="44.0" rx="10.0" fill="#64748b"/><svg class="node-tech-icon" x="779.7" y="165.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg><text x="792.0" y="222.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>Partner API clients</tspan>
   </text>
-  <rect x="872.0" y="385.0" width="44.0" height="44.0" rx="10.0" fill="#0891b2"/><svg class="node-tech-icon" x="881.7" y="394.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1 .25 8.5H7z"/></g></svg><circle cx="909.7" cy="422.7" r="10.5" fill="#f7f8fa" stroke="#0891b2" stroke-width="1"/><svg class="node-tech-icon" x="903.2" y="416.2" width="13.0" height="13.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#FFF" d="m115.679 69.288-15.591-8.94-2.689-1.163-63.781.436v32.381h82.061z"/><path fill="#F38020" d="M87.295 89.022c.763-2.617.472-5.015-.8-6.796-1.163-1.635-3.125-2.58-5.488-2.689l-44.737-.581c-.291 0-.545-.145-.691-.363s-.182-.509-.109-.8c.145-.436.581-.763 1.054-.8l45.137-.581c5.342-.254 11.157-4.579 13.192-9.885l2.58-6.723c.109-.291.145-.581.073-.872-2.906-13.158-14.644-22.97-28.672-22.97-12.938 0-23.913 8.359-27.838 19.952a13.35 13.35 0 0 0-9.267-2.58c-6.215.618-11.193 5.597-11.811 11.811-.145 1.599-.036 3.162.327 4.615C10.104 70.051 2 78.337 2 88.549c0 .909.073 1.817.182 2.726a.895.895 0 0 0 .872.763h82.57c.472 0 .909-.327 1.054-.8l.617-2.216z"/><path fill="#FAAE40" d="M101.542 60.275c-.4 0-.836 0-1.236.036-.291 0-.545.218-.654.509l-1.744 6.069c-.763 2.617-.472 5.015.8 6.796 1.163 1.635 3.125 2.58 5.488 2.689l9.522.581c.291 0 .545.145.691.363.145.218.182.545.109.8-.145.436-.581.763-1.054.8l-9.924.582c-5.379.254-11.157 4.579-13.192 9.885l-.727 1.853c-.145.363.109.727.509.727h34.089c.4 0 .763-.254.872-.654.581-2.108.909-4.325.909-6.614 0-13.447-10.975-24.422-24.458-24.422"/></svg><text x="894.0" y="451.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
+  <rect x="872.0" y="385.0" width="44.0" height="44.0" rx="10.0" fill="#0891b2"/><svg class="node-tech-icon" x="881.7" y="394.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="3.5" r="2"/><circle cx="19.36" cy="16.25" r="2"/><circle cx="4.64" cy="16.25" r="2"/><path d="M15.18 4.12A8.5 8.5 0 0 1 20.42 13.18M17.23 18.7A8.5 8.5 0 0 1 6.77 18.7M3.58 13.18A8.5 8.5 0 0 1 8.82 4.12"/></g></svg><circle cx="909.7" cy="422.7" r="10.5" fill="#f7f8fa" stroke="#0891b2" stroke-width="1"/><svg class="node-tech-icon" x="903.2" y="416.2" width="13.0" height="13.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#FFF" d="m115.679 69.288-15.591-8.94-2.689-1.163-63.781.436v32.381h82.061z"/><path fill="#F38020" d="M87.295 89.022c.763-2.617.472-5.015-.8-6.796-1.163-1.635-3.125-2.58-5.488-2.689l-44.737-.581c-.291 0-.545-.145-.691-.363s-.182-.509-.109-.8c.145-.436.581-.763 1.054-.8l45.137-.581c5.342-.254 11.157-4.579 13.192-9.885l2.58-6.723c.109-.291.145-.581.073-.872-2.906-13.158-14.644-22.97-28.672-22.97-12.938 0-23.913 8.359-27.838 19.952a13.35 13.35 0 0 0-9.267-2.58c-6.215.618-11.193 5.597-11.811 11.811-.145 1.599-.036 3.162.327 4.615C10.104 70.051 2 78.337 2 88.549c0 .909.073 1.817.182 2.726a.895.895 0 0 0 .872.763h82.57c.472 0 .909-.327 1.054-.8l.617-2.216z"/><path fill="#FAAE40" d="M101.542 60.275c-.4 0-.836 0-1.236.036-.291 0-.545.218-.654.509l-1.744 6.069c-.763 2.617-.472 5.015.8 6.796 1.163 1.635 3.125 2.58 5.488 2.689l9.522.581c.291 0 .545.145.691.363.145.218.182.545.109.8-.145.436-.581.763-1.054.8l-9.924.582c-5.379.254-11.157 4.579-13.192 9.885l-.727 1.853c-.145.363.109.727.509.727h34.089c.4 0 .763-.254.872-.654.581-2.108.909-4.325.909-6.614 0-13.447-10.975-24.422-24.458-24.422"/></svg><text x="894.0" y="451.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
     <tspan>CDN</tspan>
   </text>
   <rect x="723.0" y="385.0" width="44.0" height="44.0" rx="10.0" fill="#ca8a04"/><svg class="node-tech-icon" x="732.7" y="394.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6l-7-3z"/></g></svg><text x="745.0" y="451.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
@@ -280,18 +280,20 @@
   <rect x="104.0" y="1752.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="122.0" y="1763.5" text-anchor="middle" font-size="10" fill="#8b95a5">query</text>
   <text x="1569.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="783.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="809.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="881.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
-  <text x="907.0" y="64.1" font-size="10" fill="#5b6474">External</text>
-  <rect x="979.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="1005.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="1101.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
-  <text x="1127.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
-  <rect x="1199.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1225.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="1291.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="1317.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="649.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="675.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="747.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <text x="773.0" y="64.1" font-size="10" fill="#5b6474">External</text>
+  <rect x="845.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="871.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="967.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
+  <text x="993.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
+  <rect x="1065.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="1091.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="1157.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="1183.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <line x1="1227.0" y1="60.6" x2="1249.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="1257.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
   <line x1="1361.0" y1="60.6" x2="1383.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>
   <text x="1391.0" y="64.1" font-size="10" fill="#5b6474">Data read/write</text>
   <line x1="1501.0" y1="60.6" x2="1523.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>

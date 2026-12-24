@@ -169,6 +169,16 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     Warnings only; rendering is unchanged. Among the bundled charts it flags
     swiggy_order_flow's "Payment Failed" end that leads on and its one-exit decision,
     and lld's two one-answer decisions; docs section 119.
+  - *An architecture key names every arrow and tells its kinds apart*: the legend of an
+    architecture diagram lists the plain arrow as "Call / request" (categories first,
+    then the arrows, the plain one before the styled ones; it never brings a legend on
+    by itself), so the unstyled line most arrows are drawn in is no longer left
+    unexplained (26 bundled diagrams). In black-and-white themes, where every category
+    swatch was the same black square, the swatches carry their category's glyph. A
+    `user` (`person`, `actor`) tile draws a person instead of the web app's window, and
+    `load_balancer` (`lb`), `cdn`, `dns` and `nat` draw their own marks (an arrow
+    splitting in three, an origin ringed by edge nodes, a signpost, two arrows crossing
+    a boundary); the four join the edge & cloud category; docs section 120.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -923,18 +933,20 @@ theme:
 `type` (via the theme's `type_categories`) — and nothing else: containers are drawn
 neutral so they never compete with the nodes inside them, category glyphs are left out
 of colour themes (the colour already says it; black-and-white themes use the glyphs
-instead), and a legend explains the colours whenever there are at least two. A
+instead), and a legend explains the colours whenever there are at least two (in an
+architecture diagram it also names the plain arrow, "Call / request", before the styled
+ones; black-and-white themes draw each category's glyph in its swatch). A
 hand-picked `color:` on a node, group or edge still works, but `rdg --check` warns,
 because it breaks the code. Every diagram type — architecture, flowchart, ER, class,
 state, sequence — is coloured by the same rules unless the YAML customises it:
 
 | Category | Default types | Light theme stroke |
 |---|---|---|
-| `frontend` | client, user, browser, frontend | blue `#2563eb` |
+| `frontend` | client, user, person, browser, frontend | blue `#2563eb` |
 | `backend` | service, server, backend, function, lambda | green `#059669` |
 | `database` | database, db, storage, table, cache, redis | violet `#7c3aed` |
 | `messagebus` | queue, broker, bus | orange `#ea580c` |
-| `cloud` | proxy, gateway, api, cdn | teal `#0891b2` |
+| `cloud` | proxy, gateway, api, cdn, load_balancer, lb, dns, nat | teal `#0891b2` |
 | `security` | auth, firewall | red `#dc2626` |
 | `external` | external, third_party | slate `#64748b` |
 | `neutral` | anything else | grey `#94a3b8` |

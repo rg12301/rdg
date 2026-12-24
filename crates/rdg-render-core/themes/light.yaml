@@ -123,6 +123,7 @@ categories:
 type_categories:
   client: frontend
   user: frontend
+  person: frontend
   browser: frontend
   frontend: frontend
   service: backend
@@ -147,6 +148,10 @@ type_categories:
   gateway: cloud
   api: cloud
   cdn: cloud
+  load_balancer: cloud
+  lb: cloud
+  dns: cloud
+  nat: cloud
   auth: security
   firewall: security
   external: external

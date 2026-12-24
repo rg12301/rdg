@@ -214,6 +214,16 @@ const GLYPHS: &[(&str, &str)] = &[
     ("glyph-storage", r#"<path d="M4 8h16l-1.5 12h-13L4 8zM3 4h18v4H3z"/>"#),
     ("glyph-decision", r#"<path d="M12 3l9 9-9 9-9-9z"/>"#),
     ("glyph-generic", r#"<rect x="4" y="4" width="16" height="16" rx="3"/>"#),
+    // Network pieces that share the edge & cloud colour, told apart by their mark: a
+    // load balancer splits one arrow into three, a CDN is an origin ringed by edge nodes,
+    // DNS is a signpost, NAT is two arrows crossing a boundary.
+    ("glyph-lb", r#"<path d="M2 12h6M8 12c3.5 0 3.5-7 7-7h5M8 12h12M8 12c3.5 0 3.5 7 7 7h5M18 3l2 2-2 2M18 10l2 2-2 2M18 17l2 2-2 2"/>"#),
+    (
+        "glyph-cdn",
+        r#"<circle cx="12" cy="12" r="2"/><circle cx="12" cy="3.5" r="2"/><circle cx="19.36" cy="16.25" r="2"/><circle cx="4.64" cy="16.25" r="2"/><path d="M15.18 4.12A8.5 8.5 0 0 1 20.42 13.18M17.23 18.7A8.5 8.5 0 0 1 6.77 18.7M3.58 13.18A8.5 8.5 0 0 1 8.82 4.12"/>"#,
+    ),
+    ("glyph-dns", r#"<path d="M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5 2 2.5h7"/>"#),
+    ("glyph-nat", r#"<path d="M12 3v3M12 10.5v3M12 18v3M3 8.5h15l-3-3M21 15.5H6l3 3"/>"#),
 ];
 
 include!(concat!(env!("OUT_DIR"), "/color_icons.rs"));
