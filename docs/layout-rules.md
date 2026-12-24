@@ -5247,3 +5247,52 @@ in draw.io). Every bundled output is byte-identical, and no layout metric moves.
 group filled `#eef2ff` in `dark` and `#1e293b` in `light`; the title, the caption and
 the detail line each read at least 4.5:1 on the fill, and a group's own `text_color`
 is drawn as written; on HEAD it fails at once, `dark`'s title at 2.91:1).
+
+## 128. A label points only at its own arrow (2026-12-24)
+
+When an edge label cannot stand on or beside its own arrow it stands off it, and a thin
+leader runs from the arrow to the box (section 8, rule A7). The eye follows a leader to the
+first line it meets, so a leader that crosses another arrow on its way names that
+arrow. The placer did not see it: a label on a leader only keeps a lane off its box
+(`Scene::band`), and the line the leader cut through lay outside that lane. Over the 54
+harness drawings in `light`, `dark` and `mono-light`, seven labels did this:
+fintech_core_banking's `post entry` (its leader dropped across the `accruals` arrow
+running 20 px under its own into `ledger-service`), kubernetes_cluster's upper
+`scale signal` (across the other `scale signal` arrow beside it, with no hop) and, in
+`mono-light` only, observability_platform's `investigate` (up across the `flip flag`
+arrow).
+
+A related case was a decision's branch labels sitting on the trunk the branches share
+before they part (incident_triage_flow's `SEV-2` and `SEV-3` in an earlier review). A
+branch label keeps within reach of its decision, measured from where its line parts
+from its siblings' (section 8, rule A3); that point was the shared prefix of their vertex lists,
+so a branch that runs straight on past the point where its sibling turns off (no vertex
+of its own there) shared nothing, and the reach pulled both labels back onto the trunk,
+on leaders, where nothing tells which branch each names.
+
+The rule: a label's spot pays 300 for every other arrow its leader crosses between the
+arrow and the box (the leader drawn as both renderers draw it, from its anchor to the
+nearest point of the box; a line through the anchor itself does not count). And a
+branch label's reach is measured from where its line stops being drawn along a
+sibling's, collinear legs included, not from the last vertex they share. A spot on its
+own arrow past the parting comes first; a leader that crosses nothing next; a crossing
+leader only where nothing else is left. The change is local to label placement: no
+route changes, and the compactor's room follows the label, so a box moves only to give
+a label the room on its own line.
+
+Leader crossings over those 162 drawings go from 7 to 0. `post entry` now stands above
+its own line (`ledger-service` moves 17 px right to make the room), the two
+`scale signal` labels stand side by side, each beside its own arrow (kubernetes_cluster
+grows 17 px taller), and `investigate` sits on its line. No other drawing changes; no
+crossing, bend, close pair or zigzag moves (totals 194, 945, 14, 37). The new reach
+changes no harness drawing (the incident_triage case no longer arises), and is pinned by
+a test. Not covered: hospital_schema's `covers` sits on the one stretch of its 53 px
+arrow clear of both ends, where another arrow crosses it, so its box masks that arrow;
+it already pays for that, and moving it needs room the leg does not have. lld's
+`pass: clean` stands on a trunk on purpose: both branches carry that text, so it is said
+once for both (section 28). Tests: `tests::a_leader_crosses_no_other_arrow_on_its_way`
+(rdg-render-core: a labelled arrow under a node with another arrow 30 px below; the label
+stands under its own line, not on a leader across the other; on HEAD its leader crosses)
+and `tests::a_branch_label_stands_past_the_trunk_its_branches_share` (rdg-render-core:
+two branches share a 120 px trunk out of a decision, one running straight on; both labels
+stand past it; on HEAD `SEV-2` sits on the trunk 24 px down).

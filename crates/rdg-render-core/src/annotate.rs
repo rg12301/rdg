@@ -309,6 +309,9 @@ const IN_LINE_AIR: f64 = 0.5;
 /// Such a label is still nearest its own line (the attachment test holds): the rule buys
 /// a short drift along that line, never a wrap, a leader or the other seat.
 const W_IN_LINE: f64 = 10.0;
+/// A label's leader that crosses another arrow on its way to its own, per arrow crossed:
+/// the eye follows the leader to the first line it meets.
+const W_LEADER_CROSS: f64 = 300.0;
 /// Air a badge keeps from every node box (beyond the 2 px of any annotation).
 const BADGE_NODE_AIR: f64 = 1.0;
 /// Badges of arrows leaving one face of one node line up: per px their distances
@@ -358,6 +361,12 @@ fn shared_run(a: &[Pt], b: &[Pt]) -> f64 {
         }
     }
     run
+}
+
+/// Whether segments `a→b` and `c→d` cross at a point inside both (touching ends do not).
+fn segments_cross(a: Pt, b: Pt, c: Pt, d: Pt) -> bool {
+    let side = |p: Pt, q: Pt, r: Pt| (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+    side(c, d, a) * side(c, d, b) < -1e-6 && side(a, b, c) * side(a, b, d) < -1e-6
 }
 
 /// Distance from segment `a→b` to rect `r` (0 when they touch).
@@ -978,7 +987,7 @@ pub fn place_edge_annotations(
             .paths
             .iter()
             .filter(|(o, _)| *o != *edge_idx && sources.get(o) == Some(&s_idx))
-            .map(|(_, other)| shared_prefix_len(path, other))
+            .map(|(_, other)| shared_run(path, other))
             .fold(0.0, f64::max);
         // Keep clear of the arrowhead and the badge/stub at the start.
         let end_clear = (total * 0.2).min(14.0);
@@ -1093,6 +1102,14 @@ pub fn place_edge_annotations(
                                 if foreign < scene.attached_from(own_d) {
                                     cost += switches::tune("W_FLOATING", W_FLOATING);
                                 }
+                            }
+                            // A label points only at its own arrow: its leader meets no
+                            // other line on the way (docs section 128).
+                            if spot.leader {
+                                let (x, y, w, h) = spot.rect();
+                                let tip = (p.0.clamp(x, x + w), p.1.clamp(y, y + h));
+                                let crossed = scene.paths.iter().filter(|(o, other)| o != edge_idx && other.windows(2).any(|v| segments_cross(p, tip, v[0], v[1]))).count();
+                                cost += W_LEADER_CROSS * crossed as f64;
                             }
                             if best.as_ref().is_none_or(|(b, _)| cost < b - 1e-9) {
                                 best = Some((cost, spot));
@@ -1305,6 +1322,81 @@ mod tests {
         let spot = &ann.labels[&e];
         assert!(spot.on_line || spot.leader, "the label on its line or on a leader: {spot:?}");
         assert!(ann.floating.is_empty(), "{:?}", ann.floating);
+    }
+
+    #[test]
+    fn a_branch_label_stands_past_the_trunk_its_branches_share() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str, ty: &str| NodeDef { id: id.into(), label: id.to_uppercase(), node_type: ty.into(), ..Default::default() };
+        let edge = |to: &str, label: &str| EdgeDef { from: "q".into(), to: to.into(), label: Some(label.into()), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            diagram_type: "flowchart".into(),
+            nodes: vec![node("q", "decision"), node("a", "function"), node("b", "function")],
+            edges: vec![edge("a", "SEV-2"), edge("b", "SEV-3")],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (id, x, y) in [("q", 70.0, 0.0), ("a", 70.0, 300.0), ("b", 270.0, 300.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 60.0, height: 40.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        // Both branches leave the decision by one trunk 120px long; `b`'s then turns off
+        // to the right while `a`'s runs on down, with no bend where they part.
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled
+            .graph
+            .edge_indices()
+            .map(|e| {
+                let to_b = compiled.graph[compiled.graph.edge_endpoints(e).unwrap().1].id == "b";
+                let waypoints = if to_b { vec![(100.0, 160.0), (300.0, 160.0)] } else { vec![] };
+                (e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 160.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None })
+            })
+            .collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        for spot in ann.labels.values() {
+            assert!(spot.along > 120.0, "{:?} sits on the shared trunk, {:.0}px down its arrow: {spot:?}", spot.text, spot.along);
+        }
+    }
+
+    #[test]
+    fn a_leader_crosses_no_other_arrow_on_its_way() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let edge = |from: &str, label: Option<&str>| EdgeDef { from: from.into(), to: "t".into(), label: label.map(String::from), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a"), node("b"), node("x"), node("t")],
+            edges: vec![edge("a", Some("post entry")), edge("b", None)],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (id, x, y, w, h) in [("a", 0.0, 40.0, 30.0, 50.0), ("b", 0.0, 110.0, 60.0, 40.0), ("x", 35.0, 60.0, 255.0, 36.0), ("t", 300.0, 80.0, 60.0, 60.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: w, height: h });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::LeftToRight), ..Default::default() };
+        // `a`'s arrow runs into `t` just under `x`, so its label has no room above; `b`'s
+        // runs in 30px below. Under `a`'s line the label stands near `b`'s; past it, it
+        // would need a leader across `b`'s.
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled
+            .graph
+            .edge_indices()
+            .map(|e| {
+                let from_a = compiled.graph[compiled.graph.edge_endpoints(e).unwrap().0].id == "a";
+                let (src_side, start, waypoints) = if from_a { (Side::Bottom, (15.0, 90.0), vec![(15.0, 100.0)]) } else { (Side::Right, (60.0, 130.0), vec![]) };
+                let end = if from_a { (300.0, 100.0) } else { (300.0, 130.0) };
+                (e, EdgeRoutingPlan { src_side, dst_side: Side::Left, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: Some(end), start: Some(start) })
+            })
+            .collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        let e = compiled.graph.edge_indices().find(|&e| compiled.graph[e].label.is_some()).unwrap();
+        let spot = &ann.labels[&e];
+        let (x, y, w, h) = spot.rect();
+        let tip = (spot.anchor.0.clamp(x, x + w), spot.anchor.1.clamp(y, y + h));
+        let other = compiled.graph.edge_indices().find(|&o| o != e).unwrap();
+        let path = edge_polyline(&compiled, &layout, other, plans.get(&other), &tokens).unwrap();
+        assert!(!spot.leader || !path.windows(2).any(|v| segments_cross(spot.anchor, tip, v[0], v[1])), "the leader crosses the other arrow: {spot:?}");
     }
 
     #[test]

@@ -225,6 +225,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     at 2.91:1 and the `orders-api` caption at 1.07:1; both now 18:1). The fill stays as
     written and a `text_color` still wins; only that drawing in `dark` changes;
     docs section 127.
+  - *A label points only at its own arrow*: a label standing off its line no longer
+    takes a leader that crosses another arrow on its way (fintech_core_banking's
+    `post entry`, kubernetes_cluster's `scale signal`, observability_platform's
+    `investigate` in `mono-light`: 7 such leaders to 0), and a decision's branch label
+    keeps within reach of where its line parts from its siblings', so it is not pulled
+    back onto the trunk they share. Only those drawings change; docs section 128.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
