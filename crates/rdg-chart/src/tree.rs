@@ -13,8 +13,10 @@
 //! another below their parent, joined to a trunk down the parent's left side, as org
 //! charts draw a manager's individual contributors; then runs of siblings hang in
 //! columns off a trunk from the bus, until it fits. Cards are one neutral fill, or with
-//! `branch_colors` a tint of their top-level branch's palette colour; text is always
-//! in the text inks, the label over an optional muted `detail`.
+//! `branch_colors` a tint of their top-level branch's palette colour (in a theme that
+//! hatches, whose greys a tint collapses, also a band of the full colour and the
+//! branch's hatch across the top); text is always in the text inks, the label over an
+//! optional muted `detail`.
 
 use std::collections::HashMap;
 
@@ -24,7 +26,7 @@ use rdg_schema::chart::{ChartPayload, MindmapNode};
 use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::mindmap::{Contour, Span, arrange, merge, rgb, tint, wrap};
-use crate::scene::{Anchor, Arrow, Baseline, Card, Item, Role, Scene, Shape, Stroke};
+use crate::scene::{Anchor, Arrow, Baseline, Card, Corners, Frame, Hatch, Item, Rect, Role, Scene, Shape, Stroke};
 
 /// Every problem with a tree payload; `palette` is the theme's branch limit.
 pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
@@ -227,6 +229,9 @@ struct Node {
     /// Top-level branch it belongs to (`None`: the top node).
     branch: Option<usize>,
     fill: String,
+    /// In a theme that hatches, a coloured card's strip across its top: the full
+    /// colour, and its branch's hatch.
+    band: Option<(String, Option<Hatch>)>,
     /// The card's size for its own text, then as drawn (see [`fit`]).
     natural: (f64, f64),
     w: f64,
@@ -498,9 +503,15 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         // Whole pixels, and an even width, so a card's centre (where its connectors
         // meet it) is a whole pixel too.
         let w = 2.0 * ((text_w + 2.0 * t.padding_x).max(t.min_width) / 2.0).ceil();
-        let h = (label.len() as f64 * label_lh + detail.len() as f64 * detail_lh + 2.0 * t.padding_y).ceil();
         let fill = color.as_deref().map_or_else(|| t.fill.clone(), |c| tint(c, &background, t.tint));
-        nodes.push(Node { label, detail, depth, parent, children: Vec::new(), branch, fill, natural: (w, h), w, h });
+        // A theme that hatches has greys too close for a tint to tell branches apart:
+        // the card also wears its colour in full, and its branch's hatch, as a band.
+        let band = color.clone().filter(|_| c.hatch).map(|full| {
+            let hatch = branch.and_then(|b| ctx.hatch(b, &full));
+            (full, hatch)
+        });
+        let h = (label.len() as f64 * label_lh + detail.len() as f64 * detail_lh + 2.0 * t.padding_y + if band.is_some() { t.band } else { 0.0 }).ceil();
+        nodes.push(Node { label, detail, depth, parent, children: Vec::new(), branch, fill, band, natural: (w, h), w, h });
         if let Some(pi) = parent {
             nodes[pi].children.push(i);
         }
@@ -516,7 +527,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Items: connectors under the cards they join --------------------------------------
     let mut items: Vec<Item> = Vec::new();
-    let card_index = |i: usize| n - 1 + i;
+    // Cards follow the connectors, each banded card followed by its band.
+    let card_at: Vec<usize> = nodes.iter().scan(n - 1, |next, node| Some(std::mem::replace(next, *next + 1 + usize::from(node.band.is_some())))).collect();
+    let card_index = |i: usize| card_at[i];
     let stroke = Stroke { color: t.line_color.clone(), width: t.line_width, dash: None };
     for i in 1..n {
         let p = nodes[i].parent.expect("only the top node has no parent");
@@ -545,7 +558,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     for (node, &(x, y)) in nodes.iter().zip(&at) {
         let block = node.label.len() as f64 * label_lh + node.detail.len() as f64 * detail_lh;
         let mid = x + node.w / 2.0;
-        let mut top = y + (node.h - block) / 2.0;
+        let band = if node.band.is_some() { t.band } else { 0.0 };
+        let mut top = y + band + (node.h - band - block) / 2.0;
         let mut lines = Vec::new();
         let rows = node.label.iter().map(|l| (l, t.label_size, label_lh, bold(node.depth), &ctx.theme.text.primary)).chain(node.detail.iter().map(|l| (l, t.detail_size, detail_lh, false, &ctx.theme.text.muted)));
         for (text, size, lh, bold, ink) in rows {
@@ -554,8 +568,18 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
             top += lh;
         }
-        let card = Card { x, y, w: node.w, h: node.h, fill: Some(node.fill.clone()), radius: t.radius.min(node.h / 2.0), underline: None, lines };
-        items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Card(card) });
+        let radius = t.radius.min(node.h / 2.0);
+        let card = Card { x, y, w: node.w, h: node.h, fill: Some(node.fill.clone()), radius, underline: None, lines };
+        let Some((fill, hatch)) = &node.band else {
+            items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Card(card) });
+            continue;
+        };
+        // The band is a member of its card, so in draw.io it moves with it.
+        let frame = Frame { card, header: 0.0, members: vec![items.len() + 1] };
+        items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Frame(frame) });
+        let corners = Corners { tl: radius, tr: radius, br: 0.0, bl: 0.0 };
+        let strip = Rect { x, y, w: node.w, h: band, fill: fill.clone(), corners, hatch: hatch.clone() };
+        items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Rect(strip) });
     }
 
     // Columns of two or more: an outline's lone children are not counted.
@@ -875,6 +899,60 @@ people:
         assert_eq!(crate::validate(&p, &theme)[0].path, "branch_colors");
         let p = ChartPayload::from_yaml(&format!("diagram_type: tree\nroot: {{label: R, children: {nine:?}}}\n")).unwrap();
         assert!(crate::validate(&p, &theme).is_empty());
+    }
+
+    #[test]
+    fn in_a_hatching_theme_each_branch_keeps_its_own_cue() {
+        use crate::chrome::contrast;
+        // Four branches, so slots 0 to 3 all appear, and a top node with a detail.
+        let yaml = "diagram_type: tree\nbranch_colors: true\nroot: {label: R, detail: top, children: [{label: A, detail: a, children: [A1, A2]}, {label: B, children: [B1]}, {label: C, children: [C1, C2]}, D]}\n";
+        for which in ["mono-light", "mono-dark"] {
+            let theme = Theme::builtin(which).unwrap();
+            let s = crate::layout(&ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+            let bg = &theme.canvas.background;
+            // Every card, its branch, and its cue: the band its frame holds (fill, hatch).
+            let mut seen = Vec::new();
+            for item in &s.items {
+                let (c, band) = match &item.shape {
+                    Shape::Card(c) => (c, None),
+                    Shape::Frame(f) => {
+                        let [m] = f.members[..] else { panic!("a banded card holds its band alone") };
+                        let Shape::Rect(r) = &s.items[m].shape else { panic!("the band is a rect") };
+                        assert!(r.y == f.card.y && r.w == f.card.w && r.y + r.h <= f.card.lines[0].top(), "{which}: the band runs across the top, over no text");
+                        (&f.card, Some((r.fill.clone(), r.hatch.as_ref().map(|h| h.kind))))
+                    }
+                    _ => continue,
+                };
+                let fill = c.fill.as_deref().unwrap();
+                assert!(c.lines.iter().all(|l| contrast(&l.color, fill) >= 4.5), "{which}: {} text under 4.5:1", name(c));
+                if let Some((band, _)) = &band {
+                    assert!(contrast(band, bg) >= 3.0, "{which}: {}'s band {band} under 3:1 on the canvas", name(c));
+                }
+                seen.push((item.series, band));
+            }
+            assert!(seen.iter().any(|(b, cue)| b.is_none() && cue.is_none()), "{which}: the top node wears no band");
+            for (a, (ba, ca)) in seen.iter().enumerate() {
+                for (bb, cb) in &seen[a + 1..] {
+                    if ba == bb {
+                        assert_eq!(ca, cb, "{which}: one branch, one cue");
+                        continue;
+                    }
+                    // Different branches (or a branch and the top node) differ in pattern,
+                    // or in a band only one has, or in greys at least 3:1 apart.
+                    let apart = match (ca, cb) {
+                        (Some((fa, ha)), Some((fb, hb))) => ha != hb || contrast(fa, fb) >= 3.0,
+                        (x, y) => x.is_some() != y.is_some(),
+                    };
+                    assert!(apart, "{which}: branches {ba:?} and {bb:?} look alike: {ca:?}, {cb:?}");
+                }
+            }
+        }
+        // A theme whose colours tell branches apart keeps its tinted cards as they were.
+        for which in ["light", "dark", "classic"] {
+            let theme = Theme::builtin(which).unwrap();
+            let s = crate::layout(&ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+            assert!(s.items.iter().all(|i| !matches!(i.shape, Shape::Frame(_))), "{which}: no bands");
+        }
     }
 
     #[test]

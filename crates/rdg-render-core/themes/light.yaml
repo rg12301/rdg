@@ -226,7 +226,7 @@ chart:
   treemap: {header: 18, gap: 2, padding: 4, label_size: 11, header_size: 11, leaf_tint: 0.6, inner_tint: 0.8}
   point: {radius: 4, ring: 2, opacity: 0.85, bubble_max: 28, bubble_opacity: 0.7, max_series: 3, label_gap: 4, trend_width: 1.5, trend_dash: "6 4"}
   quadrant: {size: 440, tint: 0.05, divider_width: 1.5, name_size: 12, name_color: "#5b6474", name_inset: 10}
-  tree: {fill: "#e8ecf1", tint: 0.18, radius: 6, padding_x: 12, padding_y: 8, min_width: 112, wrap_width: 192, label_size: 12, detail_size: 11, line_color: "#9aa3b2", line_width: 1.25, level_gap: 36, sibling_gap: 12, cousin_gap: 20, indent: 14, stack_gap: 8, max_width: 960}
+  tree: {fill: "#e8ecf1", tint: 0.18, radius: 6, padding_x: 12, padding_y: 8, min_width: 112, wrap_width: 192, label_size: 12, detail_size: 11, line_color: "#9aa3b2", line_width: 1.25, level_gap: 36, sibling_gap: 12, cousin_gap: 20, indent: 14, stack_gap: 8, max_width: 960, band: 6}
   gitgraph: {dot: 6, ring: 2, line_width: 2.5, corner: 10, commit_gap: 36, lane_gap: 44, lane_width: 26, row_height: 28, label_gap: 6, label_spacing: 24, wrap: 24, label_size: 12, label_color: "#111827", id_color: "#5b6474", pill_size: 11, pill_pad_x: 6, pill_pad_y: 2, pill_gap: 4, branch_tint: 0.2, tag_fill: "#e3e7ed", tag_color: "#111827", pick_color: "#8792a2", pick_width: 1.25, pick_dash: "4 3", hatch_dash: "7 4"}
   venn: {opacity: 0.25, ring: 2, name_size: 13, region_size: 12, gap: 8, padding: 4, hatch_dashes: ["6 4", "2 3"]}
   radar: {radius: 160, ring_spacing: 40, fill_opacity: 0.15, label_size: 12, label_gap: 12, wrap_width: 132, tick_gap: 1}

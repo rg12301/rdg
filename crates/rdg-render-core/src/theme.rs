@@ -401,6 +401,9 @@ pub struct ChartTree {
     pub stack_gap: f64,
     /// A tree wider than this stacks children in columns under their parents, px.
     pub max_width: f64,
+    /// In a theme that hatches, a coloured card's strip across its top in the full
+    /// colour and its branch's hatch, the text below it, px tall.
+    pub band: f64,
 }
 
 /// Git graphs: commit dots on branch lanes, the connectors between them, and the labels

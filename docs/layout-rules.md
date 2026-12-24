@@ -5683,3 +5683,51 @@ where colour cannot carry the reading); WCAG 2.2 success criterion 1.4.11; Brewe
 3:1 off its cell, the value on a chip inside its cell, the legend hatched right of 0
 only; fails on the old ramps) (rdg-chart) and
 `a_hatched_rect_is_its_fill_then_a_pattern_cell_over_it` (rdg-render-drawio).
+
+## 235. In mono, a tree's teams keep their own cue (2026-12-24)
+
+A reader review of the engineering org chart in mono-light and mono-dark found its
+subtitle's promise, "one team colour per director", broken: with `branch_colors`
+each card takes an 18 % tint of its branch's palette slot over the canvas (section
+212), and a tint of a grey keeps 18 % of the gap between the greys. The three teams
+came out `#d8d8d8`, `#e6e6e6` and `#eeeeee` on white, the VP `#ececec`; on black
+`#2e2e2e`, `#262626` and `#1d1d1d`. Security and the VP were the same card, and no
+two teams stood further apart than 1.2:1. The palette greys themselves (section 227)
+are fine; the tint is what collapses them, as it would collapse any palette whose
+slots differ in lightness alone.
+
+The mono themes already say how their slots are told apart: grey plus hatch (none,
+45°, 135°, both by slot), the hatch drawn in whichever ink contrasts more with the
+grey. The treemap keeps its hatch off the text by setting labels on a chip of the
+plain fill (section 211). A card is mostly text, so a hatched card would be a hatched
+rim around a chip whose width changes with every name, a ragged picture. The three
+other cues were compared on the example. An outline in the slot grey separates greys
+only 1.6:1 apart (`#141414` from `#393939`), and dashed outlines mean an open role in
+an org chart. A thin left bar has the same 1.6:1 problem, and no room for a hatch.
+A strip across the card's top has room for both.
+
+So now, in a theme that hatches (`chart.hatch`, the themes whose palette is greys), a
+card with a colour, its branch's or its own, also wears that colour in full as a band
+across its top, `tree.band` (6 px) tall, rounded with the card's top corners, carrying
+its branch's hatch; the card grows by the band and its text sits under it, centred in
+the rest. The top node, uncoloured, has no band. Every team then differs from every
+other in pattern (solid, 45°, 135°, both), and from the top node by having a band;
+each band stands at least 3:1 off the canvas, the greys' own guarantee (mono-light
+18.4, 6.0 and 11.6:1 for the three teams; mono-dark 17.7, 6.0 and 10.7:1). The tint
+stays, and the text inks on it are unchanged (4.5:1 and up). The coloured themes keep
+their tints alone: dark's and light's hues tell the branches apart, and a band there
+would only repeat them; their output is byte for byte the same, as is every tree
+without `branch_colors`, such as the rdg source tree.
+
+In draw.io the card becomes a container cell holding the band, so the band moves with
+its card and the connectors still attach to the card; draw.io has no hatch fill, so
+there the band shows its grey alone, as hatched bars and treemap tiles already do.
+
+Measured on the engineering org: in mono-light and mono-dark 19 of 20 cards carry a
+band, the drawing goes from 848 × 530 to 848 × 560 px (6 px for each of the five cards
+down its tallest column), and the teams read apart at a glance; light and dark are
+unchanged. Test: `in_a_hatching_theme_each_branch_keeps_its_own_cue` (rdg-chart): in
+both mono themes, cards of one branch share a cue; cards of different branches, or a
+branch and the top node, differ in hatch, in having a band, or in greys at least 3:1
+apart; every band clears 3:1 on the canvas and every text line 4.5:1 on its card; the
+coloured themes draw no bands. It fails on the old code, where no card had a band.

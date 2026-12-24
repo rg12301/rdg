@@ -135,8 +135,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     elbows along a shared bus, each stretch drawn once (section 226); a tree wider than 960 px stacks whole levels of leaf
     groups under their parents, as org charts draw individual contributors, then
     runs of siblings in columns off the bus until it fits (section 222); cards
-    are one neutral fill or, with `branch_colors`, a tint per top-level branch;
-    draw.io cards are single cells and connectors real attached edges; a broken
+    are one neutral fill or, with `branch_colors`, a tint per top-level branch,
+    which the mono themes back with a band in the branch's grey and hatch across
+    each card's top (section 235); draw.io cards are single cells and connectors real attached edges; a broken
     flat list names the entry; docs section 212.
   - *Git graphs*: `diagram_type: gitgraph` draws `commits` (commit, merge,
     cherry-pick, with tags and Mermaid's normal/highlight/reverse types) in order,
