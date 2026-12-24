@@ -162,6 +162,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     ml_training_pipeline's single approval gate among sixteen components drew every
     component as a box instead of a tile; it now draws as an architecture diagram, the
     gate still a diamond. An explicit `diagram_type` still wins; docs section 118.
+  - *`--check` reads a flow's structure*: for a flowchart or state machine it now warns
+    when an end has a way out, an arrow leads into a start, a decision has fewer than two
+    exits (or two that say the same answer), a fork has one branch or a join one arrival,
+    a node no start reaches, or a step nothing leaves in a chart that has an end.
+    Warnings only; rendering is unchanged. Among the bundled charts it flags
+    swiggy_order_flow's "Payment Failed" end that leads on and its one-exit decision,
+    and lld's two one-answer decisions; docs section 119.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -708,8 +715,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   near its start instead of on it. Node labels read as a bold title plus smaller detail
   lines, and icons sit inside their shape.
 - **Agent-friendly CLI**: unknown YAML keys are errors with a did-you-mean; `--check`
-  validates without writing and lists every problem (bad ids, unknown types/styles/icons)
-  with its YAML path; `--format json` reports results as one JSON object;
+  validates without writing and lists every problem (bad ids, unknown types/styles/icons,
+  a flow's structure: an end that leads on, a one-exit decision, a node no start
+  reaches) with its YAML path; `--format json` reports results as one JSON object;
   `--guide <topic>` and `--list-icons` replace the old 27 KB help page.
 - **Topology-dispatched layout**: `rdg` inspects each input graph (cyclicity, edge
   density, compound/nested group structure, connected components) and automatically

@@ -4779,3 +4779,53 @@ components still to flowchart; on HEAD the first is a flowchart),
 (rdg-render-drawio: the gate is a `rhombus` cell, start and end are markers, a service
 is a tile; on HEAD the chart is a flowchart) and
 `theme::tests::the_component_types_are_the_types_with_a_category` (rdg-render-core).
+
+## 119. --check reads a flow's structure (2026-12-24)
+
+`rdg --check` reported bad references, scale, unknown types, styles and icons, and
+sequence-step mistakes, and said nothing about the shape of a flow: swiggy_order_flow
+has an `end` ("Payment Failed") with an arrow out to "Refund Initiated" and a decision
+with one exit, lld two decisions with one answer each, and both printed `✓ valid`.
+BPMN validators and UML's well-formedness rules flag exactly these.
+
+For a chart that resolves to `flowchart` or `state` (`diagram_type`, or section 118's
+rule without it), `--check` now warns, never errors; rendering is unchanged. A node's
+kind comes from its marker (`marker_shape`, rdg-graph: start, end, choice, bar, history,
+terminate) or its type (`decision`, `condition`). Arrows count per drawn pair (an edge
+with a list at one end is several), a self-loop both in and out; groups are ignored.
+
+1. An end (`end`, `final`, `final_state`, …) or `terminate` with an arrow out: "an end
+   has no way out", at the edge's `from`.
+2. A start (`start`, `initial`, …) with an arrow in: "nothing leads into a start", at
+   the edge's `to`.
+3. A decision (`decision`, `condition`, `choice`, `branch`) with fewer than two arrows
+   out: "a decision needs two ways out"; with two or more, two whose labels say the
+   same (trimmed, any case): "two branches of `d` both say 'yes'".
+4. A `fork` with fewer than two arrows out: "a fork splits into two or more"; a `join`
+   with fewer than two in: "a join merges two or more"; a generic `bar`, `sync` or
+   `synchronization` with fewer than two on either side: "a bar splits into two or more
+   or merges two or more".
+5. In a chart with a start, a node no start reaches along the arrows (one search from
+   every start): "nothing reaches `x` from the start".
+6. In a chart with an end, a node other than an end with arrows in and none out: "`x`
+   is a dead end: nothing leaves it". A node with no arrows at all (a free-standing
+   note) is left alone, and so is a history state, which resumes its group's last state
+   and needs no arrow out. A decision, fork or bar already warned by rules 3 or 4 is not
+   warned twice.
+
+Each warning names its YAML path (`edges[4].from`, `nodes[1]`) and a hint, as the other
+diagnostics do. Architecture, ER, class and sequence charts get none of them.
+
+Measured over the 54 bundled drawings: every output byte-identical, and five new
+warnings, all real. swiggy_order_flow: "Payment Failed" is an end with a way out,
+"Validate Cart & Address" has one exit, and "Refund Initiated", the true last step of
+that branch, is a dead end. lld: "FAS Cycle Breaker" has one exit (it asks nothing),
+and "Self-Review Validator" leaves by two arrows both labelled "pass: clean", with no
+fail branch. The other flowcharts and the three state machines stay clean. Tests:
+`validate::tests::a_flow_that_makes_no_sense_is_flagged_once_per_rule` (rdg-cli: a tiny
+chart per rule, each giving that warning and nothing else, and an architecture chart
+with an end leading on giving none; on HEAD every case gives nothing) and
+`validate::tests::a_well_formed_flowchart_and_state_machine_pass_clean` (a flowchart
+with a decision and a loop, and a state machine with a fork, a join, a choice and a
+history state in a group: no diagnostics). `validate::tests::uml_pseudo_states_are_known`
+now gives its fork two branches and its join two arrivals, so it stays warning-free.

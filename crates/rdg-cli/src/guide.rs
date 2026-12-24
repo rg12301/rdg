@@ -266,6 +266,10 @@ FLOWCHART (diagram_type: flowchart)
   - `numbered: true` with `step:` branches (3a, 3b) to narrate; ≤ 25 steps.
   - Loops: the edge back to an earlier step is drawn against the flow — declare it
     last and label it (\"retry\", \"< 3 attempts\").
+  - --check warns on a flow that makes no sense: an end with an arrow out, an arrow
+    into a start, a decision with one exit or two exits saying the same answer, a
+    fork with one branch or a join with one arrival, a node no start reaches, a step
+    nothing leaves. The same holds for state machines.
 
 STATE MACHINE (diagram_type: state)
   - `type: start` (unlabelled or with the entry event), `state` for every state,
