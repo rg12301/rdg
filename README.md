@@ -191,6 +191,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     plain arrow already draws that line; a dotted "resolve" or "scrape" no longer goes
     unexplained or passes for "Async / event" (seven bundled diagrams). The entries
     never bring a legend on by themselves; docs section 122.
+  - *Separate parts keep the order they were written in*: parts of a diagram with no
+    arrow between them (two class hierarchies, unconnected pipelines, a flow and a
+    stray group) are laid out in the order their first nodes appear in `nodes:`,
+    first at the left top to bottom and at the top left to right, instead of last
+    written first. The order inside each part is unchanged, and no bundled drawing
+    changes; docs section 123.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

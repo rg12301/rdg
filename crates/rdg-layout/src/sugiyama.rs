@@ -20,9 +20,21 @@ pub(crate) fn layout_topological(
 
     // A self-loop (a table whose parent is a row of itself) is drawn but never ranks.
     let no_self_loops = petgraph::visit::EdgeFiltered::from_fn(&compiled.graph, |e| e.source() != e.target());
-    let topo_order = toposort(&no_self_loops, None).map_err(|_| {
+    let mut topo_order = toposort(&no_self_loops, None).map_err(|_| {
         anyhow::anyhow!("topological sort failed — unexpected cycle after FAS pass")
     })?;
+    // `toposort` lists the last-written of several unconnected parts first, which put
+    // it leftmost (or topmost). The parts go in the order they were written, each by
+    // its first node in `nodes:`; within a part the order is kept.
+    let mut parts = petgraph::unionfind::UnionFind::new(petgraph::visit::NodeIndexable::node_bound(&compiled.graph));
+    for e in compiled.graph.edge_references() {
+        parts.union(e.source().index(), e.target().index());
+    }
+    let mut first_of: HashMap<usize, usize> = HashMap::new();
+    for n in compiled.graph.node_indices() {
+        first_of.entry(parts.find(n.index())).or_insert(n.index());
+    }
+    topo_order.sort_by_key(|n| first_of[&parts.find(n.index())]);
 
     // Longest path over the ranking edges (`constraint: false` edges are drawn but
     // never push their target down a rank).
@@ -1053,5 +1065,22 @@ mod tests {
         let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
         let y = |id: &str| result.positions[&compiled.node_map[id]].y;
         assert_eq!(y("x"), y("a"));
+    }
+
+    #[test]
+    fn separate_parts_keep_the_order_they_were_written_in() {
+        // Two chains with no arrow between them, a -> b written before c -> d: a's part
+        // comes first, at the left top to bottom and at the top left to right.
+        let compiled = build_graph(&flow(&["a", "b", "c", "d"], &[("a", "b", ""), ("c", "d", "")])).unwrap();
+        for direction in [LayoutDirection::TopToBottom, LayoutDirection::LeftToRight] {
+            let config = LayoutConfig { direction, ..LayoutConfig::default() };
+            let result = compute_layout(&compiled, &config).unwrap();
+            let at = |id: &str| result.positions[&compiled.node_map[id]].clone();
+            let (a, c) = (at("a"), at("c"));
+            match direction {
+                LayoutDirection::TopToBottom => assert!(a.x < c.x, "a at x {} before c at x {}", a.x, c.x),
+                LayoutDirection::LeftToRight => assert!(a.y < c.y, "a at y {} above c at y {}", a.y, c.y),
+            }
+        }
     }
 }

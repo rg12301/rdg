@@ -5005,3 +5005,36 @@ rdg-render-drawio: a plain, an async and a `line_style: dotted` arrow list "Call
 request", "Async / event", then "Dotted line", with a dotted sample in draw.io; an async
 arrow given `line_style: dashed` and a plain one given `line_style: solid` add nothing;
 on HEAD there is no "Dotted line").
+
+## 123. Separate parts keep the order they were written in (2026-12-24)
+
+A diagram of several parts with no arrow between them (two class hierarchies, a flow
+beside a stray group of steps, an architecture of unconnected pipelines) came out in
+reverse: the part written last stood leftmost top to bottom and topmost left to right.
+Two chains `a → b` and `c → d`, written in that order, drew `c → d` first. Section 103
+left this behind. The cause was the topological sort that seeds the layered layout
+(`petgraph::algo::toposort`): it lists the last-written of several unconnected parts
+first, the ranks are filled in that order, and crossing minimisation, which sees no
+arrow between two parts, keeps the seeded order. Authors write the main part first and
+expect it first. Grouped diagrams (the compound layout) already kept the written order.
+
+The layered layout now sorts the topological order by part before it ranks: the parts
+are found over every arrow (a `constraint: false` arrow is drawn between them, so it
+joins them too), each part goes by its first node in `nodes:`, and the sort is stable,
+so the order inside a part, and with it the crossing minimisation and the sibling order
+there, is what it was. Rank hints set ranks, not order, and are untouched. A lone stray
+beside a flow now stands in its written place among the parts (an enum written last
+ends the first rank instead of starting it), and the block of strays was already in the
+written order.
+
+Inside a part, siblings that nothing else orders still come last written first
+(`Square` before `Circle` under `Shape`), from the same sort; reordering them moves ties
+in connected drawings too, so it is left for its own round.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no bundled
+drawing changes (none of them is disconnected without groups). Probes of two and three
+parts, as flowcharts, class and architecture diagrams, in both directions, all read in
+the written order; the grouped probes are byte-identical. Same CPU time over the
+harness (37.1 and 38.1 s user against 37.7 and 39.8 s on HEAD). Test:
+`separate_parts_keep_the_order_they_were_written_in` (rdg-layout: on HEAD `c` stands
+left of `a`, x 24 against 222).
