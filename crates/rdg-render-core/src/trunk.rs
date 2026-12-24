@@ -801,6 +801,10 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
         } else {
             continue;
         };
+        // Not under a caption but to leave along the flow (docs section 112).
+        if !crate::routing::caption_end_ok(compiled, layout, tokens, end, face, !out, if out { s } else { d }) {
+            continue;
+        }
         let outline = crate::style::outline_of(&compiled.graph[end], tokens);
         let (lo, hi) = crate::ortho::port_range(&outline, face, nl);
         let face_len = if bus_horizontal { nl.width } else { nl.height };

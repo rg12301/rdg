@@ -655,6 +655,19 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
     let floor = |a: &Item, b: &Item| if a.kind == Kind::Group && b.kind == Kind::Group && !related(a, b) { spacing.group_floor } else { 0.0 };
     let mut constraints = scanline_constraints(&items, &root, &between, &floor, spacing.group_reach);
     constraints.extend(extra);
+    // An arrow leaving a marker's caption face goes on down (docs section 112): along real y,
+    // its target's middle stays below the source's box, where it is now.
+    if !swap {
+        for e in plans.iter().filter(|(_, p)| p.start.is_none() && p.src_side == crate::routing::Side::Bottom).map(|(e, _)| e) {
+            let Some((s, d, sl, dl)) = crate::routing::resolve_edge_layout(compiled, layout, *e) else { continue };
+            if !crate::routing::captioned_marker(compiled, tokens, s) || s == d || dl.y + dl.height / 2.0 < sl.y + sl.height + TOL {
+                continue;
+            }
+            let (si, di) = (node_item[&s], node_item[&d]);
+            let sep = TOL - dl.height / 2.0;
+            constraints.push(if frame.flip { Constraint { a: di, b: si, sep } } else { Constraint { a: si, b: di, sep } });
+        }
+    }
     let follow = if frame.flip { follow_constraints(&items, &root, &routes) } else { Vec::new() };
     let anchor = anchors(&items, &root);
     let Some(pos) = settle(&items, &root, &anchor, &constraints, &follow, &borders) else {

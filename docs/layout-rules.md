@@ -379,7 +379,8 @@ each line's ports really are that far apart, which is the L1 sink-column case).
 
 **R9 Ports and faces.** Forward edge: leaves the face toward the target in the flow frame
 (bottom for a lower tier, side for the same tier), enters the top face; the port along the
-face follows O2; icon nodes are never entered under their caption ✅ (`W_UNDER_LABEL`). A
+face follows O2; start and end markers are never entered under their caption ✅ (section
+112), icon nodes only at a price (`W_UNDER_LABEL`). A
 face holds at most `capacity` ports 16 px apart; past that, spill to the adjacent face in
 order ✅; a trunk when G6 applies ❌. Decisions take arrows only at their corners ✅; the
 `yes`/main branch continues down, the exception branch leaves a side corner (flowchart
@@ -4318,3 +4319,72 @@ instead of looping under it (three bends, two hooks and 296 px of arrow less, th
 (rdg-render-core: a loan-like flowchart through the whole review; it fails on the old
 router, whose "Score band?" sends two branches out of its left corner and whose
 "Approved?" takes arrow and branch at its left).
+
+## 112. An arrow meets a captioned node's mark, not its caption (2026-12-24)
+
+A flowchart's or a state diagram's start and end markers (`marker_shape`, section 106:
+`start`, `end`, `initial`, `final` and their aliases) are drawn as a dot or a bullseye
+with the caption under it, and the box's bottom face lies under the caption. An arrow
+leaving downward starts there, the way mark, caption and arrow read top to bottom. An
+arrow arriving there points up into the words, as if it targeted "Close incident" and
+not the marker above it, and an arrow leaving there against the flow reads the same
+way in reverse. Every planner offered that face: the search router (`ortho.rs`) priced
+an arrival under a caption but kept it among its pins; the channel router's upward plan
+(`plan_up_best`) routes an up arrow as the reversed down route, whose exit is the
+target's bottom face; `choose_edge_sides`, the polish pass's face moves and the bus comb
+chose faces with no caption rule; and compaction could slide a node above a marker whose
+arrow left by the caption face. The bundled incident triage had "Attach to open
+incident" loop under the drawing and come up into "Close incident"'s caption until
+section 111.
+
+An end may sit on a captioned marker's bottom face only when it leaves there and its
+other end's middle lies below the box (`routing::caption_end_ok`); every other end
+meets the mark, on its top, left or right face. A face the edge names
+(`source_port`/`target_port`) is kept. The rule is a filter on the faces each planner
+offers, not a repair afterwards:
+
+- the search router drops the face from an end's pins (`pins_for`);
+- the channel router keeps it out of side exits and entries (`side_faces`), refuses a
+  reversed up plan that would end there or start there against the flow, and sends an
+  edge left only that face to the search router (the composite plan, section 111);
+- the heuristic planner (`choose_edge_sides`), the polish pass's face moves and the bus
+  comb skip it the same way;
+- compaction holds the target of an arrow leaving a marker's caption face below the
+  marker's box (a constraint in its pass, top-to-bottom frames).
+
+In a left-to-right flow the rule is the same: the bottom face is never an arrival.
+
+With the bottom face gone, a marker's entry face (the top, or the left across a
+left-to-right flow) has to take every arrival, as a decision's entry vertex does
+(section 111). The search router kept ports a pitch apart, and a marker's top is about a
+pitch wide, so a second arrival there cost a taken port (400) and went round to a side
+face. Arrivals now join on a marker's entry face half a pitch apart (`Constraints::join`).
+
+Icon and logo tiles keep their price instead of the ban. All six bundled arrivals under a
+caption are on architecture tiles (observability's grafana "query" into Mimir, hybrid
+cloud's "egress" into the NAT gateway, fintech's `PaymentMissed` into collections-worker,
+healthcare's cohort-builder into the research lake, lakehouse's Airflow into dbt, cicd's
+rollback into Pull request), where the search weighs an arrival under the caption (700
+for an icon, two bends for a tile) against crossings and detours. A ban there was tried:
+it took those six away but cost healthcare a loop over its Analytics group and a
+"features" arrow the length of the page, and 24 bends and 11 zigzags over the set, for
+eight fewer crossings. A tile's caption is a label beside a large mark, and an arrow
+under it still reads as meeting the tile; a marker's caption names a dot that is smaller
+than the arrowhead.
+
+A count of arrow ends under a caption over the 54 bundled drawings, from the final
+plans: on markers, arrivals 0 to 0 and downward leaves 10 to 10; on tiles, 6
+arrivals, 2 leaves against the flow and 217 downward leaves, as before. On the probes
+(an end ranked above its last step, a left-to-right flowchart's end fed from below)
+marker arrivals go 2 to 0: "Write audit trail" goes round to "Finished"'s right face,
+and "cancel" joins "Ship" on "Done"'s left face. A retry loop round an end also lays out
+better (the end below its last step, where before it stood at the top right). A state
+end reached by a back edge and the tile probes are unchanged. One bundled drawing
+changes: incident triage, whose search plan had to stop arriving under "Close incident"
+and now drops "Create ticket" straight in beside "yes, SEV-3"; the drawing is HEAD's
+but 6 px wider (12 px more arrow). Every other output is byte-identical. Same CPU time
+over the harness, within the machine's noise.
+Test: `routing::tests::an_arrow_fed_from_below_meets_an_end_marker_on_its_mark`
+(rdg-render-core: an end marker ranked above its last step, through the whole review;
+no arrival on a captioned node's bottom face and no leave there against the flow; it
+fails on the old routers, where "Write audit trail" comes up into "Finished"'s caption).

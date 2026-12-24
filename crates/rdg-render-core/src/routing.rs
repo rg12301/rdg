@@ -125,6 +125,25 @@ pub fn caption_clearance(tokens: &DesignTokens) -> f64 {
     tokens.px(0.75)
 }
 
+/// Whether `n` is a start or end marker drawn with a caption under it (docs section 112).
+pub fn captioned_marker(compiled: &CompiledGraph, tokens: &DesignTokens, n: NodeIndex) -> bool {
+    crate::look::marker_shape(&compiled.graph[n].node_type).is_some() && matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Captioned { .. })
+}
+
+/// Whether an arrow end may sit on `side` of node `n`, whose other end is `other`
+/// (docs section 112). A captioned marker's bottom face lies under its caption: an arrow
+/// arriving there points at the words, with the mark it belongs to above them. Only an
+/// arrow leaving downward, along the flow (to a node whose middle lies below the box),
+/// starts there; every other end meets the mark. An icon tile's caption face is priced
+/// by the routers instead (`ortho.rs`), not ruled out.
+pub fn caption_end_ok(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
+    if side != Side::Bottom || !captioned_marker(compiled, tokens, n) {
+        return true;
+    }
+    let (a, b) = (&layout.positions[&n], &layout.positions[&other]);
+    leaves && b.y + b.height / 2.0 > a.y + a.height
+}
+
 /// [`attach_point`] for node `idx` of `compiled`.
 pub fn node_attach_point(
     compiled: &CompiledGraph,
@@ -424,7 +443,8 @@ pub fn compute_group_title_zones(
 
 /// Determines the exit side and entry side for an edge, evaluating Euclidean face distance
 /// as the starting candidate, while adjusting for geometric flow, obstacle avoidance,
-/// and container title banners.
+/// and container title banners. `bottom_ok` says whether the source's and the target's
+/// bottom face may take the end ([`caption_end_ok`]), unless the edge names a face.
 #[allow(clippy::too_many_arguments)]
 pub fn choose_edge_sides(
     src_nl: &NodeLayout,
@@ -437,6 +457,7 @@ pub fn choose_edge_sides(
     title_zones: &[GroupTitleZone],
     face_usage: &mut HashMap<(NodeIndex, Side), usize>,
     tokens: &DesignTokens,
+    bottom_ok: (bool, bool),
 ) -> (Side, Side) {
     let explicit_src = edge_data.source_port.as_deref().and_then(Side::parse);
     let explicit_dst = edge_data.target_port.as_deref().and_then(Side::parse);
@@ -474,12 +495,16 @@ pub fn choose_edge_sides(
             if es != s_side {
                 continue;
             }
+        } else if s_side == Side::Bottom && !bottom_ok.0 {
+            continue;
         }
         for &(d_side, d_pt) in &dst_faces {
             if let Some(ed) = explicit_dst {
                 if ed != d_side {
                     continue;
                 }
+            } else if d_side == Side::Bottom && !bottom_ok.1 {
+                continue;
             }
 
             let mut penalty = 0.0_f64;
@@ -944,6 +969,7 @@ fn plan_all_edge_routes_legacy(
             &title_zones,
             &mut face_usage,
             tokens,
+            (caption_end_ok(compiled, layout, tokens, s_idx, Side::Bottom, true, d_idx), caption_end_ok(compiled, layout, tokens, d_idx, Side::Bottom, false, s_idx)),
         );
         initial_sides.insert(edge_idx, sides);
     }
@@ -2579,6 +2605,24 @@ mod tests {
             corners.push((plan.src_side, plan.dst_side));
         }
         assert_ne!(corners[0], corners[1], "two loops on one corner");
+    }
+
+    #[test]
+    fn an_arrow_fed_from_below_meets_an_end_marker_on_its_mark() {
+        // An end marker ranked above its last step: that arrow arrives from under the caption.
+        let flow = "diagram_type: flowchart\nnodes:\n  - {id: start, label: Begin, type: start}\n  - {id: a, label: Validate, type: function}\n  - {id: b, label: Persist, type: function}\n  - {id: done, label: Finished, type: end, rank: 2}\n  - {id: audit, label: Write audit trail, type: function, rank: 4}\n  - {id: c, label: Notify, type: function}\nedges:\n  - {from: start, to: a}\n  - {from: a, to: b}\n  - {from: b, to: c}\n  - {from: c, to: audit}\n  - {from: audit, to: done}\n  - {from: b, to: done}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(flow).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let captioned = |n: NodeIndex| matches!(crate::style::outline_of(&compiled.graph[n], &config.tokens), crate::style::Outline::Captioned { .. });
+        for (&e, plan) in &r.edge_plans {
+            let (s, d, sl, dl) = resolve_edge_layout(&compiled, &r.layout, e).unwrap();
+            let (sn, dn) = (&compiled.graph[s].id, &compiled.graph[d].id);
+            assert!(plan.junction.is_some() || !(captioned(d) && plan.dst_side == Side::Bottom), "{sn} -> {dn} arrives under {dn}'s caption");
+            let down = dl.y + dl.height / 2.0 > sl.y + sl.height;
+            assert!(plan.start.is_some() || !(captioned(s) && plan.src_side == Side::Bottom) || down, "{sn} -> {dn} leaves {sn}'s caption against the flow");
+        }
     }
 
     #[test]

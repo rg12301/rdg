@@ -771,8 +771,10 @@ impl<'a> Polisher<'a> {
         for (e, base) in [(a, pa), (b, pb)] {
             let Some((s_idx, d_idx, src_nl, dst_nl)) = self.endpoints(e) else { continue };
             let (pin_s, pin_d) = self.pinned(e);
-            for &ss in SIDES.iter().filter(|&&x| pin_s.is_none_or(|p| p == x)) {
-                for &ds in SIDES.iter().filter(|&&x| pin_d.is_none_or(|p| p == x)) {
+            // Never under a caption but to leave along the flow (docs section 112).
+            let free = |n: NodeIndex, x: Side, leaves: bool, other: NodeIndex| crate::routing::caption_end_ok(self.compiled, self.layout, self.tokens, n, x, leaves, other);
+            for &ss in SIDES.iter().filter(|&&x| pin_s.map_or_else(|| free(s_idx, x, true, d_idx), |p| p == x)) {
+                for &ds in SIDES.iter().filter(|&&x| pin_d.map_or_else(|| free(d_idx, x, false, s_idx), |p| p == x)) {
                     if ss == base.src_side && ds == base.dst_side {
                         continue;
                     }

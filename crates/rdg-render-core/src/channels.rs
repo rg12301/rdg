@@ -177,6 +177,12 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
+    /// Whether an end may sit on frame side `side` of `n`, leaving it (`leaves`) or
+    /// arriving, with `other` at the far end: not under a caption (docs section 112).
+    fn end_ok(&self, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
+        crate::routing::caption_end_ok(self.compiled, self.layout, self.tokens, n, self.frame.side(side), leaves, other)
+    }
+
     /// How far a line through a gutter keeps off the boxes beside it: a stub's
     /// clearance, or a pitch where gutters are narrow.
     fn lane_clearance(&self) -> f64 {
@@ -516,6 +522,14 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
         }
     }
     free_shared_corners(&ctx, &mut work);
+    // No end under a caption but a leave along the flow (docs section 112): an edge
+    // whose gutters left it only that face goes to the search router.
+    for w in work.iter_mut().filter(|w| !w.failed) {
+        if !ctx.end_ok(w.s, w.exit.0, true, w.t) || !ctx.end_ok(w.t, w.entry.0, false, w.s) {
+            debug_fail(&ctx, w, "an end under a caption");
+            w.failed = true;
+        }
+    }
 
     // --- Phase B: pack the lanes of every gutter a pitch apart ------------------------
     pack_lanes(&ctx, &mut work);
@@ -722,7 +736,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         }
     };
     // A side exit: the stub across to the line and the drop beside the box must be clear.
-    if let Some(side) = side_of(&w.sr, margin(w.s), first_x).filter(|_| !w.pinned_exit) {
+    if let Some(side) = side_of(&w.sr, margin(w.s), first_x).filter(|&sd| !w.pinned_exit && ctx.end_ok(w.s, sd, true, w.t)) {
         let (ya, yb) = ctx.face_range(w.s, side);
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
@@ -757,7 +771,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
     }
     let (ta, tb) = ctx.face_range(w.t, Side::Top);
     if ta > tb {
-        if let Some((side, x)) = lane_beside(ctx, w.bt, &w.tr, w.groups, last_x) {
+        if let Some((side, x)) = lane_beside(ctx, w.bt, &w.tr, w.groups, last_x).filter(|&(sd, _)| ctx.end_ok(w.t, sd, false, w.s)) {
             let (ya, yb) = ctx.face_range(w.t, side);
             w.entry = (side, (if side == Side::Right { w.tr.x1 } else { w.tr.x0 }, (ya + yb) / 2.0));
             w.lanes.push((w.bt, x));
@@ -768,7 +782,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
     if w.lanes.is_empty() && matches!(w.exit.0, Side::Left | Side::Right) {
         return;
     }
-    if let Some(side) = side_of(&w.tr, margin(w.t), last_x).filter(|_| !w.pinned_entry) {
+    if let Some(side) = side_of(&w.tr, margin(w.t), last_x).filter(|&sd| !w.pinned_entry && ctx.end_ok(w.t, sd, false, w.s)) {
         let (ya, yb) = ctx.face_range(w.t, side);
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.tr.x1 } else { w.tr.x0 };
@@ -907,7 +921,8 @@ fn plan_up_best(ctx: &Ctx, w: &mut Work) {
         failed: false,
     };
     plan_down(ctx, &mut rev);
-    let reversed = if rev.failed {
+    // Its exit is the target's end: an arrival, which a caption's face does not take.
+    let reversed = if rev.failed || !ctx.end_ok(w.t, rev.exit.0, false, w.s) || !ctx.end_ok(w.s, rev.entry.0, true, w.t) {
         None
     } else {
         let mut lanes = rev.lanes.clone();
@@ -965,7 +980,7 @@ fn plan_up(ctx: &Ctx, w: &mut Work) {
     let sy = |side: Side| (ctx.face_range(w.s, side).0 + ctx.face_range(w.s, side).1) / 2.0;
     let ty = |side: Side| (ctx.face_range(w.t, side).0 + ctx.face_range(w.t, side).1) / 2.0;
     let mut best: Option<(f64, Side, f64)> = None;
-    for side in [Side::Left, Side::Right] {
+    for side in [Side::Left, Side::Right].into_iter().filter(|&sd| ctx.end_ok(w.s, sd, true, w.t)) {
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
         let x = common
             .iter()
@@ -973,7 +988,7 @@ fn plan_up(ctx: &Ctx, w: &mut Work) {
             .map(|&(a, b)| if side == Side::Right { a.max(fx + ctx.clearance) } else { b.min(fx - ctx.clearance) })
             .filter(|&x| ctx.horizontal_clear(sy(side), fx, x))
             .min_by(|a, b| (a - fx).abs().total_cmp(&(b - fx).abs()));
-        let Some(x) = x else { continue };
+        let Some(x) = x.filter(|&x| ctx.end_ok(w.t, if x > w.tr.x1 { Side::Right } else { Side::Left }, false, w.s)) else { continue };
         let t_face = if x > w.tr.x1 { w.tr.x1 } else { w.tr.x0 };
         if !ctx.horizontal_clear(ty(if x > w.tr.x1 { Side::Right } else { Side::Left }), t_face, x) {
             continue;

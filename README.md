@@ -110,6 +110,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     branch keeps its corner and its label (loan approval's arrow 9 and its red "no"
     branch, incident triage's "Close incident" no longer looped under);
     docs section 111.
+  - *An arrow meets an end marker's mark, not its caption*: an arrow no longer
+    comes up into the caption under a flowchart or state start or end marker, nor
+    leaves from under it against the flow; it meets the dot's top or sides, and
+    arrivals join on its top half a pitch apart; icon tiles keep their priced caption
+    face (incident triage's "Create ticket" still drops straight into "Close incident");
+    docs section 112.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

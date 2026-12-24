@@ -420,6 +420,10 @@ struct Constraints<'a> {
     own: &'a [Rect],
     away: Option<Dir>,
     lane: Option<f64>,
+    /// The target's face where arrivals join: a captioned marker's entry face (top, or
+    /// left across the flow) takes arrows half a pitch apart, as a decision's entry
+    /// vertex does (docs section 112).
+    join: Option<Side>,
 }
 
 struct Router<'a> {
@@ -508,7 +512,7 @@ impl Router<'_> {
     /// own end nodes, where running along the face is just leaving it.
     fn step_cost(&self, from: (usize, usize), to: (usize, usize), d: Dir, nd: Dir, c: &Constraints) -> StepCost {
         let ((i, j), (ni, nj)) = (from, to);
-        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane } = *c;
+        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane, .. } = *c;
         let g = &self.grid;
         let beside_own = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -677,7 +681,8 @@ impl Router<'_> {
                     if d == inward.opposite() {
                         continue;
                     }
-                    let taken = occ.ports_near(p, self.pitch) as f64 * W_PORT_TAKEN;
+                    let pitch = if c.join == Some(p.side) { self.pitch / 2.0 } else { self.pitch };
+                    let taken = occ.ports_near(p, pitch) as f64 * W_PORT_TAKEN;
                     let total = gc + p.cost + taken + if d != inward { W_BEND } else { 0.0 };
                     if done.is_none_or(|(t, _, _)| total < t - 1e-9) {
                         done = Some((total, s, k));
@@ -1203,7 +1208,7 @@ pub fn route_orthogonal_with(
         let (y0, y1) = port_range(&outline, Side::Left, nl);
         ((nl.x + nl.width * x0, nl.x + nl.width * x1), (nl.y + nl.height * y0, nl.y + nl.height * y1))
     };
-    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool| -> Vec<Pin> {
+    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool, port: Option<Side>| -> Vec<Pin> {
         let nl = &layout.positions[&n];
         let (nx, ny) = spans(n);
         let (ox, oy) = spans(other);
@@ -1215,6 +1220,11 @@ pub fn route_orthogonal_with(
         let back = if tb { if exit { dy < -reach.1 } else { dy > reach.1 } } else if exit { dx < -reach.0 } else { dx > reach.0 };
         let mut out = Vec::new();
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            // Under a marker's caption only an arrow leaving along the flow (docs section
+            // 112), unless the edge names that face.
+            if port != Some(side) && !crate::routing::caption_end_ok(compiled, layout, tokens, n, side, exit, other) {
+                continue;
+            }
             let lateral = if tb { matches!(side, Side::Left | Side::Right) } else { matches!(side, Side::Top | Side::Bottom) };
             // A side face of a stacked pair (or a top/bottom face of a pair side by
             // side): the arrow leaves and must come back to the column, a hook that
@@ -1333,8 +1343,9 @@ pub fn route_orthogonal_with(
                     .filter(|p| crate::lineup::on_bound_place(compiled, e, p.node, p.side, &layout.positions[&p.node], p.port.1, tokens))
                     .collect()
             };
-            let src_pins = only(named(pins_for(s, d, true)), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(named(pins_for(d, s, false)), data.target_port.as_deref().and_then(Side::parse));
+            let (src_port, dst_port) = (data.source_port.as_deref().and_then(Side::parse), data.target_port.as_deref().and_then(Side::parse));
+            let src_pins = only(named(pins_for(s, d, true, src_port)), src_port);
+            let dst_pins = only(named(pins_for(d, s, false, dst_port)), dst_port);
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
@@ -1356,7 +1367,8 @@ pub fn route_orthogonal_with(
             // Foreign containers are obstacles first; only an edge that cannot be routed
             // at all without entering one gets the search that merely charges for it.
             let lane = layout.lane_hints.get(&e).copied();
-            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane };
+            let join = crate::routing::captioned_marker(compiled, tokens, d).then_some(if tb { Side::Top } else { Side::Left });
+            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane, join };
             let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
                 if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
