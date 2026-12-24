@@ -8,10 +8,10 @@
 //! on a header strip over its children; a block too short for a strip gives its whole
 //! area to its children. Top-level items take palette slots in order (at most 8) and
 //! every cell under one inherits its colour: headers in it (deeper headers a little
-//! lighter), leaves in a tint of it. A leaf is labelled at its top-left with its name
-//! and its value under it, in the fill's more legible ink, only when that fits inside
-//! the cell's padding; text is never clipped. A legend appears only when a top-level
-//! item's name cannot be shown on its block.
+//! lighter), leaves in a tint of it. A leaf is labelled at its top-left, in the fill's
+//! more legible ink, with as much as fits inside the cell's padding: its name and its
+//! value under it, else less (see [`leaf_text`]); text is never clipped. A legend
+//! appears only when a top-level item's name cannot be shown on its block.
 
 use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, MindmapNode, NumberFormat};
@@ -233,6 +233,98 @@ fn cell<'a>(n: &'a MindmapNode, parent: Option<&str>, slot: usize, levels_left: 
     Some(Cell { label: &n.label, path, value, slot, children })
 }
 
+/// `name` broken to lines of at most `max` characters, greedily, at spaces, after a `-`
+/// or `_` (which stays at the line's end), and before a capital that follows a small
+/// letter (`Cloud` / `Front`). A piece longer than `max` keeps a line of its own.
+fn break_name(name: &str, max: usize) -> Vec<String> {
+    // Each piece with whether a space stood before it.
+    let mut pieces: Vec<(String, bool)> = Vec::new();
+    let (mut piece, mut spaced, mut prev) = (String::new(), false, None::<char>);
+    for ch in name.chars() {
+        if ch.is_whitespace() {
+            if !piece.is_empty() {
+                pieces.push((std::mem::take(&mut piece), spaced));
+            }
+            (spaced, prev) = (true, None);
+            continue;
+        }
+        if ch.is_uppercase() && prev.is_some_and(char::is_lowercase) {
+            pieces.push((std::mem::take(&mut piece), spaced));
+            spaced = false;
+        }
+        piece.push(ch);
+        prev = Some(ch);
+        if matches!(ch, '-' | '_') {
+            pieces.push((std::mem::take(&mut piece), spaced));
+            spaced = false;
+        }
+    }
+    if !piece.is_empty() {
+        pieces.push((piece, spaced));
+    }
+    let mut lines: Vec<String> = Vec::new();
+    let mut line = String::new();
+    for (p, spaced) in pieces {
+        let joined = line.chars().count() + usize::from(spaced) + p.chars().count();
+        if line.is_empty() {
+            line = p;
+        } else if joined <= max {
+            if spaced {
+                line.push(' ');
+            }
+            line.push_str(&p);
+        } else {
+            lines.push(std::mem::replace(&mut line, p));
+        }
+    }
+    lines.push(line);
+    lines
+}
+
+/// `name` cut short with an ellipsis, longest first, only where the cut still names the
+/// cell: every word but the last kept whole (a name of one word is never cut), at least
+/// half of the last word's letters and 3 kept, and no other label in the chart starting
+/// with what is kept.
+fn abbreviations(name: &str, labels: &[String]) -> Vec<String> {
+    let Some((head, last)) = name.trim().rsplit_once(' ') else { return Vec::new() };
+    let letters: Vec<char> = last.chars().collect();
+    let least = letters.len().div_ceil(2).max(3);
+    (least..letters.len())
+        .rev()
+        .map(|k| format!("{head} {}", letters[..k].iter().collect::<String>()))
+        .filter(|kept| {
+            let kept = kept.to_lowercase();
+            labels.iter().all(|l| l == name || !l.to_lowercase().starts_with(&kept))
+        })
+        .map(|kept| format!("{kept}…"))
+        .collect()
+}
+
+/// The lines a leaf of `w` × `h` px shows: the most label that fits inside its padding,
+/// never clipped or shrunk. In order: its name (wrapped at spaces, else also at `-`, `_`
+/// and capitals) over its value; the name alone; the name cut short (see
+/// [`abbreviations`]) over the value, then alone; the value alone; else nothing, the
+/// cell's tooltip naming it.
+fn leaf_text(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: f64) -> Vec<String> {
+    let tm = &ctx.theme.chart.treemap;
+    let (room, lh) = (w - 2.0 * tm.padding, ctx.line_height(tm.label_size));
+    let chars = (room / ctx.tokens.char_width(tm.label_size)).floor().max(1.0) as usize;
+    let wide = |lines: &[String]| lines.iter().any(|l| ctx.text_width(l, tm.label_size) > room);
+    let fits = |lines: &[String]| !wide(lines) && lines.len() as f64 * lh + 2.0 * tm.padding <= h;
+    let spaced = wrap_label(label, chars);
+    let name = if wide(&spaced) { break_name(label, chars) } else { spaced };
+    let value = wrap_label(value, chars);
+    let both = |name: &[String]| [name, value.as_slice()].concat();
+    let short: Vec<Vec<String>> = abbreviations(label, labels).iter().map(|a| wrap_label(a, chars)).collect();
+    [both(&name), name]
+        .into_iter()
+        .chain(short.iter().map(|a| both(a)))
+        .chain(short.iter().cloned())
+        .chain([value.clone()])
+        .find(|lines| fits(lines))
+        .unwrap_or_default()
+}
+
 /// What drawing collects on its way down.
 struct Draw<'c, 'a> {
     ctx: &'c Ctx<'a>,
@@ -240,6 +332,8 @@ struct Draw<'c, 'a> {
     colors: Vec<String>,
     background: String,
     value_text: Box<dyn Fn(f64) -> String + 'c>,
+    /// Every item's label, so a name cut short is checked against the others.
+    labels: Vec<String>,
     items: Vec<Item>,
     leaves: usize,
     unlabelled: usize,
@@ -316,16 +410,8 @@ impl Draw<'_, '_> {
         let ink = ctx.ink_on(&fill).to_string();
         let value = (self.value_text)(c.value);
         let lh = ctx.line_height(tm.label_size);
-        // The name, wrapped at spaces to the cell's width, then the value; else the name
-        // alone; else nothing (never clipped).
-        let room = b.w() - 2.0 * tm.padding;
-        let name = wrap_label(c.label, (room / ctx.tokens.char_width(tm.label_size)).floor().max(1.0) as usize);
-        let with_value: Vec<&str> = name.iter().map(String::as_str).chain([value.as_str()]).collect();
-        let text = [with_value, name.iter().map(String::as_str).collect()].into_iter().find(|lines| {
-            let widest = lines.iter().map(|l| ctx.text_width(l, tm.label_size)).fold(0.0, f64::max);
-            widest <= room && lines.len() as f64 * lh + 2.0 * tm.padding <= b.h()
-        });
-        let lines: Vec<Text> = text.iter().flatten().enumerate().map(|(k, l)| self.line(b.x0 + tm.padding, b.y0 + tm.padding + k as f64 * lh, l, tm.label_size, false, &ink)).collect();
+        let text = leaf_text(ctx, c.label, &value, &self.labels, b.w(), b.h());
+        let lines: Vec<Text> = text.iter().enumerate().map(|(k, l)| self.line(b.x0 + tm.padding, b.y0 + tm.padding + k as f64 * lh, l, tm.label_size, false, &ink)).collect();
         if lines.is_empty() {
             self.unlabelled += 1;
             if depth == 1 {
@@ -367,7 +453,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let units = p.units.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
     let value_text = Box::new(move |v: f64| format!("{}{units}", Format::for_ticks(v, v, mode, false).for_values(&[v]).format(v)));
 
-    let mut draw = Draw { ctx, colors, background, value_text, items: Vec::new(), leaves: 0, unlabelled: 0, unnamed: Vec::new() };
+    let mut labels = Vec::new();
+    for item in &p.items {
+        walk(item, "", 1, &mut |n, _, _| labels.push(n.label.clone()));
+    }
+    let mut draw = Draw { ctx, colors, background, value_text, labels, items: Vec::new(), leaves: 0, unlabelled: 0, unnamed: Vec::new() };
     let plot = Bounds { x0: 0.0, y0: 0.0, x1: c.plot.width, y1: c.plot.height };
     draw.cells(&tops, plot, 1);
 
@@ -494,11 +584,17 @@ items:
         assert_eq!(x1 - x0, theme.chart.plot.width);
     }
 
+    const CLOUD_COSTS: &str = include_str!("../../../examples/treemap_cloud_costs/treemap_cloud_costs.yaml");
+    const REPO_SIZE: &str = include_str!("../../../examples/treemap_repo_size/treemap_repo_size.yaml");
+
     #[test]
     fn labels_never_exceed_their_cell() {
         let leaves: Vec<String> = (1..=30).map(|i| format!("{{label: \"service number {i}\", value: {}}}", 31 - i)).collect();
         let yaml = format!("diagram_type: treemap\nitems:\n  - {{label: All services, children: [{}]}}\n  - {{label: Rest, value: 3}}\n", leaves.join(", "));
-        for yaml in [CLOUD, yaml.as_str()] {
+        // Names that break at hyphens, underscores and capitals, and cut short, in thin cells.
+        let joints: Vec<String> = ["render-drawio", "snake_case_name", "CloudFront", "NAT gateways", "Load balancers", "annotate"].iter().enumerate().map(|(i, n)| format!("{{label: {n}, value: {}}}", 6 + i)).collect();
+        let joints = format!("diagram_type: treemap\nitems:\n  - {{label: Big, value: 300}}\n  - {{label: Thin, children: [{}]}}\n", joints.join(", "));
+        for yaml in [CLOUD, yaml.as_str(), joints.as_str(), CLOUD_COSTS, REPO_SIZE] {
             let s = scene(yaml);
             let mut cells: Vec<(f64, f64, f64, f64)> = Vec::new();
             for i in &s.items {
@@ -552,6 +648,50 @@ items:
         let texts: Vec<&str> = c.lines.iter().map(|t| t.text.as_str()).collect();
         assert!(texts.len() > 2, "{texts:?}");
         assert_eq!((texts[..texts.len() - 1].join(" "), texts[texts.len() - 1]), ("Data transfer out".to_string(), "10"));
+    }
+
+    #[test]
+    fn a_tall_narrow_leaf_shows_some_label_never_nothing() {
+        let theme = Theme::builtin("light").unwrap();
+        let ctx = Ctx::new(&theme);
+        let labels = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        // 55 × 92 px with a 12-character name: too narrow for "gateways" whole, so the
+        // name is cut short where its first word stays and over half the last, then the value.
+        let nat = leaf_text(&ctx, "NAT gateways", "16", &labels(&["NAT gateways"]), 55.0, 92.0);
+        assert_eq!(nat, ["NAT", "gatewa…", "16"]);
+        // A one-word name is never cut: the value alone.
+        assert_eq!(leaf_text(&ctx, "annotate", "1,357", &labels(&["annotate"]), 52.0, 108.0), ["1,357"]);
+        // A capital after a small letter is a break: both halves, then the value.
+        assert_eq!(leaf_text(&ctx, "CloudFront", "12", &labels(&["CloudFront"]), 41.0, 92.0), ["Cloud", "Front", "12"]);
+        // One line of room: the name cut short alone beats the value alone.
+        assert_eq!(leaf_text(&ctx, "Load balancers", "8", &labels(&["Load balancers"]), 98.0, 25.0), ["Load balance…"]);
+        // Too small even for the value: nothing (the tooltip names it).
+        assert!(leaf_text(&ctx, "Backups", "9", &labels(&["Backups"]), 12.0, 12.0).is_empty());
+        // Every leaf of both examples now shows something; the old fallback left 4 of 15
+        // and 13 of 43 bare.
+        for yaml in [CLOUD_COSTS, REPO_SIZE] {
+            let s = scene(yaml);
+            let bare: Vec<&str> = s.items.iter().filter(|i| matches!(&i.shape, Shape::Card(c) if c.lines.is_empty())).filter_map(|i| i.name.as_deref()).collect();
+            assert!(bare.is_empty(), "{bare:?}");
+            assert!(!s.notes.iter().any(|n| n.contains("too small for a label")), "{:?}", s.notes);
+        }
+    }
+
+    #[test]
+    fn a_name_breaks_at_hyphens_underscores_and_capitals() {
+        assert_eq!(break_name("render-drawio", 7), ["render-", "drawio"]);
+        assert_eq!(break_name("snake_case_name", 11), ["snake_case_", "name"]);
+        assert_eq!(break_name("CloudFront edge", 5), ["Cloud", "Front", "edge"]);
+        assert_eq!(break_name("EKS nodes", 20), ["EKS nodes"], "capitals in a row are one piece");
+        assert_eq!(break_name("annotate", 6), ["annotate"], "a plain word is never split");
+    }
+
+    #[test]
+    fn a_name_is_cut_short_only_where_it_still_names_its_cell() {
+        let labels: Vec<String> = ["Load balancers", "Load balancing", "Backups"].iter().map(|s| s.to_string()).collect();
+        // "Load balanc…" would fit "Load balancing" too, and under half of "balancers" is too little.
+        assert_eq!(abbreviations("Load balancers", &labels), ["Load balancer…", "Load balance…"]);
+        assert!(abbreviations("Backups", &labels).is_empty(), "one word is never cut");
     }
 
     #[test]

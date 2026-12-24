@@ -63,8 +63,8 @@
             <mxGeometry x="24" y="431" width="107" height="52" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-13" label="" tooltip="Graph pipeline › render-core › annotate: 1,357">
-          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-13" label="1,357" tooltip="Graph pipeline › render-core › annotate: 1,357">
+          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=15;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="133" y="283" width="52" height="108" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -73,8 +73,8 @@
             <mxGeometry x="187" y="283" width="50" height="108" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-15" label="" tooltip="Graph pipeline › render-core › spread: 1,249">
-          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-15" label="1,249" tooltip="Graph pipeline › render-core › spread: 1,249">
+          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=10;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="239" y="283" width="47" height="108" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -113,13 +113,13 @@
             <mxGeometry x="288" y="289" width="44" height="88" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-23" label="" tooltip="Graph pipeline › layout › sugiyama: 977">
-          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-23" label="977" tooltip="Graph pipeline › layout › sugiyama: 977">
+          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=20.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="334" y="289" width="44" height="88" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-24" label="" tooltip="Graph pipeline › layout › sequence: 819">
-          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-24" label="819" tooltip="Graph pipeline › layout › sequence: 819">
+          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=13.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="380" y="289" width="37" height="88" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -143,8 +143,8 @@
             <mxGeometry x="288" y="435" width="86" height="48" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-29" label="" tooltip="Graph pipeline › dispatch: 470">
-          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-29" label="470" tooltip="Graph pipeline › dispatch: 470">
+          <mxCell style="rounded=0;fillColor=#79aeea;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=17.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="376" y="435" width="41" height="48" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -163,8 +163,8 @@
             <mxGeometry x="419" y="163" width="48" height="69" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-33" label="" tooltip="Charts › kinds › sankey: 806">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-33" label="806" tooltip="Charts › kinds › sankey: 806">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=20.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="469" y="163" width="44" height="69" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -173,18 +173,18 @@
             <mxGeometry x="515" y="163" width="35" height="69" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-35" label="" tooltip="Charts › kinds › timeline: 629">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-35" label="629" tooltip="Charts › kinds › timeline: 629">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=30.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="419" y="234" width="54" height="43" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-36" label="" tooltip="Charts › kinds › heatmap: 577">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-36" label="577" tooltip="Charts › kinds › heatmap: 577">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=30.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="419" y="279" width="54" height="39" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-37" label="" tooltip="Charts › kinds › mindmap: 576">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-37" label="576" tooltip="Charts › kinds › mindmap: 576">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=12.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="475" y="234" width="36" height="57" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -208,13 +208,13 @@
             <mxGeometry x="419" y="340" width="58" height="41" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-42" label="" tooltip="Charts › foundation › scene: 553">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-42" label="553" tooltip="Charts › foundation › scene: 553">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=13.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="479" y="340" width="37" height="41" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-43" label="" tooltip="Charts › foundation › time: 476">
-          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-43" label="476" tooltip="Charts › foundation › time: 476">
+          <mxCell style="rounded=0;fillColor=#f5a881;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=8.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="518" y="340" width="32" height="41" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -253,8 +253,8 @@
             <mxGeometry x="552" y="344" width="78" height="37" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-51" label="" tooltip="Front end › cli › main: 758">
-          <mxCell style="rounded=0;fillColor=#63d2bd;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-51" label="758" tooltip="Front end › cli › main: 758">
+          <mxCell style="rounded=0;fillColor=#63d2bd;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=8.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="632" y="301" width="32" height="80" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -288,8 +288,8 @@
             <mxGeometry x="525" y="423" width="54" height="60" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-58" label="" tooltip="Writers › render-svg › other: 858">
-          <mxCell style="rounded=0;fillColor=#f4c764;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;" vertex="1" parent="1">
+        <UserObject id="chart-58" label="858" tooltip="Writers › render-svg › other: 858">
+          <mxCell style="rounded=0;fillColor=#f4c764;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=15.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="581" y="423" width="39" height="60" as="geometry"/>
           </mxCell>
         </UserObject>

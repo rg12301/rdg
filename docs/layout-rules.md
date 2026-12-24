@@ -5351,3 +5351,50 @@ the junctions, the shared stretches match the lone ones and every elbow is squar
 with no gap. Test:
 `a_tree_draws_each_connector_stretch_once_and_leaves_none_out` (rdg-render-svg; on
 the old writer two pieces share the 18 px drop under `rdg/`).
+
+## 230. A treemap tile shows as much label as it can hold (2026-12-24)
+
+Section 211 labelled a leaf with its name over its value, else its name alone, else
+nothing. That left big tiles bare: in the cloud bill NAT gateways (55 × 92 px) and
+CloudFront (41 × 92) stood blank in the Network column, and in the rdg treemap
+annotate (52 × 108) was blank beside the smaller trunk, which was named. A tile with
+room for its value, or for its name on two lines, should not be silent.
+
+Now a leaf shows the first of these that fits inside its padding (4 px), each line of
+it no wider than the room and the lines no taller: its name over its value; its name
+alone; its name cut short over its value; the cut name alone; its value alone;
+nothing, the tooltip of section 211 still naming it. The name wraps at spaces as
+before; when a word is still wider than the tile, the name may also break after a `-`
+or `_` (which stays at the line's end) and before a capital that follows a small
+letter (`Cloud` / `Front`), never inside a plain word. The value wraps only at the
+space before its units. A name is cut short with an ellipsis only where the cut still
+names the tile: every word but the last stays whole, so a one-word name is never cut;
+at least half the last word's letters stay, and at least 3; and no other label in the
+chart starts with what is kept ("Load balanc…" is refused when "Load balancing" is
+there too). Otherwise the value alone is shown, which the reader can match to the
+tile's tooltip, rather than a stem the reader has to guess. Text is still never
+clipped, and never shrunk: the theme gives treemap leaves one size (11 px), which is
+also the smallest chart text it has (axis, legend and value labels), so there is no
+smaller label size to step down to. The padding, the header strips and the ink
+contrast rule are as before, and a tile that fitted a label before shows the same one.
+
+Group headers still show their names alone. A total beside the name ("Compute 317")
+was considered and left out: in draw.io a card's text lines are one value joined by
+line breaks, so a total in its own weight beside the bold name would need a second
+line or a writer change; the narrow headers (Network, render-drawio, cli) have no room
+for it, so totals would appear on some groups and not others; and every header
+already names its total on hover.
+
+Measured on the examples, blank leaves before and after: the cloud bill 4 of 15 to 0
+(NAT gateways shows "NAT", "gatewa…", 16; CloudFront "Cloud", "Front", 12; Load
+balancers, one line high, "Load balance…"; Backups its value, 9); lines of Rust in
+rdg 13 of 43 to 0, every one of the 13 a one-word name wider than its tile, so each
+shows its value (annotate 1,357, spread 1,249, sugiyama 977, sequence 819). The other
+leaves and every header are unchanged. Sources: the dataviz method's in-fill label
+rule (text inside the mark, never clipped, a tooltip for what does not fit);
+Shneiderman (1992). Test: `a_tall_narrow_leaf_shows_some_label_never_nothing` (a
+55 × 92 px leaf named "NAT gateways" gets a label, and no leaf of either example is
+bare; fails on section 211's rule), `a_name_breaks_at_hyphens_underscores_and_capitals`,
+`a_name_is_cut_short_only_where_it_still_names_its_cell`, and
+`labels_never_exceed_their_cell`, now over both examples and a column of thin tiles
+with hyphenated, snake-case, camel-case and two-word names (rdg-chart).

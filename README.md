@@ -104,8 +104,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     side, aspect ratios near φ), up to three levels (`depth`); top-level items take
     palette colours, a parent's name sits on a header strip and its children under
     it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
-    value (`units`) at its top-left only when that fits; a stated parent value that
-    is not its children's sum is an error naming both; docs section 211.
+    value (`units`) at its top-left when that fits, else with as much as fits (the
+    name broken at `-`, `_` or capitals, cut short, or the value alone); a stated
+    parent value that is not its children's sum is an error naming both; docs
+    sections 211 and 230.
   - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
     three series of points on two nice'd value axes with no forced zero (either one
     logarithmic with `log: true`), translucent dots in a surface ring, labels beside
