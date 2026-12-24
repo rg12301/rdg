@@ -392,25 +392,57 @@ struct Room<'a> {
     head: f64,
     /// Other marks and milestone dates.
     avoid: &'a [(f64, f64, f64, f64)],
-    /// The arrows already drawn: a detour runs along none of them.
+    /// The arrows already drawn: a route keeps two stubs from them, bar a shared trunk.
     drawn: &'a [Vec<(f64, f64)>],
 }
 
-/// True when the axis-aligned segments `a` and `b` run along each other.
-fn along(a: ((f64, f64), (f64, f64)), b: ((f64, f64), (f64, f64))) -> bool {
-    let overlap = |p: f64, q: f64, r: f64, s: f64| p.min(q).max(r.min(s)) < p.max(q).min(r.max(s)) - 1e-6;
-    let vertical = |s: ((f64, f64), (f64, f64))| (s.0.0 - s.1.0).abs() < 1e-6;
+/// An axis-aligned segment, end to end.
+type Seg = ((f64, f64), (f64, f64));
+
+fn vertical(s: Seg) -> bool {
+    (s.0.0 - s.1.0).abs() < 1e-6
+}
+
+/// How far apart `a` and `b` run when they are parallel and side by side for more than
+/// `run` (a shorter overlap, such as an entry stub passing, is no run), else `None`.
+fn beside(a: Seg, b: Seg, run: f64) -> Option<f64> {
+    let overlap = |p: f64, q: f64, r: f64, s: f64| p.min(q).max(r.min(s)) < p.max(q).min(r.max(s)) - run - 1e-6;
     match (vertical(a), vertical(b)) {
-        (true, true) => (a.0.0 - b.0.0).abs() < 1.0 && overlap(a.0.1, a.1.1, b.0.1, b.1.1),
-        (false, false) => (a.0.1 - b.0.1).abs() < 1.0 && overlap(a.0.0, a.1.0, b.0.0, b.1.0),
+        (true, true) => overlap(a.0.1, a.1.1, b.0.1, b.1.1).then(|| (a.0.0 - b.0.0).abs()),
+        (false, false) => overlap(a.0.0, a.1.0, b.0.0, b.1.0).then(|| (a.0.1 - b.0.1).abs()),
+        _ => None,
+    }
+}
+
+/// True when `a` and `b` cross, each strictly inside the other's run.
+fn cuts(a: Seg, b: Seg) -> bool {
+    let inside = |v: f64, p: f64, q: f64| v > p.min(q) + 1e-6 && v < p.max(q) - 1e-6;
+    match (vertical(a), vertical(b)) {
+        (true, false) => inside(a.0.0, b.0.0, b.1.0) && inside(b.0.1, a.0.1, a.1.1),
+        (false, true) => cuts(b, a),
         _ => false,
     }
 }
 
-/// The elbow from predecessor `p` to successor `s` (finish to start): the first clear
-/// route of the plain ones in order, else the shortest clear detour through the gaps
-/// between rows that runs along no drawn arrow, else the route with the fewest
-/// crossings.
+/// True when `s` runs alongside an edge of the box `r` for more than `clear`, outside
+/// it and closer than `clear`: a line that reads as the box's underline or outline.
+fn hugs(s: Seg, r: (f64, f64, f64, f64), clear: f64) -> bool {
+    let edges = [((r.0, r.1), (r.2, r.1)), ((r.0, r.3), (r.2, r.3)), ((r.0, r.1), (r.0, r.3)), ((r.2, r.1), (r.2, r.3))];
+    !hits(s.0, s.1, r) && edges.iter().any(|&e| beside(s, e, clear).is_some_and(|d| d < clear))
+}
+
+fn same(a: Option<&(f64, f64)>, b: Option<&(f64, f64)>) -> bool {
+    a.zip(b).is_some_and(|(a, b)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6)
+}
+
+/// The elbow from predecessor `p` to successor `s` (finish to start). A route is clean
+/// when it crosses no bar, runs alongside no bar edge closer than a stub, and runs
+/// alongside no drawn arrow closer than two stubs (arrows that leave or reach the same
+/// point may share a trunk), a run being longer than a stub. The first clean plain
+/// route in order wins; else the best detour through the gaps between rows, entering
+/// the successor from its left end or from the gap before its row; else the least bad
+/// route. Routes rank by bars crossed, then edges hugged and arrows crowded, then
+/// arrows crossed, then bends, then length.
 fn route(p: Geo, s: Geo, room: &Room) -> Vec<(f64, f64)> {
     let Room { row_h, width, stub, head, avoid, drawn } = *room;
     let dir = if s.mid >= p.mid { 1.0 } else { -1.0 };
@@ -436,19 +468,36 @@ fn route(p: Geo, s: Geo, room: &Room) -> Vec<(f64, f64)> {
     // Starting before the way down: down into the gap, back left, down, right in.
     let back = entry_x - stub.max(head);
     routes.push(vec![(exit_x, p_out), (exit_x, p_gap), (back, p_gap), (back, s.mid), (entry_x, s.mid)]);
+    let segments = |r: &[(f64, f64)]| r.windows(2).map(|w| (w[0], w[1])).collect::<Vec<Seg>>();
+    let length = |r: &[(f64, f64)]| r.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<f64>();
+    let flaws = |r: &[(f64, f64)]| {
+        let mine = segments(r);
+        let hugged: usize = mine.iter().map(|&a| avoid.iter().filter(|&&b| hugs(a, b, stub)).count()).sum();
+        let (mut crowded, mut crossed) = (0, 0);
+        for d in drawn {
+            let trunk = same(d.first(), r.first()) || same(d.last(), r.last());
+            for b in segments(d) {
+                for &a in &mine {
+                    crowded += usize::from(beside(a, b, stub).is_some_and(|gap| gap < 2.0 * stub - 1e-6 && !(trunk && gap < 1e-6)));
+                    crossed += usize::from(cuts(a, b));
+                }
+            }
+        }
+        ((crossings(r, avoid).len(), hugged + crowded, crossed, r.len()), length(r))
+    };
     let routes: Vec<_> = routes.into_iter().map(tidy).collect();
-    if let Some(clear) = routes.iter().find(|r| crossings(r, avoid).is_empty()) {
-        return clear.clone();
+    if let Some(clean) = routes.iter().find(|r| matches!(flaws(r), ((0, 0, _, _), _))) {
+        return clean.clone();
     }
     // Detours: along the gap past the predecessor to a column clear of a blocking
-    // box's start or end, down it to the gap before the successor, along that gap in.
-    let length = |r: &[(f64, f64)]| r.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<f64>();
-    let columns = avoid.iter().flat_map(|r| (1..=3).flat_map(move |m| [r.0 - m as f64 * stub, r.2 + m as f64 * stub]));
-    let detours = columns.filter(|x| (0.0..=width).contains(x)).map(|x| tidy(vec![(exit_x, p_out), (exit_x, p_gap), (x, p_gap), (x, s_gap), (back, s_gap), (back, s.mid), (entry_x, s.mid)]));
-    let segments = |r: &[(f64, f64)]| r.windows(2).map(|w| (w[0], w[1])).collect::<Vec<_>>();
-    let free = |r: &[(f64, f64)]| segments(r).iter().all(|&a| drawn.iter().all(|d| segments(d).iter().all(|&b| !along(a, b))));
-    let best = detours.filter(|r| crossings(r, avoid).is_empty() && free(r)).min_by(|a, b| length(a).total_cmp(&length(b)));
-    best.unwrap_or_else(|| routes.iter().min_by_key(|r| crossings(r, avoid).len()).cloned().unwrap_or_default())
+    // box's start or end, down it, and either right into the successor's start (a
+    // column left of it) or along the gap before the successor's row and in.
+    let columns: Vec<f64> = avoid.iter().flat_map(|r| (1..=3).flat_map(move |m| [r.0 - m as f64 * stub, r.2 + m as f64 * stub])).filter(|x| (0.0..=width).contains(x)).collect();
+    let left_in = columns.iter().filter(|&&x| x <= back + 1e-6).map(|&x| vec![(exit_x, p_out), (exit_x, p_gap), (x, p_gap), (x, s.mid), (entry_x, s.mid)]);
+    let gap_in = columns.iter().map(|&x| vec![(exit_x, p_out), (exit_x, p_gap), (x, p_gap), (x, s_gap), (back, s_gap), (back, s.mid), (entry_x, s.mid)]);
+    let all = routes.into_iter().chain(left_in.chain(gap_in).map(tidy));
+    let ranked = all.map(|r| (flaws(&r), r));
+    ranked.min_by(|(a, _), (b, _)| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))).map(|(_, r)| r).unwrap_or_default()
 }
 
 pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
@@ -832,6 +881,36 @@ sections:
         // Down then right crosses it once; the detours are all blocked.
         assert_eq!(r, [(192.0, 21.0), (192.0, 65.0), (200.0, 65.0)]);
         assert_eq!(crossings(&r, &wall), [((192.0, 31.0), (192.0, 47.0))], "the piece a halo goes under");
+    }
+
+    #[test]
+    fn arrows_keep_two_stubs_apart_and_a_stub_off_the_bars_they_pass() {
+        let stub = Theme::builtin("light").unwrap().chart.gantt.arrow_stub;
+        for yaml in [include_str!("../../../examples/gantt_product_launch/gantt_product_launch.yaml"), include_str!("../../../examples/gantt_migration_plan/gantt_migration_plan.yaml")] {
+            let s = scene(yaml);
+            let arrows: Vec<&Arrow> = s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Arrow(a) => Some(a),
+                _ => None,
+            }).collect();
+            let segs = |a: &Arrow| a.points.windows(2).map(|w| (w[0], w[1])).collect::<Vec<Seg>>();
+            for (i, a) in arrows.iter().enumerate() {
+                for b in &arrows[i + 1..] {
+                    let trunk = a.points[0] == b.points[0] || a.points.last() == b.points.last();
+                    for (sa, sb) in segs(a).into_iter().flat_map(|sa| segs(b).into_iter().map(move |sb| (sa, sb))) {
+                        let gap = beside(sa, sb, stub);
+                        assert!(gap.is_none_or(|g| g >= 2.0 * stub - 1e-6 || (trunk && g < 1e-6)), "{:?} runs {gap:?} px beside {:?}", a.points, b.points);
+                    }
+                }
+                for (k, bar) in s.items.iter().enumerate().filter(|(_, i)| i.role == Role::Mark && i.name.is_some()) {
+                    if Some(k) == a.from || Some(k) == a.to {
+                        continue;
+                    }
+                    for seg in segs(a) {
+                        assert!(!hits(seg.0, seg.1, bar.shape.bounds()) && !hugs(seg, bar.shape.bounds(), stub), "{:?} meets or hugs {:?}", a.points, bar.name);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

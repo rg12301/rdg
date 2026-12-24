@@ -233,10 +233,8 @@
             <mxPoint x="472.29" y="340" as="targetPoint"/>
             <Array as="points">
               <mxPoint x="464.29" y="275"/>
-              <mxPoint x="342" y="275"/>
-              <mxPoint x="342" y="327"/>
-              <mxPoint x="464.29" y="327"/>
-              <mxPoint x="464.29" y="340"/>
+              <mxPoint x="334" y="275"/>
+              <mxPoint x="334" y="340"/>
             </Array>
           </mxGeometry>
         </mxCell>

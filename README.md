@@ -77,9 +77,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     runs to `end` or for a `duration` (`5d`, `2w`, `1.5h`), so a plan reflows when
     one task moves; milestones are diamonds with their date, progress darkens the
     done part, dependencies are elbow arrows from end to start (real edges in
-    draw.io), the axis runs along the top in two tiers when the plan crosses a month,
-    and `today:` adds a dashed line; a cycle or an unknown id is an error naming it;
-    docs section 204.
+    draw.io) that detour round a bar two stubs clear of other arrows and a stub
+    clear of the bars they pass, the axis runs along the top in two tiers when the
+    plan crosses a month, and `today:` adds a dashed line; a cycle or an unknown id
+    is an error naming it; docs sections 204 and 231.
   - *Timelines*: `diagram_type: timeline` puts dated `events` on one proportional
     axis: a point is a dot with a stem to its date, label and wrapped detail, a
     period (`end`) a rounded bar on a lane of its own; across, labels go above or

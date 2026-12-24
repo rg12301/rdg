@@ -95,7 +95,7 @@
   <path d="M358 262L353 265L353 259Z" fill="#8792a2"/>
   <polyline points="350,243.8 350,314 353,314" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M358 314L353 317L353 311Z" fill="#8792a2"/>
-  <polyline points="464.29,269.8 464.29,275 342,275 342,327 464.29,327 464.29,340 467.29,340" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <polyline points="464.29,269.8 464.29,275 334,275 334,340 467.29,340" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M472.29 340L467.29 343L467.29 337Z" fill="#8792a2"/>
   <polyline points="598,314 720.29,314 720.29,353.2" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M720.29 358.2L717.29 353.2L723.29 353.2Z" fill="#8792a2"/>

@@ -5586,6 +5586,52 @@ bare; fails on section 211's rule), `a_name_breaks_at_hyphens_underscores_and_ca
 `labels_never_exceed_their_cell`, now over both examples and a column of thin tiles
 with hyphenated, snake-case, camel-case and two-word names (rdg-chart).
 
+## 231. A gantt dependency keeps clear of other arrows and of the bars it passes (2026-12-24)
+
+Section 204's detour took the shortest route through the gaps between rows that
+crossed no bar and ran along no drawn arrow, "along" meaning on the same line. In the
+product launch, visual design to the app had to get round the Public API bar, and the
+detour it took was a backward loop: down from visual design's end, left along the gap
+to a column two stubs before the API bar, down past the API row, back right along the
+gap under it, and down into the app. Its column ran 8 px from the flows-to-API arrow
+for 39 px and crossed it, so a reader could not tell which arrow came from where, and
+its return leg ran 5 px under the API bar's bottom edge for 106 px, reading as an
+underline of that bar. Nothing measured either: 8 px is not on the same line, and the
+bars counted only when crossed.
+
+Now a route is clean only when it crosses no bar, diamond or milestone date; runs
+alongside no edge of one closer than a stub (8 px, `arrow_stub`); and runs alongside
+no arrow already drawn closer than two stubs (16 px), where "alongside" means parallel
+and side by side for more than a stub, so an entry stub passing over a leg is no run.
+Two arrows that leave or reach the same point may still share a line: that is one
+trunk, as before. The plain routes of section 204 are tried in order and the first
+clean one wins, as before. Otherwise the detours are judged together, and there are
+now two kinds: the old one, which comes back along the gap before the successor's row
+and in, and a new one that goes down its column to the successor's own row and right
+into its start, when the column is left of it. They rank by bars crossed, then bar
+edges hugged and arrows crowded, then arrows crossed, then bends, then length, so a
+crossing is taken only where every clean route has one, and the simpler route wins
+over the shorter. A gap between two bars is 10.4 px, so a leg along it passes 5.2 px
+from a bar on either side and counts as a hug wherever a bar lies over or under it;
+that is what sends the arrow down into the successor's row instead. When no detour is
+clean the least flawed route of all is drawn, with halos where it crosses a bar, as
+before.
+
+Measured on the examples: visual design to the app now runs down from its end, left
+under visual design to a column three stubs before the API bar (16 px from the
+flows-to-API arrow, which it crosses once, as any route round the left of the API bar
+must), down to the app's row and right into its start: 3 bends where it had 5, no leg
+along a bar it does not end at (SVG `464.29,269.8 464.29,275 342,275 342,327 464.29,327 464.29,340`
+became `464.29,269.8 464.29,275 334,275 334,340`, head excluded). Round the right of
+the API bar, the way back would hug the API bar's bottom, and the API-to-QA arrow
+(drawn later) would cross it. The product launch's other 11 arrows and every arrow of
+the migration plan are unchanged, byte for byte. Test:
+`arrows_keep_two_stubs_apart_and_a_stub_off_the_bars_they_pass` (in both examples no
+two arrows run closer than two stubs, bar a shared trunk, and no leg crosses or hugs a
+bar it does not end at; on section 204's rule the flows-to-API arrow runs 8 px beside
+visual design's detour), and `an_arrow_blocked_on_every_plain_route_detours_through_the_gaps`,
+which still holds (rdg-chart).
+
 ## 233. In mono, a diverging heatmap carries its sign in a pattern (2026-12-24)
 
 A reader review of the latency-change heatmap in mono found that the colour could not
