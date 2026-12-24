@@ -267,9 +267,18 @@ pub fn render_svg(
     for edge_idx in compiled.graph.edge_indices() {
         let edge_data = &compiled.graph[edge_idx];
         let Some(plan) = edge_plans.get(&edge_idx) else { continue };
-        let Some(pts) = rdg_render_core::annotate::edge_polyline(compiled, layout, edge_idx, Some(plan), tokens) else {
+        let Some(mut pts) = rdg_render_core::annotate::edge_polyline(compiled, layout, edge_idx, Some(plan), tokens) else {
             continue;
         };
+        // An end on a logo with no plate runs on to the logo itself (docs section 133).
+        if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
+            if plan.start.is_none() {
+                pts[0] = rdg_render_core::routing::run_on_to_logo(compiled, s_idx, snl, plan.src_side, pts[1], pts[0], tokens);
+            }
+            if plan.junction.is_none() {
+                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(compiled, d_idx, dnl, plan.dst_side, pts[n - 2], pts[n - 1], tokens);
+            }
+        }
         let look = edge_look(theme, edge_data);
         // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
         let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
@@ -1394,6 +1403,52 @@ mod tests {
                     assert!((x - cx).hypot(y - cy) > r + 2.0, "the arrow {d} ends at ({x}, {y}), within the badge at ({cx}, {cy})");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn an_arrow_reaches_the_logo_it_points_at() {
+        // Docs section 133: a store drawn as its logo with no plate (a `postgres` icon node in
+        // `light`, a database in `mono-light`). Through the review, as the command line draws
+        // it: every arrow end on the logo, head and tail, lies within 1 px of the logo's
+        // drawn square. On HEAD both ended on the empty halo, 8 px short.
+        for (name, display) in [("light", ", display: icon"), ("mono-light", "")] {
+            let yaml = format!(
+                "direction: lr\nnodes: [{{id: api, label: api, type: service}}, {{id: db, label: orders, type: database, db_type: postgres{display}}}, {{id: report, label: report, type: service}}]\n\
+                 edges: [{{from: api, to: db}}, {{from: db, to: report}}]\n"
+            );
+            let theme = rdg_render_core::theme::Theme::builtin(name).unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let mut compiled = build_graph(&DiagramPayload::from_yaml(&yaml).unwrap()).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let config = LayoutConfig { tokens, direction: rdg_layout::LayoutDirection::LeftToRight, ..LayoutConfig::default() };
+            let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &tokens), &tokens);
+            let r = rdg_render_core::review::compute_reviewed_layout(&compiled, &config, tokens.max_review_passes, &decision).unwrap();
+            let svg = render_svg(&compiled, &r.layout, &r.edge_plans, &theme, None, &tokens).unwrap();
+            let size = tokens.icon_node_size;
+            let logos: Vec<(f64, f64)> = svg
+                .split("<svg class=\"node-tech-icon\"")
+                .skip(1)
+                .filter_map(|t| t.split_once('>').map(|(head, _)| head))
+                .filter(|head| attr(head, "width").and_then(|w| w.parse::<f64>().ok()) == Some(size))
+                .map(|head| (attr(head, "x").unwrap().parse().unwrap(), attr(head, "y").unwrap().parse().unwrap()))
+                .collect();
+            assert_eq!(logos.len(), 1, "{name}: the store is drawn as its logo\n{svg}");
+            let (lx, ly) = logos[0];
+            let arrows: Vec<&str> = svg.split("<path d=\"").skip(1).filter_map(|p| p.split_once('"')).filter(|(d, rest)| d.starts_with("M ") && rest.starts_with(" fill=\"none\"")).map(|(d, _)| d).collect();
+            let mut met = 0;
+            for d in arrows {
+                let nums: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+                for (x, y) in [(nums[0], nums[1]), (nums[nums.len() - 2], nums[nums.len() - 1])] {
+                    let gap = (lx - x).max(x - lx - size).max(0.0).hypot((ly - y).max(y - ly - size).max(0.0));
+                    if gap < 14.0 {
+                        met += 1;
+                        assert!(gap <= 1.0, "{name}: the arrow {d} ends at ({x}, {y}), {gap:.1} px from the logo at ({lx}, {ly})");
+                    }
+                }
+            }
+            assert_eq!(met, 2, "{name}: an arrow in and an arrow out meet the logo\n{svg}");
         }
     }
 

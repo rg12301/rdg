@@ -5486,3 +5486,48 @@ The labels are ``(`serde_yaml`)``, ``a `b` c`` and ``(`petgraph` + FAS)``. Each 
 characters, joined in order, are the source without backticks, and no tspan's text
 starts or ends with a space. On HEAD the SVG test failed: "(serde_yaml)" read as
 "\n    (\n    serde_yaml\n    )\n  ".
+
+## 133. An arrow reaches the mark it points at (2026-12-25)
+
+A node drawn as its logo (a brand store such as Postgres or Kafka, and in the one-ink
+themes any store with a brand, section 126) stands in a halo: a circle, or a square,
+`icon.node_size + 2 × icon.halo.padding` across (64 px by default), with the 48 px logo
+centred in it. The routers end arrows on the halo, so a line keeps clear of the logo's
+corners. The dark theme fills the halo with a plate (`icon.backdrop`), and there the
+arrow meets something. Every other built-in theme draws no plate, so the arrowhead
+stopped in the air, 8 px short of the logo's square and more short of its ink.
+
+Measured over the 54 harness drawings in `light` and `mono-light` (an arrow path's first
+and last point within 14 px of a 48 px logo's drawn square, the nested `<svg>`'s x, y,
+width and height), there were 309 such ends in 48 drawings: 255 heads and 54 tails.
+299 sat more than 1 px from the square, 232 of them 6 px or more (186 at exactly 8 px,
+on a side face's middle), and the mean was 6.5 px. The ends a little off a face's
+middle meet the circle nearer the square, 1 to 4 px away.
+
+Ending arrows on the logo's square as the outline the layout reads moved more than the
+ends. Labels sit on their legs, the compaction makes room for labels, and a leg 8 px
+longer moves its label 4 px: architecture, clickstream_pipeline and ml_training_pipeline
+came out 3 to 4 px wider or narrower. So the run-on is drawing only. The layout, its
+bets and the labels still see the halo.
+
+The rule: when a theme draws no plate on a logo's halo, an arrow end on the logo's side
+or top face runs on, straight along its end leg, to where that leg enters the logo's
+square. The arrow's tip, or its tail, then sits on the square's edge. An end under the
+caption (the bottom face) stays where it is, and so does an end whose leg misses the
+square, and every end in a theme with a plate. The square is the logo's viewBox as
+drawn. A mark can sit a little inside it (Kafka's does), and the line stops at the
+square, not at the mark's outline. `routing::run_on_to_logo` gives the point. The SVG
+moves its path's end there, and draw.io its `exitX`/`entryX` point, so both backends
+draw the same line.
+
+After: 305 of the 309 ends are on the square (0 px). In the crops looked at, no arrowhead overlaps a mark.
+Four stay on the halo, 5 to 11 px off. Their port is on a side face below the logo's
+span, so the leg passes under the square: youtube_architecture's lowest entry into
+video_blobs (in both themes), and one end each in marketplace_platform and
+observability_platform (mono-light). Every layout total is unchanged (crossings 194,
+bends 945, close pairs 14, width 53812, height 58407), as is every label. 22 bundled
+drawings change in their .svg and .drawio, and only in arrow end coordinates. Test:
+`tests::an_arrow_reaches_the_logo_it_points_at` (rdg-render-svg, through the review: a
+`postgres` store drawn as its logo in `light` and a database in `mono-light`, each with
+an arrow in and an arrow out; both ends lie within 1 px of the logo's square. On HEAD
+the arrow into the logo ended 8 px short of it).

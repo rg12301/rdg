@@ -29,11 +29,11 @@
   <path d="M 448.0 833.0 L 399.0 833.0 Q 385.0 833.0 385.0 847.0 L 385.0 1051.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 528.0 1141.0 L 528.0 1209.0 Q 528.0 1223.0 514.0 1223.0 L 385.0 1223.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 385.0 1141.0 L 385.0 1223.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-  <path d="M 385.0 1223.0 L 385.0 1305.0" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
-  <path d="M 385.0 1305.0 L 385.0 1312.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
-  <path d="M 543.0 1141.0 L 543.0 1312.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
-  <path d="M 360.0 1076.0 L 275.0 1076.0 Q 261.0 1076.0 261.0 1090.0 L 261.0 1316.9" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
-  <path d="M 212.0 1344.0 L 71.0 1344.0 Q 57.0 1344.0 57.0 1330.0 L 57.0 839.0 Q 57.0 825.0 71.0 825.0 L 170.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
+  <path d="M 385.0 1223.0 L 385.0 1313.0" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
+  <path d="M 385.0 1313.0 L 385.0 1320.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 543.0 1141.0 L 543.0 1320.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 360.0 1076.0 L 275.0 1076.0 Q 261.0 1076.0 261.0 1090.0 L 261.0 1320.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
+  <path d="M 220.0 1344.0 L 71.0 1344.0 Q 57.0 1344.0 57.0 1330.0 L 57.0 839.0 Q 57.0 825.0 71.0 825.0 L 170.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-2)"/>
   <path d="M 195.0 890.0 L 195.0 1209.0 Q 195.0 1223.0 209.0 1223.0 L 256.0 1223.0 A 5.0 5.0 0 0 1 266.0 1223.0 L 385.0 1223.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 375.0 433.0 L 315.0 433.0 Q 301.0 433.0 301.0 447.0 L 301.0 950.0 Q 301.0 964.0 315.0 964.0 L 380.0 964.0 A 5.0 5.0 0 0 1 390.0 964.0 L 518.0 964.0 Q 532.0 964.0 532.0 978.0 L 532.0 1051.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-0)"/>
   <path d="M 400.0 486.0 L 400.0 528.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

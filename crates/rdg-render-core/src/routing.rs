@@ -187,6 +187,40 @@ pub fn node_attach_point(
     attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac, caption_clearance(tokens))
 }
 
+/// Where a drawn arrow end meets the ink (docs section 133). A logo drawn with no plate
+/// stands in an empty halo, the outline the layout routes to, so the end leg runs on,
+/// straight, to the logo's square when it is headed into it. `end` is the end on the
+/// halo ([`node_attach_point`]) and `from` the leg's other end. An end under the caption
+/// (the bottom face) stays put, as does an end on any other node. Drawing only: the
+/// layout and its bets keep the halo.
+pub fn run_on_to_logo(compiled: &CompiledGraph, idx: NodeIndex, nl: &NodeLayout, side: Side, from: (f64, f64), end: (f64, f64), tokens: &DesignTokens) -> (f64, f64) {
+    let nd = &compiled.graph[idx];
+    let logo = nd.icon.is_some() && nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("icon");
+    if !logo || tokens.icon_halo_drawn || side == Side::Bottom {
+        return end;
+    }
+    let s = tokens.icon_node_size;
+    let (dx, dy) = crate::style::logo_offset(nl.width, s, tokens.icon_halo_size());
+    let u = (end.0 - from.0, end.1 - from.1);
+    // Where the ray `end + t u` (t >= 0) enters the square, slab by slab.
+    let (mut t_in, mut t_out) = (0.0_f64, f64::INFINITY);
+    for (p, u, lo) in [(end.0, u.0, nl.x + dx), (end.1, u.1, nl.y + dy)] {
+        if u.abs() < 1e-9 {
+            if p < lo || p > lo + s {
+                return end;
+            }
+            continue;
+        }
+        let (a, b) = ((lo - p) / u, (lo + s - p) / u);
+        t_in = t_in.max(a.min(b));
+        t_out = t_out.min(a.max(b));
+    }
+    if t_in > t_out {
+        return end;
+    }
+    (end.0 + t_in * u.0, end.1 + t_in * u.1)
+}
+
 /// How many ports fit on `side` of `nl` while keeping [`DesignTokens::min_port_pitch`]
 /// between them, given the widest span ports are spread over (`[0.15, 0.85]`, see
 /// `canonical_port_fractions` use in `plan_all_edge_routes`). At least 1.

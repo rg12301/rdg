@@ -20,9 +20,9 @@
   <text x="59.0" y="919.9" font-size="11" font-weight="bold" fill="#525f73">Compute &amp; orchestration</text>
   <rect x="1581.0" y="655.0" width="364.0" height="285.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1593.0" y="674.9" font-size="11" font-weight="bold" fill="#525f73">Serving</text>
-  <path d="M 161.0 188.0 L 362.0 188.0 Q 376.0 188.0 376.0 202.0 L 376.0 344.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 401.0 369.0 L 485.0 369.0 Q 499.0 369.0 499.0 383.0 L 499.0 411.5 Q 499.0 421.0 508.5 421.0 L 533.0 421.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 154.0 272.0 L 371.0 272.0 A 5.0 5.0 0 0 1 381.0 272.0 L 551.0 272.0 Q 565.0 272.0 565.0 286.0 L 565.0 389.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 153.0 188.0 L 362.0 188.0 Q 376.0 188.0 376.0 202.0 L 376.0 344.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 401.0 369.0 L 485.0 369.0 Q 499.0 369.0 499.0 383.0 L 499.0 410.4 Q 499.0 421.0 509.6 421.0 L 541.0 421.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
+  <path d="M 154.0 272.0 L 371.0 272.0 A 5.0 5.0 0 0 1 381.0 272.0 L 551.0 272.0 Q 565.0 272.0 565.0 286.0 L 565.0 397.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
   <path d="M 129.0 732.0 L 129.0 566.0 Q 129.0 552.0 143.0 552.0 L 351.0 552.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 154.0 468.0 L 362.0 468.0 Q 376.0 468.0 376.0 482.0 L 376.0 527.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-2)"/>
   <path d="M 565.0 483.0 L 565.0 674.0 Q 565.0 688.0 579.0 688.0 L 836.0 688.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>

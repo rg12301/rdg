@@ -416,20 +416,28 @@ pub fn render_drawio(
             ((px - cell.x) / cell.width, (py - cell.y) / cell.height)
         };
         let exit_s_idx = if edge_data.reversed { dst } else { src };
-        let exit_attr = match layout.positions.get(&exit_s_idx) {
-            Some(nl) => {
-                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::node_attach_point(compiled, exit_s_idx, nl, src_side, port_frac, tokens));
+        let entry_s_idx = if edge_data.reversed { src } else { dst };
+        let exit_nl = layout.positions.get(&exit_s_idx);
+        let entry_nl = layout.positions.get(&entry_s_idx);
+        let exit_pt = exit_nl.map(|nl| rdg_render_core::routing::node_attach_point(compiled, exit_s_idx, nl, src_side, port_frac, tokens));
+        let entry_pt = entry_nl.map(|nl| rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
+        let exit_attr = match (exit_nl, exit_pt) {
+            (Some(nl), Some(p)) => {
+                // An end on a logo with no plate runs on to the logo itself, as in the SVG
+                // (docs section 133).
+                let next = waypoints.first().copied().or(entry_pt).unwrap_or(p);
+                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(compiled, exit_s_idx, nl, src_side, next, p, tokens));
                 format!("exitX={ex:.5};exitY={ey:.5};exitDx=0;exitDy=0;exitPerimeter=0;")
             }
-            None => format!("exitX={port_frac:.5};exitY=1.0;exitDx=0;exitDy=0;"),
+            _ => format!("exitX={port_frac:.5};exitY=1.0;exitDx=0;exitDy=0;"),
         };
-        let entry_s_idx = if edge_data.reversed { src } else { dst };
-        let entry_attr = match layout.positions.get(&entry_s_idx) {
-            Some(nl) => {
-                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
+        let entry_attr = match (entry_nl, entry_pt) {
+            (Some(nl), Some(p)) => {
+                let prev = waypoints.last().copied().or(exit_pt).unwrap_or(p);
+                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::run_on_to_logo(compiled, entry_s_idx, nl, dst_side, prev, p, tokens));
                 format!("entryX={ex:.5};entryY={ey:.5};entryDx=0;entryDy=0;entryPerimeter=0;")
             }
-            None => format!("entryX={entry_port_frac:.5};entryY=0.0;entryDx=0;entryDy=0;"),
+            _ => format!("entryX={entry_port_frac:.5};entryY=0.0;entryDx=0;entryDy=0;"),
         };
 
         // Flow-numbering badge: a small floating circle beside the line near its source,

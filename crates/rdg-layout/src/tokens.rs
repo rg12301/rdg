@@ -90,6 +90,9 @@ pub struct DesignTokens {
     pub tile_badge_size: f64,
     /// Whether that halo is a circle (else a square).
     pub icon_halo_circle: bool,
+    /// Whether the halo is drawn, as a plate behind the logo (the theme's
+    /// `icon.backdrop`); else arrows run on to the logo itself (docs section 133).
+    pub icon_halo_drawn: bool,
     /// Edge labels longer than this wrap onto two lines.
     pub edge_label_wrap_chars: usize,
     /// A group title longer than this (in characters) is split onto two balanced
@@ -305,6 +308,7 @@ impl Default for DesignTokens {
             tile_size: 44.0,
             tile_badge_size: 18.0,
             icon_halo_circle: true,
+            icon_halo_drawn: false,
             edge_label_wrap_chars: 22,
             group_title_wrap_chars: 27,
             seq_participant_gap: 32.0,

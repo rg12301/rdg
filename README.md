@@ -257,6 +257,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     "(serde_yaml)" again). The tspans of a line are written as one run, and a space
     at a piece's edge sits between the elements, where librsvg keeps it too. The
     draw.io labels were right already; no width or layout changes; docs section 132.
+  - *An arrow reaches the mark it points at*: an arrow into or out of a node drawn as
+    its logo (Postgres's elephant, Kafka's mark, the one-ink themes' stores) no longer
+    stops 8 px short in the empty halo around it. In every theme without a plate behind
+    the logo, its end leg runs on, straight, to the logo's square, in SVG and draw.io
+    alike. Over the harness drawings in light and mono-light, 305 of 309 such ends now
+    reach the square. Drawing only, so no layout or label moves; docs section 133.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

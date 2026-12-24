@@ -606,6 +606,7 @@ impl Theme {
         t.icon_node_size = self.icon.node_size;
         t.icon_halo_padding = self.icon.halo.padding;
         t.icon_halo_circle = self.icon.halo.shape == HaloShape::Circle;
+        t.icon_halo_drawn = self.icon.backdrop.is_some();
         t.tile_size = self.icon.tile.size;
         t.tile_badge_size = self.icon.tile.badge_size;
         t.edge_label_wrap_chars = self.edge_label.wrap_chars;
