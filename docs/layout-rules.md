@@ -5408,3 +5408,50 @@ on HEAD it draws no hop under a 14 px fillet) and
 `path::tests::a_crossing_too_near_a_bend_takes_a_smaller_hop` (rdg-render-svg: crossed
 4 px before the bend, the corner is square and the hop's radius 3, and a crossing line
 that turns 4 px above leaves the same room; on HEAD no hop).
+
+## 131. An arrow keeps off a tile's badge (2026-12-24)
+
+A tile carries its language or provider logo on a disc at its lower-right corner
+(section 124). The disc's centre is `0.35 b` in from the tile's corner, and its radius is
+`b / 2 + 1.5` (10.5 px at the default `b` of 18). An arrow on the tile's right face is
+drawn from half the badge's overhang right of the tile (9.3 px right of the disc's
+centre). So any end in the lower half of the face runs through the logo. Counted over
+the 54 harness drawings (the first and last point of each arrow path, within the disc
+or 2 px of it), 25 ends in 12 drawings sat under a badge, all on a tile's right face:
+marketplace_platform 6, video_conferencing_platform 4, observability_platform 3, two
+each in adtech, healthcare and ride_hailing, and one each in six others. No arrow ran
+through a disc elsewhere.
+
+Narrowing every router's port range on such a face made the review re-decide its layout
+bets: observability_platform shipped a much worse variant, and marketplace gained four
+crossings. So the fix runs on the chosen drawing alone, after every bet. The review's
+own finish of a candidate leaves it out, so no bet turns on it.
+
+The rule: on the finished drawing, an arrow end on a tile's right face within its
+badge's disc, or 2 px of it, slides up the face, and its end leg moves with it and stays
+straight. It goes to the nearest place where the disc's ring, 2 px of air and half an
+arrowhead (3.5 px) stay clear of the line: 25.1 px under the mark's top at the default
+sizes. It goes no higher than a pitch under the mark's top (the corner, section 57). It
+stays within the leg's own range, so the legs beside it keep their direction and a
+readable length. It also keeps a pitch from every other end on the faces it reaches. A
+straight arrow between two side faces is one leg, and it slides with both its ends. The
+move must also be clear, as for the corner slide: no box newly touched, no group border
+come nearer, no leg alongside within a lane, no new crossing. Otherwise the end stays
+where it is. `style::tile_badge` gives the disc as both renderers draw it, and
+`spread::slide_off_badges` runs in the review's finish for the chosen drawing.
+
+Over the 54 drawings, 3 of the 25 ends clear. These are marketplace's email-worker →
+Mailgun and video_conferencing's auth-service → Enterprise, straight arrows now level
+with the tile's middle, and adtech's pacing-controller, whose entry moves up 11 px.
+Only those three drawings change, each in one leg. Every total is unchanged (crossings
+194, bends 945, close pairs 14, zigzags 37); the arrow length grows 11 px, and two ends
+are no longer off-centre. 22 stay under the badge. In 18 of them another end is a pitch
+above on the same face: the face holds two ends 20 px apart about its middle, and the
+upper one sits where the lower one would need to go. In three (observability_platform)
+the leg beside the end would turn back or come under its readable length. In one
+(marketplace) every place in reach crosses another arrow or comes within a lane of one.
+Freeing those faces means moving more than one end, or a different port choice: a router
+change, which the bets react to. Test:
+`tests::an_arrow_keeps_off_a_tiles_badge` (rdg-render-svg, through the review: four
+badged tiles and a database; no arrow ends within a disc or 2 px of it. On HEAD the
+straight arrow from n0 to n1 left from under n0's badge).

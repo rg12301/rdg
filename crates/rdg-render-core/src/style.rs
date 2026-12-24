@@ -58,6 +58,18 @@ pub fn mark_pitch(mark: f64) -> f64 {
     mark / 3.5
 }
 
+/// A tile's brand badge as both renderers draw it (docs section 124): the centre and
+/// radius of the disc on the tile's lower-right corner, `0.35 b` in from it with radius
+/// `b / 2 + 1.5`. `None` for any other node, and with badges off.
+pub fn tile_badge(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &rdg_layout::DesignTokens) -> Option<(f64, f64, f64)> {
+    let b = tokens.tile_badge_size;
+    let tile = nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("tile");
+    (tile && b > 0.0 && nd.icon.is_some()).then(|| {
+        let size = tokens.tile_size;
+        (nl.x + (nl.width + size) / 2.0 - 0.35 * b, nl.y + size - 0.35 * b, b / 2.0 + 1.5)
+    })
+}
+
 /// Shape of a [`Outline::Captioned`] mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkShape {

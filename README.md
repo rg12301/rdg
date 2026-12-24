@@ -245,6 +245,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     fillet stops 6 px short of a crossing on either leg, so both lines are straight
     across the hop; where a square corner still leaves too little room the hop is drawn
     smaller. No route changes; draw.io keeps its own jumps; docs section 130.
+  - *An arrow keeps off a tile's badge*: an arrow end under a tile's language or
+    provider badge slides up the tile's right face, its leg straight, where there is
+    room a lane from the face's other ends and the move adds no crossing or close
+    pair. It runs on the finished drawing only, so no layout choice changes:
+    marketplace's email-worker → Mailgun, video_conferencing's auth-service →
+    Enterprise and an adtech entry move; 3 of 25 such ends clear, and the rest share a
+    full face; docs section 131.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

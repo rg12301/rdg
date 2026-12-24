@@ -1320,6 +1320,46 @@ mod tests {
     }
 
     #[test]
+    fn an_arrow_keeps_off_a_tiles_badge() {
+        // Docs section 131: four badged tiles and a database. Through the review, as the
+        // command line draws it: no arrow starts or ends within a badge's disc, nor 2 px of
+        // it. On HEAD the straight arrow from n0 to n1 left from under n0's badge (at the
+        // badge's height, 5 px below its centre); it now runs level with the tile's middle.
+        let yaml = "direction: lr\nnodes: [{id: n0, label: n0, type: service, language: java}, {id: n1, label: n1 worker, type: database, db_type: postgres}, \
+                    {id: n2, label: n2 worker, type: service, language: kotlin}, {id: n3, label: node-3-service, type: function, language: go}, \
+                    {id: n4, label: node-4-service, type: function, language: go}]\n\
+                    edges: [{from: n0, to: n1}, {from: n0, to: n2}, {from: n0, to: n3}, {from: n1, to: n3}, {from: n1, to: n4}, {from: n3, to: n4}, {from: n4, to: n0}]\n";
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let config = LayoutConfig { tokens, direction: rdg_layout::LayoutDirection::LeftToRight, ..LayoutConfig::default() };
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &tokens), &tokens);
+        let r = rdg_render_core::review::compute_reviewed_layout(&compiled, &config, tokens.max_review_passes, &decision).unwrap();
+        let svg = render_svg(&compiled, &r.layout, &r.edge_plans, &theme, None, &tokens).unwrap();
+        // Each badge: the disc drawn just before its logo.
+        let badges: Vec<(f64, f64, f64)> = svg
+            .match_indices("<svg class=\"node-tech-icon\"")
+            .filter_map(|(i, _)| svg[..i].rfind("<circle").map(|c| &svg[c..i]).filter(|c| c.ends_with("/>") && !c[1..].contains('<')))
+            .map(|c| ["cx", "cy", "r"].map(|k| attr(c, k).and_then(|v| v.parse::<f64>().ok()).expect("disc geometry")))
+            .map(|[x, y, r]| (x, y, r))
+            .collect();
+        assert_eq!(badges.len(), 4, "{svg}");
+        // Each arrow's two ends: the first and last coordinates of its path.
+        let arrows: Vec<&str> = svg.split("<path d=\"").skip(1).filter_map(|p| p.split_once('"')).filter(|(d, rest)| d.starts_with("M ") && rest.starts_with(" fill=\"none\"")).map(|(d, _)| d).collect();
+        assert_eq!(arrows.len(), 7, "{svg}");
+        for d in arrows {
+            let nums: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+            for (x, y) in [(nums[0], nums[1]), (nums[nums.len() - 2], nums[nums.len() - 1])] {
+                for &(cx, cy, r) in &badges {
+                    assert!((x - cx).hypot(y - cy) > r + 2.0, "the arrow {d} ends at ({x}, {y}), within the badge at ({cx}, {cy})");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_brand_logo_stands_on_a_badge_it_shows_against() {
         // Rust's mark sets no fill (black by default) and AWS's wordmark is near black: on
         // the dark theme's canvas-coloured disc both vanished, and the one-ink theme

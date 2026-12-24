@@ -1543,6 +1543,11 @@ fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision
     crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens);
     let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
+    // An end under a tile's badge slides up its face on the chosen drawing alone (docs
+    // section 131): the judge's finish leaves it be, so no bet turns on it.
+    if line_up {
+        crate::spread::slide_off_badges(compiled, &layout, &mut edge_plans, &config.tokens);
+    }
     // The passes above move nodes and arrows a loop was placed among: it takes its
     // corner again on the finished drawing, on the snapped boxes.
     crate::routing::loop_self_edges(compiled, &layout, &mut edge_plans, &config.tokens);
