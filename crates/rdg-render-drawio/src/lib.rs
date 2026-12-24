@@ -949,6 +949,30 @@ mod tests {
     }
 
     #[test]
+    fn flow_marks_exactly_the_dashed_messages_of_a_sequence_diagram() {
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}]\n\
+            sequence:\n\
+            - {from: a, to: b, label: ask}\n\
+            - {from: b, to: a, label: answer, style: reply}\n\
+            - {from: a, to: b, label: ping, style: async}\n";
+        let with = |interactive: &str| render(&DiagramPayload::from_yaml(&format!("{interactive}{yaml}")).unwrap(), "light");
+        let plain = with("");
+        assert_eq!(with("interactive: true\n"), plain);
+        let flow = with("interactive: {flow: true}\n");
+        let cells: Vec<&str> = flow.split("<mxCell ").filter(|c| c.contains("edge=\"1\"")).collect();
+        let style = |c: &str| c.split("style=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
+        let messages: Vec<String> = cells.iter().filter(|c| c.contains("id=\"msg_")).map(|c| style(c)).collect();
+        assert_eq!(messages.len(), 3);
+        assert_eq!(messages.iter().filter(|s| s.contains("flowAnimation=1;")).count(), 2, "{messages:?}");
+        for s in &messages {
+            assert_eq!(s.contains("dashed=1"), s.contains("flowAnimation=1;"), "{s}");
+        }
+        // Nothing but the messages marches (lifelines are dashed too).
+        assert_eq!(flow.matches("flowAnimation").count(), 2);
+        assert_eq!(flow.replace("flowAnimation=1;", ""), plain);
+    }
+
+    #[test]
     fn test_composition_edge_is_theme_aware() {
         let payload = DiagramPayload {
             nodes: vec![

@@ -14,7 +14,7 @@ use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, actor_figure_h,
 use rdg_render_core::look::{edge_look, group_look, node_look};
 use rdg_render_core::theme::Theme;
 
-use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, el, f1, open, text_el};
+use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, interactive, node_tip, open, text_el, tooltip};
 
 pub fn render_sequence_svg(
     compiled: &CompiledGraph,
@@ -42,22 +42,41 @@ pub fn render_sequence_svg(
         })
         .collect();
 
+    // The interactive structure (docs section 304): the layers and item groups of section
+    // 300 when highlight, tooltips or steps is on; flow alone needs only the root id and
+    // its style. Every message is a step, in script order: its own number when the
+    // diagram is numbered, else its place. Off, nothing below writes a byte of it.
+    let fx = compiled.interactive;
+    let msg_steps: Vec<String> = seq.messages.iter().enumerate().map(|(i, m)| compiled.graph[m.edge_idx].step.clone().unwrap_or_else(|| (i + 1).to_string())).collect();
+    let mut step_order: Vec<&str> = Vec::new();
+    for s in msg_steps.iter().filter(|_| fx.steps) {
+        if !step_order.contains(&s.as_str()) {
+            step_order.push(s);
+        }
+    }
+    let steps = !step_order.is_empty();
+    let on = fx.highlight || fx.tooltips || steps;
+    let root = (on || fx.flow).then(|| interactive::root_id(compiled));
+    let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
+    let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
+    // A participant is drawn in parts (lifeline, bars, box), each its own group with the
+    // participant's `data-id`; only the box takes focus.
+    let part = |w: &mut W, node: petgraph::stable_graph::NodeIndex| if on { open(w, "g", &[("class", "rdg-node".into()), ("data-id", compiled.graph[node].id.clone())]) } else { Ok(()) };
+
     let mut buf = Vec::with_capacity(16384);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
     w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
-    open(
-        &mut w,
-        "svg",
-        &[
-            ("xmlns", "http://www.w3.org/2000/svg".into()),
-            ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
-            ("version", "1.1".into()),
-            ("width", format!("{}", canvas_w.round())),
-            ("height", format!("{}", canvas_h.round())),
-            ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
-            ("font-family", f.family.clone()),
-        ],
-    )?;
+    let mut root_attrs = vec![
+        ("xmlns", "http://www.w3.org/2000/svg".into()),
+        ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
+        ("version", "1.1".into()),
+        ("width", format!("{}", canvas_w.round())),
+        ("height", format!("{}", canvas_h.round())),
+        ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
+        ("font-family", f.family.clone()),
+    ];
+    interactive::root_attrs(&mut root_attrs, root.as_deref(), on, &step_order);
+    open(&mut w, "svg", &root_attrs)?;
     open(&mut w, "defs", &[])?;
     if theme.node.shadow {
         w.write_event(Event::Text(BytesText::from_escaped(
@@ -65,6 +84,9 @@ pub fn render_sequence_svg(
         )))?;
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
+    if let Some(id) = &root {
+        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps)?;
+    }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
 
@@ -81,7 +103,11 @@ pub fn render_sequence_svg(
     }
 
     // Participant groups, behind everything.
+    layer(&mut w, "rdg-groups")?;
     for g in &seq.groups {
+        if on {
+            open(&mut w, "g", &[("class", "rdg-group".into()), ("data-group", compiled.groups[g.group].id.clone())])?;
+        }
         let gl = group_look(theme, &compiled.groups[g.group]);
         let mut a = vec![
             ("x", f1(g.x)),
@@ -107,12 +133,20 @@ pub fn render_sequence_svg(
             ],
             &gl.title,
         )?;
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
-    // Fragments (outer first).
+    // Fragments (outer first) and dividers: the frame of the script, one layer.
+    layer(&mut w, "rdg-frames")?;
     let lbl = f.edge_label_size;
     let cw = tokens.char_width(lbl);
     for fr in &seq.fragments {
+        if on {
+            open(&mut w, "g", &[("class", "rdg-fragment".into())])?;
+        }
         let fs = &st.fragment;
         el(&mut w, "rect", &[("x", f1(fr.x)), ("y", f1(fr.y)), ("width", f1(fr.w)), ("height", f1(fr.h)), ("fill", "none".into()), ("stroke", fs.stroke.clone()), ("stroke-width", f1(fs.width))])?;
         let tab_w = fr.kind.chars().count() as f64 * cw + tokens.px(2.0);
@@ -140,6 +174,9 @@ pub fn render_sequence_svg(
                 text_el(&mut w, &[("x", f1(fr.x + tokens.px(1.0))), ("y", f1(sy + tokens.line_height(lbl) * 0.85)), ("font-size", format!("{lbl}")), ("fill", fs.guard_color.clone())], &format!("[{g}]"))?;
             }
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
 
     // Dividers.
@@ -157,43 +194,79 @@ pub fn render_sequence_svg(
             text_el(&mut w, &[("x", f1(cx)), ("y", f1(cy + lbl * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{lbl}")), ("fill", theme.text.muted.clone())], &d.label)?;
         }
     }
+    end_layer(&mut w)?;
 
-    // Lifelines.
+    // Lifelines, then activation bars: parts of their participants.
+    layer(&mut w, "rdg-lifelines")?;
     for l in &seq.lifelines {
+        part(&mut w, l.node)?;
         let ls = &st.lifeline;
         let mut a = vec![("x1", f1(l.x)), ("y1", f1(l.y0)), ("x2", f1(l.x)), ("y2", f1(l.y1)), ("stroke", ls.color.clone()), ("stroke-width", f1(ls.width))];
         a.extend(dash_attr(ls.dash.as_deref()));
+        // The highlight gives a lifeline a wide hit line (no bytes in the file).
+        if fx.highlight {
+            a.push(("class", "rdg-lifeline".into()));
+        }
         el(&mut w, "line", &a)?;
         if l.destroyed {
             let s = tokens.px(1.0);
             let ink = theme.text.primary.clone();
             el(&mut w, "path", &[("d", format!("M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}", l.x - s, l.y1 - s, l.x + s, l.y1 + s, l.x + s, l.y1 - s, l.x - s, l.y1 + s)), ("stroke", ink), ("stroke-width", "2".into())])?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
-
-    // Activation bars.
     for a in &seq.activations {
+        part(&mut w, a.node)?;
         let cat = node_look(theme, &compiled.graph[a.node]).stroke;
         let stroke = if st.activation.category_stroke { cat.clone() } else { st.activation.stroke.clone() };
         // `@category`: a solid tint of the participant's colour, not a hollow bar.
         let (fill, opacity) = if st.activation.fill == "@category" { (cat, "0.28") } else { (st.activation.fill.clone(), "1") };
         el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("fill-opacity", opacity.into()), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
-    // Messages.
+    // Messages, each followed by its label (in its own group, pointing at it).
     let lh = tokens.line_height(lbl);
-    for (msg, (look, head)) in seq.messages.iter().zip(&looks) {
+    layer(&mut w, "rdg-edges")?;
+    for ((msg, (look, head)), step) in seq.messages.iter().zip(&looks).zip(msg_steps) {
         let lines = message_label_lines(compiled, msg.edge_idx);
+        let edge = format!("e{}", msg.edge_idx.index());
+        if let Some(id) = root.as_deref().filter(|_| on) {
+            open(&mut w, "g", &edge_attrs(compiled, msg.edge_idx, id, Some(step)))?;
+            if fx.tooltips {
+                tooltip(&mut w, &edge_words(compiled, msg.edge_idx, " → "))?;
+            }
+        }
         let color = if theme.edge_label.use_edge_color { look.color.clone() } else { theme.edge_label.color.clone() };
         let mut attrs = vec![("fill", "none".to_string()), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
         attrs.extend(dash_attr(look.dash.as_deref()));
+        // Marching dashes towards the head, which a message draws at its end (docs section 302).
+        if let Some(style) = look.dash.as_deref().filter(|_| fx.flow).and_then(|d| interactive::flow_style(d, None, true)) {
+            attrs.extend([("class", "rdg-flow".into()), ("style", style)]);
+        }
         if let Some(m) = head {
             attrs.push(("marker-end", format!("url(#{m})")));
         }
+        // The path closes the arrow's group; the label follows in its own.
+        let label_open = |w: &mut W| -> Result<()> {
+            if on {
+                close(w, "g")?;
+                if !lines.is_empty() {
+                    open(w, "g", &[("class", "rdg-label".into()), ("data-edge", edge.clone())])?;
+                }
+            }
+            Ok(())
+        };
         if msg.is_self_call {
             let right = msg.from_x.max(msg.to_x) + msg.loop_w;
             attrs.push(("d", format!("M {:.1} {:.1} H {right:.1} V {:.1} H {:.1}", msg.from_x, msg.y, msg.y + msg.loop_h, msg.to_x)));
             el(&mut w, "path", &attrs)?;
+            label_open(&mut w)?;
             let top = msg.y + (msg.loop_h - lines.len() as f64 * lh) / 2.0;
             for (i, line) in lines.iter().enumerate() {
                 text_el(&mut w, &[("x", f1(right + tokens.px(0.75))), ("y", f1(top + lh * (i as f64 + 0.75))), ("font-size", format!("{lbl}")), ("fill", color.clone())], line)?;
@@ -201,6 +274,7 @@ pub fn render_sequence_svg(
         } else {
             attrs.push(("d", format!("M {:.1} {:.1} H {:.1}", msg.from_x, msg.y, msg.to_x)));
             el(&mut w, "path", &attrs)?;
+            label_open(&mut w)?;
             let cx = (msg.from_x + msg.to_x) / 2.0;
             let n = lines.len() as f64;
             // A backdrop so lifelines the label crosses don't strike through it.
@@ -213,12 +287,21 @@ pub fn render_sequence_svg(
                 text_el(&mut w, &[("x", f1(cx)), ("y", f1(baseline)), ("text-anchor", "middle".into()), ("font-size", format!("{lbl}")), ("fill", color.clone())], line)?;
             }
         }
+        if on && !lines.is_empty() {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
-    // Notes.
+    // Notes, each lit with the participants it is over.
     let nfs = f.node_detail_size;
     let nlh = tokens.line_height(nfs);
+    layer(&mut w, "rdg-notes")?;
     for n in &seq.notes {
+        if on {
+            let over: Vec<&str> = n.over.iter().map(|&p| compiled.graph[p].id.as_str()).collect();
+            open(&mut w, "g", &[("class", "rdg-note".into()), ("data-over", over.join(" "))])?;
+        }
         let (fill, stroke, text) = st.note.colours(&n.kind);
         let fold = 8.0_f64.min(n.h / 3.0);
         el(
@@ -236,23 +319,47 @@ pub fn render_sequence_svg(
         for (i, line) in n.lines.iter().enumerate() {
             text_el(&mut w, &[("x", f1(n.x + tokens.px(1.0))), ("y", f1(top + nlh * (i as f64 + 0.75))), ("font-size", format!("{nfs}")), ("fill", text.clone())], line)?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
-    // Participants, on top.
+    // Participants, on top: the box (or figure) is the part that takes focus.
     let shadow_attr = || theme.node.shadow.then(|| ("filter", "url(#card-shadow)".to_string()));
+    layer(&mut w, "rdg-nodes")?;
     for idx in compiled.graph.node_indices() {
         let nd = &compiled.graph[idx];
         let Some(nl) = layout.positions.get(&idx) else { continue };
         let look = node_look(theme, nd);
+        if let Some(id) = root.as_deref().filter(|_| on) {
+            let attrs = [
+                ("class", "rdg-node".into()),
+                ("id", format!("{id}-n{}", idx.index())),
+                ("data-id", nd.id.clone()),
+                ("tabindex", "0".into()),
+                ("aria-label", interactive::plain(nd.heading())),
+            ];
+            open(&mut w, "g", &attrs)?;
+            if fx.tooltips {
+                tooltip(&mut w, &node_tip(nd))?;
+            }
+        }
         if look.shape == "actor" {
             draw_actor(&mut w, theme, tokens, nd, nl.x + nl.width / 2.0, nl.y, &look.stroke, &look.title_color)?;
         } else {
             draw_node(&mut w, theme, tokens, nd, nl, &look, idx.index(), &shadow_attr)?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
     if let Some(l) = &frame.legend {
+        layer(&mut w, "rdg-legend")?;
         draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, false)?;
+        end_layer(&mut w)?;
     }
     if let Some((x0, x1, y)) = frame.rule {
         el(&mut w, "line", &[("x1", x0.to_string()), ("y1", f1(y)), ("x2", f1(x1)), ("y2", f1(y)), ("stroke", theme.title.rule_color.clone()), ("stroke-width", "1".into())])?;

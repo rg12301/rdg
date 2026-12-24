@@ -3857,8 +3857,8 @@ is an error. The expansion of `true` lives in one place (`Interactive::RECOMMEND
 rdg-schema), so later effects join it there; **flow** (section 302) is motion and
 stays out of it, asked for only by name. With any effect on, SVG output uses the built-in
 renderer: the draw.io CLI export cannot carry it (a `→` note says so). The .drawio output
-does not change (flow aside, section 302), and sequence diagrams stay static even when it
-is on.
+does not change (flow aside, section 302). Sequence diagrams have their own structure on
+the same terms (section 304).
 
 **Off, nothing changes.** With `interactive` unset or `false` the renderer writes none of
 the structure below: every bundled example renders to exactly the bytes it did before,
@@ -3890,7 +3890,7 @@ technology and the `metadata` note when present, one per line; for an arrow
 "From → To: label". The `aria-label`s stay either way.
 
 **Highlight, script tier.** A `<style>` and a CDATA `<script>` inside `<defs>` (about
-4.2 KB together with section 301; every CSS rule scoped by the root id; no fetches, no
+4.8 KB together with sections 301 and 304; every CSS rule scoped by the root id; no fetches, no
 `eval`; plain ES2017). Hover or keyboard-focus a node: it, its arrows (with their labels,
 badges and dots) and its direct neighbours stay at full strength, every other node, arrow
 stroke, label, badge and dot fades to 0.18, groups and the legend to 0.5. An arrow fades
@@ -3902,8 +3902,15 @@ while pinned; clicking it again, clicking the background or Esc clears. At start
 script adds a transparent 12 px hit path over each stroke of every arrow (the file carries
 no bytes for them), and a top layer `<g class="rdg-top" pointer-events="none">` that holds
 `<use>` copies of what is lit while something is focused (arrows, dots, nodes, then labels
-and badges), so a focused item that something dimmed overlaps is seen whole; originals
-never move, so tab order and hover stay. Opacity changes take 150 ms, none under
+and badges, in paint order), so a focused item that something dimmed overlaps is seen
+whole; originals never move, so tab order and hover stay. While its copy shows, a raised
+original paints nothing (`.rdg-up`: fill and stroke opacity 0, pointer events kept), so a
+translucent fill (the tinted cards, 0.122) is not laid twice and a lit item looks exactly
+as at rest; the rule is scoped by the root id, which the copy, a clone in its own shadow
+tree, has no ancestor of. Measured in Chrome on "Classify severity" (triage flow): the
+card's fill reads (216, 232, 229) at rest and lit, and (193, 220, 213) lit without the
+rule, the darker green of the browser finding. Fill and stroke opacity rather than
+`opacity`, which eases: the original would blink back in over 150 ms when the copy goes. Opacity changes take 150 ms, none under
 `prefers-reduced-motion: reduce`. A focused node or arrow shows a 2 px outline in the
 theme's text colour, which stands out from the canvas in light, dark and mono themes.
 
@@ -3936,7 +3943,7 @@ Not yet: keyboard focus follows paint order (groups' titles, every arrow, every 
 legend).
 
 Tests: `interactive_off_writes_no_structure`, `interactive_on_wraps_every_node_arrow_label_and_badge`,
-`interactive_picks_one_effect_at_a_time`, `interactive_sequence_diagrams_stay_static`,
+`interactive_picks_one_effect_at_a_time`,
 `interactive_a_shared_trunk_stroke_names_every_member_of_its_bus` (rdg-render-svg);
 `interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema).
 Examples: `interactive_fan_services`, `interactive_triage_flow`.
@@ -4046,9 +4053,12 @@ and style): a pill with ◀ (previous), ▶ / ❚❚ (play, pause), ▶| (next) 
 style sets on the root: the canvas background at 0.92 opacity for the pill, a border in
 the theme's muted text colour, the step badge colour for the buttons, the text colour for
 the count; a button that cannot act (previous at step 0, next at the last) dims to 0.35.
-It sits 8 px inside the first canvas corner, of bottom-right, bottom-left, top-right and
-top-left, whose rectangle (4 px of air around it) overlaps no node, label, badge, group
-title, title line or legend (their `getBBox`); with none free, bottom-right. On a diagram
+It sits 8 px inside the canvas at the first free spot of: the top-right corner, the
+top-left corner, along the top edge from right to left (8 px at a time), the bottom-right
+corner, the bottom-left corner; free means its rectangle (4 px of air around it) overlaps
+no node, label, badge, group title, title line or legend (their `getBBox`); with none
+free, top-right. The top comes first because a tall diagram opens at its top: with the
+bottom first, a reader of the CI pipeline (1,432 px tall) never saw the control. On a diagram
 shown smaller than its own size (an inline SVG scaled to its column) the control grows
 by the same factor, up to 4, so it keeps its size on screen.
 
@@ -4056,7 +4066,9 @@ by the same factor, up to 4, so it keeps its size on screen.
 `aria-label` "Previous step", "Play" / "Pause", "Next step"; the count is `aria-live`) and
 work with Enter or Space. With the diagram focused (any node, arrow or button of it, or the
 diagram itself: the script makes the root focusable with `tabindex="-1"`, so a click on
-the background focuses it) ← and → step back and forth, Home and End jump to the first and
+the background focuses it; the root alone draws no focus outline, which a browser drew
+round the whole SVG on such a click, while items and buttons keep their `:focus-visible`
+rings) ← and → step back and forth, Home and End jump to the first and
 last step. Play moves to the next step at once and then every 1.6 s, and stops at the last
 step; play at the last step starts again from the first; pause holds; a manual step pauses.
 Esc or a click on the background goes back to step 0. Clicking a badge (or the raised copy
@@ -4072,8 +4084,8 @@ shared strokes' `data-edges`), the step style and only the steps script.
 
 **Where it works.** Script tier only (section 300's table): a browser opening the file,
 inline HTML parsed with the page, `<object>`. Where scripts are stripped or the SVG is an
-image nothing is drawn and the picture is the resting one. The .drawio is unchanged, and
-sequence diagrams stay static for now.
+image nothing is drawn and the picture is the resting one. The .drawio is unchanged.
+Sequence diagrams always have steps: their messages (section 304).
 
 **Off, nothing changes.** Steps off, or a diagram without steps, writes nothing for steps:
 `interactive: {steps: true}` on a diagram without badges renders exactly as without
@@ -4087,3 +4099,71 @@ Tests: `interactive_steps_play_the_badges_in_reading_order`,
 `interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
 `interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys` (rdg-schema). Example:
 `interactive_ci_pipeline`.
+
+## 304. A sequence diagram answers "who talks to this?" and plays its messages (2026-12-24)
+
+Sequence diagrams have their own renderer, so the effects of sections 300 to 303 used to
+stop at them: `interactive: true` drew the same static picture. Now they join on the same
+terms: the same root (`id`, `class="rdg"`, roles), the same style and scripts, the same
+step control; off, nothing changes (every sequence example renders to the bytes it did).
+
+**The structure (only when on).** The drawing and its paint order stay as before; the
+renderer adds wrappers. Layers in today's paint order: `rdg-groups` (participant groups,
+each `<g class="rdg-group" data-group>`), `rdg-frames` (fragments, each `<g
+class="rdg-fragment">`, and dividers), `rdg-lifelines` (lifelines, then activation bars),
+`rdg-edges` (messages), `rdg-notes`, `rdg-nodes` (participant boxes and actor figures),
+`rdg-legend`.
+
+- A participant is drawn in parts at different places in that order: its lifeline (with
+  its ✕ when destroyed), each activation bar, its box or figure. Each part is its own `<g
+  class="rdg-node" data-id="<id>">`; only the box carries the element id
+  (`rdg-<hash>-n<k>`), `tabindex="0"`, the `aria-label` and the tooltip, so keyboard focus
+  lands once per participant and ids stay unique. The highlight and steps scripts now
+  gather every element with one `data-id`, so a participant lights whole (on flowcharts a
+  node has one part and nothing changes). A lifeline gets a 12 px transparent hit line
+  from the script, as arrows do, so pointing anywhere along it works.
+- Each message is `<g class="rdg-edge" id="rdg-<hash>-e<k>" data-edge="e<k>" data-from
+  data-to data-step tabindex="0" aria-label="A to B: label">` around its path, followed by
+  its label (backdrop and text) in `<g class="rdg-label" data-edge="e<k>">`, a sibling, so
+  the paint order is the same and the label fades as other labels do. `data-step` is the
+  message's place in the script, 1-based, or its own number when the diagram is numbered.
+- A note is `<g class="rdg-note" data-over="a b">`, naming the participants it is over
+  (or beside), as written; `SeqNote::over` carries them out of the layout.
+
+**Highlight.** Hover or focus a participant (any part of it): its lifeline, bars and box,
+its messages with their labels, and the participants at their other ends stay lit, with
+the notes over any of those; everything else fades to 0.18, groups, frames and the legend
+to 0.5. Hover a message (or its label): it, its label and its two participants (with
+their notes) stay. Pin, Esc and the background click as elsewhere. Raised copies go in
+paint order (section 300), so a lit bar does not cover a lit message crossing it. CSS
+tier: hovering a part fades the participant's other parts, which CSS cannot tie together.
+
+**Tooltips.** On the participant's box: the heading, then the technology and the
+`metadata` note; on a message: "From → To: label".
+
+**Steps.** A sequence diagram always has an order, so with `steps` on (part of
+`interactive: true`) the root carries `data-steps` with every message's step in script
+order and the section 303 control walks them, one message per step: the current message,
+its label and its two participants (every part, and the notes over them) at full strength
+and raised; earlier messages and their participants at 0.5; later ones faded. A diagram
+whose script repeats a step (two messages given one `step:`) plays them together.
+Measured in Chrome on `interactive_checkout_sequence` (1,737 × 1,631 px): both top
+corners are taken (title and legend), so the control slides along the top edge to x =
+782, where the reader sees it on opening; the CI pipeline keeps the top-right corner.
+
+**Flow.** With `flow` on, every dashed message (replies, async) marches from sender to
+receiver like other dashed arrows (`class="rdg-flow"`, `--p`; a message has no anchored
+phase, so no `--o`); lifelines stay still. In the .drawio every dashed message cell gets
+`flowAnimation=1;` and nothing else changes.
+
+**Bytes.** On minus off, `interactive: true`: checkout +22,446 (27 messages, 9
+participants), login +20,563, OAuth +16,928 (style about 2.5 KB and scripts about 8.6 KB
+of that, the rest the wrappers); flow alone adds 781, 531 and 467. The fixes of this round
+(raise hides the original, paint order, multi-part nodes, notes, lifeline hits, the
+control's top-first spots, the root's outline) add 599 bytes of style and script to every
+interactive diagram with highlight, 922 with steps too; their structure is unchanged.
+
+Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,
+`interactive_sequence_off_writes_no_structure_and_flow_marches_only_dashed_messages`
+(rdg-render-svg); `flow_marks_exactly_the_dashed_messages_of_a_sequence_diagram`
+(rdg-render-drawio). Example: `interactive_checkout_sequence`.

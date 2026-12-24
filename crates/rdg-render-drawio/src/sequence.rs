@@ -226,7 +226,11 @@ pub fn render_sequence_drawio(
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;
         let label_h = lines.len() as f64 * lh;
-        let style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        // Flow (docs sections 302 and 304): a dashed message marches from sender to receiver.
+        if compiled.interactive.flow && look.dash.is_some() {
+            style.push_str("flowAnimation=1;");
+        }
         let id = format!("msg_{}", msg.edge_idx.index());
         if msg.is_self_call {
             let right = msg.from_x.max(msg.to_x) + msg.loop_w;

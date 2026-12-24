@@ -68,6 +68,8 @@ pub struct SeqNote {
     pub lines: Vec<String>,
     /// `note`, `info`, `warning`, `error` or `success`.
     pub kind: String,
+    /// The participants it is over (or beside), as written.
+    pub over: Vec<NodeIndex>,
     pub x: f64,
     pub y: f64,
     pub w: f64,
@@ -615,7 +617,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     let y = st.cursor + t.px(0.5);
                     st.cursor = y + nh + t.seq_message_gap;
                     grow(&mut ext, x0, x1);
-                    st.notes.push(SeqNote { lines, kind: kind.clone(), x: x0, y, w: x1 - x0, h: nh });
+                    st.notes.push(SeqNote { lines, kind: kind.clone(), over: over.clone(), x: x0, y, w: x1 - x0, h: nh });
                 }
                 SeqItem::Fragment { kind, sections } => {
                     let slot = st.fragments.len();

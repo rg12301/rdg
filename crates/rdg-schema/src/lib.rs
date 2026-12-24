@@ -696,7 +696,8 @@ pub struct Interactive {
     /// 302); motion, so not part of [`Self::RECOMMENDED`]. Also carried to the .drawio.
     pub flow: bool,
     /// Step-through playback of a numbered diagram's arrows, one step at a time (docs
-    /// section 303); writes nothing on a diagram without steps.
+    /// section 303), or of a sequence diagram's messages in script order (section 304);
+    /// writes nothing on a diagram without steps.
     pub steps: bool,
 }
 
@@ -1907,13 +1908,13 @@ const JSON_SCHEMA: &str = r##"{
             "highlight": { "type": "boolean", "default": false, "description": "Hover, focus or click a node or arrow: it, its arrows and its neighbours stay, the rest fades" },
             "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow" },
             "flow": { "type": "boolean", "default": false, "description": "Marching dashes on every dashed arrow, from its source to its head, also in <img> and the .drawio (flowAnimation); off under reduced motion; not part of `true`" },
-            "steps": { "type": "boolean", "default": false, "description": "Step-through playback of a numbered diagram (numbered: true or per-edge step): prev / play / next and arrow keys light one step at a time, earlier steps half lit; nothing on a diagram without steps" }
+            "steps": { "type": "boolean", "default": false, "description": "Step-through playback of a numbered diagram (numbered: true or per-edge step), or of a sequence diagram's messages: prev / play / next and arrow keys light one step at a time, earlier steps half lit; nothing on a diagram without steps" }
           },
           "additionalProperties": false
         }
       ],
       "default": false,
-      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips + steps), or a mapping that picks them (flow, the marching dashes, only this way). Off: the output is unchanged. Only flow reaches the .drawio; sequence diagrams stay static"
+      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips + steps), or a mapping that picks them (flow, the marching dashes, only this way). Off: the output is unchanged. Only flow reaches the .drawio. A sequence diagram lights a participant's lifeline and messages, and always has steps: its messages in script order"
     },
     "icons": {
       "type": "object",

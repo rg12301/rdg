@@ -246,15 +246,7 @@ pub fn render_svg(
         ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
         ("font-family", f.family.clone()),
     ];
-    if let Some(id) = &root {
-        root_attrs.push(("id", id.clone()));
-    }
-    if on {
-        root_attrs.extend([("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
-    }
-    if steps {
-        root_attrs.push(("data-steps", step_order.join(" ")));
-    }
+    interactive::root_attrs(&mut root_attrs, root.as_deref(), on, &step_order);
     open(&mut w, "svg", &root_attrs)?;
 
     // --- Background, grid, defs ------------------------------------------------------
@@ -273,9 +265,8 @@ pub fn render_svg(
         ))))?;
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
-    if let Some(id) = root.as_deref().filter(|_| fx.highlight || fx.flow || steps) {
-        let colours = interactive::StepColours { canvas: &bg, border: &theme.text.muted, button: &theme.badge.fill, text: &theme.text.primary };
-        interactive::write_effects(&mut w, id, &theme.text.primary, fx.highlight, fx.flow, steps.then_some(colours))?;
+    if let Some(id) = &root {
+        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps)?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
@@ -427,7 +418,7 @@ pub fn render_svg(
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
         if let Some(id) = root.as_deref().filter(|_| on) {
-            let mut attrs = edge_attrs(compiled, e_idx, id);
+            let mut attrs = edge_attrs(compiled, e_idx, id, compiled.graph[e_idx].step.clone());
             attrs.extend(legend_style(theme, &compiled.graph[e_idx]).filter(|_| legend_keys).map(|k| ("data-style", k)));
             open(&mut w, "g", &attrs)?;
             if fx.tooltips {
@@ -520,19 +511,12 @@ pub fn render_svg(
         let look = node_look(theme, nd);
         icon_n += 1;
         if let Some(id) = root.as_deref().filter(|_| on) {
-            let heading = interactive::plain(nd.heading());
             let mut attrs = vec![("class", "rdg-node".into()), ("id", format!("{id}-n{}", node_idx.index())), ("data-id", nd.id.clone())];
             attrs.extend(legend_category(theme, nd).filter(|_| legend_keys).map(|c| ("data-category", c)));
-            attrs.extend([("tabindex", "0".into()), ("aria-label", heading.clone())]);
+            attrs.extend([("tabindex", "0".into()), ("aria-label", interactive::plain(nd.heading()))]);
             open(&mut w, "g", &attrs)?;
             if fx.tooltips {
-                // The heading, then the technology and the `metadata` note, one per line.
-                let lines: Vec<String> = [Some(heading), nd.technology.as_deref().map(interactive::plain), nd.metadata.as_deref().map(str::trim).map(String::from)]
-                    .into_iter()
-                    .flatten()
-                    .filter(|l| !l.is_empty())
-                    .collect();
-                tooltip(&mut w, &lines.join("\n"))?;
+                tooltip(&mut w, &node_tip(nd))?;
             }
         }
         draw_node(&mut w, theme, tokens, nd, nl, &look, icon_n, &shadow_attr)?;
@@ -643,14 +627,24 @@ pub fn render_svg(
 }
 
 /// `<title>` as the first child of an item group: its tooltip (docs section 300).
-fn tooltip(w: &mut W, text: &str) -> Result<()> {
+pub(crate) fn tooltip(w: &mut W, text: &str) -> Result<()> {
     open(w, "title", &[])?;
     w.write_event(Event::Text(BytesText::new(text)))?;
     close(w, "title")
 }
 
+/// A node's tooltip: the heading, then the technology and the `metadata` note, one per line.
+pub(crate) fn node_tip(nd: &rdg_graph::NodeData) -> String {
+    let lines: Vec<String> = [Some(interactive::plain(nd.heading())), nd.technology.as_deref().map(interactive::plain), nd.metadata.as_deref().map(str::trim).map(String::from)]
+        .into_iter()
+        .flatten()
+        .filter(|l| !l.is_empty())
+        .collect();
+    lines.join("\n")
+}
+
 /// An arrow in words, its ends joined by `join`: `Web app to api-gateway: HTTPS`.
-fn edge_words(compiled: &CompiledGraph, e: EdgeIndex, join: &str) -> String {
+pub(crate) fn edge_words(compiled: &CompiledGraph, e: EdgeIndex, join: &str) -> String {
     let name = |n: petgraph::stable_graph::NodeIndex| interactive::plain(compiled.graph[n].heading());
     let mut s = interactive::user_ends(compiled, e).map_or_else(String::new, |(a, b)| format!("{}{join}{}", name(a), name(b)));
     if let Some(label) = compiled.graph[e].label.as_deref().map(interactive::plain).filter(|l| !l.is_empty()) {
@@ -659,14 +653,14 @@ fn edge_words(compiled: &CompiledGraph, e: EdgeIndex, join: &str) -> String {
     s
 }
 
-/// Attributes of an arrow's group (docs section 300).
-fn edge_attrs(compiled: &CompiledGraph, e: EdgeIndex, root: &str) -> Vec<(&'static str, String)> {
+/// Attributes of an arrow's group (docs section 300); `step` is its `data-step`.
+pub(crate) fn edge_attrs(compiled: &CompiledGraph, e: EdgeIndex, root: &str, step: Option<String>) -> Vec<(&'static str, String)> {
     let k = e.index();
     let mut a = vec![("class", "rdg-edge".into()), ("id", format!("{root}-e{k}")), ("data-edge", format!("e{k}"))];
     if let Some((s, t)) = interactive::user_ends(compiled, e) {
         a.extend([("data-from", compiled.graph[s].id.clone()), ("data-to", compiled.graph[t].id.clone())]);
     }
-    a.extend(compiled.graph[e].step.clone().map(|s| ("data-step", s)));
+    a.extend(step.map(|s| ("data-step", s)));
     a.extend([("tabindex", "0".into()), ("aria-label", edge_words(compiled, e, " to "))]);
     a
 }
@@ -1047,6 +1041,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
     use rdg_graph::build_graph;
     use rdg_layout::{LayoutConfig, compute_layout};
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
@@ -1680,11 +1675,73 @@ edges:
         assert!(on.contains("rdg-js") && !on.contains("data-step") && !on.contains("rdg-step") && !on.contains("rdg-ctl"), "{on}");
     }
 
+    // A reply and a self-call, a note over two participants, an actor, a fragment.
+    const SEQUENCE_YAML: &str = "participants: [{id: a, label: Alice, technology: Web}, {id: b, label: Bob}, {id: c, label: Carol, type: actor}]\n\
+        sequence:\n\
+        - {from: a, to: b, label: ask}\n\
+        - {note: thinking, over: [a, b]}\n\
+        - alt: ok\n  steps:\n    - {from: b, to: c, label: forward}\n    - {from: c, to: b, label: done, style: reply}\n  else:\n    label: busy\n    steps:\n      - {from: b, to: b, label: wait}\n\
+        - {from: b, to: a, label: answer, style: reply}\n";
+
     #[test]
-    fn interactive_sequence_diagrams_stay_static() {
-        let yaml = "interactive: true\ndiagram_type: sequence\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, label: hi}]\n";
-        let off = yaml.replacen("interactive: true", "interactive: false", 1);
-        assert_eq!(render(&DiagramPayload::from_yaml(yaml).unwrap(), "light"), render(&DiagramPayload::from_yaml(&off).unwrap(), "light"));
+    fn interactive_sequence_lights_participants_and_steps_through_messages() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{SEQUENCE_YAML}")).unwrap(), "light");
+        let els = elements(&svg);
+        let ids: Vec<&str> = els.iter().filter_map(|(_, a)| a.get("id").map(String::as_str)).collect();
+        assert_eq!(ids.iter().collect::<HashSet<_>>().len(), ids.len(), "ids unique: {ids:?}");
+        let people = ["a", "b", "c"];
+        // Every part of a participant names it; one part per participant takes focus.
+        let nodes = with_class(&els, "rdg-node");
+        assert!(nodes.iter().all(|n| people.contains(&n["data-id"].as_str())), "{nodes:?}");
+        let focus: Vec<&str> = nodes.iter().filter(|n| n.contains_key("tabindex")).map(|n| n["data-id"].as_str()).collect();
+        assert_eq!(focus, people, "one focusable box per participant");
+        assert!(nodes.len() > 2 * people.len(), "lifelines and bars are parts too: {}", nodes.len());
+        assert!(svg.contains("<title>Alice\nWeb</title>"), "{svg}");
+        // Every message names real participants and is the next step of the script.
+        let edges = with_class(&els, "rdg-edge");
+        assert_eq!(edges.len(), 5);
+        for (k, e) in edges.iter().enumerate() {
+            assert!(people.contains(&e["data-from"].as_str()) && people.contains(&e["data-to"].as_str()), "{e:?}");
+            assert_eq!(e["data-step"], (k + 1).to_string(), "{e:?}");
+        }
+        assert_eq!(els[0].1["data-steps"], "1 2 3 4 5");
+        assert!(svg.contains("<title>Bob → Alice: answer</title>"), "{svg}");
+        let edge_keys: HashSet<&str> = edges.iter().map(|e| e["data-edge"].as_str()).collect();
+        let labels = with_class(&els, "rdg-label");
+        assert_eq!(labels.len(), 5);
+        assert!(labels.iter().all(|l| edge_keys.contains(l["data-edge"].as_str())), "{labels:?}");
+        let notes = with_class(&els, "rdg-note");
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0]["data-over"], "a b");
+        assert_eq!(with_class(&els, "rdg-fragment").len(), 1);
+        for layer in ["rdg-frames", "rdg-lifelines", "rdg-edges", "rdg-notes", "rdg-nodes"] {
+            assert_eq!(with_class(&els, layer).len(), 1, "{layer}");
+        }
+        let defs = &svg[svg.find("<defs>").unwrap()..svg.find("</defs>").unwrap()];
+        assert!(defs.contains(".rdg-up *{fill-opacity:0;stroke-opacity:0}") && defs.contains("rdg-ctl") && defs.contains("rdg-js"), "{defs}");
+        // A numbered diagram steps by its own numbers.
+        let numbered = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\nnumbered: true\n{SEQUENCE_YAML}")).unwrap(), "light");
+        let steps: Vec<String> = with_class(&elements(&numbered), "rdg-edge").iter().map(|e| e["data-step"].clone()).collect();
+        assert_eq!(steps, ["1", "2", "3", "4", "5"]);
+        assert!(numbered.contains("data-steps=\"1 2 3 4 5\"") && !numbered.contains("<title>") && !numbered.contains("rdg-js"), "{numbered}");
+    }
+
+    #[test]
+    fn interactive_sequence_off_writes_no_structure_and_flow_marches_only_dashed_messages() {
+        let plain = render(&DiagramPayload::from_yaml(SEQUENCE_YAML).unwrap(), "light");
+        assert_eq!(render(&DiagramPayload::from_yaml(&format!("interactive: false\n{SEQUENCE_YAML}")).unwrap(), "light"), plain);
+        assert!(!plain.contains("rdg-") && !plain.contains("tabindex"), "{plain}");
+        let flow = render(&DiagramPayload::from_yaml(&format!("interactive: {{flow: true}}\n{SEQUENCE_YAML}")).unwrap(), "light");
+        assert!(flow.contains("@keyframes") && !flow.contains("class=\"rdg\"") && !flow.contains("<script"), "{flow}");
+        let paths: Vec<HashMap<String, String>> = elements(&flow).into_iter().filter(|(n, a)| n == "path" && a.contains_key("marker-end")).map(|(_, a)| a).collect();
+        assert_eq!(paths.len(), 5);
+        for p in &paths {
+            assert_eq!(p.contains_key("stroke-dasharray"), p.get("class").is_some_and(|c| c == "rdg-flow"), "{p:?}");
+            assert_eq!(p.contains_key("stroke-dasharray"), p.get("style").is_some_and(|s| s.starts_with("--p:")), "{p:?}");
+        }
+        assert_eq!(paths.iter().filter(|p| p.contains_key("stroke-dasharray")).count(), 2, "the two replies");
+        // Lifelines are dashed too, but they do not march.
+        assert_eq!(flow.matches("rdg-flow").count(), 3, "two strokes and the rule");
     }
 
     #[test]

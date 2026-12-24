@@ -59,6 +59,15 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     a background click goes back to the resting picture; a badge click jumps to its
     step. Steps read in badge order (`16a` after `16`), a set's members as one step.
     A diagram without steps gets nothing; docs section 303.
+  - *Interactive sequence diagrams*: `interactive: true` now reaches sequence diagrams:
+    hover, tab to or click a participant and its lifeline, bars, messages and the
+    participants it talks to stay lit (with the notes over them); hover a message for
+    it and its two ends; tooltips name participants and messages; the step control
+    walks the messages in script order, one per step; with `flow`, replies and async
+    messages march (in the .drawio too). A lit item now looks exactly as at rest (its
+    raised copy no longer doubles a tinted fill), the step control opens at the top of
+    a tall diagram, and a background click no longer outlines the whole SVG; docs
+    section 304.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the
