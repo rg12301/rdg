@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -21,6 +21,7 @@ mod timeline;
 mod sankey;
 mod treemap;
 mod tree;
+mod venn;
 pub mod scale;
 mod scatter;
 pub mod scene;
@@ -125,6 +126,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Quadrant => quadrant::issues(payload),
         ChartKind::Tree => tree::issues(payload, theme.chart.palette.len()),
         ChartKind::Gitgraph => gitgraph::issues(payload, theme.chart.palette.len()),
+        ChartKind::Venn => venn::issues(payload),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
@@ -135,13 +137,16 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
-        ChartKind::Gitgraph => {
+        ChartKind::Gitgraph | ChartKind::Venn => {
             issues.extend(not_for(&name, &other_kinds_data(payload)));
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
     }
     if kind != ChartKind::Gitgraph {
         issues.extend(not_for(&name, &[("commits", !payload.commits.is_empty())]));
+    }
+    if kind != ChartKind::Venn {
+        issues.extend(not_for(&name, &[("sets", !payload.sets.is_empty()), ("overlaps", !payload.overlaps.is_empty())]));
     }
     issues
 }
@@ -171,5 +176,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Quadrant => Ok(quadrant::layout(payload, &ctx)),
         ChartKind::Tree => Ok(tree::layout(payload, &ctx)),
         ChartKind::Gitgraph => Ok(gitgraph::layout(payload, &ctx)),
+        ChartKind::Venn => Ok(venn::layout(payload, &ctx)),
     }
 }

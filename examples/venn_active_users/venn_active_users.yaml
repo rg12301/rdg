@@ -1,0 +1,10 @@
+# How many of a product's monthly users come on both the web and the mobile app: a
+# quarter of web users also use the app, two fifths of app users also use the web.
+diagram_type: venn
+title: Monthly active users by platform
+description: Signed-in users in November 2026; circles are sized by their counts.
+sets:
+  - {id: web, label: Web, size: 48200}
+  - {id: mobile, label: Mobile app, size: 31500}
+overlaps:
+  - {sets: [web, mobile], size: 12900, label: Both}

@@ -4718,3 +4718,67 @@ inks. Test: `errors_name_the_entry`,
 `labels_meet_no_label_dot_or_connector`, `vertical_runs_time_down_and_lanes_across`
 (rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
 `test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch` (cli).
+
+## 214. A venn's circles are as big as their sets, and its labels keep to their regions (2026-12-24)
+
+A venn diagram (`diagram_type: venn`) draws two or three `sets` as circles and their
+`overlaps` as the regions between them. With a `size` on every set the drawing is
+area-proportional, because a reader judges a circle by its area: each radius is
+√(size/π), and two circles stand at the distance where their lens has the overlap's
+area, found by bisection on the closed-form lens area (it falls as the circles part),
+so two sets are exact. Three circles have three distances but seven regions to match,
+so they cannot always be exact: as venn.js does, the third circle starts where its two
+distances put it, and Nelder–Mead then moves the second and third circles to the least
+squared error over every region (the regions found by inclusion–exclusion from the
+pair lenses and the three-circle common area, which is the polygon of the crossings
+inside all three plus a circular segment per arc). The fit is measured as eulerr's
+`diagError`, the largest difference between a region's share of the drawing and its
+share of the data; above 1 % the chart says so in a note naming the region, its drawn
+size and its wanted size. Sets that share nothing stand apart, and a set wholly inside
+another sits halfway between concentric and touching, so no edges meet at a point.
+Without sizes the classic drawing is used: equal circles one radius apart (two sets) or
+on an equilateral triangle (three). The first set is on the left, the second level
+with it on the right, the third below.
+
+Circles are palette fills at `venn.opacity` (25 %; 35 % on dark canvases, where a
+quarter of a hue vanishes) in a 2 px ring of the canvas colour, so every edge reads
+across the others' fills; in draw.io each is an ellipse vertex with `fillOpacity`, so
+it stays editable. A set's name (bold) and size stand outside its circle, on the side
+away from the other circles' centre, and turn by 5° steps until they clear every circle
+and other label, so a name never lies across an intersection. Every region with items
+shows its own count, the part only those sets hold (a pair's size less what all three
+share; a set's size less its overlaps), with the overlap's `label` above it, at the
+point of the region farthest from every edge for a box of that size (a grid of 80 by
+80 over the region's bounds, refined once), in the ink that reads on the blended fill
+there. A label that does not fit inside stands outside all circles, as close as it can
+to the region, on a leader from the region's pole of inaccessibility. Four or more sets
+are an error: an area-proportional venn past three sets is an unsolved problem (and
+circles cannot show every overlap), so the hint suggests an UpSet-style bar chart. An
+overlap larger than one of its sets, naming an unknown set (with a did-you-mean), or
+leaving a region below zero (overlaps that take more than a set holds, a triple larger
+than one of its pairs) is an error; so is a size on some sets and not others.
+
+Measured on the examples: two sets (48.2K web and 31.5K app users sharing 12.9K) have a
+lens within 0.01 % of its size; three sets (96, 71 and 38 services, pairs 44, 23 and 19,
+14 in all three) fit within 1.7 % of the whole, the worst region the 5 services only in
+No runbook and No on-call rotation, drawn as 2.7, and the chart notes it. Every region
+count of both fits inside its region with no leader. Sources: Frederickson, venn.js
+(`distanceFromIntersectArea`, `intersectionArea`, the greedy start and Nelder–Mead
+refinement); Wilkinson (2012), "Exact and approximate area-proportional circular Venn
+and Euler diagrams", *IEEE TVCG* 18(2), and Larsson's eulerr (`diagError`, region
+loss); Micallef & Rodgers (2014), "eulerAPE"; Chow & Ruskey (2004), "Drawing
+area-proportional Venn and Euler diagrams"; Lex et al. (2014), "UpSet: Visualization of
+Intersecting Sets"; the dataviz rules (translucent fills with a 2 px surface ring,
+direct labels in text inks). Test: `the_lens_formula_matches_a_numeric_count`,
+`three_circles_share_what_a_grid_count_finds`,
+`two_sets_overlap_by_their_size_within_half_a_percent`,
+`three_sets_fit_their_overlaps_and_say_when_they_cannot`,
+`no_sizes_draws_the_classic_symmetric_venn`,
+`circles_are_translucent_palette_fills_in_a_surface_ring`,
+`set_names_stay_outside_every_circle_and_region_labels_inside_theirs`,
+`a_region_too_small_for_its_label_takes_a_leader`,
+`four_sets_are_refused_with_the_reason_and_an_alternative`,
+`an_overlap_larger_than_a_set_or_naming_an_unknown_one_is_refused`,
+`sizes_that_leave_a_region_below_zero_are_refused` (rdg-chart),
+`a_venn_payload_reads_sets_in_long_and_short_form` (rdg-schema),
+`test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets` (cli).

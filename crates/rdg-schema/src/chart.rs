@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +46,8 @@ pub enum ChartKind {
     Tree,
     /// Commits on branch lanes along time, with branch-offs and merges.
     Gitgraph,
+    /// Two or three sets as overlapping circles, sized by their counts when given.
+    Venn,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -229,6 +231,12 @@ pub struct ChartPayload {
     /// Git graphs: the history, oldest first: commits, merges and cherry-picks.
     #[serde(default)]
     pub commits: Vec<CommitDef>,
+    /// Venn: the two or three sets, each a circle.
+    #[serde(default)]
+    pub sets: Vec<VennSet>,
+    /// Venn: what two or three sets share.
+    #[serde(default)]
+    pub overlaps: Vec<VennOverlap>,
 }
 
 /// One node of a tree in the flat form: an `id`, its `label` and the `parent` it
@@ -249,6 +257,64 @@ pub struct PersonDef {
     /// Card colour of its branch (honoured when the theme allows custom colours).
     #[serde(default, alias = "colour")]
     pub color: Option<String>,
+}
+
+/// One venn set: a map, or a plain label when it has no size.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VennSet {
+    /// What `overlaps` name it by (default: the label).
+    pub id: String,
+    pub label: String,
+    /// How many items it holds; every set has one (area-proportional) or none (the
+    /// classic symmetric drawing).
+    pub size: Option<f64>,
+    /// Fill colour (honoured when the theme allows custom colours).
+    pub color: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VennSetDef {
+    #[serde(default, deserialize_with = "opt_scalar")]
+    id: Option<String>,
+    #[serde(default, alias = "name", deserialize_with = "opt_scalar")]
+    label: Option<String>,
+    #[serde(default, alias = "value")]
+    size: Option<f64>,
+    #[serde(default, alias = "colour")]
+    color: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for VennSet {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let v = serde_yaml::Value::deserialize(d)?;
+        if !v.is_mapping() {
+            let label = scalar_text(&v)?;
+            return Ok(VennSet { id: label.clone(), label, size: None, color: None });
+        }
+        let s: VennSetDef = serde_yaml::from_value(v).map_err(de::Error::custom)?;
+        let (id, label) = match (s.id, s.label) {
+            (Some(id), Some(label)) => (id, label),
+            (Some(one), None) | (None, Some(one)) => (one.clone(), one),
+            (None, None) => return Err(de::Error::custom("a set needs an `id` or a `label`")),
+        };
+        Ok(VennSet { id, label, size: s.size, color: s.color })
+    }
+}
+
+/// The items two or three venn sets share.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VennOverlap {
+    /// The ids of the sets that share them (two or three).
+    #[serde(deserialize_with = "scalar_labels")]
+    pub sets: Vec<String>,
+    /// How many items all of `sets` share (those shared with a third set included).
+    #[serde(default, alias = "value")]
+    pub size: Option<f64>,
+    /// Text in the region (with the size under it, when given).
+    #[serde(default, alias = "name", deserialize_with = "opt_scalar")]
+    pub label: Option<String>,
 }
 
 /// One sankey flow.
@@ -825,6 +891,7 @@ impl ChartPayload {
             "quadrant" => Ok(ChartKind::Quadrant),
             "tree" | "orgchart" => Ok(ChartKind::Tree),
             "gitgraph" => Ok(ChartKind::Gitgraph),
+            "venn" => Ok(ChartKind::Venn),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -970,9 +1037,44 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     },
     "branch_colors": { "type": "boolean", "default": false, "description": "Trees: tint each top-level branch's cards in its palette colour (default: one neutral card)" },
     "commits": { "type": "array", "items": { "$ref": "#/definitions/git_commit" }, "description": "Git graphs: the history, oldest first; each entry a commit on `branch` (default: the branch of the entry before, main at first), a merge (`merge` + `into`) or a cherry-pick; a new branch starts from `from` (default: the branch of the entry before)" },
+    "sets": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "description": "Venn: the 2 or 3 sets (past 3, circles cannot show every overlap: use an UpSet-style bar chart), each a circle; with sizes on every set the circles are area-proportional, with none the classic symmetric drawing",
+      "items": {
+        "oneOf": [
+          { "type": ["string", "number"], "description": "A set with no size, named by its label" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": ["string", "number"], "description": "What overlaps name it by (default: the label)" },
+              "label": { "type": ["string", "number"], "description": "Shown outside the circle" },
+              "size": { "type": "number", "exclusiveMinimum": 0, "description": "How many items the set holds (the circle's area)" },
+              "color": { "type": "string", "description": "Fill colour (themes with custom_colors only)" }
+            }
+          }
+        ]
+      }
+    },
+    "overlaps": {
+      "type": "array",
+      "description": "Venn: what sets share; a pair not listed shares nothing",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sets"],
+        "properties": {
+          "sets": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": ["string", "number"] }, "description": "The ids of the sets that share the items" },
+          "size": { "type": "number", "minimum": 0, "description": "How many items all of them share (at most each set's size; a pair's includes what the third set shares too)" },
+          "label": { "type": ["string", "number"], "description": "Text in the region, over its size" }
+        }
+      }
+    },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -987,7 +1089,8 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["scatter", "bubble"] } } }, "then": { "anyOf": [{ "required": ["series"] }, { "required": ["points"] }] } },
       { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["gitgraph"] } } }, "then": { "required": ["commits"] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["gitgraph"] } } }, "then": { "required": ["commits"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["venn"] } } }, "then": { "required": ["sets"] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -1211,6 +1314,18 @@ mod tests {
         assert_eq!((q.people[1].label.as_str(), q.people[1].parent.as_deref()), ("CTO", Some("1")));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: tree\npeople: [{label: a, parnt: b}]\n").unwrap_err());
         assert!(e.contains("did you mean `parent`"), "{e}");
+    }
+
+    #[test]
+    fn a_venn_payload_reads_sets_in_long_and_short_form() {
+        let p = ChartPayload::from_yaml("diagram_type: venn\nsets: [{id: fe, label: Frontend, size: 12}, {label: Backend, size: 15}, 2026]\noverlaps: [{sets: [fe, Backend], size: 5, label: Full-stack}]\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Venn);
+        assert_eq!(p.sets[0], VennSet { id: "fe".into(), label: "Frontend".into(), size: Some(12.0), color: None });
+        assert_eq!((p.sets[1].id.as_str(), p.sets[2].id.as_str(), p.sets[2].size), ("Backend", "2026", None));
+        assert_eq!(p.overlaps[0], VennOverlap { sets: vec!["fe".into(), "Backend".into()], size: Some(5.0), label: Some("Full-stack".into()) });
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: venn\nsets: [{label: a, sise: 1}]\n").unwrap_err());
+        assert!(e.contains("did you mean `size`"), "{e}");
+        assert!(ChartPayload::from_yaml("diagram_type: venn\nsets: [{size: 1}]\n").is_err(), "a set needs an id or a label");
     }
 
     #[test]

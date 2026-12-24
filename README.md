@@ -131,6 +131,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     branch-offs and merges as rounded elbows in the moving branch's colour, merge
     commits as rings, and labels spread so none meets another or a line; across or
     `orientation: vertical`; errors name the entry; docs section 213.
+  - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles in a
+    surface ring, area-proportional when sized (two sets exact by bisection, three by
+    minimising the error over every region, with a note when a region is off by more
+    than 1 % of the whole) and the classic symmetric drawing otherwise; set names sit
+    outside their circles, region counts at each region's most open point or on a
+    leader; 4 or more sets, an overlap larger than a set, or an unknown set is an
+    error; docs section 214.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

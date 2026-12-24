@@ -136,6 +136,7 @@ pub struct ChartTheme {
     pub quadrant: ChartQuadrant,
     pub tree: ChartTree,
     pub gitgraph: ChartGitgraph,
+    pub venn: ChartVenn,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -446,6 +447,25 @@ pub struct ChartGitgraph {
     /// Dash of the lines of branches past the fourth when the theme hatches (its greys
     /// repeat there).
     pub hatch_dash: String,
+}
+
+/// Venn diagrams: translucent circles in a surface ring, set names outside them and
+/// region labels inside their regions (text in the value-label and axis inks).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartVenn {
+    /// Fill opacity of a circle (palette slots 1–3), so overlaps read through.
+    pub opacity: f64,
+    /// Ring in the surface colour around every circle, px.
+    pub ring: f64,
+    /// A set's name (bold) and, under it, its size.
+    pub name_size: f64,
+    /// A region's label and size.
+    pub region_size: f64,
+    /// Circle to set name, and region label to its leader's box, px.
+    pub gap: f64,
+    /// Room a region label keeps from every circle edge, px.
+    pub padding: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1748,3 +1748,29 @@ fn test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("commits[3].merge") && stderr.contains("feature/login"), "stderr: {stderr}");
 }
+
+#[test]
+fn test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets() {
+    let yaml = "diagram_type: venn\nsets:\n  - {id: web, label: Web, size: 48200}\n  - {id: app, label: Mobile app, size: 31500}\noverlaps:\n  - {sets: [web, app], size: 12900, label: Both}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_venn.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert_eq!(svg.matches("<circle").count(), 2);
+    assert!(svg.contains(">Web<") && svg.contains(">Both<") && svg.contains(">12.9K<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_venn.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(xml.matches("ellipse;").count(), 2, "circles are editable ellipses");
+    assert!(xml.contains("fillOpacity="));
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: venn chart"));
+
+    let output = run_with_stdin(&["-o", "unused.svg"], "diagram_type: venn\nsets: [a, b, c, d]\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("UpSet"), "stderr: {stderr}");
+}

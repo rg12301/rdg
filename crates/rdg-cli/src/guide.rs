@@ -722,7 +722,7 @@ CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
-`bubble`), `quadrant` or `tree` (alias `orgchart`). It has no nodes, edges or groups; title, description, theme,
+`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph` or `venn`. It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -1062,6 +1062,22 @@ GIT GRAPH
   Errors  Each names its entry: a merge of an unknown branch (commits[5].merge),
           a merge into itself or of nothing new, `from` naming a branch that does
           not exist yet, a duplicate id, a cherry-pick of an unknown id.
+
+VENN
+  diagram_type: venn
+  units: services                      # optional, after every set size
+  sets:                                # 2 or 3; 4 or more is an error (use a bar chart)
+    - {id: slo, label: No SLO, size: 96}
+    - {id: runbook, label: No runbook, size: 71}   # or just `No runbook`: no sizes at all
+  overlaps:
+    - {sets: [slo, runbook], size: 44, label: Both}   # everything the sets share
+
+  With a size on every set the circles are area-proportional: two sets exactly, three
+  as close as circles allow (a note says when a region is off by more than 1 %). With
+  no sizes the classic symmetric drawing is used. Set names sit outside their circles;
+  each region shows its label and its own count (a pair's size less what all three
+  share), outside on a leader when it does not fit. An overlap larger than one of its
+  sets, or naming an unknown set, is an error.
 ";
 
 pub fn text(topic: Topic) -> String {
