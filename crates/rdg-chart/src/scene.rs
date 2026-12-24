@@ -497,8 +497,8 @@ impl Text {
 }
 
 impl Shape {
-    /// Box `(x0, y0, x1, y1)` the shape covers (text: its estimated line box; rotation
-    /// ignored, no chart rotates text).
+    /// Box `(x0, y0, x1, y1)` the shape covers (text: its estimated line box, turned
+    /// about `(x, y)` when it is).
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
         match self {
             Shape::Rect(r) => (r.x, r.y, r.x + r.w, r.y + r.h),
@@ -508,7 +508,14 @@ impl Shape {
             Shape::Circle(c) => (c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r),
             // The whole disc: a slice's draw.io cell is the circle's box.
             Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
-            Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
+            Shape::Text(t) if t.rotate == 0.0 => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
+            Shape::Text(t) => {
+                let (sin, cos) = t.rotate.to_radians().sin_cos();
+                let (l, tp) = (t.left() - t.x, t.top() - t.y);
+                let turn = |(dx, dy): (f64, f64)| (t.x + dx * cos - dy * sin, t.y + dx * sin + dy * cos);
+                let corners = [(l, tp), (l + t.width, tp), (l, tp + t.height), (l + t.width, tp + t.height)].map(turn);
+                corners.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y)))
+            }
             Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => (c.x, c.y, c.x + c.w, c.y + c.h),
             Shape::Gradient(g) => (g.x, g.y, g.x + g.w, g.y + g.h),
             Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),

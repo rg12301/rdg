@@ -120,8 +120,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
     value (`units`) at its top-left when that fits, else with as much as fits (the
     name broken at `-`, `_` or capitals, cut short, a one-word name too, to 4
-    letters or 60 %, or the value alone); a stated parent value that is not its
-    children's sum is an error naming both; docs sections 211, 230 and 237.
+    letters or 60 %, or the value alone), turned to read bottom to top on a tall tile
+    where that shows more; a stated parent value that is not its children's sum is an
+    error naming both; docs sections 211, 230, 237 and 239.
   - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
     three series of points on two nice'd value axes with no forced zero (either one
     logarithmic with `log: true`), translucent markers in a surface ring (each series

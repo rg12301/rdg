@@ -5994,3 +5994,61 @@ at hand. Test: `a_hatched_band_or_slice_gets_a_pattern_cell_of_its_own_shape`
 hatched band or slice has one pattern cell after it, on its geometry and outline, in
 its hatch, and the file holds one pattern cell per hatched mark; on the old code the
 first band has none).
+
+## 239. A treemap tile's text runs the way the tile does (2026-12-24)
+
+Section 237 kept every tile's text level and cut the name of a tall narrow tile short,
+or showed its value alone. The user asked for treemap text to follow the tile's
+direction and size instead, so for treemap leaves this supersedes 237's clause that
+weighed turning the name 90° and left it out: the house rule that chart text never
+turns yields here, for treemap leaves only. Group headers stay level, and every other
+kind keeps its text level as before (bar, heatmap, waterfall and quadrant still say
+so).
+
+Now a leaf's label ladder (sections 230 and 237: name over value; name alone; cut name
+over value, then cut name alone; value alone; nothing) runs twice: level, in the
+tile's inner width × height, and turned a quarter to read bottom to top, in its inner
+height × width. The label turns only when that shows more, judged in this order: a
+full name beats a cut one; a name with its value beats a name alone; any name beats
+the value alone; the value beats nothing; then, of two cut names, the one keeping more
+letters. A tie stays level, so wide and square tiles, and every tile that already
+shows its full name and value level, do not change. The cut-name rules, the padding,
+the ink chosen by contrast and the tooltip are as before, in whichever direction wins.
+A turned label starts at the tile's bottom-left corner, inside the padding, and reads
+upward, mirroring the level label's top-left start: the name's line comes first,
+nearest the left edge, the value's line to its right. On a hatched (mono) tile the
+chip of plain fill turns with the text, standing at the bottom-left, so the hatch
+still never runs through it.
+
+In the SVG each turned line is `rotate(-90 x y)` about its own start, through the
+scene text's existing `rotate` field. In draw.io the tile is still one editable cell
+holding its lines, with `horizontal=0`: draw.io's source lays such a label out in the
+cell's box with its sides swapped and turns it -90° about the box's centre
+(`mxCellRenderer.getLabelBounds` swaps the bounds for `isPaintBoundsInverted`,
+`mxShape.getTextRotation` adds `mxText.verticalTextRotation`, -90), so with
+`align=left` and `verticalAlign=top` the label's left is the box's bottom and its top
+the box's left; the writer measures `spacingLeft` from the bottom and `spacingTop`
+from the left edge, which puts the text where the SVG has it (draw.io 33.0.9,
+`mxgraph/src/view/mxCellRenderer.js`, `shape/mxShape.js`, `shape/mxText.js`). The
+rectangle itself is not inverted (`mxShape.isPaintBoundsInverted` follows `direction`
+only). Not checked by eye: no draw.io renderer was at hand.
+
+Measured on the examples (the same in all four themes), before and after, tiles
+showing their full name, a cut name, their value alone, and turned text: lines of Rust
+in rdg 30, 9, 4, 0 to 40, 3, 0, 11 (annotate, spread, sankey and sugiyama now show
+their names with their values; dispa… keeps one more letter than disp…, over its
+value; sequence, mindmap, time and main, which showed only numbers, and scene, which
+showed sce… over its value, now show their whole names alone; render-svg's other shows
+"other 858"; timel… and heatm… are wide tiles and stay level and cut); the cloud bill
+12, 2, 1, 0 to 14, 1, 0, 2 (NAT gateways shows its whole name over 16, where it was cut
+to "gatewa…"; Backups shows its name where it showed 9; Load balance… stays level).
+A tile that now shows its name without its value still names it, with the value, on
+hover. Test: `a_tall_narrow_tile_turns_its_label_when_that_shows_more` (a 44 × 120 px
+leaf named "sugiyama" shows its whole name over its value, turned, where section 237
+showed "sugi…"; the same tile lying down and a square one stay level; in a chart the
+turned lines start at the tile's bottom-left), `labels_never_exceed_their_cell`, now
+over turned boxes in all four themes (and every mono chip inside its tile), and, in
+rdg-render-drawio, `a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left`
+(a turned leaf's cell, or its mono chip, carries `horizontal=0` with its insets from the
+bottom and left edges; level cards carry none). On the old code the first test shows
+"sugi…" level and the draw.io test finds no turned cell.

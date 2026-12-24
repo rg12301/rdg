@@ -325,7 +325,11 @@ fn card_value(c: &Card) -> String {
 }
 
 /// A card's box (filled and rounded, or a rule along its bottom edge) and its text,
-/// inset from the box as the scene places it.
+/// inset from the box as the scene places it. Text turned -90° (a treemap tile's, read
+/// bottom to top) is `horizontal=0`: draw.io lays the label out in the box with its
+/// sides swapped and turns it -90° about the box's centre (`mxCellRenderer.getLabelBounds`,
+/// `mxText.verticalTextRotation`), so the label's left is the box's bottom, its top the
+/// box's left, and the insets are measured from those edges.
 fn card_style(c: &Card, font: &str) -> String {
     let mut style = match (&c.fill, &c.underline) {
         (Some(fill), _) if c.radius > 0.0 => format!("rounded=1;absoluteArcSize=1;arcSize={};fillColor={fill};strokeColor=none;", num(2.0 * c.radius)),
@@ -340,12 +344,20 @@ fn card_style(c: &Card, font: &str) -> String {
             Anchor::Middle => "center",
             Anchor::End => "right",
         };
+        // The text's start, end and top, each as its distance in from the box's edge.
+        let (start, end, top) = if t.rotate == -90.0 {
+            style.push_str("horizontal=0;");
+            let start = t.y - (t.left() - t.x);
+            (c.y + c.h - start, start - t.width - c.y, t.x + t.top() - t.y - c.x)
+        } else {
+            (t.left() - c.x, c.x + c.w - t.left() - t.width, t.top() - c.y)
+        };
         let _ = write!(
             style,
             "align={align};spacingLeft={};spacingRight={};spacingTop={};fontFamily={font};fontSize={};fontColor={};fontStyle={};lineHeight={};",
-            num((t.left() - c.x).max(0.0)),
-            num((c.x + c.w - t.left() - t.width).max(0.0)),
-            num(t.top() - c.y),
+            num(start.max(0.0)),
+            num(end.max(0.0)),
+            num(top),
             num(t.size),
             t.color,
             u8::from(t.bold),
@@ -593,6 +605,29 @@ mod tests {
                     _ => 0,
                 }).sum::<usize>(), "{theme}: one pattern cell per hatched mark");
             }
+        }
+    }
+
+    #[test]
+    fn a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left() {
+        let yaml = "diagram_type: treemap\nitems:\n  - {label: Big, value: 230}\n  - {label: Thin, children: [{label: sugiyama, value: 9}, {label: sequence, value: 8}]}\n";
+        for theme in ["light", "mono-light"] {
+            let payload = rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap();
+            let scene = rdg_chart::layout(&payload, &rdg_render_core::theme::Theme::builtin(theme).unwrap()).unwrap();
+            let x = render_chart_drawio(&scene).unwrap();
+            let mut turned = 0;
+            for (n, item) in scene.items.iter().enumerate() {
+                let Shape::Card(c) = &item.shape else { continue };
+                let (style, _) = cell(&x, &format!("chart-{}", n + 1)).unwrap();
+                if c.lines.first().is_none_or(|t| t.rotate == 0.0) {
+                    assert!(!style.contains("horizontal=0;"), "{theme}: level text stays level: {style}");
+                    continue;
+                }
+                turned += 1;
+                // Read bottom to top, 4 px in from the tile's bottom (the label's left) and left edge (its top).
+                assert!(style.contains("horizontal=0;align=left;spacingLeft=4;") && style.contains("verticalAlign=top;") && style.contains("spacingTop=4;"), "{theme}: {style}");
+            }
+            assert_eq!(turned, 2, "{theme}: both thin tiles turn their labels (a mono chip carries them)");
         }
     }
 

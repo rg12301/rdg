@@ -54,8 +54,8 @@
   <g>
     <title>Graph pipeline › render-core › annotate: 1,357</title>
     <rect x="133" y="283" width="52" height="108" fill="#79aeea"/>
-    <text x="137" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">annot…</text>
-    <text x="137" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,357</text>
+    <text x="137" y="398.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 137 387)">annotate</text>
+    <text x="151.85" y="398.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 151.85 387)">1,357</text>
   </g>
   <g>
     <title>Graph pipeline › render-core › trunk: 1,332</title>
@@ -66,8 +66,8 @@
   <g>
     <title>Graph pipeline › render-core › spread: 1,249</title>
     <rect x="239" y="283" width="47" height="108" fill="#79aeea"/>
-    <text x="243" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">spre…</text>
-    <text x="243" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,249</text>
+    <text x="243" y="398.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 243 387)">spread</text>
+    <text x="257.85" y="398.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 257.85 387)">1,249</text>
   </g>
   <g>
     <title>Graph pipeline › render-core › polish: 1,238</title>
@@ -113,13 +113,13 @@
   <g>
     <title>Graph pipeline › layout › sugiyama: 977</title>
     <rect x="334" y="289" width="44" height="88" fill="#79aeea"/>
-    <text x="338" y="304.58" text-anchor="start" font-size="11" fill="#0b0b0b">sugi…</text>
-    <text x="338" y="319.43" text-anchor="start" font-size="11" fill="#0b0b0b">977</text>
+    <text x="338" y="384.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 338 373)">sugiyama</text>
+    <text x="352.85" y="384.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 352.85 373)">977</text>
   </g>
   <g>
     <title>Graph pipeline › layout › sequence: 819</title>
     <rect x="380" y="289" width="37" height="88" fill="#79aeea"/>
-    <text x="384" y="304.58" text-anchor="start" font-size="11" fill="#0b0b0b">819</text>
+    <text x="384" y="384.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 384 373)">sequence</text>
   </g>
   <g>
     <title>Graph pipeline › layout › wrap: 624</title>
@@ -146,8 +146,8 @@
   <g>
     <title>Graph pipeline › dispatch: 470</title>
     <rect x="376" y="435" width="41" height="48" fill="#79aeea"/>
-    <text x="380" y="450.58" text-anchor="start" font-size="11" fill="#0b0b0b">disp…</text>
-    <text x="380" y="465.43" text-anchor="start" font-size="11" fill="#0b0b0b">470</text>
+    <text x="380" y="490.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 380 479)">dispa…</text>
+    <text x="394.85" y="490.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 394.85 479)">470</text>
   </g>
   <g>
     <title>Charts: 7,127</title>
@@ -168,8 +168,8 @@
   <g>
     <title>Charts › kinds › sankey: 806</title>
     <rect x="469" y="163" width="44" height="69" fill="#f5a881"/>
-    <text x="473" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">sank…</text>
-    <text x="473" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">806</text>
+    <text x="473" y="239.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 473 228)">sankey</text>
+    <text x="487.85" y="239.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 487.85 228)">806</text>
   </g>
   <g>
     <title>Charts › kinds › line: 665</title>
@@ -192,7 +192,7 @@
   <g>
     <title>Charts › kinds › mindmap: 576</title>
     <rect x="475" y="234" width="36" height="57" fill="#f5a881"/>
-    <text x="479" y="249.58" text-anchor="start" font-size="11" fill="#0b0b0b">576</text>
+    <text x="479" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 479 287)">mindmap</text>
   </g>
   <g>
     <title>Charts › kinds › bar: 576</title>
@@ -219,13 +219,12 @@
   <g>
     <title>Charts › foundation › scene: 553</title>
     <rect x="479" y="340" width="37" height="41" fill="#f5a881"/>
-    <text x="483" y="355.58" text-anchor="start" font-size="11" fill="#0b0b0b">sce…</text>
-    <text x="483" y="370.43" text-anchor="start" font-size="11" fill="#0b0b0b">553</text>
+    <text x="483" y="388.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 483 377)">scene</text>
   </g>
   <g>
     <title>Charts › foundation › time: 476</title>
     <rect x="518" y="340" width="32" height="41" fill="#f5a881"/>
-    <text x="522" y="355.58" text-anchor="start" font-size="11" fill="#0b0b0b">476</text>
+    <text x="522" y="388.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 522 377)">time</text>
   </g>
   <g>
     <title>Front end: 6,077</title>
@@ -267,7 +266,7 @@
   <g>
     <title>Front end › cli › main: 758</title>
     <rect x="632" y="301" width="32" height="80" fill="#63d2bd"/>
-    <text x="636" y="316.58" text-anchor="start" font-size="11" fill="#0b0b0b">758</text>
+    <text x="636" y="388.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 636 377)">main</text>
   </g>
   <g>
     <title>Writers: 5,210</title>
@@ -305,8 +304,8 @@
   <g>
     <title>Writers › render-svg › other: 858</title>
     <rect x="581" y="423" width="39" height="60" fill="#f4c764"/>
-    <text x="585" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">oth…</text>
-    <text x="585" y="453.43" text-anchor="start" font-size="11" fill="#0b0b0b">858</text>
+    <text x="585" y="490.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 585 479)">other</text>
+    <text x="599.85" y="490.58" text-anchor="start" font-size="11" fill="#0b0b0b" transform="rotate(-90 599.85 479)">858</text>
   </g>
   <g>
     <title>Writers › icons: 919</title>

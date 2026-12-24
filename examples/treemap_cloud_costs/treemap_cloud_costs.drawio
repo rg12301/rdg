@@ -80,8 +80,8 @@
             <mxGeometry x="566" y="128" width="98" height="136" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-16" label="NAT&lt;br&gt;gatewa…&lt;br&gt;16" tooltip="Network › NAT gateways: 16">
-          <mxCell style="rounded=0;fillColor=#63d2bd;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=31.2;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
+        <UserObject id="chart-16" label="NAT gateways&lt;br&gt;16" tooltip="Network › NAT gateways: 16">
+          <mxCell style="rounded=0;fillColor=#63d2bd;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;horizontal=0;align=left;spacingLeft=4;spacingRight=8.8;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="566" y="266" width="55" height="92" as="geometry"/>
           </mxCell>
         </UserObject>
@@ -110,8 +110,8 @@
             <mxGeometry x="508" y="407" width="117" height="61" as="geometry"/>
           </mxCell>
         </UserObject>
-        <UserObject id="chart-22" label="9" tooltip="Storage › Backups: 9">
-          <mxCell style="rounded=0;fillColor=#f4c764;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=4;spacingRight=26.4;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
+        <UserObject id="chart-22" label="Backups" tooltip="Storage › Backups: 9">
+          <mxCell style="rounded=0;fillColor=#f4c764;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;horizontal=0;align=left;spacingLeft=4;spacingRight=10.8;spacingTop=4;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;lineHeight=1.35;" vertex="1" parent="1">
             <mxGeometry x="627" y="407" width="37" height="61" as="geometry"/>
           </mxCell>
         </UserObject>

@@ -10,8 +10,10 @@
 //! every cell under one inherits its colour: headers in it (deeper headers a little
 //! lighter), leaves in a tint of it. A leaf is labelled at its top-left, in the fill's
 //! more legible ink, with as much as fits inside the cell's padding: its name and its
-//! value under it, else less (see [`leaf_text`]); text is never clipped. A legend
-//! appears only when a top-level item's name cannot be shown on its block.
+//! value under it, else less (see [`leaf_text`]); text is never clipped. A tile where
+//! the label shows more turned a quarter reads bottom to top from its bottom-left (see
+//! [`leaf_label`]). A legend appears only when a top-level item's name cannot be shown
+//! on its block.
 
 use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, MindmapNode, NumberFormat};
@@ -301,12 +303,26 @@ fn abbreviations(name: &str, labels: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// The lines a leaf of `w` × `h` px shows: the most label that fits inside its padding,
-/// never clipped or shrunk. In order: its name (wrapped at spaces, else also at `-`, `_`
-/// and capitals) over its value; the name alone; the name cut short (see
-/// [`abbreviations`]) over the value, then alone; the value alone; else nothing, the
-/// cell's tooltip naming it.
-fn leaf_text(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: f64) -> Vec<String> {
+/// How much of its label a leaf shows, least first: so a full name beats a cut one, a
+/// name with its value one without, any name the value alone, the value nothing, and of
+/// two cut names the one keeping more letters (the number).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+enum Shows {
+    #[default]
+    Nothing,
+    Value,
+    Cut(usize),
+    CutValue(usize),
+    Name,
+    NameValue,
+}
+
+/// The lines a leaf of `w` × `h` px shows, level, and how much they show: the most label
+/// that fits inside its padding, never clipped or shrunk. In order: its name (wrapped at
+/// spaces, else also at `-`, `_` and capitals) over its value; the name alone; the name
+/// cut short (see [`abbreviations`]) over the value, then alone; the value alone; else
+/// nothing, the cell's tooltip naming it.
+fn leaf_text(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: f64) -> (Vec<String>, Shows) {
     let tm = &ctx.theme.chart.treemap;
     let (room, lh) = (w - 2.0 * tm.padding, ctx.line_height(tm.label_size));
     let chars = (room / ctx.tokens.char_width(tm.label_size)).floor().max(1.0) as usize;
@@ -316,14 +332,23 @@ fn leaf_text(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: 
     let name = if wide(&spaced) { break_name(label, chars) } else { spaced };
     let value = wrap_label(value, chars);
     let both = |name: &[String]| [name, value.as_slice()].concat();
-    let short: Vec<Vec<String>> = abbreviations(label, labels).iter().map(|a| wrap_label(a, chars)).collect();
-    [both(&name), name]
+    // Each cut with the letters it keeps (the ellipsis not counted).
+    let short: Vec<(Vec<String>, usize)> = abbreviations(label, labels).iter().map(|a| (wrap_label(a, chars), a.chars().count() - 1)).collect();
+    [(both(&name), Shows::NameValue), (name, Shows::Name)]
         .into_iter()
-        .chain(short.iter().map(|a| both(a)))
-        .chain(short.iter().cloned())
-        .chain([value.clone()])
-        .find(|lines| fits(lines))
+        .chain(short.iter().map(|(a, k)| (both(a), Shows::CutValue(*k))))
+        .chain(short.iter().map(|(a, k)| (a.clone(), Shows::Cut(*k))))
+        .chain([(value.clone(), Shows::Value)])
+        .find(|(lines, _)| fits(lines))
         .unwrap_or_default()
+}
+
+/// The lines a leaf of `w` × `h` px shows, and whether they are turned to read bottom to
+/// top: the label is fitted both ways (turned, the room's sides swap) and turns only when
+/// that shows more (see [`Shows`]), so a tie, and every wide or square tile, stays level.
+fn leaf_label(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: f64) -> (Vec<String>, bool) {
+    let (level, turned) = (leaf_text(ctx, label, value, labels, w, h), leaf_text(ctx, label, value, labels, h, w));
+    if turned.1 > level.1 { (turned.0, true) } else { (level.0, false) }
 }
 
 /// What drawing collects on its way down.
@@ -411,8 +436,17 @@ impl Draw<'_, '_> {
         let ink = ctx.ink_on(&fill).to_string();
         let value = (self.value_text)(c.value);
         let lh = ctx.line_height(tm.label_size);
-        let text = leaf_text(ctx, c.label, &value, &self.labels, b.w(), b.h());
-        let lines: Vec<Text> = text.iter().enumerate().map(|(k, l)| self.line(b.x0 + tm.padding, b.y0 + tm.padding + k as f64 * lh, l, tm.label_size, false, &ink)).collect();
+        let (text, turned) = leaf_label(ctx, c.label, &value, &self.labels, b.w(), b.h());
+        // Level, the lines run down from the top-left; turned a quarter to read bottom to
+        // top, from the bottom-left rightwards, each line turned about its own start.
+        let lines: Vec<Text> = text
+            .iter()
+            .enumerate()
+            .map(|(k, l)| {
+                let step = tm.padding + k as f64 * lh;
+                if turned { Text { rotate: -90.0, ..self.line(b.x0 + step, b.y1 - tm.padding, l, tm.label_size, false, &ink) } } else { self.line(b.x0 + tm.padding, b.y0 + step, l, tm.label_size, false, &ink) }
+            })
+            .collect();
         if lines.is_empty() {
             self.unlabelled += 1;
             if depth == 1 {
@@ -428,12 +462,13 @@ impl Draw<'_, '_> {
             return;
         }
         // Hatched (mono themes): the text sits on a chip of the plain fill, so the hatch
-        // never runs through it.
+        // never runs through it; a turned label's chip is turned with it, at the bottom-left.
         self.items.push(item(Role::Mark, Shape::Rect(Rect { x: b.x0, y: b.y0, w: b.w(), h: b.h(), fill: fill.clone(), corners: Default::default(), hatch })));
         if !lines.is_empty() {
-            let w = lines.iter().map(|t| t.width).fold(0.0, f64::max) + 2.0 * tm.padding;
-            let h = lines.len() as f64 * lh + 2.0 * tm.padding;
-            let chip = Card { x: b.x0, y: b.y0, w, h, fill: Some(fill), radius: 0.0, underline: None, lines };
+            let along = lines.iter().map(|t| t.width).fold(0.0, f64::max) + 2.0 * tm.padding;
+            let across = lines.len() as f64 * lh + 2.0 * tm.padding;
+            let (y, w, h) = if turned { (b.y1 - along, across, along) } else { (b.y0, along, across) };
+            let chip = Card { x: b.x0, y, w, h, fill: Some(fill), radius: 0.0, underline: None, lines };
             self.items.push(item(Role::Label, Shape::Card(chip)));
         }
     }
@@ -595,21 +630,34 @@ items:
         // Names that break at hyphens, underscores and capitals, and cut short, in thin cells.
         let joints: Vec<String> = ["render-drawio", "snake_case_name", "CloudFront", "NAT gateways", "Load balancers", "annotate"].iter().enumerate().map(|(i, n)| format!("{{label: {n}, value: {}}}", 6 + i)).collect();
         let joints = format!("diagram_type: treemap\nitems:\n  - {{label: Big, value: 300}}\n  - {{label: Thin, children: [{}]}}\n", joints.join(", "));
-        for yaml in [CLOUD, yaml.as_str(), joints.as_str(), CLOUD_COSTS, REPO_SIZE] {
-            let s = scene(yaml);
-            let mut cells: Vec<(f64, f64, f64, f64)> = Vec::new();
-            for i in &s.items {
-                if i.role == Role::Mark {
-                    cells.push(i.shape.bounds());
-                }
-                let Shape::Card(c) = &i.shape else { continue };
-                let cell = *cells.last().unwrap();
-                for t in &c.lines {
-                    let (x0, y0, x1, y1) = Shape::Text(t.clone()).bounds();
-                    assert!(x0 >= cell.0 && y0 >= cell.1 && x1 <= cell.2 && y1 <= cell.3, "{:?} leaves {cell:?}", t.text);
+        // Tall thin tiles whose names fit only turned, the turned boxes checked too.
+        let tall: Vec<String> = ["sugiyama", "annotate", "NAT gateways", "render-drawio", "timeline"].iter().enumerate().map(|(i, n)| format!("{{label: {n}, value: {}}}", 10 + i)).collect();
+        let tall = format!("diagram_type: treemap\nitems:\n  - {{label: Big, value: 120}}\n  - {{label: Thin, children: [{}]}}\n", tall.join(", "));
+        let mut turned = 0;
+        for theme in ["light", "dark", "mono-light", "mono-dark"] {
+            for yaml in [CLOUD, yaml.as_str(), joints.as_str(), tall.as_str(), CLOUD_COSTS, REPO_SIZE] {
+                let s = scene_in(yaml, theme);
+                let mut cells: Vec<(f64, f64, f64, f64)> = Vec::new();
+                for i in &s.items {
+                    if i.role == Role::Mark {
+                        cells.push(i.shape.bounds());
+                    }
+                    let Shape::Card(c) = &i.shape else { continue };
+                    let cell = *cells.last().unwrap();
+                    let inside = |(x0, y0, x1, y1): (f64, f64, f64, f64)| x0 >= cell.0 - 1e-9 && y0 >= cell.1 - 1e-9 && x1 <= cell.2 + 1e-9 && y1 <= cell.3 + 1e-9;
+                    // A mono chip lies in its cell, and its text in the chip.
+                    assert!(inside(i.shape.bounds()), "{theme}: a chip leaves {cell:?}");
+                    turned += usize::from(c.lines.iter().any(|t| t.rotate != 0.0));
+                    for t in &c.lines {
+                        let text = Shape::Text(t.clone()).bounds();
+                        assert!(inside(text), "{theme}: {:?} leaves {cell:?}", t.text);
+                        let (x0, y0, x1, y1) = text;
+                        assert!(x0 >= c.x - 1e-9 && y0 >= c.y - 1e-9 && x1 <= c.x + c.w + 1e-9 && y1 <= c.y + c.h + 1e-9, "{theme}: {:?} leaves its card", t.text);
+                    }
                 }
             }
         }
+        assert!(turned > 0, "some label is turned, so the turned boxes are checked");
         let s = scene(&yaml);
         assert!(s.notes.iter().any(|n| n.contains("too small for a label")), "{:?}", s.notes);
     }
@@ -658,16 +706,16 @@ items:
         let labels = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         // 55 × 92 px with a 12-character name: too narrow for "gateways" whole, so the
         // name is cut short where its first word stays and over half the last, then the value.
-        let nat = leaf_text(&ctx, "NAT gateways", "16", &labels(&["NAT gateways"]), 55.0, 92.0);
+        let nat = leaf_text(&ctx, "NAT gateways", "16", &labels(&["NAT gateways"]), 55.0, 92.0).0;
         assert_eq!(nat, ["NAT", "gatewa…", "16"]);
         // A one-word name too wide for its tile is cut short where 4 letters stay.
-        assert_eq!(leaf_text(&ctx, "annotate", "1,357", &labels(&["annotate"]), 52.0, 108.0), ["annot…", "1,357"]);
+        assert_eq!(leaf_text(&ctx, "annotate", "1,357", &labels(&["annotate"]), 52.0, 108.0).0, ["annot…", "1,357"]);
         // A capital after a small letter is a break: both halves, then the value.
-        assert_eq!(leaf_text(&ctx, "CloudFront", "12", &labels(&["CloudFront"]), 41.0, 92.0), ["Cloud", "Front", "12"]);
+        assert_eq!(leaf_text(&ctx, "CloudFront", "12", &labels(&["CloudFront"]), 41.0, 92.0).0, ["Cloud", "Front", "12"]);
         // One line of room: the name cut short alone beats the value alone.
-        assert_eq!(leaf_text(&ctx, "Load balancers", "8", &labels(&["Load balancers"]), 98.0, 25.0), ["Load balance…"]);
+        assert_eq!(leaf_text(&ctx, "Load balancers", "8", &labels(&["Load balancers"]), 98.0, 25.0).0, ["Load balance…"]);
         // Too small even for the value: nothing (the tooltip names it).
-        assert!(leaf_text(&ctx, "Backups", "9", &labels(&["Backups"]), 12.0, 12.0).is_empty());
+        assert!(leaf_text(&ctx, "Backups", "9", &labels(&["Backups"]), 12.0, 12.0).0.is_empty());
         // Every leaf of both examples now shows something; the old fallback left 4 of 15
         // and 13 of 43 bare.
         for yaml in [CLOUD_COSTS, REPO_SIZE] {
@@ -703,13 +751,38 @@ items:
         let labels = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         // 44 × 88 px holds 5 characters a line: "sugiyama" (8) does not fit, its stem does.
         let all = labels(&["sugiyama", "sequence", "timeline", "time"]);
-        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 88.0), ["sugi…", "977"]);
+        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 88.0).0, ["sugi…", "977"]);
         // One line of room: the cut name alone beats the value alone.
-        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 25.0), ["sugi…"]);
+        assert_eq!(leaf_text(&ctx, "sugiyama", "977", &all, 44.0, 25.0).0, ["sugi…"]);
         // "time…" would name the leaf "time" too: refused, so the value alone.
-        assert_eq!(leaf_text(&ctx, "timeline", "629", &all, 44.0, 43.0), ["629"]);
+        assert_eq!(leaf_text(&ctx, "timeline", "629", &all, 44.0, 43.0).0, ["629"]);
         // 4 characters a line leave "seq…", under 4 letters of an 8-letter word: the value.
-        assert_eq!(leaf_text(&ctx, "sequence", "819", &all, 37.0, 88.0), ["819"]);
+        assert_eq!(leaf_text(&ctx, "sequence", "819", &all, 37.0, 88.0).0, ["819"]);
+    }
+
+    #[test]
+    fn a_tall_narrow_tile_turns_its_label_when_that_shows_more() {
+        let theme = Theme::builtin("light").unwrap();
+        let (ctx, tm) = (Ctx::new(&theme), &theme.chart.treemap);
+        let all: Vec<String> = ["sugiyama", "sequence", "timeline", "time"].iter().map(|s| s.to_string()).collect();
+        // 44 × 120 px: level it shows "sugi…" over its value; turned, the whole name.
+        assert_eq!(leaf_label(&ctx, "sugiyama", "977", &all, 44.0, 120.0), (vec!["sugiyama".to_string(), "977".to_string()], true));
+        // The same tile lying down already shows it all level: it stays level.
+        assert_eq!(leaf_label(&ctx, "sugiyama", "977", &all, 120.0, 44.0), (vec!["sugiyama".to_string(), "977".to_string()], false));
+        // A square tile shows as much either way: a tie stays level.
+        assert_eq!(leaf_label(&ctx, "sugiyama", "977", &all, 44.0, 44.0), (vec!["sugi…".to_string(), "977".to_string()], false));
+        // A tile that showed only its value level (one line of room turned) gets its name.
+        assert_eq!(leaf_label(&ctx, "sequence", "819", &all, 37.0, 88.0), (vec!["sequence".to_string()], true));
+
+        // In a chart: the turned lines read bottom to top from the tile's bottom-left,
+        // the name nearest the left edge and the value to its right.
+        let s = scene("diagram_type: treemap\nitems:\n  - {label: Big, value: 230}\n  - {label: Thin, children: [{label: sugiyama, value: 9}, {label: sequence, value: 8}]}\n");
+        let tile = s.items.iter().find(|i| i.name.as_deref() == Some("Thin › sugiyama: 9")).unwrap();
+        let Shape::Card(c) = &tile.shape else { panic!("a leaf is one card") };
+        assert!(c.h > c.w, "a tall tile: {} × {}", c.w, c.h);
+        let texts: Vec<(&str, f64, f64, f64)> = c.lines.iter().map(|t| (t.text.as_str(), t.x, t.y, t.rotate)).collect();
+        let lh = ctx.line_height(tm.label_size);
+        assert_eq!(texts, [("sugiyama", c.x + tm.padding, c.y + c.h - tm.padding, -90.0), ("9", c.x + tm.padding + lh, c.y + c.h - tm.padding, -90.0)]);
     }
 
     #[test]
