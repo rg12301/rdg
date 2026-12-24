@@ -569,4 +569,20 @@ mod tests {
         assert!(flat.contains(r#"vertex="1" parent="chart-1"> <mxGeometry x="10" y="40" width="180" height="40""#), "{x}");
         assert!(flat.contains(r#"vertex="1" parent="chart-2"> <mxGeometry x="5" y="5" width="3" height="30""#), "{x}");
     }
+
+    #[test]
+    fn a_tooltipped_member_of_a_frame_keeps_its_parent_inside_the_user_object() {
+        let label = Text { x: 30.0, y: 38.0, text: "To do".into(), anchor: Anchor::Start, baseline: Baseline::Hanging, size: 12.0, bold: true, color: "#111827".into(), rotate: 0.0, width: 30.0, height: 14.4 };
+        let lane = Card { x: 20.0, y: 30.0, w: 200.0, h: 300.0, fill: Some("#eceff3".into()), radius: 6.0, underline: None, lines: vec![label] };
+        let bar = Rect { x: 35.0, y: 75.0, w: 150.0, h: 30.0, fill: "#257de0".into(), corners: Corners::default(), hatch: None };
+        let items = vec![
+            Item { role: Role::Mark, series: None, name: None, shape: Shape::Frame(Frame { card: lane, header: 40.0, members: vec![1] }) },
+            Item { role: Role::Mark, series: Some(0), name: Some("Fix login".into()), shape: Shape::Rect(bar) },
+        ];
+        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: true }).unwrap();
+        let flat: String = x.split_whitespace().collect::<Vec<_>>().join(" ");
+        // The tooltip goes on the UserObject; the parent and the frame-relative geometry on its mxCell.
+        assert!(flat.contains(r#"<UserObject id="chart-2" label="" tooltip="Fix login"> <mxCell style="rounded=0;"#), "{x}");
+        assert!(flat.contains(r#"vertex="1" parent="chart-1"> <mxGeometry x="15" y="45" width="150" height="30" as="geometry"/> </mxCell> </UserObject>"#), "{x}");
+    }
 }
