@@ -11,133 +11,133 @@
     <text x="28" y="136.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Graph pipeline</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core: 19.7K</title>
+    <title>Graph pipeline › render-core: 19.7K</title>
     <rect x="24" y="143" width="262" height="18" fill="#4f96e5"/>
     <text x="28" y="156.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">render-core</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · routing: 2,643</title>
+    <title>Graph pipeline › render-core › routing: 2,643</title>
     <rect x="24" y="163" width="93" height="118" fill="#79aeea"/>
     <text x="28" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">routing</text>
     <text x="28" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">2,643</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · ortho: 2,525</title>
+    <title>Graph pipeline › render-core › ortho: 2,525</title>
     <rect x="119" y="163" width="88" height="118" fill="#79aeea"/>
     <text x="123" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">ortho</text>
     <text x="123" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">2,525</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · review: 2,197</title>
+    <title>Graph pipeline › render-core › review: 2,197</title>
     <rect x="209" y="163" width="77" height="118" fill="#79aeea"/>
     <text x="213" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">review</text>
     <text x="213" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">2,197</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · other: 1,954</title>
+    <title>Graph pipeline › render-core › other: 1,954</title>
     <rect x="24" y="283" width="107" height="75" fill="#79aeea"/>
     <text x="28" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">other</text>
     <text x="28" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,954</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · channels: 1,787</title>
+    <title>Graph pipeline › render-core › channels: 1,787</title>
     <rect x="24" y="360" width="107" height="69" fill="#79aeea"/>
     <text x="28" y="375.58" text-anchor="start" font-size="11" fill="#0b0b0b">channels</text>
     <text x="28" y="390.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,787</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · lineup: 1,369</title>
+    <title>Graph pipeline › render-core › lineup: 1,369</title>
     <rect x="24" y="431" width="107" height="52" fill="#79aeea"/>
     <text x="28" y="446.58" text-anchor="start" font-size="11" fill="#0b0b0b">lineup</text>
     <text x="28" y="461.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,369</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · annotate: 1,357</title>
+    <title>Graph pipeline › render-core › annotate: 1,357</title>
     <rect x="133" y="283" width="52" height="108" fill="#79aeea"/>
   </g>
   <g>
-    <title>Graph pipeline · render-core · trunk: 1,332</title>
+    <title>Graph pipeline › render-core › trunk: 1,332</title>
     <rect x="187" y="283" width="50" height="108" fill="#79aeea"/>
     <text x="191" y="298.58" text-anchor="start" font-size="11" fill="#0b0b0b">trunk</text>
     <text x="191" y="313.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,332</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · spread: 1,249</title>
+    <title>Graph pipeline › render-core › spread: 1,249</title>
     <rect x="239" y="283" width="47" height="108" fill="#79aeea"/>
   </g>
   <g>
-    <title>Graph pipeline · render-core · polish: 1,238</title>
+    <title>Graph pipeline › render-core › polish: 1,238</title>
     <rect x="133" y="393" width="105" height="48" fill="#79aeea"/>
     <text x="137" y="408.58" text-anchor="start" font-size="11" fill="#0b0b0b">polish</text>
     <text x="137" y="423.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,238</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · compact: 1,036</title>
+    <title>Graph pipeline › render-core › compact: 1,036</title>
     <rect x="133" y="443" width="105" height="40" fill="#79aeea"/>
     <text x="137" y="458.58" text-anchor="start" font-size="11" fill="#0b0b0b">compact</text>
     <text x="137" y="473.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,036</text>
   </g>
   <g>
-    <title>Graph pipeline · render-core · theme: 1,028</title>
+    <title>Graph pipeline › render-core › theme: 1,028</title>
     <rect x="240" y="393" width="46" height="90" fill="#79aeea"/>
     <text x="244" y="408.58" text-anchor="start" font-size="11" fill="#0b0b0b">theme</text>
     <text x="244" y="423.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,028</text>
   </g>
   <g>
-    <title>Graph pipeline · layout: 8,350</title>
+    <title>Graph pipeline › layout: 8,350</title>
     <rect x="288" y="143" width="129" height="18" fill="#4f96e5"/>
     <text x="292" y="156.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">layout</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · compound: 2,251</title>
+    <title>Graph pipeline › layout › compound: 2,251</title>
     <rect x="288" y="163" width="75" height="124" fill="#79aeea"/>
     <text x="292" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">compound</text>
     <text x="292" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">2,251</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · other: 1,602</title>
+    <title>Graph pipeline › layout › other: 1,602</title>
     <rect x="365" y="163" width="52" height="124" fill="#79aeea"/>
     <text x="369" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">other</text>
     <text x="369" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,602</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · lib: 981</title>
+    <title>Graph pipeline › layout › lib: 981</title>
     <rect x="288" y="289" width="44" height="88" fill="#79aeea"/>
     <text x="292" y="304.58" text-anchor="start" font-size="11" fill="#0b0b0b">lib</text>
     <text x="292" y="319.43" text-anchor="start" font-size="11" fill="#0b0b0b">981</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · sugiyama: 977</title>
+    <title>Graph pipeline › layout › sugiyama: 977</title>
     <rect x="334" y="289" width="44" height="88" fill="#79aeea"/>
   </g>
   <g>
-    <title>Graph pipeline · layout · sequence: 819</title>
+    <title>Graph pipeline › layout › sequence: 819</title>
     <rect x="380" y="289" width="37" height="88" fill="#79aeea"/>
   </g>
   <g>
-    <title>Graph pipeline · layout · wrap: 624</title>
+    <title>Graph pipeline › layout › wrap: 624</title>
     <rect x="288" y="379" width="46" height="54" fill="#79aeea"/>
     <text x="292" y="394.58" text-anchor="start" font-size="11" fill="#0b0b0b">wrap</text>
     <text x="292" y="409.43" text-anchor="start" font-size="11" fill="#0b0b0b">624</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · tokens: 548</title>
+    <title>Graph pipeline › layout › tokens: 548</title>
     <rect x="336" y="379" width="81" height="26" fill="#79aeea"/>
     <text x="340" y="394.58" text-anchor="start" font-size="11" fill="#0b0b0b">tokens</text>
   </g>
   <g>
-    <title>Graph pipeline · layout · fcose: 548</title>
+    <title>Graph pipeline › layout › fcose: 548</title>
     <rect x="336" y="407" width="81" height="26" fill="#79aeea"/>
     <text x="340" y="422.58" text-anchor="start" font-size="11" fill="#0b0b0b">fcose</text>
   </g>
   <g>
-    <title>Graph pipeline · graph: 965</title>
+    <title>Graph pipeline › graph: 965</title>
     <rect x="288" y="435" width="86" height="48" fill="#79aeea"/>
     <text x="292" y="450.58" text-anchor="start" font-size="11" fill="#0b0b0b">graph</text>
     <text x="292" y="465.43" text-anchor="start" font-size="11" fill="#0b0b0b">965</text>
   </g>
   <g>
-    <title>Graph pipeline · dispatch: 470</title>
+    <title>Graph pipeline › dispatch: 470</title>
     <rect x="376" y="435" width="41" height="48" fill="#79aeea"/>
   </g>
   <g>
@@ -146,66 +146,66 @@
     <text x="423" y="136.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Charts</text>
   </g>
   <g>
-    <title>Charts · kinds: 5,242</title>
+    <title>Charts › kinds: 5,242</title>
     <rect x="419" y="143" width="131" height="18" fill="#f58d58"/>
     <text x="423" y="156.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">kinds</text>
   </g>
   <g>
-    <title>Charts · kinds · gantt: 889</title>
+    <title>Charts › kinds › gantt: 889</title>
     <rect x="419" y="163" width="48" height="69" fill="#f5a881"/>
     <text x="423" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">gantt</text>
     <text x="423" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">889</text>
   </g>
   <g>
-    <title>Charts · kinds · sankey: 806</title>
+    <title>Charts › kinds › sankey: 806</title>
     <rect x="469" y="163" width="44" height="69" fill="#f5a881"/>
   </g>
   <g>
-    <title>Charts · kinds · line: 665</title>
+    <title>Charts › kinds › line: 665</title>
     <rect x="515" y="163" width="35" height="69" fill="#f5a881"/>
     <text x="519" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">line</text>
     <text x="519" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">665</text>
   </g>
   <g>
-    <title>Charts · kinds · timeline: 629</title>
+    <title>Charts › kinds › timeline: 629</title>
     <rect x="419" y="234" width="54" height="43" fill="#f5a881"/>
   </g>
   <g>
-    <title>Charts · kinds · heatmap: 577</title>
+    <title>Charts › kinds › heatmap: 577</title>
     <rect x="419" y="279" width="54" height="39" fill="#f5a881"/>
   </g>
   <g>
-    <title>Charts · kinds · mindmap: 576</title>
+    <title>Charts › kinds › mindmap: 576</title>
     <rect x="475" y="234" width="36" height="57" fill="#f5a881"/>
   </g>
   <g>
-    <title>Charts · kinds · bar: 576</title>
+    <title>Charts › kinds › bar: 576</title>
     <rect x="513" y="234" width="37" height="57" fill="#f5a881"/>
     <text x="517" y="249.58" text-anchor="start" font-size="11" fill="#0b0b0b">bar</text>
     <text x="517" y="264.43" text-anchor="start" font-size="11" fill="#0b0b0b">576</text>
   </g>
   <g>
-    <title>Charts · kinds · pie: 524</title>
+    <title>Charts › kinds › pie: 524</title>
     <rect x="475" y="293" width="75" height="25" fill="#f5a881"/>
     <text x="479" y="308.58" text-anchor="start" font-size="11" fill="#0b0b0b">pie</text>
   </g>
   <g>
-    <title>Charts · foundation: 1,885</title>
+    <title>Charts › foundation: 1,885</title>
     <rect x="419" y="320" width="131" height="18" fill="#f58d58"/>
     <text x="423" y="333.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">foundation</text>
   </g>
   <g>
-    <title>Charts · foundation · other: 856</title>
+    <title>Charts › foundation › other: 856</title>
     <rect x="419" y="340" width="58" height="41" fill="#f5a881"/>
     <text x="423" y="355.58" text-anchor="start" font-size="11" fill="#0b0b0b">other</text>
     <text x="423" y="370.43" text-anchor="start" font-size="11" fill="#0b0b0b">856</text>
   </g>
   <g>
-    <title>Charts · foundation · scene: 553</title>
+    <title>Charts › foundation › scene: 553</title>
     <rect x="479" y="340" width="37" height="41" fill="#f5a881"/>
   </g>
   <g>
-    <title>Charts · foundation · time: 476</title>
+    <title>Charts › foundation › time: 476</title>
     <rect x="518" y="340" width="32" height="41" fill="#f5a881"/>
   </g>
   <g>
@@ -214,39 +214,39 @@
     <text x="556" y="136.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Front end</text>
   </g>
   <g>
-    <title>Front end · schema: 3,503</title>
+    <title>Front end › schema: 3,503</title>
     <rect x="552" y="143" width="112" height="18" fill="#31c5a8"/>
     <text x="556" y="156.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">schema</text>
   </g>
   <g>
-    <title>Front end · schema · lib: 2,643</title>
+    <title>Front end › schema › lib: 2,643</title>
     <rect x="552" y="163" width="112" height="87" fill="#63d2bd"/>
     <text x="556" y="178.58" text-anchor="start" font-size="11" fill="#0b0b0b">lib</text>
     <text x="556" y="193.43" text-anchor="start" font-size="11" fill="#0b0b0b">2,643</text>
   </g>
   <g>
-    <title>Front end · schema · chart: 860</title>
+    <title>Front end › schema › chart: 860</title>
     <rect x="552" y="252" width="112" height="27" fill="#63d2bd"/>
     <text x="556" y="267.58" text-anchor="start" font-size="11" fill="#0b0b0b">chart</text>
   </g>
   <g>
-    <title>Front end · cli: 2,574</title>
+    <title>Front end › cli: 2,574</title>
     <rect x="552" y="281" width="112" height="18" fill="#31c5a8"/>
     <text x="556" y="294.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">cli</text>
   </g>
   <g>
-    <title>Front end · cli · guide: 959</title>
+    <title>Front end › cli › guide: 959</title>
     <rect x="552" y="301" width="78" height="41" fill="#63d2bd"/>
     <text x="556" y="316.58" text-anchor="start" font-size="11" fill="#0b0b0b">guide</text>
     <text x="556" y="331.43" text-anchor="start" font-size="11" fill="#0b0b0b">959</text>
   </g>
   <g>
-    <title>Front end · cli · other: 857</title>
+    <title>Front end › cli › other: 857</title>
     <rect x="552" y="344" width="78" height="37" fill="#63d2bd"/>
     <text x="556" y="359.58" text-anchor="start" font-size="11" fill="#0b0b0b">other</text>
   </g>
   <g>
-    <title>Front end · cli · main: 758</title>
+    <title>Front end › cli › main: 758</title>
     <rect x="632" y="301" width="32" height="80" fill="#63d2bd"/>
   </g>
   <g>
@@ -255,39 +255,39 @@
     <text x="423" y="396.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Writers</text>
   </g>
   <g>
-    <title>Writers · render-drawio: 2,239</title>
+    <title>Writers › render-drawio: 2,239</title>
     <rect x="419" y="403" width="104" height="18" fill="#f3b632"/>
     <text x="423" y="416.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">render-drawio</text>
   </g>
   <g>
-    <title>Writers · render-drawio · other: 1,132</title>
+    <title>Writers › render-drawio › other: 1,132</title>
     <rect x="419" y="423" width="52" height="60" fill="#f4c764"/>
     <text x="423" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">other</text>
     <text x="423" y="453.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,132</text>
   </g>
   <g>
-    <title>Writers · render-drawio · lib: 1,107</title>
+    <title>Writers › render-drawio › lib: 1,107</title>
     <rect x="473" y="423" width="50" height="60" fill="#f4c764"/>
     <text x="477" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">lib</text>
     <text x="477" y="453.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,107</text>
   </g>
   <g>
-    <title>Writers · render-svg: 2,052</title>
+    <title>Writers › render-svg: 2,052</title>
     <rect x="525" y="403" width="95" height="18" fill="#f3b632"/>
     <text x="529" y="416.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">render-svg</text>
   </g>
   <g>
-    <title>Writers · render-svg · lib: 1,194</title>
+    <title>Writers › render-svg › lib: 1,194</title>
     <rect x="525" y="423" width="54" height="60" fill="#f4c764"/>
     <text x="529" y="438.58" text-anchor="start" font-size="11" fill="#0b0b0b">lib</text>
     <text x="529" y="453.43" text-anchor="start" font-size="11" fill="#0b0b0b">1,194</text>
   </g>
   <g>
-    <title>Writers · render-svg · other: 858</title>
+    <title>Writers › render-svg › other: 858</title>
     <rect x="581" y="423" width="39" height="60" fill="#f4c764"/>
   </g>
   <g>
-    <title>Writers · icons: 919</title>
+    <title>Writers › icons: 919</title>
     <rect x="622" y="403" width="42" height="80" fill="#f4c764"/>
     <text x="626" y="418.58" text-anchor="start" font-size="11" fill="#0b0b0b">icons</text>
     <text x="626" y="433.43" text-anchor="start" font-size="11" fill="#0b0b0b">919</text>

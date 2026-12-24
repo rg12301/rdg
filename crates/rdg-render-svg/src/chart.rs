@@ -323,6 +323,7 @@ mod tests {
                 item(Shape::Text(Text { x: 5.0, y: 5.0, text: "<Q1>".into(), anchor: Anchor::End, baseline: Baseline::Hanging, size: 11.0, bold: false, color: "#111".into(), rotate: 0.0, width: 20.0, height: 10.0 })),
             ],
             notes: Vec::new(),
+            tooltips: false,
         };
         let svg = render_chart_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M14 20.13H30A4 4 0 0 1 34 24.13V70.13H10V24.13A4 4 0 0 1 14 20.13Z" fill="#257de0""##), "{svg}");
@@ -336,7 +337,7 @@ mod tests {
         let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
         let diamond = Diamond { cx: 50.0, cy: 20.0, w: 10.0, h: 10.0, fill: "#111827".into(), stroke: None };
         let arrow = Arrow { points: vec![(0.0, 10.0), (20.0, 10.0), (20.0, 40.0)], stroke, head: 5.0, from: None, to: None };
-        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new() };
+        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false };
         let svg = render_chart_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
         assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
@@ -344,7 +345,7 @@ mod tests {
         // A connector with no head (a tree's elbow) runs to its last point, with no triangle.
         let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
         let elbow = Arrow { points: vec![(10.0, 0.0), (10.0, 9.0), (30.0, 9.0), (30.0, 18.0)], stroke, head: 0.0, from: None, to: None };
-        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new() };
+        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false };
         let svg = render_chart_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
         assert!(!svg.contains("<path"), "{svg}");
@@ -354,7 +355,7 @@ mod tests {
     fn a_wedge_is_an_exact_arc_path_with_its_separator() {
         let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
         let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 30.0, start: 0.0, end: 0.25, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
-        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new() };
+        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false };
         let svg = render_chart_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M100 70L100 50A50 50 0 0 1 150 100L130 100A30 30 0 0 0 100 70Z" fill="#257de0" stroke="#ffffff" stroke-width="2""##), "{svg}");
     }

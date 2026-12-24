@@ -14,7 +14,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Card, Path, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -54,16 +54,17 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
     empty(&mut w, "mxCell", &[("id", "1"), ("parent", "0")])?;
     // A locked, invisible frame keeps the margins when the drawing is exported.
     let frame = "rounded=0;fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;connectable=0;selectable=0;";
-    vertex(&mut w, "chart-0", "", frame, (0.0, 0.0, scene.width, scene.height))?;
+    vertex(&mut w, "chart-0", "", None, frame, (0.0, 0.0, scene.width, scene.height))?;
     let font = &scene.font_family;
     for (n, item) in scene.items.iter().enumerate() {
         let id = format!("chart-{}", n + 1);
+        let tip = item.name.as_deref().filter(|_| scene.tooltips && item.role == Role::Mark);
         match &item.shape {
             Shape::Rect(r) => {
                 let radius = r.corners.max();
                 let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
                 let style = format!("{rounding}{}strokeColor=none;html=1;", fill_style(&r.fill));
-                vertex(&mut w, &id, "", &style, (r.x, r.y, r.w, r.h))?;
+                vertex(&mut w, &id, "", tip, &style, (r.x, r.y, r.w, r.h))?;
             }
             Shape::Wedge(wg) => {
                 let shape = match (wg.is_full(), wg.inner > 0.0) {
@@ -73,11 +74,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                     (false, true) => format!("shape=mxgraph.basic.partConcEllipse;startAngle={};endAngle={};arcWidth={};", turn(wg.start), turn(wg.end), turn((wg.r - wg.inner) / wg.r)),
                 };
                 let style = format!("{shape}html=1;fillColor={};{}", wg.fill, stroke_style(wg.stroke.as_ref()));
-                vertex(&mut w, &id, "", &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
+                vertex(&mut w, &id, "", tip, &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
             }
             Shape::Circle(c) => {
                 let style = format!("ellipse;html=1;{}{}", fill_style(c.fill.as_deref().unwrap_or("none")), stroke_style(c.stroke.as_ref()));
-                vertex(&mut w, &id, "", &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
+                vertex(&mut w, &id, "", tip, &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
             }
             Shape::Text(t) => {
                 let align = match t.anchor {
@@ -94,15 +95,15 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 if t.rotate != 0.0 {
                     let _ = write!(style, "rotation={};", num(t.rotate));
                 }
-                vertex(&mut w, &id, &t.text, &style, (t.left(), t.top(), t.width, t.height))?;
+                vertex(&mut w, &id, &t.text, tip, &style, (t.left(), t.top(), t.width, t.height))?;
             }
             Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)], None)?,
             // Square corners: a rounded edge would shave the peaks of a data line.
             Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points, None)?,
-            Shape::Card(c) => vertex(&mut w, &id, &card_value(c), &card_style(c, font), (c.x, c.y, c.w, c.h))?,
+            Shape::Card(c) => vertex(&mut w, &id, &card_value(c), tip, &card_style(c, font), (c.x, c.y, c.w, c.h))?,
             Shape::Gradient(g) => {
                 let style = format!("rounded=0;fillColor={};gradientColor={};gradientDirection=east;strokeColor=none;html=1;", g.from, g.to);
-                vertex(&mut w, &id, "", &style, (g.x, g.y, g.w, g.h))?;
+                vertex(&mut w, &id, "", tip, &style, (g.x, g.y, g.w, g.h))?;
             }
             Shape::Link(l) => {
                 let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else { continue };
@@ -120,7 +121,7 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
             // An outlined box (a heatmap's no-data cell) stays a plain rectangle.
             Shape::Path(p) if p.fill.is_none() && is_box(&p.segs) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
-                vertex(&mut w, &id, "", &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
+                vertex(&mut w, &id, "", tip, &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
             }
             Shape::Path(p) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
@@ -128,11 +129,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
                 let opacity = opacity.map(|o| format!("fillOpacity={};", num((o * 100.0).round()))).unwrap_or_default();
                 let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{}", compress(&stencil(p, x0, y0, pw, ph)), stroke_style(p.stroke.as_ref()));
-                vertex(&mut w, &id, "", &style, (x0, y0, pw, ph))?;
+                vertex(&mut w, &id, "", tip, &style, (x0, y0, pw, ph))?;
             }
             Shape::Diamond(d) => {
                 let style = format!("rhombus;html=1;fillColor={};{}", d.fill, stroke_style(d.stroke.as_ref()));
-                vertex(&mut w, &id, "", &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
+                vertex(&mut w, &id, "", tip, &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
             }
             Shape::Arrow(a) => arrow(&mut w, scene, &id, a)?,
         }
@@ -190,10 +191,22 @@ fn stroke_style(s: Option<&Stroke>) -> String {
     }
 }
 
-fn vertex(w: &mut W, id: &str, value: &str, style: &str, (x, y, width, height): (f64, f64, f64, f64)) -> Result<()> {
-    start(w, "mxCell", &[("id", id), ("value", value), ("style", style), ("vertex", "1"), ("parent", "1")])?;
+/// A vertex cell; with a `tooltip`, its value is a `UserObject` holding the id, the
+/// label and the tooltip, as draw.io writes a cell whose data was edited.
+fn vertex(w: &mut W, id: &str, value: &str, tooltip: Option<&str>, style: &str, (x, y, width, height): (f64, f64, f64, f64)) -> Result<()> {
+    let cell = [("style", style), ("vertex", "1"), ("parent", "1")];
+    match tooltip {
+        Some(tip) => {
+            start(w, "UserObject", &[("id", id), ("label", value), ("tooltip", tip)])?;
+            start(w, "mxCell", &cell)?;
+        }
+        None => start(w, "mxCell", &[[("id", id), ("value", value)].as_slice(), &cell].concat())?,
+    }
     empty(w, "mxGeometry", &[("x", &num(x)), ("y", &num(y)), ("width", &num(width)), ("height", &num(height)), ("as", "geometry")])?;
     w.write_event(Event::End(BytesEnd::new("mxCell")))?;
+    if tooltip.is_some() {
+        w.write_event(Event::End(BytesEnd::new("UserObject")))?;
+    }
     Ok(())
 }
 
@@ -439,6 +452,7 @@ mod tests {
                 },
             ],
             notes: Vec::new(),
+            tooltips: false,
         };
         let x = render_chart_drawio(&scene).unwrap();
         assert!(x.contains(r#"<mxCell id="1" parent="0"/>"#));
@@ -451,13 +465,23 @@ mod tests {
     }
 
     #[test]
+    fn a_named_mark_carries_its_name_as_a_tooltip_when_the_scene_asks() {
+        let cell = Item { role: Role::Mark, series: Some(0), name: Some("Network › NAT gateway: 6".into()), shape: Shape::Rect(Rect { x: 0.0, y: 0.0, w: 4.0, h: 4.0, fill: "#257de0".into(), corners: Corners::default(), hatch: None }) };
+        let scene = |tooltips| Scene { width: 10.0, height: 10.0, background: "#fff".into(), font_family: "Inter".into(), items: vec![cell.clone()], notes: Vec::new(), tooltips };
+        let x = render_chart_drawio(&scene(true)).unwrap();
+        assert!(x.contains(r#"<UserObject id="chart-1" label="" tooltip="Network › NAT gateway: 6">"#), "{x}");
+        assert!(x.contains(r#"<mxCell style="rounded=0;"#) && x.rsplit("</mxCell>").next().is_some_and(|t| t.trim_start().starts_with("</UserObject>")), "{x}");
+        assert!(!render_chart_drawio(&scene(false)).unwrap().contains("UserObject"));
+    }
+
+    #[test]
     fn a_dependency_arrow_is_an_edge_attached_to_its_bars() {
         let bar = |x: f64, y: f64| Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Rect(Rect { x, y, w: 40.0, h: 10.0, fill: "#257de0".into(), corners: Corners::uniform(3.0), hatch: None }) };
         let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
         let arrow = Arrow { points: vec![(40.0, 5.0), (68.0, 5.0), (68.0, 30.0)], stroke, head: 5.0, from: Some(0), to: Some(1) };
         let diamond = Diamond { cx: 120.0, cy: 55.0, w: 10.0, h: 10.0, fill: "#111".into(), stroke: None };
         let items = vec![bar(0.0, 0.0), bar(60.0, 30.0), Item { role: Role::Mark, series: None, name: None, shape: Shape::Arrow(arrow) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Diamond(diamond) }];
-        let x = render_chart_drawio(&Scene { width: 200.0, height: 100.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 100.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false }).unwrap();
         assert!(x.contains(r#"id="chart-3" value="" style="edgeStyle=orthogonalEdgeStyle;"#), "{x}");
         assert!(x.contains("endArrow=block;endFill=1;endSize=5;"));
         assert!(x.contains("exitX=1;exitY=0.5;") && x.contains("entryX=0.2;entryY=0;"), "{x}");
@@ -473,7 +497,7 @@ mod tests {
         let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
         let elbow = Arrow { points: vec![(50.0, 40.0), (50.0, 80.0)], stroke, head: 0.0, from: Some(1), to: Some(2) };
         let items = vec![Item { role: Role::Mark, series: None, name: None, shape: Shape::Arrow(elbow) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Card(card(0.0)) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Card(card(80.0)) }];
-        let x = render_chart_drawio(&Scene { width: 100.0, height: 120.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 100.0, height: 120.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false }).unwrap();
         assert!(x.contains("startArrow=none;endArrow=none;strokeColor=#9aa3b2;"), "{x}");
         assert!(x.contains(r#"source="chart-2" target="chart-3""#), "{x}");
         // The cell takes the label's style; the detail line its own size, colour and weight.
@@ -488,7 +512,7 @@ mod tests {
         let ring = Wedge { inner: 30.0, start: 0.52747, end: 1.0, ..wedge.clone() };
         let full = Wedge { start: 0.0, end: 1.0, ..ring.clone() };
         let items = [wedge, ring, full].map(|w| Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Wedge(w) }).to_vec();
-        let x = render_chart_drawio(&Scene { width: 200.0, height: 200.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 200.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false }).unwrap();
         assert!(x.contains(r##"style="shape=mxgraph.basic.pie;startAngle=0;endAngle=0.5275;html=1;fillColor=#257de0;strokeColor=#ffffff;strokeWidth=2;""##), "{x}");
         assert!(x.contains("shape=mxgraph.basic.partConcEllipse;startAngle=0.5275;endAngle=1;arcWidth=0.4;"));
         assert!(x.contains("shape=mxgraph.basic.donut;dx=20;"));

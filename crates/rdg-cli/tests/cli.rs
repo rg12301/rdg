@@ -1593,7 +1593,7 @@ fn test_treemap_renders_to_svg_and_drawio() {
     assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
     // Two headers and five leaves, each titled with its path and value.
     assert_eq!(svg.matches("<title>").count(), 7, "{svg}");
-    assert!(svg.contains("<title>Compute: 48 $K</title>") && svg.contains("<title>Compute · EC2: 40 $K</title>"));
+    assert!(svg.contains("<title>Compute: 48 $K</title>") && svg.contains("<title>Compute › EC2: 40 $K</title>"));
     assert!(svg.contains(">EC2</text>") && svg.contains(">40 $K</text>"));
     let _ = std::fs::remove_file(&svg_path);
 
@@ -1602,10 +1602,11 @@ fn test_treemap_renders_to_svg_and_drawio() {
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
     assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
-    // Every cell is one rect vertex with its text as its own value, editable in place.
+    // Every cell is one rect vertex with its text as its own label, editable in place,
+    // and its path and value as its hover tooltip.
     assert!(!xml.contains("shape=stencil"), "no stencils");
-    assert!(xml.contains(r#"value="EC2&lt;br&gt;40 $K" style="rounded=0;fillColor=#"#), "{xml}");
-    assert!(xml.contains(r#"value="Compute" style="rounded=0;fillColor=#257de0;"#), "{xml}");
+    assert!(xml.contains(r#"label="EC2&lt;br&gt;40 $K" tooltip="Compute › EC2: 40 $K">"#), "{xml}");
+    assert!(xml.contains(r#"label="Compute" tooltip="Compute: 48 $K">"#) && xml.contains(r#"<mxCell style="rounded=0;fillColor=#257de0;"#), "{xml}");
     let _ = std::fs::remove_file(&drawio_path);
 }
 

@@ -4116,9 +4116,11 @@ no gap), clipped so the first name is no higher than the axis's top (for ascendi
 targets the clipped free fit is the bounded one, so the later labels stay where they
 were). The axis is at least the plot's height, or the labels' total height when that is
 more, and then grows (2 % a step, the scale staying linear: time is the data) until
-every name sits within one text line of its date, up to `stretch` (3) plot heights;
-past that cap the spread does the rest. A moved label's leader runs level from its dot
-past the lanes, then straight to the label. Leaders are drawn over the period bars they
+every name sits within one text line of its date, up to `stretch` (1.5) plot heights;
+past that cap the spread does the rest, and the leaders carry the labels that stray. A
+moved label's leader runs level from its dot past the lanes, then slants to the label,
+running across at least half the longest stray (never less than `stem`), so every
+slant of the fan is gentle enough to follow and the column moves right by that run. Leaders are drawn over the period bars they
 cross (a dot's leader must pass the lanes between the axis and the column) and under
 the dots.
 
@@ -4127,15 +4129,19 @@ Measured on the examples: the project history's 12 events (10 points, 2 periods)
 period forced above (the first cut) stacked 8 levels above. The Rust rewrite's detail wraps to its
 80 px bar in two lines. The incident's 9 events run 02:05 to 03:20 down the page. At the
 plot's height (the first cut) the labels between 02:09 and 02:52 drifted down in a
-block, "02:31" about 140 px and "02:52" about 85 px below their dots; the axis now grows
-to its 1080 px cap (02:09 and 02:10 are a minute apart, too close for any length under
-the cap), every label from 02:24 on sits level with its dot, and the three from 02:09
-to 02:16 move down by under 50 px. Test:
+block, "02:31" about 140 px and "02:52" about 85 px below their dots. A cap of 3 plot
+heights grew the axis to 1080 px and the page to 1262 px (02:09 and 02:10 are a minute
+apart, too close for any length under the cap) for labels within 50 px of their dots,
+with 14 px slants too steep to follow; at 1.5 the axis is 540 px and the page 722 px,
+the labels stray up to 127 px and the seven slants run 64 px across, a fan of parallel
+leaders that reads as clearly. Caps of 1 and 2 were rendered too: at 1 the ticks crowd
+the period bar, at 2 the page is 900 px for strays a third shorter. Test:
 `flags_alternate_then_climb_over_what_they_would_cover`,
 `labels_never_overlap_and_stems_never_cross_them` (20 random sets, fixed seed),
 `a_period_bar_spans_exactly_its_dates`, `vertical_and_horizontal_give_the_same_order`,
 `the_domain_holds_every_date`, `times_of_day_name_their_date_once`,
-`down_the_axis_grows_until_each_name_is_within_a_line_of_its_date` (rdg-chart),
+`down_the_axis_grows_until_each_name_is_within_a_line_of_its_date`,
+`labels_that_stray_far_keep_a_short_axis_and_leaders_that_slant_gently` (rdg-chart),
 `test_timeline_renders_to_svg_and_drawio_across_and_down` (cli).
 
 ## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
@@ -4219,9 +4225,14 @@ value, and hairline gridlines run both ways. `log: true` makes an axis logarithm
 (any value at or below 0 there is an error naming the point): it ends at the nearest
 1-2-5 values outside the data (5 to 1,000 for latencies of 9 to 820 ms, not 1 to
 1,000), ticks at powers of ten, with 2× and 5× between them when every one fits the
-tick count, and each tick is written in its own precision (0.01, 0.1, 1, 10K). The axes
-stop short of the plot's edge by the largest mark, so no point or bubble runs into
-the tick labels.
+tick count, and each tick is written in its own precision (0.01, 0.1, 1, 10K); when
+only every n-th power is ticked, the top power is moved up to a whole number of strides
+so the axis still ends on one. Each axis ends on a tick at the plot's edge: its domain
+is made round, then widened to the next round value wherever a mark (its radius and
+ring, a bubble's own radius, not the largest's) would run past the edge, and made round
+again until every mark fits, since the scale shrinks as the domain grows. The first
+cut instead inset the range by the largest mark, which left a tickless strip past the
+last gridline on every side (the bubble chart's y ran 14 px below −10).
 A point is a dot of `point.radius` (4 px) in its series' colour at 0.85 opacity,
 inside a 2 px ring in the surface colour, so overlapping points stay apart. When any
 point carries `size` the chart is a bubble chart (every point then needs one): the
@@ -4229,7 +4240,8 @@ area is proportional to the size, the radius `bubble_max`·√(size / max) over 
 from 0 (28 px for the largest), the largest drawn first so small ones sit on top, at
 0.7 opacity; a size legend to the right nests circles for three 1-2-5 reference values
 (the largest at or under the maximum, then a quarter and a sixteenth of it), their
-labels spread apart where small circles' tops crowd. A scatter keeps to
+labels spread a line and the legend's `gap` apart where small circles' tops crowd (a
+line alone set "200" and "50" touching). A scatter keeps to
 `point.max_series` (3) series, the palette slots that stay apart in every pair; more is
 an error that suggests small multiples or an "Other" series. Point labels (on points
 that carry `label`, in the text colour) go right of their point, else left, above or
@@ -4251,8 +4263,13 @@ a scatter or quadrant field on any other kind.
 Measured on the examples: service latency (14 services, two series, x on a log axis
 from 5 to 1,000 ms) places all 14 labels with none left off; the bubble markets chart
 (nine segments, 95 to 1,850 $M) draws Enterprise storage at 28 px and Edge compute at
-6.3 px (area ratio 19.5, the size ratio), with a 1,000 / 200 / 50 size legend. Test:
+6.3 px (area ratio 19.5, the size ratio), with a 1,000 / 200 / 50 size legend whose
+labels stand 21 px apart. Its axes now run −5 to 40 and −10 to 35, each ending on a
+gridline (Enterprise storage's 28 px bubble at 31 needs the 35 above it); the latency
+chart's error rate runs 0 to 2.6, a tick past payments' 2.4. Test:
 `both_axes_are_nice_with_no_forced_zero`, `a_log_axis_ticks_at_powers_of_ten`,
+`each_axis_ends_on_a_tick_with_every_mark_inside`,
+`size_legend_labels_stand_a_line_and_a_gap_apart`,
 `bubble_area_is_proportional_to_size`, `points_are_translucent_dots_in_a_surface_ring`,
 `placed_labels_never_overlap_points_or_each_other` (40 rounds of up to 44 random
 points, a fixed seed, both placement modes), `a_label_tries_right_then_left_then_above`,
@@ -4417,16 +4434,35 @@ regression). The columns are `(plot width − node width)/(columns − 1)` apart
 more when a gap must hold a label wider than it (every label clears the next
 column's bars) or two labels facing each other at one height (the right-side label
 of the column before and the left-side label of the column after, within a line of
-each other). In draw.io a node is a plain rect vertex and a band a `shape=stencil`
+each other). A label that would widen its gap moves inside one of its node's bands
+instead, on either side of the node, where the band holds it: the label stays within
+the gap at the default spacing, the band's middle drifts so little over the label's
+width that the band still holds a line plus `value_label.padding` above and below, no
+other band crosses that box, and no label beside a node of the same column and side
+comes within a line of it. Among those spots the move that narrows the columns most
+goes first, then the one nearest the node's middle, until no move narrows them; the
+label sits at the middle of what the band holds, right of the node in an outgoing band
+and left of it in an incoming one. A band only lengthens when the columns spread, so a
+spot that holds at the default spacing holds at any wider one. Text inside a band takes
+`ctx.ink_on` of the band as drawn (its colour at `link_opacity` over the canvas), the
+contrast flip heatmap cells use. Only a label that widens a gap moves: a label already
+beside its node, even over bands, stays at its node's middle, so a chart whose labels
+fit is drawn as before. In draw.io a node is a plain rect vertex and a band a `shape=stencil`
 vertex whose box is the band's bounds (the curves' control points lie inside them)
 and whose `fillOpacity` is the theme's.
 
 Measured on the examples: the signup funnel's four columns are Site visits, Signed
 up, Started trial and the four sinks (Paid, Churned, Never activated, Bounced, in
 their declared order); the sinks' column sets `ky` (336 px for 48,000 users, 0.007
-px a user), so Bounced's band is 292.6 px and Paid's 7.7 px; Signed up's and Started
-trial's labels face each other 12.3 px apart, so the columns are 332.4 px apart
-instead of 205.3. The cloud cost allocation's twelve nodes (a budget, four teams,
+px a user), so Bounced's band is 292.6 px and Paid's 7.7 px. Beside their nodes,
+Signed up's and Started trial's labels face each other 12.3 px apart, which set the
+columns 332.4 px apart (a 1,070 px page); Signed up now sits inside the 43.4 px band it
+comes in by from Site visits, right-aligned at its node in near-black ink on the light
+blue, and the columns are 207.6 px apart (Never activated's label alone needs 2.3 px
+over the default 205.3, its 16 px band too thin to hold it), a 695 px page. Started
+trial's own band from Signed up would hold it too, but the two labels would still face
+each other there. The cloud cost allocation's labels all fit beside their nodes, so it
+is unchanged. Its twelve nodes (a budget, four teams,
 seven services) keep colours for the budget and teams and draw the services grey;
 the services' column sets `ky` (312 px for $412K); relaxation lifts Product above Data
 in the teams' column, since Data's flows run to Storage and Data warehouse near the
@@ -4438,6 +4474,7 @@ Diagrams". Test: `bands_carry_each_nodes_flow_through`,
 `columns_follow_the_longest_path_and_the_alignment`, `no_two_nodes_of_a_column_overlap`,
 `declared_nodes_keep_their_order`, `a_cycle_is_rejected_with_its_path`,
 `a_band_meets_its_nodes_exactly`, `labels_face_the_middle_and_never_overlap`,
+`a_label_that_would_widen_its_gap_sits_inside_a_band_that_holds_it`,
 `past_the_palette_whole_columns_turn_grey`, `validation_names_the_field` (rdg-chart),
 `test_sankey_renders_to_svg_and_drawio`, `test_sankey_cycle_is_rejected_with_its_path`
 (cli).
@@ -4497,8 +4534,16 @@ at its top-left, so the hatch never runs through text.
 
 In draw.io every header and leaf is one rect vertex whose value is its text (lines
 joined by `<br>`), so a label is edited in place and moves with its cell; a hatched
-leaf is a rect plus its chip. Every cell is titled with its path and value
-(`Compute · EC2: 182 $K`) for hover in SVG.
+leaf is a rect plus its chip. Every cell names its path and value on hover
+(`Network › NAT gateway: 6 $K`, the path joined by `›`): in SVG a `<title>` in the
+cell's group, in draw.io the cell's `tooltip`, which draw.io keeps on a `UserObject`
+wrapping the cell (its text moves to the `label` attribute, the style and geometry stay
+on the `mxCell`). A cell too small for its label needs it most, but a labelled cell
+gets one too: its label may have dropped the value for room, a header shows its name
+alone, and a reader hovering across the chart should not find some cells silent. The
+scene carries this as `Scene::tooltips`, on for treemaps only: every chart kind's SVG
+already titles its named marks, and turning tooltips on in draw.io for the other
+kinds would change every chart file for no complaint.
 
 Measured on the examples: the cloud bill (4 groups, 15 services, 640 $K) names 11
 of its 15 leaves, "Data transfer out" wrapped to two lines in the 98 px Network
@@ -4519,8 +4564,9 @@ fixed-order categorical colour and in-fill label rules. Test:
 `a_parent_child_sum_mismatch_names_both_numbers_and_its_path`,
 `more_top_level_items_than_colours_is_an_error_asking_for_other`,
 `a_block_too_small_for_its_name_brings_a_legend`,
-`a_hatched_leaf_keeps_its_text_off_the_hatch`, `a_value_on_a_mindmap_topic_is_an_error`
-(rdg-chart), `a_treemap_payload_reads_nested_items_with_values` (rdg-schema),
+`a_hatched_leaf_keeps_its_text_off_the_hatch`, `a_value_on_a_mindmap_topic_is_an_error`,
+`every_cell_names_its_path_and_value_on_hover` (rdg-chart),
+`a_named_mark_carries_its_name_as_a_tooltip_when_the_scene_asks` (rdg-render-drawio), `a_treemap_payload_reads_nested_items_with_values` (rdg-schema),
 `test_treemap_renders_to_svg_and_drawio`,
 `test_treemap_check_prints_valid_and_a_sum_mismatch_fails` (cli).
 

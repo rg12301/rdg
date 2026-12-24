@@ -136,18 +136,34 @@ pub(crate) struct Axis {
 
 impl Axis {
     /// The axis over `values`: nice'd with no forced zero (powers of ten for a log axis),
-    /// `def.min` / `def.max` winning, about `count` ticks, mapped onto `range`.
-    pub fn new(values: &[f64], def: &AxisDef, count: f64, range: (f64, f64)) -> Axis {
+    /// `def.min` / `def.max` winning, about `count` ticks, mapped onto `range`. It ends
+    /// on ticks, far enough out that each value's mark, reaching `reach[i]` px past it (0
+    /// where `reach` runs out), stays inside `range`: the scale shrinks as the domain
+    /// grows, so the ends are found again until they hold.
+    pub fn new(values: &[f64], reach: &[f64], def: &AxisDef, count: f64, range: (f64, f64)) -> Axis {
         let mode = def.format.unwrap_or(NumberFormat::Auto);
         let (lo, hi) = values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
+        let span = (range.1 - range.0).abs();
+        let reaches = || values.iter().zip(reach.iter().copied().chain(std::iter::repeat(0.0)));
+        // The extent the marks need in the axis' own units `t`, `per_px` units a pixel.
+        let need = |t: &dyn Fn(f64) -> f64, per_px: f64| reaches().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), (&v, r)| (a.min(t(v) - r * per_px), b.max(t(v) + r * per_px)));
         if def.log {
             let (lo, hi) = if lo.is_finite() { (lo, hi) } else { (1.0, 10.0) };
-            let d0 = def.min.unwrap_or_else(|| step_125(lo, false));
-            let d1 = def.max.unwrap_or_else(|| step_125(hi, true)).max(d0 * 2.0);
-            let ticks = log_ticks(d0, d1, count);
+            let (mut want, mut domain) = ((lo.log10(), hi.log10()), (lo, hi));
+            for _ in 0..8 {
+                let d0 = def.min.unwrap_or_else(|| step_125(10f64.powf(want.0), false));
+                let d1 = def.max.unwrap_or_else(|| step_125(10f64.powf(want.1), true)).max(d0 * 2.0);
+                domain = log_ends(d0, d1, count, def);
+                let got = need(&|v: f64| v.log10(), (domain.1 / domain.0).log10() / span);
+                if got.0 >= domain.0.log10() - 1e-9 && got.1 <= domain.1.log10() + 1e-9 {
+                    break;
+                }
+                want = (got.0.min(want.0), got.1.max(want.1));
+            }
+            let ticks = log_ticks(domain.0, domain.1, count);
             // Each tick in its own precision: one decade's step is the next one's tenth.
             let labels = ticks.iter().map(|&t| Format::for_ticks(t, t, mode, false).for_values(&[t]).format(t)).collect();
-            return Axis { domain: (d0, d1), log: true, range, ticks, labels };
+            return Axis { domain, log: true, range, ticks, labels };
         }
         let (lo, hi) = match (lo.is_finite(), lo == hi) {
             (false, _) => (0.0, 1.0),
@@ -157,8 +173,17 @@ impl Axis {
             }
             (true, false) => (lo, hi),
         };
-        let n = nice((def.min.unwrap_or(lo), def.max.unwrap_or(hi)), count);
-        let domain = (def.min.unwrap_or(n.0), def.max.unwrap_or(n.1));
+        let (mut want, mut domain) = ((lo, hi), (lo, hi));
+        for _ in 0..8 {
+            let n = nice((def.min.unwrap_or(want.0), def.max.unwrap_or(want.1)), count);
+            domain = (def.min.unwrap_or(n.0), def.max.unwrap_or(n.1));
+            let got = need(&|v: f64| v, (domain.1 - domain.0) / span);
+            let fits = |end: Option<f64>, ok: bool| end.is_some() || ok;
+            if fits(def.min, got.0 >= domain.0 - 1e-9) && fits(def.max, got.1 <= domain.1 + 1e-9) {
+                break;
+            }
+            want = (got.0.min(want.0), got.1.max(want.1));
+        }
         let ticks = ticks(domain.0, domain.1, count);
         let step = tick_step(domain.0, domain.1, count).abs();
         let fmt = Format::for_ticks(step, domain.0.abs().max(domain.1.abs()), mode, false);
@@ -190,6 +215,27 @@ fn step_125(v: f64, up: bool) -> f64 {
     let steps = (e - 1..=e + 1).flat_map(|e| [1u32, 2, 5].map(|m| format!("{m}e{e}").parse::<f64>().expect("a decimal literal")));
     let tol = v * 1e-9;
     if up { steps.filter(|&c| c >= v - tol).fold(f64::INFINITY, f64::min) } else { steps.filter(|&c| c <= v + tol).fold(0.0, f64::max) }
+}
+
+/// A log domain that ends on ticks: kept when its ticks run 1-2-5 (its ends are 1-2-5
+/// values), else widened to the powers of ten its ticks fall on. `def.min` / `def.max`
+/// stay as written.
+fn log_ends(d0: f64, d1: f64, count: f64, def: &AxisDef) -> (f64, f64) {
+    if (d1 / d0).log10() * 3.0 <= count {
+        return (d0, d1);
+    }
+    // The top power moves up until it is a whole number of strides from the bottom one;
+    // the stride grows with the span, so a few rounds settle it.
+    let (e0, mut e1) = (d0.log10().floor(), d1.log10().ceil());
+    for _ in 0..8 {
+        let stride = ((e1 - e0) / count).ceil().max(1.0);
+        let top = e0 + stride * ((e1 - e0) / stride).ceil();
+        if top == e1 {
+            break;
+        }
+        e1 = top;
+    }
+    (def.min.unwrap_or(10f64.powf(e0)), def.max.unwrap_or(10f64.powf(e1)))
 }
 
 /// Ticks of a log axis over `[d0, d1]`: powers of ten, with 2× and 5× between them when
@@ -397,14 +443,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let bubbles = all.iter().flat_map(|s| s.points).any(|q| q.size.is_some());
     let size_max = p.size.as_ref().and_then(|s| s.max).unwrap_or_else(|| all.iter().flat_map(|s| s.points).filter_map(|q| q.size).fold(0.0, f64::max));
     let radius = |size: f64| if size_max > 0.0 { pt.bubble_max * (size / size_max).sqrt() } else { 0.0 };
-    // The axes stop short of the plot's edge by the largest mark, so no mark crosses
-    // into the tick labels.
-    let inset = if bubbles { pt.bubble_max } else { pt.radius } + pt.ring;
     let (pw, ph) = (c.plot.width, c.plot.height);
     let xs: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(x_of)).collect();
     let ys: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(|q| q.y)).collect();
-    let xa = Axis::new(&xs, &xdef, (pw / ax.tick_spacing_x).max(2.0), (inset, pw - inset));
-    let ya = Axis::new(&ys, &ydef, (ph / ax.tick_spacing_y).max(2.0), (ph - inset, inset));
+    // Each axis ends on a tick far enough out that every mark, ring and all, stays inside
+    // the plot, so none crosses into the tick labels.
+    let reach: Vec<f64> = all.iter().flat_map(|s| s.points.iter().map(|q| if bubbles { radius(q.size.unwrap_or(0.0)) } else { pt.radius } + pt.ring)).collect();
+    let xa = Axis::new(&xs, &reach, &xdef, (pw / ax.tick_spacing_x).max(2.0), (0.0, pw));
+    let ya = Axis::new(&ys, &reach, &ydef, (ph / ax.tick_spacing_y).max(2.0), (ph, 0.0));
     let fills: Vec<String> = all.iter().enumerate().map(|(i, s)| s.color.filter(|_| ctx.theme.custom_colors).map_or_else(|| c.palette[i].clone(), str::to_string)).collect();
 
     let mut items: Vec<Item> = Vec::new();
@@ -539,9 +585,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let base = top + 2.0 * big;
         let ring = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
         // Nested circles on one base; each value's label level with its circle's top,
-        // spread apart where small circles' tops crowd.
+        // spread a line and the legend's gap apart where small circles' tops crowd.
         let tops: Vec<f64> = values.iter().map(|&v| base - 2.0 * radius(v)).collect();
-        let at = crate::labels::spread(&tops, ctx.line_height(lg.size), top, f64::INFINITY);
+        let at = crate::labels::spread(&tops, ctx.line_height(lg.size) + lg.gap, top, f64::INFINITY);
         let (cx, x1) = (x0 + big, x0 + 2.0 * big + gap);
         for ((&v, &y), &ly) in values.iter().zip(&tops).zip(&at) {
             let r = radius(v);
@@ -597,9 +643,9 @@ mod tests {
 
     #[test]
     fn both_axes_are_nice_with_no_forced_zero() {
-        let a = Axis::new(&[42.0, 450.0, 120.0], &AxisDef::default(), 8.0, (0.0, 640.0));
+        let a = Axis::new(&[42.0, 450.0, 120.0], &[], &AxisDef::default(), 8.0, (0.0, 640.0));
         assert_eq!(a.domain, (0.0, 450.0));
-        let a = Axis::new(&[1003.0, 1047.0], &AxisDef::default(), 8.0, (0.0, 640.0));
+        let a = Axis::new(&[1003.0, 1047.0], &[], &AxisDef::default(), 8.0, (0.0, 640.0));
         assert_eq!(a.domain, (1000.0, 1050.0), "zero is not pulled in");
         assert_eq!(a.labels.first().map(String::as_str), Some("1,000"));
         let s = scene("diagram_type: scatter\npoints: [[2.1, 98.2], [2.9, 99.6], [2.4, 98.9]]\n");
@@ -613,15 +659,15 @@ mod tests {
         assert_eq!(log_ticks(1.0, 1e6, 8.0), [1.0, 10.0, 100.0, 1e3, 1e4, 1e5, 1e6]);
         assert_eq!(log_ticks(0.01, 1e10, 4.0), [0.01, 10.0, 1e4, 1e7, 1e10]);
         let def = AxisDef { log: true, ..AxisDef::default() };
-        let a = Axis::new(&[1.0, 80.0], &def, 8.0, (0.0, 300.0));
+        let a = Axis::new(&[1.0, 80.0], &[], &def, 8.0, (0.0, 300.0));
         assert_eq!(a.domain, (1.0, 100.0));
         assert_eq!(a.labels, ["1", "2", "5", "10", "20", "50", "100"]);
         assert!((a.map(10.0) - 150.0).abs() < 1e-9 && (a.map(100.0) - 300.0).abs() < 1e-9, "equal ratios, equal distances");
         // The domain ends at the nearest 1-2-5 values, not whole decades.
-        let a = Axis::new(&[9.0, 820.0], &def, 8.0, (0.0, 300.0));
+        let a = Axis::new(&[9.0, 820.0], &[], &def, 8.0, (0.0, 300.0));
         assert_eq!(a.domain, (5.0, 1000.0));
         assert_eq!(a.labels, ["5", "10", "20", "50", "100", "200", "500", "1,000"]);
-        let a = Axis::new(&[0.01, 1e6], &def, 8.0, (0.0, 300.0));
+        let a = Axis::new(&[0.01, 1e6], &[], &def, 8.0, (0.0, 300.0));
         assert_eq!(a.labels, ["0.01", "0.1", "1", "10", "100", "1,000", "10K", "100K", "1M"]);
     }
 
@@ -644,6 +690,44 @@ mod tests {
         }).collect();
         assert_eq!(legend, ["200", "50", "10"]);
         assert_eq!(size_legend_values(3200.0), [2000.0, 500.0, 100.0]);
+    }
+
+    #[test]
+    fn each_axis_ends_on_a_tick_with_every_mark_inside() {
+        let theme = Theme::builtin("light").unwrap();
+        let (pw, ph) = (theme.chart.plot.width, theme.chart.plot.height);
+        let bubbles = "diagram_type: bubble\npoints: [{x: 4.5, y: 31, size: 1850}, {x: 35, y: -6, size: 95}, {x: -3, y: 5, size: 430}, {x: 2.1, y: 12, size: 1240}]\n";
+        let log = "diagram_type: scatter\nx: {log: true}\npoints: [[3, 0.1], [2900000, 2.4]]\n";
+        for yaml in [bubbles, log, "diagram_type: scatter\npoints: [[2.1, 98.2], [2.9, 99.6], [2.4, 98.9]]\n"] {
+            let s = scene(yaml);
+            let grid: Vec<Line> = s.items.iter().filter(|i| i.role == Role::Grid).filter_map(|i| match &i.shape {
+                Shape::Line(l) => Some(l.clone()),
+                _ => None,
+            }).collect();
+            let (xs, ys): (Vec<&Line>, Vec<&Line>) = grid.iter().partition(|l| l.x1 == l.x2);
+            let (left, right) = (xs.iter().map(|l| l.x1).fold(f64::INFINITY, f64::min), xs.iter().map(|l| l.x1).fold(f64::NEG_INFINITY, f64::max));
+            let (top, bottom) = (ys.iter().map(|l| l.y1).fold(f64::INFINITY, f64::min), ys.iter().map(|l| l.y1).fold(f64::NEG_INFINITY, f64::max));
+            assert!((right - left - pw).abs() < 1e-6 && (bottom - top - ph).abs() < 1e-6, "the outer gridlines are the plot's edges: {yaml}");
+            for (name, c) in circles(&s) {
+                // The drawn circle's outer edge: its radius and half its ring.
+                let r = c.r + c.stroke.as_ref().map_or(0.0, |s| s.width / 2.0);
+                assert!(c.cx - r >= left - 1e-6 && c.cx + r <= right + 1e-6 && c.cy - r >= top - 1e-6 && c.cy + r <= bottom + 1e-6, "{name} spills out of the plot: {yaml}");
+            }
+        }
+    }
+
+    #[test]
+    fn size_legend_labels_stand_a_line_and_a_gap_apart() {
+        let theme = Theme::builtin("light").unwrap();
+        let lg = &theme.chart.legend;
+        let s = scene("diagram_type: bubble\npoints: [{x: 1, y: 1, size: 1850}, {x: 2, y: 2, size: 95}]\n");
+        let ys: Vec<f64> = s.items.iter().filter(|i| i.role == Role::Legend).filter_map(|i| match &i.shape {
+            Shape::Text(t) => Some(t.y),
+            _ => None,
+        }).collect();
+        assert_eq!(ys.len(), 3);
+        let line = crate::chrome::Ctx::new(&theme).line_height(lg.size);
+        assert!(ys.windows(2).all(|w| w[1] - w[0] >= line + lg.gap - 1e-9), "{ys:?}");
     }
 
     #[test]

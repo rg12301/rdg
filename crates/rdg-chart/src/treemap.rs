@@ -214,7 +214,7 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
 /// (largest first, none past the drawn depth or of no value).
 struct Cell<'a> {
     label: &'a str,
-    /// Top-level label down to this one (`Compute · EC2`).
+    /// Top-level label down to this one (`Compute › EC2`).
     path: String,
     value: f64,
     slot: usize,
@@ -226,7 +226,7 @@ fn cell<'a>(n: &'a MindmapNode, parent: Option<&str>, slot: usize, levels_left: 
     if value <= 0.0 {
         return None;
     }
-    let path = parent.map_or_else(|| n.label.clone(), |p| format!("{p} · {}", n.label));
+    let path = parent.map_or_else(|| n.label.clone(), |p| format!("{p} › {}", n.label));
     let mut children: Vec<Cell> = if levels_left > 1 { n.children.iter().filter_map(|c| cell(c, Some(&path), slot, levels_left - 1)).collect() } else { Vec::new() };
     // Stable: equal values keep author order.
     children.sort_by(|a, b| b.value.total_cmp(&a.value));
@@ -392,7 +392,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         Vec::new()
     };
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend };
-    assemble(ctx, draw.items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
+    // A small cell has no room for its text: every cell names itself on hover.
+    Scene { tooltips: true, ..assemble(ctx, draw.items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes) }
 }
 
 #[cfg(test)]
@@ -484,7 +485,7 @@ items:
         }
         // Children sit under their parent's header, inside its block.
         let (_, compute) = boxes.iter().find(|(n, _)| n.starts_with("Compute:")).unwrap();
-        let (_, ec2) = boxes.iter().find(|(n, _)| n.starts_with("Compute · EC2")).unwrap();
+        let (_, ec2) = boxes.iter().find(|(n, _)| n.starts_with("Compute › EC2")).unwrap();
         assert_eq!(ec2.y0 - compute.y1, theme.chart.treemap.gap, "a gap under the header");
         assert!(ec2.x0 >= compute.x0 && ec2.x1 <= compute.x1);
         // The blocks fill the plot: its width and height minus nothing but gaps.
@@ -521,12 +522,26 @@ items:
         let theme = Theme::builtin("light").unwrap();
         let tm = &theme.chart.treemap;
         let s = scene(CLOUD);
-        let ec2 = s.items.iter().find(|i| i.name.as_deref() == Some("Compute · EC2: 40 $K")).unwrap();
+        let ec2 = s.items.iter().find(|i| i.name.as_deref() == Some("Compute › EC2: 40 $K")).unwrap();
         let Shape::Card(c) = &ec2.shape else { panic!("a leaf is one card") };
         let texts: Vec<&str> = c.lines.iter().map(|t| t.text.as_str()).collect();
         assert_eq!(texts, ["EC2", "40 $K"]);
         assert_eq!((c.lines[0].left(), c.lines[0].top()), (c.x + tm.padding, c.y + tm.padding));
         assert_eq!(c.lines[0].color, theme.chart.value_label.on_light, "near-black on a light tint");
+    }
+
+    #[test]
+    fn every_cell_names_its_path_and_value_on_hover() {
+        // Two tiny leaves too small for any text, beside a big one.
+        let yaml = "diagram_type: treemap\nunits: $K\nitems:\n  - {label: Network, children: [{label: NAT gateway, value: 6}, {label: CloudFront, value: 1}]}\n  - {label: Compute, value: 900}\n";
+        let s = scene(yaml);
+        assert!(s.tooltips, "draw.io shows the names too");
+        let names: Vec<&str> = s.items.iter().filter(|i| i.role == Role::Mark).filter_map(|i| i.name.as_deref()).collect();
+        let cells = s.items.iter().filter(|i| i.role == Role::Mark && matches!(i.shape, Shape::Card(_) | Shape::Rect(_))).count();
+        assert_eq!(names.len(), cells, "every drawn cell is named: {names:?}");
+        assert!(names.contains(&"Network › NAT gateway: 6 $K") && names.contains(&"Network › CloudFront: 1 $K"), "{names:?}");
+        let bare = s.items.iter().filter(|i| matches!(&i.shape, Shape::Card(c) if c.lines.is_empty())).count();
+        assert!(bare >= 1, "a cell too small for text is still named");
     }
 
     #[test]
@@ -551,11 +566,11 @@ items:
         };
         // Author order picks the slot; the largest block is drawn first whatever it is.
         assert_eq!(fill("Compute:"), (theme.chart.palette[0].clone(), Some(0)));
-        assert_eq!(fill("Compute · Lambda"), (tint(&theme.chart.palette[0], bg, tm.leaf_tint), Some(0)));
-        assert_eq!(fill("Storage · S3"), (tint(&theme.chart.palette[1], bg, tm.leaf_tint), Some(1)));
+        assert_eq!(fill("Compute › Lambda"), (tint(&theme.chart.palette[0], bg, tm.leaf_tint), Some(0)));
+        assert_eq!(fill("Storage › S3"), (tint(&theme.chart.palette[1], bg, tm.leaf_tint), Some(1)));
         assert_eq!(fill("Network"), (tint(&theme.chart.palette[2], bg, tm.leaf_tint), Some(2)));
         let deep = scene("diagram_type: treemap\nitems:\n  - {label: A, children: [{label: B, children: [{label: c, value: 3}, {label: d, value: 2}]}, {label: e, value: 4}]}\n");
-        let header = deep.items.iter().find(|i| i.name.as_deref().is_some_and(|n| n.starts_with("A · B:"))).unwrap();
+        let header = deep.items.iter().find(|i| i.name.as_deref().is_some_and(|n| n.starts_with("A › B:"))).unwrap();
         let Shape::Card(h) = &header.shape else { panic!() };
         assert_eq!(h.fill.as_deref(), Some(tint(&theme.chart.palette[0], bg, tm.inner_tint).as_str()), "a deeper header is a lighter shade");
         assert_eq!(h.lines[0].text, "B");
@@ -606,10 +621,10 @@ items:
     #[test]
     fn a_hatched_leaf_keeps_its_text_off_the_hatch() {
         let s = scene_in(CLOUD, "mono-light");
-        let storage = s.items.iter().find(|i| i.name.as_deref() == Some("Storage · S3: 14 $K") && i.role == Role::Mark).unwrap();
+        let storage = s.items.iter().find(|i| i.name.as_deref() == Some("Storage › S3: 14 $K") && i.role == Role::Mark).unwrap();
         let Shape::Rect(r) = &storage.shape else { panic!("a hatched leaf is a rect") };
         assert!(r.hatch.is_some(), "slot 1 is hatched in mono");
-        let chip = s.items.iter().find(|i| i.name.as_deref() == Some("Storage · S3: 14 $K") && i.role == Role::Label).unwrap();
+        let chip = s.items.iter().find(|i| i.name.as_deref() == Some("Storage › S3: 14 $K") && i.role == Role::Label).unwrap();
         let Shape::Card(c) = &chip.shape else { panic!() };
         assert_eq!((c.x, c.y, c.fill.as_deref()), (r.x, r.y, Some(r.fill.as_str())));
     }

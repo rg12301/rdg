@@ -201,6 +201,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         font_family: ctx.theme.font.family.clone(),
         items,
         notes,
+        tooltips: false,
     }
 }
 

@@ -10,25 +10,25 @@
     <text x="28" y="121.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Compute</text>
   </g>
   <g>
-    <title>Compute · EC2: 182</title>
+    <title>Compute › EC2: 182</title>
     <rect x="24" y="128" width="206" height="298" fill="#79aeea"/>
     <text x="28" y="143.58" text-anchor="start" font-size="11" fill="#0b0b0b">EC2</text>
     <text x="28" y="158.43" text-anchor="start" font-size="11" fill="#0b0b0b">182</text>
   </g>
   <g>
-    <title>Compute · EKS nodes: 96</title>
+    <title>Compute › EKS nodes: 96</title>
     <rect x="232" y="128" width="108" height="298" fill="#79aeea"/>
     <text x="236" y="143.58" text-anchor="start" font-size="11" fill="#0b0b0b">EKS nodes</text>
     <text x="236" y="158.43" text-anchor="start" font-size="11" fill="#0b0b0b">96</text>
   </g>
   <g>
-    <title>Compute · Lambda: 21</title>
+    <title>Compute › Lambda: 21</title>
     <rect x="24" y="428" width="169" height="40" fill="#79aeea"/>
     <text x="28" y="443.58" text-anchor="start" font-size="11" fill="#0b0b0b">Lambda</text>
     <text x="28" y="458.43" text-anchor="start" font-size="11" fill="#0b0b0b">21</text>
   </g>
   <g>
-    <title>Compute · Fargate: 18</title>
+    <title>Compute › Fargate: 18</title>
     <rect x="195" y="428" width="145" height="40" fill="#79aeea"/>
     <text x="199" y="443.58" text-anchor="start" font-size="11" fill="#0b0b0b">Fargate</text>
     <text x="199" y="458.43" text-anchor="start" font-size="11" fill="#0b0b0b">18</text>
@@ -39,25 +39,25 @@
     <text x="346" y="121.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Databases</text>
   </g>
   <g>
-    <title>Databases · RDS Postgres: 74</title>
+    <title>Databases › RDS Postgres: 74</title>
     <rect x="342" y="128" width="137" height="177" fill="#f5a881"/>
     <text x="346" y="143.58" text-anchor="start" font-size="11" fill="#0b0b0b">RDS Postgres</text>
     <text x="346" y="158.43" text-anchor="start" font-size="11" fill="#0b0b0b">74</text>
   </g>
   <g>
-    <title>Databases · Redshift: 45</title>
+    <title>Databases › Redshift: 45</title>
     <rect x="481" y="128" width="83" height="177" fill="#f5a881"/>
     <text x="485" y="143.58" text-anchor="start" font-size="11" fill="#0b0b0b">Redshift</text>
     <text x="485" y="158.43" text-anchor="start" font-size="11" fill="#0b0b0b">45</text>
   </g>
   <g>
-    <title>Databases · DynamoDB: 31</title>
+    <title>Databases › DynamoDB: 31</title>
     <rect x="342" y="307" width="129" height="78" fill="#f5a881"/>
     <text x="346" y="322.58" text-anchor="start" font-size="11" fill="#0b0b0b">DynamoDB</text>
     <text x="346" y="337.43" text-anchor="start" font-size="11" fill="#0b0b0b">31</text>
   </g>
   <g>
-    <title>Databases · ElastiCache: 22</title>
+    <title>Databases › ElastiCache: 22</title>
     <rect x="473" y="307" width="91" height="78" fill="#f5a881"/>
     <text x="477" y="322.58" text-anchor="start" font-size="11" fill="#0b0b0b">ElastiCache</text>
     <text x="477" y="337.43" text-anchor="start" font-size="11" fill="#0b0b0b">22</text>
@@ -68,22 +68,22 @@
     <text x="570" y="121.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Network</text>
   </g>
   <g>
-    <title>Network · Data transfer out: 41</title>
+    <title>Network › Data transfer out: 41</title>
     <rect x="566" y="128" width="98" height="136" fill="#63d2bd"/>
     <text x="570" y="143.58" text-anchor="start" font-size="11" fill="#0b0b0b">Data</text>
     <text x="570" y="158.43" text-anchor="start" font-size="11" fill="#0b0b0b">transfer out</text>
     <text x="570" y="173.28" text-anchor="start" font-size="11" fill="#0b0b0b">41</text>
   </g>
   <g>
-    <title>Network · NAT gateways: 16</title>
+    <title>Network › NAT gateways: 16</title>
     <rect x="566" y="266" width="55" height="92" fill="#63d2bd"/>
   </g>
   <g>
-    <title>Network · CloudFront: 12</title>
+    <title>Network › CloudFront: 12</title>
     <rect x="623" y="266" width="41" height="92" fill="#63d2bd"/>
   </g>
   <g>
-    <title>Network · Load balancers: 8</title>
+    <title>Network › Load balancers: 8</title>
     <rect x="566" y="360" width="98" height="25" fill="#63d2bd"/>
   </g>
   <g>
@@ -92,19 +92,19 @@
     <text x="346" y="400.16" text-anchor="start" font-size="11" font-weight="bold" fill="#0b0b0b">Storage</text>
   </g>
   <g>
-    <title>Storage · S3: 38</title>
+    <title>Storage › S3: 38</title>
     <rect x="342" y="407" width="164" height="61" fill="#f4c764"/>
     <text x="346" y="422.58" text-anchor="start" font-size="11" fill="#0b0b0b">S3</text>
     <text x="346" y="437.43" text-anchor="start" font-size="11" fill="#0b0b0b">38</text>
   </g>
   <g>
-    <title>Storage · EBS: 27</title>
+    <title>Storage › EBS: 27</title>
     <rect x="508" y="407" width="117" height="61" fill="#f4c764"/>
     <text x="512" y="422.58" text-anchor="start" font-size="11" fill="#0b0b0b">EBS</text>
     <text x="512" y="437.43" text-anchor="start" font-size="11" fill="#0b0b0b">27</text>
   </g>
   <g>
-    <title>Storage · Backups: 9</title>
+    <title>Storage › Backups: 9</title>
     <rect x="627" y="407" width="37" height="61" fill="#f4c764"/>
   </g>
 </svg>

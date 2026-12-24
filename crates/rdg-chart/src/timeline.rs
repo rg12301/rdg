@@ -416,7 +416,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
         let lane_x = |l: usize| first_lane + l as f64 * (tl.period + tl.lane_gap);
         let lanes_right = if ends.is_empty() { tl.dot_radius } else { lane_x(ends.len() - 1) + tl.period };
-        let column = lanes_right + 2.0 * tl.stem + tl.flag_gap;
+        // A leader's slant runs at least as far across as half its longest stray, so a
+        // label set well off its date still reads as joined to it.
+        let stray = events.iter().zip(&blocks).zip(&tops).map(|((e, b), t)| (t + b.aim - at(e.start)).abs()).fold(0.0, f64::max);
+        let run = tl.stem.max(stray / 2.0);
+        let column = lanes_right + tl.stem + run + tl.flag_gap;
         for (i, e) in events.iter().enumerate() {
             let (b, y) = (&blocks[i], at(e.start));
             let aim = tops[i] + b.aim;
@@ -571,6 +575,28 @@ events:
         let down = names(&scene(&format!("{HISTORY}direction: vertical\n")), |t| t.y);
         assert_eq!(across, ["First commit", "v1.0 released", "Rewrite in Rust", "Series A"]);
         assert_eq!(across, down);
+    }
+
+    #[test]
+    fn labels_that_stray_far_keep_a_short_axis_and_leaders_that_slant_gently() {
+        // Four labelled steps in four minutes, a long quiet hour, then the end: no axis a
+        // page or two tall puts every label beside its dot, so the labels stray instead.
+        let times = ["02:00", "02:01", "02:02", "02:03", "02:04", "03:30"];
+        let events: String = times.iter().map(|t| format!("  - {{date: 2026-03-14T{t}, label: Step {t}, detail: two lines of detail under this step's name}}\n")).collect();
+        let s = scene(&format!("diagram_type: timeline\ndirection: vertical\nevents:\n{events}"));
+        let theme = Theme::builtin("light").unwrap();
+        let plot = &theme.chart.plot;
+        let axis = s.items.iter().find_map(|i| match &i.shape {
+            Shape::Line(l) if i.role == Role::Axis && l.x1 == l.x2 && l.y2 - l.y1 > 100.0 => Some(l.clone()),
+            _ => None,
+        }).unwrap();
+        assert!(axis.y2 - axis.y1 <= plot.height * 2.0, "the axis is {} tall", axis.y2 - axis.y1);
+        let slants: Vec<(f64, f64)> = s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Polyline(p) if p.points.len() == 3 => Some((p.points[2].0 - p.points[1].0, (p.points[2].1 - p.points[1].1).abs())),
+            _ => None,
+        }).collect();
+        assert!(slants.iter().any(|&(_, dy)| dy > 40.0), "some label strays: {slants:?}");
+        assert!(slants.iter().all(|&(dx, dy)| dx >= dy / 2.0 - 1e-9), "a leader runs at least half its drop across: {slants:?}");
     }
 
     #[test]

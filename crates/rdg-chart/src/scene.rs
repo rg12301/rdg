@@ -19,6 +19,9 @@ pub struct Scene {
     pub items: Vec<Item>,
     /// Decisions a reader may want to know about (a chart turned horizontal, …).
     pub notes: Vec<String>,
+    /// Each named mark carries its name as a draw.io tooltip too (the SVG titles every
+    /// named mark); a kind turns it on where a cell's text cannot name it (a treemap).
+    pub tooltips: bool,
 }
 
 /// One drawn primitive with what it is for.
