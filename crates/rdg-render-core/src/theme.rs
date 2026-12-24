@@ -134,6 +134,7 @@ pub struct ChartTheme {
     pub treemap: ChartTreemap,
     pub point: ChartPoint,
     pub quadrant: ChartQuadrant,
+    pub tree: ChartTree,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -355,6 +356,44 @@ pub struct ChartQuadrant {
     pub name_color: String,
     /// Quadrant name to the plot's edge, px.
     pub name_inset: f64,
+}
+
+/// Trees and org charts: cards in one neutral fill (or a tint of their branch's
+/// colour), joined by square elbows in a neutral line.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartTree {
+    /// A card's neutral fill.
+    pub fill: String,
+    /// Share of the branch colour in a coloured card (the rest: background).
+    pub tint: f64,
+    pub radius: f64,
+    /// Text inset from a card's sides, px.
+    pub padding_x: f64,
+    /// Text inset from a card's top and bottom, px.
+    pub padding_y: f64,
+    /// Least card width, px.
+    pub min_width: f64,
+    /// A label or detail wider than this goes on two lines, px.
+    pub wrap_width: f64,
+    pub label_size: f64,
+    pub detail_size: f64,
+    /// Connector colour and width.
+    pub line_color: String,
+    pub line_width: f64,
+    /// Between a card's bottom and its children's tops, px (the bus runs halfway).
+    pub level_gap: f64,
+    /// Between cards with one parent, px.
+    pub sibling_gap: f64,
+    /// Between neighbouring subtrees' deeper cards, px.
+    pub cousin_gap: f64,
+    /// Stacked leaves: the trunk's inset from the parent's left edge, and again from
+    /// the trunk to the leaves, px.
+    pub indent: f64,
+    /// Between stacked leaves, px.
+    pub stack_gap: f64,
+    /// A tree wider than this stacks leaf groups under their parents, px.
+    pub max_width: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

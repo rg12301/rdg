@@ -1675,3 +1675,46 @@ fn test_quadrant_chart_renders_and_rejects_a_point_off_the_square() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("points[1].x"), "stderr: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Trees and org charts
+// -----------------------------------------------------------------------
+
+const ORGCHART_YAML: &str = "diagram_type: orgchart\ntitle: Team\nbranch_colors: true\npeople:\n  - {id: ceo, label: CEO, detail: Ada Byron}\n  - {id: cto, label: CTO, detail: Grace Hopper, parent: ceo}\n  - {label: CFO, parent: ceo}\n  - {label: Backend, parent: cto}\n  - {label: Frontend, parent: cto}\n";
+
+#[test]
+fn test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_tree_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], ORGCHART_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Four connectors, square elbows with no heads; every card's text present.
+    assert_eq!(svg.matches("<polyline").count(), 4, "{svg}");
+    for label in [">CEO<", ">Ada Byron<", ">CTO<", ">Frontend<"] {
+        assert!(svg.contains(label), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_tree_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], ORGCHART_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every connector a real orthogonal edge attached to its two cards.
+    assert_eq!(xml.matches("edgeStyle=orthogonalEdgeStyle;").count(), 4, "{xml}");
+    assert_eq!(xml.matches(" edge=\"1\" parent=\"1\" source=\"chart-").count(), 4, "{xml}");
+    assert!(xml.contains("endArrow=none;"));
+    assert!(xml.contains(r#"value="CEO&lt;br&gt;&lt;span"#), "the card is one cell, its detail in it");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], ORGCHART_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: orgchart chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let bad = ORGCHART_YAML.replace("{label: CFO, parent: ceo}", "{label: CFO, parent: cfo}");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("people[2].parent"), "stderr: {stderr}");
+}

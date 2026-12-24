@@ -357,9 +357,10 @@ impl Diamond {
     }
 }
 
-/// A connector through `points` with a filled head `head` px long at the last point.
-/// `from` and `to` are the indices (in [`Scene::items`]) of the marks it joins, so
-/// draw.io keeps it attached when a mark moves.
+/// A connector through `points` with a filled head `head` px long at the last point
+/// (none when `head` is 0: a plain connector). `from` and `to` are the indices (in
+/// [`Scene::items`]) of the marks it joins, so draw.io keeps it attached when a mark
+/// moves.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Arrow {
     pub points: Vec<(f64, f64)>,

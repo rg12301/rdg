@@ -117,6 +117,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     point labelled, labels nudged off points, names and dividers (with a leader when
     crowded) while points never move; a point off the square is an error naming it;
     docs section 208.
+  - *Trees and org charts*: `diagram_type: tree` (or `orgchart`) draws a hierarchy,
+    nested under `root` or listed flat as `people` naming their `parent`, as a
+    top-down tidy tree of cards (a label over a muted `detail`) joined by square
+    elbows along a shared bus; a tree wider than 960 px stacks whole levels of leaf
+    groups under their parents, as org charts draw individual contributors; cards
+    are one neutral fill or, with `branch_colors`, a tint per top-level branch;
+    draw.io cards are single cells and connectors real attached edges; a broken
+    flat list names the entry; docs section 212.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

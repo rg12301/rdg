@@ -256,6 +256,12 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             }
             el(w, "polygon", &a)?;
         }
+        Shape::Arrow(ar) if ar.head <= 0.0 => {
+            let pts: Vec<String> = ar.points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&ar.stroke));
+            el(w, "polyline", &a)?;
+        }
         Shape::Arrow(ar) => {
             // The line stops at the head's base; the head is a filled triangle to the tip.
             let n = ar.points.len();
@@ -335,6 +341,13 @@ mod tests {
         assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
         assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
         assert!(svg.contains(r##"<path d="M20 40L17 35L23 35Z" fill="#8792a2"/>"##), "{svg}");
+        // A connector with no head (a tree's elbow) runs to its last point, with no triangle.
+        let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
+        let elbow = Arrow { points: vec![(10.0, 0.0), (10.0, 9.0), (30.0, 9.0), (30.0, 18.0)], stroke, head: 0.0, from: None, to: None };
+        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new() };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
+        assert!(!svg.contains("<path"), "{svg}");
     }
 
     #[test]

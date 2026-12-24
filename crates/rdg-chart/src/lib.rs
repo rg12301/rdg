@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -19,6 +19,7 @@ mod quadrant;
 mod timeline;
 mod sankey;
 mod treemap;
+mod tree;
 pub mod scale;
 mod scatter;
 pub mod scene;
@@ -75,7 +76,7 @@ fn point_fields(p: &ChartPayload, points: bool, axes: bool) -> Vec<(&'static str
 }
 
 /// The data fields of the kinds that draw no points, for scatter and quadrant to refuse.
-fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 8] {
+fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 9] {
     [
         ("slices", !p.slices.is_empty()),
         ("root", p.root.is_some()),
@@ -85,6 +86,7 @@ fn other_kinds_data(p: &ChartPayload) -> [(&'static str, bool); 8] {
         ("links", !p.links.is_empty()),
         ("values", !p.values.is_empty()),
         ("items", !p.items.is_empty()),
+        ("people", !p.people.is_empty()),
     ]
 }
 
@@ -106,15 +108,21 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Mindmap => {
             let mut issues = mindmap::issues(payload, theme.chart.palette.len());
             issues.extend(treemap::values_on_mindmap(payload));
+            issues.extend(tree::fields_elsewhere(payload, "mindmap"));
             issues
         }
         ChartKind::Gantt => gantt::issues(payload, theme.chart.palette.len()),
         ChartKind::Timeline => timeline::issues(payload, theme.chart.palette.len()),
         ChartKind::Sankey => sankey::issues(payload),
         ChartKind::Heatmap => heatmap::issues(payload, &chrome::Ctx::new(theme)),
-        ChartKind::Treemap => treemap::issues(payload, theme.chart.palette.len()),
+        ChartKind::Treemap => {
+            let mut issues = treemap::issues(payload, theme.chart.palette.len());
+            issues.extend(tree::fields_elsewhere(payload, "treemap"));
+            issues
+        }
         ChartKind::Scatter => scatter::issues(payload, theme.chart.point.max_series),
         ChartKind::Quadrant => quadrant::issues(payload),
+        ChartKind::Tree => tree::issues(payload, theme.chart.palette.len()),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
@@ -122,7 +130,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Bar => {}
         ChartKind::Scatter | ChartKind::Quadrant => issues.extend(not_for(&name, &other_kinds_data(payload))),
         ChartKind::Line | ChartKind::Area => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
-        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap => {
+        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
     }
@@ -152,5 +160,6 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Treemap => Ok(treemap::layout(payload, &ctx)),
         ChartKind::Scatter => Ok(scatter::layout(payload, &ctx)),
         ChartKind::Quadrant => Ok(quadrant::layout(payload, &ctx)),
+        ChartKind::Tree => Ok(tree::layout(payload, &ctx)),
     }
 }

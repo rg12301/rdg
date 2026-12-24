@@ -42,3 +42,4 @@ chart:
   timeline: {stem_color: "#404040", label_color: "#fafafa", date_color: "#a3a3a3", detail_color: "#a3a3a3"}
   legend: {color: "#a3a3a3"}
   quadrant: {name_color: "#a3a3a3"}
+  tree: {fill: "#1f1f1f", line_color: "#737373"}

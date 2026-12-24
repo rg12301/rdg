@@ -112,17 +112,17 @@ fn split(leaves: &[usize]) -> usize {
 /// a level's band reaching back over the curves that feed it) and `(top, bottom)`
 /// relative to its root's branch line.
 #[derive(Clone, Copy)]
-struct Span {
-    x0: f64,
-    x1: f64,
-    top: f64,
-    bottom: f64,
+pub(crate) struct Span {
+    pub(crate) x0: f64,
+    pub(crate) x1: f64,
+    pub(crate) top: f64,
+    pub(crate) bottom: f64,
 }
 
-type Contour = Vec<Span>;
+pub(crate) type Contour = Vec<Span>;
 
 /// Merges `c`, moved out by `dx` and down by `dy`, into `acc` from level `from` on.
-fn merge(acc: &mut Contour, c: &Contour, from: usize, dx: f64, dy: f64) {
+pub(crate) fn merge(acc: &mut Contour, c: &Contour, from: usize, dx: f64, dy: f64) {
     for (j, s) in c.iter().enumerate() {
         let s = Span { x0: s.x0 + dx, x1: s.x1 + dx, top: s.top + dy, bottom: s.bottom + dy };
         match acc.get_mut(j + from) {
@@ -152,7 +152,7 @@ fn pack(contours: &[&Contour], gap: &impl Fn(usize, usize) -> f64) -> Vec<f64> {
 
 /// Centre offsets of sibling subtrees: packed from the top and from the bottom,
 /// averaged, then centred on the first and last.
-fn arrange(contours: &[&Contour], gap: &impl Fn(usize, usize) -> f64) -> Vec<f64> {
+pub(crate) fn arrange(contours: &[&Contour], gap: &impl Fn(usize, usize) -> f64) -> Vec<f64> {
     let Some(last) = contours.len().checked_sub(1) else { return Vec::new() };
     let down = pack(contours, gap);
     let mirrored: Vec<Contour> = contours.iter().rev().map(|c| c.iter().map(|s| Span { top: -s.bottom, bottom: -s.top, ..*s }).collect()).collect();
@@ -195,7 +195,7 @@ impl Topic {
 }
 
 /// A label wider than `max` as two lines broken at the space that balances them best.
-fn wrap(ctx: &Ctx, label: &str, size: f64, max: f64) -> Vec<String> {
+pub(crate) fn wrap(ctx: &Ctx, label: &str, size: f64, max: f64) -> Vec<String> {
     let label = label.trim();
     let words: Vec<&str> = label.split_whitespace().collect();
     if ctx.text_width(label, size) <= max || words.len() < 2 {

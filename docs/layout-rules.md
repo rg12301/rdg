@@ -4523,3 +4523,86 @@ fixed-order categorical colour and in-fill label rules. Test:
 (rdg-chart), `a_treemap_payload_reads_nested_items_with_values` (rdg-schema),
 `test_treemap_renders_to_svg_and_drawio`,
 `test_treemap_check_prints_valid_and_a_sum_mismatch_fails` (cli).
+
+## 212. A tree is a top-down tidy tree of cards, its wide levels stacked (2026-12-24)
+
+A tree (`diagram_type: tree`, alias `orgchart`) is a hierarchy drawn top-down: an org
+chart, a file tree, a breakdown. It is given nested under `root` (the mindmap's node
+form, plus a `detail` line), or flat as `people: [{id, label, detail, parent}]`, the
+shape an HR export has; `id` defaults to the label, `parent` (or `manager`,
+`reports_to`) names an id, and siblings keep list order. A flat list is checked before
+anything is drawn, and every fault names the entry: a parent no one has
+(`people[4].parent`, with the closest id offered), two entries with no parent ("`CEO`
+has no parent, and neither has `CFO` (people[2]): a tree has one top node"), a cycle
+reported at its first member ("a cycle: a → c → b → a"), an `id` written twice, or a
+parent naming a label several entries share. A tree has exactly one of the two forms.
+
+Each node is a card: its label (bold whenever any card has a detail, so the role reads
+as the heading over the name), then its `detail` in the muted text ink and a size
+smaller, both centred, wrapped at `tree.wrap_width`, the card at least
+`tree.min_width` wide. Cards side by side on one level share that level's tallest
+height, so a row lines up (Finance with no detail is as tall as Engineering with one).
+The layout is the mindmap's contour packing (section 206) turned on its side:
+Reingold and Tilford's rule, each subtree's contour holding per level its horizontal
+extent, subtrees packed against their elder siblings at `sibling_gap` (one parent) or
+`cousin_gap` (neighbouring subtrees), from both ends and averaged as Walker and
+Buchheim do, each parent centred over its first and last child, children
+`level_gap` below. Connectors are the org chart's square elbows: down from the
+parent's bottom middle to a bus halfway down the gap, along it, down into the child's
+top middle; a lone child centred under its parent is one straight drop. They carry no
+heads: in a hierarchy the direction is the page's.
+
+A wide level is the org chart's problem: twenty people with three or four reports per
+manager drew 1,681 px wide, the file tree below 2,970 px, both of them mostly one long
+row of leaves. Org-chart tools answer by stacking a manager's individual contributors
+in a column under the manager (Visio's and OrgChart's "vertical" child layout), and so
+does rdg, by a rule that only decides when: while the tree is wider than
+`tree.max_width` (960 px), the level of leaf groups (parents whose two or more
+children are all leaves) whose stacking narrows the tree most is stacked, every group
+on that level at once so cousins are drawn alike, until the tree fits or no level
+narrows it. A stacked group hangs from a trunk `indent` in from its parent's left
+edge, each leaf `2 × indent` in, one under another `stack_gap` apart and joined to the
+trunk by a short arm into its left middle; its leaves share their widest width, so the
+column has one right edge. The report says how many groups were stacked. Stacking
+greedily group by group (the first try) stacked three of the org chart's managers and
+left Mobile's two reports side by side on another row, which read as a different kind
+of team; whole levels fixed it. A tree that still does not fit, because its width is
+in levels with no leaf groups, keeps its width: rdg does not reorder or wrap a
+hierarchy. Cards and their positions are whole pixels, a card's width even, so every
+connector meets its card on a pixel.
+
+Colour: one neutral card (`tree.fill`) by default, since the hierarchy, not a
+category, is the content. `branch_colors: true` gives each top-level branch a `tint`
+share of its palette slot over the canvas, in slot order, inherited by everything
+under it, the root staying neutral (at most as many branches as slots; more is an
+error naming `branch_colors`); a node's own `color` wins where the theme has
+`custom_colors`. Text is always in the text inks. Lines are `tree.line_color`, a
+recessive grey, in every theme.
+
+In draw.io every card is one rounded vertex whose value is its label and, in a span
+with its own size, colour and weight, its detail, so it is edited in place; every
+connector is an `orthogonalEdgeStyle` edge attached to both cards (exit and entry
+constraints at the points the elbow leaves and enters, the bus as waypoints), so a
+dragged card keeps its links.
+
+Measured on the examples: the engineering org (20 people, 4 levels, branch colours)
+stacks 4 groups and draws 848 × 530 px, from 1,681 px side by side; the rdg source
+tree (34 nodes, 5 levels) stacks 3 groups and draws 1,443 px wide, from 2,970, its
+remaining width the seven crate and folder cards of its third level. Sources:
+Reingold & Tilford (1981), "Tidier drawings of trees", *IEEE TSE* 7(2); Walker
+(1990), "A node-positioning algorithm for general trees", *SP&E* 20(7); Buchheim,
+Jünger & Leipert (2002), "Improving Walker's algorithm to run in linear time", *GD
+2002*; d3-hierarchy `tree.js`; Microsoft Visio and Lucidchart org-chart layouts
+(stacked "vertical" subordinates); the dataviz method's fixed-order categorical
+colour and text-ink rules. Test: `no_two_cards_overlap`,
+`connectors_are_square_elbows_through_a_bus_halfway_down`,
+`a_parent_is_centred_over_its_first_and_last_child`,
+`cards_side_by_side_on_a_level_line_up`,
+`a_tree_too_wide_stacks_whole_levels_of_leaf_groups`,
+`the_flat_list_draws_the_nested_tree`, `a_broken_flat_list_names_the_entry`,
+`branch_colours_tint_a_whole_branch_and_text_keeps_its_inks`,
+`tree_fields_are_refused_by_the_kinds_that_share_its_nodes` (rdg-chart),
+`a_tree_reads_nested_nodes_with_details_or_a_flat_people_list` (rdg-schema),
+`a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head` (rdg-render-svg),
+`a_tree_card_keeps_its_muted_detail_and_its_elbow_has_no_head` (rdg-render-drawio),
+`test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry` (cli).

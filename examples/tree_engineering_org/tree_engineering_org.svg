@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="848" height="530" viewBox="0 0 848 530" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Platform engineering, January 2027</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Reporting lines after the reorg. One team colour per director.</text>
+  <line x1="24" y1="84" x2="824" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <polyline points="457,156 457,174 174,174 174,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="174,240 174,258 80,258 80,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="38,324 38,366 52,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="38,324 38,422 52,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="38,324 38,478 52,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="174,240 174,258 268,258 268,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="212,324 212,366 226,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="212,324 212,422 226,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="212,324 212,478 226,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="457,156 457,174 500,174 500,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="500,240 500,258 420,258 420,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="378,324 378,366 392,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="378,324 378,422 392,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="378,324 378,478 392,478" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="500,240 500,258 580,258 580,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="538,324 538,366 552,366" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="538,324 538,422 552,422" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="457,156 457,174 740,174 740,192" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <polyline points="740,240 740,276" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>
+  <rect x="394" y="108" width="126" height="48" rx="6" fill="#e8ecf1"/>
+  <text x="457" y="129.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">VP Engineering</text>
+  <text x="457" y="144.26" text-anchor="middle" font-size="11" fill="#5b6474">Priya Raman</text>
+  <rect x="68" y="192" width="212" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="174" y="213.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Director of Infrastructure</text>
+  <text x="174" y="228.26" text-anchor="middle" font-size="11" fill="#5b6474">Tomás Ruiz</text>
+  <rect x="24" y="276" width="112" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="80" y="297.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SRE Manager</text>
+  <text x="80" y="312.26" text-anchor="middle" font-size="11" fill="#5b6474">Jonas Berg</text>
+  <rect x="52" y="342" width="140" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="122" y="363.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Site reliability</text>
+  <text x="122" y="378.26" text-anchor="middle" font-size="11" fill="#5b6474">Lena Fischer</text>
+  <rect x="52" y="398" width="140" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="122" y="419.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Site reliability</text>
+  <text x="122" y="434.26" text-anchor="middle" font-size="11" fill="#5b6474">Omar Haddad</text>
+  <rect x="52" y="454" width="140" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="122" y="475.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Site reliability</text>
+  <text x="122" y="490.26" text-anchor="middle" font-size="11" fill="#5b6474">Open role</text>
+  <rect x="198" y="276" width="140" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="268" y="297.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Platform Manager</text>
+  <text x="268" y="312.26" text-anchor="middle" font-size="11" fill="#5b6474">Sara Lindqvist</text>
+  <rect x="226" y="342" width="132" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="292" y="363.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Build systems</text>
+  <text x="292" y="378.26" text-anchor="middle" font-size="11" fill="#5b6474">Kenji Sato</text>
+  <rect x="226" y="398" width="132" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="292" y="419.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Developer tools</text>
+  <text x="292" y="434.26" text-anchor="middle" font-size="11" fill="#5b6474">Ana Costa</text>
+  <rect x="226" y="454" width="132" height="48" rx="6" fill="#d1e2f5"/>
+  <text x="292" y="475.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Internal APIs</text>
+  <text x="292" y="490.26" text-anchor="middle" font-size="11" fill="#5b6474">Bruno Alves</text>
+  <rect x="419" y="192" width="162" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="500" y="213.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Director of Product</text>
+  <text x="500" y="228.26" text-anchor="middle" font-size="11" fill="#5b6474">Mei Chen</text>
+  <rect x="364" y="276" width="112" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="420" y="297.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Web Lead</text>
+  <text x="420" y="312.26" text-anchor="middle" font-size="11" fill="#5b6474">Daniel Kim</text>
+  <rect x="392" y="342" width="126" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="455" y="363.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Frontend</text>
+  <text x="455" y="378.26" text-anchor="middle" font-size="11" fill="#5b6474">Chloé Martin</text>
+  <rect x="392" y="398" width="126" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="455" y="419.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Frontend</text>
+  <text x="455" y="434.26" text-anchor="middle" font-size="11" fill="#5b6474">Ravi Patel</text>
+  <rect x="392" y="454" width="126" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="455" y="475.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Design systems</text>
+  <text x="455" y="490.26" text-anchor="middle" font-size="11" fill="#5b6474">Yuki Tanaka</text>
+  <rect x="524" y="276" width="112" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="580" y="297.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Mobile Lead</text>
+  <text x="580" y="312.26" text-anchor="middle" font-size="11" fill="#5b6474">Fatima Zahra</text>
+  <rect x="552" y="342" width="112" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="608" y="363.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">iOS</text>
+  <text x="608" y="378.26" text-anchor="middle" font-size="11" fill="#5b6474">Lukas Novak</text>
+  <rect x="552" y="398" width="112" height="48" rx="6" fill="#f6e0d6"/>
+  <text x="608" y="419.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Android</text>
+  <text x="608" y="434.26" text-anchor="middle" font-size="11" fill="#5b6474">Grace Liu</text>
+  <rect x="681" y="192" width="118" height="48" rx="6" fill="#cbece8"/>
+  <text x="740" y="213.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Security Lead</text>
+  <text x="740" y="228.26" text-anchor="middle" font-size="11" fill="#5b6474">Ade Okafor</text>
+  <rect x="656" y="276" width="168" height="48" rx="6" fill="#cbece8"/>
+  <text x="740" y="297.11" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Application security</text>
+  <text x="740" y="312.26" text-anchor="middle" font-size="11" fill="#5b6474">Noah Williams</text>
+</svg>

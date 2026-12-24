@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +42,8 @@ pub enum ChartKind {
     Scatter,
     /// Points on a square split into four named quadrants.
     Quadrant,
+    /// A top-down hierarchy of cards (an org chart, a file tree), elbow connectors.
+    Tree,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -216,6 +218,32 @@ pub struct ChartPayload {
     /// Treemaps: how many levels are drawn (default: all, at most 3).
     #[serde(default)]
     pub depth: Option<usize>,
+    /// Trees: the nodes as one flat list, each naming its `parent` (instead of `root`).
+    #[serde(default)]
+    pub people: Vec<PersonDef>,
+    /// Trees: each top-level branch in its palette colour (default: one neutral card).
+    #[serde(default)]
+    pub branch_colors: bool,
+}
+
+/// One node of a tree in the flat form: an `id`, its `label` and the `parent` it
+/// reports to (none for the top node).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PersonDef {
+    /// What `parent` names it by (default: the label).
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub id: Option<String>,
+    #[serde(alias = "role", alias = "title", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// A second, muted line under the label (a person's name under the role).
+    #[serde(default, deserialize_with = "opt_scalar")]
+    pub detail: Option<String>,
+    #[serde(default, alias = "manager", alias = "reports_to", deserialize_with = "opt_scalar")]
+    pub parent: Option<String>,
+    /// Card colour of its branch (honoured when the theme allows custom colours).
+    #[serde(default, alias = "colour")]
+    pub color: Option<String>,
 }
 
 /// One sankey flow.
@@ -310,6 +338,8 @@ pub struct MindmapNode {
     pub color: Option<String>,
     /// Treemaps: the item's size (a parent's is the sum of its children's).
     pub value: Option<f64>,
+    /// Trees: a second, muted line under the label (a person's name under the role).
+    pub detail: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -323,6 +353,8 @@ struct MindmapNodeDef {
     color: Option<String>,
     #[serde(default)]
     value: Option<f64>,
+    #[serde(default, deserialize_with = "opt_scalar")]
+    detail: Option<String>,
 }
 
 impl<'de> Deserialize<'de> for MindmapNode {
@@ -330,9 +362,9 @@ impl<'de> Deserialize<'de> for MindmapNode {
         let v = serde_yaml::Value::deserialize(d)?;
         if v.is_mapping() {
             let n: MindmapNodeDef = serde_yaml::from_value(v).map_err(de::Error::custom)?;
-            return Ok(MindmapNode { label: n.label, children: n.children, color: n.color, value: n.value });
+            return Ok(MindmapNode { label: n.label, children: n.children, color: n.color, value: n.value, detail: n.detail });
         }
-        Ok(MindmapNode { label: scalar_text(&v)?, children: Vec::new(), color: None, value: None })
+        Ok(MindmapNode { label: scalar_text(&v)?, children: Vec::new(), color: None, value: None, detail: None })
     }
 }
 
@@ -714,6 +746,7 @@ impl ChartPayload {
             "treemap" => Ok(ChartKind::Treemap),
             "scatter" | "bubble" => Ok(ChartKind::Scatter),
             "quadrant" => Ok(ChartKind::Quadrant),
+            "tree" | "orgchart" => Ok(ChartKind::Tree),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -779,7 +812,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "split": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "description": "Quadrant charts: where the dividers cross (default: each axis' middle)" },
     "quadrants": { "type": "object", "additionalProperties": false, "properties": { "top_left": { "type": "string" }, "top_right": { "type": "string" }, "bottom_left": { "type": "string" }, "bottom_right": { "type": "string" } }, "description": "Quadrant charts: the four quadrants' names" },
     "ticks": { "type": "boolean", "default": false, "description": "Quadrant charts: numeric ticks on both axes (default: only the low/high words)" },
-    "root": { "$ref": "#/definitions/mindmap_node", "description": "Mindmaps: the central topic; first-level branches (at most 8) under `children`" },
+    "root": { "$ref": "#/definitions/mindmap_node", "description": "Mindmaps: the central topic; first-level branches (at most 8) under `children`. Trees: the top node, its reports under `children`" },
     "layout": { "type": "string", "enum": ["balanced", "right"], "default": "balanced", "description": "Mindmaps: branches split left and right by leaf count (balanced) or all to the right" },
     "today": { "type": ["string", "number"], "description": "Gantt: the date of the dashed Today line (ISO date; never read from the clock)" },
     "weekends": { "type": "boolean", "default": false, "description": "Gantt: shade Saturdays and Sundays" },
@@ -841,9 +874,26 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "legend_title": { "type": "string", "description": "Heatmaps: the colour legend's title" },
     "items": { "type": "array", "items": { "$ref": "#/definitions/treemap_item" }, "description": "Treemaps: the top-level items (at most 8, each a palette colour; fold the rest into \"Other\"), nested under `children`" },
     "depth": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Treemaps: how many levels are drawn (default: all, at most 3); a cell at the last level stands for its whole subtree" },
+    "people": {
+      "type": "array",
+      "description": "Trees: the nodes as one flat list (instead of root), each naming its parent; exactly one has none",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label"],
+        "properties": {
+          "id": { "type": ["string", "number"], "description": "What parent names it by (default: the label)" },
+          "label": { "type": ["string", "number"], "description": "The card's text (a role); also `role` or `title`" },
+          "detail": { "type": ["string", "number"], "description": "A muted second line (a person's name)" },
+          "parent": { "type": ["string", "number"], "description": "The id it reports to (also `manager`); none for the top node" },
+          "color": { "type": "string", "description": "Its branch's card colour (themes with custom_colors only)" }
+        }
+      }
+    },
+    "branch_colors": { "type": "boolean", "default": false, "description": "Trees: tint each top-level branch's cards in its palette colour (default: one neutral card)" },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -856,7 +906,8 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["heatmap"] } } }, "then": { "required": ["values"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["treemap"] } } }, "then": { "required": ["items"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["scatter", "bubble"] } } }, "then": { "anyOf": [{ "required": ["series"] }, { "required": ["points"] }] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["quadrant"] } } }, "then": { "required": ["points"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["tree", "orgchart"] } } }, "then": { "anyOf": [{ "required": ["root"] }, { "required": ["people"] }] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -872,7 +923,8 @@ const SCHEMA_DEFINITIONS: &str = r##"    "mindmap_node": {
           "properties": {
             "label": { "type": ["string", "number"] },
             "children": { "type": "array", "items": { "$ref": "#/definitions/mindmap_node" } },
-            "color": { "type": "string", "description": "Branch colour (themes with custom_colors only)" }
+            "color": { "type": "string", "description": "Branch colour (themes with custom_colors only)" },
+            "detail": { "type": ["string", "number"], "description": "Trees: a muted second line under the label (a person's name)" }
           }
         }
       ]
@@ -1044,6 +1096,21 @@ mod tests {
         assert_eq!((p.items[1].label.as_str(), p.items[1].value), ("2026", Some(9.0)));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: treemap\nitems: [{label: a, valu: 1}]\n").unwrap_err());
         assert!(e.contains("did you mean `value`"), "{e}");
+    }
+
+    #[test]
+    fn a_tree_reads_nested_nodes_with_details_or_a_flat_people_list() {
+        let p = ChartPayload::from_yaml("diagram_type: orgchart\nbranch_colors: true\nroot: {label: CEO, detail: Ada, children: [CTO, {label: CFO, detail: 42}]}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Tree);
+        let root = p.root.unwrap();
+        assert_eq!((root.detail.as_deref(), root.children[0].detail.as_deref(), root.children[1].detail.as_deref()), (Some("Ada"), None, Some("42")));
+        assert!(p.branch_colors);
+        let q = ChartPayload::from_yaml("type: tree\npeople:\n  - {id: 1, role: CEO, detail: Ada}\n  - {title: CTO, manager: 1}\n").unwrap();
+        assert_eq!(q.kind().unwrap(), ChartKind::Tree);
+        assert_eq!(q.people[0], PersonDef { id: Some("1".into()), label: "CEO".into(), detail: Some("Ada".into()), parent: None, color: None });
+        assert_eq!((q.people[1].label.as_str(), q.people[1].parent.as_deref()), ("CTO", Some("1")));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: tree\npeople: [{label: a, parnt: b}]\n").unwrap_err());
+        assert!(e.contains("did you mean `parent`"), "{e}");
     }
 
     #[test]

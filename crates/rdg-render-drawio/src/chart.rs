@@ -224,10 +224,23 @@ fn line(w: &mut W, id: &str, stroke: &str, pts: &[(f64, f64)], ends: Option<(&st
     Ok(())
 }
 
-/// A card's text as draw.io HTML: its lines, escaped, one `<br>` apart.
+/// A card's text as draw.io HTML: its lines, escaped, one `<br>` apart. The cell's
+/// style is the first line's; a line in another size, colour or weight (a muted detail)
+/// carries its own in a span.
 fn card_value(c: &Card) -> String {
     let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    c.lines.iter().map(|t| escape(&t.text)).collect::<Vec<_>>().join("<br>")
+    let Some(first) = c.lines.first() else { return String::new() };
+    c.lines
+        .iter()
+        .map(|t| {
+            if (t.size, &t.color, t.bold) == (first.size, &first.color, first.bold) {
+                return escape(&t.text);
+            }
+            let weight = if t.bold { "bold" } else { "normal" };
+            format!(r#"<span style="font-size: {}px; color: {}; font-weight: {weight};">{}</span>"#, num(t.size), t.color, escape(&t.text))
+        })
+        .collect::<Vec<_>>()
+        .join("<br>")
 }
 
 /// A card's box (filled and rounded, or a rule along its bottom edge) and its text,
@@ -267,7 +280,8 @@ fn arrow(w: &mut W, scene: &Scene, id: &str, a: &Arrow) -> Result<()> {
     let (Some(&first), Some(&last)) = (a.points.first(), a.points.last()) else {
         anyhow::bail!("an arrow needs two points");
     };
-    let mut style = format!("edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize={};{}", num(a.head), stroke_style(Some(&a.stroke)));
+    let head = if a.head > 0.0 { format!("endArrow=block;endFill=1;endSize={};", num(a.head)) } else { "endArrow=none;".into() };
+    let mut style = format!("edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=none;{head}{}", stroke_style(Some(&a.stroke)));
     // Where `p` lies on the cell of item `i`, as draw.io's constraint fractions.
     let constraint = |i: Option<usize>, p: (f64, f64)| {
         let (x0, y0, x1, y1) = scene.items.get(i?)?.shape.bounds();
@@ -373,7 +387,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Corners, Diamond, Item, Line, Rect, Role, Wedge};
+    use rdg_chart::scene::{Baseline, Corners, Diamond, Item, Line, Rect, Role, Text, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -450,6 +464,21 @@ mod tests {
         assert!(x.contains(r#"edge="1" parent="1" source="chart-1" target="chart-2""#), "{x}");
         assert!(x.contains(r#"<mxPoint x="68" y="5"/>"#));
         assert!(x.contains(r#"style="rhombus;html=1;fillColor=#111;strokeColor=none;""#));
+    }
+
+    #[test]
+    fn a_tree_card_keeps_its_muted_detail_and_its_elbow_has_no_head() {
+        let text = |y: f64, s: &str, size: f64, bold: bool, color: &str| Text { x: 50.0, y, text: s.into(), anchor: Anchor::Middle, baseline: Baseline::Hanging, size, bold, color: color.into(), rotate: 0.0, width: 40.0, height: size * 1.2 };
+        let card = |y: f64| Card { x: 20.0, y, w: 60.0, h: 40.0, fill: Some("#e8ecf1".into()), radius: 6.0, underline: None, lines: vec![text(y + 8.0, "CTO", 12.0, true, "#111827"), text(y + 22.4, "Ada & co", 11.0, false, "#5b6474")] };
+        let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
+        let elbow = Arrow { points: vec![(50.0, 40.0), (50.0, 80.0)], stroke, head: 0.0, from: Some(1), to: Some(2) };
+        let items = vec![Item { role: Role::Mark, series: None, name: None, shape: Shape::Arrow(elbow) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Card(card(0.0)) }, Item { role: Role::Mark, series: None, name: None, shape: Shape::Card(card(80.0)) }];
+        let x = render_chart_drawio(&Scene { width: 100.0, height: 120.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new() }).unwrap();
+        assert!(x.contains("startArrow=none;endArrow=none;strokeColor=#9aa3b2;"), "{x}");
+        assert!(x.contains(r#"source="chart-2" target="chart-3""#), "{x}");
+        // The cell takes the label's style; the detail line its own size, colour and weight.
+        assert!(x.contains(r#"value="CTO&lt;br&gt;&lt;span style=&quot;font-size: 11px; color: #5b6474; font-weight: normal;&quot;&gt;Ada &amp;amp; co&lt;/span&gt;""#), "{x}");
+        assert!(x.contains("fontSize=12;fontColor=#111827;fontStyle=1;"), "{x}");
     }
 
     #[test]

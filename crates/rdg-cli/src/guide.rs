@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -722,7 +722,7 @@ CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
-`bubble`) or `quadrant`. It has no nodes, edges or groups; title, description, theme,
+`bubble`), `quadrant` or `tree` (alias `orgchart`). It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -996,6 +996,36 @@ QUADRANT
 
   Every point is labelled; labels move (with a leader if far), points never do.
   A point outside [min, max] is an error naming it (points[3].x).
+
+TREE AND ORG CHART
+  A top-down hierarchy of cards: `diagram_type: tree` (alias `orgchart`), for org
+  charts, file trees and breakdowns. Nest it under `root`, or list it flat.
+
+  diagram_type: orgchart
+  title: Platform engineering
+  branch_colors: true                  # each top-level branch a palette tint
+  root:
+    label: VP Engineering
+    detail: Priya Raman                # a muted second line
+    children:
+      - {label: SRE Manager, detail: Jonas Berg, children: [SRE, SRE]}
+      - {label: Security Lead, color: \"#ec4647\"}   # custom_colors themes
+
+  Or flat, as HR exports it:          people:
+                                         - {id: vp, label: VP Engineering}
+                                         - {label: SRE Manager, parent: vp}
+
+  Flat    `id` defaults to the label; `parent` (or `manager`) names an id.
+          Exactly one entry has no parent. A parent no one has, two top nodes,
+          a cycle or a clashing id is an error naming the entry (people[3].parent).
+  Layout  A tidy tree: each parent centred over its children, a level gap under
+          it, joined by square elbows along a shared bus. Cards side by side on a
+          level share one height.
+  Width   When the tree is wider than the theme's 960 px, whole levels of leaf
+          groups stack under their parents, one leaf under another off a trunk,
+          as org charts draw individual contributors (the report says so).
+  Colour  One neutral card by default; `branch_colors` tints each top-level
+          branch in its palette slot (at most 8). Text is always in the text inks.
 ";
 
 pub fn text(topic: Topic) -> String {
