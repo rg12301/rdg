@@ -1517,3 +1517,49 @@ sequence:
     assert!(stderr.contains("sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no lifeline"), "{stderr}");
     assert!(!stderr.contains("sequence[1]."), "b is back after the alt: {stderr}");
 }
+
+/// A self-call's label keeps off group borders (docs section 96): drawn right of its
+/// loop, it ran across the border of its own group when its participant was the group's
+/// last, and across the next group's border when a group came next. Its own group's box
+/// now holds it, and the next column keeps its usual distance from that border.
+#[test]
+fn test_a_self_call_label_does_not_cross_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_self_call_group_border.svg");
+    let yaml = "participants:
+  - {id: x, label: Gateway}
+  - {id: a, label: Orders}
+  - {id: b, label: Signer}
+  - {id: c, label: Customer}
+groups:
+  - {id: g, label: Core, nodes: [a, b]}
+sequence:
+  - {from: x, to: x, label: check the rate limit first}
+  - {from: x, to: a, label: place}
+  - {from: a, to: b, label: sign}
+  - {from: b, to: b, label: sign the payload with HMAC}
+  - {from: b, to: c, label: deliver}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let t = rdg_layout::DesignTokens::default();
+    let cw = t.char_width(t.edge_label_font_size);
+    // Group boxes are the dashed rects with rounded corners.
+    let borders: Vec<f64> = svg
+        .split("<rect")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"))
+        .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+        .collect();
+    assert_eq!(borders.len(), 2, "{borders:?}");
+    for label in ["check the rate limit first", "sign the payload with HMAC"] {
+        let tag = svg.split("<text").find(|tag| tag.contains(&format!(">{label}<"))).expect("the self-call label");
+        let x0 = attr(tag, "x").unwrap();
+        let x1 = x0 + label.chars().count() as f64 * cw;
+        for &bx in &borders {
+            assert!(bx < x0 || bx > x1, "{label:?} [{x0}, {x1}] crosses the group border at {bx}");
+        }
+    }
+}

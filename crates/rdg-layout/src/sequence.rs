@@ -486,12 +486,12 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
 
     // --- Horizontal: minimum lifeline distances ----------------------------------
     let group_pad = t.px(1.5);
+    // A group border runs between participants `i` and `i + 1`.
+    let boundary = |i: usize| {
+        group_of.get(&order[i]) != group_of.get(&order[i + 1]) && (group_of.contains_key(&order[i]) || group_of.contains_key(&order[i + 1]))
+    };
     let mut gaps: Vec<f64> = (0..k.saturating_sub(1))
-        .map(|i| {
-            let boundary = group_of.get(&order[i]) != group_of.get(&order[i + 1])
-                && (group_of.contains_key(&order[i]) || group_of.contains_key(&order[i + 1]));
-            (sizes[i].0 + sizes[i + 1].0) / 2.0 + t.seq_participant_gap + if boundary { 2.0 * group_pad } else { 0.0 }
-        })
+        .map(|i| (sizes[i].0 + sizes[i + 1].0) / 2.0 + t.seq_participant_gap + if boundary(i) { 2.0 * group_pad } else { 0.0 })
         .collect();
     let mut cons: Vec<(usize, usize, f64)> = Vec::new();
     let loop_w = t.px(3.5);
@@ -506,9 +506,16 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     };
     for msg in &msgs {
         let (a, b) = (pos_of[&msg.src], pos_of[&msg.dst]);
-        let lw = text_w(&message_label_lines(compiled, msg.edge), m.lbl_cw) + t.px(1.0);
+        let tw = text_w(&message_label_lines(compiled, msg.edge), m.lbl_cw);
+        let lw = tw + t.px(1.0);
         if a == b {
             side(&mut cons, a, true, loop_w + m.bar_w + lw + t.px(2.0));
+            // Past a group border the label is spaced like a head: its own group's box
+            // grows round it (below), and the next column keeps its usual distance from that.
+            if a + 1 < k && boundary(a) {
+                let reach = m.bar_w + loop_w + t.px(0.75) + tw;
+                cons.push((a, a + 1, reach + 2.0 * group_pad + t.seq_participant_gap + sizes[a + 1].0 / 2.0));
+            }
         } else {
             let extra = if msg.create { sizes[b].0 / 2.0 } else { 0.0 };
             cons.push((a.min(b), a.max(b), lw + t.px(3.0) + 2.0 * m.bar_w + extra));
@@ -880,7 +887,11 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             continue;
         }
         let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
-        let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).fold(f64::MIN, f64::max) + group_pad;
+        // The box holds its members' self-call loops and labels as well as their heads.
+        let loops = st.messages.iter().filter(|mm| mm.is_self_call && group_of.get(&mm.from_node) == Some(&gi)).map(|mm| {
+            mm.from_x.max(mm.to_x) + mm.loop_w + t.px(0.75) + text_w(&message_label_lines(compiled, mm.edge_idx), m.lbl_cw)
+        });
+        let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).chain(loops).fold(f64::MIN, f64::max) + group_pad;
         let y = top - group_band;
         groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: group_bottom - y });
     }
@@ -1118,6 +1129,25 @@ mod tests {
         config.tokens.seq_foot_heads = Some(false);
         let off = compute_sequence_layout(&c, &config).unwrap().sequence_info.unwrap();
         assert!(off.foot.is_empty() && off.lifeline_bottom_y == s.lifeline_bottom_y);
+    }
+
+    #[test]
+    fn a_group_box_holds_its_members_self_call_labels() {
+        // b is the group's last member and calls itself with a long label: the box grows
+        // round the label, and d keeps the usual distance from the grown border.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: d, label: D}\n\
+             groups:\n  - {id: g, label: G, nodes: [a, b]}\n\
+             sequence:\n  - {from: a, to: b, label: go}\n  - {from: b, to: b, label: sign the payload with HMAC}\n  - {from: b, to: d, label: send}\n",
+        );
+        let t = DesignTokens::default();
+        let s = l.sequence_info.unwrap();
+        let call = &s.messages[1];
+        let label_end = call.from_x.max(call.to_x) + call.loop_w + t.px(0.75) + 26.0 * t.char_width(t.edge_label_font_size);
+        let g = &s.groups[0];
+        assert!(g.x + g.w >= label_end + t.px(1.5) - 1e-9, "{g:?} ends before the label at {label_end}");
+        let d = &l.positions[&c.node_map["d"]];
+        assert!(d.x - (g.x + g.w) >= t.seq_participant_gap + t.px(1.5) - 1e-9, "{d:?} {g:?}");
     }
 
     #[test]

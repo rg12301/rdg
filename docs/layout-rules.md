@@ -4094,3 +4094,46 @@ validate): `warns_on_a_message_to_a_participant_destroyed_for_good`,
 `a_participant_created_and_destroyed_in_one_operand_stays_gone`,
 `a_destroy_inside_a_par_is_for_good`, `warns_on_a_note_by_a_destroyed_participant`, and
 `test_check_warns_on_a_message_to_a_destroyed_participant` (cli).
+
+## 96. A self-call's label keeps off group borders (2026-12-24)
+
+A self-call's label is drawn right of its loop, and the column spacing made room for it
+up to the next participant's lifeline, but nothing kept it off a group box's border
+between the two. A group's border sits a group padding outside its members' heads,
+whatever they draw, so when the caller was the last member of its group the label ran
+out across its own group's border, and often the next group's as well: login's
+"9. generate code" on OTP Session crossed both the Auth Service and the Data borders,
+webhook retry's "sign payload (HMAC)" on Delivery worker the Delivery pipeline border.
+The same happens when the caller stands just left of a group (the next group's border
+is a group padding left of that member's head).
+
+A self-call's loop and label now count as content of the caller's column. A group's box
+encloses its members' self-call loops and labels as well as their heads (the label's
+right end plus the group padding, measured on the placed loop). And where a group
+border runs between the caller and its right neighbour, the gap between their lifelines
+is at least the label's reach (a bar, the loop, the quarter-unit gap and the text) plus
+what lies right of a head's edge at such a boundary by default (two group paddings, the
+participant gap and half the neighbour's head): the next column stands from the label as
+it would from a head. Without a group border in between, the existing rule (room up to
+the neighbour's lifeline) is unchanged, so drawings without groups do not widen.
+
+Two other remedies were weighed. Moving the label to the left of the lifeline when the
+right is blocked costs no width, but rendered on login it reads as detached from its
+loop, across the lifeline and bar from it; UML tools draw the label beside the loop.
+Wrapping cannot help: login's label starts 28 px before the border. Growing the
+caller's group is the one rule that holds both cases and keeps the label by its loop.
+
+Measured with a scan of the SVGs (a self-call label line's text box, at 6 px a character
+and 13.5 px a line, against group box borders, lifelines and activation bars), over the
+eight bundled sequence diagrams: 3 crossings (all group borders, 2 of 6 label lines)
+before, 0 after; no self-call label crossed a lifeline or bar before or after. Two
+drawings change, SVG and draw.io, the rest are byte-identical: login (the Auth Service
+box 336 → 416 px, the Data group and everything right of it 85 px further right, the
+drawing 1372 → 1457 px wide) and webhook retry (the Delivery pipeline box 568 → 631 px,
+the drawing 1428 → 1501 px wide); neither grows taller. On login the `opt` fragment
+round the call now ends 2 px from the Data box's left border (its edge sits a fragment
+padding past the label, the border a group padding and participant gap past it), the
+same near-coincidence of a fragment edge and a group border the drawing already had at
+the Edge box; keeping fragment edges off group borders is left to its own rule. Tests:
+`a_group_box_holds_its_members_self_call_labels` (rdg-layout sequence),
+`test_a_self_call_label_does_not_cross_a_group_border` (cli).
