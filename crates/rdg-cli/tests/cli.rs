@@ -1563,3 +1563,48 @@ sequence:
         }
     }
 }
+
+/// A fragment's side and a group box's border never nearly meet (docs section 97): a
+/// `loop` padded round a note over a gateway put its right side 2 px outside the
+/// gateway's group border, two lines that read as one thick one. The side now stands at
+/// least a group's padding off every group border.
+#[test]
+fn test_a_fragment_side_keeps_off_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_fragment_group_border.svg");
+    let yaml = "participants:
+  - {id: web, label: Web App}
+  - {id: gw, label: API Gateway}
+  - {id: auth, label: auth-api}
+groups:
+  - {id: edge, label: Edge, nodes: [gw]}
+sequence:
+  - loop: every 5 min
+    steps:
+      - {from: web, to: gw, label: refresh token}
+      - {note: Silent refresh keeps the session alive, over: [web, gw]}
+  - {from: gw, to: auth, label: check}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // Group boxes are the dashed rects with rounded corners; fragments the unfilled square ones.
+    let sides = |pick: &dyn Fn(&str) -> bool| -> Vec<f64> {
+        svg.split("<rect")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| pick(tag))
+            .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+            .collect()
+    };
+    let borders = sides(&|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"));
+    let frames = sides(&|tag| tag.contains("fill=\"none\"") && !tag.contains("rx="));
+    assert_eq!((borders.len(), frames.len()), (2, 2), "{borders:?} {frames:?}");
+    // A sequence group box's padding round its members' heads: `DesignTokens::px(1.5)`.
+    let clear = rdg_layout::DesignTokens::default().px(1.5);
+    for &fx in &frames {
+        for &bx in &borders {
+            assert!((fx - bx).abs() >= clear - 1e-6, "a fragment side at {fx} is {} px from a group border at {bx}", (fx - bx).abs());
+        }
+    }
+}

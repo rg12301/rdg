@@ -4137,3 +4137,51 @@ same near-coincidence of a fragment edge and a group border the drawing already 
 the Edge box; keeping fragment edges off group borders is left to its own rule. Tests:
 `a_group_box_holds_its_members_self_call_labels` (rdg-layout sequence),
 `test_a_self_call_label_does_not_cross_a_group_border` (cli).
+
+## 97. A fragment's side keeps off a group border (2026-12-24)
+
+A combined fragment's frame is sized from what it holds (its messages, notes and
+nested frames, plus a padding of half a bar, the keyword's width and three units), and a
+participant group's box from its members' heads and self-call labels (plus the group
+padding). Nothing kept the two apart, so a frame's vertical side could land a few pixels
+from a group's border, which runs the full height of the drawing: two parallel lines
+0-5 px apart read as one thick line, and the reader cannot tell which box it belongs to.
+On login the `opt` round the OTP challenge ended 2 px left of the Data box (an `opt`'s
+padding, 47 px, about equals a group padding plus the participant gap past the label it
+pads), and the `loop` round the token refresh 2 px right of the Edge box.
+
+A frame's side now stands at least a group padding (1.5 units, 12 px by default) off
+every group border. That is the room a group box already keeps between its border and
+its members' heads, the smallest gap the drawing uses to tell a box's border from what
+stands next to it; every other side-to-border pair on the bundled drawings was 15 px or
+more apart already. A side nearer than that moves to exactly that gap inside or outside
+the border, whichever is nearer its first place (a tie, a side right on the border, goes
+toward the frame's content), among the places that keep the frame round what it holds:
+
+- the left side never comes nearer its content than its full padding, which is what
+  keeps the keyword tab clear of the outermost lifeline's activation bar;
+- the right side keeps half a bar and the three-unit margin past its content (the
+  padding without the keyword, which only the left side's tab needs), or its full
+  padding where a nested frame is what reaches that side, so nesting gaps never shrink;
+- the frame stays as wide as its header (keyword tab and widest guard);
+- the new place must itself be clear of every group border.
+
+When neither place qualifies the side stays where it was. The move happens as each frame
+is closed, before its parent is sized, so a parent pads round its children's moved sides
+as usual. To have the borders then, the group boxes' sides (members' heads and self-call
+loops and labels) are computed before the walk over the script instead of after it, with
+the same values (all bundled drawings byte-identical with that step alone).
+
+Measured with a scan of the SVGs (each fragment rect's vertical sides against each group
+rect's, where their heights overlap) over the eight bundled sequence diagrams: 2 pairs
+nearer than 12 px before (both login, 2 px each), 0 after; the nearest pairs after are
+12 px (the two moved sides), then 15 px as before. The nearest lifeline to a fragment
+side stays as it was on every drawing (login 47 px), no fragment side crosses a label
+backdrop, note or head before or after, and no self-call label crosses a border, lifeline
+or bar (section 96's scan). Only login changes, SVG and draw.io, the rest are
+byte-identical: the `opt` frame's right side moves 10 px in (972 → 962 px wide, now 12 px
+left of the Data box, 37 px past the "9. generate code" label), and the `loop` frame's
+right side 10 px out (304 → 314 px wide, now 12 px right of the Edge box, in the gutter
+before the Auth Service box). The drawing keeps its size (1457 x 1625). Tests:
+`a_fragment_side_moves_a_clear_gap_off_a_group_border` (rdg-layout sequence),
+`test_a_fragment_side_keeps_off_a_group_border` (cli).

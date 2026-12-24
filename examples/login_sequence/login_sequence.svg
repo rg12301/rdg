@@ -16,7 +16,7 @@
   <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[password valid]</text>
   <line x1="24.0" y1="1066.3" x2="1286.0" y2="1066.3" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="32.0" y="1077.8" font-size="10" fill="#5b6474">[invalid password]</text>
-  <rect x="71.0" y="592.9" width="972.0" height="372.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <rect x="71.0" y="592.9" width="962.0" height="372.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 71.0 592.9 H 105.0 V 608.4 L 99.0 614.4 H 71.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="77.0" y="607.1" font-size="10" font-weight="bold" fill="#111827">opt</text>
   <text x="113.0" y="607.1" font-size="10" fill="#5b6474">[MFA enabled]</text>
@@ -26,7 +26,7 @@
   <text x="649.0" y="1234.6" font-size="10" fill="#5b6474">[fan-out]</text>
   <line x1="607.0" y1="1291.3" x2="1418.0" y2="1291.3" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="615.0" y="1302.8" font-size="10" fill="#5b6474">[metrics]</text>
-  <rect x="251.0" y="1378.8" width="304.0" height="124.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <rect x="251.0" y="1378.8" width="314.0" height="124.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 251.0 1378.8 H 291.0 V 1394.3 L 285.0 1400.3 H 251.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="257.0" y="1393.1" font-size="10" font-weight="bold" fill="#111827">loop</text>
   <text x="299.0" y="1393.1" font-size="10" fill="#5b6474">[every 5 min]</text>

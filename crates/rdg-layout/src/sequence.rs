@@ -440,6 +440,21 @@ fn label_stretch(from_x: f64, to_x: f64, need: f64, clear: f64, uprights: &[(f64
     None
 }
 
+/// `x` moved off the first of `edges` it is nearer than `clear` to: to `clear` inside or
+/// outside that edge, whichever is nearer `x` (a tie goes nearer `toward`), among the
+/// places `ok` takes that are clear of every edge. `x` itself when it is clear already,
+/// or when no such place is.
+fn clear_of(x: f64, toward: f64, edges: &[f64], clear: f64, ok: impl Fn(f64) -> bool) -> f64 {
+    // Rounding slack: a side put exactly `clear` from an edge is clear of it.
+    const EPS: f64 = 1e-6;
+    let Some(&e) = edges.iter().find(|&&e| (x - e).abs() < clear - EPS) else { return x };
+    [e - clear, e + clear]
+        .into_iter()
+        .filter(|&c| ok(c) && edges.iter().all(|&g| (c - g).abs() >= clear - EPS))
+        .min_by(|p, q| (p - x).abs().total_cmp(&(q - x).abs()).then((p - toward).abs().total_cmp(&(q - toward).abs())))
+        .unwrap_or(x)
+}
+
 pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) -> Result<LayoutResult> {
     let t = &config.tokens;
     let m = Metrics::new(t);
@@ -624,6 +639,25 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
     };
 
+    // Each group box's sides (its height waits for the walk): round its members' heads,
+    // and their self-call loops and labels.
+    let group_xs: Vec<(usize, f64, f64)> = (0..compiled.groups.len())
+        .filter_map(|gi| {
+            let members: Vec<usize> = (0..k).filter(|&i| group_of.get(&order[i]) == Some(&gi)).collect();
+            if members.is_empty() {
+                return None;
+            }
+            let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
+            let loops = msgs.iter().enumerate().filter(|(_, mm)| mm.src == mm.dst && group_of.get(&mm.src) == Some(&gi)).map(|(j, mm)| {
+                let xs = lx(mm.src);
+                attach(mm.src, j, xs + 1.0, false).max(attach(mm.dst, j, xs + 1.0, true)) + loop_w + t.px(0.75) + text_w(&message_label_lines(compiled, mm.edge), m.lbl_cw)
+            });
+            let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).chain(loops).fold(f64::MIN, f64::max) + group_pad;
+            Some((gi, x0, x1))
+        })
+        .collect();
+    let group_edges: Vec<f64> = group_xs.iter().flat_map(|&(_, x0, x1)| [x0, x1]).collect();
+
     struct Walk {
         cursor: f64,
         k: usize,
@@ -669,6 +703,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         pos_of: &HashMap<NodeIndex, usize>,
         px_of: &[f64],
         attach: &dyn Fn(NodeIndex, usize, f64, bool) -> f64,
+        group_edges: &[f64],
         positions: &mut HashMap<NodeIndex, NodeLayout>,
         lifeline_y0: &mut HashMap<NodeIndex, f64>,
     ) -> Option<(f64, f64)> {
@@ -800,7 +835,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         if conditional {
                             st.open.push((st.cursor, Vec::new()));
                         }
-                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, positions, lifeline_y0) {
+                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, group_edges, positions, lifeline_y0) {
                             grow(&mut inner, a, b);
                         }
                         if conditional {
@@ -819,6 +854,19 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         let c = (x0 + x1) / 2.0;
                         (x0, x1) = (c - need / 2.0, c + need / 2.0);
                     }
+                    // A side nearly on a group box's border reads as one line with it: it
+                    // moves a group's own padding inside or outside that border, whichever
+                    // is nearer, as far as the frame still holds its content and header.
+                    // The left side keeps its full padding (the keyword tab); the right
+                    // keeps half a bar and the frame margin, or its full padding where a
+                    // nested frame reaches it, so nesting gaps stay.
+                    if let Some((a, b)) = inner {
+                        let clear = t.px(1.5);
+                        let nested_right = st.fragments[slot + 1..].iter().any(|f| f.depth == depth + 1 && f.x + f.w >= b - 1e-6);
+                        let right_pad = if nested_right { pad } else { m.bar_w / 2.0 + t.px(3.0) };
+                        x0 = clear_of(x0, a, group_edges, clear, |x| x <= a - pad && x1 - x >= need);
+                        x1 = clear_of(x1, b, group_edges, clear, |x| x >= b + right_pad && x - x0 >= need);
+                    }
                     let f = &mut st.fragments[slot];
                     (f.x, f.w, f.h, f.separators) = (x0, x1 - x0, bottom - top, seps);
                     grow(&mut ext, x0, x1);
@@ -832,7 +880,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
         ext
     }
-    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &mut positions, &mut lifeline_y0);
+    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &group_edges, &mut positions, &mut lifeline_y0);
 
     let bottom = st.cursor + t.px(1.0);
     let activations: Vec<SeqActivation> = intervals
@@ -880,21 +928,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     let foot_h = foot.iter().map(|(_, nl)| nl.height).fold(0.0, f64::max);
     // A group box closes under the foot row as far from it as its sides are from the heads.
     let group_bottom = if foot.is_empty() { bottom + t.px(1.0) } else { bottom + foot_h + group_pad };
-    let mut groups: Vec<SeqGroupBox> = Vec::new();
-    for gi in 0..compiled.groups.len() {
-        let members: Vec<usize> = (0..k).filter(|&i| group_of.get(&order[i]) == Some(&gi)).collect();
-        if members.is_empty() {
-            continue;
-        }
-        let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
-        // The box holds its members' self-call loops and labels as well as their heads.
-        let loops = st.messages.iter().filter(|mm| mm.is_self_call && group_of.get(&mm.from_node) == Some(&gi)).map(|mm| {
-            mm.from_x.max(mm.to_x) + mm.loop_w + t.px(0.75) + text_w(&message_label_lines(compiled, mm.edge_idx), m.lbl_cw)
-        });
-        let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).chain(loops).fold(f64::MIN, f64::max) + group_pad;
-        let y = top - group_band;
-        groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: group_bottom - y });
-    }
+    let y = top - group_band;
+    let mut groups: Vec<SeqGroupBox> = group_xs.iter().map(|&(gi, x0, x1)| SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: group_bottom - y }).collect();
 
     // --- Message labels: in a clear stretch of the arrow ----------------------------
     // What a label should not sit on: lifelines and bars, and group box borders (soft),
@@ -1253,5 +1288,21 @@ mod tests {
         let bar = s.activations.iter().find(|a| a.node == c.node_map["b"]).expect("b's bar");
         assert!(x1 <= bar.x || x0 >= bar.x + bar.width, "clear of b's bar: {x0}..{x1} {bar:?}");
         assert!((msg.label_x - (msg.from_x + msg.to_x) / 2.0).abs() > 1.0, "moved off the middle");
+    }
+
+    #[test]
+    fn a_fragment_side_moves_a_clear_gap_off_a_group_border() {
+        let edges = [100.0, 200.0];
+        // 2 px past the border (away from the content at 150): the nearer place is further out.
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |_| true), 88.0);
+        // That place refused (say it would cross a nested frame's gap): the far side instead.
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |x| x >= 95.0), 112.0);
+        // On the border: a tie, which goes toward the content.
+        assert_eq!(clear_of(100.0, 150.0, &edges, 12.0, |_| true), 112.0);
+        // Already clear, or no place allowed: where it was.
+        assert_eq!(clear_of(112.0, 150.0, &edges, 12.0, |_| true), 112.0);
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |_| false), 98.0);
+        // A place too near another border is no place.
+        assert_eq!(clear_of(98.0, 150.0, &[100.0, 80.0], 12.0, |_| true), 112.0);
     }
 }
