@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -38,6 +38,7 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
         let hatch = match &item.shape {
             Shape::Rect(r) => r.hatch.as_ref(),
             Shape::Wedge(w) => w.hatch.as_ref(),
+            Shape::Hatched(h) => Some(&h.hatch),
             _ => None,
         };
         if let Some(h) = hatch.filter(|h| !hatches.contains(h)) {
@@ -298,6 +299,22 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             if let Some(o) = opacity {
                 a.push(("fill-opacity", num(o)));
             }
+            if let Some(s) = &p.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "path", &a)?;
+        }
+        // The fill, then the hatch, then the stroke over both.
+        Shape::Hatched(Hatched { path: p, hatch }) => {
+            let d = path_data(&p.segs);
+            let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
+            let mut a = vec![("d", d.clone()), ("fill", fill.to_string())];
+            if let Some(o) = opacity {
+                a.push(("fill-opacity", num(o)));
+            }
+            el(w, "path", &a)?;
+            let i = hatches.iter().position(|x| *x == hatch).expect("every hatch is in the defs");
+            let mut a = vec![("d", d), ("fill", format!("url(#hatch-{i})"))];
             if let Some(s) = &p.stroke {
                 a.extend(stroke_attrs(s));
             }

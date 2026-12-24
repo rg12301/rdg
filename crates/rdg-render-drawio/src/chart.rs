@@ -17,7 +17,7 @@ use base64::Engine as _;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Card, HatchKind, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Card, HatchKind, Hatched, Path, Role, Scene, Seg, Shape, Stroke, num, split_alpha};
 
 type W<'a> = Writer<Cursor<&'a mut Vec<u8>>>;
 
@@ -164,7 +164,8 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 vertex_in(&mut w, &id, &parent, "", tip, &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
             }
-            Shape::Path(p) => {
+            // A hatched band stays one editable path: draw.io patterns fill only rects (bars, cells, tiles).
+            Shape::Path(p) | Shape::Hatched(Hatched { path: p, .. }) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
                 let (pw, ph) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
                 let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));

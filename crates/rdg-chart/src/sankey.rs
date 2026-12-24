@@ -20,11 +20,14 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::labels::spread;
-use crate::mindmap::{rgb, tint};
-use crate::scene::{Anchor, Baseline, Corners, Item, Path, Rect, Role, Scene, Seg, Shape, with_alpha};
+use crate::mindmap::{graphic_ink, rgb, tint};
+use crate::scene::{Anchor, Baseline, Corners, Hatch, Hatched, Item, Path, Rect, Role, Scene, Seg, Shape, Stroke, with_alpha};
 
 /// d3-sankey's relaxation rounds.
 const ITERATIONS: usize = 6;
+
+/// Points across and down a label at which its chip's colour is sampled.
+const CHIP_GRID: (usize, usize) = (12, 4);
 
 /// The flows as read: nodes in order (declared ones first, then the rest as the links
 /// name them), links in author order as `(source, target, value)`.
@@ -658,6 +661,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
     let x0 = |i: usize| s.nodes[i].layer as f64 * kx;
 
+    // A node's hatch, when the theme hatches and the node is tall enough to show two of
+    // its periods; a shorter one is a smudge, so it is drawn plain.
+    let hatches: Vec<Option<Hatch>> = s.nodes.iter().zip(&slots).zip(&fills).map(|((n, k), fill)| k.filter(|_| n.y1 - n.y0 >= 2.0 * c.hatch_spacing).and_then(|k| ctx.hatch(k, fill))).collect();
+    let canvas = p.canvas.as_ref();
+    let surface = canvas.and_then(|c| c.background.as_deref()).unwrap_or(&ctx.theme.canvas.background);
+
     // --- Bands, beneath the nodes --------------------------------------------------------
     let mut items = Vec::new();
     let band_end = |l: &Link| match p.link_color.unwrap_or_default() {
@@ -666,6 +675,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         LinkColor::Neutral => None,
     };
     let band_fill = |l: &Link| band_end(l).map_or_else(|| c.other.clone(), |e| fills[e].clone());
+    // Where the theme hatches its greys alone cannot tell the bands apart: a band carries
+    // its end node's hatch, in lines that clear 3:1 on its tint, and an outline that
+    // clears 3:1 on the surface, which a light tint does not.
+    let band_hatch = |l: &Link| band_end(l).and_then(|e| hatches[e].clone());
     for l in s.links.iter().filter(|l| l.width > 0.0) {
         let (end, fill) = (band_end(l), band_fill(l));
         let (sx, tx) = (x0(l.source) + dx, x0(l.target));
@@ -678,27 +691,51 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             Seg::Cubic(mx, l.y1 + h, mx, l.y0 + h, sx, l.y0 + h),
             Seg::Close,
         ];
-        items.push(Item {
-            role: Role::Mark,
-            series: end.and_then(|e| slots[e]),
-            name: Some(format!("{} → {}: {}", f.labels[l.source], f.labels[l.target], value_text(l.value))),
-            shape: Shape::Path(Path { segs, fill: Some(with_alpha(&fill, sk.link_opacity)), stroke: None }),
-        });
+        let under = tint(&fill, surface, sk.link_opacity);
+        let edge = c.hatch.then(|| Stroke { color: graphic_ink(&under, &[surface], ctx.ink_on(surface)), width: sk.link_edge, dash: None });
+        let path = Path { segs, fill: Some(with_alpha(&fill, sk.link_opacity)), stroke: edge };
+        let shape = match band_hatch(l) {
+            Some(h) => Shape::Hatched(Hatched { path, hatch: Hatch { color: graphic_ink(&under, &[&under], ctx.ink_on(&under)), ..h } }),
+            None => Shape::Path(path),
+        };
+        items.push(Item { role: Role::Mark, series: end.and_then(|e| slots[e]), name: Some(format!("{} → {}: {}", f.labels[l.source], f.labels[l.target], value_text(l.value))), shape });
     }
 
     // --- Nodes -----------------------------------------------------------------------------
     for (i, node) in s.nodes.iter().enumerate() {
-        let rect = Rect { x: x0(i), y: node.y0, w: dx, h: node.y1 - node.y0, fill: fills[i].clone(), corners: Corners::default(), hatch: slots[i].and_then(|k| ctx.hatch(k, &fills[i])) };
+        let rect = Rect { x: x0(i), y: node.y0, w: dx, h: node.y1 - node.y0, fill: fills[i].clone(), corners: Corners::default(), hatch: hatches[i].clone() };
         items.push(Item { role: Role::Mark, series: slots[i], name: Some(format!("{}: {}", f.labels[i], value_text(node.value))), shape: Shape::Rect(rect) });
     }
 
     // --- Labels -------------------------------------------------------------------------
-    // Inside a band, the ink that contrasts with the band as drawn over the canvas.
-    let canvas = p.canvas.as_ref();
-    let surface = canvas.and_then(|c| c.background.as_deref()).unwrap_or(&ctx.theme.canvas.background);
+    // Inside a band, the ink that contrasts with the band as drawn over the canvas. A label
+    // over a hatched band stands on a chip of what most of it would sit on unhatched (at
+    // each point of a grid over it, every band there tinted over the canvas in drawing
+    // order), so no hatch line runs through the letters and the band reads on through it.
+    let drawn = s.links.iter().filter(|l| l.width > 0.0);
+    let covers = |l: &Link, a: f64, b: f64, top: f64, bottom: f64| sweep(&s, l, kx, dx, a, b).is_some_and(|(lo, hi)| lo - l.width / 2.0 < bottom && hi + l.width / 2.0 > top);
+    let unhatched = |x: f64, y: f64| drawn.clone().filter(|l| covers(l, x - 0.5, x + 0.5, y, y)).fold(surface.to_string(), |under, l| tint(&band_fill(l), &under, sk.link_opacity));
     for (i, spot) in spots.iter().enumerate() {
         let (x, anchor) = if spot.right { (x0(i) + dx + sk.label_gap, Anchor::Start) } else { (x0(i) - sk.label_gap, Anchor::End) };
-        let ink = spot.band.map_or_else(|| vl.color.clone(), |(l, _)| ctx.ink_on(&tint(&band_fill(&s.links[l]), surface, sk.link_opacity)).to_string());
+        let left = if spot.right { x } else { x - widths[i] };
+        let (top, bottom) = (ys[i] - room.line / 2.0, ys[i] + room.line / 2.0);
+        let mut ink = spot.band.map_or_else(|| vl.color.clone(), |(l, _)| ctx.ink_on(&tint(&band_fill(&s.links[l]), surface, sk.link_opacity)).to_string());
+        if drawn.clone().any(|l| band_hatch(l).is_some() && covers(l, left, left + widths[i], top, bottom)) {
+            let mut seen: Vec<(String, usize)> = Vec::new();
+            for (u, v) in (0..CHIP_GRID.0).flat_map(|u| (0..CHIP_GRID.1).map(move |v| (u, v))) {
+                let (fx, fy) = ((u as f64 + 0.5) / CHIP_GRID.0 as f64, (v as f64 + 0.5) / CHIP_GRID.1 as f64);
+                let at = unhatched(left + fx * widths[i], top + fy * room.line);
+                match seen.iter_mut().find(|(c, _)| *c == at) {
+                    Some((_, n)) => *n += 1,
+                    None => seen.push((at, 1)),
+                }
+            }
+            // The most points; on a tie the first seen, from the top-left.
+            let under = seen.iter().rev().max_by_key(|(_, n)| *n).map(|(c, _)| c.clone()).expect("a grid point");
+            ink = ctx.ink_on(&under).to_string();
+            let chip = Rect { x: left - vl.padding, y: top, w: widths[i] + 2.0 * vl.padding, h: room.line, fill: under, corners: Corners::default(), hatch: None };
+            items.push(Item { role: Role::Label, series: slots[i], name: None, shape: Shape::Rect(chip) });
+        }
         items.push(Item { role: Role::Label, series: slots[i], name: None, shape: ctx.text(x, ys[i], &texts[i], anchor, Baseline::Middle, vl.size, false, &ink) });
     }
 
@@ -925,6 +962,90 @@ mod tests {
         assert!(label.y - half >= visits.y.max(signup.y) - 1e-6 && label.y + half <= (visits.y + 6200.0 / 48000.0 * visits.h).min(signup.y + signup.h) + 1e-6, "{label:?}");
         let bg = &theme.canvas.background;
         assert_eq!(label.color, Ctx::new(&theme).ink_on(&tint(&theme.chart.palette[0], bg, sk.link_opacity)));
+    }
+
+    const CLOUD: &str = include_str!("../../../examples/sankey_cloud_cost_allocation/sankey_cloud_cost_allocation.yaml");
+    const SIGNUP: &str = include_str!("../../../examples/sankey_signup_funnel/sankey_signup_funnel.yaml");
+
+    /// A band as drawn: its source's label, its path and its hatch.
+    type Band = (String, Path, Option<Hatch>);
+
+    /// Each node's rect by its label, and every band.
+    fn marks(scene: &Scene) -> (HashMap<String, Rect>, Vec<Band>) {
+        let label = |i: &Item| i.name.as_deref().unwrap().split([':', '→']).next().unwrap().trim().to_string();
+        let nodes = scene.items.iter().filter_map(|i| match &i.shape {
+            Shape::Rect(r) if i.role == Role::Mark => Some((label(i), r.clone())),
+            _ => None,
+        }).collect();
+        let bands = scene.items.iter().filter_map(|i| match &i.shape {
+            Shape::Path(p) => Some((label(i), p.clone(), None)),
+            Shape::Hatched(h) => Some((label(i), h.path.clone(), Some(h.hatch.clone()))),
+            _ => None,
+        }).collect();
+        (nodes, bands)
+    }
+
+    #[test]
+    fn in_mono_a_band_carries_its_source_nodes_hatch_and_clears_3_to_1() {
+        for name in ["mono-light", "mono-dark"] {
+            let theme = Theme::builtin(name).unwrap();
+            for yaml in [CLOUD, SIGNUP] {
+                let (nodes, bands) = marks(&crate::layout(&payload(yaml), &theme).unwrap());
+                assert!(bands.iter().any(|(_, _, h)| h.is_some()), "{name}: some band is hatched");
+                for (source, path, hatch) in &bands {
+                    let node = &nodes[source];
+                    assert_eq!(hatch.as_ref().map(|h| h.kind), node.hatch.as_ref().map(|h| h.kind), "{name}: a band from {source} carries its hatch");
+                    let edge = path.stroke.as_ref().unwrap_or_else(|| panic!("{name}: a band from {source} is outlined"));
+                    assert!(crate::chrome::contrast(&edge.color, &theme.canvas.background) >= 3.0, "{name}: {} on {}", edge.color, theme.canvas.background);
+                    if let Some(h) = hatch {
+                        let under = tint(&node.fill, &theme.canvas.background, theme.chart.sankey.link_opacity);
+                        assert!(crate::chrome::contrast(&h.color, &under) >= 3.0, "{name}: the hatch of a band from {source} reads on its tint");
+                    }
+                }
+            }
+        }
+        // A colour theme tells bands apart by hue: no hatch, no outline.
+        let (_, bands) = marks(&crate::layout(&payload(CLOUD), &Theme::builtin("light").unwrap()).unwrap());
+        assert!(bands.iter().all(|(_, p, h)| h.is_none() && p.stroke.is_none()));
+    }
+
+    #[test]
+    fn a_node_too_short_for_two_hatch_periods_is_drawn_plain() {
+        let theme = Theme::builtin("mono-light").unwrap();
+        let (nodes, _) = marks(&crate::layout(&payload(SIGNUP), &theme).unwrap());
+        let period = theme.chart.hatch_spacing;
+        let paid = &nodes["Paid"];
+        assert!(paid.h < 2.0 * period && paid.hatch.is_none(), "Paid, {} px tall, is plain", paid.h);
+        assert!(nodes.values().any(|r| r.h >= 2.0 * period && r.hatch.is_some()), "taller nodes keep their hatch");
+    }
+
+    #[test]
+    fn a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers() {
+        let theme = Theme::builtin("mono-light").unwrap();
+        let (bg, op) = (&theme.canvas.background, theme.chart.sankey.link_opacity);
+        let scene = crate::layout(&payload(SIGNUP), &theme).unwrap();
+        let (nodes, _) = marks(&scene);
+        let chip = |label: &str| {
+            let k = scene.items.iter().position(|i| matches!(&i.shape, Shape::Text(t) if t.text.starts_with(label))).unwrap();
+            let Shape::Text(t) = &scene.items[k].shape else { unreachable!() };
+            let before = &scene.items[k - 1];
+            let chip = match &before.shape {
+                Shape::Rect(r) if before.role == Role::Label => Some(r.clone()),
+                _ => None,
+            };
+            if let Some(r) = &chip {
+                let (x0, y0, x1, y1) = Shape::Text(t.clone()).bounds();
+                assert!(r.x <= x0 && r.y <= y0 && r.x + r.w >= x1 && r.y + r.h >= y1, "{label}: the chip covers the label");
+                assert!(crate::chrome::contrast(&t.color, &r.fill) >= 4.5, "{label}: the text reads on its chip");
+            }
+            chip
+        };
+        // Beside its node, mostly over the hatched band in from Signed up: that band's tint.
+        assert_eq!(chip("Started trial").expect("a chip").fill, tint(&nodes["Signed up"].fill, bg, op));
+        // Over a 7 px band but mostly over the canvas: the canvas.
+        assert_eq!(chip("Paid").expect("a chip").fill, *bg);
+        // Site visits' bands carry no hatch: no chip.
+        assert!(chip("Site visits").is_none());
     }
 
     #[test]

@@ -58,6 +58,7 @@ pub enum Shape {
     Line(Line),
     Polyline(Polyline),
     Path(Path),
+    Hatched(Hatched),
     Circle(Circle),
     Wedge(Wedge),
     Text(Text),
@@ -195,6 +196,14 @@ pub struct Path {
     pub segs: Vec<Seg>,
     pub fill: Option<String>,
     pub stroke: Option<Stroke>,
+}
+
+/// A filled path with a hatch laid over its fill and its stroke over both (a sankey band
+/// in a theme that hatches).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hatched {
+    pub path: Path,
+    pub hatch: Hatch,
 }
 
 impl Path {
@@ -457,7 +466,7 @@ impl Shape {
             Shape::Rect(r) => (r.x, r.y, r.x + r.w, r.y + r.h),
             Shape::Line(l) => (l.x1.min(l.x2), l.y1.min(l.y2), l.x1.max(l.x2), l.y1.max(l.y2)),
             Shape::Polyline(Polyline { points, .. }) | Shape::Arrow(Arrow { points, .. }) => points.iter().fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), &(x, y)| (a.min(x), b.min(y), c.max(x), d.max(y))),
-            Shape::Path(p) => p.bounds().unwrap_or_default(),
+            Shape::Path(p) | Shape::Hatched(Hatched { path: p, .. }) => p.bounds().unwrap_or_default(),
             Shape::Circle(c) => (c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r),
             // The whole disc: a slice's draw.io cell is the circle's box.
             Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
@@ -475,7 +484,7 @@ impl Shape {
             Shape::Rect(r) => (r.x, r.y) = (r.x + dx, r.y + dy),
             Shape::Line(l) => (l.x1, l.y1, l.x2, l.y2) = (l.x1 + dx, l.y1 + dy, l.x2 + dx, l.y2 + dy),
             Shape::Polyline(Polyline { points, .. }) | Shape::Arrow(Arrow { points, .. }) => points.iter_mut().for_each(|(x, y)| (*x, *y) = (*x + dx, *y + dy)),
-            Shape::Path(p) => {
+            Shape::Path(p) | Shape::Hatched(Hatched { path: p, .. }) => {
                 for s in &mut p.segs {
                     match s {
                         Seg::Move(x, y) | Seg::Line(x, y) | Seg::Arc { x, y, .. } => (*x, *y) = (*x + dx, *y + dy),

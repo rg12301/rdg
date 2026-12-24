@@ -7,16 +7,19 @@
   <line x1="24" y1="99" x2="517" y2="99" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>No SLO: 96 services</title>
-    <circle cx="229.85" cy="275.85" r="152.85" fill="#257de0" fill-opacity="0.25" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="229.85" cy="275.85" r="152.85" fill="#257de0" fill-opacity="0.25"/>
   </g>
   <g>
     <title>No runbook: 71 services</title>
-    <circle cx="332.26" cy="275.85" r="131.45" fill="#f47230" fill-opacity="0.25" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="332.26" cy="275.85" r="131.45" fill="#f47230" fill-opacity="0.25"/>
   </g>
   <g>
     <title>No on-call rotation: 38 services</title>
-    <circle cx="284.76" cy="386.83" r="96.17" fill="#00b894" fill-opacity="0.25" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="284.76" cy="386.83" r="96.17" fill="#00b894" fill-opacity="0.25"/>
   </g>
+  <circle cx="229.85" cy="275.85" r="152.85" fill="none" stroke="#257de0" stroke-width="2"/>
+  <circle cx="332.26" cy="275.85" r="131.45" fill="none" stroke="#e66c2e" stroke-width="2"/>
+  <circle cx="284.76" cy="386.83" r="96.17" fill="none" stroke="#01a384" stroke-width="2"/>
   <text x="103.63" y="155.68" text-anchor="end" font-size="13" font-weight="bold" fill="#111827">No SLO</text>
   <text x="103.63" y="172.18" text-anchor="end" font-size="12" fill="#5b6474">96 services</text>
   <text x="438.39" y="164.78" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">No runbook</text>

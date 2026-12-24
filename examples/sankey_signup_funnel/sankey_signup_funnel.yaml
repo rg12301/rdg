@@ -1,7 +1,7 @@
 # A signup funnel: where a month's site visitors went, converting flows declared first.
 diagram_type: sankey
 title: Signup funnel, November
-description: One visitor in eight signs up; under a fifth of those who start a trial pay.
+description: One visitor in eight signs up; under a fifth of those who sign up pay.
 units: users
 nodes:
   - {id: Visits, label: Site visits}

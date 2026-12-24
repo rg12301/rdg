@@ -6,8 +6,9 @@
 //! Nelder–Mead then moves the circles to the least squared error over every given
 //! overlap. Three circles cannot always match three sets exactly, so the drawing measures
 //! its own regions and says when one is off by more than [`FIT_NOTE`] of the whole. With
-//! no sizes the classic symmetric drawing is used. Circles are translucent palette fills
-//! in a surface ring; set names sit outside their circles, region labels at the point of
+//! no sizes the classic symmetric drawing is used. Circles are translucent palette fills,
+//! each outlined in its set's ink after every fill (dashed past the first set where the
+//! theme hatches); set names sit outside their circles, region labels at the point of
 //! their region farthest from every edge (on a sample grid), or outside on a leader when
 //! they do not fit.
 
@@ -18,7 +19,7 @@ use rdg_schema::chart::{ChartPayload, Labels, NumberFormat, Orientation, Sort, S
 use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
-use crate::mindmap::tint;
+use crate::mindmap::{graphic_ink, tint};
 use crate::scene::{Anchor, Baseline, Circle, Item, Line, Role, Scene, Shape, Stroke, with_alpha};
 
 /// Area-proportional circles are solved for two or three sets only: past three, circles
@@ -579,8 +580,22 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             Some(size) => format!("{}: {}", s.label, value_text(size)),
             None => s.label.clone(),
         };
-        let shape = Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: Some(with_alpha(&colors[i], v.opacity)), stroke: Some(Stroke { color: surface.clone(), width: v.ring, dash: None }) });
+        let shape = Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: Some(with_alpha(&colors[i], v.opacity)), stroke: None });
         items.push(Item { role: Role::Mark, series: Some(i), name: Some(name), shape });
+    }
+    // Every outline over every fill, so no circle's rim is painted over and none looks
+    // picked out: the set's colour moved toward the text ink until it clears 3:1 on the
+    // surface. Where the theme hatches, its greys are close, so every outline is one grey
+    // of one weight, the canvas moved toward the ink until it clears 3:1 on the canvas and
+    // on every set's fill (it crosses them all), and a dash per set tells them apart.
+    let ink = ctx.ink_on(&surface);
+    let tints: Vec<String> = colors.iter().map(|col| tint(col, &surface, v.opacity)).collect();
+    let grey = graphic_ink(&surface, &std::iter::once(surface.as_str()).chain(tints.iter().map(String::as_str)).collect::<Vec<_>>(), ink);
+    for (i, d) in discs.iter().enumerate() {
+        let dash = (c.hatch && i > 0 && !v.hatch_dashes.is_empty()).then(|| v.hatch_dashes[(i - 1) % v.hatch_dashes.len()].clone());
+        let color = if c.hatch { grey.clone() } else { graphic_ink(&colors[i], &[&surface], ink) };
+        let stroke = Stroke { color, width: v.ring, dash };
+        items.push(Item { role: Role::Mark, series: Some(i), name: None, shape: Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: None, stroke: Some(stroke) }) });
     }
 
     // Set names outside their circles, on the side away from the others.
@@ -677,9 +692,10 @@ mod tests {
         crate::layout(&payload(yaml), &theme).unwrap()
     }
 
+    /// The filled circles, one per set.
     fn circles(s: &Scene) -> Vec<Circle> {
         s.items.iter().filter_map(|i| match &i.shape {
-            Shape::Circle(c) => Some(c.clone()),
+            Shape::Circle(c) if c.fill.is_some() => Some(c.clone()),
             _ => None,
         }).collect()
     }
@@ -784,13 +800,30 @@ mod tests {
     }
 
     #[test]
-    fn circles_are_translucent_palette_fills_in_a_surface_ring() {
-        let theme = Theme::builtin("light").unwrap();
-        let s = scene("diagram_type: venn\nsets: [A, B]\n");
-        for (i, k) in circles(&s).iter().enumerate() {
-            assert_eq!(k.fill.as_deref(), Some(with_alpha(&theme.chart.palette[i], theme.chart.venn.opacity).as_str()));
-            let ring = k.stroke.as_ref().unwrap();
-            assert_eq!((ring.color.as_str(), ring.width), (theme.canvas.background.as_str(), theme.chart.venn.ring));
+    fn every_circle_is_outlined_at_3_to_1_over_every_fill() {
+        let yaml = "diagram_type: venn\nsets: [{id: a, size: 96}, {id: b, size: 71}, {id: c, size: 38}]\noverlaps: [{sets: [a, b], size: 44}, {sets: [b, c], size: 19}, {sets: [a, c], size: 23}, {sets: [a, b, c], size: 14}]\n";
+        for name in ["light", "dark", "classic", "mono-light", "mono-dark"] {
+            let theme = Theme::builtin(name).unwrap();
+            let s = crate::layout(&payload(yaml), &theme).unwrap();
+            let marks: Vec<(usize, &Circle)> = s.items.iter().enumerate().filter_map(|(k, i)| match &i.shape {
+                Shape::Circle(c) => Some((k, c)),
+                _ => None,
+            }).collect();
+            let fills: Vec<&(usize, &Circle)> = marks.iter().filter(|(_, c)| c.fill.is_some()).collect();
+            let outlines: Vec<&(usize, &Circle)> = marks.iter().filter(|(_, c)| c.stroke.is_some()).collect();
+            assert_eq!((fills.len(), outlines.len()), (3, 3), "{name}");
+            for (i, ((_, f), (k, o))) in fills.iter().zip(&outlines).enumerate() {
+                assert_eq!(f.fill.as_deref(), Some(with_alpha(&theme.chart.palette[i], theme.chart.venn.opacity).as_str()), "{name}: a translucent palette fill");
+                assert_eq!((o.cx, o.cy, o.r), (f.cx, f.cy, f.r), "{name}: the outline is its circle's");
+                let stroke = o.stroke.as_ref().unwrap();
+                assert!(crate::chrome::contrast(&stroke.color, &theme.canvas.background) >= 3.0, "{name}: set {i}'s outline {} on {}", stroke.color, theme.canvas.background);
+                assert!(fills.iter().all(|(fk, _)| fk < k), "{name}: set {i}'s outline comes after every fill");
+            }
+            // In a theme that hatches, no two outlines look alike.
+            if theme.chart.hatch {
+                let looks: Vec<(String, Option<String>)> = outlines.iter().map(|(_, o)| o.stroke.as_ref().map(|s| (s.color.clone(), s.dash.clone())).unwrap()).collect();
+                assert!(looks.iter().enumerate().all(|(i, a)| looks[i + 1..].iter().all(|b| a != b)), "{name}: {looks:?}");
+            }
         }
     }
 

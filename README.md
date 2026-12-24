@@ -95,8 +95,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     relaxation, bands stacked by their other end); declared `nodes` fix the order
     within a column and give labels and colours; a cycle is an error naming its
     path; every node is named with its value (`units`) toward the middle, and the
-    columns widen until facing labels fit; bands are draw.io stencils; docs section
-    210.
+    columns widen until facing labels fit; in mono a band carries its node's hatch
+    and a 3:1 outline, and a label over one stands on a chip; bands are draw.io
+    stencils; docs sections 210 and 228.
   - *Heatmaps*: `diagram_type: heatmap` colours a `rows` × `columns` matrix of
     `values` from the theme's one-hue `sequential` ramp (reversed in the dark theme)
     or its `diverging` ramp about a `midpoint`, mixed in OKLab; square cells parted
@@ -144,13 +145,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     taking only the room its label needs (a label hangs back over its dot where that
     frees room); across or `orientation: vertical`; errors name the entry; docs
     sections 213 and 221.
-  - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles in a
-    surface ring, area-proportional when sized (two sets exact by bisection, three by
+  - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles, each
+    outlined at 3:1 over every fill (one grey, dashed per set, in mono), area-proportional when sized (two sets exact by bisection, three by
     minimising the error over every region, with a note when a region is off by more
     than 1 % of the whole) and the classic symmetric drawing otherwise; set names sit
     outside their circles, region counts at each region's most open point or on a
     leader; 4 or more sets, an overlap larger than a set, or an unknown set is an
-    error; docs section 214.
+    error; docs sections 214 and 228.
   - *Radar charts*: `diagram_type: radar` draws up to three `series` over 3 to 8
     `axes`: spokes from 12 o'clock clockwise, zero at the centre, concentric
     polygon rings at nice ticks, every ring's value written once, in the gap

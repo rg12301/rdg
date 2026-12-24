@@ -93,6 +93,12 @@ pub(crate) fn tint(color: &str, background: &str, share: f64) -> String {
     format!("#{:02x}{:02x}{:02x}", m(0), m(1), m(2))
 }
 
+/// `color` moved toward `ink` by the least share (in fiftieths) that clears 3:1 against
+/// every one of `backgrounds`, WCAG's least contrast for graphics; `ink` when none does.
+pub(crate) fn graphic_ink(color: &str, backgrounds: &[&str], ink: &str) -> String {
+    (0..=50).map(|k| tint(ink, color, f64::from(k) / 50.0)).find(|c| backgrounds.iter().all(|b| crate::chrome::contrast(c, b) >= 3.0)).unwrap_or_else(|| ink.to_string())
+}
+
 /// Leaves under each first-level branch → how many go right: the split whose halves'
 /// leaf counts differ least, the right half the larger on a tie, both halves non-empty.
 fn split(leaves: &[usize]) -> usize {

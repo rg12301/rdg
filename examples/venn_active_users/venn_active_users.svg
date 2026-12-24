@@ -6,12 +6,14 @@
   <line x1="24" y1="84" x2="660" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>Web: 48.2K</title>
-    <circle cx="248" cy="288" r="180" fill="#257de0" fill-opacity="0.25" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="248" cy="288" r="180" fill="#257de0" fill-opacity="0.25"/>
   </g>
   <g>
     <title>Mobile app: 31.5K</title>
-    <circle cx="428.81" cy="288" r="145.51" fill="#f47230" fill-opacity="0.25" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="428.81" cy="288" r="145.51" fill="#f47230" fill-opacity="0.25"/>
   </g>
+  <circle cx="248" cy="288" r="180" fill="none" stroke="#257de0" stroke-width="2"/>
+  <circle cx="428.81" cy="288" r="145.51" fill="none" stroke="#e66c2e" stroke-width="2"/>
   <text x="60" y="284.81" text-anchor="end" font-size="13" font-weight="bold" fill="#111827">Web</text>
   <text x="60" y="301.31" text-anchor="end" font-size="12" fill="#5b6474">48.2K</text>
   <text x="582.32" y="284.81" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">Mobile app</text>

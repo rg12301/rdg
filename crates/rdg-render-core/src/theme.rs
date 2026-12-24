@@ -454,14 +454,18 @@ pub struct ChartGitgraph {
     pub hatch_dash: String,
 }
 
-/// Venn diagrams: translucent circles in a surface ring, set names outside them and
-/// region labels inside their regions (text in the value-label and axis inks).
+/// Venn diagrams: translucent circles, each outlined in its set's ink over every fill, set
+/// names outside them and region labels inside their regions (text in the value-label
+/// and axis inks).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChartVenn {
     /// Fill opacity of a circle (palette slots 1–3), so overlaps read through.
     pub opacity: f64,
-    /// Ring in the surface colour around every circle, px.
+    /// Outline of every circle, px, in its set's colour moved toward the text ink until
+    /// it clears 3:1 on the surface (in a theme that hatches, one grey for every set that
+    /// clears 3:1 on the surface and on every fill); drawn after every fill, so no fill
+    /// covers a rim.
     pub ring: f64,
     /// A set's name (bold) and, under it, its size.
     pub name_size: f64,
@@ -471,6 +475,9 @@ pub struct ChartVenn {
     pub gap: f64,
     /// Room a region label keeps from every circle edge, px.
     pub padding: f64,
+    /// Dashes of the second and later sets' outlines when the theme hatches, where
+    /// greys alone may not tell the sets apart; the first set's outline is solid.
+    pub hatch_dashes: Vec<String>,
 }
 
 /// Radar charts: spokes from one centre, polygon rings, a polygon per series. Outlines
@@ -694,6 +701,9 @@ pub struct ChartSankey {
     pub label_gap: f64,
     /// Air between two labels stacked in one column, px.
     pub label_spacing: f64,
+    /// When the theme hatches: a band's outline, px, in a grey that clears 3:1 on the
+    /// surface (its tint alone may not), over its end's hatch.
+    pub link_edge: f64,
 }
 
 /// Heatmaps: square cells parted by a surface gap, values printed in the cells that

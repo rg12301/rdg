@@ -5417,6 +5417,66 @@ sampling: labels under 4.5:1 went from 9 to 0; in classic from 50 to 0. Tests (r
 (at most 2:1) and `ink_on_any_fill_reaches_aa` (a 4,096-colour sweep in every theme);
 all three fail on the old themes and chooser.
 
+## 228. In mono, a sankey's bands and a venn's circles keep their own cue (2026-12-24)
+
+A reader review of the mono themes found two kinds that lean on colour alone. In
+`sankey_cloud_cost_allocation` every band was its end node's grey at 35 % with no
+hatch, so the Data and ML research bands were the same grey, and Product's
+(`#d4d4d4` at 35 % on white, about `#f0f0f0`, 1.14:1) almost vanished; the nodes told
+the teams apart by hatch, but the bands did not carry it, and a reader could not trace
+which team's money went where. In the venns each circle was a 25 % (mono-dark 35 %)
+fill in a 2 px ring of the canvas colour, so a single-set region had almost no edge
+(1.24:1 in mono-light, 1.47:1 in mono-dark), and in every theme only the last circle
+drawn kept an unbroken rim: the later fills covered the earlier rims, which made one
+set look picked out.
+
+Now, where the theme hatches, a sankey band carries its end node's hatch (the source
+by default, the target with `link_color: target`) over its tint, as the node draws
+it: same kind, same spacing, in lines moved from the tint toward the text ink until
+they clear 3:1 on it. Every band there is also outlined (`sankey.link_edge`, 1 px) in
+its tint moved toward the canvas's text ink until it clears 3:1 on the canvas, so a
+light band keeps its shape (about `#949494` on white, `#5f5f5f` on mono-dark's
+`#0a0a0a`). A node shorter than two hatch periods (`2 × hatch_spacing`, 12 px) draws
+plain, since a hatch there reads as a smudge (the 7 px Paid in `sankey_signup_funnel`),
+and its bands draw plain with it, so a band always shows its node's cue as drawn. A
+label whose box meets a hatched band stands on a chip, as a treemap leaf's does
+(section 211), so no hatch line runs through the letters: the chip is what most of the
+label would sit on without the hatch, sampled on a 12 × 4 grid over its box (at each
+point every band there, tinted over the canvas in drawing order), and the text takes
+the ink that contrasts with the chip. So "Started trial", mostly over the band in from
+Signed up, sits on that band's tint and the band reads on through it, while "Paid",
+over a 7 px band but mostly over the canvas, sits on the canvas. The light and dark
+themes tell bands apart by hue and draw exactly as before.
+
+A venn now draws every fill first, with no stroke, then every outline (`venn.ring`,
+2 px), so no rim is painted over and none stands out. An outline is its set's colour
+moved toward the text ink until it clears 3:1 on the canvas (the light theme's orange
+`#e66c2e`, its green `#01a384`). Where the theme hatches the greys are too close to
+tell the sets apart, so every outline is one grey of one weight, the canvas moved
+toward the ink until it clears 3:1 on the canvas and on every set's fill, since it
+crosses them all (`#6d6d6d` in mono-light, `#a2a2a2` in mono-dark), and the second and
+third sets' outlines are dashed (`venn.hatch_dashes`, `6 4` and `2 3`). The region
+labels keep their places and their ink.
+
+The scene has a new shape, a hatched path (`Shape::Hatched`): the SVG writer draws its
+fill, then its hatch pattern, then its stroke over both. draw.io draws no hatch, for
+bars and slices as for bands, so a hatched band is its stencil with its fill and
+outline, still one editable shape; a chip is a plain rect under its label; a venn
+outline is an unfilled ellipse over its filled one. The signup funnel's subtitle said
+"under a fifth of those who start a trial pay"; 1.1K of 3.9K is 28 %, and the fifth
+(17.7 %) is of those who sign up, so it now says that.
+
+Measured on the four examples in all four themes: in mono every band's outline clears
+3:1 on the canvas and every hatch 3:1 on its band's tint; every venn outline clears
+3:1 in every theme; the light and dark sankeys are byte-identical. Test:
+`in_mono_a_band_carries_its_source_nodes_hatch_and_clears_3_to_1`,
+`a_node_too_short_for_two_hatch_periods_is_drawn_plain`,
+`a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers` (rdg-chart;
+on the old code no band is hatched or outlined, Paid is hatched and no label has a
+chip), and `every_circle_is_outlined_at_3_to_1_over_every_fill` (rdg-chart, in all
+five built-in themes; on the old code every rim is the canvas colour, 1:1), which
+replaces `circles_are_translucent_palette_fills_in_a_surface_ring`.
+
 ## 229. A timeline's labels stay near their dots, and leaders keep off the ticks (2026-12-24)
 
 Down, the incident's labels drifted far below their dots: "Trust store patched on one
