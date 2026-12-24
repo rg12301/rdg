@@ -62,6 +62,12 @@ pub struct DiagramPayload {
     #[serde(default, alias = "flow", alias = "layout_direction")]
     pub direction: Option<String>,
 
+    /// Whether a long top-to-bottom chain of tiers may fold into columns: `auto` (the
+    /// layout review keeps the fold only when that drawing judges better), `straight`
+    /// (never fold) or `fold` (fold whenever the drawing is a long strip).
+    #[serde(default)]
+    pub fold: Fold,
+
     /// Optional vertical spacing between ranks in pixels.
     #[serde(default)]
     pub rank_spacing: Option<u32>,
@@ -413,6 +419,20 @@ pub enum Direction {
     LeftToRight,
 }
 
+/// How a long top-to-bottom chain of tiers is laid out (`fold:` in the YAML). A
+/// left-to-right flow never folds, whatever this says.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fold {
+    /// The layout review tries the drawing folded and straight and keeps the better.
+    #[default]
+    Auto,
+    /// A long chain stays one straight column.
+    Straight,
+    /// A long strip folds into two or three columns, whether or not it judges better.
+    Fold,
+}
+
 fn default_diagram_type() -> String {
     "auto".to_owned()
 }
@@ -656,6 +676,7 @@ impl Default for DiagramPayload {
             diagram_type: default_diagram_type(),
             theme: None,
             direction: None,
+            fold: Fold::Auto,
             rank_spacing: None,
             node_spacing: None,
             canvas: None,
@@ -1650,6 +1671,7 @@ diagram_type: architecture         # architecture | flowchart | sequence | erd |
 theme: light                       # light | dark | mono-light | mono-dark | classic, or {extends: dark, ...overrides}
 legend: true                       # legend of the categories / edge styles used
 direction: tb                      # tb (top-to-bottom) | lr (left-to-right)
+fold: auto                         # long tb chains: auto (judged) | straight | fold (into columns)
 title: "Distributed Order Processing System"
 description: "High-level service architecture, persistent storage, and event streams"
 numbered: true                     # number edges 1, 2, 3... in declaration order
@@ -1792,6 +1814,12 @@ const JSON_SCHEMA: &str = r##"{
       "enum": ["tb", "lr", "TB", "LR", "horizontal", "vertical"],
       "default": "tb",
       "description": "Flow direction: tb (top-to-bottom) or lr (left-to-right)"
+    },
+    "fold": {
+      "type": "string",
+      "enum": ["auto", "straight", "fold"],
+      "default": "auto",
+      "description": "A long top-to-bottom chain of tiers: auto (folded into columns only when that drawing judges better), straight (never folded) or fold (folded into two or three columns whenever it is a long strip)"
     },
     "rank_spacing": {
       "type": "integer",

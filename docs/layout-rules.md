@@ -4168,3 +4168,30 @@ Cost: the harness over the 54 drawings took 25.2 and 25.9 s of CPU at HEAD again
 and 29.2 s against 38.2 and 34.6 s). Finishing the two best always cost 1.51×.
 Test: `test_a_layout_bet_is_settled_on_the_finished_drawing` (cli, fintech's crossings
 at most 13; 20 before).
+
+## 109. A long chain folds as the YAML says (2026-12-24)
+
+A top-to-bottom layout more than 2.2 times as tall as it is wide, with at least four
+tiers, folds into two or three columns at the cut the fewest arrows cross (`fold.rs`,
+and the same rule inside a container in `compound.rs`). Whether the fold ships has been
+a layout bet: the review lays the diagram out folded and straight and keeps the drawing
+that judges better. Since section 108 judges the finished drawings, swiggy's order flow
+folds (folded 648 against straight 680; on the raw drawings straight had won, 681
+against 688), and step 5 climbs the gutter to the top of the second column. Whether a
+reader wants a two-column page or one straight column depends on where the drawing goes,
+which the judge cannot know, so the author can now say:
+
+- `fold: auto`, the default: the bet as before, judged on the finished drawings;
+- `fold: straight`: the layout never folds, and the review tries no folded variant;
+- `fold: fold`: a strip folds whenever the rule above finds one, and the review tries no
+  straight variant.
+
+A left-to-right flow never folds, whatever the setting (a folded ribbon drags its
+arrows back across the page). `LayoutConfig::fold` carries the schema's own `Fold`
+enum; `RDG_FOLD=on|off` still overrides the YAML for a measurement run. With no bundled
+YAML naming the field, all 54 drawings are byte-identical. Swiggy with `fold: straight`
+is byte-identical to its drawing before section 108 (one column, 459 × 1240), and with
+`fold: fold` to today's.
+Test: `a_long_chain_folds_as_the_yaml_says` (render-core: a twelve-step chain stays one
+column under `straight` and folds under `fold`; under `auto` the review folds it, so
+the test fails when the setting is ignored).

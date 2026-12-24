@@ -114,9 +114,10 @@ pub struct LayoutConfig {
     /// leaves more room left of the content under a long title but never costs the
     /// routers anything; the review judges both.
     pub tight_titles: bool,
-    /// Fold a long strip of tiers into columns (see `fold`); the review judges the
-    /// folded and the unfolded layout.
-    pub fold: bool,
+    /// Fold a long strip of tiers into columns (see `fold`): with `Auto` the review
+    /// judges the folded and the unfolded layout, `Straight` never folds, `Fold`
+    /// always does (the YAML's `fold:`).
+    pub fold: rdg_schema::Fold,
     /// Set two neighbours of a rank that belong to different sub-flows one and a half
     /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
     /// diagram with containers the review judges the plain tiers too.
@@ -144,7 +145,7 @@ impl Default for LayoutConfig {
             side_columns: true,
             pass_through: true,
             tight_titles: true,
-            fold: true,
+            fold: rdg_schema::Fold::Auto,
             sub_flow_gaps: true,
             outside_siblings: true,
         }

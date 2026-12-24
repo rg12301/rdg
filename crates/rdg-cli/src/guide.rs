@@ -83,7 +83,7 @@ EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one 
               step (3, or a branch: 3a, 3b, 3.1), constraint (false: the edge is drawn
               but does not push its target down a rank), class (an edge_styles preset),
               style_extra
-TOP LEVEL     title, description, diagram_type, direction, theme, legend, numbered,
+TOP LEVEL     title, description, diagram_type, direction, fold, theme, legend, numbered,
               icons (name: svg file or inline <svg>), groups (id, label, nodes: node or
               group ids, parent, rank, fill, text_color, font, font_size, stroke_width,
               line_style), nodes, edges, same_rank (lists of ids to draw side by side),
@@ -637,6 +637,8 @@ LAYOUT
   per node). --layout fcose lays disconnected pieces out with a spring embedder. The
   choice is printed to stderr.
   direction: tb | lr sets the main flow.
+  fold: auto | straight | fold decides a long top-to-bottom chain: auto folds it into
+    columns only when that judges better, straight keeps one column, fold always folds.
   Spacing scales with node size; override with rank_spacing / node_spacing (px).
 
 Hints (when the automatic tiers are not what you meant)

@@ -359,6 +359,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
         rank_spacing,
         node_spacing,
         direction,
+        fold: payload.fold,
         margin_x,
         margin_y,
         group_gap_x,

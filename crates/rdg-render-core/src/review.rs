@@ -15,6 +15,7 @@ use petgraph::stable_graph::{EdgeIndex, NodeIndex};
 
 use rdg_dispatch::{AlgorithmDecision, LayoutFramework};
 use rdg_graph::CompiledGraph;
+use rdg_schema::Fold;
 use rdg_layout::{
     DesignTokens, LayoutConfig, LayoutResult, NodeLayout, compute_fcose_layout, compute_force_layout,
     compute_layout, compute_sequence_layout, refine_positions, request_extra_clearance,
@@ -1587,8 +1588,10 @@ fn compute_reviewed_layout_with(
     if switches::forced_pass_through().as_deref() == Some("off") {
         config.pass_through = false;
     }
-    if switches::forced_fold().as_deref() == Some("off") {
-        config.fold = false;
+    match switches::forced_fold().as_deref() {
+        Some("off") => config.fold = Fold::Straight,
+        Some("on") => config.fold = Fold::Fold,
+        _ => {}
     }
     if switches::forced_tiers().as_deref() == Some("plain") {
         config.sub_flow_gaps = false;
@@ -1596,7 +1599,8 @@ fn compute_reviewed_layout_with(
     let (layout, edge_plans) = lay(compiled, &config, decision)?;
     let used_side = layout.side_columns > 0 && switches::forced_side_columns().as_deref() != Some("on");
     let used_pass = !layout.corridors.is_empty() && switches::forced_pass_through().as_deref() != Some("on");
-    let used_fold = layout.folded && switches::forced_fold().as_deref() != Some("on");
+    // The fold is a bet only when the YAML leaves it to the review (`fold: auto`).
+    let used_fold = layout.folded && config.fold == Fold::Auto;
     // Sub-flow gaps inside containers: placement in a flowchart, a bet here, since
     // a tier of services set apart routes better on some drawings and worse on
     // others (measured both ways over the fixtures).
@@ -1611,7 +1615,7 @@ fn compute_reviewed_layout_with(
         (|c| c.side_columns = false, "no side columns", used_side),
         (|c| c.pass_through = false, "no pass-through", used_pass),
         (|c| (c.side_columns, c.pass_through) = (false, false), "neither", used_side && used_pass),
-        (|c| c.fold = false, "no fold", used_fold),
+        (|c| c.fold = Fold::Straight, "no fold", used_fold),
         (|c| c.sub_flow_gaps = false, "plain tiers", used_tiers),
         (|c| c.outside_siblings = false, "stacked siblings", used_outside),
     ];
@@ -1969,6 +1973,22 @@ mod tests {
                 .iter()
                 .any(|a| a.kind == AnomalyKind::LabelOverflow)
         );
+    }
+
+    #[test]
+    fn a_long_chain_folds_as_the_yaml_says() {
+        // A twelve-step chain is a strip: `fold: straight` keeps it one column and
+        // `fold: fold` folds it, whichever the review would judge better (docs section 109).
+        for (fold, folded) in [("straight", false), ("fold", true)] {
+            let nodes: Vec<String> = (0..12).map(|i| format!("{{id: s{i}}}")).collect();
+            let edges: Vec<String> = (0..11).map(|i| format!("{{from: s{i}, to: s{}}}", i + 1)).collect();
+            let yaml = format!("fold: {fold}\nnodes: [{}]\nedges: [{}]\n", nodes.join(", "), edges.join(", "));
+            let payload = DiagramPayload::from_yaml(&yaml).unwrap();
+            let compiled = build_graph(&payload).unwrap();
+            let config = LayoutConfig { fold: payload.fold, ..LayoutConfig::default() };
+            let reviewed = compute_reviewed_layout(&compiled, &config, 1, &dispatch_for(&compiled)).unwrap();
+            assert_eq!(reviewed.layout.folded, folded, "fold: {fold}");
+        }
     }
 
     #[test]

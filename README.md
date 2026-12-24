@@ -89,6 +89,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     crossings to 13); a plan with an arrow under 20 px, or an arrow meeting a state's
     rounded end more than 20° off square, now scores as the defect it is; docs section
     108.
+  - *A long chain folds as the YAML says*: `fold: auto | straight | fold` decides a long
+    top-to-bottom chain of tiers. `auto` (the default) keeps today's behaviour: the
+    review tries the drawing folded into columns and straight and keeps the better.
+    `straight` keeps one column, `fold` folds whenever the drawing is a long strip. A
+    left-to-right flow never folds; docs section 109.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -790,6 +795,7 @@ diagram_type: flowchart        # required — logical category
 theme: light                   # optional — built-in name, or a mapping that overrides one
 legend: true                   # optional — list the colour categories used
 numbered: true                 # optional — step badges on the edges
+fold: auto                     # optional — long tb chains: auto (judged) | straight | fold
 groups:                        # optional — visual containers, nestable
   - id: g1
     label: "Ingestion Tier"
