@@ -4690,11 +4690,19 @@ the greys repeat past slot 4, so those branches' lines are dashed (`hatch_dash`)
 branch's first commit), tag pills, then the message. Across, it stands above its
 dot like a flag, left edge at the dot, in the band over its lane; each band is as
 tall as its tallest label and the lanes move apart for it. The commits are then
-placed left to right greedily: each one `commit_gap` past the last, its label
-`label_spacing` past the previous label in its band, and a commit where a line turns
-across lanes `corner + label_gap` past every label in the bands it crosses, so no
-label meets another label, a dot or a line, and the graph is only as wide as its
-labels need. The message wraps at `wrap` characters; the id shows only when there
+placed left to right, each at the least x it may take: `commit_gap` past the last,
+and a commit where a line turns across lanes `corner + label_gap` past every label in
+the bands it crosses. A label keeps `label_spacing` from the previous label or line
+in its band and from every other dot of its lane, so it never reads as that dot's
+flag, and no dot of its lane sits under it. Where its band is free to the left, a
+label hangs back over its own dot (at most until it ends at the dot) instead of
+pushing what follows: a merge then waits only for the label's part right of its dot,
+not the whole label. A slide shorter than `label_spacing` stays a flag, since it
+would only read as a misplaced one. A second pass, back to front, returns each
+hanging label toward its flag place as far as the labels, dots and lines after it
+allow, so only labels that buy room hang back. No label meets another label, a dot
+or a line, and each commit takes only the room its label needs (section 221). The
+message wraps at `wrap` characters; the id shows only when there
 is no message, since seven characters per commit widened the release example by a
 third for little. Down, each commit is a row `row_height` tall and the labels stand
 in one column right of all lanes, id then message on one line.
@@ -4705,7 +4713,7 @@ highlight square a rounded rect) and every connector an edge whose `source` and
 and pill vertices.
 
 Measured on the examples: the release flow (15 entries, 5 branches, 5 lanes, 3 tags)
-is 1501 × 364 px; no lane is reused because every branch starts before the first
+is 1365 × 364 px (1511 before section 221); no lane is reused because every branch starts before the first
 merge. The vertical hotfix example (8 entries, 3 branches, a cherry-pick, a
 highlight and a reverse commit) is 3 lanes wide with every label on its row.
 Sources: Mermaid gitGraph syntax (`commit id/type/tag`, `branch`, `checkout`,
@@ -4715,8 +4723,9 @@ method's fixed-order categorical colour, 2 px surface rings, and text in text
 inks. Test: `errors_name_the_entry`,
 `lanes_go_main_first_then_by_start_and_free_once_merged`,
 `connectors_join_dots_in_the_colour_of_the_branch_that_moves`,
-`labels_meet_no_label_dot_or_connector`, `vertical_runs_time_down_and_lanes_across`
-(rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
+`labels_meet_no_label_dot_or_connector`,
+`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait`,
+`vertical_runs_time_down_and_lanes_across` (rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
 `test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch` (cli).
 
 ## 214. A venn's circles are as big as their sets, and its labels keep to their regions (2026-12-24)
@@ -5067,3 +5076,42 @@ never-colour-alone rules. Test:
 `gantt_and_journey_sections_refuse_each_others_lists` (rdg-chart),
 `journey_steps_share_the_gantt_sections_and_keep_both_hints` (rdg-schema),
 `test_journey_renders_its_score_track_and_names_a_bad_score` (cli).
+
+## 221. A git graph's commits take only the room their labels need (2026-12-24)
+
+The release-flow example was 1511 px wide, with long empty runs of lane between
+commits. The placement was already greedy, each commit at the least x its band
+allowed, so neither a uniform step nor a spreading loop was the cause. The gaps came
+from the label model: a label was always a flag starting at its dot, and a merge's
+line crosses every band between its two lanes. So every merge waited for the whole
+label of the commit before it on each band it crossed. The hotfix merge into main
+waited for "Usage-based invoices" (259 px) and "Fix token refresh race" (254 px);
+the billing merge waited for "Invoice PDF export"; and everything after a merge moved
+along with it, because commits keep their written order.
+
+Now a label may hang back over its own dot when its band is free to the left: from
+the flag place (starting at the dot) to, at most, ending at the dot. In the first
+pass, left to right, a label hangs back as far as its band allows, because a label
+further left never blocks anything that comes after it. A slide shorter than
+`label_spacing` stays a flag: a label a few pixels off its flag place reads as
+misplaced. In the second pass, back to front, each hanging label returns toward its
+flag place as far as the labels, dots and lines after it allow, so only labels that
+buy room hang back. A label keeps `label_spacing` from every other dot of its lane,
+in both directions, and no dot sits under or against an earlier label of its lane.
+A label beside a ring or a dot that is not its own would read as that dot's flag:
+the first try kept only `label_gap` there, and "Update changelog" started 6 px from
+develop's merge ring, so the rule was widened. A commit whose own line turns across
+its band keeps its flag, since the line leaves no room back. The vertical orientation
+is unchanged.
+
+On the release flow two labels hang back: "Fix token refresh race", whose pill now
+stands over its dot, and "Invoice PDF export", which ends just past its dot. The
+merges after them follow within a commit gap or two. The example goes from 1511 to
+1365 px wide (-10 %), still 364 px tall, with no label meeting another label, a dot
+or a line. The long runs that remain are forced. Develop's "Upgrade Postgres driver"
+starts the billing branch, and that line crosses the feature/sso band after "Map IdP
+groups to roles". The merges into main cross every band, because lanes go in start
+order. Labels centred over their dots were tried in a simulation and measured
+1452 px: each merge still waits for half of every label. Test:
+`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait` (rdg-chart);
+`labels_meet_no_label_dot_or_connector` still holds on both orientations.

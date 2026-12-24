@@ -129,8 +129,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     cherry-pick, with tags and Mermaid's normal/highlight/reverse types) in order,
     one lane and palette colour per branch (main first, a merged lane reused),
     branch-offs and merges as rounded elbows in the moving branch's colour, merge
-    commits as rings, and labels spread so none meets another or a line; across or
-    `orientation: vertical`; errors name the entry; docs section 213.
+    commits as rings, and labels spread so none meets another or a line, each commit
+    taking only the room its label needs (a label hangs back over its dot where that
+    frees room); across or `orientation: vertical`; errors name the entry; docs
+    sections 213 and 221.
   - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles in a
     surface ring, area-proportional when sized (two sets exact by bisection, three by
     minimising the error over every region, with a note when a region is off by more

@@ -9,8 +9,8 @@
 //! of the branch that moves. A lane is taken again once its branch has merged and done
 //! nothing since. Each commit's label (its branch's name at the branch's first commit,
 //! tag pills, a muted id, the message) stands beside its dot: across, above it like a
-//! flag, the commits spread apart until no label meets another or a connector; down, in
-//! one column right of the lanes.
+//! flag (hung back over the dot where that frees room), each commit at the least x where
+//! no label meets another, a dot or a connector; down, in one column right of the lanes.
 
 use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, CommitType, Orientation, Stack};
@@ -409,25 +409,66 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for b in 1..lanes {
             at.push(at[b - 1] + g.lane_gap.max(2.0 * clear + band[b]));
         }
-        // Commits spread left to right: each a commit gap past the last, its label clear of
-        // what its band holds so far, its turn clear of every band it crosses.
+        // Commits go left to right, each at the least x it may take: a commit gap past the
+        // last, its turn clear of every band it crosses, its label clear of what its band
+        // holds. A label is a flag from its dot, but where its band is free to the left it
+        // hangs back over the dot (at most to end at it), so what follows need not wait for
+        // the whole label; a slide shorter than `label_spacing` stays a flag.
         let mut right = vec![f64::NEG_INFINITY; lanes];
+        let mut last = vec![f64::NEG_INFINITY; lanes];
+        let mut ends = vec![f64::NEG_INFINITY; lanes];
+        let mut left = vec![0.0_f64; n];
         for i in 0..n {
+            let b = lane(i);
             let mut x = times.last().map_or(0.0, |x| x + g.commit_gap);
-            if labels[i].is_some() {
-                x = x.max(right[lane(i)] + g.label_spacing - g.dot);
-            }
             for &(lo, hi) in &turns[i] {
                 x = right[lo + 1..=hi].iter().fold(x, |x, r| x.max(r + g.corner + g.label_gap));
             }
-            if let Some(l) = &labels[i] {
-                right[lane(i)] = right[lane(i)].max(x + g.dot + l.w);
-                label_at[i] = (x + g.dot, at[lane(i)] - clear - l.h + l.row_h / 2.0);
+            match &labels[i] {
+                Some(l) => {
+                    // Past the band's last label or line, the lane's last dot (as far as from a
+                    // label, so it never reads as that dot's flag), and the first dot.
+                    let low = (right[b] + g.label_spacing).max(last[b] + g.dot + g.label_spacing).max(-g.dot);
+                    let hang = low.max(x - g.dot - l.w);
+                    // A line this commit turns across its own band leaves the label no room back.
+                    let own = turns[i].iter().any(|&(lo, hi)| lo < b && b <= hi);
+                    if own || x + g.dot - hang < g.label_spacing {
+                        x = x.max(low - g.dot);
+                        left[i] = x + g.dot;
+                    } else {
+                        left[i] = hang;
+                    }
+                    right[b] = right[b].max(left[i] + l.w);
+                    ends[b] = left[i] + l.w;
+                }
+                // No dot under or against an earlier label of its lane.
+                None => x = x.max(ends[b] + g.dot + g.label_spacing),
             }
             for &(lo, hi) in &turns[i] {
                 right[lo + 1..=hi].iter_mut().for_each(|r| *r = r.max(x + g.corner));
             }
+            last[b] = x;
             times.push(x);
+        }
+        // Back to front, each hanging label returns toward its flag place as far as the
+        // labels, dots and lines after it allow, the same rules seen from the right.
+        let mut limit = vec![f64::INFINITY; lanes];
+        for i in (0..n).rev() {
+            let b = lane(i);
+            if let Some(l) = &labels[i] {
+                let flag = times[i] + g.dot;
+                let mut to = flag.min(limit[b] - l.w);
+                if to < flag {
+                    to = to.min(flag - g.label_spacing);
+                }
+                left[i] = left[i].max(to);
+                limit[b] = limit[b].min(left[i] - g.label_spacing);
+                label_at[i] = (left[i], at[b] - clear - l.h + l.row_h / 2.0);
+            }
+            limit[b] = limit[b].min(times[i] - g.dot - g.label_spacing);
+            for &(lo, hi) in &turns[i] {
+                limit[lo + 1..=hi].iter_mut().for_each(|r| *r = r.min(times[i] - g.corner - g.label_gap));
+            }
         }
     } else {
         // One row per commit; the labels in one column right of the lanes.
@@ -632,6 +673,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait() {
+        // feat's band is empty left of its long message: the label slides back over its dot
+        // and the merge sits closer than the label is wide (a flag would make it wait).
+        let s = scene("commits: [{branch: main}, {branch: feat}, {branch: main}, {branch: main}, {branch: main}, {branch: main}, {branch: feat, message: Rework the session cache}, {merge: feat, into: main}]");
+        let dots: Vec<f64> = s.items.iter().filter_map(|i| match &i.shape {
+            Shape::Circle(c) => Some(c.cx),
+            _ => None,
+        }).collect();
+        let label = s.items.iter().find_map(|i| match &i.shape {
+            Shape::Text(t) if t.text.starts_with("Rework") => Some(t),
+            _ => None,
+        }).expect("the message is drawn");
+        let (commit, merge) = (dots[6], dots[7]);
+        assert!(label.x < commit && commit < label.x + label.width, "the label stands over its dot: {} {commit} {}", label.x, label.width);
+        assert!(merge - commit < label.width, "the merge {merge} waits for the whole label from {commit} ({} wide)", label.width);
     }
 
     #[test]
