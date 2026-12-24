@@ -210,6 +210,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     and read at least 4.5:1 four groups deep in every built-in theme (light was 2.09:1,
     dark 2.29:1, classic 1.26:1; now 5.28, 5.32 and 5.51). A `text_color` still wins.
     Only those colours change in the grouped drawings; docs section 125.
+  - *One ink still says what each thing is*: in `mono-light` and `mono-dark` a state,
+    a decision or a plain step no longer shows the empty square of the default
+    category before its text (it read as an unticked checkbox); real categories keep
+    their glyphs. When two legend swatches would differ only by a grey, each shows what
+    its nodes are drawn with: its glyph, or for Other a box, or a diamond when its nodes
+    are decisions. Logos now count toward the key, so a one-ink legend keeps Data and
+    Messaging for stores and queues drawn as their logos; colour themes key colours on
+    the page only, and render as before; docs section 126.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

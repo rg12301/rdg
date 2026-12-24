@@ -911,7 +911,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
         for (k, (it, width)) in row.iter().enumerate() {
             let mid = y + row_h / 2.0;
             let label = match it {
-                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph } => {
+                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph, diamond } => {
                     if let Some(key) = glyph {
                         // Colours alone would not tell the swatches apart: a small tile
                         // with its glyph, or the glyph in the category's ink.
@@ -926,6 +926,10 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
                         }
                     } else if *solid {
                         el(w, "rect", &[("x", f1(x + 4.0)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                    } else if *diamond {
+                        // The category's nodes are decisions that show no glyph: their shape.
+                        let points = format!("{},{} {},{} {},{} {},{}", f1(x + 11.0), f1(mid - 8.0), f1(x + 20.0), f1(mid), f1(x + 11.0), f1(mid + 8.0), f1(x + 2.0), f1(mid));
+                        el(w, "polygon", &[("points", points), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())])?;
                     } else {
                         el(
                             w,
@@ -1387,6 +1391,21 @@ mod tests {
         }
         // Colour themes keep their plain colour swatches.
         assert!(!swatches(&render(&DiagramPayload::from_yaml(KEYED).unwrap(), "light")).iter().any(|s| s.contains("<svg")));
+    }
+
+    #[test]
+    fn one_ink_flowchart_legend_shows_what_each_category_draws() {
+        let yaml = "diagram_type: flowchart\nnodes: [{id: k, title: Run KYC, type: service}, {id: d, title: Identity verified?, type: decision}, {id: e, title: Done, type: end}]\n\
+                    edges: [{from: k, to: d}, {from: d, to: e, edge_style: error}]\n";
+        for theme in ["mono-light", "mono-dark"] {
+            let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+            let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
+            let backend = &legend[..legend.find(">Backend<").expect("a Backend entry")];
+            let other = &legend[backend.len()..legend.find(">Other<").expect("an Other entry")];
+            // Backend draws its `<>` glyph, Other its decisions' diamond: no two plain boxes.
+            assert!(backend.contains("<svg") && !backend.contains("<rect"), "{theme}: {backend}");
+            assert!(other.contains("<polygon") && !other.contains("<svg") && !other.contains("<rect"), "{theme}: {other}");
+        }
     }
 
     #[test]

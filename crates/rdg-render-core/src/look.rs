@@ -54,7 +54,9 @@ pub fn prepare_graph(theme: &Theme, compiled: &mut CompiledGraph) {
         // In a sequence diagram every participant is a card (or an actor figure).
         let shape = if is_sequence && shape != "actor" { "card".to_string() } else { shape };
         let is_box = matches!(shape.as_str(), "card" | "rounded" | "cylinder" | "ellipse" | "diamond");
-        if nd.icon.is_none() && ((is_box && theme.icon.category_glyphs && nd.fields.is_empty()) || shape == "icon") {
+        // A box whose glyph says nothing (the default category's) shows no glyph before its text.
+        let glyph_tells = !says_nothing(theme, node_glyph(theme, &ty, &category));
+        if nd.icon.is_none() && ((is_box && theme.icon.category_glyphs && nd.fields.is_empty() && glyph_tells) || shape == "icon") {
             nd.icon = Some(node_glyph(theme, &ty, &category).to_string());
         }
         // A tile's icon is its brand badge; the tile itself shows the node's glyph.
@@ -91,6 +93,12 @@ fn node_glyph<'a>(theme: &'a Theme, ty: &str, category: &str) -> &'a str {
         "nat" => "glyph-nat",
         _ => &theme.category(category).glyph,
     }
+}
+
+/// Whether glyph `g` says nothing about what a node is: the default category's glyph,
+/// which every node without a category of its own would show.
+fn says_nothing(theme: &Theme, g: &str) -> bool {
+    g == theme.category(&theme.default_category).glyph
 }
 
 /// A node's resolved look.
@@ -251,8 +259,12 @@ pub enum LegendItem {
         stroke: String,
         /// The glyph drawn on the swatch, when the colours alone would leave two
         /// categories' swatches alike (black-and-white themes): the category's glyph,
-        /// or, when none of its nodes draws that, the first node's own (a person).
+        /// or, when none of its nodes draws that, the first node's own (a person);
+        /// `None` when its nodes draw no glyph (the default category's boxes).
         glyph: Option<String>,
+        /// The swatch is a small diamond, not a box: swatches carry glyphs, this
+        /// category's nodes draw none, and every one of them is a decision.
+        diamond: bool,
         /// The swatch is a solid tile in the category colour (the diagram draws tiles),
         /// not a tinted box with a coloured border.
         solid: bool,
@@ -279,50 +291,70 @@ pub fn legend_enabled(theme: &Theme, compiled: &CompiledGraph) -> bool {
     })
 }
 
-/// Legend entries: every category used by a node, then the arrows — in an architecture
-/// diagram the plain arrow first when one is drawn ("Call / request"), then every
-/// labelled edge style used — in order of first appearance.
+/// Legend entries: every category drawn (one drawn only as logos when the swatches
+/// carry glyphs, since a colour swatch has nothing of it to stand for), then the arrows
+/// — in an architecture diagram the plain arrow first when one is drawn ("Call /
+/// request"), then every labelled edge style used — in order of first appearance.
 pub fn legend_items(theme: &Theme, compiled: &CompiledGraph) -> Vec<LegendItem> {
-    let mut out = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
-    for idx in compiled.graph.node_indices() {
-        let nd = &compiled.graph[idx];
-        // Only colours actually on the page: boxes (not logos or markers) that aren't
-        // wearing a custom `color:`.
-        let coloured = matches!(nd.shape.as_deref(), Some("card" | "rounded" | "cylinder" | "ellipse" | "diamond" | "actor" | "tile") | None);
-        if marker_shape(&nd.node_type).is_some() || !coloured || (theme.custom_colors && (nd.color.is_some() || nd.fill.is_some())) {
-            continue;
+    // Every category drawn: boxes, tiles and logos alike (not markers), but not a node
+    // wearing a custom `color:`, whose colour is not its category's.
+    let keyed: Vec<(&NodeData, String)> = compiled
+        .graph
+        .node_weights()
+        .filter(|nd| matches!(nd.shape.as_deref(), Some("card" | "rounded" | "cylinder" | "ellipse" | "diamond" | "actor" | "tile" | "icon") | None))
+        .filter(|nd| marker_shape(&nd.node_type).is_none() && !(theme.custom_colors && (nd.color.is_some() || nd.fill.is_some())))
+        .map(|nd| (nd, nd.category.clone().unwrap_or_else(|| theme.category_of(&nd.node_type, None).to_string())))
+        .collect();
+    let logo = |nd: &NodeData| nd.shape.as_deref() == Some("icon");
+    let tiles = keyed.iter().any(|(nd, _)| nd.shape.as_deref() == Some("tile"));
+    // Categories in order of their first node that shows the category's colour, a category
+    // drawn only as logos at its first logo.
+    let mut cats: Vec<(usize, &str)> = Vec::new();
+    for (i, (nd, c)) in keyed.iter().enumerate() {
+        match cats.iter().position(|(_, o)| o == c) {
+            None => cats.push((i, c)),
+            Some(k) if !logo(nd) && logo(keyed[cats[k].0].0) => cats[k].0 = i,
+            Some(_) => {}
         }
-        let c = nd.category.clone().unwrap_or_else(|| theme.category_of(&nd.node_type, None).to_string());
-        if seen.contains(&c) {
-            continue;
-        }
-        seen.push(c.clone());
-        let cat = theme.category(&c);
-        let (fill, fill_opacity) = split_alpha(&cat.fill);
-        // The category's own glyph when one of its nodes draws it, else this node's.
-        let mut drawn = compiled.graph.node_weights().filter(|o| o.category.as_deref() == Some(c.as_str())).map(|o| node_glyph(theme, &o.node_type, &c));
-        let glyph = if drawn.any(|g| g == cat.glyph) { cat.glyph.clone() } else { node_glyph(theme, &nd.node_type, &c).to_string() };
-        out.push(LegendItem::Category {
-            label: cat.label.clone(),
-            fill,
-            fill_opacity,
-            stroke: cat.stroke.clone(),
-            glyph: Some(glyph),
-            solid: nd.shape.as_deref() == Some("tile"),
-        });
     }
-    // Swatches only need a glyph when two of them would look the same.
+    cats.sort_by_key(|(i, _)| *i);
+    let mut out = Vec::new();
+    let mut logos_only = Vec::new();
+    for (_, c) in cats {
+        let cat = theme.category(c);
+        let (fill, fill_opacity) = split_alpha(&cat.fill);
+        let nodes: Vec<&NodeData> = keyed.iter().filter(|(_, o)| o == c).map(|(nd, _)| *nd).collect();
+        // The glyph each node shows: a tile's or a logo's glyph, a box's unless it says nothing.
+        let shown = |nd: &NodeData| {
+            let g = node_glyph(theme, &nd.node_type, c);
+            (matches!(nd.shape.as_deref(), Some("tile" | "icon")) || !says_nothing(theme, g)).then(|| g.to_string())
+        };
+        // The category's own glyph when one of its nodes shows it, else the first one shown.
+        let glyph = if nodes.iter().any(|nd| shown(nd).as_deref() == Some(cat.glyph.as_str())) { Some(cat.glyph.clone()) } else { nodes.iter().find_map(|nd| shown(nd)) };
+        // A category drawn only as logos is solid when the diagram's other parts are tiles.
+        let solid = nodes.iter().find(|nd| !logo(nd)).map_or(tiles, |nd| nd.shape.as_deref() == Some("tile"));
+        let diamond = glyph.is_none() && nodes.iter().all(|nd| nd.shape.as_deref() == Some("diamond"));
+        logos_only.push(nodes.iter().all(|nd| logo(nd)));
+        out.push(LegendItem::Category { label: cat.label.clone(), fill, fill_opacity, stroke: cat.stroke.clone(), glyph, diamond, solid });
+    }
+    // Swatches only need a glyph when two of them would look the same. A pure grey names
+    // no kind whatever its shade, so all greys count as one.
+    let ink = |c: &str| if is_grey(c) { String::new() } else { c.to_string() };
     let looks = |it: &LegendItem| match it {
-        LegendItem::Category { stroke, solid: true, .. } => Some((true, String::new(), 0, stroke.clone())),
-        LegendItem::Category { fill, fill_opacity, stroke, .. } => Some((false, fill.clone(), fill_opacity.to_bits(), stroke.clone())),
+        LegendItem::Category { stroke, solid: true, .. } => Some((true, String::new(), 0, ink(stroke))),
+        LegendItem::Category { fill, fill_opacity, stroke, .. } => Some((false, ink(fill), fill_opacity.to_bits(), ink(stroke))),
         LegendItem::Edge { .. } => None,
     };
     let alike = out.iter().enumerate().any(|(i, a)| out[..i].iter().any(|b| looks(a) == looks(b)));
     if !alike {
+        // Colour swatches: a logo carries no category colour, so a category drawn only
+        // as logos has nothing on the page for its swatch to stand for.
+        let mut keep = logos_only.iter().map(|l| !l);
+        out.retain(|_| keep.next().unwrap_or(true));
         for it in &mut out {
-            if let LegendItem::Category { glyph, .. } = it {
+            if let LegendItem::Category { glyph, diamond, .. } = it {
                 *glyph = None;
+                *diamond = false;
             }
         }
     }
@@ -388,6 +420,13 @@ fn line_name(look: &ResolvedEdge, base: &ResolvedEdge) -> Option<String> {
     let name = format!("{} line", words.join(" "));
     let mut c = name.chars();
     c.next().filter(|_| !words.is_empty()).map(|f| f.to_uppercase().chain(c).collect())
+}
+
+/// Whether `#rrggbb` is a pure grey: its channels within 5 % of each other.
+fn is_grey(hex: &str) -> bool {
+    let ch = |i: usize| hex.strip_prefix('#').and_then(|h| h.get(i..i + 2)).and_then(|v| u8::from_str_radix(v, 16).ok());
+    let (Some(r), Some(g), Some(b)) = (ch(0), ch(2), ch(4)) else { return false };
+    f64::from(r.max(g).max(b) - r.min(g).min(b)) < 0.05 * 255.0
 }
 
 /// The everyday name of a `#rrggbb` colour's hue ("Red", "Blue", "Grey").
@@ -476,5 +515,42 @@ mod tests {
                 assert!(glyphs[..i].iter().all(|o| o != g), "{name}: {} draws the same glyph as another type: {glyphs:?}", types[i]);
             }
         }
+    }
+
+    fn prepared(yaml: &str, theme: &Theme) -> CompiledGraph {
+        let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        prepare_graph(theme, &mut compiled);
+        compiled
+    }
+
+    #[test]
+    fn a_node_whose_glyph_says_nothing_has_no_glyph_before_its_text() {
+        let states = "diagram_type: state\nnodes: [{id: a, title: Draft, type: state}, {id: b, title: Closed, type: state}]\nedges: [{from: a, to: b}]\n";
+        let flow = "diagram_type: flowchart\nnodes: [{id: k, title: Run KYC, type: service}, {id: d, title: Identity verified?, type: decision}, {id: s, title: Plain step}]\nedges: [{from: k, to: d}, {from: d, to: s}]\n";
+        for name in ["mono-light", "mono-dark"] {
+            let theme = Theme::builtin(name).unwrap();
+            for yaml in [states, flow] {
+                for nd in prepared(yaml, &theme).graph.node_weights() {
+                    let want = (nd.node_type == "service").then_some("glyph-service");
+                    assert_eq!(nd.icon.as_deref(), want, "{name}: `{}` ({}) shows {:?}", nd.label, nd.node_type, nd.icon);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_category_drawn_has_a_legend_entry_in_one_ink() {
+        let yaml = "diagram_type: architecture\nnodes: [{id: api, title: orders-api, type: service}, {id: db, title: orders, type: database, db_type: postgres}]\nedges: [{from: api, to: db}]\n";
+        let labels = |name: &str| {
+            let theme = Theme::builtin(name).unwrap();
+            let compiled = prepared(yaml, &theme);
+            assert!(compiled.graph.node_weights().any(|nd| nd.shape.as_deref() == Some("icon")), "{name}: the store is drawn as its logo");
+            legend_items(&theme, &compiled).into_iter().filter_map(|it| if let LegendItem::Category { label, glyph, .. } = it { Some((label, glyph.is_some())) } else { None }).collect::<Vec<_>>()
+        };
+        for name in ["mono-light", "mono-dark"] {
+            assert_eq!(labels(name), [("Backend".to_string(), true), ("Data".to_string(), true)], "{name}");
+        }
+        // A colour swatch keys a colour, and a logo carries none of its category's.
+        assert_eq!(labels("light"), [("Backend".to_string(), false)]);
     }
 }

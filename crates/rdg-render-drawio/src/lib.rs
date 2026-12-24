@@ -742,7 +742,7 @@ pub(crate) fn write_legend<W: std::io::Write>(
             let id = format!("legend_{r}_{k}");
             let mid = y + row_h / 2.0;
             let label = match it {
-                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph } => {
+                LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph, diamond } => {
                     if let Some(key) = glyph {
                         // Colours alone would not tell the swatches apart: a small tile
                         // with its glyph, or the glyph in the category's ink.
@@ -760,6 +760,10 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     } else if *solid {
                         let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
                         write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 4.0, mid - 7.0, 14.0, 14.0))?;
+                    } else if *diamond {
+                        // The category's nodes are decisions that show no glyph: their shape.
+                        let style = format!("rhombus;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;", (fill_opacity * 100.0).round());
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 8.0, 18.0, 16.0))?;
                     } else {
                         let style = format!(
                             "rounded=1;absoluteArcSize=1;arcSize=6;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;",
@@ -1243,6 +1247,14 @@ edges:
         let end = xml.split("id=\"step_").filter(|c| c.contains("_end\"")).count();
         assert!(end >= 2, "{end} end badges");
         assert!(xml.split("id=\"step_").filter(|c| c.contains("_end\"")).all(|c| !c.contains("strokeColor=none")));
+    }
+
+    #[test]
+    fn one_ink_flowchart_legend_draws_other_as_its_decisions_diamond() {
+        let yaml = "diagram_type: flowchart\nnodes: [{id: k, title: Run KYC, type: service}, {id: d, title: Identity verified?, type: decision}]\nedges: [{from: k, to: d}, {from: d, to: k, edge_style: error}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "mono-light");
+        assert!(xml.contains("id=\"legend_0_0_glyph\""), "Backend's swatch is its glyph: {xml}");
+        assert!(xml.contains("style=\"rhombus;fillColor=#ffffff"), "Other's swatch is a diamond: {xml}");
     }
 
     #[test]

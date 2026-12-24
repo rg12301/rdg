@@ -5132,3 +5132,73 @@ drawings. Test: `tests::a_group_title_reads_on_its_own_tint` (rdg-render-svg: in
 built-in theme, the caption of a plain group one to four deep, and of a group tinted by
 each category or by eight saturated colours inside those four, reads at least 4.5:1 on
 the stacked tint; on HEAD it fails at once, `light`'s top-level caption at 2.33:1).
+
+## 126. One ink still says what each thing is (2026-12-24)
+
+The one-ink themes (`mono-light`, `mono-dark`) turn on `icon.category_glyphs`, so a box
+shows its category's glyph before its text in place of the colour it cannot have. A box
+of no category took the default category's glyph too, `glyph-generic`, an empty rounded
+square: every state of a state machine ("☐ Draft", "☐ CLOSED"), every flowchart decision
+("☐ Identity verified?") and ml_training_pipeline's approval gate read as an unticked
+checkbox, which `light` and `dark` never draw. The legends had two more faults. Section
+120 gives the swatches glyphs only when two of them are drawn exactly alike, and a
+flowchart's Backend (white box, `#0a0a0a` border) and Other (white box, `#737373`
+border) differ by a grey, so both stayed plain boxes, neither like what is drawn: the
+service steps carry `<>` and the Other nodes are diamonds. And the legend counted boxes
+and tiles only, never a node drawn as its logo. In the one-ink themes any store with a
+brand becomes its logo (a colour theme needs a colour logo), so where `light` keys the
+data lake and warehouse as Data tiles, `mono-light` drew bare cylinders and dropped
+"Data" from 19 of the 54 drawings, and "Messaging" from 15 (queues drawn as their logos, Kafka's and the like).
+
+Three rules, in `look.rs` (rdg-render-core) and both backends' legends:
+
+1. *A glyph that says nothing is not drawn before the text.* The default category's
+   glyph is what any node of no category would show, so it names no kind
+   (`says_nothing`): `prepare_graph` gives a box no glyph when its glyph is that one.
+   A box whose type has a glyph of its own keeps it (an `actor` its person), and every
+   real category keeps its glyph (Backend `<>`, Frontend, Data, …). Tiles are not
+   boxes: a tile shows its glyph, the neutral square included, as in the colour themes,
+   and a node drawn as an icon keeps its glyph too.
+2. *Swatches that look alike show what their nodes are drawn with.* Two swatches look
+   alike when they are of one kind (solid tile or tinted box) and match once every pure
+   grey (channels within 5 % of each other) is taken as one colour, since a grey's
+   shade names no kind. The colour themes' greys are slates with a hue (`light`'s Other
+   `#94a3b8`, External `#64748b`), so their swatches still differ and draw as before;
+   in the one-ink themes any two categories now look alike, and every swatch carries
+   what its nodes show: the glyph of a tile, a logo or a box (the category's own when
+   one of its nodes shows it, else the first shown, as in section 120). A category whose
+   nodes show no glyph, the default category's boxes, keeps a box swatch, and when every
+   one of its nodes is a decision the swatch is a small diamond instead
+   (`LegendItem::Category::diamond`; an 18 by 16 px rhombus in the category's fill and
+   border, SVG polygon and draw.io `rhombus`). A flowchart's key now reads `<>` Backend,
+   ◇ Other.
+3. *Every category drawn has its entry, however its nodes are drawn.* Logos count, as
+   boxes and tiles do (markers and custom-coloured nodes still do not), and a category
+   takes its place in the key from its first node that is not a logo. When the
+   swatches carry glyphs, a category drawn only as logos is listed with its glyph, on a
+   solid tile when the diagram draws tiles. When the swatches are colours it is not:
+   a logo carries its brand's colours and none of its category's, so an orange
+   Messaging swatch beside a Kafka logo would point at nothing on the page, or at the
+   orange async arrows. Colour themes key what they keyed before.
+
+Measured over the 54 harness drawings: no fixture differs in any metric (crossings 194,
+bends 945, length 287327, and the rest), and every bundled output, all in light themes,
+is byte-identical; so are all 54 drawings in `light`, `dark` and `classic`. In
+`mono-light` and `mono-dark` 29 drawings change each: the generic glyph leaves every
+state, decision and plain step (their boxes narrow by the glyph and its gap, and the
+routes follow), 19 legends gain Data and 15 Messaging, and the flowchart and state keys
+with an Other entry draw it as a box or a diamond beside glyph swatches. No legend
+turns on or off. Same CPU time over the harness (26.2 s user). Tests:
+`look::tests::a_node_whose_glyph_says_nothing_has_no_glyph_before_its_text`
+(rdg-render-core: in `mono-light` and `mono-dark` the states of a state machine and a
+flowchart's decision and plain step show no glyph, its service `glyph-service`; on HEAD
+`Draft` shows `glyph-generic`),
+`look::tests::every_category_drawn_has_a_legend_entry_in_one_ink` (rdg-render-core: a
+service and a `postgres` store drawn as its logo key Backend and Data with glyphs in
+both one-ink themes, and Backend alone in `light`; on HEAD `mono-light` keys Backend
+alone), `tests::one_ink_flowchart_legend_shows_what_each_category_draws`
+(rdg-render-svg: a service and a decision key Backend as its glyph and Other as a
+polygon, no box between them; on HEAD both are plain rects) and
+`tests::one_ink_flowchart_legend_draws_other_as_its_decisions_diamond`
+(rdg-render-drawio: the Backend swatch is a glyph cell and Other a `rhombus`; on HEAD
+neither).
