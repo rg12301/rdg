@@ -292,30 +292,40 @@ fn fit(xs: &[f64], widths: &[f64], gap: f64) -> bool {
     xs.windows(2).zip(widths.windows(2)).all(|(x, w)| x[0] + w[0] / 2.0 + gap <= x[1] - w[1] / 2.0)
 }
 
-/// The x tick positions (px) and labels: about one per `tick_spacing_x`, fewer while
-/// neighbours would touch; a category axis labels every category, or every k-th.
-fn x_ticks(data: &Data, scale: &Linear, points: &Band, ctx: &Ctx, pw: f64) -> Vec<(f64, String)> {
+/// The x scale over `domain` and its tick positions (px) and labels: about one per
+/// `tick_spacing_x`, fewer while neighbours would touch; a category axis labels every
+/// category, or every k-th. A time axis whose data starts at most half a tick step past
+/// a tick starts on that tick ([`time::start_on_tick`]), so the first period is named;
+/// its far end stays at the data, where the names stand.
+fn x_axis(data: &Data, domain: (f64, f64), points: &Band, ctx: &Ctx, pw: f64) -> (Linear, Vec<(f64, String)>) {
     let ax = &ctx.theme.chart.axis;
     let width = |s: &String| ctx.text_width(s, ax.label_size);
     let fits = |t: &[(f64, String)]| fit(&t.iter().map(|t| t.0).collect::<Vec<_>>(), &t.iter().map(|t| width(&t.1)).collect::<Vec<_>>(), ax.label_gap);
+    let (d0, d1) = domain;
     if data.kind == XKind::Category {
         let all: Vec<(f64, String)> = data.categories.iter().enumerate().map(|(i, c)| (points.at(i), c.clone())).collect();
-        return (1..=all.len().max(1)).map(|k| all.iter().step_by(k).cloned().collect::<Vec<_>>()).find(|t| fits(t)).unwrap_or_default();
+        let t = (1..=all.len().max(1)).map(|k| all.iter().step_by(k).cloned().collect::<Vec<_>>()).find(|t| fits(t)).unwrap_or_default();
+        return (Linear { domain, range: (0.0, pw) }, t);
     }
-    let (d0, d1) = scale.domain;
     let finest = time::precision(&data.series.iter().flat_map(|s| s.xs.iter().map(|&x| x as i64)).collect::<Vec<_>>());
     let mut count = (pw / ax.tick_spacing_x).max(2.0);
     loop {
-        let t: Vec<(f64, String)> = if data.kind == XKind::Time {
-            let (iv, ts) = time::ticks(d0 as i64, d1 as i64, count, finest);
-            ts.iter().map(|&t| scale.map(t as f64)).zip(time::tick_labels(&ts, iv.unit)).collect()
+        let (scale, t): (Linear, Vec<(f64, String)>) = if data.kind == XKind::Time {
+            let iv = time::interval(d0 as i64, d1 as i64, count, finest);
+            let start = time::start_on_tick(d0 as i64, iv);
+            let scale = Linear { domain: (start as f64, d1), range: (0.0, pw) };
+            let ts = time::ticks_of(start, d1 as i64, iv);
+            let t = ts.iter().map(|&t| scale.map(t as f64)).zip(time::tick_labels(&ts, iv.unit)).collect();
+            (scale, t)
         } else {
+            let scale = Linear { domain, range: (0.0, pw) };
             let vs = ticks(d0, d1, count);
             let f = Format::for_ticks(tick_step(d0, d1, count).abs(), d0.abs().max(d1.abs()), rdg_schema::chart::NumberFormat::Auto, false);
-            vs.iter().map(|&v| (scale.map(v), f.format(v))).collect()
+            let t = vs.iter().map(|&v| (scale.map(v), f.format(v))).collect();
+            (scale, t)
         };
         if fits(&t) || count <= 1.0 {
-            return t;
+            return (scale, t);
         }
         count = (count * 0.75).max(1.0);
     }
@@ -341,8 +351,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     let xs = data.series.iter().flat_map(|s| s.xs.iter().copied());
     let (x0, x1) = xs.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
     let pad = if data.kind == XKind::Time { 86_400.0 } else { 1.0 };
-    let xscale = Linear { domain: if x0 < x1 { (x0, x1) } else { (x0 - pad, x0 + pad) }, range: (0.0, pw) };
     let points = Band::point(data.categories.len(), (0.0, pw), ln.point_padding);
+    let (xscale, x_ticks) = x_axis(&data, if x0 < x1 { (x0, x1) } else { (x0 - pad, x0 + pad) }, &points, ctx, pw);
     let xpx = |x: f64| if data.kind == XKind::Category { points.at(x as usize) } else { xscale.map(x) };
     let value_fmt = axis.format.for_values(&data.series.iter().flat_map(|s| s.ys.iter().copied().filter(|y| !y.is_nan())).collect::<Vec<_>>());
 
@@ -489,7 +499,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     }
     let ticked = data.kind != XKind::Category;
     let label_top = ph + if ticked { ax.tick_length } else { 0.0 } + ax.label_gap;
-    for (x, text) in x_ticks(&data, &xscale, &points, ctx, pw) {
+    for (x, text) in x_ticks {
         if ticked {
             items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: x, y1: ph, x2: x, y2: ph + ax.tick_length, stroke: axis_stroke.clone() })));
         }
@@ -646,6 +656,29 @@ mod tests {
         assert!(labels.contains(&"Jan 2024".to_string()) && labels.contains(&"Apr".to_string()) && labels.contains(&"Jan 2025".to_string()), "{labels:?}");
         // Markers: on up to 12 points a series.
         assert_eq!(s.items.iter().filter(|i| matches!(i.shape, Shape::Circle(_))).count(), 2);
+    }
+
+    #[test]
+    fn a_time_axis_starts_on_the_tick_just_before_its_data() {
+        // Weekly from Monday 5 January: monthly ticks, and January is named at the axis's start.
+        let s = scene("diagram_type: line\ncategories: [2026-01-05, 2026-01-12, 2026-01-19, 2026-01-26, 2026-02-02, 2026-02-09, 2026-02-16, 2026-02-23, 2026-03-02, 2026-03-09, 2026-03-16, 2026-03-23, 2026-03-30, 2026-04-06, 2026-04-13, 2026-04-20]\nseries: [{name: p50, values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}]\n");
+        // The plot's right edge is where a gridline ends.
+        let right = s.items.iter().filter(|i| i.role == Role::Grid).find_map(|i| match &i.shape {
+            Shape::Line(l) if l.y1 == l.y2 => Some(l.x1.max(l.x2)),
+            _ => None,
+        }).unwrap();
+        let left = right - Theme::builtin("light").unwrap().chart.plot.width;
+        let labels = texts(&s, Role::Axis);
+        let first = labels.iter().filter(|t| t.text.contains("2026")).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
+        assert_eq!(first.text, "Jan 2026", "{:?}", labels.iter().map(|t| &t.text).collect::<Vec<_>>());
+        let first_tick = s.items.iter().filter(|i| i.role == Role::Axis).filter_map(|i| match &i.shape {
+            Shape::Line(l) if l.x1 == l.x2 => Some(l.x1),
+            _ => None,
+        }).fold(f64::INFINITY, f64::min);
+        assert!((first_tick - left).abs() < 1e-9, "January's tick is the axis's start");
+        // The data starts four days in; the far end stays at the last point.
+        let line = &lines(&s)[0].1;
+        assert!(line[0].0 > left + 1.0 && (line.last().unwrap().0 - right).abs() < 1e-9);
     }
 
     #[test]

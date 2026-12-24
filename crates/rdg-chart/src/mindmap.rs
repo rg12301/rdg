@@ -8,7 +8,8 @@
 //! against level wherever their spans across the page meet, with a theme gap, packed
 //! again from the other end and the two averaged (so a small subtree between two big
 //! ones floats midway), and a parent's branch point (a box's middle, an underline) is
-//! centred on its first and last child's. The root is a pill in the primary text ink; each first-level branch takes the
+//! centred on its first and last child's (a lone child hangs below it instead, its top
+//! on that line, so its branch bends like a sibling's). The root is a pill in the primary text ink; each first-level branch takes the
 //! next palette slot in order and its descendants inherit it; first-level topics are
 //! bold on a tint of that colour, deeper topics stand on an underline in it, and smooth
 //! curves join a parent's edge to a child's start, thinner level by level.
@@ -279,14 +280,18 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let mut contours: Vec<Contour> = vec![Vec::new(); n];
     for i in (0..n).rev() {
         // Contours run from the line branches meet, so a parent's branch point is
-        // centred on its children's and a lone child continues its parent's line.
+        // centred on its children's. A topic's lone child hangs from that line instead,
+        // its top on it: on the line it would read as the end of its parent's label.
         let w = topics[i].w;
         let own = Span { x0: 0.0, x1: w, top: -topics[i].anchor_dy(), bottom: topics[i].h - topics[i].anchor_dy() };
         let groups: Vec<Vec<usize>> = if i == 0 { vec![first[..right].to_vec(), first[right..].to_vec()] } else { vec![topics[i].children.clone()] };
         let gap = |j: usize, k: usize| if i == 0 { m.branch_gap } else if j + k == 0 { m.sibling_gap } else { m.cousin_gap };
         let mut contour = vec![own];
         for group in groups {
-            let offsets = arrange(&group.iter().map(|&ch| &contours[ch]).collect::<Vec<_>>(), &gap);
+            let offsets = match group[..] {
+                [lone] if i != 0 => vec![topics[lone].anchor_dy()],
+                _ => arrange(&group.iter().map(|&ch| &contours[ch]).collect::<Vec<_>>(), &gap),
+            };
             for (&ch, off) in group.iter().zip(offsets) {
                 topics[ch].rel = off;
                 merge(&mut contour, &contours[ch], 1, w + m.level_gap, off);
@@ -529,6 +534,9 @@ root:
         let mid = |c: &Card| if c.underline.is_some() { c.y + c.h } else { c.y + c.h / 2.0 };
         for (parent, children) in by_parent {
             let p = card(&s, parent);
+            if children.len() == 1 && parent != cards(&s)[0].0 {
+                continue; // a lone child hangs below its parent's line
+            }
             // The root is centred on each side's children separately.
             let sides: Vec<Vec<usize>> = [true, false].iter().map(|&r| children.iter().copied().filter(|&c| (card(&s, c).x > p.x) == r).collect()).collect();
             for side in sides.iter().filter(|v| !v.is_empty()) {
@@ -536,6 +544,27 @@ root:
                 assert!((mid(&p) - (mid(&a) + mid(&b)) / 2.0).abs() < 1e-6, "{:?}", p.lines[0].text);
             }
         }
+    }
+
+    #[test]
+    fn a_lone_child_hangs_from_its_parents_line_on_a_curve() {
+        let theme = Theme::builtin("light").unwrap();
+        let m = &theme.chart.mindmap;
+        let s = scene("diagram_type: mindmap\nlayout: right\nroot: {label: Outage, children: [{label: Actions, children: [{label: Validate pool settings in CI, children: [Owner Payments team]}, Alert sooner]}]}\n");
+        let lone = links(&s).into_iter().find(|l| card(&s, l.to).lines[0].text == "Owner Payments team").unwrap();
+        let (p, c) = (card(&s, lone.from), card(&s, lone.to));
+        let (p_line, c_line) = (p.y + p.h, c.y + c.h);
+        // The parent's underline ends a stem's run before the child's starts ...
+        assert!(c.x - (p.x + p.w) >= m.level_gap - 1e-9);
+        // ... and the child hangs below it, its top on the parent's line, so the stem bends.
+        assert!((c.y - p_line).abs() < 1e-9, "{} vs {p_line}", c.y);
+        let (a, b) = (lone.points[0], *lone.points.last().unwrap());
+        assert!((a.1 - p_line).abs() < 1e-9 && (b.1 - c_line).abs() < 1e-9 && b.1 - a.1 >= c.h - 1e-9, "a curve, not a straight continuation: {:?}", lone.points);
+        // A box's lone child hangs from its middle the same way.
+        let s = scene(MAP);
+        let lone = links(&s).into_iter().find(|l| card(&s, l.to).lines[0].text == "Pricing page").unwrap();
+        let (p, c) = (card(&s, lone.from), card(&s, lone.to));
+        assert!((c.y - (p.y + p.h / 2.0)).abs() < 1e-9);
     }
 
     #[test]

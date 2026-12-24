@@ -3895,7 +3895,13 @@ d3-time's tick ladder (1 s up to 1 year, the step nearest the span over the tick
 count by ratio, weeks starting on Monday) but never finer than the data (monthly
 data takes no weekly ticks), and its labels are one line each: the tick's own unit
 (`Apr`, `Jan 12`, `14:00`), with the coarser unit added at the first tick and where it
-changes (`Jan 2024`, `Apr`, `Jul`, `Oct`, `Jan 2025`). A time or number axis gets tick
+changes (`Jan 2024`, `Apr`, `Jul`, `Oct`, `Jan 2025`). When the data starts at most half
+a tick step past a tick of the chosen interval, the axis starts on that tick, so the first
+period is named: weekly data from Monday 5 January starts a monthly axis at 1 January,
+labelled `Jan 2026`, where it used to start at the first point and name February first.
+The far end stays at the last point, where the names stand. Gantt charts and timelines
+share the ticker but already widen both ends to kept ticks (`nice`), so the rule changes
+nothing there. A time or number axis gets tick
 marks and no vertical gridlines; gridlines run along the value axis only. Lines are
 2 px with round joins and caps, straight between points (no smoothing, which invents
 values), and a `null` breaks the line instead of bridging it; a point alone between
@@ -3924,17 +3930,20 @@ editable.
 Measured on the examples: the latency chart's three percentiles end at 452, 255 and
 118 ms, apart enough that no name moves and no leader is drawn; each line breaks at
 the missing week of Feb 16; its 16 weekly points over 15 weeks take monthly ticks
-(`Feb 2026`, `Mar`, `Apr`) because weekly labels do not fit 644 px. The traffic chart's
+because weekly labels do not fit 644 px, and the axis starts on 1 January, four days
+before the first point, so the ticks read `Jan 2026`, `Feb`, `Mar`, `Apr`. The traffic
+chart starts on a quarter already and does not move. The traffic chart's
 24 months take quarterly ticks with the year at each January, four opaque bands from
 zero to 17.8 B parted by three surface lines, and names at each band's middle. Plots
 keep the theme's 644 × 360 size (1.8 : 1). Every existing harness drawing is
 byte-identical. Test: `spans_of_hours_take_d3s_hour_and_minute_steps`,
 `spans_of_days_take_days_and_monday_weeks`, `spans_of_months_and_years`,
-`ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`
-(time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
+`ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`,
+`a_start_just_past_a_tick_moves_onto_it` (time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
 `a_null_breaks_the_line`, `a_line_need_not_hold_zero_but_an_area_must`,
 `stacked_bands_are_contiguous_and_percent_fills_the_plot`,
-`end_labels_keep_their_order_apart_and_lead_back_when_moved` (line),
+`end_labels_keep_their_order_apart_and_lead_back_when_moved`,
+`a_time_axis_starts_on_the_tick_just_before_its_data` (line),
 `test_line_and_area_charts_render_to_svg_and_drawio` (cli).
 
 Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-scale
@@ -4013,7 +4022,12 @@ neighbouring subtrees and `branch_gap` between first-level branches; the packing
 top and from the bottom and averaged, so a small subtree between two big ones floats
 midway (Walker's and Buchheim's improvement, here by the symmetric average), and a
 parent's branch point (a box's middle, an underline) is centred on its first and last
-child's, so a lone child continues its parent's line. The cost is the contours' squared
+child's. A lone child is the exception: centred, it sat on its parent's line, its
+underline running on from the parent's so the two read as one long label ("Validate pool
+settings in CI Owner Payments team"). It hangs from that line instead, its top on it, so
+its branch bends down across the level gap like any sibling's and the parent's line
+visibly ends before the child's begins. The root's sides keep the centring: a box joined
+to a box reads as two topics either way. The cost is the contours' squared
 length per packing, levels times levels for each pair of neighbouring subtrees. A level's
 band is the union of its topics' spans, so it can hold two subtrees further apart than
 their topics alone would need; it never lets them meet.
@@ -4045,14 +4059,15 @@ leaves; the cut after two puts 9 right and 6 left (the next cut, 11 against 4, i
 worse), and no two of its 24 topics' boxes meet. The postmortem (`layout: right`) puts
 its four branches one under another, each branch point centred on its children's, with long
 causes on two lines; every child starts 44 px past its own parent, so "Pool size cut…"
-sits a gap from "Root cause", "Owner Payments team" a gap from "Validate pool settings
-in CI", and "Alerts" stands on an underline as long as its word, its sub-topics pushing
+sits a gap from "Root cause" and hangs below its middle, "Owner Payments team" a gap
+from "Validate pool settings in CI" and below its underline, each on a bent branch, and "Alerts" stands on an underline as long as its word, its sub-topics pushing
 "Canary ran at 1% traffic" below them because that label reaches out under them. Sources: Reingold & Tilford (1981), "Tidier Drawings of Trees";
 Walker (1990); Buchheim, Jünger & Leipert (2002); markmap's underlined topics; XMind and
 FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. Test: `no_two_topics_overlap`,
 `a_child_sits_on_its_parents_side`, `a_child_starts_a_level_gap_past_its_own_parent`,
 `the_balanced_split_equalises_leaf_counts`,
 `colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
+`a_lone_child_hangs_from_its_parents_line_on_a_curve`,
 `a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
 (cli).
 
