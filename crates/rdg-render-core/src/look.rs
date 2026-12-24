@@ -117,7 +117,7 @@ pub fn node_look(theme: &Theme, nd: &NodeData) -> NodeLook {
     let shape = nd.shape.clone().unwrap_or_else(|| "card".into());
     let ink = theme.text.primary.clone();
     let (mut fill, mut fill_opacity, stroke) = match shape.as_str() {
-        "start" | "end" => (ink.clone(), 1.0, ink.clone()),
+        "start" | "end" | "bar" | "junction" | "history" | "deep_history" | "terminate" => (ink.clone(), 1.0, ink.clone()),
         _ => (fill, fill_opacity, stroke),
     };
     // Per-node appearance overrides (honoured unless the theme is monochrome).

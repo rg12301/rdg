@@ -230,14 +230,22 @@ pub enum NotePlacement {
 // Public API
 // ---------------------------------------------------------------------------
 
-/// Flowchart marker drawn as a small fixed shape with its caption underneath: `start`,
-/// `end` or `choice`, from a node's type (any case). The one list of marker aliases: what
-/// is drawn as a marker is also what drops an unlabelled caption (docs section 106).
+/// Flowchart marker drawn as a small fixed shape with its caption underneath, from a
+/// node's type (any case): `start`, `end`, `choice`, and the UML pseudo-states
+/// `junction`, `history`, `deep_history` and `terminate`; or `bar`, a fork or join's
+/// synchronisation bar, which carries no caption (docs section 114). The one list of
+/// marker aliases: what is drawn as a marker is also what drops an unlabelled caption
+/// (docs section 106).
 pub fn marker_shape(node_type: &str) -> Option<&'static str> {
     match node_type.to_ascii_lowercase().as_str() {
         "start" | "start_state" | "initial" | "initial_state" => Some("start"),
         "end" | "end_state" | "final" | "final_state" => Some("end"),
         "choice" | "branch" => Some("choice"),
+        "fork" | "join" | "sync" | "synchronization" | "bar" => Some("bar"),
+        "junction" => Some("junction"),
+        "history" | "shallow_history" | "history_shallow" | "h" => Some("history"),
+        "deep_history" | "history_deep" | "h*" => Some("deep_history"),
+        "terminate" => Some("terminate"),
         _ => None,
     }
 }
@@ -330,8 +338,11 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
         let data = NodeData {
             id: node_def.id.clone(),
             // A start/end dot or a choice diamond with no label stays unlabelled: its
-            // id is a handle for edges, not a caption to print.
-            label: if node_def.label.trim().is_empty() && node_def.text().is_none() && marker_shape(&node_def.node_type).is_some() {
+            // id is a handle for edges, not a caption to print. A fork or join's bar never
+            // prints one (docs section 114).
+            label: if (node_def.label.trim().is_empty() && node_def.text().is_none() && marker_shape(&node_def.node_type).is_some())
+                || marker_shape(&node_def.node_type) == Some("bar")
+            {
                 String::new()
             } else {
                 node_def.resolved_label()
@@ -963,6 +974,26 @@ edges: []
         let compiled = build_graph(&payload).expect("fully-connected graph should build");
         assert!(compiled.had_cycles);
         assert!(!is_cyclic_directed(&compiled.graph));
+    }
+
+    #[test]
+    fn uml_pseudo_states_resolve_to_their_markers() {
+        for (ty, marker) in [
+            ("fork", "bar"), ("Join", "bar"), ("sync", "bar"), ("synchronization", "bar"), ("bar", "bar"),
+            ("junction", "junction"),
+            ("history", "history"), ("shallow_history", "history"), ("history_shallow", "history"), ("H", "history"),
+            ("deep_history", "deep_history"), ("history_deep", "deep_history"), ("H*", "deep_history"),
+            ("terminate", "terminate"),
+        ] {
+            assert_eq!(marker_shape(ty), Some(marker), "{ty}");
+        }
+        // A bar prints no caption, even a labelled one; a labelled history keeps its own.
+        let mut payload = make_payload(&[("f", "Split"), ("h", "Resume")], &[("f", "h")]);
+        payload.nodes[0].node_type = "fork".into();
+        payload.nodes[1].node_type = "history".into();
+        let compiled = build_graph(&payload).expect("build should succeed");
+        assert_eq!(compiled.graph[compiled.node_map["f"]].label, "");
+        assert_eq!(compiled.graph[compiled.node_map["h"]].label, "Resume");
     }
 
     #[test]

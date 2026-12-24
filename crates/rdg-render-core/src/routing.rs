@@ -136,12 +136,30 @@ pub fn captioned_marker(compiled: &CompiledGraph, tokens: &DesignTokens, n: Node
 /// arrow leaving downward, along the flow (to a node whose middle lies below the box),
 /// starts there; every other end meets the mark. An icon tile's caption face is priced
 /// by the routers instead (`ortho.rs`), not ruled out.
+///
+/// A fork or join's bar takes each arrow on the long face toward its other end, never
+/// on its short ends (docs section 114).
 pub fn caption_end_ok(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
+    if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {
+        return side == bar_face(layout, n, other);
+    }
     if side != Side::Bottom || !captioned_marker(compiled, tokens, n) {
         return true;
     }
     let (a, b) = (&layout.positions[&n], &layout.positions[&other]);
     leaves && b.y + b.height / 2.0 > a.y + a.height
+}
+
+/// The long face of bar `n` toward node `other`: the one an arrow between them takes
+/// (docs section 114).
+fn bar_face(layout: &LayoutResult, n: NodeIndex, other: NodeIndex) -> Side {
+    let (nl, o) = (&layout.positions[&n], &layout.positions[&other]);
+    match (nl.width >= nl.height, o.y + o.height / 2.0 > nl.y + nl.height / 2.0, o.x + o.width / 2.0 > nl.x + nl.width / 2.0) {
+        (true, true, _) => Side::Bottom,
+        (true, false, _) => Side::Top,
+        (false, _, true) => Side::Right,
+        (false, _, false) => Side::Left,
+    }
 }
 
 /// [`attach_point`] for node `idx` of `compiled`.
@@ -971,6 +989,12 @@ fn plan_all_edge_routes_legacy(
             tokens,
             (caption_end_ok(compiled, layout, tokens, s_idx, Side::Bottom, true, d_idx), caption_end_ok(compiled, layout, tokens, d_idx, Side::Bottom, false, s_idx)),
         );
+        // A bar's end goes on its long face toward the other node, unless the edge names
+        // the face (docs section 114).
+        let on_bar = |n: NodeIndex, side: Side, other: NodeIndex, named: bool| {
+            if named || crate::look::marker_shape(&compiled.graph[n].node_type) != Some("bar") { side } else { bar_face(layout, n, other) }
+        };
+        let sides = (on_bar(s_idx, sides.0, d_idx, edge_data.source_port.is_some()), on_bar(d_idx, sides.1, s_idx, edge_data.target_port.is_some()));
         initial_sides.insert(edge_idx, sides);
     }
 

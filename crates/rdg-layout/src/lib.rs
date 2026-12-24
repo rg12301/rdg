@@ -301,6 +301,9 @@ pub(crate) fn layout_node_size(
     // A mark with its caption underneath: a logo node (the logo in its halo) or a
     // flowchart marker. The box holds both, so groups, routing and labels all make room
     // for the caption; arrows attach to the mark (see `rdg_render_core::style::Outline`).
+    if marker_shape(&data.node_type) == Some("bar") {
+        return bar_size(compiled, idx, config);
+    }
     if let Some(mark) = caption_mark(data, &tokens) {
         // Arrows meet the mark, not the caption: the box grows across the flow for
         // its ports but never below the caption (a taller box would leave the arrow
@@ -323,7 +326,25 @@ pub fn caption_mark(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f
         "start" => Some(tokens.start_marker_size()),
         "end" => Some(tokens.end_marker_size()),
         "choice" => Some(tokens.choice_marker_size()),
+        "junction" => Some(tokens.junction_marker_size()),
+        "history" | "deep_history" => Some(tokens.history_marker_size()),
+        "terminate" => Some(tokens.terminate_marker_size()),
         _ => None,
+    }
+}
+
+/// A fork or join's synchronisation bar: across the flow, as long as the ports of its
+/// busier side need at the minimum port pitch (at least three of them), and
+/// [`DesignTokens::bar_thickness`] along it (docs section 114).
+fn bar_size(compiled: &CompiledGraph, idx: NodeIndex, config: &LayoutConfig) -> (f64, f64) {
+    let side = |dir| compiled.graph.edges_directed(idx, dir).filter(|e| e.source() != e.target()).count();
+    let busier = side(petgraph::Direction::Incoming).max(side(petgraph::Direction::Outgoing)).max(3);
+    // n ports over 70% of a face sit `0.7 * len / (n + 1)` apart (as `grow_for_degree`).
+    let len = ((busier + 1) as f64 * config.tokens.min_port_pitch() / 0.7 / 4.0).ceil() * 4.0;
+    let thick = config.tokens.bar_thickness();
+    match config.direction {
+        LayoutDirection::TopToBottom => (len, thick),
+        LayoutDirection::LeftToRight => (thick, len),
     }
 }
 

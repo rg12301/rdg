@@ -4463,3 +4463,74 @@ styles and the fields with their aliases), and in rdg-cli
 `test_an_association_draws_plain_and_its_ends_state_their_multiplicities` (no marker on
 an association; "1" and "0..*" near their own ends, clear of both class boxes; the two
 draw.io label cells at x=-1 and x=1) and `test_an_unstyled_class_edge_gets_an_open_head`.
+
+## 114. A state machine forks, joins and remembers (2026-12-24)
+
+UML 2 state machines use more pseudo-states than the initial and final states and the
+choice rdg drew (`marker_shape`, section 106): a fork splits one transition into
+concurrent regions and a join merges them, both drawn as a synchronisation bar, a short
+thick bar across the flow; a junction is a small filled dot; a shallow history is a
+ring with H in it, a deep history one with H*; a terminate is a cross. rdg had none of
+them, so `type: fork` or `type: history` fell through to a plain card with its id in it.
+
+`marker_shape` now resolves them (any case):
+
+- `fork`, `join`, `sync`, `synchronization`, `bar` → `bar`. Fork and join share the
+  shape; they differ only in meaning (one arrow in and several out, or the reverse);
+- `junction` → `junction`;
+- `history`, `shallow_history`, `history_shallow`, `h` → `history`;
+- `deep_history`, `history_deep`, `h*` → `deep_history` (YAML reads `h*` and `H*` as
+  plain strings; only a leading `*` would be an alias);
+- `terminate` → `terminate`.
+
+Junction, history and terminate are captioned markers like `start` and `end`, so the
+rules for markers hold for them unchanged: no caption when unlabelled (section 106),
+arrivals on the mark and never under the caption (section 112), a self-loop at the
+mark's top corners (section 110). Their marks: the junction's dot is two units (smaller
+than the initial state's three and a half), the history ring three and a half (wide
+enough for H*), the cross three. All take the theme's ink, as start and end do; the
+history ring is filled with the canvas colour so the letter reads on a grid.
+
+The bar is not a captioned mark: its box is the bar. Across the flow it is as long as
+the ports of its busier side need at the minimum port pitch, with at least three
+(`bar_size`: `(n + 1) × pitch / 0.7`, the rule `grow_for_degree` sizes a face by), and
+along it three quarters of a unit (6 px) thick; it stands horizontal in a top-to-bottom
+flow and vertical in `direction: lr`. Its outline is a rectangle, so the routers spread
+ports along its faces as on any box. What a box does not have is the face rule: an
+arrow meets a bar only on the long face toward its other end (`routing::caption_end_ok`,
+through `bar_face`), never on its short ends and never on the far face. The filter sits
+where section 112's caption rule sits, so the search router's pins, the channel
+router's faces, the polish pass's face moves and the bus comb all apply it; the
+heuristic planner (`choose_edge_sides`, the routers' fallback and `RDG_LEGACY_ROUTER`)
+moves a bar end it put elsewhere onto that face. A face the edge names is kept.
+
+The far-face part of the rule was found on a test render: with only the short ends
+ruled out, one branch of a three-way fork left the bar's top face, went up and over the
+drawing and came down into its target.
+
+A bar prints no caption: a label on a fork or join is dropped at build time
+(`build_graph`) and `--check` warns about it (label the arrows instead). The SVG draws
+the bar as a filled rect with fully rounded ends; draw.io as a vertex with
+`rounded=1;arcSize=50;fillColor=<ink>;strokeColor=none;` and an empty value, the cell
+the edges connect to. The other marks are child cells as for start and end: a junction
+an `ellipse`, a history an `ellipse` with no fill whose value is `H` or `H*`, a
+terminate draw.io's own `shape=umlDestroy`.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none
+uses the new types). Probes: an order lifecycle where Paid forks to Packing and
+Invoicing, which join before Shipped; the same in `direction: lr`, where both bars
+stand vertical; a four-way fork and join; a player whose "Active" group is re-entered
+through H and H*, with a terminate; a junction merging two transitions. Every branch
+leaves the bar's bottom face straight down from its own point and every arrival meets
+its top face, spread along it; the main path stays straight through both bars and the
+other branches step sideways off them (section on fan-outs: no bend is added to centre
+a child). The same probes through each router alone (`RDG_ROUTER=channels|ortho|composite`,
+`RDG_LEGACY_ROUTER=1`) keep every end on a long face. Same CPU time over the harness.
+Tests: `tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph: every alias, and
+a labelled fork drops its caption while a labelled history keeps it),
+`tests::a_fork_is_a_bar_whose_branches_leave_its_long_face_square_and_spread`
+(rdg-render-svg: one bar and no card text; three branches from three points on its
+bottom face, each leaving straight down; nothing on its ends; the history shows H),
+`tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter`
+(rdg-render-drawio: the cells parse; the bar's style and empty value; H and H*), and in
+rdg-cli `validate::tests::uml_pseudo_states_are_known_and_a_labelled_bar_warns`.

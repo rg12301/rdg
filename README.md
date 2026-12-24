@@ -123,6 +123,14 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     put a multiplicity or role beside the line at each end, placed and judged like
     any label, clear of the boxes and the end markers, and in draw.io as the edge's
     own label cells at its ends; docs section 113.
+  - *A state machine forks, joins and remembers*: `type: fork` and `join` (`sync`,
+    `synchronization`, `bar`) draw UML's synchronisation bar, a short thick bar across
+    the flow (vertical in `direction: lr`), as long as its busier side's arrows need,
+    with no caption; every arrow meets one of its long faces square, spread along it,
+    never its ends. `junction` draws a small dot, `history` (`shallow_history`, `h`) a
+    ring with H, `deep_history` (`history_deep`, `h*`) one with H*, and `terminate` a
+    cross, all markers like `start` and `end` (no caption when unlabelled, arrivals on
+    the mark); before, each was a plain card; docs section 114.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -899,6 +907,11 @@ the security colour; ER (`one_to_many`, …) and UML (`association`, `inheritanc
 navigable association (`directed_association`, an open head). Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
 which types render as a bare logo (`icon.node_types`), the icon style (`color` or
 `mono`) and every font size and colour live in the theme too.
+
+State machines' UML pseudo-states are built-in markers in the theme's ink: `start`,
+`end`, `choice`, `junction` (a small dot), `history` (H), `deep_history` (H*),
+`terminate` (a cross), and `fork` / `join` (`sync`, `synchronization`, `bar`), a
+synchronisation bar across the flow with no caption.
 
 Brand logos are the full-colour [devicon](https://devicon.dev) set (MIT); see
 [`crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md`](crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md).

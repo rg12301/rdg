@@ -38,10 +38,12 @@ pub fn node_style(theme: &Theme, look: &NodeLook, label_top: f64) -> String {
             "rhombus;{}align=center;verticalAlign=middle;spacingLeft=12;spacingRight=12;",
             common(&look.fill, look.fill_opacity, &look.stroke),
         ),
+        // A fork or join: the cell is the bar, filled, with no caption (docs section 114).
+        "bar" => format!("rounded=1;arcSize=50;fillColor={};strokeColor=none;html=1;", look.fill),
         // Drawn as its mark with the caption underneath (a logo, or a start/end/choice
         // marker): an invisible box; the mark is a child cell (see `marker_style`), the
         // caption starts under it.
-        "icon" | "tile" | "start" | "end" | "choice" => format!(
+        "icon" | "tile" | "start" | "end" | "choice" | "junction" | "history" | "deep_history" | "terminate" => format!(
             "rounded=0;{}align=center;verticalAlign=top;spacingTop={label_top:.0};spacingBottom=0;spacingLeft=0;spacingRight=0;",
             common("none", 1.0, "none")
         ),
@@ -53,12 +55,17 @@ pub fn node_style(theme: &Theme, look: &NodeLook, label_top: f64) -> String {
     }
 }
 
-/// The shape of a start/end/choice marker, drawn as a child cell at the top of its
-/// node's (invisible) box.
+/// The shape of a marker (start, end, choice, junction, history, terminate), drawn as a
+/// child cell at the top of its node's (invisible) box.
 pub fn marker_style(look: &NodeLook) -> String {
     let shape = match look.shape.as_str() {
-        "start" => "ellipse;",
+        "start" | "junction" => "ellipse;",
         "end" => "shape=endState;",
+        "terminate" => "shape=umlDestroy;",
+        // A ring with H or H* inside (the cell's value): no fill.
+        "history" | "deep_history" => {
+            return format!("ellipse;html=1;fillColor=none;strokeColor={s};strokeWidth={};fontStyle=1;fontColor={s};connectable=0;editable=0;", look.stroke_width, s = look.stroke);
+        }
         _ => "rhombus;",
     };
     format!(

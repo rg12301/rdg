@@ -427,7 +427,11 @@ fn estimate_from_lines(
     match marker_shape(&lower_type) {
         Some("start") => return (tokens.start_marker_size(), tokens.start_marker_size()),
         Some("end") => return (tokens.end_marker_size(), tokens.end_marker_size()),
-        Some(_) => return (tokens.choice_marker_size(), tokens.choice_marker_size()),
+        Some("choice") => return (tokens.choice_marker_size(), tokens.choice_marker_size()),
+        Some("junction") => return (tokens.junction_marker_size(), tokens.junction_marker_size()),
+        Some("history" | "deep_history") => return (tokens.history_marker_size(), tokens.history_marker_size()),
+        Some("terminate") => return (tokens.terminate_marker_size(), tokens.terminate_marker_size()),
+        Some(_) => return (tokens.min_port_pitch() * 4.0 / 0.7, tokens.bar_thickness()),
         None => {}
     }
 

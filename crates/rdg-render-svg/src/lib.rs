@@ -581,6 +581,28 @@ pub(crate) fn draw_node(
                 el(w, "circle", &[("cx", f1(mcx)), ("cy", f1(mcy)), ("r", f1(r - 1.0)), ("fill", "none".into()), ("stroke", look.stroke.clone()), ("stroke-width", "2".into())])?;
                 el(w, "circle", &[("cx", f1(mcx)), ("cy", f1(mcy)), ("r", f1(r - 6.0)), ("fill", look.fill.clone())])?;
             }
+            "junction" => el(w, "circle", &[("cx", f1(mcx)), ("cy", f1(mcy)), ("r", f1(r - 2.0)), ("fill", look.fill.clone())])?,
+            // A ring with the letter H (shallow) or H* (deep) inside.
+            "history" | "deep_history" => {
+                let ring = [("cx", f1(mcx)), ("cy", f1(mcy)), ("r", f1(r - 1.0)), ("fill", theme.canvas.background.clone()), ("stroke", look.stroke.clone()), ("stroke-width", "1.5".into())];
+                el(w, "circle", &ring)?;
+                let font = (mark * 0.45).round();
+                let attrs = [
+                    ("x", f1(mcx)),
+                    ("y", f1(mcy + font * 0.35)),
+                    ("text-anchor", "middle".into()),
+                    ("font-size", format!("{font}")),
+                    ("font-weight", "bold".into()),
+                    ("fill", look.stroke.clone()),
+                ];
+                text_el(w, &attrs, if look.shape == "history" { "H" } else { "H*" })?;
+            }
+            // A cross over the mark.
+            "terminate" => {
+                let (a, b) = (r * 0.7, look.stroke.clone());
+                let d = format!("M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}", mcx - a, mcy - a, mcx + a, mcy + a, mcx + a, mcy - a, mcx - a, mcy + a);
+                el(w, "path", &[("d", d), ("stroke", b), ("stroke-width", "2".into()), ("fill", "none".into())])?;
+            }
             _ => {
                 let d = format!("M {mcx:.1} {t:.1} L {rx:.1} {mcy:.1} L {mcx:.1} {b:.1} L {lx:.1} {mcy:.1} Z", t = nl.y, rx = mcx + r, b = nl.y + mark, lx = mcx - r);
                 el(w, "path", &paint(&[("d", d)]))?;
@@ -590,6 +612,12 @@ pub(crate) fn draw_node(
         return node_text(w, theme, tokens, nd, look, cx, top, None, None);
     }
     match look.shape.as_str() {
+        // A fork or join: the box is the bar, filled, with no caption (docs section 114).
+        "bar" => {
+            let rx = nl.width.min(nl.height) / 2.0;
+            let attrs = [("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1(rx)), ("fill", look.fill.clone())];
+            return el(w, "rect", &attrs);
+        }
         "diamond" => {
             let d = format!(
                 "M {cx:.1} {t:.1} L {r:.1} {cy:.1} L {cx:.1} {b:.1} L {l:.1} {cy:.1} Z",
@@ -973,6 +1001,42 @@ mod tests {
         let dots = svg.split("<circle ").skip(1).filter(|c| c.starts_with(&format!("cx=\"{:.1}\" cy=\"{:.1}\"", start.0, start.1))).count();
         assert_eq!(dots, 1, "{svg}");
         assert!(svg.contains("stroke-dashoffset"), "{svg}");
+    }
+
+    #[test]
+    fn a_fork_is_a_bar_whose_branches_leave_its_long_face_square_and_spread() {
+        let payload = DiagramPayload::from_yaml(
+            "diagram_type: state\nnodes: [{id: p, label: Paid, type: state}, {id: f, label: Split, type: fork}, {id: a, label: Packing, type: state}, \
+             {id: b, label: Invoicing, type: state}, {id: c, label: Billing, type: state}, {id: h, type: history}]\n\
+             edges: [{from: p, to: f}, {from: f, to: a}, {from: f, to: b}, {from: f, to: c}, {from: c, to: h}]\n",
+        )
+        .unwrap();
+        let svg = render(&payload, "light");
+        let num = |c: &str, k: &str| -> f64 { c.split(&format!(" {k}=\"")).nth(1).and_then(|v| v.split('"').next()).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN) };
+        // The bar: one filled rect across the flow, a few px thick, with no caption.
+        let bars: Vec<&str> = svg.split("<rect").skip(1).filter(|c| num(c, "height") < 8.0 && num(c, "width") > 40.0).collect();
+        assert_eq!(bars.len(), 1, "{svg}");
+        let (x, y, w, h) = (num(bars[0], "x"), num(bars[0], "y"), num(bars[0], "width"), num(bars[0], "height"));
+        assert!(!svg.contains("Split"), "a bar prints no caption");
+        // Each branch starts on the bar's bottom face and leaves it straight down; no two
+        // share a point.
+        let mut starts = Vec::new();
+        for d in svg.split("<path d=\"M ").skip(1).map(|c| c.split('"').next().unwrap_or("")) {
+            let v: Vec<f64> = d.split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            if (v[1] - (y + h)).abs() < 0.5 && v[0] > x && v[0] < x + w {
+                assert!((v[2] - v[0]).abs() < 0.5 && v[3] > v[1], "a branch leaves the bar square: {d}");
+                starts.push(v[0]);
+            }
+            // Nothing meets the bar's short ends.
+            let (ex, ey) = (v[v.len() - 2], v[v.len() - 1]);
+            for (px, py) in [(v[0], v[1]), (ex, ey)] {
+                assert!(!(((px - x).abs() < 0.5 || (px - x - w).abs() < 0.5) && py > y - 0.5 && py < y + h + 0.5), "an arrow on the bar's end: {d}");
+            }
+        }
+        starts.sort_by(f64::total_cmp);
+        starts.dedup();
+        assert_eq!(starts.len(), 3, "three branches from three points: {svg}");
+        assert!(svg.contains(">H</text>"), "the history marker shows H: {svg}");
     }
 
     #[test]

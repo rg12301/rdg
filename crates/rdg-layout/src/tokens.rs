@@ -521,6 +521,21 @@ impl DesignTokens {
     pub fn choice_marker_size(&self) -> f64 {
         self.px(self.choice_marker_units)
     }
+    /// A junction's dot: smaller than the initial state's (docs section 114).
+    pub fn junction_marker_size(&self) -> f64 {
+        self.px(2.0)
+    }
+    /// A history pseudo-state's ring, wide enough for "H*" inside.
+    pub fn history_marker_size(&self) -> f64 {
+        self.px(3.5)
+    }
+    pub fn terminate_marker_size(&self) -> f64 {
+        self.px(3.0)
+    }
+    /// Thickness of a fork or join's synchronisation bar.
+    pub fn bar_thickness(&self) -> f64 {
+        self.px(0.75)
+    }
 }
 
 #[cfg(test)]

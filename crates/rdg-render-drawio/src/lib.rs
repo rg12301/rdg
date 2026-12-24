@@ -216,7 +216,9 @@ pub fn render_drawio(
         let mut style = node_style(theme, &look, mark.unwrap_or(0.0) + rdg_layout::caption_gap(tokens));
 
         // Build HTML label: title line + detail lines, typography, code spans.
-        let html_value = if rdg_layout::is_field_card(node_data, tokens) {
+        let html_value = if look.shape == "bar" {
+            String::new()
+        } else if rdg_layout::is_field_card(node_data, tokens) {
             style.push_str("spacingTop=0;spacingBottom=0;spacingLeft=0;spacingRight=0;overflow=hidden;verticalAlign=top;");
             format_html_table_or_class(node_data.heading(), &node_data.fields, theme, &look, tokens, &node_data.node_type)
         } else {
@@ -276,7 +278,12 @@ pub fn render_drawio(
 
         // A marker's shape, centred at the top of its box above the caption.
         if let (Some(m), false) = (mark, is_icon_node || is_tile) {
-            write_child(&mut w, &format!("{}_mark", node_data.id), &marker_style(&look), &node_data.id, ((nl.width - m) / 2.0, 0.0, m, m))?;
+            let letter = match look.shape.as_str() {
+                "history" => "H",
+                "deep_history" => "H*",
+                _ => "",
+            };
+            write_child(&mut w, &format!("{}_mark", node_data.id), letter, &marker_style(&look), &node_data.id, ((nl.width - m) / 2.0, 0.0, m, m))?;
         }
         // A tile: the category-coloured square with its glyph, and the brand badge on
         // its corner, as child cells at the top of the (invisible) box.
@@ -288,26 +295,26 @@ pub fn render_drawio(
                 2.0 * theme.icon.tile.radius,
                 look.stroke
             );
-            write_child(&mut w, &format!("{}_tile", node_data.id), &tile_style, &node_data.id, (x0, 0.0, size, size))?;
+            write_child(&mut w, &format!("{}_tile", node_data.id), "", &tile_style, &node_data.id, (x0, 0.0, size, size))?;
             let g = size * theme.icon.tile.glyph_scale;
             if let Some(uri) = rdg_icons::icon_as_data_uri(&look.glyph, rdg_icons::IconStyle::Mono(&theme.canvas.background)) {
                 let glyph_style = format!(
                     "shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;editable=0;",
                     uri.replacen(";base64,", ",", 1)
                 );
-                write_child(&mut w, &format!("{}_glyph", node_data.id), &glyph_style, &node_data.id, (x0 + (size - g) / 2.0, (size - g) / 2.0, g, g))?;
+                write_child(&mut w, &format!("{}_glyph", node_data.id), "", &glyph_style, &node_data.id, (x0 + (size - g) / 2.0, (size - g) / 2.0, g, g))?;
             }
             let b = tokens.tile_badge_size;
             if let Some(uri) = node_data.icon.as_deref().filter(|_| b > 0.0).and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style())) {
                 let (bx, by) = (x0 + size - b * 0.35, size - b * 0.35);
                 let r = b / 2.0 + 1.5;
                 let ring = format!("ellipse;fillColor={};strokeColor={};strokeWidth=1;connectable=0;editable=0;", theme.canvas.background, look.stroke);
-                write_child(&mut w, &format!("{}_badge_ring", node_data.id), &ring, &node_data.id, (bx - r, by - r, 2.0 * r, 2.0 * r))?;
+                write_child(&mut w, &format!("{}_badge_ring", node_data.id), "", &ring, &node_data.id, (bx - r, by - r, 2.0 * r, 2.0 * r))?;
                 let badge_style = format!(
                     "shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;editable=0;",
                     uri.replacen(";base64,", ",", 1)
                 );
-                write_child(&mut w, &format!("{}_badge", node_data.id), &badge_style, &node_data.id, (bx - b * 0.36, by - b * 0.36, b * 0.72, b * 0.72))?;
+                write_child(&mut w, &format!("{}_badge", node_data.id), "", &badge_style, &node_data.id, (bx - b * 0.36, by - b * 0.36, b * 0.72, b * 0.72))?;
             }
         }
         // An icon node's logo, centred in its halo at the top of the box (a card's icon
@@ -319,7 +326,7 @@ pub fn render_drawio(
                 let shape = if tokens.icon_halo_circle { "ellipse;".to_string() } else { format!("rounded=1;absoluteArcSize=1;arcSize={};", 2.0 * (look.corner_radius + 2.0)) };
                 let plate_style = format!("{shape}fillColor={plate};strokeColor=none;connectable=0;editable=0;");
                 let x = (nl.width - halo) / 2.0;
-                write_child(&mut w, &format!("{}_plate", node_data.id), &plate_style, &node_data.id, (x, 0.0, halo, halo))?;
+                write_child(&mut w, &format!("{}_plate", node_data.id), "", &plate_style, &node_data.id, (x, 0.0, halo, halo))?;
             }
             if let Some(uri) = node_data.icon.as_deref().and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style())) {
                 let size = tokens.icon_node_size;
@@ -329,7 +336,7 @@ pub fn render_drawio(
                     uri.replacen(";base64,", ",", 1)
                 );
                 let (bx, by) = rdg_render_core::style::logo_offset(nl.width, size, halo);
-                write_child(&mut w, &format!("{}_badge", node_data.id), &logo_style, &node_data.id, (bx, by, size, size))?;
+                write_child(&mut w, &format!("{}_badge", node_data.id), "", &logo_style, &node_data.id, (bx, by, size, size))?;
             }
         }
     }
@@ -643,10 +650,10 @@ pub(crate) fn write_canvas_cell<W: std::io::Write>(w: &mut Writer<W>, width: f64
 }
 
 /// A decorative child cell of `parent` at `rect` (relative to it).
-fn write_child<W: std::io::Write>(w: &mut Writer<W>, id: &str, style: &str, parent: &str, rect: (f64, f64, f64, f64)) -> Result<()> {
+fn write_child<W: std::io::Write>(w: &mut Writer<W>, id: &str, value: &str, style: &str, parent: &str, rect: (f64, f64, f64, f64)) -> Result<()> {
     let mut c = BytesStart::new("mxCell");
     c.push_attribute(("id", id));
-    c.push_attribute(("value", ""));
+    c.push_attribute(("value", value));
     c.push_attribute(("style", style));
     c.push_attribute(("vertex", "1"));
     c.push_attribute(("parent", parent));
@@ -1074,6 +1081,37 @@ mod tests {
         let xml = render(&payload, "standard");
         assert!(xml.contains("id=\"api_tile\"") && xml.contains("id=\"api_glyph\"") && xml.contains("id=\"api_badge\""), "{xml}");
         assert!(xml.contains("fillColor=#059669;strokeColor=none"), "the tile is the category colour");
+    }
+
+    #[test]
+    fn a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter() {
+        let payload = DiagramPayload::from_yaml(
+            "diagram_type: state\nnodes: [{id: f, label: Split, type: fork}, {id: a, type: state}, {id: b, type: state}, {id: h, type: history}, {id: d, type: deep_history}]\n\
+             edges: [{from: f, to: a}, {from: f, to: b}, {from: a, to: h}, {from: b, to: d}]\n",
+        )
+        .unwrap();
+        let xml = render(&payload, "standard");
+        // Every cell parses; collect (value, style) by id.
+        let mut cells = std::collections::HashMap::new();
+        let mut reader = quick_xml::Reader::from_str(&xml);
+        loop {
+            match reader.read_event().expect("well-formed draw.io XML") {
+                Event::Eof => break,
+                Event::Start(e) | Event::Empty(e) if e.name().as_ref() == b"mxCell" => {
+                    let attr = |k: &[u8]| e.try_get_attribute(k).unwrap().map(|a| a.unescape_value().unwrap().into_owned());
+                    if let Some(id) = attr(b"id") {
+                        cells.insert(id, (attr(b"value").unwrap_or_default(), attr(b"style").unwrap_or_default()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let (value, style) = &cells["f"];
+        assert!(value.is_empty(), "a bar prints no caption: {value}");
+        assert!(style.starts_with("rounded=1;arcSize=50;fillColor=") && style.contains("strokeColor=none"), "{style}");
+        assert_eq!(cells["h_mark"].0, "H");
+        assert_eq!(cells["d_mark"].0, "H*");
+        assert!(cells["h_mark"].1.starts_with("ellipse;") && cells["h_mark"].1.contains("fillColor=none"), "{}", cells["h_mark"].1);
     }
 
     #[test]

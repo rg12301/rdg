@@ -11,7 +11,9 @@ pub const NODE_TYPES: &[&str] = &[
     "proxy", "gateway", "api", "server", "service", "backend", "database", "db", "storage", "table",
     "entity", "record", "queue", "broker", "bus", "function", "lambda", "faas", "decision",
     "condition", "client", "user", "browser", "start", "start_state", "initial", "initial_state",
-    "end", "end_state", "final", "final_state", "choice", "branch", "cache", "redis", "memcache",
+    "end", "end_state", "final", "final_state", "choice", "branch", "fork", "join", "sync",
+    "synchronization", "bar", "junction", "history", "shallow_history", "history_shallow", "h",
+    "deep_history", "history_deep", "h*", "terminate", "cache", "redis", "memcache",
     "class", "interface", "abstract_class", "struct", "enum", "enumeration", "participant", "actor",
     "state", "default",
 ];

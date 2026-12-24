@@ -96,6 +96,8 @@ NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cy
               table|entity|record (cylinder)  queue|broker|bus (ellipse)  cache|redis
               function|lambda|faas  client|user|browser  decision|condition (diamond)
               start  end  choice  state  class|interface|abstract_class|struct|enum
+              fork|join|sync|synchronization|bar (a bar)  junction
+              history|shallow_history|h  deep_history|history_deep|h*  terminate
               participant|actor   Anything else renders as a neutral card (--check warns).
 EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
@@ -269,6 +271,11 @@ STATE MACHINE (diagram_type: state)
   - `type: start` (unlabelled or with the entry event), `state` for every state,
     `choice` for a guard split, `end` for terminals. Transition labels are
     \"event [guard] / action\", short. 6-15 states; one diagram per entity.
+  - Concurrency: `fork` splits one transition into parallel regions and `join`
+    merges them; both draw as a short thick bar across the flow, with no caption
+    (label the arrows instead). `junction` (a small dot) merges or splits plain
+    transitions; `history` (H) and `deep_history` (H*) re-enter a group's last
+    state; `terminate` (a cross) ends the machine.
   - The happy path is declared first so it runs down the middle; cancellations and
     error states branch off; a terminal state shared by several paths is fine.
 
@@ -454,6 +461,8 @@ Types → category (colour) and shape, in the default theme
   decision | condition                                           diamond
   Any node can set `category:`; themes can remap types and shapes.
   start, end, choice             small markers, caption (title/subtitle) underneath
+  junction, history (H), deep_history (H*), terminate (a cross)   UML pseudo-state markers
+  fork | join | sync | bar       a synchronisation bar across the flow, no caption
   class | interface | abstract_class | struct | enum   UML card with `fields`
   participant | actor            sequence-diagram participants
   anything else                  neutral card (rdg --check warns)
