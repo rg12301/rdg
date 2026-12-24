@@ -720,7 +720,95 @@ pub fn plan_all_edge_routes(
     if !switches::no_comb() {
         crate::trunk::comb(compiled, layout, &mut plans, tokens);
     }
+    loop_self_edges(compiled, layout, &mut plans, tokens);
     plans
+}
+
+/// Every self-loop drawn as a small loop outside its node, at one of its corners (docs
+/// section 110): out of the left or right face a stub from the corner, a stub out,
+/// round, and in through the top or bottom face a stub from the corner, a stub clear of
+/// the box all the way (each end kept on its face's straight part). Of the four corners
+/// (the top ones only under a caption) the loop takes the one that meets no other node
+/// or group title and costs least: the drawing's `review::plan_score` with the loop
+/// there (crossings, group borders), plus a bend's price per other arrow's end on its two
+/// faces; a node's second loop takes another corner. Replaces whatever plan a self-loop
+/// had, so a pass that moved one can call it again.
+pub(crate) fn loop_self_edges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    let mut loops: Vec<EdgeIndex> = compiled.graph.edge_indices().filter(|&e| compiled.graph.edge_endpoints(e).is_some_and(|(a, b)| a == b)).collect();
+    if loops.is_empty() {
+        return;
+    }
+    loops.sort_by_key(|e| e.index());
+    for e in &loops {
+        plans.remove(e);
+    }
+    let titles = compute_group_title_zones(compiled, layout, tokens);
+    let d = tokens.stub_clearance();
+    let mut taken: Vec<(NodeIndex, Side, Side)> = Vec::new();
+    for e in loops {
+        let Some((n, _)) = compiled.graph.edge_endpoints(e) else { continue };
+        let Some(nl) = layout.positions.get(&n) else { continue };
+        let captioned = matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Captioned { .. });
+        let mut best: Option<(f64, EdgeRoutingPlan)> = None;
+        for (side, cap) in [(Side::Right, Side::Top), (Side::Right, Side::Bottom), (Side::Left, Side::Top), (Side::Left, Side::Bottom)] {
+            if (captioned && cap == Side::Bottom) || taken.contains(&(n, side, cap)) {
+                continue;
+            }
+            // Along each face, a stub in from the corner, kept on the face's straight
+            // part (a table's side: the row or band its key names nearest there), on
+            // whole pixels like every other line once the snap has run.
+            let near = |face: Side, toward_far: bool| {
+                let (lo, hi) = crate::lineup::straight_range(compiled, n, face, nl, tokens);
+                let (start, len) = if matches!(face, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+                let want = if toward_far { start + len - d } else { start + d };
+                let at = if lo <= hi { want.clamp(lo, hi) } else { (lo + hi) / 2.0 };
+                crate::lineup::bound_places(compiled, e, n, face, nl, tokens)
+                    .and_then(|ps| ps.into_iter().min_by(|a, b| (a - at).abs().total_cmp(&(b - at).abs())))
+                    .unwrap_or(at)
+                    .round()
+            };
+            let at_side = near(side, cap == Side::Bottom);
+            let at_cap = near(cap, side == Side::Right);
+            let out_x = (if side == Side::Right { nl.x + nl.width + d } else { nl.x - d }).round();
+            let out_y = (if cap == Side::Top { nl.y - d } else { nl.y + nl.height + d }).round();
+            let plan = EdgeRoutingPlan {
+                src_side: side,
+                dst_side: cap,
+                exit_port: (at_side - nl.y) / nl.height,
+                entry_port: (at_cap - nl.x) / nl.width,
+                channel_y: out_y,
+                corridor_x: out_x,
+                waypoints: vec![(out_x, at_side), (out_x, out_y), (at_cap, out_y)],
+                corridor_bucket_size: 1,
+                searched: false,
+                junction: None,
+                start: None,
+            };
+            let (x0, x1) = (out_x.min(nl.x + nl.width / 2.0), out_x.max(nl.x + nl.width / 2.0));
+            let (y0, y1) = (out_y.min(nl.y + nl.height / 2.0), out_y.max(nl.y + nl.height / 2.0));
+            let meets = |(rx0, ry0, rx1, ry1): (f64, f64, f64, f64)| rx0 < x1 && x0 < rx1 && ry0 < y1 && y0 < ry1;
+            let blocked = layout.positions.iter().filter(|&(&m, o)| m != n && meets((o.x, o.y, o.x + o.width, o.y + o.height))).count()
+                + titles.iter().filter(|t| meets((t.min_x, t.min_y, t.max_x, t.max_y))).count();
+            // Everything the judge reads: crossings, group borders crossed or hugged.
+            plans.insert(e, plan.clone());
+            let judged = crate::review::plan_score(&crate::review::spacing_metrics(compiled, layout, plans, tokens), tokens);
+            plans.remove(&e);
+            // Other arrows' ends on the two faces.
+            let shared = plans
+                .iter()
+                .filter_map(|(o, p)| resolve_edge_layout(compiled, layout, *o).map(|(s, t, _, _)| (s, t, p)))
+                .map(|(s, t, p)| usize::from(s == n && [side, cap].contains(&p.src_side)) + usize::from(t == n && [side, cap].contains(&p.dst_side)))
+                .sum::<usize>();
+            let cost = 10.0 * crate::review::W_CROSSING * blocked as f64 + judged + crate::review::W_BEND * shared as f64;
+            if best.as_ref().is_none_or(|(c, _)| cost < *c) {
+                best = Some((cost, plan));
+            }
+        }
+        if let Some((_, plan)) = best {
+            taken.push((n, plan.src_side, plan.dst_side));
+            plans.insert(e, plan);
+        }
+    }
 }
 
 fn plan_all_edge_routes_unbundled(
@@ -838,6 +926,10 @@ fn plan_all_edge_routes_legacy(
         else {
             continue;
         };
+        // A self-loop takes no port here: `loop_self_edges` draws it at a corner last.
+        if s_idx == d_idx {
+            continue;
+        }
         let edge_data = &compiled.graph[edge_idx];
         let src_id = &compiled.graph[s_idx].id;
         let dst_id = &compiled.graph[d_idx].id;
@@ -2452,6 +2544,42 @@ fn compute_edge_waypoints_astar_with_clearance(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_self_loop_is_drawn_outside_its_node_at_a_corner_of_its_own() {
+        let yaml = "diagram_type: state\nnodes:\n  - {id: s0, type: start}\n  - {id: idle, label: Idle, type: state}\n  - {id: busy, label: Busy, type: state}\n  - {id: s1, type: end}\nedges:\n  - {from: s0, to: idle}\n  - {from: idle, to: busy, label: request}\n  - {from: busy, to: busy, label: retry}\n  - {from: busy, to: busy, label: tick}\n  - {from: busy, to: idle, label: done}\n  - {from: idle, to: s1, label: stop}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let loops: Vec<EdgeIndex> = compiled.graph.edge_indices().filter(|&e| compiled.graph.edge_endpoints(e).is_some_and(|(a, b)| a == b)).collect();
+        assert_eq!(loops.len(), 2);
+        let mut corners = Vec::new();
+        for e in loops {
+            let plan = &r.edge_plans[&e];
+            let (n, _) = compiled.graph.edge_endpoints(e).unwrap();
+            let nl = &r.layout.positions[&n];
+            let pts = edge_full_path(&compiled, &r.layout, e, plan).unwrap();
+            // Both ends on the faces the plan names.
+            for (p, side) in [(pts[0], plan.src_side), (pts[pts.len() - 1], plan.dst_side)] {
+                let on = match side {
+                    Side::Left => (p.0 - nl.x).abs() < 0.5,
+                    Side::Right => (p.0 - nl.x - nl.width).abs() < 0.5,
+                    Side::Top => (p.1 - nl.y).abs() < 0.5,
+                    Side::Bottom => (p.1 - nl.y - nl.height).abs() < 0.5,
+                };
+                assert!(on && p.0 >= nl.x - 0.5 && p.0 <= nl.x + nl.width + 0.5 && p.1 >= nl.y - 0.5 && p.1 <= nl.y + nl.height + 0.5, "{p:?} not on the {side:?} face of {nl:?}");
+            }
+            // No leg enters the box beyond its faces.
+            for w in pts.windows(2) {
+                let (x0, x1, y0, y1) = (w[0].0.min(w[1].0), w[0].0.max(w[1].0), w[0].1.min(w[1].1), w[0].1.max(w[1].1));
+                let inside = x1 > nl.x + 0.5 && x0 < nl.x + nl.width - 0.5 && y1 > nl.y + 0.5 && y0 < nl.y + nl.height - 0.5;
+                assert!(!inside, "leg {w:?} runs through {nl:?}: {pts:?}");
+            }
+            corners.push((plan.src_side, plan.dst_side));
+        }
+        assert_ne!(corners[0], corners[1], "two loops on one corner");
+    }
 
     #[test]
     fn test_nearest_clear_position_no_obstacles_returns_target() {

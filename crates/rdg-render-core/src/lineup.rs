@@ -134,7 +134,7 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
 
 /// The part of `face_range` an arrow meets square: clear of a rounded corner's curve
 /// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
-fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
+pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
     let (lo, hi) = face_range(compiled, n, side, nl, tokens);
     let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
         crate::style::Outline::Pill => crate::style::pill_radius(nl),

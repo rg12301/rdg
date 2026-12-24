@@ -4195,3 +4195,49 @@ is byte-identical to its drawing before section 108 (one column, 459 × 1240), a
 Test: `a_long_chain_folds_as_the_yaml_says` (render-core: a twelve-step chain stays one
 column under `straight` and folds under `fold`; under `auto` the review folds it, so
 the test fails when the setting is ignored).
+
+## 110. A self-loop is drawn outside its node (2026-12-24)
+
+An edge from a node to itself (`from: busy, to: busy`) went to the heuristic planner,
+the fallback for what the ortho search and the channel router leave out. It chose the
+faces as for any pair (`choose_edge_sides`: the two centres coincide, so bottom to top)
+and routed between them with the edge's own ends taken out of the obstacles
+(`route_edge`), so the line ran straight through its own box. A state Busy at
+x 138..258, y 232..282 had its "retry" loop leave the bottom face, run up at x = 242
+inside the box and come back down into the top; the box's fill hid the middle, so the
+reader saw two brackets, one with the arrowhead and one with the label under the box.
+Learning platform's `categories.parent` left the table's bottom at x = 70, hopped the
+`categories`→`course_categories` arrow, ran up at x = 136 through all three rows and
+came back down into the title.
+
+A self-loop is now a small loop outside its node, at one of its corners
+(`routing::loop_self_edges`):
+
+- it leaves the left or right face a stub (`stub_clearance`) from the corner, goes a
+  stub out, round, and enters the top or bottom face a stub from the corner, coming in
+  a stub straight; each end stays on its face's straight part (a pill's side at its
+  middle, a captioned node's ends on its mark, a table's side end on the row or title
+  band its key names, section 107), on whole pixels;
+- of the four corners (the top two only under a caption, which the bottom face carries)
+  it takes the one that meets no other node or group title and costs least: the plan
+  score of the whole drawing with the loop there (crossings, group borders crossed or
+  hugged), plus a bend's price for each other arrow's end on its two faces; a node's
+  second loop takes another corner;
+- the planners leave self-loops out, so they take no port on any face; the loops are
+  placed last in `plan_all_edge_routes`, and again on the finished drawing after the
+  pixel snap, so no pass after routing (compaction, lineup, polish) moves one back. The
+  draw.io output reads the same plan: an exit on the side face, three points, an entry
+  on the top or bottom face.
+
+Its label is placed like any other (section 8's search) and lands beside the loop.
+Section 31 had noted a self-loop as a small hook under an icon and left it.
+Only learning platform changes of the 54 harness drawings (the only bundled YAML with a
+self-loop): the loop leaves `categories`'s right face at the title band, goes up past
+the table's top-right corner and enters its title from above, "parent" beside it; the
+crossing goes (1 to 0), one bend and one zigzag less, 154 px less arrow, and the page
+19 px shorter (1234 to 1215), the label no longer standing above the loop. Same CPU
+time over the harness (36.7 s against 36.6 s at HEAD, run back to back).
+Test: `a_self_loop_is_drawn_outside_its_node_at_a_corner_of_its_own` (render-core: a
+state with two loops; each end on the face its plan names, no leg inside the box, the
+two loops on different corners; it fails on the old planner, whose leg runs through
+the box).

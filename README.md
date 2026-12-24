@@ -94,6 +94,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     review tries the drawing folded into columns and straight and keeps the better.
     `straight` keeps one column, `fold` folds whenever the drawing is a long strip. A
     left-to-right flow never folds; docs section 109.
+  - *A self-loop is drawn outside its node*: an arrow from a node to itself is a small
+    loop at the node's free corner, out of a side face and back in through the top or
+    bottom a stub clear of the box, with its label beside it, instead of a line through
+    the box; learning platform's `categories` "parent" loop no longer crosses the table
+    or its other arrow; docs section 110.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
