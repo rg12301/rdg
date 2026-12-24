@@ -998,6 +998,43 @@ mod tests {
     }
 
     #[test]
+    fn a_decision_diamond_is_the_rhombus_its_question_needs() {
+        // Docs section 121: a diamond holds its padded text box, is no larger (on the fit
+        // line, within the 10 px grid), no flatter than 2:1, and is drawn on its box.
+        let payload = DiagramPayload::from_yaml(
+            "diagram_type: flowchart\nnodes: [{id: s, label: Submit, type: service}, {id: ok, label: ok?, type: decision}, \
+             {id: gate, label: approval gate, type: decision}, {id: y, label: Ship, type: service}, {id: n, label: Fix, type: service}]\n\
+             edges: [{from: s, to: ok}, {from: ok, to: gate, label: \"yes\"}, {from: ok, to: n, label: \"no\"}, \
+             {from: gate, to: y, label: approved}, {from: gate, to: n, label: rejected}]\n",
+        )
+        .unwrap();
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&payload).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+        let plans = rdg_render_core::routing::plan_all_edge_routes(&compiled, &layout, rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic, &tokens, 0.0);
+        let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        for id in ["ok", "gate"] {
+            let idx = compiled.node_map[id];
+            let (nd, nl) = (&compiled.graph[idx], &layout.positions[&idx]);
+            // The padded text box, as a card pads it.
+            let reserve = if nd.icon.is_some() { tokens.icon_reserve } else { 0.0 };
+            let w = nd.label.chars().count() as f64 * tokens.char_width(tokens.font_size) + reserve + tokens.px(3.5);
+            let h = tokens.title_line_height(nd.icon.is_some()) + tokens.px(2.5);
+            let (a, b) = (nl.width / 2.0, nl.height / 2.0);
+            let fit = w / (2.0 * a) + h / (2.0 * b);
+            assert!(fit <= 1.0, "{id}: the text box fits the rhombus: {}x{} for {w}x{h}", nl.width, nl.height);
+            assert!(fit >= 0.9, "{id}: no larger than the text needs: {}x{} for {w}x{h} (fit {fit:.2})", nl.width, nl.height);
+            assert!(nl.width <= 2.0 * nl.height + 10.0, "{id}: no flatter than 2:1: {}x{}", nl.width, nl.height);
+            let (cx, cy) = (nl.x + a, nl.y + b);
+            let d = format!("M {cx:.1} {:.1} L {:.1} {cy:.1} L {cx:.1} {:.1} L {:.1} {cy:.1} Z", nl.y, nl.x + nl.width, nl.y + nl.height, nl.x);
+            assert!(svg.contains(&d), "{id}: the drawn diamond is its box `{d}`: {svg}");
+        }
+    }
+
+    #[test]
     fn a_dashed_bus_meets_at_one_dot_with_its_dashes_in_phase() {
         // Three services publishing to one queue: one trunk, two members joining it at
         // one junction dot (docs section 64).

@@ -462,7 +462,10 @@ fn estimate_from_lines(
         return (snap(width, tokens), height.round());
     }
 
-    let is_diamond = is_diamond_type(&lower_type);
+    // What the themes draw as a diamond. A cache type sized by its type (drawn as a tile
+    // or an icon, so this estimate only feeds the average spacing) keeps its old factor.
+    let is_diamond = matches!(lower_type.as_str(), "decision" | "condition");
+    let cache_diamond = !is_diamond && is_diamond_type(&lower_type);
     let is_db = matches!(lower_type.as_str(), "database" | "db" | "storage");
     let is_ellipse = matches!(lower_type.as_str(), "queue" | "broker" | "bus" | "topic");
 
@@ -502,11 +505,15 @@ fn estimate_from_lines(
     let mut height = total_h.max(min_height);
 
     if is_diamond {
-        // Diamond (rhombus) shapes require inscribed rectangle clearance:
-        // (w_text / W) + (h_text / H) <= 1.0. A factor of 2.3x ensures
-        // w_text/W + h_text/H <= 0.87, keeping text comfortably within the diagonal
-        // boundaries. This is an intrinsic property of the rhombus's own geometry
-        // (not a "pixel" tuning value), so it stays a plain ratio rather than a token.
+        // A rhombus with half-diagonals a, b holds a centred w x h box when
+        // w/(2a) + h/(2b) <= 1. The least area on that line is a = w, b = h; a diamond
+        // flatter than 2:1 takes the line's point with a = 2b instead. The minimum card
+        // size, which would be doubled with the text, does not apply (docs section 121).
+        let (w, h) = (text_w + pad, total_h);
+        let (a, b) = if w > 2.0 * h { (w / 2.0 + h, w / 4.0 + h / 2.0) } else { (w, h) };
+        width = 2.0 * a;
+        height = 2.0 * b;
+    } else if cache_diamond {
         width = (width * 2.3).max(tokens.px(22.5));
         height = (height * 2.2).max(tokens.px(12.5));
     } else if is_ellipse {

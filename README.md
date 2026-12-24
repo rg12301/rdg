@@ -179,6 +179,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `load_balancer` (`lb`), `cdn`, `dns` and `nat` draw their own marks (an arrow
     splitting in three, an origin ringed by edge nodes, a signpost, two arrows crossing
     a boundary); the four join the edge & cloud category; docs section 120.
+  - *A decision is as big as its question*: a diamond is the smallest rhombus that
+    holds its text padded as a card pads it, no flatter than 2:1, and the minimum card
+    size no longer doubles with it. Every one-line decision was 280 x 100 whatever it
+    asked; "approval gate" is now 200 x 100 and "Build OK?" 170 x 90, and the six
+    bundled charts with decisions are 18 to 110 px narrower. The label stays inside the
+    drawn diamond in SVG and draw.io; docs section 121.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

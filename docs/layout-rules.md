@@ -4902,3 +4902,55 @@ stripped; on HEAD mono-light draws three equal black squares) and
 (rdg-render-core: `user`, `browser`, `load_balancer`, `cdn`, `dns` and `nat` draw six
 different glyphs in light and mono-light; on HEAD `user` and `browser` both draw
 `glyph-frontend` and three of the network types the neutral square).
+
+## 121. A decision is as big as its question (2026-12-24)
+
+Every single-line decision was drawn 280 x 100 whatever it asked: "ok?" as large as
+"approval gate", in loan approval, incident triage, ci_pipeline_retries and
+ml_training_pipeline, where the gate stood beside 44 px tiles. The estimator
+(`estimate_from_lines`, rdg-layout `wrap.rs`) padded the text like a card, floored it
+at the minimum card size (120 x 44) and only then multiplied by 2.3 and 2.2, so the
+floor was doubled with the text and a short question got a diamond made for none.
+
+A rhombus with half-diagonals a and b holds a centred W x H box when
+W/(2a) + H/(2b) <= 1. The box here is the text padded as a card pads it (W the widest
+line plus 28 px, H the lines plus 20 px for one line, 24 for more), and the minimum
+card size no longer applies. On that line the least area is a = W, b = H, a diamond
+twice its box each way, and that is the diamond unless it would be flatter than 2:1.
+A one-line question is three to four times as wide as its padded box is tall, which
+gives a sliver whose side corners are sharper than 53 degrees; past 2:1 the diamond is
+the point of the same line with a = 2b, so a = W/2 + H and b = W/4 + H/2, still
+holding the box exactly. Diamond titles wrap at 14 characters (`wrap_chars_diamond`), so
+a box is rarely more than 3.6 times as wide as tall, and the 2:1 diamond is then at most
+8 % larger in area than the least one. Both sides are rounded up to the 10 px grid as
+before. A diamond's arrows meet its four corners (sections 111 and 112), so it needs no
+size for its ports; `grow_for_degree` still applies and binds no bundled decision.
+Both backends draw the node's box (the SVG path through its side midpoints, the draw.io
+`rhombus` cell on its geometry), so the label stays inside the drawn diamond in both:
+draw.io lays the text over the cell less 12 px a side, wider than the padded box.
+
+A cache type sized by its type (drawn as a tile or an icon by the bundled themes, so
+its estimate only feeds the average node size the default spacing comes from) keeps the
+old factors: shrinking it moved the spacing of 14 architecture diagrams with no
+diamond in them.
+
+Measured over the 54 bundled drawings: the six with decisions change and no other.
+The single-line diamonds go from 280 x 100 to 170-200 x 90-100 ("approval gate"
+200 x 100), the two-line ones from 280 x 120 to 230 x 120 (loan's from 280 x 120 to
+180-190 x 110), lld's from 290-300 x 210 to 250-260 x 190. Crossings stay at 194 and
+bends at 945 over the set. ci_pipeline_retries: 110 px narrower, one loop less;
+incident triage: 52 px narrower, "Resolved?"'s "yes, SEV-3" now comes down 15 px from
+"Create ticket"'s arrival at "Close incident" (19 before), one close pair more;
+loan approval: 18 px narrower and 40 px shorter, 97 px of arrow more;
+ml_training_pipeline: 100 px narrower, the same arrangement, one overbent arrow more and
+the canary arrow 18 px off the deployer's middle; swiggy_order_flow: 27 px narrower, so
+its legend no longer fits beside the title and the page grows 86 px; lld: 37 px
+narrower and 23 px shorter. A flat a = W, b = H diamond (250 x 80 for the gate)
+reshuffled ml_training_pipeline's training group (the trainer off the main line, the
+page 79 px taller), which the 2:1 diamond does not. No exit label touches a diamond,
+and every diamond's text reaches at most 0.78 of the way to its border. Same CPU time
+over the harness (four interleaved pairs, 0.97 to 1.14, 31.2 s against 32.3 s user in
+the quietest). Test:
+`tests::a_decision_diamond_is_the_rhombus_its_question_needs` (rdg-render-svg: "ok?"
+and "approval gate" hold their padded text, sit within the grid of the fit line, are no
+flatter than 2:1 and are drawn on their boxes; on HEAD "ok?" is 280 x 100, fit 0.54).
