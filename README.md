@@ -162,6 +162,17 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     hue stepping lighter, each row with its count, its % of the first stage and its
     % of the one before; a stage larger than the last is a warning; docs section
     217.
+  - *Kanban boards*: `diagram_type: kanban` draws `columns` as equal lanes side by
+    side, each headed by its name and card count (`3 / 4` against a `wip` limit, and
+    a pill that says "over limit" when it is), cards stacked in order with tag pills,
+    the label wrapped, a muted assignee and the priority's word, plus a left bar in
+    the status colour that carries it; in draw.io a column is a swimlane and a card
+    a container, so cards move with their column; docs section 219.
+  - *User journeys*: `diagram_type: journey` draws `sections` of `steps` left to
+    right under section bands, a score track above the step cards with a line
+    through every 1-5 `score` and a dot in a red-grey-blue diverging ramp with the
+    number printed in it, and a chip per actor on each card named in the legend; a
+    score outside 1..5 is an error naming the step; docs section 220.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

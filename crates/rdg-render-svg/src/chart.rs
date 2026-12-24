@@ -7,7 +7,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Corners, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Corners, Frame, Gradient, Hatch, HatchKind, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use crate::{W, close, el, open, text_el};
 
@@ -224,7 +224,8 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             el(w, "circle", &a)?;
         }
         Shape::Text(t) => text(w, t)?,
-        Shape::Card(c) => {
+        // A frame's members are items of their own, drawn after it.
+        Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => {
             if let Some(fill) = &c.fill {
                 let mut a = vec![("x", num(c.x)), ("y", num(c.y)), ("width", num(c.w)), ("height", num(c.h))];
                 if c.radius > 0.0 {

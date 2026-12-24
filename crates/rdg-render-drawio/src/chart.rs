@@ -4,8 +4,11 @@
 //! and donut slices are draw.io's own `mxgraph.basic.pie` and `partConcEllipse` shapes,
 //! whose angles are turns clockwise from 12 o'clock like the scene's. A card
 //! (a box with its text) is one vertex, and a link is a curved edge attached to the
-//! cells it joins, so it follows them when they are dragged.
+//! cells it joins, so it follows them when they are dragged. A frame (a kanban column, a
+//! card with its tags) is a container cell, a swimlane when it has a header band, and
+//! its members are its children, so they move with it.
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::io::Cursor;
 
@@ -54,17 +57,37 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
     empty(&mut w, "mxCell", &[("id", "1"), ("parent", "0")])?;
     // A locked, invisible frame keeps the margins when the drawing is exported.
     let frame = "rounded=0;fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;connectable=0;selectable=0;";
-    vertex(&mut w, "chart-0", "", None, frame, (0.0, 0.0, scene.width, scene.height))?;
+    vertex_in(&mut w, "chart-0", "1", "", None, frame, (0.0, 0.0, scene.width, scene.height))?;
     let font = &scene.font_family;
+    // A frame's members are its children, placed from its top-left corner.
+    let mut parents: Vec<Option<usize>> = vec![None; scene.items.len()];
+    for (n, item) in scene.items.iter().enumerate() {
+        if let Shape::Frame(f) = &item.shape {
+            for &m in &f.members {
+                anyhow::ensure!(m > n && m < scene.items.len(), "a frame's members come after it");
+                parents[m] = Some(n);
+            }
+        }
+    }
     for (n, item) in scene.items.iter().enumerate() {
         let id = format!("chart-{}", n + 1);
         let tip = item.name.as_deref().filter(|_| scene.tooltips && item.role == Role::Mark);
-        match &item.shape {
+        let (parent, shape) = match parents[n] {
+            None => ("1".to_string(), Cow::Borrowed(&item.shape)),
+            Some(p) => {
+                anyhow::ensure!(matches!(item.shape, Shape::Rect(_) | Shape::Text(_) | Shape::Card(_) | Shape::Frame(_)), "a frame holds only rects, texts, cards and frames");
+                let (x0, y0, _, _) = scene.items[p].shape.bounds();
+                let mut shape = item.shape.clone();
+                shape.translate(-x0, -y0);
+                (format!("chart-{}", p + 1), Cow::Owned(shape))
+            }
+        };
+        match &*shape {
             Shape::Rect(r) => {
                 let radius = r.corners.max();
                 let rounding = if radius > 0.0 { format!("rounded=1;absoluteArcSize=1;arcSize={};", num(2.0 * radius)) } else { "rounded=0;".into() };
                 let style = format!("{rounding}{}strokeColor=none;html=1;", fill_style(&r.fill));
-                vertex(&mut w, &id, "", tip, &style, (r.x, r.y, r.w, r.h))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (r.x, r.y, r.w, r.h))?;
             }
             Shape::Wedge(wg) => {
                 let shape = match (wg.is_full(), wg.inner > 0.0) {
@@ -74,11 +97,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                     (false, true) => format!("shape=mxgraph.basic.partConcEllipse;startAngle={};endAngle={};arcWidth={};", turn(wg.start), turn(wg.end), turn((wg.r - wg.inner) / wg.r)),
                 };
                 let style = format!("{shape}html=1;fillColor={};{}", wg.fill, stroke_style(wg.stroke.as_ref()));
-                vertex(&mut w, &id, "", tip, &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (wg.cx - wg.r, wg.cy - wg.r, 2.0 * wg.r, 2.0 * wg.r))?;
             }
             Shape::Circle(c) => {
                 let style = format!("ellipse;html=1;{}{}", fill_style(c.fill.as_deref().unwrap_or("none")), stroke_style(c.stroke.as_ref()));
-                vertex(&mut w, &id, "", tip, &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (c.cx - c.r, c.cy - c.r, 2.0 * c.r, 2.0 * c.r))?;
             }
             Shape::Text(t) => {
                 let align = match t.anchor {
@@ -95,15 +118,22 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 if t.rotate != 0.0 {
                     let _ = write!(style, "rotation={};", num(t.rotate));
                 }
-                vertex(&mut w, &id, &t.text, tip, &style, (t.left(), t.top(), t.width, t.height))?;
+                vertex_in(&mut w, &id, &parent, &t.text, tip, &style, (t.left(), t.top(), t.width, t.height))?;
             }
             Shape::Line(l) => line(&mut w, &id, &stroke_style(Some(&l.stroke)), &[(l.x1, l.y1), (l.x2, l.y2)], None)?,
             // Square corners: a rounded edge would shave the peaks of a data line.
             Shape::Polyline(p) => line(&mut w, &id, &format!("{}rounded=0;", stroke_style(Some(&p.stroke))), &p.points, None)?,
-            Shape::Card(c) => vertex(&mut w, &id, &card_value(c), tip, &card_style(c, font), (c.x, c.y, c.w, c.h))?,
+            Shape::Card(c) => vertex_in(&mut w, &id, &parent, &card_value(c), tip, &card_style(c, font), (c.x, c.y, c.w, c.h))?,
+            Shape::Frame(f) => {
+                let c = &f.card;
+                // A swimlane draws its text in the header band, a plain container in its box.
+                let kind = if f.header > 0.0 { format!("swimlane;startSize={};swimlaneLine=0;swimlaneFillColor={};", num(f.header), c.fill.as_deref().unwrap_or("none")) } else { String::new() };
+                let style = format!("{kind}container=1;collapsible=0;{}", card_style(c, font));
+                vertex_in(&mut w, &id, &parent, &card_value(c), tip, &style, (c.x, c.y, c.w, c.h))?;
+            }
             Shape::Gradient(g) => {
                 let style = format!("rounded=0;fillColor={};gradientColor={};gradientDirection=east;strokeColor=none;html=1;", g.from, g.to);
-                vertex(&mut w, &id, "", tip, &style, (g.x, g.y, g.w, g.h))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (g.x, g.y, g.w, g.h))?;
             }
             Shape::Link(l) => {
                 let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else { continue };
@@ -121,7 +151,7 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
             // An outlined box (a heatmap's no-data cell) stays a plain rectangle.
             Shape::Path(p) if p.fill.is_none() && is_box(&p.segs) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
-                vertex(&mut w, &id, "", tip, &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &format!("rounded=0;fillColor=none;html=1;{}", stroke_style(p.stroke.as_ref())), (x0, y0, x1 - x0, y1 - y0))?;
             }
             Shape::Path(p) => {
                 let Some((x0, y0, x1, y1)) = p.bounds() else { continue };
@@ -129,11 +159,11 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
                 let opacity = opacity.map(|o| format!("fillOpacity={};", num((o * 100.0).round()))).unwrap_or_default();
                 let style = format!("shape=stencil({});html=1;fillColor={fill};{opacity}{}", compress(&stencil(p, x0, y0, pw, ph)), stroke_style(p.stroke.as_ref()));
-                vertex(&mut w, &id, "", tip, &style, (x0, y0, pw, ph))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (x0, y0, pw, ph))?;
             }
             Shape::Diamond(d) => {
                 let style = format!("rhombus;html=1;fillColor={};{}", d.fill, stroke_style(d.stroke.as_ref()));
-                vertex(&mut w, &id, "", tip, &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
+                vertex_in(&mut w, &id, &parent, "", tip, &style, (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.w, d.h))?;
             }
             Shape::Arrow(a) => arrow(&mut w, scene, &id, a)?,
         }
@@ -191,10 +221,11 @@ fn stroke_style(s: Option<&Stroke>) -> String {
     }
 }
 
-/// A vertex cell; with a `tooltip`, its value is a `UserObject` holding the id, the
-/// label and the tooltip, as draw.io writes a cell whose data was edited.
-fn vertex(w: &mut W, id: &str, value: &str, tooltip: Option<&str>, style: &str, (x, y, width, height): (f64, f64, f64, f64)) -> Result<()> {
-    let cell = [("style", style), ("vertex", "1"), ("parent", "1")];
+/// A vertex inside the cell `parent`, its geometry from that cell's top-left; with a
+/// `tooltip`, its value is a `UserObject` holding the id, the label and the tooltip, as
+/// draw.io writes a cell whose data was edited (the inner `mxCell` carries the parent).
+fn vertex_in(w: &mut W, id: &str, parent: &str, value: &str, tooltip: Option<&str>, style: &str, (x, y, width, height): (f64, f64, f64, f64)) -> Result<()> {
+    let cell = [("style", style), ("vertex", "1"), ("parent", parent)];
     match tooltip {
         Some(tip) => {
             start(w, "UserObject", &[("id", id), ("label", value), ("tooltip", tip)])?;
@@ -400,7 +431,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Corners, Diamond, Item, Line, Rect, Role, Text, Wedge};
+    use rdg_chart::scene::{Baseline, Corners, Diamond, Frame, Item, Line, Rect, Role, Text, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -517,5 +548,25 @@ mod tests {
         assert!(x.contains("shape=mxgraph.basic.partConcEllipse;startAngle=0.5275;endAngle=1;arcWidth=0.4;"));
         assert!(x.contains("shape=mxgraph.basic.donut;dx=20;"));
         assert!(x.contains(r#"<mxGeometry x="50" y="50" width="100" height="100" as="geometry"/>"#));
+    }
+
+    #[test]
+    fn a_frame_is_a_container_whose_members_are_its_children() {
+        let text = |x: f64, y: f64, s: &str| Text { x, y, text: s.into(), anchor: Anchor::Start, baseline: Baseline::Hanging, size: 12.0, bold: true, color: "#111827".into(), rotate: 0.0, width: 30.0, height: 14.4 };
+        let card = |x: f64, y: f64, w: f64, h: f64, label: &str| Card { x, y, w, h, fill: Some("#eceff3".into()), radius: 6.0, underline: None, lines: vec![text(x + 10.0, y + 8.0, label)] };
+        let item = |shape| Item { role: Role::Mark, series: None, name: None, shape };
+        let bar = Rect { x: 35.0, y: 75.0, w: 3.0, h: 30.0, fill: "#dc3c3d".into(), corners: Corners::uniform(1.5), hatch: None };
+        let items = vec![
+            item(Shape::Frame(Frame { card: card(20.0, 30.0, 200.0, 300.0, "To do"), header: 40.0, members: vec![1] })),
+            item(Shape::Frame(Frame { card: card(30.0, 70.0, 180.0, 40.0, "Fix login"), header: 0.0, members: vec![2] })),
+            item(Shape::Rect(bar)),
+        ];
+        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false }).unwrap();
+        assert!(x.contains(r##"id="chart-1" value="To do" style="swimlane;startSize=40;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;"##), "{x}");
+        assert!(x.contains(r##"id="chart-2" value="Fix login" style="container=1;collapsible=0;rounded=1;"##), "{x}");
+        // Each child sits in its parent's frame, at its offset from the parent's corner.
+        let flat: String = x.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(flat.contains(r#"vertex="1" parent="chart-1"> <mxGeometry x="10" y="40" width="180" height="40""#), "{x}");
+        assert!(flat.contains(r#"vertex="1" parent="chart-2"> <mxGeometry x="5" y="5" width="3" height="30""#), "{x}");
     }
 }

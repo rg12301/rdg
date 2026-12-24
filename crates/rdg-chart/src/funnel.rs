@@ -70,6 +70,8 @@ pub(crate) fn issues(p: &ChartPayload) -> Vec<Issue> {
             ("tasks", !p.tasks.is_empty()),
             ("events", !p.events.is_empty()),
             ("links", !p.links.is_empty()),
+            ("rows", !p.rows.is_empty()),
+            ("columns", !p.columns.is_empty()),
             ("values", !p.values.is_empty()),
             ("items", !p.items.is_empty()),
             ("people", !p.people.is_empty()),

@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="aigraph-compiler" version="1.0">
+  <diagram id="diagram-1" name="Page-1">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" background="#f7f8fa" math="1" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="chart-0" value="" style="rounded=0;fillColor=none;strokeColor=none;locked=1;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;connectable=0;selectable=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1076" height="584" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-1" value="Sprint 42 · Checkout reliability" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=20;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="24" y="28" width="384" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-2" value="Day 6 of 10. Work-in-progress limits per column; tags by area." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="24" y="57" width="409.2" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-3" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#d0d5de;strokeWidth=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="24" y="84" as="sourcePoint"/>
+            <mxPoint x="1052" y="84" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="chart-4" value="To do" style="swimlane;startSize=38;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#eceff3;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=10;spacingRight=199;spacingTop=10.22;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=13;fontColor=#111827;fontStyle=1;lineHeight=1.35;" vertex="1" parent="1">
+          <mxGeometry x="24" y="108" width="248" height="448" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-5" value="4" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-4">
+          <mxGeometry x="230.8" y="10.9" width="7.2" height="16.2" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-6" value="Retry idempotent payment&lt;br&gt;calls with backoff" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=41.2;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-4">
+          <mxGeometry x="10" y="38" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-7" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#f18a59;strokeColor=none;html=1;" vertex="1" parent="chart-6">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-8" value="payments" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d8e8f9;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-6">
+          <mxGeometry x="14" y="10" width="62" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-9" value="High" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-6">
+          <mxGeometry x="187.6" y="72.4" width="26.4" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-10" value="Add p99 latency alert&lt;br&gt;for the cart service" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=62.8;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-4">
+          <mxGeometry x="10" y="144" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-11" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#fbb315;strokeColor=none;html=1;" vertex="1" parent="chart-10">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-12" value="observability" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fde6da;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-10">
+          <mxGeometry x="14" y="10" width="92" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-13" value="cart" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d1f2ec;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-10">
+          <mxGeometry x="110" y="10" width="38" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-14" value="Medium" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-10">
+          <mxGeometry x="174.4" y="72.4" width="39.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-15" value="Remove the legacy&lt;br&gt;coupon endpoint" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=91.6;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-4">
+          <mxGeometry x="10" y="250" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-16" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#9ca3af;strokeColor=none;html=1;" vertex="1" parent="chart-15">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-17" value="cart" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d1f2ec;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-15">
+          <mxGeometry x="14" y="10" width="38" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-18" value="Low" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-15">
+          <mxGeometry x="194.2" y="72.4" width="19.8" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-19" value="Write the runbook&lt;br&gt;for a stuck payout" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=91.6;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-4">
+          <mxGeometry x="10" y="356" width="228" height="77" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-20" value="docs" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fdefd1;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-19">
+          <mxGeometry x="14" y="10" width="38" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-21" value="In progress" style="swimlane;startSize=38;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#eceff3;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=10;spacingRight=152.2;spacingTop=10.22;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=13;fontColor=#111827;fontStyle=1;lineHeight=1.35;" vertex="1" parent="1">
+          <mxGeometry x="284" y="108" width="248" height="448" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-22" value="4 / 3 over limit" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#dc3c3d;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7.2;spacingRight=7.2;spacingTop=1.58;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=1;lineHeight=1.35;" vertex="1" parent="chart-21">
+          <mxGeometry x="118" y="10" width="120" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-23" value="Deduplicate webhook events&lt;br&gt;from the payment provider" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=26.8;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-21">
+          <mxGeometry x="10" y="38" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-24" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#dc3c3d;strokeColor=none;html=1;" vertex="1" parent="chart-23">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-25" value="payments" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d8e8f9;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-23">
+          <mxGeometry x="14" y="10" width="62" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-26" value="Ana Ruiz" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-23">
+          <mxGeometry x="14" y="72.4" width="52.8" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-27" value="Urgent" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-23">
+          <mxGeometry x="174.4" y="72.4" width="39.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-28" value="Cache tax rates per region" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=26.8;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-21">
+          <mxGeometry x="10" y="144" width="228" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-29" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#fbb315;strokeColor=none;html=1;" vertex="1" parent="chart-28">
+          <mxGeometry x="5" y="5" width="3" height="72" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-30" value="cart" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d1f2ec;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-28">
+          <mxGeometry x="14" y="10" width="38" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-31" value="Kenji Sato" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-28">
+          <mxGeometry x="14" y="56.2" width="66" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-32" value="Medium" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-28">
+          <mxGeometry x="174.4" y="56.2" width="39.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-33" value="Trace checkout end to&lt;br&gt;end with OpenTelemetry" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=62.8;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-21">
+          <mxGeometry x="10" y="234" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-34" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#f18a59;strokeColor=none;html=1;" vertex="1" parent="chart-33">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-35" value="observability" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fde6da;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-33">
+          <mxGeometry x="14" y="10" width="92" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-36" value="Lena Fischer" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-33">
+          <mxGeometry x="14" y="72.4" width="79.2" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-37" value="High" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-33">
+          <mxGeometry x="187.6" y="72.4" width="26.4" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-38" value="Load test the new&lt;br&gt;order queue at 3x peak" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=91.6;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-21">
+          <mxGeometry x="10" y="340" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-39" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#fbb315;strokeColor=none;html=1;" vertex="1" parent="chart-38">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-40" value="infra" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fce8f0;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-38">
+          <mxGeometry x="14" y="10" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-41" value="payments" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d8e8f9;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-38">
+          <mxGeometry x="62" y="10" width="62" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-42" value="Omar Haddad" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-38">
+          <mxGeometry x="14" y="72.4" width="72.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-43" value="Medium" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-38">
+          <mxGeometry x="174.4" y="72.4" width="39.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-44" value="In review" style="swimlane;startSize=38;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#eceff3;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=10;spacingRight=167.8;spacingTop=10.22;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=13;fontColor=#111827;fontStyle=1;lineHeight=1.35;" vertex="1" parent="1">
+          <mxGeometry x="544" y="108" width="248" height="448" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-45" value="2 / 2" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-44">
+          <mxGeometry x="202" y="10.9" width="36" height="16.2" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-46" value="Fail closed when the&lt;br&gt;fraud check times out" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=70;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-44">
+          <mxGeometry x="10" y="38" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-47" value="" style="rounded=1;absoluteArcSize=1;arcSize=3;fillColor=#dc3c3d;strokeColor=none;html=1;" vertex="1" parent="chart-46">
+          <mxGeometry x="5" y="5" width="3" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-48" value="payments" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d8e8f9;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-46">
+          <mxGeometry x="14" y="10" width="62" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-49" value="Ana Ruiz" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-46">
+          <mxGeometry x="14" y="72.4" width="52.8" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-50" value="Urgent" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-46">
+          <mxGeometry x="174.4" y="72.4" width="39.6" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-51" value="Show a clear error when&lt;br&gt;a card is declined" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=48.4;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-44">
+          <mxGeometry x="10" y="144" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-52" value="cart" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d1f2ec;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-51">
+          <mxGeometry x="14" y="10" width="38" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-53" value="ux" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d1ead5;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-51">
+          <mxGeometry x="56" y="10" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-54" value="Chloé Martin" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-51">
+          <mxGeometry x="14" y="72.4" width="79.2" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-55" value="Done" style="swimlane;startSize=38;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#eceff3;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=10;spacingRight=206.8;spacingTop=10.22;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=13;fontColor=#111827;fontStyle=1;lineHeight=1.35;" vertex="1" parent="1">
+          <mxGeometry x="804" y="108" width="248" height="448" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-56" value="3" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-55">
+          <mxGeometry x="230.8" y="10.9" width="7.2" height="16.2" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-57" value="Upgrade the&lt;br&gt;payments SDK to v5" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=134.8;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-55">
+          <mxGeometry x="10" y="38" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-58" value="payments" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#d8e8f9;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-57">
+          <mxGeometry x="14" y="10" width="62" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-59" value="Kenji Sato" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-57">
+          <mxGeometry x="14" y="72.4" width="66" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-60" value="Dashboards for&lt;br&gt;checkout error budget" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=113.2;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-55">
+          <mxGeometry x="10" y="144" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-61" value="observability" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fde6da;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-60">
+          <mxGeometry x="14" y="10" width="92" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-62" value="Lena Fischer" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-60">
+          <mxGeometry x="14" y="72.4" width="79.2" height="14.85" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-63" value="Move order emails&lt;br&gt;to the queue" style="container=1;collapsible=0;rounded=1;absoluteArcSize=1;arcSize=12;fillColor=#ffffff;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=left;spacingLeft=14;spacingRight=91.6;spacingTop=34;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-55">
+          <mxGeometry x="10" y="250" width="228" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-64" value="infra" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#fce8f0;strokeColor=none;html=1;whiteSpace=nowrap;verticalAlign=top;spacing=0;align=center;spacingLeft=7;spacingRight=7;spacingTop=2.25;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#111827;fontStyle=0;lineHeight=1.35;" vertex="1" parent="chart-63">
+          <mxGeometry x="14" y="10" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="chart-65" value="Omar Haddad" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="chart-63">
+          <mxGeometry x="14" y="72.4" width="72.6" height="14.85" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

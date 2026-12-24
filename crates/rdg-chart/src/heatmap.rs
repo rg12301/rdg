@@ -222,7 +222,7 @@ pub(crate) fn issues(p: &ChartPayload, ctx: &Ctx) -> Vec<Issue> {
     }
     if !p.columns.is_empty() {
         let ax = &ctx.theme.chart.axis;
-        let widest = p.columns.iter().map(|c| ctx.text_width(c, ax.label_size)).fold(0.0, f64::max);
+        let widest = p.columns.iter().map(|c| ctx.text_width(&c.name, ax.label_size)).fold(0.0, f64::max);
         let room = ctx.theme.chart.plot.width / p.columns.len() as f64;
         if widest + ax.label_gap > room {
             issues.push(Issue {
@@ -245,7 +245,7 @@ fn cell_size(ctx: &Ctx, p: &ChartPayload, value_width: f64) -> (f64, f64) {
     let (ax, hm) = (&c.axis, &c.heatmap);
     let (cols, rows) = (p.columns.len() as f64, p.rows.len() as f64);
     let base = (c.plot.width / cols).min(c.plot.height / rows).min(hm.max_cell);
-    let label_w = p.columns.iter().map(|s| ctx.text_width(s, ax.label_size)).fold(0.0, f64::max) + ax.label_gap;
+    let label_w = p.columns.iter().map(|s| ctx.text_width(&s.name, ax.label_size)).fold(0.0, f64::max) + ax.label_gap;
     let w = base.max(label_w).max(value_width + hm.gap).min(c.plot.width / cols);
     let h = base.max(ctx.line_height(ax.label_size));
     (w, h)
@@ -353,7 +353,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let col_bottom = top + lh_axis;
     for (j, col) in p.columns.iter().enumerate() {
         let x = (edge(j, w) + edge(j + 1, w)) / 2.0;
-        items.push(item(Role::Axis, text(x, col_bottom - (1.0 - BASELINE) * lh_axis, col, Anchor::Middle, Baseline::Alphabetic, ax.label_size, &ax.label_color)));
+        items.push(item(Role::Axis, text(x, col_bottom - (1.0 - BASELINE) * lh_axis, &col.name, Anchor::Middle, Baseline::Alphabetic, ax.label_size, &ax.label_color)));
     }
     let grid_top = (col_bottom + ax.label_gap).round();
     for (i, row) in p.rows.iter().enumerate() {
@@ -365,7 +365,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for (j, v) in row.iter().enumerate() {
             let (x, y) = (edge(j, w) + hm.gap / 2.0, grid_top + edge(i, h) + hm.gap / 2.0);
             let (cw, ch) = (edge(j + 1, w) - edge(j, w) - hm.gap, edge(i + 1, h) - edge(i, h) - hm.gap);
-            let place = format!("{} · {}", p.rows[i], p.columns[j]);
+            let place = format!("{} · {}", p.rows[i], p.columns[j].name);
             let Some(v) = *v else {
                 items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: no data")), shape: outline(x, y, cw, ch) });
                 continue;

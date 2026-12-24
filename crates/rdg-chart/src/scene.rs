@@ -66,6 +66,7 @@ pub enum Shape {
     Diamond(Diamond),
     Arrow(Arrow),
     Gradient(Gradient),
+    Frame(Frame),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -302,6 +303,19 @@ pub struct Card {
     pub lines: Vec<Text>,
 }
 
+/// A box that holds other items (a kanban column, a card with its tags): its own box
+/// and text as a [`Card`], and `members`, indices into [`Scene::items`] (after the
+/// frame's own, kept by [`Shape::translate`] and shifted when the scene is assembled)
+/// of the items drawn inside it. draw.io makes it a container cell, a swimlane when
+/// `header` is above 0 (the band at its top holding its text), and its members its
+/// children, so they move with it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Frame {
+    pub card: Card,
+    pub header: f64,
+    pub members: Vec<usize>,
+}
+
 /// A smooth curve joining two items (indices into [`Scene::items`], kept by
 /// [`Shape::translate`] and shifted when the scene is assembled). It runs from the
 /// first point to the last as draw.io draws `curved=1` through waypoints: a quadratic
@@ -448,7 +462,7 @@ impl Shape {
             // The whole disc: a slice's draw.io cell is the circle's box.
             Shape::Wedge(w) => (w.cx - w.r, w.cy - w.r, w.cx + w.r, w.cy + w.r),
             Shape::Text(t) => (t.left(), t.top(), t.left() + t.width, t.top() + t.height),
-            Shape::Card(c) => (c.x, c.y, c.x + c.w, c.y + c.h),
+            Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => (c.x, c.y, c.x + c.w, c.y + c.h),
             Shape::Gradient(g) => (g.x, g.y, g.x + g.w, g.y + g.h),
             Shape::Link(l) => Shape::Polyline(Polyline { points: l.points.clone(), stroke: l.stroke.clone() }).bounds(),
             Shape::Diamond(d) => (d.cx - d.w / 2.0, d.cy - d.h / 2.0, d.cx + d.w / 2.0, d.cy + d.h / 2.0),
@@ -475,7 +489,7 @@ impl Shape {
             Shape::Circle(c) => (c.cx, c.cy) = (c.cx + dx, c.cy + dy),
             Shape::Wedge(w) => (w.cx, w.cy) = (w.cx + dx, w.cy + dy),
             Shape::Text(t) => (t.x, t.y) = (t.x + dx, t.y + dy),
-            Shape::Card(c) => {
+            Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => {
                 (c.x, c.y) = (c.x + dx, c.y + dy);
                 c.lines.iter_mut().for_each(|t| (t.x, t.y) = (t.x + dx, t.y + dy));
             }

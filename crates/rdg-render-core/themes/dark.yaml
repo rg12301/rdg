@@ -45,3 +45,5 @@ chart:
   gitgraph: {label_color: "#f8fafc", id_color: "#94a3b8", tag_fill: "#1e293b", tag_color: "#f8fafc", pick_color: "#64748b"}
   venn: {opacity: 0.35}   # a quarter of a hue vanishes into the dark canvas
   waterfall: {increase: "#338ced", decrease: "#eb6263", total: "#94a3b8"}
+  kanban: {lane: "#0b1426", card: "#1a2436", tag_tint: 0.3, priority: {low: "#64748b"}}
+  journey: {band: "#273449", ramp: ["#eb6263", "#924d4e", "#4b5563", "#356292", "#338ced"], line_color: "#64748b", card: "#1a2436"}

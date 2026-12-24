@@ -170,7 +170,7 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
-    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, tree, radar, histogram, waterfall, funnel): the schema and what makes a chart read well.
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, scatter/bubble, quadrant, tree, gitgraph, venn, radar, histogram, waterfall, funnel, kanban, journey): the schema and what makes a chart read well.
     Charts,
     /// All of the above.
     All,
@@ -722,7 +722,7 @@ CHARTS
 
 A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
-`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn`, `radar`, `histogram`, `waterfall` or `funnel`. It has no nodes, edges or groups; title, description, theme,
+`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, `kanban` or `journey`. It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
 
   diagram_type: bar
@@ -1154,6 +1154,53 @@ FUNNEL
           between stages), a 2 px gap between rows, one hue stepping lighter.
   Shares  Each row shows its count, its % of the first stage and its % of the
           stage before. A stage larger than the one before is a warning.
+
+KANBAN
+  A board of equal columns, cards stacked in each: `diagram_type: kanban`.
+
+  diagram_type: kanban
+  title: Sprint 42
+  columns:
+    - To do                            # a bare label: an empty column
+    - name: In progress
+      wip: 3                           # header shows \"4 / 3\"; over it, a pill says so
+      cards:
+        - Fix login                    # a bare label: a card with nothing else
+        - label: Retry payment calls with backoff
+          tag: [payments, infra]       # pills, one colour per tag (first use order)
+          assignee: Ana Ruiz           # a muted line
+          priority: urgent             # urgent | high | medium | low
+
+  Columns  Equal width (wider only for a word that cannot fit), one height, side
+           by side; a board never wraps. Tall columns are fine.
+  Priority A bar on the card's left edge in the status colour that carries it
+           (urgent critical, high serious, medium warning, low grey), and its
+           word on the muted line.
+  draw.io  A column is a swimlane, a card a container inside it: drag a card and
+           its tags come with it, drag a column and its cards do.
+
+JOURNEY
+  A user journey: steps left to right under section bands, each scored 1 to 5.
+
+  diagram_type: journey
+  title: New admin onboarding
+  sections:
+    - name: Sign up
+      steps:
+        - {label: Find the pricing page, score: 4, actors: [Admin]}
+        - {label: Verify the email address, score: 2, actors: [Admin, Mailer]}
+    - name: Set up
+      steps:
+        - {label: Connect single sign-on, score: 1, actors: [Admin, IT team]}
+
+  Score    A whole number, 1 (bad) to 5 (good), 3 neutral. The track above the
+           cards draws a line through every score and a dot in a red, grey, blue
+           ramp with the number in it. Missing or outside 1..5 is an error naming
+           the step (sections[1].steps[0].score).
+  Actors   A chip per actor on each card, in palette order of first appearance
+           (at most 8), named in the legend.
+  Sections A gantt's `sections` too: a journey's hold `steps`, a gantt's `tasks`,
+           and each kind refuses the other's.
 ";
 
 pub fn text(topic: Topic) -> String {

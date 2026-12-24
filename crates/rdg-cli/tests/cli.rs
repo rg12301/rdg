@@ -1882,3 +1882,80 @@ fn test_funnel_renders_shares_and_warns_on_a_widening_stage() {
     let (ok, stderr) = check(&FUNNEL_YAML.replace("Paid: 20", "Paid: 400"));
     assert!(ok && stderr.contains("data.Paid"), "a warning, not an error: {stderr}");
 }
+
+// -----------------------------------------------------------------------
+// Kanban boards
+// -----------------------------------------------------------------------
+
+const KANBAN_YAML: &str = "diagram_type: kanban\ntitle: Sprint\ncolumns:\n  - name: To do\n    cards: [Fix login, {label: Docs, tag: docs}]\n  - name: Doing\n    wip: 1\n    cards:\n      - {label: Cache, tag: [api, web], assignee: Ana, priority: urgent}\n      - {label: Retry, priority: low}\n  - Done\n";
+
+#[test]
+fn test_kanban_renders_lanes_and_cards_and_names_a_bad_limit() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_kanban_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], KANBAN_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    for text in [">To do<", ">Done<", ">Fix login<", ">2 / 1 over limit<", ">Urgent<", ">Ana<", ">web<"] {
+        assert!(svg.contains(text), "{text}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_kanban_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], KANBAN_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // A swimlane per column; each card a container inside one, so it moves with its column.
+    assert_eq!(xml.matches("style=\"swimlane;").count(), 3, "{xml}");
+    assert_eq!(xml.matches("style=\"container=1;").count(), 4, "{xml}");
+    assert!(xml.contains(r#"value="Fix login""#));
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], KANBAN_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: kanban chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &KANBAN_YAML.replace("wip: 1", "wip: 0"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("columns[1].wip"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// User journeys
+// -----------------------------------------------------------------------
+
+const JOURNEY_YAML: &str = "diagram_type: journey\ntitle: Onboarding\nsections:\n  - name: Sign up\n    steps:\n      - {label: Find pricing, score: 4, actors: [Admin]}\n      - {label: Verify email, score: 2, actors: [Admin, Mailer]}\n  - name: Set up\n    steps:\n      - {label: Connect SSO, score: 1, actors: [Admin, IT]}\n";
+
+#[test]
+fn test_journey_renders_its_score_track_and_names_a_bad_score() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_journey_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], JOURNEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    assert_eq!(svg.matches("<circle").count(), 3, "a dot per step");
+    assert_eq!(svg.matches("<polyline").count(), 1, "one line through the scores");
+    for text in [">Sign up<", ">Set up<", ">Connect SSO<", ">Mailer<", ">IT<"] {
+        assert!(svg.contains(text), "{text}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_journey_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], JOURNEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("style=\"container=1;").count(), 3, "a step card holds its chips: {xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], JOURNEY_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: journey chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &JOURNEY_YAML.replace("score: 1", "score: 6"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("sections[1].steps[0].score") && stderr.contains("Connect SSO"), "stderr: {stderr}");
+}

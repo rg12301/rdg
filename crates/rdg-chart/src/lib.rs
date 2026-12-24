@@ -1,4 +1,4 @@
-//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, …).
+//! Data-driven chart kinds (`bar`, `line`, `area`, `pie`, `donut`, `mindmap`, `sankey`, `heatmap`, `treemap`, `scatter`, `quadrant`, `tree`, `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, `kanban`, `journey`, …).
 //!
 //! A chart has no graph, routing or review: its payload ([`ChartPayload`]) is laid out
 //! straight into a [`Scene`] of primitives in canvas pixels, which the SVG and draw.io
@@ -26,6 +26,8 @@ mod venn;
 mod histogram;
 mod waterfall;
 mod funnel;
+mod kanban;
+mod journey;
 pub mod scale;
 mod scatter;
 pub mod scene;
@@ -118,10 +120,18 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
             issues.extend(tree::fields_elsewhere(payload, "mindmap"));
             issues
         }
-        ChartKind::Gantt => gantt::issues(payload, theme.chart.palette.len()),
+        ChartKind::Gantt => {
+            let mut issues = gantt::issues(payload, theme.chart.palette.len());
+            issues.extend(journey::steps_on_gantt(payload));
+            issues
+        }
         ChartKind::Timeline => timeline::issues(payload, theme.chart.palette.len()),
         ChartKind::Sankey => sankey::issues(payload),
-        ChartKind::Heatmap => heatmap::issues(payload, &chrome::Ctx::new(theme)),
+        ChartKind::Heatmap => {
+            let mut issues = heatmap::issues(payload, &chrome::Ctx::new(theme));
+            issues.extend(kanban::cards_on_heatmap(payload));
+            issues
+        }
         ChartKind::Treemap => {
             let mut issues = treemap::issues(payload, theme.chart.palette.len());
             issues.extend(tree::fields_elsewhere(payload, "treemap"));
@@ -136,6 +146,8 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Histogram => histogram::issues(payload),
         ChartKind::Waterfall => waterfall::issues(payload),
         ChartKind::Funnel => funnel::issues(payload),
+        ChartKind::Kanban => kanban::issues(payload, theme.chart.palette.len()),
+        ChartKind::Journey => journey::issues(payload, &chrome::Ctx::new(theme)),
     };
     let name = payload.diagram_type.trim().to_ascii_lowercase();
     match kind {
@@ -143,7 +155,7 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
         ChartKind::Bar => {}
         ChartKind::Scatter | ChartKind::Quadrant => issues.extend(not_for(&name, &other_kinds_data(payload))),
         ChartKind::Line | ChartKind::Area | ChartKind::Histogram | ChartKind::Waterfall => issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), true))),
-        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree | ChartKind::Radar | ChartKind::Funnel => {
+        ChartKind::Pie | ChartKind::Donut | ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Timeline | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Treemap | ChartKind::Tree | ChartKind::Radar | ChartKind::Funnel | ChartKind::Kanban | ChartKind::Journey => {
             issues.extend(not_for(&name, &point_fields(payload, payload.points.is_some(), false)));
         }
         ChartKind::Gitgraph | ChartKind::Venn => {
@@ -201,5 +213,7 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Histogram => Ok(histogram::layout(payload, &ctx)),
         ChartKind::Waterfall => Ok(waterfall::layout(payload, &ctx)),
         ChartKind::Funnel => Ok(funnel::layout(payload, &ctx)),
+        ChartKind::Kanban => Ok(kanban::layout(payload, &ctx)),
+        ChartKind::Journey => Ok(journey::layout(payload, &ctx)),
     }
 }

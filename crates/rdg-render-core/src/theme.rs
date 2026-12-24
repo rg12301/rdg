@@ -140,6 +140,8 @@ pub struct ChartTheme {
     pub radar: ChartRadar,
     pub waterfall: ChartWaterfall,
     pub funnel: ChartFunnel,
+    pub kanban: ChartKanban,
+    pub journey: ChartJourney,
 }
 
 /// The inner plot area; the canvas grows for the title, legend and axis labels.
@@ -515,6 +517,106 @@ pub struct ChartFunnel {
     pub last: f64,
     /// Space between the plot and the percent columns, and between those, px.
     pub column_gap: f64,
+}
+
+/// Kanban boards: equal columns on a light surface, white cards stacked in them; text
+/// in the theme's text inks.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartKanban {
+    /// A column's surface.
+    pub lane: String,
+    pub lane_radius: f64,
+    /// A column's width (every column alike), px.
+    pub width: f64,
+    /// Between columns, px.
+    pub gap: f64,
+    /// Inset of the header and the cards from a column's edges, px.
+    pub padding: f64,
+    pub name_size: f64,
+    /// The card count (`3 / 4` with a limit).
+    pub count_size: f64,
+    /// A card's fill.
+    pub card: String,
+    pub card_radius: f64,
+    /// Between stacked cards, px.
+    pub card_gap: f64,
+    /// Text inset from a card's sides, px.
+    pub padding_x: f64,
+    /// Text inset from a card's top and bottom, px.
+    pub padding_y: f64,
+    pub label_size: f64,
+    /// The assignee and priority line.
+    pub meta_size: f64,
+    /// Between a card's rows (tags, label, assignee), px.
+    pub row_gap: f64,
+    pub tag_size: f64,
+    pub tag_height: f64,
+    /// Text inset from a tag pill's ends, px.
+    pub tag_padding: f64,
+    /// Between tag pills, px.
+    pub tag_gap: f64,
+    /// Share of a tag's palette colour in its pill (the rest: the card).
+    pub tag_tint: f64,
+    /// The priority bar along a card's left edge.
+    pub bar_width: f64,
+    /// The bar's inset from the card's left, top and bottom edges, px.
+    pub bar_inset: f64,
+    pub priority: ChartKanbanPriority,
+    /// The fill of a column's "over limit" cue (the status palette's critical).
+    pub over: String,
+}
+
+/// Priority bar colours: the status palette for the priorities that carry its meaning
+/// (urgent critical, high serious, medium warning), a neutral grey for low.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartKanbanPriority {
+    pub urgent: String,
+    pub high: String,
+    pub medium: String,
+    pub low: String,
+}
+
+/// User journeys: section bands over a score track over step cards; text in the theme's
+/// text inks.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChartJourney {
+    /// One step's column (its card's width), px.
+    pub step_width: f64,
+    /// Between steps, px.
+    pub step_gap: f64,
+    /// Between sections, beyond `step_gap`, px.
+    pub section_gap: f64,
+    /// A section band's fill: neutral, since the palette's colours name the actors.
+    pub band: String,
+    /// Text inset in a section band, px.
+    pub band_padding: f64,
+    pub name_size: f64,
+    /// Between score levels on the track, px.
+    pub level_gap: f64,
+    /// Above and below the track, px.
+    pub track_gap: f64,
+    /// Five colours for scores 1 to 5: a diverging ramp, negative to positive, its
+    /// neutral grey at 3.
+    pub ramp: Vec<String>,
+    pub dot_radius: f64,
+    /// The surface-coloured ring around a dot, px.
+    pub dot_ring: f64,
+    pub score_size: f64,
+    /// The line through the scores.
+    pub line_color: String,
+    pub line_width: f64,
+    /// A step card's fill.
+    pub card: String,
+    pub card_radius: f64,
+    pub padding_x: f64,
+    pub padding_y: f64,
+    pub label_size: f64,
+    /// An actor chip's side, px.
+    pub chip: f64,
+    pub chip_gap: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::CanvasConfig;
 
 /// The `diagram_type` values that make a payload a chart.
-pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel"];
+pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel", "kanban", "journey"];
 
 /// The chart kinds rdg draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +56,10 @@ pub enum ChartKind {
     Waterfall,
     /// Stages narrowing from the first, bars centred on one axis.
     Funnel,
+    /// Cards stacked in equal columns (a sprint board), with work-in-progress limits.
+    Kanban,
+    /// Steps of a user journey left to right under section bands, a 1–5 score track.
+    Journey,
 }
 
 /// True when the YAML names a chart kind in `diagram_type` (or its aliases `type`,
@@ -172,7 +176,7 @@ pub struct ChartPayload {
     /// Gantt: shade Saturdays and Sundays.
     #[serde(default)]
     pub weekends: bool,
-    /// Gantt: the tasks, grouped into named sections.
+    /// Gantt: the tasks, grouped into named sections. Journey: the steps, likewise.
     #[serde(default)]
     pub sections: Vec<GanttSection>,
     /// Gantt: the tasks as one list, each naming its `section` (or none).
@@ -199,9 +203,10 @@ pub struct ChartPayload {
     /// Heatmaps: the row labels, top to bottom.
     #[serde(default, deserialize_with = "scalar_labels")]
     pub rows: Vec<String>,
-    /// Heatmaps: the column labels, left to right.
-    #[serde(default, deserialize_with = "scalar_labels")]
-    pub columns: Vec<String>,
+    /// Heatmaps: the column labels, left to right (a label each). Kanban: the columns,
+    /// each a `name` with its `cards` (a bare label is an empty column).
+    #[serde(default)]
+    pub columns: Vec<ColumnDef>,
     /// Heatmaps: one list per row, one value per column; `null` is a cell with no data.
     /// Histograms: the raw numbers, one flat list (read as a single row).
     #[serde(default, deserialize_with = "rows_or_list")]
@@ -510,7 +515,7 @@ pub enum MindmapLayout {
     Right,
 }
 
-/// A named group of gantt tasks.
+/// A named group of gantt tasks or of journey steps (each kind refuses the other's).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GanttSection {
@@ -518,6 +523,139 @@ pub struct GanttSection {
     pub name: String,
     #[serde(default)]
     pub tasks: Vec<TaskDef>,
+    /// Journey: the section's steps, left to right.
+    #[serde(default)]
+    pub steps: Vec<JourneyStep>,
+}
+
+/// One step of a user journey: what the user does, how it felt (1 to 5) and who takes
+/// part.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JourneyStep {
+    #[serde(alias = "name", alias = "task", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// 1 (bad) to 5 (good); required, checked with the step's path.
+    #[serde(default)]
+    pub score: Option<f64>,
+    /// Who takes part: one name, or a list.
+    #[serde(default, alias = "actor", deserialize_with = "one_or_many")]
+    pub actors: Vec<String>,
+}
+
+/// One heatmap column label, or one kanban column with its cards. A bare label reads as
+/// a column with no cards.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColumnDef {
+    pub name: String,
+    pub cards: Vec<CardDef>,
+    /// Kanban: the work-in-progress limit, shown as `cards / wip`.
+    pub wip: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ColumnDefMap {
+    #[serde(alias = "title", deserialize_with = "scalar_label")]
+    name: String,
+    #[serde(default, deserialize_with = "cards")]
+    cards: Vec<CardDef>,
+    #[serde(default, alias = "limit")]
+    wip: Option<f64>,
+}
+
+impl<'de> Deserialize<'de> for ColumnDef {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let label = |name| ColumnDef { name, cards: Vec::new(), wip: None };
+        let map = |c: ColumnDefMap| ColumnDef { name: c.name, cards: c.cards, wip: c.wip };
+        d.deserialize_any(MapOrLabel { what: "a column: a label, or {name, cards, wip}", label, map, read: std::marker::PhantomData })
+    }
+}
+
+/// A mapping read as `M` (through the caller's deserializer, so an error keeps its path
+/// and line), or a bare label: `To do` is a column with no cards, `Fix login` a card.
+struct MapOrLabel<M, L, F> {
+    what: &'static str,
+    label: L,
+    map: F,
+    read: std::marker::PhantomData<fn() -> M>,
+}
+
+impl<'de, T, M: Deserialize<'de>, L: FnOnce(String) -> T, F: FnOnce(M) -> T> Visitor<'de> for MapOrLabel<M, L, F> {
+    type Value = T;
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(self.what)
+    }
+    fn visit_str<E: de::Error>(self, v: &str) -> std::result::Result<T, E> {
+        Ok((self.label)(v.to_string()))
+    }
+    fn visit_i64<E: de::Error>(self, v: i64) -> std::result::Result<T, E> {
+        Ok((self.label)(v.to_string()))
+    }
+    fn visit_u64<E: de::Error>(self, v: u64) -> std::result::Result<T, E> {
+        Ok((self.label)(v.to_string()))
+    }
+    fn visit_f64<E: de::Error>(self, v: f64) -> std::result::Result<T, E> {
+        Ok((self.label)(v.to_string()))
+    }
+    fn visit_bool<E: de::Error>(self, v: bool) -> std::result::Result<T, E> {
+        Ok((self.label)(v.to_string()))
+    }
+    fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> std::result::Result<T, A::Error> {
+        M::deserialize(de::value::MapAccessDeserializer::new(map)).map(self.map)
+    }
+}
+
+/// One kanban card; a bare label is a card with nothing else.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CardDef {
+    #[serde(alias = "title", alias = "name", deserialize_with = "scalar_label")]
+    pub label: String,
+    /// Tag pills: one tag, or a list.
+    #[serde(default, alias = "tags", deserialize_with = "one_or_many")]
+    pub tag: Vec<String>,
+    #[serde(default, alias = "assigned", alias = "owner", deserialize_with = "opt_scalar")]
+    pub assignee: Option<String>,
+    #[serde(default)]
+    pub priority: Option<Priority>,
+}
+
+/// A column's cards, each a mapping or a bare label.
+fn cards<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<CardDef>, D::Error> {
+    struct Card(CardDef);
+    impl<'de> Deserialize<'de> for Card {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+            let label = |label| Card(CardDef { label, tag: Vec::new(), assignee: None, priority: None });
+            d.deserialize_any(MapOrLabel { what: "a card: a label, or {label, tag, assignee, priority}", label, map: Card, read: std::marker::PhantomData })
+        }
+    }
+    Ok(Vec::<Card>::deserialize(d)?.into_iter().map(|c| c.0).collect())
+}
+
+/// A kanban card's priority, drawn as a bar in a status colour and written out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Priority {
+    #[serde(alias = "critical", alias = "highest", alias = "very high", alias = "blocker")]
+    Urgent,
+    High,
+    #[serde(alias = "normal", alias = "med")]
+    Medium,
+    #[serde(alias = "lowest", alias = "very low", alias = "minor")]
+    Low,
+}
+
+impl Priority {
+    /// The word printed on the card.
+    pub fn word(self) -> &'static str {
+        match self {
+            Priority::Urgent => "Urgent",
+            Priority::High => "High",
+            Priority::Medium => "Medium",
+            Priority::Low => "Low",
+        }
+    }
 }
 
 /// One gantt task (or milestone).
@@ -968,6 +1106,8 @@ impl ChartPayload {
             "histogram" => Ok(ChartKind::Histogram),
             "waterfall" => Ok(ChartKind::Waterfall),
             "funnel" => Ok(ChartKind::Funnel),
+            "kanban" => Ok(ChartKind::Kanban),
+            "journey" => Ok(ChartKind::Journey),
             other => anyhow::bail!("`{other}` is not a chart kind ({})", CHART_KINDS.join(", ")),
         }
     }
@@ -1039,14 +1179,28 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "weekends": { "type": "boolean", "default": false, "description": "Gantt: shade Saturdays and Sundays" },
     "sections": {
       "type": "array",
-      "description": "Gantt: named groups of tasks, in order; each section takes a palette colour",
+      "description": "Gantt: named groups of tasks, in order; each section takes a palette colour. Journey: named groups of steps, left to right",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["name"],
         "properties": {
           "name": { "type": ["string", "number"] },
-          "tasks": { "type": "array", "items": { "$ref": "#/definitions/gantt_task" } }
+          "tasks": { "type": "array", "items": { "$ref": "#/definitions/gantt_task" } },
+          "steps": {
+            "type": "array",
+            "description": "Journey: the section's steps, left to right",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "score"],
+              "properties": {
+                "label": { "type": ["string", "number"], "description": "What the user does" },
+                "score": { "type": "integer", "minimum": 1, "maximum": 5, "description": "How it felt: 1 (bad) to 5 (good), 3 neutral" },
+                "actors": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Who takes part (a legend colour each, at most 8)" }
+              }
+            }
+          }
         }
       }
     },
@@ -1085,7 +1239,39 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "link_color": { "type": "string", "enum": ["source", "target", "neutral"], "default": "source", "description": "Sankey: a band takes its source node's colour, its target's, or the neutral grey" },
     "units": { "type": "string", "description": "Sankey and treemaps: written after every value in the labels (users, USD)" },
     "rows": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: row labels, top to bottom" },
-    "columns": { "type": "array", "items": { "type": ["string", "number"] }, "description": "Heatmaps: column labels, left to right (keep them short: they never rotate)" },
+    "columns": {
+      "type": "array",
+      "description": "Heatmaps: column labels, left to right (keep them short: they never rotate). Kanban: the columns, left to right, each a name with its cards",
+      "items": {
+        "anyOf": [
+          { "type": ["string", "number"] },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": ["string", "number"], "description": "Kanban: the column's name" },
+              "wip": { "type": "integer", "minimum": 1, "description": "Kanban: the work-in-progress limit, shown as cards / wip; over it the header says so" },
+              "cards": {
+                "type": "array",
+                "description": "Kanban: the column's cards, top to bottom",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label"],
+                  "properties": {
+                    "label": { "type": ["string", "number"], "description": "The card's text, wrapped" },
+                    "tag": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Tag pill(s), each tag a palette tint" },
+                    "assignee": { "type": ["string", "number"], "description": "Who owns it, a muted line" },
+                    "priority": { "type": "string", "enum": ["urgent", "high", "medium", "low"], "description": "A bar on the card's left edge in a status colour, and the word" }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
     "values": { "type": "array", "items": { "anyOf": [{ "type": "array", "items": { "type": ["number", "null"] } }, { "type": "number" }] }, "description": "Heatmaps: one list per row, one value per column; null is a cell with no data (drawn empty and outlined). Histograms: the raw numbers, one flat list" },
     "scale": { "type": "string", "enum": ["sequential", "diverging"], "default": "sequential", "description": "Heatmaps: one hue light to dark (sequential), or two hues either side of a neutral midpoint (diverging)" },
     "midpoint": { "type": "number", "default": 0, "description": "Heatmaps, diverging: the value drawn in the neutral colour" },
@@ -1185,7 +1371,7 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     },
 "##;
 
-const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel"] } }, "required": ["diagram_type"] },
+const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "enum": ["bar", "column", "line", "area", "pie", "donut", "gantt", "timeline", "mindmap", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel", "kanban", "journey"] } }, "required": ["diagram_type"] },
   "then": {
     "allOf": [
       { "if": { "properties": { "diagram_type": { "enum": ["bar", "column"] } } }, "then": { "anyOf": [{ "required": ["categories", "series"] }, { "required": ["data"] }] } },
@@ -1205,7 +1391,9 @@ const SCHEMA_REQUIRED: &str = r##"  "if": { "properties": { "diagram_type": { "e
       { "if": { "properties": { "diagram_type": { "enum": ["radar"] } } }, "then": { "required": ["axes", "series"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["histogram"] } } }, "then": { "required": ["values"] } },
       { "if": { "properties": { "diagram_type": { "enum": ["waterfall"] } } }, "then": { "required": ["steps"] } },
-      { "if": { "properties": { "diagram_type": { "enum": ["funnel"] } } }, "then": { "anyOf": [{ "required": ["data"] }, { "required": ["steps"] }] } }
+      { "if": { "properties": { "diagram_type": { "enum": ["funnel"] } } }, "then": { "anyOf": [{ "required": ["data"] }, { "required": ["steps"] }] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["kanban"] } } }, "then": { "required": ["columns"] } },
+      { "if": { "properties": { "diagram_type": { "enum": ["journey"] } } }, "then": { "required": ["sections"] } }
     ]
   },
   "else": { "required": ["nodes", "edges"] },
@@ -1397,7 +1585,8 @@ mod tests {
     fn a_heatmap_payload_reads_its_matrix_with_nulls() {
         let p = ChartPayload::from_yaml("diagram_type: heatmap\nrows: [Mon, 2]\ncolumns: [\"00\", \"06\"]\nvalues: [[1, null], [2.5, 3]]\nscale: diverging\nmidpoint: 1\nformat: \"~s\"\nlegend_title: Deploys\n").unwrap();
         assert_eq!(p.kind().unwrap(), ChartKind::Heatmap);
-        assert_eq!((p.rows.as_slice(), p.columns.as_slice()), (&["Mon".to_string(), "2".into()][..], &["00".to_string(), "06".into()][..]));
+        assert_eq!(p.rows, ["Mon", "2"]);
+        assert_eq!(p.columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["00", "06"]);
         assert_eq!(p.values, [vec![Some(1.0), None], vec![Some(2.5), Some(3.0)]]);
         assert_eq!((p.scale, p.midpoint, p.format), (ColorScale::Diverging, Some(1.0), Some(NumberFormat::Si)));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: heatmap\nscale: divergng\n").unwrap_err());
@@ -1534,5 +1723,33 @@ data: {Visit: 10}
 steps: [{label: a, totl: true}]
 ").unwrap_err());
         assert!(e.contains("did you mean `total`"), "{e}");
+    }
+
+    #[test]
+    fn a_kanban_payload_reads_columns_and_cards_as_maps_or_bare_labels() {
+        let p = ChartPayload::from_yaml("diagram_type: kanban\ncolumns:\n  - name: Doing\n    limit: 3\n    cards:\n      - Fix login\n      - {title: Ship, tags: [web, api], owner: Ana, priority: critical}\n  - Done\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Kanban);
+        assert_eq!((p.columns[0].name.as_str(), p.columns[0].wip, p.columns[1].name.as_str()), ("Doing", Some(3.0), "Done"));
+        let c = &p.columns[0].cards;
+        assert_eq!((c[0].label.as_str(), c[0].tag.len(), c[0].priority), ("Fix login", 0, None));
+        assert_eq!((c[1].tag.clone(), c[1].assignee.as_deref(), c[1].priority), (vec!["web".to_string(), "api".to_string()], Some("Ana"), Some(Priority::Urgent)));
+        // A typo deep in a card keeps its path and line, with the hint.
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: kanban\ncolumns:\n  - name: A\n    cards:\n      - {label: x, asignee: Bo}\n").unwrap_err());
+        assert!(e.contains("columns[0].cards[0]: unknown field `asignee` (at line 5") && e.contains("did you mean `assignee`"), "{e}");
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: kanban\ncolumns: [{name: A, wipp: 3}]\n").unwrap_err());
+        assert!(e.contains("columns[0]: unknown field `wipp`") && e.contains("did you mean `wip`"), "{e}");
+    }
+
+    #[test]
+    fn journey_steps_share_the_gantt_sections_and_keep_both_hints() {
+        let p = ChartPayload::from_yaml("diagram_type: journey\nsections:\n  - name: Sign up\n    steps:\n      - {label: Find it, score: 4, actors: [Admin, IT]}\n      - {task: Pay, score: 2, actor: Admin}\n").unwrap();
+        assert_eq!(p.kind().unwrap(), ChartKind::Journey);
+        let st = &p.sections[0].steps;
+        assert_eq!((st[0].score, st[0].actors.len(), st[1].label.as_str(), st[1].actors.clone()), (Some(4.0), 2, "Pay", vec!["Admin".to_string()]));
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: journey\nsections:\n  - name: A\n    steps: [{label: x, scroe: 3}]\n").unwrap_err());
+        assert!(e.contains("sections[0].steps[0]: unknown field `scroe`") && e.contains("did you mean `score`"), "{e}");
+        // A gantt's typo still points at `tasks`.
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: gantt\nsections:\n  - name: A\n    taks: []\n").unwrap_err());
+        assert!(e.contains("did you mean `tasks`"), "{e}");
     }
 }

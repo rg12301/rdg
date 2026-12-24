@@ -4962,3 +4962,108 @@ evaluation of radial visualization solutions for composite indicators", *IEEE TV
 `a_radar_refuses_what_its_shape_would_misstate` (rdg-chart),
 `radar_axes_are_names_or_a_name_with_its_own_max` (rdg-schema),
 `test_radar_chart_renders_to_svg_and_drawio` (cli).
+
+## 219. A kanban board is equal lanes of stacked cards, its limits said in words (2026-12-24)
+
+A kanban board (`diagram_type: kanban`) is `columns`, each a `name` with its `cards`
+and an optional work-in-progress limit `wip`; a bare label is a column with no cards,
+and a bare label among the cards a card with nothing but its label. A card has a
+`label`, optional `tag` pills (one or a list), an `assignee` and a `priority`
+(`urgent`, `high`, `medium`, `low`, with the usual synonyms: `critical`, `blocker`,
+`normal`, `minor`). The two common boards, Jira's and Trello's, and Mermaid's `kanban`
+draw the same thing: equal columns side by side, a header with the column's name and
+count, cards stacked in the author's order. rdg draws that, and nothing it does not
+know: it never reorders cards, wraps the board onto a second row, or scrolls a column.
+
+Every column is `kanban.width` wide (248 px), or wider when a single word of a label,
+a tag or a header with its count could not fit; all columns are as wide as the widest,
+so the eye reads lanes, not sizes. They share one header height (a name wraps when its
+count needs the room, and every header grows to the tallest) so the first cards line
+up across the board, and one height, the tallest stack's: a tall column makes a tall
+board, which is the honest picture of a column with too much in it. A card stacks its
+tag pills (each tag a `tag_tint` share of its palette slot over the card, in order of
+first use, so `payments` is one colour on every card; tags past the palette share the
+neutral grey, with a warning), the label wrapped to the card's inner width with
+`rdg_layout::wrap_label`, and a muted line with the assignee at the left and the
+priority's word at the right. Text is in the text inks, never in a tag's colour.
+
+A limit shows in the header as `cards / wip`. A column over it does not say so by
+colour alone: the count becomes a pill in the status palette's critical colour that
+reads "4 / 3 over limit", and the report adds an advisory naming how many columns are
+over. Priority is the status palette's job, used only for the meanings its colours
+hold: urgent is critical, high serious, medium warning, and low a neutral grey (green
+means "good", which a low priority is not). It draws as a `bar_width` bar inset along
+the card's left edge, the Jira and Linear habit, and is written out on the muted line,
+so the bar is never the only cue.
+
+In draw.io a column is a `swimlane` container whose header is the column's name, and
+each card a container cell inside it holding its bar, pills and muted line as child
+cells, their geometry relative to their parent: drag a card and its tags come with it,
+drag a column and its cards do. The scene carries this as a new `Frame` primitive, a
+card with a header height and the indices of the items it holds; the SVG writer draws
+it as a card, the draw.io writer as the container, and a frame's members must come
+after it in the scene so every parent is written before its children.
+
+Measured on the example: the sprint board (4 columns, 13 cards, In progress at 4 of
+3) draws 1,076 × 584 px. At the first width (232 px) "In progress" wrapped beside its
+over-limit pill; the theme width went to 248. Sources: Mermaid `kanban` syntax and
+its open requests (priority, assignee, tickets); Jira and Trello board layouts; Linear
+priority markers; Anderson (2010), *Kanban*, on work-in-progress limits; the dataviz
+method's status palette (never colour alone) and text-ink rules. Test:
+`columns_are_equal_lanes_with_their_cards_stacked_inside`,
+`a_column_over_its_limit_says_so_in_words`,
+`bad_columns_name_their_path_and_heatmaps_refuse_cards` (rdg-chart),
+`a_kanban_payload_reads_columns_and_cards_as_maps_or_bare_labels` (rdg-schema),
+`a_frame_is_a_container_whose_members_are_its_children` (rdg-render-drawio),
+`test_kanban_renders_lanes_and_cards_and_names_a_bad_limit` (cli).
+
+## 220. A user journey scores each step on one track, in words and colour (2026-12-24)
+
+A user journey (`diagram_type: journey`) is `sections` of `steps`, each step a
+`label`, a `score` from 1 (bad) to 5 (good) and the `actors` taking part. It is
+Mermaid's `journey`, the one diagram of its kind with a text syntax, and rdg keeps its
+model while fixing what its users ask for: Mermaid draws faces whose meaning is the
+face, actors as coloured circles with no legend beside the step, and a score with no
+number. Here the steps run left to right in equal columns (`step_width`), `step_gap`
+apart and `section_gap` between sections, under one band per section with its name;
+the bands are a neutral fill, because the palette's colours already name the actors.
+
+Under the bands is the score track: five levels, 5 at the top and 1 at the bottom,
+`level_gap` apart, with grid lines in the chart's grid colour and the level numbers on
+the left in the axis ink. A line in `line_color` runs through every step's score in
+order, and each step has a dot on it coloured by a five-step diverging ramp, red at 1
+through a neutral grey at 3 to blue at 5 (the dataviz method's rule: two hues and a
+grey midpoint, never a hue in the middle; red and blue, not red and green, for colour
+vision deficiency). The dot has a ring of the canvas colour where the line meets it,
+and its score is printed inside it in the ink that reads on its fill, so the number
+is there for anyone who cannot tell the colours apart. Position on the track is the
+primary encoding, colour the second, text the third.
+
+Under the track each step is a card: its label wrapped and centred, then a chip per
+actor in the actor's palette colour, hatched in the mono themes, in order of first
+appearance, named in the legend. Cards share one height. A score that is missing, not
+a whole number or outside 1..5 is an error naming the step ("step `Pay` scores 7,
+outside 1..5", at `sections[1].steps[0].score`); more actors than the palette has
+colours is an error with a hint to fold the rest.
+
+`sections` is a gantt's field too (a list of named sections with their `tasks`). A
+journey reuses the same section type with a `steps` list beside `tasks` rather than a
+new top-level field, so `sections` means one thing in the schema: a named group of a
+chart's items. Each kind refuses the other's list (`sections[0].steps` on a gantt is
+"a journey field"), and a gantt's own parsing, warnings and "did you mean" hints are
+unchanged (a `taks` typo still offers `tasks`). In draw.io a step card is a container
+holding its actor chips.
+
+Measured on the example: the onboarding journey (3 sections, 8 steps, 3 actors)
+draws 1,165 × 421 px. The ramp is checked by eye against the light, dark and mono
+surfaces rather than by the categorical validator, which, by design, fails a grey
+midpoint on its chroma floor; the printed score is the relief. Sources: Mermaid
+`journey` syntax and its issues (actor legend, score shown as text); Nielsen Norman
+Group, "Journey mapping 101"; the dataviz method's diverging-palette and
+never-colour-alone rules. Test:
+`scores_sit_on_their_level_in_the_ramp_colour_with_the_number_printed`,
+`each_step_card_holds_a_chip_per_actor_named_in_the_legend`,
+`a_score_outside_one_to_five_names_its_step`,
+`gantt_and_journey_sections_refuse_each_others_lists` (rdg-chart),
+`journey_steps_share_the_gantt_sections_and_keep_both_hints` (rdg-schema),
+`test_journey_renders_its_score_track_and_names_a_bad_score` (cli).

@@ -48,3 +48,5 @@ chart:
   tree: {fill: "#ececec", line_color: "#737373"}
   gitgraph: {label_color: "#0a0a0a", id_color: "#525252", tag_fill: "#e5e5e5", tag_color: "#0a0a0a", pick_color: "#737373"}
   waterfall: {increase: "#a3a3a3", decrease: "#525252", total: "#262626"}
+  kanban: {lane: "#f0f0f0", priority: {urgent: "#0a0a0a", high: "#525252", medium: "#a3a3a3", low: "#d4d4d4"}, over: "#0a0a0a"}
+  journey: {band: "#d4d4d4", ramp: ["#737373", "#b1b1b1", "#d4d4d4", "#8a8a8a", "#262626"], line_color: "#737373", card: "#ececec"}

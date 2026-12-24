@@ -190,6 +190,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         match &mut item.shape {
             Shape::Link(l) => (l.from, l.to) = (l.from + base, l.to + base),
             Shape::Arrow(a) => (a.from, a.to) = (a.from.map(|i| i + base), a.to.map(|i| i + base)),
+            Shape::Frame(f) => f.members.iter_mut().for_each(|m| *m += base),
             _ => {}
         }
         items.push(item);
