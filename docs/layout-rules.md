@@ -4269,3 +4269,52 @@ jog short of its trunk's turn). On the diagram-types branch only observability c
 the trunk, the dot and Tempo's branch share x 1295. Test:
 `lineup::tests::a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it`
 (rdg-render-core).
+
+## 111. A decision corner carries one arrow (2026-12-24)
+
+A diamond's faces are its four corners (`port_range` gives each one point), and a
+flowchart reads them as ports: the arrow comes in at the entry vertex and each branch
+leaves by a corner of its own, labelled beside it (ISO 5807). The channel router chose
+each end's face alone (`side_faces`): a lane beyond the box's side turns the end onto
+that side, with no margin on a diamond. In loan approval, arrow 9 from "Senior credit
+review" ran down beside the "Approved?" diamond and came in at its left corner
+(x 211, y 972), and the red "no" branch to "Reject (credit)" left the same corner, so
+the two shared 45 px of line (x 211 to 166) and the "no" label stood above on a stub,
+away from its branch. The search router already kept them apart (a taken port costs
+400), but the channel router's plan won the judge, and the self-review's congested
+corridor warning did not stop the drawing.
+
+After the channel router's first phase, `channels::free_shared_corners` holds every
+decision corner to one arrow end; only the entry vertex (the top, in the flow's frame)
+takes several, and only arrivals:
+
+- an arrival that took a side corner another end uses drops in on the top vertex
+  instead, beside the other arrivals, when no branch leaves there;
+- an end that still shares a corner (an arrival at a branch's corner, a branch at the
+  top, a second branch at one corner) leaves the channel plan: branches keep a corner
+  before arrivals, and of two branches the one whose target lies nearest keeps it.
+  The composite plan routes the others with the search router, which keeps corners
+  apart, and the judge picks as before.
+
+The search router, the later passes and the judge are unchanged: a corner term in the
+search (an end on a corner another end holds) and one in the judge (each end past the
+first, as a crossing) each changed none of the 54 drawings, and the search term moved
+a probe's arrival off the entry vertex, so neither was kept. Where every free corner
+costs a detour (a decision with one arrival and three branches all to one side), the
+search still lets two branches share a corner, as it did before.
+
+A count of corners carrying more than one arrow end (arrivals joining at the top
+excepted) over the 54 bundled drawings went from 2 to 1; the one left is lld's
+`review_loop`, whose two edges name `source_port: bottom`. Two drawings change. Loan
+approval: arrow 9 runs across under "Senior credit review" and joins arrow 8 at the
+top vertex, and "no" leaves the left corner alone with its label beside it (one bend
+and 70 px of arrow more, the page 3 px narrower). Incident triage: the channel plan had put
+"Acknowledged in 5 min?"'s "yes" branch and "repage" arrival on the "no" branch's
+bottom corner and lost to the search's; those two are now searched, the composite plan
+wins, and "Attach to open incident" comes into "Close incident" from the side
+instead of looping under it (three bends, two hooks and 296 px of arrow less, the page
+25 by 24 px smaller). Crossings stay at 194 over the set. Same CPU time over the harness
+(28.1 s against 28.3 s at HEAD). Test: `channels::tests::a_decision_corner_carries_one_arrow`
+(rdg-render-core: a loan-like flowchart through the whole review; it fails on the old
+router, whose "Score band?" sends two branches out of its left corner and whose
+"Approved?" takes arrow and branch at its left).

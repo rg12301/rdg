@@ -104,6 +104,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     onto the turn, so trunk and branch are one line through the dot instead of a
     sideways step (observability's "query" fan-out on the diagram-types branch);
     docs section 150.
+  - *A decision corner carries one arrow*: an arrow and a branch, or two branches, no
+    longer meet at one corner of a diamond and read as one line; an arrival that took a
+    branch's corner comes in at the top vertex beside the other arrivals, and each
+    branch keeps its corner and its label (loan approval's arrow 9 and its red "no"
+    branch, incident triage's "Close incident" no longer looped under);
+    docs section 111.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

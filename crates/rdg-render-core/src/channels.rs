@@ -515,6 +515,7 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             Kind::Lateral => plan_lateral(&ctx, w),
         }
     }
+    free_shared_corners(&ctx, &mut work);
 
     // --- Phase B: pack the lanes of every gutter a pitch apart ------------------------
     pack_lanes(&ctx, &mut work);
@@ -621,6 +622,81 @@ fn plan_down(ctx: &Ctx, w: &mut Work) {
         }
     }
     side_faces(ctx, w);
+}
+
+/// A decision's corner carries one arrow end (docs section 111); only its entry vertex
+/// (the top, in the flow frame) takes several, and then only arrivals: an arrow
+/// arriving where a branch leaves, or two branches leaving by one corner, read as one
+/// line. An arrival that took a side corner another end uses drops in on the top
+/// instead, beside the other arrivals; an end that still shares a corner (an arrival
+/// at a branch's corner, a branch at the top, a second branch) is left to the search
+/// router, which keeps corners apart.
+fn free_shared_corners(ctx: &Ctx, work: &mut [Work]) {
+    let corner = |n: NodeIndex| matches!(crate::style::outline_of(&ctx.compiled.graph[n], ctx.tokens), crate::style::Outline::Diamond);
+    // Every end on a corner: (work, leaves).
+    let ends = |work: &[Work]| {
+        let mut m: HashMap<(NodeIndex, Side), Vec<(usize, bool)>> = HashMap::new();
+        for (k, w) in work.iter().enumerate().filter(|(_, w)| !w.failed) {
+            for (n, side, leaves) in [(w.s, w.exit.0, true), (w.t, w.entry.0, false)] {
+                if corner(n) {
+                    m.entry((n, side)).or_default().push((k, leaves));
+                }
+            }
+        }
+        m
+    };
+    let shared = |side: Side, list: &[(usize, bool)]| list.len() > 1 && (side != Side::Top || list.iter().any(|&(_, leaves)| leaves));
+    for k in 0..work.len() {
+        let w = &work[k];
+        if w.failed || w.kind != Kind::Down || w.entry.0 == Side::Top || !corner(w.t) {
+            continue;
+        }
+        let m = ends(work);
+        let top_branches = m.get(&(w.t, Side::Top)).is_some_and(|l| l.iter().any(|&(_, leaves)| leaves));
+        if top_branches || !m.get(&(w.t, w.entry.0)).is_some_and(|l| shared(w.entry.0, l)) {
+            continue;
+        }
+        let w = &mut work[k];
+        w.lanes.clear();
+        w.exit = (Side::Bottom, (w.sr.cx(), w.sr.y1));
+        w.entry = (Side::Top, (w.tr.cx(), w.tr.y0));
+        w.pinned_entry = true;
+        plan_down(ctx, w);
+    }
+    // In a fixed order, each corner judged on the ends no earlier corner gave up.
+    let mut corners: Vec<_> = ends(work).into_iter().collect();
+    corners.sort_by_key(|((n, side), _)| (n.index(), *side as u8));
+    for ((n, side), list) in corners {
+        let list: Vec<(usize, bool)> = list.into_iter().filter(|&(k, _)| !work[k].failed).collect();
+        if !shared(side, &list) {
+            continue;
+        }
+        // Arrivals give way to branches, except at the top; of several ends of a kind
+        // the one whose other end lies nearest the corner keeps it.
+        let r = ctx.nodes[&n];
+        let at = match side {
+            Side::Top => (r.cx(), r.y0),
+            Side::Bottom => (r.cx(), r.y1),
+            Side::Left => (r.x0, (r.y0 + r.y1) / 2.0),
+            Side::Right => (r.x1, (r.y0 + r.y1) / 2.0),
+        };
+        let reach = |&(k, leaves): &(usize, bool)| {
+            let o = if leaves { work[k].tr } else { work[k].sr };
+            (o.cx() - at.0).abs() + ((o.y0 + o.y1) / 2.0 - at.1).abs()
+        };
+        let keep = list
+            .iter()
+            .filter(|&&(_, leaves)| side != Side::Top || !leaves)
+            .min_by(|a, b| b.1.cmp(&a.1).then(reach(a).total_cmp(&reach(b))))
+            .map(|&(k, _)| k);
+        for &(k, leaves) in &list {
+            if (side == Side::Top && !leaves) || Some(k) == keep {
+                continue;
+            }
+            debug_fail(ctx, &work[k], "shares a decision's corner");
+            work[k].failed = true;
+        }
+    }
 }
 
 /// Swaps a `Down` edge's bottom exit for a side exit when its first line lies beyond
@@ -1774,6 +1850,32 @@ mod tests {
         let p = plan(&compiled, &plans, "b", "a");
         assert_eq!((p.src_side, p.dst_side), (Side::Top, Side::Bottom), "{p:?}");
         assert!(p.waypoints.is_empty(), "{:?}", p.waypoints);
+    }
+
+    #[test]
+    fn a_decision_corner_carries_one_arrow() {
+        // Two reviews feed `Approved?` from the left and its "no" branch leaves to the
+        // left as well; `Score band?` sends two branches down to its left. Each corner
+        // carries one arrow end; only arrivals may join at the top vertex.
+        let yaml = "diagram_type: flowchart\nnodes:\n  - {id: s, label: Score band?, type: decision}\n  - {id: a, label: Senior review, type: service}\n  - {id: b, label: Manual review, type: service}\n  - {id: c, label: Auto approve, type: service}\n  - {id: d, label: Approved?, type: decision}\n  - {id: r, label: Reject, type: end}\n  - {id: o, label: Offer, type: service}\nedges:\n  - {from: s, to: a, label: low}\n  - {from: s, to: b, label: medium}\n  - {from: s, to: c, label: high}\n  - {from: a, to: d}\n  - {from: b, to: d}\n  - {from: c, to: o}\n  - {from: d, to: o, label: \"yes\"}\n  - {from: d, to: r, label: \"no\"}\n";
+        let compiled = rdg_graph::build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        // Per decision corner, whether each arrow end on it leaves there.
+        let mut ends: HashMap<(String, Side), Vec<bool>> = HashMap::new();
+        for (&e, p) in &r.edge_plans {
+            let (s, t) = compiled.graph.edge_endpoints(e).unwrap();
+            let (s, t) = if compiled.graph[e].reversed { (t, s) } else { (s, t) };
+            for (n, side, leaves, port) in [(s, p.src_side, true, p.start.is_none()), (t, p.dst_side, false, p.junction.is_none())] {
+                if port && compiled.graph[n].node_type == "decision" {
+                    ends.entry((compiled.graph[n].id.clone(), side)).or_default().push(leaves);
+                }
+            }
+        }
+        for ((n, side), leaves) in &ends {
+            assert!(leaves.len() == 1 || (*side == Side::Top && leaves.iter().all(|&l| !l)), "{n}'s {side:?} corner carries {leaves:?}: {ends:?}");
+        }
     }
 
     #[test]
