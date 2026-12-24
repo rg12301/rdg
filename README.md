@@ -28,6 +28,16 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — features**:
+  - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
+    "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
+    and its neighbours stay while the rest fades; a click or Enter pins it, Esc or a
+    background click clears; arrows get wide invisible hit areas, focused items are
+    raised over anything covering them, and each node and arrow carries a tooltip
+    (heading, technology, `metadata`) and an accessible name. A scoped style and
+    script of about 3 KB, no fetches; on, the SVG draws the same picture at rest and
+    the .drawio is unchanged; off, every output is byte for byte as before; docs
+    section 300.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the
@@ -882,6 +892,7 @@ rdg [OPTIONS] [INPUT]
       --strict               Exit 1 if layout anomalies remain (the file is still written)
       --no-polish            Skip the final polish pass
       --svg-engine <ENGINE>  auto | drawio | native [default: auto]
+      --interactive          SVG: hover/click highlight + tooltips (as `interactive: true`)
       --design-config <FILE> Design-token overrides (spacing unit, font size, thresholds)
 ```
 

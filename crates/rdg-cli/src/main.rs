@@ -109,6 +109,11 @@ struct Cli {
     #[arg(long, default_value = "auto")]
     svg_engine: String,
 
+    /// SVG: turn on the recommended interactive effects (highlight + tooltips), in
+    /// addition to the YAML's `interactive:`; renders with the native engine.
+    #[arg(long)]
+    interactive: bool,
+
     /// Exit 1 if layout anomalies (overlaps, arrows through nodes, …) remain; the file is still written.
     #[arg(long)]
     strict: bool,
@@ -289,6 +294,9 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     // which needs the compiled graph. `build_graph` only depends on `payload`, so
     // nothing else here needed to move with it.
     let mut compiled = build_graph(&payload)?;
+    if cli.interactive {
+        compiled.interactive = compiled.interactive.union(rdg_schema::Interactive::RECOMMENDED);
+    }
     rdg_render_core::look::prepare_graph(&theme, &mut compiled);
     if compiled.had_cycles {
         report.warning("cycles in the graph were broken automatically (some arrows point against the flow)");
@@ -477,14 +485,19 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             .context("draw.io XML rendering failed")?;
 
         let mut rendered_exact_drawio = false;
-        if cli.svg_engine != "native" {
+        // The draw.io export cannot carry interactive effects (docs section 300).
+        let interactive = compiled.interactive.any();
+        if interactive && cli.svg_engine != "native" {
+            report.note("→  interactive effects: rendered with the native SVG engine (the draw.io export cannot carry them)");
+        }
+        if cli.svg_engine != "native" && !interactive {
             if let Some(()) = try_export_svg_via_drawio_cli(&drawio_xml, output_path, theme.mode == rdg_render_core::theme::Mode::Dark) {
                 rendered_exact_drawio = true;
             }
         }
 
         if !rendered_exact_drawio {
-            if cli.svg_engine == "drawio" {
+            if cli.svg_engine == "drawio" && !interactive {
                 anyhow::bail!(
                     "Exact draw.io export was requested (--svg-engine=drawio), but drawio CLI is not installed or failed"
                 );

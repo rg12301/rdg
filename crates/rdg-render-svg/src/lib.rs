@@ -4,6 +4,7 @@
 //! [`Theme`], through the looks resolved in `rdg_render_core::look` — the same ones the
 //! draw.io backend uses, so both outputs agree.
 
+mod interactive;
 mod path;
 mod sequence;
 
@@ -197,22 +198,30 @@ pub fn render_svg(
     let canvas_w = canvas_w.max(tokens.px(15.0));
     let canvas_h = canvas_h.max(tokens.px(12.5));
 
+    // The interactive structure (docs section 300): ids, layers and item groups, only
+    // when an effect is on; off, nothing below writes a byte of it.
+    let fx = compiled.interactive;
+    let root = fx.any().then(|| interactive::root_id(compiled));
+    let on = root.is_some();
+    let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
+    let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
+
     let mut buf = Vec::with_capacity(16384);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
     w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
-    open(
-        &mut w,
-        "svg",
-        &[
-            ("xmlns", "http://www.w3.org/2000/svg".into()),
-            ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
-            ("version", "1.1".into()),
-            ("width", format!("{}", canvas_w.round())),
-            ("height", format!("{}", canvas_h.round())),
-            ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
-            ("font-family", f.family.clone()),
-        ],
-    )?;
+    let mut root_attrs = vec![
+        ("xmlns", "http://www.w3.org/2000/svg".into()),
+        ("xmlns:xlink", "http://www.w3.org/1999/xlink".into()),
+        ("version", "1.1".into()),
+        ("width", format!("{}", canvas_w.round())),
+        ("height", format!("{}", canvas_h.round())),
+        ("viewBox", format!("0 0 {} {}", canvas_w.round(), canvas_h.round())),
+        ("font-family", f.family.clone()),
+    ];
+    if let Some(id) = &root {
+        root_attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "diagram".into())]);
+    }
+    open(&mut w, "svg", &root_attrs)?;
 
     // --- Resolve edges first: their looks decide which markers exist -------------
     let mut markers = Markers::default();
@@ -252,6 +261,9 @@ pub fn render_svg(
         ))))?;
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
+    if let Some(id) = root.as_deref().filter(|_| fx.highlight) {
+        interactive::write_highlight(&mut w, id, &theme.text.primary)?;
+    }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
     if theme.canvas.grid.is_some() {
@@ -293,9 +305,13 @@ pub fn render_svg(
     let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     let (inset_x, inset_y) = rdg_layout::groups::group_title_inset(tokens);
     let (icon_size, icon_gap) = rdg_layout::groups::group_icon_size(tokens);
+    layer(&mut w, "rdg-groups")?;
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let look = group_look(theme, group);
+        if on {
+            open(&mut w, "g", &[("class", "rdg-group".into()), ("data-group", group.id.clone())])?;
+        }
         let mut attrs = vec![
             ("x", f1(gx)),
             ("y", f1(gy)),
@@ -334,7 +350,11 @@ pub fn render_svg(
             }
             text_el(&mut w, &title_attrs, line)?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
     // --- Edges (under nodes) -----------------------------------------------------------
     // Line jumps: when the diagram has crossings to spare (or the theme asks), a
@@ -358,8 +378,19 @@ pub fn render_svg(
     let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.pts.as_slice())).collect();
     let head_len = |e: &EdgeDraw| (if e.tail.is_some() { theme.edge.head_size } else { 0.0 }, if e.head.is_some() { theme.edge.head_size } else { 0.0 });
     let strokes = trunk::strokes(&paths, edge_plans, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
+    let drawn: Vec<EdgeIndex> = edges.iter().map(|(i, _)| *i).collect();
+    // Where each drawn stroke starts and ends: a junction dot belongs to every arrow
+    // with a stroke ending at it.
+    let mut stroke_ends: Vec<(EdgeIndex, (f64, f64))> = Vec::new();
+    layer(&mut w, "rdg-edges")?;
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
+        if let Some(id) = &root {
+            open(&mut w, "g", &edge_attrs(compiled, e_idx, id))?;
+            if fx.tooltips {
+                tooltip(&mut w, &edge_words(compiled, e_idx, " → "))?;
+            }
+        }
         let jumps: Vec<(f64, f64)> = if jumps_on {
             edges.iter().enumerate().filter(|(o, _)| *o != k).flat_map(|(_, (_, other))| rdg_render_core::polish::crossing_points(&e.pts, &other.pts)).collect()
         } else {
@@ -383,6 +414,7 @@ pub fn render_svg(
                 continue;
             }
             let n = pts.len();
+            stroke_ends.extend([(e_idx, pts[0]), (e_idx, pts[n - 1])]);
             let corners: Vec<f64> = if own.len() == 1 { radii.clone() } else { pts[1..n - 1].iter().map(|&p| radius_at(p)).collect() };
             let d = path::build_with_radii(&pts, &corners, &jumps, tokens.px(path::JUMP_RADIUS));
             let weight = if s.heavy { theme.edge.trunk_width } else { 1.0 };
@@ -404,27 +436,72 @@ pub fn render_svg(
             }
             el(&mut w, "path", &attrs)?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
+    layer(&mut w, "rdg-dots")?;
     for (j, e) in &dots {
-        el(&mut w, "circle", &[("cx", f1(j.0)), ("cy", f1(j.1)), ("r", f1(e.look.width + 2.0)), ("fill", e.look.color.clone())])?;
+        let mut attrs = vec![("cx", f1(j.0)), ("cy", f1(j.1)), ("r", f1(e.look.width + 2.0)), ("fill", e.look.color.clone())];
+        if on {
+            let mut at: Vec<usize> = stroke_ends.iter().filter(|(_, p)| (p.0 - j.0).abs() < 0.5 && (p.1 - j.1).abs() < 0.5).map(|(i, _)| i.index()).collect();
+            at.sort_unstable();
+            at.dedup();
+            attrs.extend([("class", "rdg-dot".into()), ("data-edges", at.iter().map(|k| format!("e{k}")).collect::<Vec<_>>().join(" "))]);
+        }
+        el(&mut w, "circle", &attrs)?;
     }
+    end_layer(&mut w)?;
 
     // --- Nodes ---------------------------------------------------------------------------
     let mut icon_n = 0usize;
+    layer(&mut w, "rdg-nodes")?;
     for node_idx in compiled.graph.node_indices() {
         let nd = &compiled.graph[node_idx];
         let Some(nl) = layout.positions.get(&node_idx) else { continue };
         let look = node_look(theme, nd);
         icon_n += 1;
+        if let Some(id) = &root {
+            let heading = interactive::plain(nd.heading());
+            open(
+                &mut w,
+                "g",
+                &[
+                    ("class", "rdg-node".into()),
+                    ("id", format!("{id}-n{}", node_idx.index())),
+                    ("data-id", nd.id.clone()),
+                    ("tabindex", "0".into()),
+                    ("aria-label", heading.clone()),
+                ],
+            )?;
+            if fx.tooltips {
+                // The heading, then the technology and the `metadata` note, one per line.
+                let lines: Vec<String> = [Some(heading), nd.technology.as_deref().map(interactive::plain), nd.metadata.as_deref().map(str::trim).map(String::from)]
+                    .into_iter()
+                    .flatten()
+                    .filter(|l| !l.is_empty())
+                    .collect();
+                tooltip(&mut w, &lines.join("\n"))?;
+            }
+        }
         draw_node(&mut w, theme, tokens, nd, nl, &look, icon_n, &shadow_attr)?;
+        if on {
+            close(&mut w, "g")?;
+        }
     }
+    end_layer(&mut w)?;
 
     // --- Edge labels and flow badges, on top ---------------------------------------------
     let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
+    layer(&mut w, "rdg-labels")?;
     for (edge_idx, e) in &edges {
         let Some(spot) = annotations.labels.get(edge_idx) else { continue };
         if annotations.folded.contains(edge_idx) {
             continue;
+        }
+        if on {
+            open(&mut w, "g", &[("class", "rdg-label".into()), ("data-edge", interactive::owners(compiled, *edge_idx, &drawn, Some(&annotations.folded)))])?;
         }
         let (x, y, pw, ph) = spot.rect();
         let color = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
@@ -456,6 +533,9 @@ pub fn render_svg(
             }
             text_el(&mut w, &attrs, line)?;
         }
+        if on {
+            close(&mut w, "g")?;
+        }
     }
     for edge_idx in compiled.graph.edge_indices() {
         let Some(step) = compiled.graph[edge_idx].step.as_deref() else { continue };
@@ -469,6 +549,9 @@ pub fn render_svg(
         ];
         for (spot, (bw, bh), font, hollow) in spots {
             let Some(&(bx, by)) = spot else { continue };
+            if on {
+                open(&mut w, "g", &[("class", "rdg-badge".into()), ("data-edge", interactive::owners(compiled, edge_idx, &drawn, None))])?;
+            }
             let (fill, text_fill) = if hollow { (theme.canvas.background.clone(), theme.badge.fill.clone()) } else { (theme.badge.fill.clone(), theme.badge.text.clone()) };
             let mut attrs = vec![("x", f1(bx - bw / 2.0)), ("y", f1(by - bh / 2.0)), ("width", f1(bw)), ("height", f1(bh)), ("rx", f1(bh / 2.0)), ("fill", fill)];
             if hollow {
@@ -488,12 +571,18 @@ pub fn render_svg(
                 ],
                 step,
             )?;
+            if on {
+                close(&mut w, "g")?;
+            }
         }
     }
+    end_layer(&mut w)?;
 
     // --- Legend ------------------------------------------------------------------------
     if let Some(l) = frame.as_ref().and_then(|f| f.legend.as_ref()) {
+        layer(&mut w, "rdg-legend")?;
         draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align)?;
+        end_layer(&mut w)?;
     }
     if let Some((x0, x1, y)) = frame.as_ref().and_then(|f| f.rule) {
         el(&mut w, "line", &[("x1", f1(x0)), ("y1", f1(y)), ("x2", f1(x1)), ("y2", f1(y)), ("stroke", theme.title.rule_color.clone()), ("stroke-width", "1".into())])?;
@@ -501,6 +590,35 @@ pub fn render_svg(
 
     close(&mut w, "svg")?;
     Ok(String::from_utf8(buf)?)
+}
+
+/// `<title>` as the first child of an item group: its tooltip (docs section 300).
+fn tooltip(w: &mut W, text: &str) -> Result<()> {
+    open(w, "title", &[])?;
+    w.write_event(Event::Text(BytesText::new(text)))?;
+    close(w, "title")
+}
+
+/// An arrow in words, its ends joined by `join`: `Web app to api-gateway: HTTPS`.
+fn edge_words(compiled: &CompiledGraph, e: EdgeIndex, join: &str) -> String {
+    let name = |n: petgraph::stable_graph::NodeIndex| interactive::plain(compiled.graph[n].heading());
+    let mut s = interactive::user_ends(compiled, e).map_or_else(String::new, |(a, b)| format!("{}{join}{}", name(a), name(b)));
+    if let Some(label) = compiled.graph[e].label.as_deref().map(interactive::plain).filter(|l| !l.is_empty()) {
+        s = format!("{s}: {label}");
+    }
+    s
+}
+
+/// Attributes of an arrow's group (docs section 300).
+fn edge_attrs(compiled: &CompiledGraph, e: EdgeIndex, root: &str) -> Vec<(&'static str, String)> {
+    let k = e.index();
+    let mut a = vec![("class", "rdg-edge".into()), ("id", format!("{root}-e{k}")), ("data-edge", format!("e{k}"))];
+    if let Some((s, t)) = interactive::user_ends(compiled, e) {
+        a.extend([("data-from", compiled.graph[s].id.clone()), ("data-to", compiled.graph[t].id.clone())]);
+    }
+    a.extend(compiled.graph[e].step.clone().map(|s| ("data-step", s)));
+    a.extend([("tabindex", "0".into()), ("aria-label", edge_words(compiled, e, " to "))]);
+    a
 }
 
 // ---------------------------------------------------------------------------
@@ -1178,6 +1296,130 @@ edges:
         let xml = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "standard");
         let rings = xml.matches("stroke-width=\"1.5\"").count();
         assert!(rings >= 2, "{rings} hollow badges");
+    }
+
+    // --- Interactive structure (docs section 300) ------------------------------------
+
+    const INTERACTIVE_YAML: &str = "title: Shop\nnumbered: true\n\
+        groups: [{id: core, label: Core, nodes: [orders, users, billing]}]\n\
+        nodes:\n\
+        - {id: web, label: Web app, type: client, metadata: The storefront}\n\
+        - {id: gw, title: api-gateway, type: gateway, technology: Envoy}\n\
+        - {id: orders, label: orders, type: service}\n\
+        - {id: users, label: users, type: service}\n\
+        - {id: billing, label: billing, type: service}\n\
+        - {id: bus, label: events, type: queue}\n\
+        edges:\n\
+        - {from: web, to: gw, label: HTTPS}\n\
+        - {from: gw, to: [orders, users, billing], label: gRPC}\n\
+        - {from: [orders, users, billing], to: bus, label: publish, edge_style: async}\n";
+
+    /// Every start or empty element of an SVG as (name, attributes), in document order;
+    /// panics when the text is not well-formed XML.
+    fn elements(svg: &str) -> Vec<(String, HashMap<String, String>)> {
+        let mut reader = quick_xml::Reader::from_str(svg);
+        reader.config_mut().trim_text(true);
+        let mut out = Vec::new();
+        loop {
+            match reader.read_event().expect("well-formed XML") {
+                Event::Start(e) | Event::Empty(e) => {
+                    let attrs = e.attributes().map(|a| a.expect("attribute")).map(|a| (String::from_utf8_lossy(a.key.as_ref()).into_owned(), a.unescape_value().unwrap().into_owned())).collect();
+                    out.push((String::from_utf8_lossy(e.name().as_ref()).into_owned(), attrs));
+                }
+                Event::Eof => return out,
+                _ => {}
+            }
+        }
+    }
+
+    fn with_class<'a>(els: &'a [(String, HashMap<String, String>)], class: &str) -> Vec<&'a HashMap<String, String>> {
+        els.iter().filter(|(_, a)| a.get("class").is_some_and(|c| c == class)).map(|(_, a)| a).collect()
+    }
+
+    #[test]
+    fn interactive_off_writes_no_structure() {
+        let plain = render(&DiagramPayload::from_yaml(INTERACTIVE_YAML).unwrap(), "light");
+        let off = render(&DiagramPayload::from_yaml(&format!("interactive: false\n{INTERACTIVE_YAML}")).unwrap(), "light");
+        assert_eq!(plain, off);
+        assert!(!plain.contains("class=\"rdg") && !plain.contains("<script") && !plain.contains("<style") && !plain.contains("tabindex"), "{plain}");
+    }
+
+    #[test]
+    fn interactive_on_wraps_every_node_arrow_label_and_badge() {
+        let payload = DiagramPayload::from_yaml(&format!("interactive: true\n{INTERACTIVE_YAML}")).unwrap();
+        let svg = render(&payload, "light");
+        let els = elements(&svg);
+        let root = &els[0].1;
+        assert_eq!(root.get("class").map(String::as_str), Some("rdg"));
+        assert_eq!(root.get("role").map(String::as_str), Some("graphics-document"));
+        let id = root.get("id").expect("root id");
+        assert!(id.len() == 12 && id.starts_with("rdg-") && id[4..].chars().all(|c| c.is_ascii_hexdigit()), "{id}");
+        assert_eq!(&render(&payload, "light"), &svg, "deterministic");
+
+        // One group per node, carrying its id.
+        let nodes = with_class(&els, "rdg-node");
+        let mut ids: Vec<&str> = nodes.iter().map(|a| a["data-id"].as_str()).collect();
+        ids.sort_unstable();
+        let mut want: Vec<&str> = payload.nodes.iter().map(|n| n.id.as_str()).collect();
+        want.sort_unstable();
+        assert_eq!(ids, want);
+        // Arrows name real nodes; labels, badges and dots name real arrows.
+        let edges = with_class(&els, "rdg-edge");
+        assert_eq!(edges.len(), 7, "{svg}");
+        for e in &edges {
+            assert!(want.contains(&e["data-from"].as_str()) && want.contains(&e["data-to"].as_str()), "{e:?}");
+            assert!(e["aria-label"].contains(" to "), "{e:?}");
+        }
+        let arrows: Vec<&str> = edges.iter().map(|e| e["data-edge"].as_str()).collect();
+        let (labels, badges, dots) = (with_class(&els, "rdg-label"), with_class(&els, "rdg-badge"), with_class(&els, "rdg-dot"));
+        assert!(!labels.is_empty() && !badges.is_empty() && !dots.is_empty(), "{svg}");
+        for (a, key) in labels.iter().chain(&badges).map(|a| (a, "data-edge")).chain(dots.iter().map(|a| (a, "data-edges"))) {
+            let names: Vec<&str> = a[key].split(' ').collect();
+            assert!(!names.is_empty() && names.iter().all(|n| arrows.contains(n)), "{a:?}");
+        }
+        // The fan's one label speaks for its three arrows.
+        assert!(labels.iter().any(|l| l["data-edge"].split(' ').count() == 3), "{labels:?}");
+        assert_eq!(with_class(&els, "rdg-group").len(), 1);
+        for layer in ["rdg-groups", "rdg-edges", "rdg-dots", "rdg-nodes", "rdg-labels"] {
+            assert_eq!(with_class(&els, layer).len(), 1, "{layer}");
+        }
+        // Every id is unique.
+        let mut all: Vec<&str> = els.iter().filter_map(|(_, a)| a.get("id").map(String::as_str)).collect();
+        let n = all.len();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), n, "duplicate ids");
+        // Tooltips: a node's `<title>` comes first and holds heading, technology, note.
+        let gw = els.iter().position(|(_, a)| a.get("data-id").is_some_and(|i| i == "gw")).unwrap();
+        assert_eq!(els[gw + 1].0, "title");
+        assert!(svg.contains("<title>api-gateway\nEnvoy</title>") && svg.contains("<title>Web app\nThe storefront</title>"), "{svg}");
+        assert!(svg.contains("<title>Web app → api-gateway: HTTPS</title>"), "{svg}");
+        // The style and script fetch nothing and are scoped by the root id.
+        let defs = &svg[svg.find("<defs>").unwrap()..svg.find("</defs>").unwrap()];
+        let (style, script) = (&defs[defs.find("<style>").unwrap()..], &defs[defs.find("<script>").unwrap()..]);
+        for part in [style, script] {
+            assert!(!part.contains("http") && !part.contains("url(") && !part.contains("eval") && !part.contains("import"), "{part}");
+        }
+        let css = &style["<style>".len()..style.find("</style>").unwrap()];
+        for rule in css.split('}').filter(|r| r.contains('{')) {
+            let selector = rule.rsplit_once('{').unwrap().0.rsplit('{').next().unwrap();
+            assert!(selector.starts_with(&format!("#{id}")), "{selector}");
+        }
+    }
+
+    #[test]
+    fn interactive_picks_one_effect_at_a_time() {
+        let tips = render(&DiagramPayload::from_yaml(&format!("interactive: {{tooltips: true}}\n{INTERACTIVE_YAML}")).unwrap(), "light");
+        assert!(tips.contains("class=\"rdg-node\"") && tips.contains("<title>") && !tips.contains("<script"), "{tips}");
+        let hl = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{INTERACTIVE_YAML}")).unwrap(), "light");
+        assert!(hl.contains("<script>") && !hl.contains("<title>") && hl.contains("aria-label=\"Web app\""), "{hl}");
+    }
+
+    #[test]
+    fn interactive_sequence_diagrams_stay_static() {
+        let yaml = "interactive: true\ndiagram_type: sequence\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, label: hi}]\n";
+        let off = yaml.replacen("interactive: true", "interactive: false", 1);
+        assert_eq!(render(&DiagramPayload::from_yaml(yaml).unwrap(), "light"), render(&DiagramPayload::from_yaml(&off).unwrap(), "light"));
     }
 
     #[test]

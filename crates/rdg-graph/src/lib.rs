@@ -161,6 +161,8 @@ pub struct CompiledGraph {
     pub edge_order: Vec<petgraph::stable_graph::EdgeIndex>,
     /// Draw a legend (`None`: the theme decides).
     pub legend: Option<bool>,
+    /// Interactive effects the SVG carries (docs section 300); all off by default.
+    pub interactive: rdg_schema::Interactive,
     /// Layout hint: lists of node/group ids that share a rank (`same_rank:` as written,
     /// plus the members of every [`EdgeSet`]; the layout resolves ids to nodes or tiers).
     pub same_rank: Vec<Vec<String>>,
@@ -478,6 +480,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
         diagram_type,
         edge_order,
         legend: payload.legend,
+        interactive: payload.interactive.unwrap_or_default(),
         same_rank,
         sets,
         sequence,

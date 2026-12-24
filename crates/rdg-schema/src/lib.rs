@@ -85,6 +85,11 @@ pub struct DiagramPayload {
     #[serde(default)]
     pub numbered: Option<bool>,
 
+    /// Interactive effects in the SVG output (docs section 300): `true` for the
+    /// recommended set, or a mapping that picks them (`{highlight: true}`).
+    #[serde(default)]
+    pub interactive: Option<Interactive>,
+
     /// Custom icons: name → an SVG file path (relative to the YAML file) or inline
     /// `<svg …>` markup. A name here can then be used anywhere an icon key can
     /// (`icon:`, `db_type:`, a group's `icon:`). A node's `icon:` ending in `.svg` is
@@ -661,6 +666,7 @@ impl Default for DiagramPayload {
             canvas: None,
             spacing: None,
             numbered: None,
+            interactive: None,
             icons: HashMap::new(),
             same_rank: Vec::new(),
             legend: None,
@@ -671,6 +677,64 @@ impl Default for DiagramPayload {
             groups: Vec::new(),
             sequence: Vec::new(),
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Interactive effects
+// ---------------------------------------------------------------------------
+
+/// The interactive effects an SVG carries (docs section 300). Written `true` / `false`
+/// or as a mapping naming each effect; every effect is off unless turned on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct Interactive {
+    /// Hover, focus or click a node or arrow: it and its neighbours stay, the rest fades.
+    pub highlight: bool,
+    /// A tooltip (`<title>`) on each node and arrow.
+    pub tooltips: bool,
+}
+
+impl Interactive {
+    /// What `interactive: true` and `--interactive` turn on. Later effects join here.
+    pub const RECOMMENDED: Self = Self { highlight: true, tooltips: true };
+
+    /// `true` when any effect is on (the SVG then carries the interactive structure).
+    pub fn any(self) -> bool {
+        self.highlight || self.tooltips
+    }
+
+    /// Every effect on in either.
+    pub fn union(self, other: Self) -> Self {
+        Self { highlight: self.highlight || other.highlight, tooltips: self.tooltips || other.tooltips }
+    }
+}
+
+impl<'de> Deserialize<'de> for Interactive {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        // The mapping form, with its own unknown-key check.
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Picks {
+            #[serde(default)]
+            highlight: bool,
+            #[serde(default)]
+            tooltips: bool,
+        }
+        struct Switch;
+        impl<'de> serde::de::Visitor<'de> for Switch {
+            type Value = Interactive;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("true, false or a mapping {highlight, tooltips}")
+            }
+            fn visit_bool<E>(self, on: bool) -> Result<Interactive, E> {
+                Ok(if on { Interactive::RECOMMENDED } else { Interactive::default() })
+            }
+            fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<Interactive, M::Error> {
+                let p = Picks::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+                Ok(Interactive { highlight: p.highlight, tooltips: p.tooltips })
+            }
+        }
+        d.deserialize_any(Switch)
     }
 }
 
@@ -1666,6 +1730,7 @@ direction: tb                      # tb (top-to-bottom) | lr (left-to-right)
 title: "Distributed Order Processing System"
 description: "High-level service architecture, persistent storage, and event streams"
 numbered: true                     # number edges 1, 2, 3... in declaration order
+interactive: true                  # SVG: hover/click highlight + tooltips (or {highlight: true, tooltips: false})
 
 canvas:
   margin: 32                       # outer canvas margin in px
@@ -1820,6 +1885,21 @@ const JSON_SCHEMA: &str = r##"{
       "type": "boolean",
       "default": false,
       "description": "Number edges 1, 2, 3... in declaration order (or per-edge `step`) so a reader can trace the flow"
+    },
+    "interactive": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "highlight": { "type": "boolean", "default": false, "description": "Hover, focus or click a node or arrow: it, its arrows and its neighbours stay, the rest fades" },
+            "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow" }
+          },
+          "additionalProperties": false
+        }
+      ],
+      "default": false,
+      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips), or a mapping that picks them. Off: the output is unchanged. Not drawn in .drawio; sequence diagrams stay static"
     },
     "icons": {
       "type": "object",
@@ -2586,6 +2666,24 @@ edges: []
 
         let err = DiagramPayload::from_yaml("nodes: []\nedges:\n  - {from: a, to: b, lable: x}\n").unwrap_err();
         assert!(format!("{err:#}").contains("did you mean `label`?"));
+    }
+
+    #[test]
+    fn interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys() {
+        let on = DiagramPayload::from_yaml("interactive: true\nnodes: []\n").unwrap();
+        assert_eq!(on.interactive, Some(Interactive::RECOMMENDED));
+        assert!(on.interactive.is_some_and(Interactive::any));
+        let off = DiagramPayload::from_yaml("interactive: false\nnodes: []\n").unwrap();
+        assert_eq!(off.interactive, Some(Interactive::default()));
+        assert!(!Interactive::default().any());
+        let pick = DiagramPayload::from_yaml("interactive: {highlight: true}\nnodes: []\n").unwrap();
+        assert_eq!(pick.interactive, Some(Interactive { highlight: true, tooltips: false }));
+        let err = DiagramPayload::from_yaml("interactive: {highlight: true, flow: true}\nnodes: []\n").unwrap_err();
+        assert!(format!("{err:#}").contains("unknown field `flow`"), "{err:#}");
+        let err = DiagramPayload::from_yaml("interactive: {tooltip: true}\nnodes: []\n").unwrap_err();
+        assert!(format!("{err:#}").contains("did you mean `tooltips`?"), "{err:#}");
+        assert!(DiagramPayload::from_yaml("interactive: 3\nnodes: []\n").is_err());
+        assert!(DiagramPayload::json_schema().contains("\"interactive\""));
     }
 
     #[test]

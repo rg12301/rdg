@@ -84,6 +84,7 @@ EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one 
               but does not push its target down a rank), class (an edge_styles preset),
               style_extra
 TOP LEVEL     title, description, diagram_type, direction, theme, legend, numbered,
+              interactive (SVG: true, or {highlight, tooltips}),
               icons (name: svg file or inline <svg>), groups (id, label, nodes: node or
               group ids, parent, rank, fill, text_color, font, font_size, stroke_width,
               line_style), nodes, edges, same_rank (lists of ids to draw side by side),
@@ -373,6 +374,8 @@ Top level
                                or {extends: <name>, …overrides} (see --guide theming)
   legend                       true: legend of the categories and edge styles used
   numbered                     true: badge each edge with its step number
+  interactive                  true: SVG hover/click highlight + tooltips; or pick
+                               {highlight: bool, tooltips: bool} (see --guide output)
   rank_spacing, node_spacing   px overrides (default: proportional to node size)
   canvas                       {margin: px, background: \"#hex\"}
   spacing                      {rank, node, group_gap_x, group_gap_y}
@@ -693,6 +696,16 @@ OUTPUT
   -o file.drawio   editable draw.io XML (open in draw.io / diagrams.net)
   -o file.svg      SVG (uses the draw.io CLI when installed, else the built-in renderer;
                    force with --svg-engine drawio|native)
+
+Interactive SVG: `interactive: true` in the YAML (or --interactive) adds hover,
+keyboard-focus and click highlighting (a node, its arrows and its neighbours stay, the
+rest fades; click, Enter or Space pins, Esc or a background click clears) and tooltips
+(heading, technology, `metadata`). Pick effects with `interactive: {highlight: true,
+tooltips: false}`. It uses the built-in renderer, draws the same picture at rest, and
+needs a viewer that runs the SVG's script (a browser opening the file, inline HTML,
+<object>); with scripts stripped, hovering still fades the rest; in <img> (a README)
+nothing moves. Off, the output is unchanged. The .drawio and sequence diagrams stay
+static.
 
 --format json prints one JSON object to stdout when rdg finishes:
   {\"ok\": true, \"output\": \"out.drawio\", \"layout\": \"sugiyama\",

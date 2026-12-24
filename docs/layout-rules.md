@@ -3846,3 +3846,81 @@ jog short of its trunk's turn). On the diagram-types branch only observability c
 the trunk, the dot and Tempo's branch share x 1295. Test:
 `lineup::tests::a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it`
 (rdg-render-core).
+
+## 300. An SVG can answer "what talks to this?" when you point at a node (2026-12-24)
+
+`interactive: true` at the top of the YAML (or `--interactive` on the command line, which
+adds the same set to whatever the YAML asks for) turns on the recommended interactive
+effects in the SVG output: today **highlight** and **tooltips**. A mapping picks them one
+by one: `interactive: {highlight: true, tooltips: false}`; a key the mapping does not know
+is an error. The expansion of `true` lives in one place (`Interactive::RECOMMENDED` in
+rdg-schema), so later effects (flow, steps) join it there. With any effect on, SVG output
+uses the built-in renderer: the draw.io CLI export cannot carry it (a `→` note says so).
+The .drawio output does not change, and sequence diagrams stay static even when it is on.
+
+**Off, nothing changes.** With `interactive` unset or `false` the renderer writes none of
+the structure below: every bundled example renders to exactly the bytes it did before,
+SVG and .drawio (checked by rendering all of them before and after and comparing bytes).
+
+**The structure (only when on).** The drawn geometry and its paint order stay exactly as
+before; the renderer only adds wrappers, so the picture at rest is unchanged.
+
+- The root `<svg>` gets `id="rdg-<hash>"` (8 hex digits, FNV-1a over the title and the
+  node ids, so it is the same on every render and two diagrams on one page do not clash),
+  `class="rdg"`, `role="graphics-document"` (not `img`, which would hide the focusable
+  items) and `aria-roledescription="diagram"`.
+- Layers in paint order: `<g class="rdg-groups">`, `rdg-edges`, `rdg-dots`, `rdg-nodes`,
+  `rdg-labels` (edge labels and step badges), `rdg-legend`. Labels keep their own layer
+  above the nodes, as before, and point at their arrows instead of sitting inside them.
+- Each node: `<g class="rdg-node" id="rdg-<hash>-n<k>" data-id="<id>" tabindex="0"
+  aria-label="<heading>">`. Each arrow: `<g class="rdg-edge" id="rdg-<hash>-e<k>"
+  data-edge="e<k>" data-from data-to [data-step] tabindex="0" aria-label="A to B: label">`
+  around all its strokes (`data-from` and `data-to` as written, also for an arrow drawn
+  reversed to break a cycle). A bus junction dot: `class="rdg-dot"` with `data-edges`
+  naming every arrow with a stroke ending at it. A label: `<g class="rdg-label"
+  data-edge>` (leader, box, text); a badge: `<g class="rdg-badge" data-edge>`. A label
+  or badge said once for several arrows (a fan arrow's, or one text folded for three
+  arrows from one node) names all of them in `data-edge`, separated by spaces, so it
+  stays lit with any of them. A group: `<g class="rdg-group" data-group="<id>">`.
+
+**Tooltips.** A `<title>` as the first child of each node group: the heading, then the
+technology and the `metadata` note when present, one per line; for an arrow
+"From → To: label". The `aria-label`s stay either way.
+
+**Highlight, script tier.** A `<style>` and a CDATA `<script>` inside `<defs>` (about
+3.2 KB together; every CSS rule scoped by the root id; no fetches, no `eval`; plain
+ES2017). Hover or keyboard-focus a node: it, its arrows (with their labels, badges and
+dots) and its direct neighbours stay at full strength, every other node, arrow, label,
+badge and dot fades to 0.18, groups and the legend to 0.5. Hover an arrow (or its label):
+the arrow, its labels, badges and dots and its two end nodes stay. Click, or Enter or
+Space on a focused item, pins it: it stays when the pointer leaves, and hover does nothing
+while pinned; clicking it again, clicking the background or Esc clears. At start-up the
+script adds a transparent 12 px hit path over each stroke of every arrow (the file carries
+no bytes for them), and a top layer `<g class="rdg-top" pointer-events="none">` that holds
+`<use>` copies of what is lit while something is focused (arrows, dots, nodes, then labels
+and badges), so a focused item that something dimmed overlaps is seen whole; originals
+never move, so tab order and hover stay. Opacity changes take 150 ms, none under
+`prefers-reduced-motion: reduce`. A focused node or arrow shows a 2 px outline in the
+theme's text colour, which stands out from the canvas in light, dark and mono themes.
+
+**Highlight, CSS tier.** Where scripts are stripped but CSS runs (an SVG inlined through
+`innerHTML`), the root never gets the `rdg-js` class the script adds, and rules scoped
+`#id:not(.rdg-js):has(.rdg-node:hover)` (and the same for arrows and keyboard focus) fade
+every other node, arrow, label, badge and dot; no neighbour knowledge needed.
+
+| Place | CSS `:hover` | inline `<script>` | What works |
+|---|---|---|---|
+| SVG opened directly in a browser | yes | yes | everything |
+| SVG inlined in HTML (parsed with the page) | yes | yes | everything |
+| SVG inlined via `innerHTML` (React, many doc sites) | yes | no | CSS tier, tooltips |
+| `<object>` / `<iframe>` | yes | yes (unless sandboxed) | everything |
+| `<img src>`, GitHub README, Confluence, draw.io import | no | no | the static picture |
+
+Not yet: the trunk of a bus is drawn as one member's line, so hovering another member
+lights its own branch, the dot and the target but not the shared stretch; keyboard focus
+follows paint order (every arrow, then every node).
+
+Tests: `interactive_off_writes_no_structure`, `interactive_on_wraps_every_node_arrow_label_and_badge`,
+`interactive_picks_one_effect_at_a_time`, `interactive_sequence_diagrams_stay_static`
+(rdg-render-svg); `interactive_takes_a_switch_or_a_mapping_and_rejects_unknown_keys`
+(rdg-schema). Examples: `interactive_fan_services`, `interactive_triage_flow`.
