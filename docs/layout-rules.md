@@ -5632,6 +5632,59 @@ bar it does not end at; on section 204's rule the flows-to-API arrow runs 8 px b
 visual design's detour), and `an_arrow_blocked_on_every_plain_route_detours_through_the_gaps`,
 which still holds (rdg-chart).
 
+## 232. A radar's coinciding markers stand side by side (2026-12-24)
+
+Section 218 put each series' dot on its value, later series on top. Where two series
+score the same on a spoke the dots fall on one point, and the last one drawn hides the
+others: in the database evaluation both databases score 3.5 on Write throughput, and
+CockroachDB's dot covered PostgreSQL's completely, so the reader saw one value where
+there were two. Review rejected it.
+
+So dots of different series that come closer on one spoke than a dot's width (twice
+`line.marker_radius`), where one would cover part of another's coloured core, stand
+side by side across the spoke, a dot's width apart from centre to centre: two dots
+kiss ring to ring, so each core stays whole and the later dot's surface ring parts
+them. Each dot is turned about the centre rather than shifted, so it keeps its own
+distance from the centre, which is its value; only its angle changes, by about 2
+degrees on the example. A run of three stands with the middle dot on the spoke. Each
+dot goes to the side its own outline leans to (the sum of the steps from its value to
+its two neighbours, measured across the spoke), so a dot sits by its own lines; ties
+keep the series order. The outlines keep the true points, so a profile's shape is
+unchanged and both lines still meet on the spoke, between the two dots. A dot nearer
+the centre than its step across the spoke cannot turn that far and stays on its
+value, among the dots of every spoke that crowd the centre anyway. The ring values
+treat the moved dots as dots: a gap whose chips would hide one now loses to any gap
+whose chips hide none, before outlines crossed are counted, since a chip over a dot
+hides data where an outline only passes under it for a few pixels.
+
+Turning the dots is the honest choice: drawing a later series as a ring leaves one
+mark for two series, which in the mono themes reads as a third style, and a split
+dot leaves each series half of a core 6 px across. Side by side, the mono themes
+tell the two apart by their shades as everywhere else on the chart.
+
+The ring value at the rim has no visible chip in the database evaluation while 1 to 4
+have one. That is the same treatment: every chip is a patch of the surface colour, so
+it shows only where it covers a fill; "5" stands outside both fills, and its chip
+still parts the rim line under it as the others part theirs. A visible chip on the
+bare surface would need a tint or a border on every value, ink the scale does not
+need.
+
+Measured on the examples: in the database evaluation the two dots on Write throughput
+both stood at (391.99, 271); now PostgreSQL's stands at (389.93, 267.57), towards Read
+latency, and CockroachDB's at (393.93, 274.5), towards Horizontal scaling, 8 px apart,
+each 112 px from the centre. Nothing else moves, the ring values included, and the
+service maturity scorecard (one series) is unchanged. Sources: ggplot2
+`position_dodge` (marks that share a place set side by side); Cleveland (1985), *The
+Elements of Graphing Data*, on jittering overplotted points; Chart.js and ECharts
+radars, which draw coinciding points on top of each other. Test:
+`no_dot_covers_another_series_dot_and_each_keeps_its_value` (3 to 8 spokes, 2 or 3
+series, every series on one value at every spoke and series a step under a dot's
+width apart; no two series' dots closer than a dot's width, each dot at its value's
+distance from the centre, each outline on its true points), failing on section 218's
+rule; `ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot`, whose three
+series share a value on most spokes, now also guards the chips against the moved dots
+(rdg-chart).
+
 ## 233. In mono, a diverging heatmap carries its sign in a pattern (2026-12-24)
 
 A reader review of the latency-change heatmap in mono found that the colour could not

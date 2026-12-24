@@ -155,6 +155,49 @@ fn area(pts: &[(f64, f64)]) -> f64 {
     pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs()
 }
 
+/// Where each series' dots stand: on its values, except where dots of two or more series
+/// on one spoke come closer than `apart`, so one would cover part of another's coloured
+/// core. Those stand side by side across the spoke, `apart` from centre to centre, each
+/// turned about the centre so it keeps its own distance from it (its value), and each on
+/// the side its own outline leans to, so a dot sits by its own lines. A dot too near the
+/// centre to turn that far across stays on its value.
+fn dot_places(shapes: &[Vec<(f64, f64)>], n: usize, apart: f64) -> Vec<Vec<(f64, f64)>> {
+    let mut places = shapes.to_vec();
+    for j in 0..n {
+        let turn = j as f64 / n as f64;
+        // Clockwise across the spoke.
+        let across = polar(1.0, turn + 0.25);
+        let mut by_radius: Vec<(usize, f64)> = shapes.iter().enumerate().map(|(s, pts)| (s, pts[j].0.hypot(pts[j].1))).collect();
+        by_radius.sort_by(|a, b| a.1.total_cmp(&b.1));
+        // Runs of dots each within `apart` of the next one out.
+        let mut runs: Vec<Vec<(usize, f64)>> = Vec::new();
+        for d in by_radius {
+            match runs.last_mut() {
+                Some(run) if d.1 - run.last().expect("runs are never empty").1 < apart => run.push(d),
+                _ => runs.push(vec![d]),
+            }
+        }
+        for mut run in runs.into_iter().filter(|run| run.len() > 1) {
+            // How far a series' outline leans across the spoke, from its value to its two neighbours.
+            let lean = |s: usize| {
+                let (p, a, b) = (shapes[s][j], shapes[s][(j + n - 1) % n], shapes[s][(j + 1) % n]);
+                (a.0 + b.0 - 2.0 * p.0) * across.0 + (a.1 + b.1 - 2.0 * p.1) * across.1
+            };
+            run.sort_by(|a, b| lean(a.0).total_cmp(&lean(b.0)).then(a.0.cmp(&b.0)));
+            let mid = (run.len() - 1) as f64 / 2.0;
+            for (i, &(s, r)) in run.iter().enumerate() {
+                let o = (i as f64 - mid) * apart;
+                // Within `o` of the centre no turn reaches that far across: the dot stays,
+                // among the dots of every spoke that crowd the centre anyway.
+                if o.abs() < r {
+                    places[s][j] = polar(r, turn + (o / r).asin() / TAU);
+                }
+            }
+        }
+    }
+    places
+}
+
 /// A straight piece of the drawing, from one end to the other.
 type Piece = ((f64, f64), (f64, f64));
 
@@ -207,19 +250,25 @@ impl Obstacles {
     /// How many of them `c` meets.
     fn met(&self, c: &Card) -> usize {
         let pieces = |all: &[Piece], clear: f64| all.iter().filter(|&&s| to_piece(c, s) < clear).count();
-        let dots = self.dots.iter().filter(|&&d| to_point(c, d) < self.dot).count();
         let g = self.name;
         let names = self.names.iter().filter(|&&(l, t, r, b)| c.x < r + g && l < c.x + c.w + g && c.y < b + g && t < c.y + c.h + g).count();
-        pieces(&self.outlines, self.outline) + dots + pieces(&self.spokes, self.spoke) + names
+        pieces(&self.outlines, self.outline) + self.hidden(c) + pieces(&self.spokes, self.spoke) + names
+    }
+
+    /// How many dots `c` meets: data it would hide, where an outline it crosses only
+    /// passes under it for a few pixels.
+    fn hidden(&self, c: &Card) -> usize {
+        self.dots.iter().filter(|&&d| to_point(c, d) < self.dot).count()
     }
 }
 
 /// The ring values' column as placed in one gap: its chips in ring order, how many
-/// parts of the drawing they meet, how many chips had to give up a dot's reach from
+/// parts of the drawing they meet and how many of those are dots, how many chips had to give up a dot's reach from
 /// the spokes, and how far chips slid off the straight column, in px all told.
 struct Column {
     chips: Vec<Card>,
     met: usize,
+    hidden: usize,
     compromises: usize,
     slid: f64,
 }
@@ -268,10 +317,11 @@ impl RingValues<'_> {
             cos: (0.5 / n * TAU).cos(),
         };
         let mut chips: Vec<Option<Card>> = vec![None; self.rings.len()];
-        let mut column = Column { chips: Vec::new(), met: 0, compromises: 0, slid: 0.0 };
+        let mut column = Column { chips: Vec::new(), met: 0, hidden: 0, compromises: 0, slid: 0.0 };
         for i in (0..self.rings.len()).rev() {
             let placed = self.place(&gap, i, chips.get(i + 1).and_then(Option::as_ref));
             column.met += placed.met;
+            column.hidden += self.obstacles.hidden(&placed.chip);
             column.slid += placed.slid;
             column.compromises += usize::from(placed.tier > 0);
             chips[i] = Some(placed.chip);
@@ -528,10 +578,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let shape = Shape::Path(Path { segs: polygon(&shapes[s]), fill: Some(with_alpha(&fills[s], rd.fill_opacity)), stroke: Some(outline) });
         items.push(item(Role::Mark, Some(s), Some(p.series[s].name.clone()), shape));
     }
+    // Dots that would hide one another stand side by side across their spoke; the outlines
+    // keep the true points.
+    let dots = dot_places(&shapes, n, 2.0 * ln.marker_radius);
     if p.markers != Labels::Off {
         let ring = Stroke { color: surface.clone(), width: ln.marker_ring, dash: None };
         for (s, sd) in p.series.iter().enumerate() {
-            for (j, (&v, &(cx, cy))) in sd.values.iter().zip(&shapes[s]).enumerate() {
+            for (j, (&v, &(cx, cy))) in sd.values.iter().zip(&dots[s]).enumerate() {
                 let fmt = if own_scales { Format::for_ticks(1.0, rims[j], mode, false) } else { shared.format };
                 let value = fmt.for_values(&[v]).format(v);
                 let name = [sd.name.as_str(), &format!("{}: {value}", p.axes[j].name)].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" · ");
@@ -543,9 +596,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     // --- Ring values, in the gap the data leaves clear -----------------------------------------
     // One column of chips, each on its ring's edge in one gap between neighbouring spokes,
     // at the point with equal room from both, on a chip of the surface colour drawn over
-    // the series. Every gap is tried; the one whose chips meet the fewest outlines, dots,
-    // spokes and names wins, then the one whose chips all keep a dot's reach from the
-    // spokes, then the straightest column, then the first clockwise from 12 o'clock.
+    // the series. Every gap is tried; the one whose chips hide the fewest dots wins, then
+    // the one whose chips meet the fewest outlines, dots, spokes and names, then the one
+    // whose chips all keep a dot's reach from the spokes, then the straightest column,
+    // then the first clockwise from 12 o'clock.
     if !own_scales {
         let pad = ctx.tokens.px(0.25);
         let values = RingValues {
@@ -563,7 +617,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             cover: ln.width,
             obstacles: Obstacles {
                 outlines: shapes.iter().flat_map(|pts| pts.iter().zip(pts.iter().cycle().skip(1)).map(|(&a, &b)| (a, b))).collect(),
-                dots: if p.markers == Labels::Off { Vec::new() } else { shapes.concat() },
+                dots: if p.markers == Labels::Off { Vec::new() } else { dots.concat() },
                 spokes: (0..n).map(|j| ((0.0, 0.0), polar(r, turn(j)))).collect(),
                 names: name_boxes,
                 outline: ln.width / 2.0 + pad,
@@ -574,7 +628,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         };
         let best = (0..n)
             .map(|g| values.in_gap(g))
-            .min_by(|a, b| (a.met, a.compromises).cmp(&(b.met, b.compromises)).then(a.slid.total_cmp(&b.slid)))
+            .min_by(|a, b| (a.hidden, a.met, a.compromises).cmp(&(b.hidden, b.met, b.compromises)).then(a.slid.total_cmp(&b.slid)))
             .expect("a radar has at least 3 spokes");
         items.extend(best.chips.into_iter().map(|chip| item(Role::Axis, None, None, Shape::Card(chip))));
     }
@@ -884,6 +938,68 @@ mod tests {
         let one = scene("diagram_type: radar\naxes: [a, b, c]\nseries: [{name: x, values: [1, 2, 3]}]\nmarkers: false\n");
         assert!(one.items.iter().all(|i| i.role != Role::Legend), "one series: none");
         assert!(one.items.iter().all(|i| !matches!(i.shape, Shape::Circle(_))), "markers: false");
+    }
+
+    #[test]
+    fn no_dot_covers_another_series_dot_and_each_keeps_its_value() {
+        let theme = Theme::builtin("light").unwrap();
+        let (r, dot) = (theme.chart.radar.radius, theme.chart.line.marker_radius);
+        // 3 to 8 spokes, 2 or 3 series: every series on one value at every spoke, then
+        // series a step apart on each spoke, the steps under a dot's width.
+        let mut seed = 11_u64;
+        let mut next = move || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            ((seed >> 33) % 30 + 10) as f64 / 10.0
+        };
+        let mut cases = Vec::new();
+        for n in 3..=8 {
+            for k in 2..=3 {
+                for step in [0.0, 0.05, 0.1, 0.2] {
+                    let base: Vec<f64> = (0..n).map(|_| if step == 0.0 { 3.5 } else { next() }).collect();
+                    let series: String = (0..k).map(|s| format!("  - {{name: S{s}, values: [{}]}}\n", base.iter().map(|b| (b + s as f64 * step).to_string()).collect::<Vec<_>>().join(", "))).collect();
+                    let axes = (0..n).map(|j| format!("A{j}")).collect::<Vec<_>>().join(", ");
+                    cases.push(format!("diagram_type: radar\nmax: 5\naxes: [{axes}]\nseries:\n{series}"));
+                }
+            }
+        }
+        for yaml in cases {
+            let s = scene(&yaml);
+            let (cx, cy) = centre(&s);
+            let payload = ChartPayload::from_yaml(&yaml).unwrap();
+            let dots: Vec<(usize, &Circle)> = s.items.iter().filter_map(|i| if let Shape::Circle(c) = &i.shape { Some((i.series.unwrap(), c)) } else { None }).collect();
+            let n = payload.axes.len();
+            assert_eq!(dots.len(), n * payload.series.len());
+            // A dot's coloured core (inside its surface ring) stays whole: no dot of another
+            // series, ring and all, comes over it.
+            for (i, (sa, a)) in dots.iter().enumerate() {
+                for (sb, b) in &dots[i + 1..] {
+                    if sa != sb {
+                        let d = (a.cx - b.cx).hypot(a.cy - b.cy);
+                        assert!(d > 2.0 * dot - 1e-6, "dots of S{sa} and S{sb} {d:.2} px apart at ({:.1}, {:.1}) in\n{yaml}", a.cx, a.cy);
+                    }
+                }
+            }
+            // Each dot keeps its value's distance from the centre, and each outline its true points.
+            for (si, sd) in payload.series.iter().enumerate() {
+                let mine: Vec<&Circle> = dots.iter().filter(|(s, _)| *s == si).map(|(_, c)| *c).collect();
+                let Some(Shape::Path(outline)) = s.items.iter().find(|i| i.series == Some(si) && matches!(i.shape, Shape::Path(_))).map(|i| &i.shape) else { panic!("outline") };
+                for (j, (&v, c)) in sd.values.iter().zip(&mine).enumerate() {
+                    let want = r * v / 5.0;
+                    assert!(((c.cx - cx).hypot(c.cy - cy) - want).abs() < 1e-9, "S{si} dot {j} off its value in\n{yaml}");
+                    let (Seg::Move(x, y) | Seg::Line(x, y)) = outline.segs[j] else { panic!() };
+                    let a = j as f64 / n as f64 * TAU;
+                    assert!((x - cx - want * a.sin()).abs() < 1e-9 && (y - cy + want * a.cos()).abs() < 1e-9, "S{si} outline off its value");
+                }
+            }
+        }
+        // The database evaluation: both score 3.5 on Write throughput, and the two dots
+        // stand side by side across that spoke, PostgreSQL's on the side of Read latency
+        // (where its outline leans), CockroachDB's towards Horizontal scaling.
+        let s = scene(TWO);
+        let at: Vec<(usize, &Circle)> = s.items.iter().filter_map(|i| if let Shape::Circle(c) = &i.shape { Some((i.series.unwrap(), c)) } else { None }).collect();
+        let (pg, cr) = (at.iter().filter(|d| d.0 == 0).nth(1).unwrap().1, at.iter().filter(|d| d.0 == 1).nth(1).unwrap().1);
+        assert!(((pg.cx - cr.cx).hypot(pg.cy - cr.cy) - 2.0 * dot).abs() < 1e-6);
+        assert!(pg.cy < cr.cy, "PostgreSQL's dot leans towards Read latency: {pg:?} {cr:?}");
     }
 
     #[test]

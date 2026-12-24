@@ -159,11 +159,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     polygon rings at nice ticks, every ring's value written once, in the gap
     between two spokes that the outlines, dots and names leave clear (the
     straightest column, then the first clockwise), and each series a closed 2 px
-    outline over a 15 % fill with a dot per value; spoke names sit outside the
-    rim, anchored away from it by their angle; `max` (or a spoke's own
-    `{name, max}`) sets the rim; fewer than 3 axes, a negative value or a missing
-    one is an error, past 8 axes a warning; polygons are draw.io stencils; docs
-    sections 218, 224 and 225.
+    outline over a 15 % fill with a dot per value, dots of series that score
+    alike standing side by side across their spoke at their own radius; spoke
+    names sit outside the rim, anchored away from it by their angle; `max` (or a
+    spoke's own `{name, max}`) sets the rim; fewer than 3 axes, a negative value
+    or a missing one is an error, past 8 axes a warning; polygons are draw.io
+    stencils; docs sections 218, 224, 225 and 232.
   - *Histograms*: `diagram_type: histogram` bins one flat `values` list of raw
     numbers as d3 does (Sturges' count on round edges, or `bins`, or an exact
     `bin_width`), bars touching but for the 2 px gap over a continuous axis ticked on

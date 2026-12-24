@@ -111,7 +111,7 @@
           <mxGeometry x="291" y="179" width="8" height="8" as="geometry"/>
         </mxCell>
         <mxCell id="chart-28" value="" style="ellipse;html=1;fillColor=#257de0;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="387.99" y="267" width="8" height="8" as="geometry"/>
+          <mxGeometry x="385.93" y="263.57" width="8" height="8" as="geometry"/>
         </mxCell>
         <mxCell id="chart-29" value="" style="ellipse;html=1;fillColor=#257de0;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="346.43" y="355" width="8" height="8" as="geometry"/>
@@ -129,7 +129,7 @@
           <mxGeometry x="291" y="227" width="8" height="8" as="geometry"/>
         </mxCell>
         <mxCell id="chart-34" value="" style="ellipse;html=1;fillColor=#f47230;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="387.99" y="267" width="8" height="8" as="geometry"/>
+          <mxGeometry x="389.93" y="270.5" width="8" height="8" as="geometry"/>
         </mxCell>
         <mxCell id="chart-35" value="" style="ellipse;html=1;fillColor=#f47230;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="429.56" y="403" width="8" height="8" as="geometry"/>
