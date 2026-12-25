@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="943" height="684" viewBox="0 0 943 684" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  <defs><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-open-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#9aa3b2" stroke-width="1.3" stroke-linejoin="round"/></marker></defs>
+  <defs><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-open-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#9aa3b2" stroke-width="1.3" stroke-linejoin="round"/></marker><symbol id="rdg-09731d33" viewBox="0 0 24 24"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></symbol></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="33.6" font-size="20" font-weight="bold" fill="#111827">OAuth 2.0 Authorization Code Flow</text>
   <line x1="74.0" y1="114.0" x2="74.0" y2="659.5" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -53,8 +53,12 @@
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 408.0 631.5 H 211.0"/>
   <rect x="262.5" y="614.0" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="309.5" y="624.8" text-anchor="middle" font-size="10" fill="#5b6474">13. render page</text>
-  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="24.0" y="64.0" width="100.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="46.6" y="79.0" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></svg><text x="87.0" y="93.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>User</tspan></text>
-  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="156.0" y="64.0" width="110.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="172.8" y="79.0" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></svg><text x="224.0" y="93.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Browser</tspan></text>
+  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="24.0" y="64.0" width="100.0" height="50.0" rx="6.0"/>
+  <use class="node-tech-icon" x="46.6" y="79.0" width="20.0" height="20.0" xlink:href="#rdg-09731d33"/>
+  <text x="87.0" y="93.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>User</tspan></text>
+  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="156.0" y="64.0" width="110.0" height="50.0" rx="6.0"/>
+  <use class="node-tech-icon" x="172.8" y="79.0" width="20.0" height="20.0" xlink:href="#rdg-09731d33"/>
+  <text x="224.0" y="93.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Browser</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="363.0" y="64.0" width="100.0" height="40.0" rx="6.0"/>
   <text x="413.0" y="88.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Client App</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="567.0" y="64.0" width="180.0" height="40.0" rx="6.0"/>
