@@ -87,6 +87,13 @@ pub fn drawn_mark(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens:
     Some((nl.x + (nl.width - size) / 2.0, nl.y + top, size))
 }
 
+/// Corner radius of a bare logo drawn on a solid square: a tile's, at the logo's size
+/// (docs section 435).
+pub fn logo_corner(theme: &crate::theme::Theme, tokens: &rdg_layout::DesignTokens) -> f64 {
+    let size = tokens.icon_node_size;
+    (theme.icon.tile.radius * size / tokens.tile_size).min(size / 2.0)
+}
+
 /// Shape of a [`Outline::Captioned`] mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkShape {

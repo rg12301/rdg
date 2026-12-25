@@ -204,7 +204,11 @@ pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (fr
     let mid = (left + s / 2.0, top + s / 2.0);
     // Half the drawn square's side, and its corners' radius: a disc is all corner.
     let (half, radius) = match shape {
-        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => (s / 2.0, 0.0),
+        // A logo on a solid square has a tile's corners (docs section 435).
+        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => match nd.icon.as_deref().and_then(|k| rdg_icons::square_inset(k, theme.icon_style())) {
+            Some(inset) => (s / 2.0 - inset * s, crate::style::logo_corner(theme, tokens)),
+            None => (s / 2.0, 0.0),
+        },
         Some("tile") => (s / 2.0, theme.icon.tile.radius.min(s / 2.0)),
         Some("choice") => (s / 2.0, 0.0),
         Some("start" | "junction") if inset_marks => (s / 2.0 - 2.0, s / 2.0 - 2.0),

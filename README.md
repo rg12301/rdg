@@ -169,6 +169,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     outline is at least 3:1 on the canvas and on the box, and a `[PK]` name at least 4.5:1,
     each in the nearest step of the theme's own colour. Most visible in `classic`, where
     both were faint; `light` and `dark` class outlines are a little stronger; docs section 434.
+  - *A logo on a solid square has round corners*: DynamoDB's logo was a hard blue block
+    among rounded tiles (`youtube_architecture`, `multiplayer_game_backend`). A logo node
+    whose artwork fills its square now has a tile's corners, in the SVG and in draw.io, and
+    an arrow near a corner meets the curve; docs section 435.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

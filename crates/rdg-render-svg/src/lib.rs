@@ -935,7 +935,8 @@ pub(crate) fn draw_node(
             if let Some(key) = nd.icon.as_deref() {
                 let size = tokens.icon_node_size;
                 let (dx, dy) = rdg_render_core::style::logo_offset(nl.width, size, halo);
-                if let Some(m) = rdg_icons::render_icon_svg(key, theme.icon_style(), nl.x + dx, nl.y + dy, size, &format!("n{n}-")) {
+                if let Some(doc) = rdg_icons::logo_document(key, theme.icon_style(), rdg_render_core::style::logo_corner(theme, tokens) / size) {
+                    let m = rdg_icons::nested_svg(&doc, nl.x + dx, nl.y + dy, size, &format!("n{n}-"));
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
             }
@@ -1967,6 +1968,43 @@ mod tests {
             let tile = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - 10.0;
             let ring = (x - 340.7).hypot(y - 237.7) - 11.0;
             assert!(tile.min(ring).abs() < 0.2, "the tip ({x}, {y}) stands {:.1} px off the tile", tile.min(ring));
+        }
+    }
+
+    #[test]
+    fn a_logo_on_a_solid_square_has_a_tiles_corners_and_an_arrow_meets_them() {
+        // Docs section 435: b is DynamoDB's logo, a blue square at (308, 208), 48 px wide. A
+        // tile's radius of 10 on 44 px is 10.9 on it. An arrow into its left face 5 px under its
+        // top ends on the corner's arc, as it does on a tile; one at its middle on the side.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: dynamodb, display: icon}]\nedges: [{from: a, to: b}, {from: a, to: b}]\n";
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+        let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0, 50.0, 80.0)), (compiled.node_map["b"], nl(300.0, 200.0, 64.0, 100.0))].into_iter().collect(), ..Default::default() };
+        let plan = |y: f64| EdgeRoutingPlan {
+            src_side: Side::Bottom,
+            dst_side: Side::Left,
+            exit_port: 0.5,
+            entry_port: (y - 200.0) / 100.0,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(25.0, y)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip([213.0, 232.0].map(plan)).collect();
+        let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        // The logo is drawn in 128 units: 10.9 px is 29.1 of them.
+        assert!(svg.contains(r#"<rect x="0.000" y="0.000" width="128.000" height="128.000" rx="29.091"/>"#), "{svg}");
+        // 5.9 px above the corner's centre on a radius of 10.9: 1.7 px in from the side.
+        for end in ["309.7 213.0\"", "308.0 232.0\""] {
+            assert!(svg.contains(end), "no arrow ends at {end}\n{svg}");
         }
     }
 

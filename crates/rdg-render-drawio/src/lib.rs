@@ -342,8 +342,10 @@ pub fn render_drawio(
                 let x = (nl.width - halo) / 2.0;
                 write_child(&mut w, &format!("{}_plate", node_data.id), "", &plate_style, &node_data.id, (x, 0.0, halo, halo))?;
             }
-            if let Some(uri) = node_data.icon.as_deref().and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style())) {
-                let size = tokens.icon_node_size;
+            let size = tokens.icon_node_size;
+            // Round corners are cut in the image itself: draw.io has no style that clips one.
+            let corner = rdg_render_core::style::logo_corner(theme, tokens) / size;
+            if let Some(uri) = node_data.icon.as_deref().and_then(|k| rdg_icons::logo_document(k, theme.icon_style(), corner)).map(|d| rdg_icons::data_uri(&d)) {
                 // draw.io styles are `;`-separated, so its image URIs drop the `;base64`.
                 let logo_style = format!(
                     "shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;editable=0;",
@@ -1416,6 +1418,18 @@ mod tests {
         };
         let down = number("e_a_b", "entryY=") * number("b", " height=\"");
         assert!((down - 20.0).abs() < 0.1 && number("e_a_b", "entryX=") == 0.5, "the arrow ends {down:.1} px down the cell\n{xml}");
+    }
+
+    #[test]
+    fn a_logo_on_a_solid_square_is_an_image_with_a_tiles_corners() {
+        // Docs section 435: the corners are cut in the image. Redis has a shape of its own.
+        let yaml = "nodes: [{id: d, label: d, type: database, icon: dynamodb, display: icon}, {id: r, label: r, type: database, icon: redis, display: icon}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let image = |doc: Option<String>| rdg_icons::data_uri(&doc.unwrap()).replacen(";base64,", ",", 1);
+        let color = rdg_icons::IconStyle::Color;
+        assert!(xml.contains(&image(rdg_icons::logo_document("dynamodb", color, 10.0 / 44.0))), "{xml}");
+        assert!(!xml.contains(&image(rdg_icons::icon_document("dynamodb", color))), "{xml}");
+        assert!(xml.contains(&image(rdg_icons::icon_document("redis", color))), "{xml}");
     }
 
     #[test]

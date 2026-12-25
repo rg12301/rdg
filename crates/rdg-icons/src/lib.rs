@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, RwLock};
 
 mod ink;
-pub use ink::icon_outline;
+pub use ink::{icon_outline, logo_document, square_inset};
 
 /// Definition of a single flat vector icon.
 #[derive(Debug, Clone)]
@@ -438,20 +438,28 @@ fn prefix_ids(markup: &str, prefix: &str) -> String {
 
 /// The icon as a data URI (for draw.io image cells).
 pub fn icon_as_data_uri(key: &str, style: IconStyle) -> Option<String> {
-    let doc = icon_document(key, style)?;
+    Some(data_uri(&icon_document(key, style)?))
+}
+
+/// An SVG document as a data URI.
+pub fn data_uri(doc: &str) -> String {
     let b64 = base64::engine::general_purpose::STANDARD.encode(doc.as_bytes());
-    Some(format!("data:image/svg+xml;base64,{b64}"))
+    format!("data:image/svg+xml;base64,{b64}")
 }
 
 /// The icon as a nested `<svg>` element at `(x, y)`, `size` px square, for embedding in
 /// an SVG document; `id_prefix` must be unique per embedded copy.
 pub fn render_icon_svg(key: &str, style: IconStyle, x: f64, y: f64, size: f64, id_prefix: &str) -> Option<String> {
-    let doc = icon_document(key, style)?;
-    let (vb, inner) = split_svg(&doc);
-    Some(format!(
+    Some(nested_svg(&icon_document(key, style)?, x, y, size, id_prefix))
+}
+
+/// [`render_icon_svg`] for a document already at hand.
+pub fn nested_svg(doc: &str, x: f64, y: f64, size: f64, id_prefix: &str) -> String {
+    let (vb, inner) = split_svg(doc);
+    format!(
         r#"<svg class="node-tech-icon" x="{x:.1}" y="{y:.1}" width="{size:.1}" height="{size:.1}" viewBox="{vb}" preserveAspectRatio="xMidYMid meet">{}</svg>"#,
         prefix_ids(inner, id_prefix)
-    ))
+    )
 }
 
 // ---------------------------------------------------------------------------

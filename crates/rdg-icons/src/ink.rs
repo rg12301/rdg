@@ -1,7 +1,7 @@
 //! The outline of an icon's drawing, so an arrow can end on the ink instead of on the
 //! icon's square (docs section 419).
 
-use crate::{IconStyle, icon_document};
+use crate::{IconStyle, icon_document, split_svg};
 use quick_xml::events::{BytesStart, Event};
 
 type Point = (f64, f64);
@@ -22,6 +22,56 @@ struct Paint {
 /// are among them. What is nearly transparent is left out, and so are `<use>` copies; clip
 /// paths are not applied. Empty when there is no such icon.
 pub fn icon_outline(key: &str, style: IconStyle) -> Vec<(Point, Point)> {
+    let mut out = Vec::new();
+    for (paint, lines) in ink(key, style) {
+        for line in lines {
+            if paint.fill {
+                out.extend(line.iter().copied().zip(line.iter().copied().cycle().skip(1)));
+            }
+            if paint.stroke {
+                let [a, b, c, d, ..] = paint.to_box;
+                let half = paint.stroke_width * (a * d - b * c).abs().sqrt() / 2.0;
+                out.extend(line.windows(2).flat_map(|s| stroke_box(s[0], s[1], half)));
+            }
+        }
+    }
+    out
+}
+
+/// How far in from its box the solid square a logo is drawn on starts, as a share of the
+/// box; `None` for a logo with a shape of its own (docs section 435). The square is one
+/// filled shape with a corner within 2 % of each corner of the box, and is no mere frame.
+pub fn square_inset(key: &str, style: IconStyle) -> Option<f64> {
+    let area = |l: &[Point]| (l.iter().zip(l.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>() / 2.0).abs();
+    ink(key, style).iter().filter(|(paint, _)| paint.fill).find_map(|(_, lines)| {
+        lines.iter().find_map(|line| {
+            let inset = line.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+            let near = |a: f64, b: f64| (a - b).abs() < 0.002;
+            let edge = |v: f64| near(v, inset) || near(v, 1.0 - inset);
+            let square = inset.abs() < 0.02
+                && line.iter().all(|p| edge(p.0) || edge(p.1))
+                && [(inset, inset), (1.0 - inset, inset), (inset, 1.0 - inset), (1.0 - inset, 1.0 - inset)].iter().all(|c| line.iter().any(|p| near(p.0, c.0) && near(p.1, c.1)));
+            // What the shape's other subpaths can cut out of it.
+            let holes = lines.iter().map(|l| area(l)).sum::<f64>() - area(line);
+            (square && holes < area(line) / 2.0).then_some(inset)
+        })
+    })
+}
+
+/// [`icon_document`] for a logo that stands on its own, as big as a tile: one drawn on a
+/// solid square gets a tile's round corners, of radius `corner` (a share of the box).
+pub fn logo_document(key: &str, style: IconStyle, corner: f64) -> Option<String> {
+    let doc = icon_document(key, style)?;
+    let Some(inset) = square_inset(key, style) else { return Some(doc) };
+    let (vb, inner) = split_svg(&doc);
+    let [x, y, side, _] = numbers(&vb)[..] else { return Some(doc) };
+    let (x, y, w, r) = (x + inset * side, y + inset * side, side * (1.0 - 2.0 * inset), corner * side);
+    let open = &doc[..doc.find('>')? + 1];
+    Some(format!(r##"{open}<clipPath id="corners"><rect x="{x:.3}" y="{y:.3}" width="{w:.3}" height="{w:.3}" rx="{r:.3}"/></clipPath><g clip-path="url(#corners)">{inner}</g></svg>"##))
+}
+
+/// Every painted shape of `key`'s drawing: its paint, and its lines in the icon's box.
+fn ink(key: &str, style: IconStyle) -> Vec<(Paint, Vec<Vec<Point>>)> {
     let Some(doc) = icon_document(key, style) else { return Vec::new() };
     let mut out = Vec::new();
     let mut open = vec![Paint { to_box: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], fill: true, stroke: false, stroke_width: 1.0, opacity: 1.0 }];
@@ -45,17 +95,8 @@ pub fn icon_outline(key: &str, style: IconStyle) -> Vec<(Point, Point)> {
         let paint = inherit(outer, e);
         let definition = matches!(e.local_name().as_ref(), b"defs" | b"clipPath" | b"mask" | b"symbol" | b"pattern" | b"marker");
         if hidden == 0 && !definition && paint.opacity > 0.25 && (paint.fill || paint.stroke) {
-            for line in shape_lines(e) {
-                let line: Vec<Point> = line.into_iter().map(|p| apply(&paint.to_box, p)).collect();
-                if paint.fill {
-                    out.extend(line.iter().copied().zip(line.iter().copied().cycle().skip(1)));
-                }
-                if paint.stroke {
-                    let [a, b, c, d, ..] = paint.to_box;
-                    let half = paint.stroke_width * (a * d - b * c).abs().sqrt() / 2.0;
-                    out.extend(line.windows(2).flat_map(|s| stroke_box(s[0], s[1], half)));
-                }
-            }
+            let lines = shape_lines(e).into_iter().map(|line| line.into_iter().map(|p| apply(&paint.to_box, p)).collect()).collect();
+            out.push((paint.clone(), lines));
         }
         if !empty {
             hidden += i32::from(hidden > 0 || definition);
@@ -328,6 +369,30 @@ mod tests {
                 let e = extent(&icon_outline(key, style));
                 assert!(e[0] > -0.05 && e[1] > -0.05 && e[2] < 1.05 && e[3] < 1.05 && (e[2] - e[0]).max(e[3] - e[1]) > 0.5, "{key} {style:?}: {e:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_logo_drawn_on_a_solid_square_gets_round_corners_and_no_other_logo_does() {
+        // Docs section 435.
+        let square = |style| crate::icon_keys().into_iter().filter(|k| square_inset(k, style).is_some()).collect::<Vec<_>>();
+        assert_eq!(square(IconStyle::Color), ["clickhouse", "dynamodb", "javascript", "typescript"]);
+        assert_eq!(square(IconStyle::Mono("#000000")), ["clickhouse", "javascript"], "DynamoDB's one-ink mark has no square");
+        let round = |key: &str| logo_document(key, IconStyle::Color, 0.25).unwrap();
+        assert!(round("dynamodb").contains(r##"<rect x="0.000" y="0.000" width="128.000" height="128.000" rx="32.000"/>"##));
+        assert!(round("typescript").contains(r##"<rect x="1.500" y="1.500" width="125.000" height="125.000" rx="32.000"/>"##), "the square itself, not its box");
+        assert_eq!(Some(round("kafka")), icon_document("kafka", IconStyle::Color));
+        // A frame would lose its corners, and a square with round ones has no need.
+        for (body, solid) in [
+            (r#"<path d="M0 0h10v10H0z"/>"#, true),
+            (r#"<rect width="10" height="10"/>"#, true),
+            (r#"<rect width="10" height="10" rx="2"/>"#, false),
+            (r#"<path d="M0 0h10v10H0zM1 1v8h8V1z"/>"#, false),
+            (r##"<rect width="10" height="10" fill="none" stroke="#000"/>"##, false),
+            (r#"<path d="M0 0h10v10z"/>"#, false),
+        ] {
+            crate::register_icon("square-test", &format!(r#"<svg viewBox="0 0 10 10">{body}</svg>"#)).unwrap();
+            assert_eq!(square_inset("square-test", IconStyle::Color).is_some(), solid, "{body}");
         }
     }
 

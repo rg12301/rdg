@@ -10307,3 +10307,47 @@ Tests: `a_tables_and_a_classs_outline_rules_and_names_stand_off_their_card_in_ev
 (rdg-render-core), `a_key_fields_name_is_drawn_in_a_step_of_the_accent_that_reads`
 (rdg-render-svg), `a_tables_key_and_rules_have_the_colours_of_the_svg` (rdg-render-drawio).
 Examples: `ecommerce_erd`, `booking_domain_model`.
+
+## 435. A logo drawn on a solid square has a tile's corners (2026-12-25)
+
+A store drawn as its logo is a bare drawing: Redis, Kafka and Postgres have a shape of their
+own. DynamoDB's logo is a blue square with a drawing on it. It stood as a hard 48 px block
+with sharp corners in diagrams where every tile, card and group is rounded (`video_blobs` in
+`youtube_architecture`, `inventory` in `multiplayer_game_backend`). In `dark` the four
+corners also stuck out of the light disc behind the logo, by 2 px.
+
+The rule now: a logo node whose artwork is a solid square gets a tile's round corners. The
+radius is the theme's `icon.tile.radius` scaled from the tile's size to the logo's: 10 on
+44 px is 10.9 on 48 px. In `dark` the logo now stays inside its disc.
+
+The artwork decides, not a list of names. `rdg_icons::square_inset` looks for one filled
+shape with a corner within 2 % of each corner of the icon's box. A frame does not count,
+nor does a square that is already rounded. Of all bundled icons four are such a square in
+colour: ClickHouse, DynamoDB, JavaScript and TypeScript. The last two stand 1 % in from
+their box, and the corners are cut from the square itself. In the one-ink themes DynamoDB is
+a drawing with no square, so it is untouched; ClickHouse and JavaScript are still squares
+there, and are rounded. A custom icon follows the same rule.
+
+The logo keeps its 48 px. At a tile's 44 px it stood smaller than the logos beside it and
+2 px off its arrows, and the router reads that size.
+
+Arrows follow the new shape. `routing::run_on_to_logo` gives such a logo the corners it
+gives a tile (section 414), so an end near a corner runs on to the curve.
+
+The corners are cut in the logo's own SVG (`rdg_icons::logo_document`), and draw.io gets
+that document as its image. No draw.io style clips an image to round corners.
+
+Measured on all 100 bundled examples in five themes, SVG and .drawio, with the rule on and
+off: only the two examples above change, in `light` and `dark`. In `light` three arrow ends
+of `youtube_architecture` move, by 0.2, 1.7 and 2.5 px, onto the curve. Every other point of
+every route is the same, and so are the totals (crossings, bends, length).
+
+Limits. Only a node drawn as its logo is rounded. The small logos in a card, on a tile's
+badge and before a group's caption keep TypeScript's sharp square, at 13 to 20 px. A solid
+rectangle that is not square is not rounded. The draw.io image was checked as an SVG, not in
+draw.io itself.
+
+Tests: `a_logo_drawn_on_a_solid_square_gets_round_corners_and_no_other_logo_does` (rdg-icons),
+`a_logo_on_a_solid_square_has_a_tiles_corners_and_an_arrow_meets_them` (rdg-render-svg),
+`a_logo_on_a_solid_square_is_an_image_with_a_tiles_corners` (rdg-render-drawio).
+Example: `youtube_architecture`.
