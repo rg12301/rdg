@@ -65,7 +65,7 @@ TEN RULES (the rest: rdg --guide rules)
   8. Sequence: 3-8 participants in first-use order; one-line messages; fragments
      only for real control flow; replies as `style: reply`.
   9. Class/ERD: inheritance child → parent (drawn upward); 2-6 fields per class;
-     multiplicity on associations.
+     multiplicity at an association's ends (from_label, to_label).
  10. No hints unless the picture is wrong: same_rank, rank, constraint: false, lr.
 
 NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type, category,
@@ -77,13 +77,15 @@ NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type,
 EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one arrow
               fanning out to all three, drawn as a trunk with a branch per node, the
               nodes side by side with no box; `from: [a, b]` fans in), label,
+              from_label / to_label (small text at that end: a multiplicity, a role),
               edge_style, color, width, line_style (solid|dashed|dotted),
               label_color, font, font_size, head, tail,
               source_port / target_port (top|bottom|left|right),
               step (3, or a branch: 3a, 3b, 3.1), constraint (false: the edge is drawn
               but does not push its target down a rank), class (an edge_styles preset),
               style_extra
-TOP LEVEL     title, description, diagram_type, direction, theme, legend, numbered,
+TOP LEVEL     title, description, diagram_type, direction, fold, theme, legend, numbered,
+              interactive (SVG: true, or {highlight, tooltips, flow, steps}),
               icons (name: svg file or inline <svg>), groups (id, label, nodes: node or
               group ids, parent, rank, fill, text_color, font, font_size, stroke_width,
               line_style), nodes, edges, same_rank (lists of ids to draw side by side),
@@ -94,11 +96,15 @@ Unknown keys are errors (with a did-you-mean), so a typo can't silently drop a f
 NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cylinder)
               table|entity|record (cylinder)  queue|broker|bus (ellipse)  cache|redis
               function|lambda|faas  client|user|browser  decision|condition (diamond)
-              start  end  choice  state  class|interface|abstract_class|struct
+              start  end  choice  state  class|interface|abstract_class|struct|enum
+              fork|join|sync|synchronization|bar (a bar)  junction
+              history|shallow_history|h  deep_history|history_deep|h*  terminate
               participant|actor   Anything else renders as a neutral card (--check warns).
-EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
+EDGE STYLES   flow (default)  async  sync|call  reply|return  data  stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
+              one_to_zero_or_one
               inheritance  realization  composition  aggregation  dependency
+              association|assoc  directed_association|navigable
 
 DIAGRAM TYPES architecture (default) | flowchart | sequence | erd | class | state
 SEQUENCE      `participants:` + an ordered `sequence:` of messages, notes, fragments
@@ -142,7 +148,7 @@ EXIT CODES    0 written (warnings may be printed)   1 invalid input or failure
               With --strict, also 1 when layout anomalies remain.
 
 MORE          rdg --guide <rules|schema|nodes|edges|groups|styles|theming|sequence|
-                           typography|layout|output|all>
+                           typography|layout|output|charts|all>
               rdg --example   rdg --schema (JSON Schema)   rdg --list-icons
 ";
 
@@ -170,6 +176,8 @@ pub enum Topic {
     Layout,
     /// Output formats, --format json, exit codes.
     Output,
+    /// Data charts (bar/column, line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, scatter/bubble, quadrant, tree, gitgraph, venn, radar, histogram, waterfall, funnel, kanban, journey): the schema and what makes a chart read well.
+    Charts,
     /// All of the above.
     All,
 }
@@ -226,14 +234,19 @@ HLD / ARCHITECTURE (diagram_type: architecture — the default)
     carry a protocol or payload, a title and one-line description.
 
 LLD / CLASS (diagram_type: class)
-  - `type: class | interface | abstract_class | struct`; `fields:` is the list of
-    members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
+  - `type: class | interface | abstract_class | struct | enum`; `fields:` is the list
+    of members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
     \"# retries: int\"). 2-6 fields per class: the ones that explain the design.
-  - Relations: `inheritance` (child → parent), `realization` (class → interface),
+    An operation has its `(` before any `:`; `cb: Fn(i32)` is an attribute. An
+    `enum` (or `enumeration`) lists its literals as bare names (\"PENDING\").
+  - Relations: `association` (a plain line), `directed_association` (navigable one
+    way: open head; an edge with no style draws so in a class diagram),
+    `inheritance` (child → parent), `realization` (class → interface),
     `composition` (owner → part, part cannot live alone), `aggregation` (owner →
     part), `dependency` (user → used), `one_to_many` etc. for data models.
     Inheritance points UP: declare the child → parent edge and rdg draws parents on
-    top. Label associations with multiplicity (\"1..*\", \"0..1\") or a role (\"assignee\").
+    top. Put multiplicities and roles at the ends: `from_label: \"1\"`,
+    `to_label: \"0..* orders\"`, drawn beside the line near each class.
   - One inheritance tree per diagram plus its collaborators; 8-20 classes.
   - No getters/setters, no framework base classes, no utility classes.
 
@@ -256,19 +269,35 @@ FLOWCHART (diagram_type: flowchart)
   - `numbered: true` with `step:` branches (3a, 3b) to narrate; ≤ 25 steps.
   - Loops: the edge back to an earlier step is drawn against the flow — declare it
     last and label it (\"retry\", \"< 3 attempts\").
+  - --check warns on a flow that makes no sense: an end with an arrow out, an arrow
+    into a start, a decision with one exit or two exits saying the same answer, a
+    fork with one branch or a join with one arrival, a node no start reaches, a step
+    nothing leaves. The same holds for state machines.
 
 STATE MACHINE (diagram_type: state)
   - `type: start` (unlabelled or with the entry event), `state` for every state,
     `choice` for a guard split, `end` for terminals. Transition labels are
     \"event [guard] / action\", short. 6-15 states; one diagram per entity.
+  - Concurrency: `fork` splits one transition into parallel regions and `join`
+    merges them; both draw as a short thick bar across the flow, a label (a name or
+    `{joinSpec = ...}`) printed beside the bar's end. `junction` (a small dot) merges
+    or splits plain transitions; `history` (H) and `deep_history` (H*) re-enter a
+    group's last state; `terminate` (a cross) ends the machine.
   - The happy path is declared first so it runs down the middle; cancellations and
     error states branch off; a terminal state shared by several paths is fine.
 
 ERD (diagram_type: erd)
   - `type: table` with `fields:` of \"name TYPE [PK|FK]\" rows; 6-15 tables; name
     tables as in the schema. Edges `edge_style: one_to_many | many_to_many |
-    one_to_one | zero_to_many` from parent to child, labelled with the verb
-    (\"publishes\", \"holds\") when it adds meaning.
+    one_to_one | zero_to_many | one_to_zero_or_one` from parent to child,
+    labelled with the verb (\"publishes\", \"holds\") when it adds meaning.
+  - Each end states a minimum and a maximum, the maximum at the table: `||`
+    exactly one, `o|` zero or one, `o<` zero or many, a bare crow's foot many.
+    one_to_many: one parent `||`, many children (crow's foot).
+    zero_to_many: one parent `||`; a parent has zero or many children `o<`.
+    one_to_one: exactly one at both ends `||`.
+    one_to_zero_or_one: one parent `||`; a parent has zero or one child `o|`.
+    many_to_many: a crow's foot at both ends.
   - Junction tables are tables; do not draw columns that exist only to join.
 
 DATA PIPELINE / ETL (direction: lr)
@@ -341,21 +370,29 @@ Step kinds (exactly one per step)
   divider    divider: \"label\"   (a full-width separator)
 
 Messages
-  style: reply (or return) is a dashed return arrow; async an open-headed one.
+  style: reply (or return) is a dashed return arrow; async a solid open-headed one.
   A self-message (from == to) draws a loop with its label on the right.
   create: true — the receiver's box appears at this message instead of the top row.
-  destroy: true — the receiver's lifeline ends here with an ✕.
+  destroy: true — the receiver's lifeline ends here with an ✕ (in an alt/opt/loop/break
+    branch, only until that branch ends); --check warns on a message to or from it, or a
+    note by it, while it is gone.
 
 Activations (the bars on lifelines, filled in the participant's colour)
-  Automatic: a call opens a bar on the receiver when a reply to it comes later, and
-  that reply closes it; bars nest. Arrows meet the bar's edge.
+  Automatic: a call opens a bar on the receiver when a reply answers it, and that
+  reply closes it; bars nest. A reply answers one call: the latest unanswered one from
+  its receiver to its sender. Each else / and branch starts from the state before the
+  fragment: a bar open then is drawn again from the branch's separator, a bar still
+  open at a branch's end stops at the next separator, and a reply never answers a call
+  made in another branch. Arrows meet the bar's edge.
   activate: true / false on a message forces or suppresses the receiver's bar (on a
   self-message: a short nested bar); deactivate: true ends the sender's bar.
 
 Layout
   Lifelines are spaced to fit each message label, note and fragment header between
   them — no widths needed. Keep message labels on one line (they run along the
-  arrow); split notes with \\n or let them wrap (theme sequence.note.wrap_chars).
+  arrow, moved off the middle to a clear stretch when a lifeline, bar or group
+  border is in the way); split notes with \\n or let them wrap (theme
+  sequence.note.wrap_chars).
   Colours, spacing, note/fragment styles: the theme's `sequence:` section.
 
 Plain `edges:` (in order) still work as a message list without fragments or notes.
@@ -372,7 +409,12 @@ Top level
   theme                        light | dark | mono-light | mono-dark | classic,
                                or {extends: <name>, …overrides} (see --guide theming)
   legend                       true: legend of the categories and edge styles used
+                               (in architecture, the plain arrow too: Call / request)
   numbered                     true: badge each edge with its step number
+  interactive                  true: SVG hover/click highlight + tooltips + step
+                               playback; or pick {highlight: bool, tooltips: bool,
+                               flow: bool, steps: bool}; flow (marching dashes) only
+                               this way (see --guide output)
   rank_spacing, node_spacing   px overrides (default: proportional to node size)
   canvas                       {margin: px, background: \"#hex\"}
   spacing                      {rank, node, group_gap_x, group_gap_y}
@@ -430,16 +472,19 @@ NODES
 Types → category (colour) and shape, in the default theme
   service | server | backend | function | lambda   backend      card
   proxy | gateway | api | cdn                       cloud        card
+  load_balancer | lb | dns | nat                    cloud        card
   database | db | storage | table | entity          database     cylinder
   cache | redis | memcache                          database     card
   queue | broker | bus                              messagebus   card
-  client | user | browser | frontend                frontend     card
+  client | user | person | browser | frontend       frontend     card
   auth | firewall                                   security     card
   external | third_party                            external     card
   decision | condition                                           diamond
   Any node can set `category:`; themes can remap types and shapes.
   start, end, choice             small markers, caption (title/subtitle) underneath
-  class | interface | abstract_class | struct   UML card with `fields`
+  junction, history (H), deep_history (H*), terminate (a cross)   UML pseudo-state markers
+  fork | join | sync | bar       a synchronisation bar across the flow, label beside its end
+  class | interface | abstract_class | struct | enum   UML card with `fields`
   participant | actor            sequence-diagram participants
   anything else                  neutral card (rdg --check warns)
 
@@ -457,7 +502,8 @@ Text
 Tiles (architecture diagrams)
   A component is drawn as a small square in its category's colour with the
   category's glyph (a service, a client, a gateway, …) and the title and details
-  underneath — no box around the text. Its language or product logo is a small badge
+  underneath — no box around the text. A user, load_balancer, cdn, dns or nat has a
+  glyph of its own, so a person or a load balancer stands apart from its category. Its language or product logo is a small badge
   on the tile's corner. Databases, caches and queues with a real logo (db_type:
   postgres, redis, kafka, …) are drawn *as* the logo with the label below. Arrows meet
   a tile or logo at the middle of its face. Flowcharts, state machines, tables and
@@ -467,7 +513,10 @@ Tiles (architecture diagrams)
 
 Icons
   Chosen from, in order: `icon`, `language`, `db_type`, `provider`, then a language
-  named in technology/label/metadata. In a box the icon sits inline before the title.
+  or framework named in `technology` (FastAPI → Python). A label or metadata never
+  picks one, and a group's logo comes only from its own `language`/`icon` (or every
+  member stating the same language). A store's label may name its engine
+  (`Orders Postgres` on a database). In a box the icon sits inline before the title.
   `rdg --list-icons` prints every key.
   Custom icons: a top-level `icons:` map of name → SVG file (relative to the YAML) or
   inline `<svg …>` markup; the name then works anywhere a key does (`icon:`,
@@ -488,14 +537,20 @@ EDGES
 
 Styles (edge_style)
   flow (default)        solid line, filled arrow
-  async                 dashed amber line, open arrow (events, queues)
+  async                 dashed amber line, open arrow (events, queues; solid in sequences)
   sync | call           synchronous call
   reply | return        dashed return arrow
-  data | stream         thicker indigo line (reads/writes, replication)
+  data                  thicker indigo line (reads/writes)
+  stream                thicker indigo long-dashed line (streams, replication)
   error | fallback      dashed red line, hollow arrow
   bidirectional         arrows at both ends
-  one_to_many, many_to_many, one_to_one, zero_to_many      ER crow's-foot ends
+  one_to_many, many_to_many, one_to_one, zero_to_many,
+  one_to_zero_or_one    ER crow's-foot ends; the child end of zero_to_many is
+                        \"zero or many\" (o<), of one_to_zero_or_one \"zero or one\" (o|)
   inheritance, realization, composition, aggregation, dependency   UML ends
+  association | assoc   plain line, no head (UML association)
+  directed_association | navigable   open head (navigable association; the default
+                        for an unstyled edge in a class diagram)
 
 Placement (automatic)
   Arrows are routed orthogonally around every node and group title, choosing the
@@ -523,6 +578,7 @@ Overrides
   source_port / target_port: top | bottom | left | right — pin an end to one face.
   color, width, line_style, head, tail, style_extra — the line; label_color, font,
   font_size — the label. An `edge_styles` preset (`class:`) sets any of these once.
+  Without label_color the label takes the line's colour, shaded to read at 4.5:1.
 ";
 
 const GROUPS: &str = "\
@@ -600,8 +656,12 @@ fonts and sizes, node corner radius / stroke / shadow, group border, edge colour
 width / arrowheads / label colours, badge colours and size, icon style (colour logos
 or mono glyphs) and sizes, which node types are drawn as their logo, the category
 list with each hue and glyph, type → category and type → shape maps, and each edge
-style's colour (a hex value or @category), dash and ends. A theme file may itself
-`extends:` a built-in. Unknown keys are errors.
+style's colour (a hex value or @category), dash and ends; sequence.message_styles
+override, in sequence diagrams, the fields they set of the edge style of the same name
+(async: {dash: null}: solid, colour from edge_styles.async); each participant's
+head repeats under its lifeline when the lifelines are over 800 px long
+(sequence.foot_heads: true always, false never). A theme file may itself `extends:` a
+built-in. Unknown keys are errors.
 ";
 
 const TYPOGRAPHY: &str = "\
@@ -618,9 +678,12 @@ const LAYOUT: &str = "\
 LAYOUT
 
   --layout auto (default) inspects the graph and picks: layered (hierarchies, flows,
-  grouped architectures), force (dense webs, >2 edges per node), fcose (disconnected
-  components). The choice is printed to stderr.
+  grouped architectures, separate pieces side by side), force (dense webs, >2 edges
+  per node). --layout fcose lays disconnected pieces out with a spring embedder. The
+  choice is printed to stderr.
   direction: tb | lr sets the main flow.
+  fold: auto | straight | fold decides a long top-to-bottom chain: auto folds it into
+    columns only when that judges better, straight keeps one column, fold always folds.
   Spacing scales with node size; override with rank_spacing / node_spacing (px).
 
 Hints (when the automatic tiers are not what you meant)
@@ -694,6 +757,30 @@ OUTPUT
   -o file.svg      SVG (uses the draw.io CLI when installed, else the built-in renderer;
                    force with --svg-engine drawio|native)
 
+Interactive SVG: `interactive: true` in the YAML (or --interactive) adds hover,
+keyboard-focus and click highlighting (a node, its arrows and its neighbours stay, the
+rest fades; a bus's shared trunk lights with every member; a legend row lights its nodes
+or arrows; a group's title lights its members, their arrows and what those reach; click,
+Enter or Space pins; holding a node, or Shift+Enter, pins its entire flow, all that leads
+to it and all it leads to; Esc or a background click clears) and tooltips (heading,
+technology, `metadata`). Pick effects with `interactive: {highlight: true, tooltips:
+false}`. It uses the built-in renderer, draws the same picture at rest, and needs a viewer
+that runs the SVG's script (a browser opening the file, inline HTML, <object>); with
+scripts stripped, hovering still fades the rest; in <img> (a README) nothing moves.
+On a numbered diagram (`numbered: true` or per-edge `step`) it also adds step playback
+(`steps`): a small control in a free corner of the canvas (previous, play/pause, next,
+\"2/7\", an icon that sets the arrows moving, as marching dashes or as fading streaks, and a
+power icon that turns all interactivity off, leaving only itself; drag it anywhere) and ←/→,
+Home and End light one step at a time, its arrows and their ends at full strength, earlier
+steps at half; play advances every 1.6 s and stops at the last step; Esc or a background
+click goes back; clicking a badge jumps to its step.
+Flow is motion, so `true` leaves it off: `interactive: {flow: true}` (with or without the
+others) marches the dashes of every dashed arrow towards its head, by CSS alone (so also
+in <img>), still under reduced motion; with highlight or steps only the lit arrows move
+while something is lit. It adds flowAnimation=1 to those edges in the
+.drawio. Off, the output is unchanged. Otherwise the .drawio and sequence diagrams stay
+static.
+
 --format json prints one JSON object to stdout when rdg finishes:
   {\"ok\": true, \"output\": \"out.drawio\", \"layout\": \"sugiyama\",
    \"errors\": [{\"path\": \"edges[2].to\", \"message\": \"unknown node id `dbb`\",
@@ -715,6 +802,504 @@ OUTPUT
 Exit codes: 0 success; 1 invalid input or failure (or anomalies, with --strict).
 ";
 
+const CHARTS: &str = "\
+CHARTS
+
+A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
+`column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
+`bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, `kanban` or `journey`. It has no nodes, edges or groups; title, description, theme,
+legend and canvas work as in every diagram.
+`interactive: true` (or --interactive) makes the SVG answer the pointer: hover, tab to or
+click a mark, its label or a legend row and its series stays lit while the rest fades (a
+kind or chart without two series lights the one bar or card; a sankey, tree, mindmap,
+gitgraph or gantt lights all that leads to the mark and all it leads to; a heatmap lights
+the cell's row and column); a click, Enter or Space pins, Esc or a background click clears.
+A panel gives the value and name pointed at (`tooltips`); on a line or area chart a guide
+lists every series at the nearest x, and the arrow keys move it. `steps` and `flow` do
+nothing on a chart.
+
+  diagram_type: bar
+  title: Quarterly revenue
+  categories: [Q1, Q2, Q3, Q4]         # one label per value
+  series:                              # one entry per colour, at most 8
+    - {name: North, values: [4.2, 4.8, 5.6, 6.3]}
+    - {name: South, values: [3.1, 3.5, 3.4, 4.1], color: \"#f47230\"}
+  stack: none                          # none (grouped) | stacked | percent
+  orientation: vertical                # vertical | horizontal
+  sort: none                           # none | asc | desc (by category total)
+  labels: auto                         # auto (one short series) | true | false
+  x: {title: Quarter}                  # the category axis: a title only
+  y: {title: Revenue ($M), min: 0, max: 8, format: auto}   # auto | ~s | ,
+
+  One series, written short:          data: {Python: 51.2, Go: 13.8, Rust: 12.6}
+
+RULES
+  Zero    Bars start at zero: `y.min` above 0 or `y.max` below 0 is an error.
+          Negative values grow down (or left); in a stack they stack below zero.
+  Series  At most as many series as the theme's palette (8). Fold the rest into
+          one \"Other\" series. Colours follow the series' order, never its rank.
+  Axes    One value axis. No dual axes: two measures of different scale are two
+          charts.
+  Labels  Keep category labels short. When the longest is wider than its column
+          the chart turns horizontal by itself (and says so); text never rotates.
+  Percent `stack: percent` shows each category as shares of 100%; values >= 0.
+
+LINE AND AREA
+
+  diagram_type: line                   # or area
+  title: Checkout API latency
+  categories: [2026-01-05, 2026-01-12, 2026-01-19]   # ISO dates, numbers or labels
+  series:
+    - {name: p50, values: [118, null, 131]}          # null leaves a gap
+    - {name: p99, values: [455, 480, 690]}
+  markers: auto                        # auto (<= 12 points a series) | true | false
+  stack: none                          # area only: none | stacked | percent
+  x: {title: Week}
+  y: {title: Latency (ms), min: 0, max: 900, format: auto}
+
+  Points instead of categories:       - {name: gzip, points: [[256, 910], [1024, 820]]}
+                                      (x all numbers or all ISO dates)
+
+  X axis  ISO dates (2026, 2026-03, 2026-03-02, 2026-03-02T14:30) give a time axis,
+          labelled `Jan 2026`, `Feb`, `Mar` (the year where it changes); numbers a
+          linear axis; anything else evenly spaced labels.
+  Zero    A line's axis need not include 0; an area's does (`y.min` above 0 is an
+          error). Stacked areas need the same x values in every series, values >= 0.
+  Names   Two to four named series are labelled at their line ends, not in a
+          legend; more series (or `legend: true`) take a legend. At most 8 series.
+  Lines   Straight between points, never smoothed; one value axis.
+
+PIE AND DONUT
+
+  diagram_type: donut                  # or pie
+  title: Cloud spend, November
+  data: {Compute: 48200, Storage: 21400, Network: 12100, Support: 5800}
+  # or slices: [{label: Compute, value: 48200, color: \"#257de0\"}, ...]
+  center: \"$87.5K\"                     # donut only; default the total; \"\" for none
+  center_label: per month              # donut only: small text under it
+  sort: desc                           # desc (largest first) | none (author order)
+  other: 5                             # keep the 5 largest, fold the rest into Other
+  labels: auto                         # false: a legend instead of slice labels
+
+RULES
+  Whole   A pie shows the parts of one whole, read at a glance: values >= 0 (a
+          negative is an error, a zero slice draws nothing). To compare close
+          values, or parts across several wholes, draw bars.
+  Slices  Six at most reads well; more warns. Past 8 (the palette) the smallest
+          fold into \"Other\" by themselves. \"Other\" is always last, in grey.
+  Order   From 12 o'clock, clockwise, largest first; colours follow the slice
+          (author order), never its rank.
+  Labels  Every slice says its name and percent (they add up to 100): inside when
+          the text fits and reads on the fill, else outside with a leader. No
+          legend unless `labels: false`.
+
+MINDMAP
+  A central topic with branches: `diagram_type: mindmap`. Write the tree as nested
+  `children` (never by indentation inside a string); a topic with no children may
+  be a plain label.
+
+  diagram_type: mindmap
+  title: v2.0 launch plan
+  layout: balanced                     # balanced (left and right) | right
+  root:
+    label: v2.0 launch
+    children:                          # first-level branches, at most 8
+      - label: Engineering
+        children: [Load test, {label: Runbooks, children: [Rollback]}]
+      - {label: Marketing, children: [Blog post, Demo video]}
+      - {label: Legal, color: \"#ec4647\"}   # a branch colour (custom_colors themes)
+
+  Sides   `balanced` splits the first-level branches so the two sides hold about
+          as many leaves, keeping author order: the first ones go right, the rest
+          left, each side read top to bottom. `right` puts them all on the right.
+  Colour  Each first-level branch takes the next palette slot, in order; its whole
+          subtree inherits it. More than 8 first-level branches is an error:
+          group some under a shared topic.
+  Labels  Keep topics to a few words. A label wider than the theme's wrap width
+          goes on two lines; text is never clipped.
+  Depth   More than 4 levels below the root warns: move the detail into a second
+          map.
+
+GANTT
+
+  diagram_type: gantt
+  title: Mobile app launch
+  today: 2026-04-08                    # a dashed Today line; never read from the clock
+  weekends: true                       # shade Saturdays and Sundays
+  sections:                            # each section one palette colour, at most 8
+    - name: Build
+      tasks:
+        - {id: api, label: Public API, start: 2026-03-16, duration: 3w, progress: 40}
+        - {id: app, label: Mobile app, start: 2026-03-23, end: 2026-04-17}
+        - {id: qa, label: QA, after: [api, app], duration: 5d}
+        - {label: Beta, after: qa, milestone: true}
+
+  Or one list:                        tasks: [{label: QA, section: Build, ...}]
+
+RULES
+  Dates   ISO dates, or date-times (2026-05-16T22:30) for a plan within a day.
+  Spans   `start`, else the latest end of every `after` id (finish to start);
+          `end`, else start + `duration`: <n>h, <n>d or <n>w (d is a calendar day,
+          weekends included; 0.5h for half an hour). `end` and
+          `duration` together, an unknown id, a cycle or an end before its start are
+          errors at the task's path. `id` defaults to the label, slugged.
+  Marks   One row per task; a milestone is a diamond at its date, its date beside
+          it. Progress darkens the done part of the bar; the percent is in the
+          tooltip, not printed.
+  Axis    Along the top, in two tiers when the plan crosses a month (or a day, for
+          hours): months over weeks or days, days over hours.
+  Arrows  Each dependency is an elbow from the end of one bar to the start of the
+          next, detouring through the gaps between rows to keep off other bars; in
+          draw.io a real edge.
+
+TIMELINE
+
+  diagram_type: timeline
+  title: How rdg got here
+  direction: horizontal                # horizontal (default) | vertical
+  events:                              # any order; drawn by date
+    - {date: 2023-02, label: First commit, detail: A Python script, section: Releases}
+    - {date: 2023-09, end: 2024-03, label: Rust rewrite, section: Engineering}
+    - {date: 2026-03-14T02:05, label: Alert fires}   # a time of day
+
+RULES
+  Dates   Written to their precision and printed so: 2019, Jun 2019, Mar 14, 2021,
+          02:05 (a time names its date at the first and where the date changes).
+  Marks   A point is a dot on the axis with a stem to its label (date, label, then
+          `detail`, muted and wrapped); a period (`end`) a rounded bar on its own lane
+          under the axis, its label beneath it (down: beside it, where there is room).
+  Labels  Across, labels go above or below the axis, whichever is lower, and climb a
+          level rather than overlap a label or cross a stem; a tick label steps aside
+          from a stem. Down, the axis runs on the left and every label stands in one
+          column, moved apart in order; the axis grows (up to 1.5 plot heights) to
+          keep each label by its date, then cuts long empty stretches out, each
+          marked by a break with a tick either side.
+  Sections Each section a palette colour (at most 8); two or more take a legend.
+
+SANKEY
+  Flows between stages, each band as wide as its value: `diagram_type: sankey`.
+  Nodes are named by the links; declare them only to fix their order, labels or
+  colours.
+
+  diagram_type: sankey
+  title: Signup funnel
+  units: users                         # written after every value: \"Signed up 1,200 users\"
+  align: justify                       # justify (sinks last) | left | right | center
+  link_color: source                   # source | target | neutral
+  links:
+    - {from: Visits, to: Signup, value: 1200}
+    - {from: Visits, to: Bounced, value: 3800}
+    - {from: Signup, to: Paid, value: 300}
+  nodes:                               # optional: this order within each column
+    - {id: Visits, label: Site visits}
+    - {id: Paid, color: \"#008a17\"}     # custom_colors themes
+    - Bounced
+
+  Flow    Links run one way: a cycle (or a link to itself) is an error naming its
+          path. Values are 0 or more; a node is as tall as the larger of what
+          flows in and out.
+  Columns A node's column is its longest path from a source; with `justify`
+          every sink is in the last column. Undeclared nodes are placed where
+          their flows pull them (d3-sankey's relaxation); declared nodes keep
+          their order.
+  Colour  Nodes take palette slots in order. Past 8 nodes, whole columns from the
+          left keep their colours and the rest are grey (the report says so).
+  Labels  Every node says its name and value, outside its bar toward the middle.
+
+HEATMAP
+  A matrix of values, each cell coloured by its value: `diagram_type: heatmap`.
+
+  diagram_type: heatmap
+  title: Production deploys by weekday and hour
+  rows: [Mon, Tue, Wed]                # top to bottom, in this order
+  columns: [\"00\", \"06\", \"12\", \"18\"]    # left to right; keep them short
+  values:                              # one list per row, one value per column
+    - [2, 18, 34, 12]
+    - [1, 22, null, 15]                # null: no data (an empty, outlined cell)
+    - [2, 21, 41, 14]
+  scale: sequential                    # sequential | diverging
+  midpoint: 0                          # diverging: the value drawn in grey
+  min: 0                               # optional colour domain (default: the data's,
+  max: 50                              #   made round)
+  labels: auto                         # auto | true | false: the value in each cell
+  format: auto                         # auto | ~s | ,
+  legend_title: Deploys                # over the gradient legend
+
+  Colour  `sequential` (one hue, light to dark) for how much; `diverging` (two hues
+          through grey) for above or below a baseline, symmetric about `midpoint`.
+          Never a rainbow; the ramps are the theme's.
+  Labels  `auto` prints values when every cell is at least 24 px and there are at
+          most 400 cells; text is black or white, whichever reads on the cell.
+          Column labels never rotate: shorten them when validation warns.
+  Shape   Every row holds one value per column; a mismatch is an error naming the
+          row (`values[3]`).
+
+TREEMAP
+  Nested rectangles, each as big as its value: `diagram_type: treemap`.
+
+  diagram_type: treemap
+  title: Monthly cloud spend by service
+  units: $K                            # written after every value
+  depth: 2                             # levels drawn (default: all, at most 3)
+  items:                               # top level: at most 8, a colour each
+    - label: Compute
+      children:                        # a parent's value is its children's sum
+        - {label: EC2, value: 182}
+        - {label: Lambda, value: 21}
+    - {label: Storage, value: 74, children: [{label: S3, value: 47}, {label: EBS, value: 27}]}
+    - {label: Network, value: 41}      # a leaf needs a value
+
+  Use it  For a hierarchy and the rough share of each part. Areas are hard to
+          compare: to rank values, use a bar chart.
+  Values  A parent's stated value must equal its children's sum (else an error
+          naming both). 0 has no area and is not drawn; negatives are errors.
+  Layout  Squarified (d3): each level largest first from the top-left, cells as
+          square as possible, parted by a 2 px gap. A parent's name is on a
+          header strip in its colour; its children sit under it in a tint.
+  Labels  Each leaf shows its name and value at its top-left, the name wrapped at
+          spaces; a label that does not fit is left off, never clipped (the report
+          counts them). A legend appears only when a top-level block is too small
+          for its name.
+SCATTER AND BUBBLE
+  diagram_type: scatter                # alias `bubble`
+  x: {title: p50 latency (ms), log: true}   # min, max, format; log: true for a log axis
+  y: {title: Error rate (%)}           # no zero forced: both axes fit the data
+  series:                              # at most 3; or one unnamed `points:` list
+    - name: User-facing
+      points:
+        - {x: 42, y: 0.31, label: checkout}
+        - [120, 1.8]                   # short form: [x, y]
+  labels: auto                         # auto (skip crowded) | true (leaders) | false
+  trend: false                         # true: a dashed least-squares line per series
+  size: {title: Revenue ($M)}          # bubbles: give every point a `size`
+
+  Bubbles    Area is proportional to `size` (from 0); a size legend sits on the right.
+  Log axes   Every value must be above 0; ticks at 1, 10, 100 (2 and 5 between when
+             they fit).
+  Series     More than 3 is an error: use small multiples or an \"Other\" series.
+
+QUADRANT
+  diagram_type: quadrant
+  x: {title: Effort, low: Low, high: High}   # min/max default 0 and 1
+  y: {title: Impact, low: Low, high: High}
+  split: {x: 0.5, y: 0.5}              # where the dividers cross (default: middle)
+  quadrants: {top_left: Quick wins, top_right: Big bets,
+              bottom_left: Fill-ins, bottom_right: Money pits}
+  ticks: false                         # true: numbers on both axes
+  points:
+    - {label: SSO, x: 0.25, y: 0.82}   # a label is required; `color` optional
+
+  Every point is labelled; labels move (with a leader if far), points never do.
+  A point outside [min, max] is an error naming it (points[3].x).
+
+TREE AND ORG CHART
+  A top-down hierarchy of cards: `diagram_type: tree` (alias `orgchart`), for org
+  charts, file trees and breakdowns. Nest it under `root`, or list it flat.
+
+  diagram_type: orgchart
+  title: Platform engineering
+  branch_colors: true                  # each top-level branch a palette tint
+  root:
+    label: VP Engineering
+    detail: Priya Raman                # a muted second line
+    children:
+      - {label: SRE Manager, detail: Jonas Berg, children: [SRE, SRE]}
+      - {label: Security Lead, color: \"#ec4647\"}   # custom_colors themes
+
+  Or flat, as HR exports it:          people:
+                                         - {id: vp, label: VP Engineering}
+                                         - {label: SRE Manager, parent: vp}
+
+  Flat    `id` defaults to the label; `parent` (or `manager`) names an id.
+          Exactly one entry has no parent. A parent no one has, two top nodes,
+          a cycle or a clashing id is an error naming the entry (people[3].parent).
+  Layout  A tidy tree: each parent centred over its children, a level gap under
+          it, joined by square elbows along a shared bus. Cards side by side on a
+          level share one height.
+  Width   When the tree is wider than the theme's 960 px, whole levels of leaf
+          groups stack under their parents, one leaf under another off a trunk,
+          as org charts draw individual contributors (the report says so).
+  Colour  One neutral card by default; `branch_colors` tints each top-level
+          branch in its palette slot (at most 8). Text is always in the text inks.
+
+GIT GRAPH
+  Commits in order, one lane per branch: `diagram_type: gitgraph` (or gitGraph).
+
+  diagram_type: gitgraph
+  title: Release 2.4
+  orientation: horizontal              # horizontal (time left to right) | vertical
+  commits:                             # in the order they happened
+    - {branch: main, message: Release 2.3, tag: v2.3.0}
+    - {branch: develop, message: Start 2.4}      # a new branch starts here
+    - {branch: feature/sso, id: 0c47e8a, message: Add SAML login}
+    - {message: Map IdP groups}        # no branch: the branch of the entry before
+    - {branch: hotfix, from: main, message: Fix token refresh}   # from: where it starts
+    - {merge: hotfix, into: main, tag: v2.3.1}   # into: default, the branch before
+    - {merge: feature/sso, into: develop}
+    - {cherry_pick: 0c47e8a, branch: main}       # a copy of the commit with that id
+    - Update changelog                 # a plain string: a commit with that message
+  # type: normal | highlight (a square) | reverse (a crossed dot)
+
+  Branches A branch exists once a commit names it; it starts at the head of `from`
+          (default: the branch of the entry before). Main is lane 0 and palette
+          slot 0, then each branch by its start; at most 8 branches. A lane is
+          taken again by a branch starting after the merge of a branch that did
+          nothing since.
+  Lines   A branch-off leaves its parent across the lanes and turns along the new
+          lane; a merge runs along its lane and turns into the merge commit (a
+          ring). Both are drawn in the colour of the branch that moves; a
+          cherry-pick is a dashed grey line.
+  Labels  The branch name (at its first commit), tags, then the message. Across,
+          labels stand above their dot (wrapped at 24 characters, the id only when
+          there is no message) and commits spread apart until no label meets
+          another or a line. Down, one row per commit, labels in a column on the
+          right with the id before the message.
+  Errors  Each names its entry: a merge of an unknown branch (commits[5].merge),
+          a merge into itself or of nothing new, `from` naming a branch that does
+          not exist yet, a duplicate id, a cherry-pick of an unknown id.
+
+VENN
+  diagram_type: venn
+  units: services                      # optional, after every set size
+  sets:                                # 2 or 3; 4 or more is an error (use a bar chart)
+    - {id: slo, label: No SLO, size: 96}
+    - {id: runbook, label: No runbook, size: 71}   # or just `No runbook`: no sizes at all
+  overlaps:
+    - {sets: [slo, runbook], size: 44, label: Both}   # everything the sets share
+
+  With a size on every set the circles are area-proportional: two sets exactly, three
+  as close as circles allow (a note says when a region is off by more than 1 %). With
+  no sizes the classic symmetric drawing is used. Set names sit outside their circles;
+  each region shows its label and its own count (a pair's size less what all three
+  share), outside on a leader when it does not fit. An overlap larger than one of its
+  sets, or naming an unknown set, is an error.
+
+RADAR
+  The profile of one to three things over 3 to 8 measures on one scale:
+  `diagram_type: radar`. Spokes run from 12 o'clock clockwise, in `axes` order.
+
+  diagram_type: radar
+  title: Choosing the orders database
+  max: 5                               # the value at the rim (default: data, nice'd)
+  axes: [Read latency, Write throughput, Horizontal scaling, Operability]
+  series:                              # at most 3; one value per axis, in order
+    - {name: PostgreSQL, values: [4.5, 3.5, 2, 4.5]}
+    - {name: CockroachDB, values: [3, 3.5, 5, 3]}
+  markers: auto                        # false: no dot at each value
+  format: auto                         # how ring values are written
+
+  Own scale  {name: Cost, max: 9000} gives a spoke its own rim; then the rings
+          mark shares of each rim and every spoke names its max (the report says so).
+  Zero    The centre is 0 on every spoke: values >= 0 (a negative is an error,
+          and so is `min`). A value past its rim is an error naming it.
+  Axes    Fewer than 3 is an error: draw bars. More than 8 warns: a radar's area
+          and shape depend on the axes' order, and crowded spokes stop reading.
+  Series  At most 3 polygons overlap legibly; more is an error (small multiples).
+          Two or more take a legend. Every ring's value is written once, on
+          its ring, in the gap between two spokes the data leaves clear.
+
+HISTOGRAM
+  How one measure is spread: `diagram_type: histogram`, from the raw numbers.
+
+  diagram_type: histogram
+  title: Checkout API response times
+  x: {title: Response time (ms)}       # no min/max: the edges come from the data
+  y: {title: Requests}                 # the count axis, from 0
+  bins: 10                             # a rough count (default: Sturges); or
+  bin_width: 25                        # an exact width, edges on its multiples
+  values: [132, 118, 245, 97, 160, 410]   # one flat list (not rows)
+
+  Bins    As d3: the count is rounded to round edges (1, 2 or 5 times a power of
+          ten), so `bins: 10` may give 8 or 12. Each bin holds its lower edge;
+          the last also holds its upper one.
+  Drawing Bars touch but for the 2 px gap, one colour; the x axis is continuous
+          with ticks on bin edges. Counts sit over the bars when there are 12
+          bins or fewer and they fit (`labels: true` forces, `false` hides).
+
+WATERFALL
+  How a total moves from one value to another: `diagram_type: waterfall`.
+
+  diagram_type: waterfall
+  title: ARR bridge, Q3
+  y: {title: ARR ($K)}                 # zero always shown; no min above it
+  steps:
+    - {label: Opening ARR, value: 12400, total: true}   # first total: the start
+    - {label: New business, value: 1850}                # a change floats
+    - {label: Churn, value: -640}
+    - {label: Closing ARR, total: true}                 # value optional: the sum
+
+  Colour  Rises and falls in the theme's diverging pair (blue, red), totals in a
+          neutral grey; the legend names the three. Hatched themes hatch them.
+  Totals  Stand on zero. A later total's stated value must equal the running
+          total (else an error naming both).
+  Labels  Each bar shows its change signed (+1,850, −640) past the end it runs
+          to; totals show their value. A thin line joins each end to the next start.
+
+FUNNEL
+  How many reach each stage: `diagram_type: funnel`, stages in order.
+
+  diagram_type: funnel
+  title: Signup funnel
+  data:                                # stage: count, widest first
+    Visited pricing page: 48200
+    Started signup: 9640
+    Upgraded to paid: 520
+  # or `steps: [{label: Visited, value: 48200}, ...]`
+
+  Drawing Centred bars as wide as their counts (not trapezoids: nothing is drawn
+          between stages), a 2 px gap between rows, one hue stepping lighter.
+  Shares  Each row shows its count, then its % of the first stage and of the
+          stage before in one column (`8.9% · 60%`; the first row just `100%`).
+          A stage larger than the one before is a warning.
+
+KANBAN
+  A board of equal columns, cards stacked in each: `diagram_type: kanban`.
+
+  diagram_type: kanban
+  title: Sprint 42
+  columns:
+    - To do                            # a bare label: an empty column
+    - name: In progress
+      wip: 3                           # header shows \"4 / 3\"; over it, a pill says so
+      cards:
+        - Fix login                    # a bare label: a card with nothing else
+        - label: Retry payment calls with backoff
+          tag: [payments, infra]       # pills, one colour per tag (first use order)
+          assignee: Ana Ruiz           # a muted line
+          priority: urgent             # urgent | high | medium | low
+
+  Columns  Equal width (wider only for a word that cannot fit), one height, side
+           by side; a board never wraps. Tall columns are fine.
+  Priority A bar on the card's left edge in the status colour that carries it
+           (urgent critical, high serious, medium warning, low grey), and its
+           word on the muted line.
+  draw.io  A column is a swimlane, a card a container inside it: drag a card and
+           its tags come with it, drag a column and its cards do.
+
+JOURNEY
+  A user journey: steps left to right under section bands, each scored 1 to 5.
+
+  diagram_type: journey
+  title: New admin onboarding
+  sections:
+    - name: Sign up
+      steps:
+        - {label: Find the pricing page, score: 4, actors: [Admin]}
+        - {label: Verify the email address, score: 2, actors: [Admin, Mailer]}
+    - name: Set up
+      steps:
+        - {label: Connect single sign-on, score: 1, actors: [Admin, IT team]}
+
+  Score    A whole number, 1 (bad) to 5 (good), 3 neutral. The track above the
+           cards draws a line through every score and a dot in a red, grey, blue
+           ramp with the number in it. Missing or outside 1..5 is an error naming
+           the step (sections[1].steps[0].score).
+  Actors   A chip per actor on each card, in palette order of first appearance
+           (at most 8), named in the legend.
+  Sections A gantt's `sections` too: a journey's hold `steps`, a gantt's `tasks`,
+           and each kind refuses the other's.
+";
+
 pub fn text(topic: Topic) -> String {
     match topic {
         Topic::Rules => RULES.into(),
@@ -728,6 +1313,7 @@ pub fn text(topic: Topic) -> String {
         Topic::Typography => TYPOGRAPHY.into(),
         Topic::Layout => LAYOUT.into(),
         Topic::Output => OUTPUT.into(),
-        Topic::All => [RULES, SCHEMA, NODES, EDGES, GROUPS, STYLES, THEMING, SEQUENCE, TYPOGRAPHY, LAYOUT, OUTPUT].join("\n"),
+        Topic::Charts => CHARTS.into(),
+        Topic::All => [RULES, SCHEMA, NODES, EDGES, GROUPS, STYLES, THEMING, SEQUENCE, TYPOGRAPHY, LAYOUT, OUTPUT, CHARTS].join("\n"),
     }
 }

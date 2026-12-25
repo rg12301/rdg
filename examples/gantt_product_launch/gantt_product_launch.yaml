@@ -1,0 +1,26 @@
+# An eight-week launch plan in three sections. Tasks chain with `after`; the
+# beta waits for both the API and the app, and the launch for every track.
+diagram_type: gantt
+title: Mobile app launch
+description: Design, build and go-to-market, from kickoff to public launch.
+today: 2026-04-08
+weekends: true
+sections:
+  - name: Design
+    tasks:
+      - {id: research, label: User research, start: 2026-03-02, duration: 1w, progress: 100}
+      - {id: flows, label: Flows and wireframes, after: research, duration: 1w, progress: 100}
+      - {id: visual, label: Visual design, after: flows, duration: 10d, progress: 60}
+  - name: Build
+    tasks:
+      - {id: api, label: Public API, after: flows, duration: 3w, progress: 40}
+      - {id: app, label: iOS and Android app, after: visual, duration: 3w, progress: 10}
+      - {id: qa, label: QA and fixes, after: [api, app], duration: 1w}
+      - {id: beta, label: Beta release, after: qa, milestone: true}
+  - name: Go to market
+    tasks:
+      - {id: pricing, label: Pricing and plans, start: 2026-03-16, duration: 2w, progress: 80}
+      - {id: site, label: Landing page, after: pricing, duration: 2w, progress: 20}
+      - {id: press, label: Press kit, after: site, duration: 1w}
+      - {id: store, label: App store listing, after: beta, duration: 4d}
+      - {id: launch, label: Public launch, after: [store, press], milestone: true}

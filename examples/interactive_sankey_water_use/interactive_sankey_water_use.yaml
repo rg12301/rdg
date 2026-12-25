@@ -1,0 +1,18 @@
+# Interactive SVG that lights a path (docs section 306): hover or tab to a source, a use or a
+# band to light what feeds it and where it goes on to; click to pin, Esc to clear.
+diagram_type: sankey
+interactive: true
+title: Where the campus water goes
+description: A third of the supply is reused rain and grey water; cooling takes the most.
+units: ML
+links:
+  - {from: Mains, to: Drinking tank, value: 46}
+  - {from: Mains, to: Service tank, value: 38}
+  - {from: Rain harvest, to: Service tank, value: 27}
+  - {from: Grey water, to: Service tank, value: 15}
+  - {from: Drinking tank, to: Labs, value: 18}
+  - {from: Drinking tank, to: Kitchens, value: 16}
+  - {from: Drinking tank, to: Taps and showers, value: 12}
+  - {from: Service tank, to: Cooling, value: 41}
+  - {from: Service tank, to: Toilets, value: 24}
+  - {from: Service tank, to: Grounds, value: 15}

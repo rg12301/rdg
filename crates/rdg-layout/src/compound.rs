@@ -1969,7 +1969,7 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     // and so is a drawing with side columns (they already square it).
     let mut lane_hints: HashMap<petgraph::stable_graph::EdgeIndex, f64> = HashMap::new();
     let mut folded = false;
-    if config.fold && !frame.lr && placed_sides.is_empty() && rows.len() >= FOLD_MIN_TIERS && main_len > FOLD_ASPECT * cross_w {
+    if config.fold != rdg_schema::Fold::Straight && !frame.lr && placed_sides.is_empty() && rows.len() >= FOLD_MIN_TIERS && main_len > FOLD_ASPECT * cross_w {
         let cols = ((main_len / cross_w).sqrt().round() as usize).clamp(2, 3);
         let edges: Vec<(usize, usize, petgraph::stable_graph::EdgeIndex)> = compiled
             .graph

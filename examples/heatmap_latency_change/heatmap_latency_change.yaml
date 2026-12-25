@@ -1,0 +1,18 @@
+# Did the v4.2 rollout make things faster? Blue got faster, red got slower; an
+# empty cell is a service that does not run in that region.
+diagram_type: heatmap
+title: p95 latency after the v4.2 rollout
+description: Change in p95 latency, the week after against the week before, by service and region.
+rows: [checkout-api, payments, search, catalog, auth, notifications, recommendations]
+columns: [us-east-1, us-west-2, eu-west-1, eu-central-1, ap-south-1]
+values:
+  - [-12.5, -8.1, 3.2, 1.4, 22.7]
+  - [4.1, 2.8, -1.5, 0.6, 9.3]
+  - [-31.0, -27.4, -18.9, -22.3, -15.2]
+  - [1.2, -0.4, 0.8, null, 2.1]
+  - [6.5, 5.9, 38.4, 41.2, 7.0]
+  - [-2.2, null, -3.1, -1.8, null]
+  - [14.8, 11.3, -6.7, -4.9, 18.5]
+scale: diverging
+midpoint: 0
+legend_title: Change in p95 latency (%)

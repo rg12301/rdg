@@ -1,0 +1,8 @@
+diagram_type: radar
+title: Choosing the orders database
+description: Each criterion scored 0–5 by the platform team after a four-week spike
+max: 5
+axes: [Read latency, Write throughput, Horizontal scaling, Operability, Ecosystem, Cost at our scale]
+series:
+  - {name: PostgreSQL, values: [4.5, 3.5, 2, 4.5, 5, 4]}
+  - {name: CockroachDB, values: [3, 3.5, 5, 3, 2.5, 2.5]}

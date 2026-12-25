@@ -1,0 +1,20 @@
+# A signup funnel: where a month's site visitors went, converting flows declared first.
+diagram_type: sankey
+title: Signup funnel, November
+description: One visitor in eight signs up; under a fifth of those who sign up pay.
+units: users
+nodes:
+  - {id: Visits, label: Site visits}
+  - {id: Signup, label: Signed up}
+  - {id: Trial, label: Started trial}
+  - Paid
+  - Churned
+  - {id: Inactive, label: Never activated}
+  - Bounced
+links:
+  - {from: Visits, to: Signup, value: 6200}
+  - {from: Visits, to: Bounced, value: 41800}
+  - {from: Signup, to: Trial, value: 3900}
+  - {from: Signup, to: Inactive, value: 2300}
+  - {from: Trial, to: Paid, value: 1100}
+  - {from: Trial, to: Churned, value: 2800}

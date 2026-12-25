@@ -258,13 +258,15 @@ fn test_layout_auto_on_dense_graph_reports_capped_layered() {
 }
 
 #[test]
-fn test_layout_auto_on_disconnected_graph_reports_fcose() {
+fn test_layout_auto_on_disconnected_graph_stays_layered() {
+    // Disconnection alone does not leave the layered layout: each component is
+    // ranked in its own layers, side by side (docs section 103).
     let out_path = std::env::temp_dir().join("rdg_cli_test_layout_auto_disconnected.svg");
     let yaml = "nodes:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n  - {id: d, label: D}\nedges:\n  - {from: a, to: b}\n  - {from: c, to: d}\n";
     let output = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("fcose"), "expected auto-dispatch to fcose, got: {stderr}");
+    assert!(stderr.contains("layout: sugiyama") && stderr.contains("2 disconnected components"), "expected a disconnected graph to stay layered, got: {stderr}");
     let _ = std::fs::remove_file(&out_path);
 }
 
@@ -354,6 +356,8 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
             .into_iter()
             .flat_map(|p| if p.is_dir() { entries(&p) } else { vec![p] })
             .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("yaml"))
+            // Charts have no arrows or ports (and no layout passes to report on).
+            .filter(|p| !rdg_schema::chart::is_chart_kind(&std::fs::read_to_string(p).expect("read fixture")))
             .collect();
         files.sort();
         for file in files {
@@ -410,6 +414,27 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
     // 8px (measured: 12 over 21 fixtures, the router pays 2px/px to avoid them).
     // Measured 49 over the 49 fixtures of round 6 (one per fixture on average).
     assert!(total_border_hugs <= 58.0, "arrows tracing a group border: {total_border_hugs} (budget 58)");
+}
+
+/// A layout bet is settled on the finished drawings (docs section 108): fintech's layout
+/// without side columns scored better than the side-column one as freshly routed (8509
+/// against 8695) and worse once both were compacted and finished (8282 against 7692),
+/// and the raw choice shipped 20 crossings, its data arrows run through Accounts.
+#[test]
+fn test_a_layout_bet_is_settled_on_the_finished_drawing() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/fintech_core_banking/fintech_core_banking.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_finished_bet.svg");
+    let out = Command::new(bin())
+        .env("RDG_DEBUG_SPACING", "1")
+        .args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"])
+        .output()
+        .expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let _ = std::fs::remove_file(&out_path);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let line = stderr.lines().find(|l| l.starts_with("spacing:")).expect("spacing line");
+    let crossings: usize = line.split_whitespace().find_map(|t| t.strip_prefix("crossings=")).and_then(|v| v.parse().ok()).expect("crossings field");
+    assert!(crossings <= 13, "fintech's arrows cross {crossings} times — {line}");
 }
 
 /// Pairs of junction dots in `svg` that stand within a port pitch of each other: a bus's
@@ -959,6 +984,19 @@ fn test_a_table_side_port_sits_on_a_row() {
 
 /// Two cards one above the other whose faces overlap across the flow are joined by one
 /// straight line through the overlap, whatever faces the search took: on plugin
+/// lld's review loop sends "pass: clean" to both backends down one line that parts
+/// below it: the text was written twice, once beside the shared line for each arrow.
+#[test]
+fn test_two_arrows_that_leave_as_one_line_say_their_label_once() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/lld.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_lld_label_once.svg");
+    let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    assert_eq!(svg.matches(">pass: clean<").count(), 1, "the shared line says its label once");
+}
+
 /// "MetricsPlugin realizes Handler" left MetricsPlugin's right face at its title band and
 /// turned up into Handler's bottom, a bend where the cards share a column.
 #[test]
@@ -1003,6 +1041,62 @@ fn test_a_bent_arrow_between_cards_that_come_to_overlap_goes_straight() {
         (ax - bx).abs() < 0.5 && (x0..=x1).contains(&ax) && ay.min(by) < top.1 + top.3 + 15.0 && ay.max(by) > low.1 - 15.0
     });
     assert!(straight, "no straight line joins PickList {top:?} and User {low:?}");
+}
+
+/// A bent arrow drops a step that the compaction left needless: on ride hailing,
+/// "trip-service TripUpdated trip-events" ran up from trip-service, stepped 25 px aside
+/// under a box the compaction had since moved away, and ran on up the same way (five
+/// bends where three do).
+#[test]
+fn test_a_bent_arrow_drops_a_step_between_legs_that_run_on() {
+    let svg = render_example("ride_hailing_platform");
+    // A tile is the last placed rect drawn before its caption (its glyph may hold rects).
+    let head = &svg[..svg.find("<tspan>trip-service<").expect("the tile's caption")];
+    let (x, y, w) = head
+        .rsplit("<rect ")
+        .map(|t| format!(" {}", t.split('>').next().unwrap()))
+        .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
+        .expect("trip-service's tile");
+    // The async (dashed) arrow that leaves the tile's top.
+    let path = svg
+        .split("<path d=\"")
+        .skip(1)
+        .find(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            p.split('>').next().unwrap().contains("stroke-dasharray") && (n[1] - y).abs() < 0.5 && (x..=x + w).contains(&n[0]) && n[3] < y
+        })
+        .expect("the TripUpdated arrow leaves trip-service's top");
+    let bends = path.split('"').next().unwrap().matches(" Q ").count();
+    assert!(bends <= 3, "the arrow keeps a needless step: {bends} bends in {}", path.split('"').next().unwrap());
+}
+
+/// The label placer keeps the air between labels that the lineup's judge holds them to,
+/// so a step the judge would drop is not refused over a label the placer crowded: on
+/// youtube the "query" arrow kept a needless step because its label, moved onto the
+/// long leg, came within 14 px of "GET".
+#[test]
+fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
+    let svg = render_example("youtube_architecture");
+    // A logo is the last placed svg drawn before its caption (its glyph may hold more).
+    let head = &svg[..svg.find("<tspan>Search Index<").expect("the logo's caption")];
+    let (x, y, w) = head
+        .rsplit("<svg ")
+        .map(|t| format!(" {}", t.split('>').next().unwrap()))
+        .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
+        .expect("Search Index's logo");
+    // The one arrow into it, from Recommendation Service, ends on its top.
+    let path = svg
+        .split("<path d=\"")
+        .skip(1)
+        .map(|p| p.split('"').next().unwrap())
+        .find(|d| {
+            let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+            let (ex, ey) = (n[n.len() - 2], n[n.len() - 1]);
+            (x..=x + w).contains(&ex) && (y - 8.0..=y + 1.0).contains(&ey) && n[1] < y
+        })
+        .expect("the query arrow ends on Search Index's top");
+    let bends = path.matches(" Q ").count();
+    assert!(bends <= 2, "the arrow keeps a needless step: {bends} bends in {path}");
 }
 
 /// An arrow end at a state's pill meets the drawn outline: on tcp the "close / timeout"
@@ -1162,4 +1256,1733 @@ edges:
             assert!(!(level && (0.0..=reach).contains(&gap)), "\"active open / SYN\" at y {y}..{} stands level with a leg of \"close / timeout\" at y {} ending {gap:.1} px short of it", y + h, s[0].1);
         }
     }
+}
+
+// -----------------------------------------------------------------------
+// Charts (`diagram_type: bar`): their own pipeline, same CLI
+// -----------------------------------------------------------------------
+
+const BAR_YAML: &str = "diagram_type: bar\ntitle: Revenue\ncategories: [Q1, Q2, Q3]\nseries:\n  - {name: North, values: [4, 5, 6]}\n  - {name: South, values: [3, -1, 4]}\n";
+
+/// Every start tag of a well-formed XML document `xml`, by name.
+fn xml_tags(xml: &str) -> Vec<String> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().check_end_names = true;
+    let mut tags = Vec::new();
+    loop {
+        match reader.read_event().expect("well-formed XML") {
+            Event::Start(e) | Event::Empty(e) => tags.push(String::from_utf8_lossy(e.name().as_ref()).into_owned()),
+            Event::Eof => return tags,
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn test_bar_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_bar.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], BAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Six bars, each titled with its series, category and value.
+    assert_eq!(svg.matches("<title>").count(), 6, "{svg}");
+    assert!(svg.contains("<title>South · Q2: \u{2212}1</title>"));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_bar.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], BAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    let tags = xml_tags(&xml);
+    assert_eq!(&tags[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert!(xml.contains(r#"<mxCell id="1" parent="0"/>"#) && xml.contains(r#"id="chart-1""#));
+    assert!(xml.contains("absoluteArcSize=1;arcSize=8;"), "bars are rounded rects");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_bar_chart_check_prints_valid() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], BAR_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: bar chart"), "stderr: {stderr}");
+}
+
+const LINE_YAML: &str = "diagram_type: line\ntitle: Latency\ncategories: [2026-01-05, 2026-01-12, 2026-01-19]\nseries:\n  - {name: p50, values: [120, null, 131]}\n  - {name: p99, values: [480, 455, 610]}\n";
+const AREA_YAML: &str = "diagram_type: area\nstack: stacked\ncategories: [2024-01, 2024-02, 2024-03]\nseries:\n  - {name: EMEA, values: [3, 4, 5]}\n  - {name: APAC, values: [2, 3, 3]}\n";
+
+#[test]
+fn test_line_and_area_charts_render_to_svg_and_drawio() {
+    for (kind, yaml) in [("line", LINE_YAML), ("area", AREA_YAML)] {
+        let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_{kind}.svg"));
+        let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+        assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+        let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_{kind}.drawio"));
+        let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+        assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+        if kind == "line" {
+            // The null leaves p50 two lone points (markers, no line): one polyline (p99),
+            // three p99 markers and two p50 ones.
+            assert_eq!(svg.matches("<polyline").count(), 1, "{svg}");
+            assert_eq!(svg.matches("<circle").count(), 5, "{svg}");
+            assert!(svg.contains("<title>p50 · 2026-01-19: 131</title>"));
+            assert!(xml.contains("endArrow=none;startArrow=none;") && xml.contains("rounded=0;"), "lines are free polyline edges");
+        } else {
+            assert!(svg.contains("Mar") && svg.contains("2024"), "a time axis: {svg}");
+            assert_eq!(xml.matches("shape=stencil(").count(), 2, "each band an editable stencil shape");
+        }
+        let _ = std::fs::remove_file(&svg_path);
+        let _ = std::fs::remove_file(&drawio_path);
+        let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success() && stderr.contains(&format!("✓ valid: {kind} chart")), "stderr: {stderr}");
+    }
+}
+
+#[test]
+fn test_bar_chart_error_names_its_field_path() {
+    let yaml = "diagram_type: bar\ncategories: [A, B]\nseries:\n  - {name: a, values: [1, 2]}\n  - {name: b, values: [1]}\n";
+    let output = run_with_stdin(&["-o", "unused.svg"], yaml);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("series[1].values"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Pie and donut charts
+// -----------------------------------------------------------------------
+
+const DONUT_YAML: &str = "diagram_type: donut\ntitle: Spend\ndata: {Compute: 48, Storage: 21, Network: 12, Support: 6, Licences: 4}\ncenter_label: per month\n";
+
+#[test]
+fn test_donut_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_donut_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], DONUT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Five slices, each titled with its value and percent; the total in the hole.
+    assert_eq!(svg.matches("<title>").count(), 5, "{svg}");
+    assert!(svg.contains("<title>Compute: 48 (53%)</title>"), "{svg}");
+    assert!(svg.contains(">91</text>") && svg.contains(">per month</text>"));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_donut_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], DONUT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("shape=mxgraph.basic.partConcEllipse;").count(), 5, "slices are draw.io's own ring shapes");
+    assert!(xml.contains("startAngle=0;endAngle=0.5275;arcWidth=0.4;"), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], "diagram_type: pie\ndata: {a: 3, b: 1}\n");
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: pie chart"));
+}
+
+#[test]
+fn test_pie_chart_error_names_its_field_path() {
+    let output = run_with_stdin(&["-o", "unused.svg"], "diagram_type: pie\ndata: {a: 3, b: -1}\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("data.b"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Mindmaps
+// -----------------------------------------------------------------------
+
+const MINDMAP_YAML: &str = "diagram_type: mindmap\ntitle: Launch\nroot:\n  label: Launch plan\n  children:\n    - {label: Marketing, children: [Blog post, Launch video]}\n    - {label: Engineering, children: [Load test]}\n    - Support\n";
+
+#[test]
+fn test_mindmap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_mindmap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], MINDMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Six branches (three first-level, three deeper) drawn as curves, every topic's text present.
+    assert_eq!(svg.matches(r#"fill="none" stroke="#).count(), 6, "{svg}");
+    for label in ["Launch plan", "Marketing", "Blog post", "Load test", "Support"] {
+        assert!(svg.contains(&format!(">{label}</text>")), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_mindmap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], MINDMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Branches are curved edges attached to the topics' cells; topics are one cell each.
+    assert_eq!(xml.matches("curved=1;").count(), 6);
+    assert_eq!(xml.matches(r#" source="chart-"#).count(), 6);
+    assert!(xml.contains("shape=partialRectangle;top=0;left=0;right=0;bottom=1;"), "deeper topics stand on an underline");
+    assert!(xml.contains(r#"value="Blog post""#));
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_mindmap_check_prints_valid() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], MINDMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: mindmap chart"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Gantt charts and timelines
+// -----------------------------------------------------------------------
+
+const GANTT_YAML: &str = "diagram_type: gantt\ntitle: Plan\ntoday: 2026-03-10\nsections:\n  - name: Build\n    tasks:\n      - {id: api, label: API, start: 2026-03-02, duration: 1w}\n      - {id: ui, label: UI, after: api, duration: 5d, progress: 50}\n      - {label: Beta, after: [api, ui], milestone: true}\n";
+
+#[test]
+fn test_gantt_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_gantt_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], GANTT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    assert!(svg.contains("<title>API · Mar 2, 2026, 7d</title>"), "{svg}");
+    assert!(svg.contains(">Today</text>") && svg.contains("<polygon"), "a today line and a milestone diamond: {svg}");
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_gantt_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], GANTT_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("rhombus;").count(), 1, "the milestone is a rhombus");
+    // Three dependencies, each a real edge between two cells.
+    assert_eq!(xml.matches("edgeStyle=orthogonalEdgeStyle;").count(), 3, "{xml}");
+    assert_eq!(xml.matches(" edge=\"1\" parent=\"1\" source=\"chart-").count(), 3, "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], GANTT_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: gantt chart"));
+}
+
+#[test]
+fn test_gantt_chart_errors_name_the_cycle_and_the_unknown_id() {
+    let cycle = "diagram_type: gantt\ntasks:\n  - {id: a, label: A, after: b, duration: 1d}\n  - {id: b, label: B, after: a, duration: 1d}\n";
+    let output = run_with_stdin(&["-o", "unused.svg"], cycle);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("a dependency cycle: a → b → a"), "stderr: {stderr}");
+    let unknown = "diagram_type: gantt\ntasks:\n  - {id: spec, label: Spec, start: 2026-03-02, duration: 1d}\n  - {label: Build, after: spek, duration: 1d}\n";
+    let stderr = String::from_utf8_lossy(&run_with_stdin(&["-o", "unused.svg"], unknown).stderr).to_string();
+    assert!(stderr.contains("tasks[1].after") && stderr.contains("did you mean `spec`?"), "stderr: {stderr}");
+}
+
+const TIMELINE_YAML: &str = "diagram_type: timeline\ntitle: History\nevents:\n  - {date: 2019-06, label: First commit, section: Code}\n  - {date: 2021-03-14, label: v1.0, detail: after a long beta, section: Releases}\n  - {date: 2022-01, end: 2022-09, label: Rewrite, section: Code}\n";
+
+#[test]
+fn test_timeline_renders_to_svg_and_drawio_across_and_down() {
+    for direction in ["horizontal", "vertical"] {
+        let yaml = format!("{TIMELINE_YAML}direction: {direction}\n");
+        let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_timeline_{direction}_{}.svg", std::process::id()));
+        let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], &yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+        assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+        assert!(svg.contains("<title>Rewrite · Jan – Sep 2022</title>"), "{svg}");
+        assert!(svg.contains(">Releases</text>"), "two sections: a legend: {svg}");
+        let _ = std::fs::remove_file(&svg_path);
+
+        let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_timeline_{direction}_{}.drawio", std::process::id()));
+        let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], &yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+        assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+        assert_eq!(xml.matches("ellipse;").count(), 2, "two dots: {xml}");
+        let _ = std::fs::remove_file(&drawio_path);
+
+        let output = run_with_stdin(&["--check", "-o", "unused.svg"], &yaml);
+        assert!(output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: timeline chart"));
+    }
+}
+
+// -----------------------------------------------------------------------
+// Sankey
+// -----------------------------------------------------------------------
+
+const SANKEY_YAML: &str = "diagram_type: sankey\ntitle: Funnel\nunits: users\nlinks:\n  - {from: Visits, to: Signup, value: 1200}\n  - {from: Visits, to: Bounced, value: 3800}\n  - {from: Signup, to: Paid, value: 300}\n";
+
+#[test]
+fn test_sankey_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_sankey_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], SANKEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Three bands as filled ribbons (two cubic edges each), each node named with its value.
+    assert_eq!(svg.matches("<title>").count(), 3 + 4, "{svg}");
+    let bands: Vec<&str> = svg.lines().filter(|l| l.contains(r#"fill-opacity="0.35""#)).collect();
+    assert_eq!(bands.len(), 3);
+    assert!(bands.iter().all(|b| b.matches('C').count() == 2 && b.contains('Z')), "{bands:?}");
+    for label in ["Visits 5,000 users", "Signup 1,200 users", "Paid 300 users"] {
+        assert!(svg.contains(&format!(">{label}</text>")), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_sankey_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], SANKEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Bands are stencil shapes at the theme's opacity; nodes are plain rect vertices.
+    assert_eq!(xml.matches("shape=stencil(").count(), 3);
+    assert_eq!(xml.matches("fillOpacity=35;").count(), 3);
+    assert_eq!(xml.matches(r##"style="rounded=0;fillColor=#"##).count(), 4);
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+// -----------------------------------------------------------------------
+// Heatmaps
+// -----------------------------------------------------------------------
+
+const HEATMAP_YAML: &str = "diagram_type: heatmap\ntitle: Deploys\nrows: [Mon, Tue, Wed]\ncolumns: [\"00\", \"06\", \"12\"]\nvalues: [[1, 5, 30], [0, null, 41], [2, 6, 12]]\nlegend_title: Deploys\n";
+
+#[test]
+fn test_heatmap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_heatmap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], HEATMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Eight filled cells titled with their place and value, one empty outlined cell, a gradient legend.
+    assert_eq!(svg.matches("<title>").count(), 9, "{svg}");
+    assert!(svg.contains("<title>Tue · 06: no data</title>") && svg.contains("<title>Wed · 12: 12</title>"));
+    assert!(svg.contains("<linearGradient id=\"ramp-0\"") && svg.contains("fill=\"url(#ramp-0)\""));
+    assert!(svg.contains(">41</text>") && svg.contains(">No data</text>"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_heatmap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], HEATMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every cell, the empty ones too, is a plain rectangle; the legend is draw.io gradients.
+    assert!(!xml.contains("shape=stencil"), "no stencils");
+    assert_eq!(xml.matches("rounded=0;fillColor=none;html=1;strokeColor=").count(), 2, "the empty cell and its legend key");
+    assert_eq!(xml.matches("gradientDirection=east;").count(), 6, "one piece per interval of the 7-stop ramp");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_sankey_cycle_is_rejected_with_its_path() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], "diagram_type: sankey\nlinks: [{from: A, to: B, value: 1}, {from: B, to: A, value: 1}]\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("A → B → A"), "stderr: {stderr}");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], SANKEY_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: sankey chart"));
+}
+
+#[test]
+fn test_heatmap_check_prints_valid_and_a_ragged_matrix_fails() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], HEATMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: heatmap chart"), "stderr: {stderr}");
+    let ragged = HEATMAP_YAML.replace("[2, 6, 12]", "[2, 6]");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &ragged);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("values[2]"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Treemaps
+// -----------------------------------------------------------------------
+
+const TREEMAP_YAML: &str = "diagram_type: treemap\ntitle: Spend\nunits: $K\nitems:\n  - {label: Compute, children: [{label: EC2, value: 40}, {label: Lambda, value: 8}]}\n  - {label: Storage, children: [{label: S3, value: 14}, {label: EBS, value: 7}]}\n  - {label: Network, value: 9}\n";
+
+#[test]
+fn test_treemap_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_treemap_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], TREEMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Two headers and five leaves, each titled with its path and value.
+    assert_eq!(svg.matches("<title>").count(), 7, "{svg}");
+    assert!(svg.contains("<title>Compute: 48 $K</title>") && svg.contains("<title>Compute › EC2: 40 $K</title>"));
+    assert!(svg.contains(">EC2</text>") && svg.contains(">40 $K</text>"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_treemap_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], TREEMAP_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every cell is one rect vertex with its text as its own label, editable in place,
+    // and its path and value as its hover tooltip.
+    assert!(!xml.contains("shape=stencil"), "no stencils");
+    assert!(xml.contains(r#"label="EC2&lt;br&gt;40 $K" tooltip="Compute › EC2: 40 $K">"#), "{xml}");
+    assert!(xml.contains(r#"label="Compute" tooltip="Compute: 48 $K">"#) && xml.contains(r#"<mxCell style="rounded=0;fillColor=#257de0;"#), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+}
+
+#[test]
+fn test_treemap_check_prints_valid_and_a_sum_mismatch_fails() {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], TREEMAP_YAML);
+    assert!(output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("✓ valid: treemap chart"), "stderr: {stderr}");
+    let wrong = TREEMAP_YAML.replace("{label: Storage, children", "{label: Storage, value: 20, children");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &wrong);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("items[1].value") && stderr.contains("20") && stderr.contains("21"), "stderr: {stderr}");
+}
+
+const SCATTER_YAML: &str = "diagram_type: scatter\ntitle: Latency\nx: {title: p50 (ms), log: true}\nseries:\n  - name: Web\n    points: [{x: 42, y: 0.3, label: checkout}, {x: 120, y: 1.8, label: search}]\n  - name: Batch\n    points: [[300, 0.1], [450, 0.4]]\n";
+
+#[test]
+fn test_scatter_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_scatter.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], SCATTER_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    // Four points, translucent, each titled with its series, label and coordinates; Web's
+    // are dots and Batch's squares, and each legend swatch is its series' marker.
+    assert_eq!((svg.matches("<circle").count(), svg.matches("<polygon").count()), (3, 3), "{svg}");
+    assert!(svg.contains("<title>Web: checkout: (42, 0.3)</title>"), "{svg}");
+    assert!(svg.contains("fill-opacity=\"0.85\""));
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_scatter.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], SCATTER_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!((xml.matches("ellipse;").count(), xml.matches("rounded=0;html=1;").count()), (3, 3), "points are editable ellipses and squares");
+    assert!(xml.contains("fillOpacity=85.1;"));
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], SCATTER_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: scatter chart"));
+}
+
+#[test]
+fn test_quadrant_chart_renders_and_rejects_a_point_off_the_square() {
+    let yaml = "diagram_type: quadrant\nx: {title: Effort, low: Low, high: High}\ny: {title: Impact}\nquadrants: {top_left: Quick wins}\npoints:\n  - {label: SSO, x: 0.25, y: 0.8}\n  - {label: Billing, x: 0.9, y: 0.65}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_quadrant.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(svg.contains(">Quick wins<") && svg.contains(">SSO<") && svg.contains(">Billing<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_quadrant.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert!(xml_tags(&xml).iter().filter(|t| *t == "mxCell").count() > 10);
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: quadrant chart"));
+
+    let bad = yaml.replace("x: 0.9", "x: 1.4");
+    let output = run_with_stdin(&["-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("points[1].x"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Trees and org charts
+// -----------------------------------------------------------------------
+
+const ORGCHART_YAML: &str = "diagram_type: orgchart\ntitle: Team\nbranch_colors: true\npeople:\n  - {id: ceo, label: CEO, detail: Ada Byron}\n  - {id: cto, label: CTO, detail: Grace Hopper, parent: ceo}\n  - {label: CFO, parent: ceo}\n  - {label: Backend, parent: cto}\n  - {label: Frontend, parent: cto}\n";
+
+#[test]
+fn test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_tree_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], ORGCHART_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Four connectors in two families, each family one path of square elbows with no
+    // heads (each stretch drawn once); every card's text present.
+    assert_eq!(svg.matches(r##"fill="none" stroke="#9aa3b2""##).count(), 2, "{svg}");
+    assert!(svg.contains(r#"<path d="M142 175V157H266V175M204 139V157""#), "{svg}");
+    for label in [">CEO<", ">Ada Byron<", ">CTO<", ">Frontend<"] {
+        assert!(svg.contains(label), "{label}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_tree_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], ORGCHART_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // Every connector a real orthogonal edge attached to its two cards.
+    assert_eq!(xml.matches("edgeStyle=orthogonalEdgeStyle;").count(), 4, "{xml}");
+    assert_eq!(xml.matches(" edge=\"1\" parent=\"1\" source=\"chart-").count(), 4, "{xml}");
+    assert!(xml.contains("endArrow=none;"));
+    assert!(xml.contains(r#"value="CEO&lt;br&gt;&lt;span"#), "the card is one cell, its detail in it");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], ORGCHART_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: orgchart chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let bad = ORGCHART_YAML.replace("{label: CFO, parent: ceo}", "{label: CFO, parent: cfo}");
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("people[2].parent"), "stderr: {stderr}");
+}
+
+#[test]
+fn test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch() {
+    let yaml = "diagram_type: gitgraph\ncommits:\n  - {branch: main, message: Init, tag: v1.0}\n  - {branch: feature/login, message: Add login form}\n  - {branch: main, message: Fix typo}\n  - {merge: feature/login, into: main, tag: v1.1}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_gitgraph.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(svg.contains(">feature/login<") && svg.contains(">v1.1<") && svg.contains(">Add login form<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_gitgraph.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    // Every connector is an edge attached at both ends.
+    let edges = xml.matches("edge=\"1\"").count();
+    assert_eq!(edges, 4, "{xml}");
+    assert_eq!(xml.matches(" source=\"").count(), edges);
+    assert_eq!(xml.matches(" target=\"").count(), edges);
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: gitgraph chart"));
+
+    let bad = yaml.replace("merge: feature/login", "merge: feature/logn");
+    let output = run_with_stdin(&["-o", "unused.svg"], &bad);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("commits[3].merge") && stderr.contains("feature/login"), "stderr: {stderr}");
+}
+
+#[test]
+fn test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets() {
+    let yaml = "diagram_type: venn\nsets:\n  - {id: web, label: Web, size: 48200}\n  - {id: app, label: Mobile app, size: 31500}\noverlaps:\n  - {sets: [web, app], size: 12900, label: Both}\n";
+    let svg_path = std::env::temp_dir().join("rdg_cli_test_venn.svg");
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert_eq!(svg.matches("<circle").count(), 4, "a fill and an outline per set");
+    assert!(svg.contains(">Web<") && svg.contains(">Both<") && svg.contains(">12.9K<"));
+    let _ = std::fs::remove_file(&svg_path);
+    let drawio_path = std::env::temp_dir().join("rdg_cli_test_venn.drawio");
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], yaml);
+    assert!(output.status.success());
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(xml.matches("ellipse;").count(), 4, "fills and outlines are editable ellipses");
+    assert!(xml.contains("fillOpacity="));
+    let _ = std::fs::remove_file(&drawio_path);
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: venn chart"));
+
+    let output = run_with_stdin(&["-o", "unused.svg"], "diagram_type: venn\nsets: [a, b, c, d]\n");
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("UpSet"), "stderr: {stderr}");
+}
+
+const RADAR_YAML: &str = "diagram_type: radar\ntitle: Database choice\nmax: 5\naxes: [Reads, Writes, Scaling, Ops, Ecosystem, Cost]\nseries:\n  - {name: Postgres, values: [4.5, 3.5, 2, 4.5, 5, 4]}\n  - {name: Cockroach, values: [3, 3.5, 5, 3, 2.5, 2.5]}\n";
+
+#[test]
+fn test_radar_chart_renders_to_svg_and_drawio() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_radar_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], RADAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    // Two translucent polygons and a dot per value, every spoke named.
+    assert_eq!(svg.matches("fill-opacity=\"0.15\"").count(), 2, "{svg}");
+    assert_eq!(svg.matches("<circle").count(), 12, "{svg}");
+    assert!(svg.contains("<title>Cockroach · Scaling: 5</title>") && svg.contains(">Ecosystem</text>"), "{svg}");
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_radar_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], RADAR_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // The polygons (and the five rings) are editable stencils, spoke names text cells.
+    assert_eq!(xml.matches("shape=stencil(").count(), 7, "{xml}");
+    assert_eq!(xml.matches("fillOpacity=15;").count(), 2);
+    assert!(xml.contains(r#"value="Ecosystem" style="text;"#), "{xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], RADAR_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: radar chart"));
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &RADAR_YAML.replace("[4.5, 3.5, 2,", "[4.5, -3.5, 2,"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("series[0].values[1]") && stderr.contains("below 0"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Histograms, waterfalls and funnels
+// -----------------------------------------------------------------------
+
+/// Renders `yaml` to .svg and .drawio under `name`, checks both are well formed, and
+/// returns their text.
+fn render_both(name: &str, yaml: &str) -> (String, String) {
+    let mut out = Vec::new();
+    for ext in ["svg", "drawio"] {
+        let path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", path.to_str().unwrap()], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        out.push(std::fs::read_to_string(&path).expect("written"));
+        let _ = std::fs::remove_file(&path);
+    }
+    assert!(xml_tags(&out[0]).first().is_some_and(|t| t == "svg"));
+    assert_eq!(&xml_tags(&out[1])[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    (out.remove(0), out.remove(0))
+}
+
+/// `--check` on `yaml`: whether it passed, and what it printed.
+fn check(yaml: &str) -> (bool, String) {
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], yaml);
+    (output.status.success(), String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
+const HISTOGRAM_YAML: &str = "diagram_type: histogram\ntitle: Latency\nbin_width: 10\nx: {title: ms}\nvalues: [3, 8, 12, 14, 15, 27]\n";
+
+#[test]
+fn test_histogram_renders_bins_on_round_edges_and_refuses_rows() {
+    let (svg, xml) = render_both("histogram", HISTOGRAM_YAML);
+    // Three bins of 10, each titled with its edges and count.
+    assert_eq!(svg.matches("<title>").count(), 3, "{svg}");
+    assert!(svg.contains("<title>0\u{2013}10: 2</title>") && svg.contains("<title>20\u{2013}30: 1</title>"), "{svg}");
+    assert!(svg.contains(">ms</text>") && svg.contains(">30</text>"));
+    assert_eq!(xml.matches("rounded=1;").count(), 3, "{xml}");
+    let (ok, stderr) = check(HISTOGRAM_YAML);
+    assert!(ok && stderr.contains("✓ valid: histogram chart"), "stderr: {stderr}");
+    let (ok, stderr) = check("diagram_type: histogram\nvalues: [[1, 2], [3, 4]]\n");
+    assert!(!ok && stderr.contains("values"), "stderr: {stderr}");
+}
+
+const WATERFALL_YAML: &str = "diagram_type: waterfall\ntitle: Bridge\nsteps:\n  - {label: Start, value: 10, total: true}\n  - {label: Up, value: 4}\n  - {label: Down, value: -3}\n  - {label: End, total: true}\n";
+
+#[test]
+fn test_waterfall_renders_signed_steps_and_names_a_wrong_total() {
+    let (svg, xml) = render_both("waterfall", WATERFALL_YAML);
+    for want in ["<title>Start: 10</title>", "<title>Up: +4</title>", "<title>Down: \u{2212}3</title>", "<title>End: 11</title>", ">Increase<", ">Decrease<"] {
+        assert!(svg.contains(want), "{want}: {svg}");
+    }
+    // Three connectors, edges with no heads, between the four bars.
+    assert!(xml.matches("endArrow=none;startArrow=none;").count() >= 3, "{xml}");
+    let (ok, stderr) = check(WATERFALL_YAML);
+    assert!(ok && stderr.contains("✓ valid: waterfall chart"), "stderr: {stderr}");
+    let (ok, stderr) = check(&WATERFALL_YAML.replace("{label: End, total: true}", "{label: End, value: 12, total: true}"));
+    assert!(!ok && stderr.contains("steps[3].value") && stderr.contains("11"), "stderr: {stderr}");
+}
+
+const FUNNEL_YAML: &str = "diagram_type: funnel\ntitle: Signup\ndata: {Visited: 1000, Signed up: 250, Paid: 20}\n";
+
+#[test]
+fn test_funnel_renders_shares_and_warns_on_a_widening_stage() {
+    let (svg, xml) = render_both("funnel", FUNNEL_YAML);
+    for want in ["<title>Signed up: 250</title>", ">of first · of previous<", ">100%<", ">25% · 25%<", ">2.0% · 8.0%<"] {
+        assert!(svg.contains(want), "{want}: {svg}");
+    }
+    assert!(xml.contains(r#"value="2.0% · 8.0%""#), "{xml}");
+    let (ok, stderr) = check(FUNNEL_YAML);
+    assert!(ok && stderr.contains("✓ valid: funnel chart"), "stderr: {stderr}");
+    let (ok, stderr) = check(&FUNNEL_YAML.replace("Paid: 20", "Paid: 400"));
+    assert!(ok && stderr.contains("data.Paid"), "a warning, not an error: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// Kanban boards
+// -----------------------------------------------------------------------
+
+const KANBAN_YAML: &str = "diagram_type: kanban\ntitle: Sprint\ncolumns:\n  - name: To do\n    cards: [Fix login, {label: Docs, tag: docs}]\n  - name: Doing\n    wip: 1\n    cards:\n      - {label: Cache, tag: [api, web], assignee: Ana, priority: urgent}\n      - {label: Retry, priority: low}\n  - Done\n";
+
+#[test]
+fn test_kanban_renders_lanes_and_cards_and_names_a_bad_limit() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_kanban_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], KANBAN_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    for text in [">To do<", ">Done<", ">Fix login<", ">2 / 1 over limit<", ">Urgent<", ">Ana<", ">web<"] {
+        assert!(svg.contains(text), "{text}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_kanban_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], KANBAN_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    // A swimlane per column; each card a container inside one, so it moves with its column.
+    assert_eq!(xml.matches("style=\"swimlane;").count(), 3, "{xml}");
+    assert_eq!(xml.matches("style=\"container=1;").count(), 4, "{xml}");
+    assert!(xml.contains(r#"value="Fix login""#));
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], KANBAN_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: kanban chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &KANBAN_YAML.replace("wip: 1", "wip: 0"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("columns[1].wip"), "stderr: {stderr}");
+}
+
+// -----------------------------------------------------------------------
+// User journeys
+// -----------------------------------------------------------------------
+
+const JOURNEY_YAML: &str = "diagram_type: journey\ntitle: Onboarding\nsections:\n  - name: Sign up\n    steps:\n      - {label: Find pricing, score: 4, actors: [Admin]}\n      - {label: Verify email, score: 2, actors: [Admin, Mailer]}\n  - name: Set up\n    steps:\n      - {label: Connect SSO, score: 1, actors: [Admin, IT]}\n";
+
+#[test]
+fn test_journey_renders_its_score_track_and_names_a_bad_score() {
+    let svg_path = std::env::temp_dir().join(format!("rdg_cli_test_journey_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", svg_path.to_str().unwrap()], JOURNEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&svg_path).expect("svg written");
+    assert!(xml_tags(&svg).first().is_some_and(|t| t == "svg"));
+    assert_eq!(svg.matches("<circle").count(), 3, "a dot per step");
+    assert_eq!(svg.matches("<polyline").count(), 1, "one line through the scores");
+    for text in [">Sign up<", ">Set up<", ">Connect SSO<", ">Mailer<", ">IT<"] {
+        assert!(svg.contains(text), "{text}");
+    }
+    let _ = std::fs::remove_file(&svg_path);
+
+    let drawio_path = std::env::temp_dir().join(format!("rdg_cli_test_journey_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", drawio_path.to_str().unwrap()], JOURNEY_YAML);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&drawio_path).expect("drawio written");
+    assert_eq!(&xml_tags(&xml)[..4], ["mxfile", "diagram", "mxGraphModel", "root"]);
+    assert_eq!(xml.matches("style=\"container=1;").count(), 3, "a step card holds its chips: {xml}");
+    let _ = std::fs::remove_file(&drawio_path);
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], JOURNEY_YAML);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("✓ valid: journey chart"), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+
+    let output = run_with_stdin(&["--check", "-o", "unused.svg"], &JOURNEY_YAML.replace("score: 1", "score: 6"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("sections[1].steps[0].score") && stderr.contains("Connect SSO"), "stderr: {stderr}");
+}
+
+/// Each operand of an `alt` starts from the state the fragment started in (docs section
+/// 86): a call made before the fragment and answered in both operands keeps its
+/// receiver's activation bar in the `else` operand too, restored at the separator. The
+/// bar used to stop at the first operand's reply, and the else operand showed none.
+#[test]
+fn test_an_activation_bar_is_restored_in_each_alt_operand() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_alt_activation.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - alt: ok
+    steps:
+      - {from: b, to: a, label: yes, style: reply}
+    else:
+      label: busy
+      steps:
+        - {from: b, to: a, label: no, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    // Activation bars are the rects one bar wide; the separator is the frame's one
+    // horizontal dashed line.
+    let bars: Vec<(f64, f64)> = svg
+        .split("<rect")
+        .skip(1)
+        .filter(|tag| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05))
+        .map(|tag| (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap()))
+        .collect();
+    let sep = svg
+        .split("<line")
+        .skip(1)
+        .find(|tag| tag.contains("stroke-dasharray") && attr(tag, "y1") == attr(tag, "y2"))
+        .and_then(|tag| attr(tag, "y1"))
+        .expect("the else separator");
+    assert_eq!(bars.len(), 2, "one bar per operand: {bars:?}");
+    assert!(bars.iter().any(|&(_, y1)| y1 < sep), "a bar in the first operand: {bars:?}, separator at {sep}");
+    assert!(bars.iter().any(|&(y0, y1)| (y0 - sep).abs() < 0.05 && y1 > sep), "a bar from the separator down the else operand: {bars:?}, separator at {sep}");
+}
+
+/// In a sequence diagram an async message is a solid line with an open head and a reply
+/// is dashed (UML; docs section 87), in every theme. Both used to be dashed, so in the
+/// black-and-white themes a fire-and-forget event read as a return value. The legend's
+/// async sample is solid too.
+#[test]
+fn test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence() {
+    let yaml = "legend: true
+participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: event, style: async}
+  - {from: b, to: a, label: done, style: reply}
+";
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_async_solid_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // Messages are the paths with an arrowhead, top to bottom: the async one, then
+        // the reply.
+        let mut msgs: Vec<(f64, bool)> = svg
+            .split("<path")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| tag.contains("marker-end"))
+            .map(|tag| {
+                let d = tag.split(" d=\"M ").nth(1).unwrap();
+                (d.split(' ').nth(1).unwrap().parse().unwrap(), tag.contains("stroke-dasharray"))
+            })
+            .collect();
+        msgs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(msgs.iter().map(|m| m.1).collect::<Vec<_>>(), [false, true], "{theme}: (async, reply) dashed: {msgs:?}");
+        // The legend's line samples are 22 px long; the only labelled message style is async.
+        let samples: Vec<&str> = svg
+            .split("<line")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| attr(tag, "x2").zip(attr(tag, "x1")).is_some_and(|(x2, x1)| (x2 - x1 - 22.0).abs() < 0.05))
+            .collect();
+        assert_eq!(samples.len(), 1, "{theme}: one legend sample: {samples:?}");
+        assert!(!samples[0].contains("stroke-dasharray"), "{theme}: the async legend sample is solid: {}", samples[0]);
+    }
+}
+
+/// A theme's `sequence.message_styles` entry overrides only the fields it sets of the edge
+/// style of the same name (docs section 98): a diagram's `edge_styles.async.color` reaches
+/// its async messages, which stay solid, and its own `message_styles.async.color` wins
+/// over both. The light theme's entry used to replace the edge style whole, so the colour
+/// override showed in flow drawings and not in sequences.
+#[test]
+fn test_an_edge_style_override_reaches_a_sequence_message() {
+    let message = |theme: &str| {
+        let yaml = format!(
+            "theme: {theme}
+participants:
+  - {{id: a, label: Client}}
+  - {{id: b, label: Server}}
+sequence:
+  - {{from: a, to: b, label: event, style: async}}
+"
+        );
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_message_override_{}.svg", theme.len()));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], &yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let tags: Vec<String> = svg.split("<path").skip(1).map(|t| t.split('>').next().unwrap().to_string()).filter(|t| t.contains("marker-end")).collect();
+        assert_eq!(tags.len(), 1, "one message: {tags:?}");
+        tags[0].clone()
+    };
+    let edge = message("{edge_styles: {async: {color: \"#d00000\"}}}");
+    assert!(edge.contains("stroke=\"#d00000\""), "the edge style's colour reaches the message: {edge}");
+    assert!(!edge.contains("stroke-dasharray"), "the message stays solid: {edge}");
+    let own = message("{edge_styles: {async: {color: \"#d00000\"}}, sequence: {message_styles: {async: {color: \"#00a000\"}}}}");
+    assert!(own.contains("stroke=\"#00a000\""), "the message style's own colour wins: {own}");
+    assert!(!own.contains("stroke-dasharray"), "the message stays solid: {own}");
+}
+
+/// A message label sits in a clear stretch of its arrow (docs section 88): centred over
+/// an arrow that passes a participant mid-call, its backdrop used to cut that
+/// participant's lifeline and activation bar, so the bar read as interrupted.
+#[test]
+fn test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_label_clear_stretch.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: lookup}
+  - {from: c, to: b, label: found, style: reply}
+  - {from: a, to: c, label: notify}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let rects: Vec<&str> = svg.split("<rect").skip(1).map(|tag| tag.split('>').next().unwrap()).collect();
+    // Label backdrops are the plain rects (no stroke, no corner radius); bars are one bar wide.
+    let labels: Vec<_> = rects.iter().filter(|t| !t.contains("stroke") && !t.contains("rx") && attr(t, "x").is_some()).map(|t| rect(t)).collect();
+    let bars: Vec<_> = rects.iter().filter(|t| attr(t, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|t| rect(t)).collect();
+    let lifelines: Vec<(f64, f64, f64)> = svg
+        .split("<line")
+        .skip(1)
+        .filter(|tag| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|tag| (attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    assert_eq!(labels.len(), 5, "{labels:?}");
+    assert!(!bars.is_empty() && lifelines.len() == 3, "{bars:?} {lifelines:?}");
+    for &(x, y, w, h) in &labels {
+        for &(lx, y0, y1) in &lifelines {
+            assert!(!(x < lx && lx < x + w && y0 < y + h && y1 > y), "label {:?} on the lifeline at {lx}", (x, y, w, h));
+        }
+        for &(bx, by, bw, bh) in &bars {
+            assert!(!(bx < x + w && bx + bw > x && by < y + h && by + bh > y), "label {:?} on the bar {:?}", (x, y, w, h), (bx, by, bw, bh));
+        }
+    }
+}
+
+/// An activation bar hides the lifeline under it (docs section 89): it is drawn after the
+/// lifeline with an opaque fill, in SVG and draw.io. Its tint used to be the category
+/// colour at 0.28 opacity, so the dashed lifeline showed through every bar.
+#[test]
+fn test_an_activation_bar_hides_the_lifeline_under_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: answer, style: reply}
+";
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_opaque_bar_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // The bar is the rect one bar wide; Server's lifeline the vertical line through it.
+        let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+        let (at, bar) = tags("<rect").into_iter().find(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).expect("an activation bar");
+        let bx = attr(bar, "x").unwrap();
+        let (line_at, _) = tags("<line")
+            .into_iter()
+            .find(|(_, tag)| attr(tag, "x1") == attr(tag, "x2") && attr(tag, "x1").is_some_and(|x| x > bx && x < bx + bar_w))
+            .expect("the lifeline under the bar");
+        assert!(line_at < at, "{theme}: the bar is drawn over the lifeline");
+        assert!(!bar.contains("opacity"), "{theme}: the bar is opaque: {bar}");
+        assert!(!bar.contains("fill=\"none\""), "{theme}: the bar is filled: {bar}");
+    }
+    let out_path = std::env::temp_dir().join("rdg_cli_test_opaque_bar.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar = xml.split("id=\"seq_activation_0\"").nth(1).expect("an activation bar cell").split('>').next().unwrap();
+    assert!(!bar.contains("Opacity") && !bar.contains("fillColor=none"), "draw.io: the bar is opaque: {bar}");
+    assert!(xml.find("_lifeline\"").is_some_and(|l| l < xml.find("seq_activation_0").unwrap()), "draw.io: the bar is drawn over the lifeline");
+}
+
+/// Each participant's head is repeated under its lifeline (docs section 90), as Mermaid
+/// and PlantUML draw them, so the bottom of a long diagram says whose lines they are;
+/// a destroyed participant ends in its ✕ and gets none. Heads used to be at the top only.
+/// The diagram is short, so its theme turns the foot row on (section 92).
+#[test]
+fn test_participant_heads_repeat_at_the_foot_of_the_lifelines() {
+    let yaml = "theme: {sequence: {foot_heads: true}}
+participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Worker}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: start, create: true}
+  - {from: b, to: c, label: stop, destroy: true}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_foot_heads.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The y of each message arrow (the paths with an arrowhead) and of each label text.
+    let last_msg = svg
+        .split("<path")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("marker-end"))
+        .map(|tag| tag.split(" d=\"M ").nth(1).unwrap().split(' ').nth(1).unwrap().parse::<f64>().unwrap())
+        .fold(f64::MIN, f64::max);
+    let text_ys = |label: &str| -> Vec<f64> { svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).map(|t| attr(t, "y").unwrap()).collect() };
+    for label in ["Client", "Server"] {
+        let ys = text_ys(label);
+        assert_eq!(ys.len(), 2, "{label}: a head at the top and one at the foot: {ys:?}");
+        assert!(ys.iter().any(|&y| y > last_msg), "{label}: a head below the last message at {last_msg}: {ys:?}");
+    }
+    assert_eq!(text_ys("Worker").len(), 1, "the destroyed participant's head is not repeated");
+}
+
+/// A short sequence diagram draws each participant's head once, at the top (docs section
+/// 92): its heads are a glance away from its last message, so a foot row only adds weight.
+/// The foot row used to be drawn on every sequence diagram.
+#[test]
+fn test_a_short_sequence_diagram_has_no_foot_row() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_no_foot_row.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    for label in ["Client", "Server"] {
+        let heads = svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).count();
+        assert_eq!(heads, 1, "{label}: one head, at the top");
+    }
+}
+
+/// A plain message's label, and a reply's, is in the theme's label colour, not its line's
+/// faint grey (docs section 93); an async message keeps its own colour on its label.
+#[test]
+fn test_a_plain_message_label_is_in_the_label_colour() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_colour.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let fill = |label: &str| {
+        let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{label}: no text"));
+        text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default().to_string()
+    };
+    assert_eq!(fill("ask"), "#5b6474", "a plain message's label");
+    assert_eq!(fill("done"), "#5b6474", "a reply's label");
+    assert_ne!(fill("ping"), "#5b6474", "an async message keeps a colour of its own");
+}
+
+/// A coloured message's label keeps its line's hue but reaches WCAG AA contrast (4.5:1)
+/// against the label background (docs section 94): the light theme's async orange
+/// #ea580c is 3.35:1 on #f7f8fa, so its label is a darker orange; the line keeps #ea580c.
+#[test]
+fn test_a_coloured_message_label_reaches_aa_contrast() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_contrast.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let text = svg.split("<text").skip(1).find(|t| t.contains(">ping</text>")).expect("ping label");
+    let fill = text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default();
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = (luminance("#f7f8fa") + 0.05) / (luminance(fill) + 0.05);
+    assert!(contrast >= 4.5, "label {fill} is {contrast:.2}:1 on #f7f8fa");
+    assert_ne!(fill, "#5b6474", "the label keeps its message's hue, not the plain label colour");
+    assert_ne!(fill, "#ea580c", "the label is darker than its line");
+    assert!(svg.contains("stroke=\"#ea580c\""), "the line keeps its colour");
+}
+
+/// An edge's label reaches WCAG AA contrast (4.5:1) against the label background in a
+/// flowchart too (docs section 99), in SVG and draw.io: the light theme's plain grey
+/// #8b95a5 is 2.85:1 on #f7f8fa and the dark theme's #64748b 4.24:1 on #020617, so their
+/// labels are darkened or lightened; the lines keep their colours.
+#[test]
+fn test_an_edge_label_reaches_aa_contrast() {
+    let yaml = "nodes:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Queue}
+edges:
+  - {from: a, to: b, label: plain}
+  - {from: a, to: c, label: queued, edge_style: async}
+";
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = |a: &str, b: &str| {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    };
+    let value = |s: &str, key: &str| s.split(key).nth(1).and_then(|v| v.split(['"', ';']).next()).unwrap_or_default().to_string();
+    for (theme, bg, lines) in [("light", "#f7f8fa", ["#8b95a5", "#ea580c"]), ("dark", "#020617", ["#64748b", ""])] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{theme}: no {label} label"));
+            let fill = value(text, "fill=\"");
+            let c = contrast(&fill, bg);
+            assert!(c >= 4.5, "{theme} SVG: label {label} {fill} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(svg.contains(&format!("stroke=\"{line}\"")), "{theme} SVG: the line keeps {line}");
+        }
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let cell = xml.split("<mxCell").skip(1).find(|c| c.contains(&format!("value=\"{label}\""))).unwrap_or_else(|| panic!("{theme}: no {label} cell"));
+            let font = value(cell, "fontColor=");
+            let c = contrast(&font, bg);
+            assert!(c >= 4.5, "{theme} draw.io: label {label} {font} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(xml.contains(&format!("strokeColor={line};")), "{theme} draw.io: the line keeps {line}");
+        }
+    }
+}
+
+/// A participant destroyed in one operand of an `alt` comes back after it (docs section
+/// 91): the operand may not run, so a message after the fragment still ends on a drawn
+/// stretch of its receiver's lifeline. The ✕ used to end the lifeline for good.
+#[test]
+fn test_a_participant_destroyed_in_one_branch_comes_back_after_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+    else:
+      label: keep
+      steps:
+        - {from: a, to: b, label: touch}
+  - {from: a, to: b, label: after}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_destroy_in_branch.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The last message arrow, `M x y H end`: where it ends and at what y.
+    let last = svg.split("<path").skip(1).map(|tag| tag.split('>').next().unwrap()).filter(|tag| tag.contains("marker-end")).last().expect("message arrows");
+    let d: Vec<f64> = last.split(" d=\"M ").nth(1).unwrap().split('"').next().unwrap().split(' ').filter_map(|v| v.parse().ok()).collect();
+    let (y, end) = (d[1], d[2]);
+    let on_a_lifeline = svg.split("<line").skip(1).map(|tag| tag.split('>').next().unwrap()).any(|tag| {
+        let (x1, x2, y1, y2) = (attr(tag, "x1").unwrap(), attr(tag, "x2").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap());
+        x1 == x2 && (x1 - end).abs() < 0.05 && y1.min(y2) <= y && y <= y1.max(y2)
+    });
+    assert!(on_a_lifeline, "the arrow at y {y} ends at x {end} on a drawn lifeline: {last}");
+}
+
+#[test]
+fn test_check_warns_on_a_message_to_a_destroyed_participant() {
+    // `b` is destroyed in the alt's first operand: a later message in that operand and a
+    // message after a destroy for good end on no lifeline; the one after the alt does not.
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+      - {from: a, to: b, label: late}
+  - {from: a, to: b, label: after}
+  - {from: a, to: b, label: close, destroy: true}
+  - {from: b, to: a, label: ghost}
+";
+    let out = run_with_stdin(&["--check"], yaml);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "a warning, not an error: {stderr}");
+    assert!(stderr.contains("sequence[0].steps[1].to: `b` was destroyed at sequence[0].steps[0], earlier in this operand, so this arrow ends on no lifeline"), "{stderr}");
+    assert!(stderr.contains("sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no lifeline"), "{stderr}");
+    assert!(!stderr.contains("sequence[1]."), "b is back after the alt: {stderr}");
+}
+
+/// A self-call's label keeps off group borders (docs section 96): drawn right of its
+/// loop, it ran across the border of its own group when its participant was the group's
+/// last, and across the next group's border when a group came next. Its own group's box
+/// now holds it, and the next column keeps its usual distance from that border.
+#[test]
+fn test_a_self_call_label_does_not_cross_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_self_call_group_border.svg");
+    let yaml = "participants:
+  - {id: x, label: Gateway}
+  - {id: a, label: Orders}
+  - {id: b, label: Signer}
+  - {id: c, label: Customer}
+groups:
+  - {id: g, label: Core, nodes: [a, b]}
+sequence:
+  - {from: x, to: x, label: check the rate limit first}
+  - {from: x, to: a, label: place}
+  - {from: a, to: b, label: sign}
+  - {from: b, to: b, label: sign the payload with HMAC}
+  - {from: b, to: c, label: deliver}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let t = rdg_layout::DesignTokens::default();
+    let cw = t.char_width(t.edge_label_font_size);
+    // Group boxes are the dashed rects with rounded corners.
+    let borders: Vec<f64> = svg
+        .split("<rect")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"))
+        .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+        .collect();
+    assert_eq!(borders.len(), 2, "{borders:?}");
+    for label in ["check the rate limit first", "sign the payload with HMAC"] {
+        let tag = svg.split("<text").find(|tag| tag.contains(&format!(">{label}<"))).expect("the self-call label");
+        let x0 = attr(tag, "x").unwrap();
+        let x1 = x0 + label.chars().count() as f64 * cw;
+        for &bx in &borders {
+            assert!(bx < x0 || bx > x1, "{label:?} [{x0}, {x1}] crosses the group border at {bx}");
+        }
+    }
+}
+
+/// A fragment's side and a group box's border never nearly meet (docs section 97): a
+/// `loop` padded round a note over a gateway put its right side 2 px outside the
+/// gateway's group border, two lines that read as one thick one. The side now stands at
+/// least a group's padding off every group border.
+#[test]
+fn test_a_fragment_side_keeps_off_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_fragment_group_border.svg");
+    let yaml = "participants:
+  - {id: web, label: Web App}
+  - {id: gw, label: API Gateway}
+  - {id: auth, label: auth-api}
+groups:
+  - {id: edge, label: Edge, nodes: [gw]}
+sequence:
+  - loop: every 5 min
+    steps:
+      - {from: web, to: gw, label: refresh token}
+      - {note: Silent refresh keeps the session alive, over: [web, gw]}
+  - {from: gw, to: auth, label: check}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // Group boxes are the dashed rects with rounded corners; fragments the unfilled square ones.
+    let sides = |pick: &dyn Fn(&str) -> bool| -> Vec<f64> {
+        svg.split("<rect")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| pick(tag))
+            .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+            .collect()
+    };
+    let borders = sides(&|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"));
+    let frames = sides(&|tag| tag.contains("fill=\"none\"") && !tag.contains("rx="));
+    assert_eq!((borders.len(), frames.len()), (2, 2), "{borders:?} {frames:?}");
+    // A sequence group box's padding round its members' heads: `DesignTokens::px(1.5)`.
+    let clear = rdg_layout::DesignTokens::default().px(1.5);
+    for &fx in &frames {
+        for &bx in &borders {
+            assert!((fx - bx).abs() >= clear - 1e-6, "a fragment side at {fx} is {} px from a group border at {bx}", (fx - bx).abs());
+        }
+    }
+}
+
+/// A fragment guard reads like a message label (docs section 135): it sits on a plate of
+/// the label background drawn over the lifelines and activation bars, and starts past a
+/// bar in its row. Guards had no plate and were drawn first, so a lifeline ran through
+/// nearly every one, and a guard starting on an active participant lost its `[` under the bar.
+#[test]
+fn test_a_fragment_guard_sits_on_a_plate_clear_of_activation_bars() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - loop: until the job is ready
+    steps:
+      - {from: b, to: c, label: poll}
+      - {from: c, to: b, label: status, style: reply}
+  - alt: found
+    steps:
+      - {from: b, to: a, label: done, style: reply}
+    else:
+      label: the store is still busy
+      steps:
+        - {from: b, to: a, label: later, style: reply}
+";
+    let tokens = rdg_layout::DesignTokens::default();
+    let (bar_w, cw) = (tokens.seq_activation_width, tokens.char_width(tokens.edge_label_font_size));
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let lifelines: Vec<(usize, f64, f64, f64)> = tags("<line")
+        .into_iter()
+        .filter(|(_, tag)| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|(i, tag)| (i, attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    let bars: Vec<(usize, (f64, f64, f64, f64))> = tags("<rect").into_iter().filter(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|(i, tag)| (i, rect(tag))).collect();
+    let guards: Vec<(usize, &str, f64, f64)> = tags("<text")
+        .into_iter()
+        .filter_map(|(i, tag)| {
+            let body = svg[i..].split('>').nth(1).unwrap().split('<').next().unwrap();
+            body.starts_with('[').then(|| (i, body, attr(tag, "x").unwrap(), attr(tag, "y").unwrap()))
+        })
+        .collect();
+    assert_eq!(guards.len(), 3, "{guards:?}");
+    assert!(lifelines.len() == 3 && !bars.is_empty(), "{lifelines:?} {bars:?}");
+    // The yaml makes the defect: a lifeline runs through a guard, and a guard beside the
+    // loop's tab would start in Server's bar.
+    let crossed = guards.iter().any(|&(_, g, x, _)| lifelines.iter().any(|&(_, lx, _, _)| x < lx && lx < x + g.chars().count() as f64 * cw));
+    assert!(crossed, "a lifeline passes under a guard: {guards:?} {lifelines:?}");
+    for &(at, g, x, y) in &guards {
+        assert!(lifelines.iter().all(|l| l.0 < at) && bars.iter().all(|b| b.0 < at), "{g} is drawn after every lifeline and bar");
+        let (plate_at, plate) = tags("<rect").into_iter().rfind(|(i, _)| *i < at).expect("a rect before the guard");
+        assert!(svg[plate_at..at].matches('<').count() == 1, "{g}: its plate is the element just before it");
+        let (px, py, pw, ph) = rect(plate);
+        let tw = g.chars().count() as f64 * cw;
+        assert!(px <= x && px + pw >= x + tw && py < y && py + ph > y, "{g}: the plate {:?} is behind its text at {x}, {y}", (px, py, pw, ph));
+        for &(_, (bx, by, bw, bh)) in &bars {
+            assert!(!(bx < px + pw && bx + bw > px && by < py + ph && by + bh > py), "{g}: the plate {:?} is on the bar {:?}", (px, py, pw, ph), (bx, by, bw, bh));
+        }
+    }
+
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let last_lifeline = xml.rfind("_lifeline\"").expect("lifeline cells");
+    let last_bar = xml.rfind("id=\"seq_activation_").expect("bar cells");
+    let cells: Vec<(usize, &str)> = xml.match_indices("_guard\"").map(|(i, _)| (i, xml[i..].split('>').next().unwrap())).collect();
+    assert_eq!(cells.len(), 3, "{cells:?}");
+    for &(at, cell) in &cells {
+        assert!(at > last_lifeline && at > last_bar, "draw.io: the guard is drawn over the lifelines and bars: {cell}");
+        assert!(cell.contains("labelBackgroundColor=#"), "draw.io: the guard has a label background: {cell}");
+    }
+}
+
+/// A note's kind colours follow the theme (docs section 136): every theme took one light
+/// pastel palette for `info`/`warning`/`error`/`success` notes, so `dark` drew bright boxes
+/// on a black canvas and the mono themes drew blue and red. Dark now gives each kind a
+/// dark fill of its hue, and mono-light the plain note's grey (the leading mark says which).
+#[test]
+fn test_a_notes_kind_colours_follow_the_theme() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {note: the cache is warm, over: b, kind: info}
+  - {from: b, to: a, label: fail, style: reply}
+  - {note: the request timed out, over: a, kind: error}
+";
+    let grey = |c: &str| c.len() == 7 && c[1..3] == c[3..5] && c[3..5] == c[5..7];
+    for (theme, info, error) in [("dark", "#172554", "#450a0a"), ("mono-light", "#f5f5f5", "#f5f5f5")] {
+        let check = |what: &str, fills: [String; 2]| {
+            assert_eq!(fills, [info.to_string(), error.to_string()], "{theme} {what}: note fills");
+            for f in &fills {
+                assert!(f != "#dbeafe" && f != "#fee2e2", "{theme} {what}: the light pastel {f}");
+                assert!(theme != "mono-light" || grey(f), "{theme} {what}: {f} is not a grey");
+            }
+        };
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // A note's body is the last filled path before its text.
+        let fill_before = |text: &str| -> String {
+            let at = svg.find(text).unwrap_or_else(|| panic!("{theme}: no note text {text:?}"));
+            let tag = svg[..at].rsplit("<path").find(|tag| !tag.contains("fill=\"none\"")).unwrap();
+            tag.split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_string()
+        };
+        check("svg", [fill_before("the cache is warm"), fill_before("the request timed out")]);
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let fill_of = |text: &str| -> String {
+            let cell = xml.split("id=\"seq_note_").skip(1).map(|c| c.split('>').next().unwrap()).find(|c| c.contains(text)).unwrap_or_else(|| panic!("{theme}: no note cell {text:?}"));
+            cell.split("fillColor=").nth(1).unwrap().split(';').next().unwrap().to_string()
+        };
+        check("draw.io", [fill_of("the cache is warm"), fill_of("the request timed out")]);
+    }
+}
+
+/// Each crow's-foot end states its minimum and maximum, the maximum at the table (docs
+/// section 100): `zero_to_many` drew the parent's end as "zero or one" and the child's as
+/// a bare crow's foot, the reverse of "a parent has zero or many children", and draw.io's
+/// one-bar `ERone` showed where the SVG drew two bars.
+#[test]
+fn test_an_er_end_states_its_minimum_and_maximum() {
+    let yaml = "diagram_type: erd\nnodes:\n  - {id: a, label: a, type: table}\n  - {id: b, label: b, type: table}\n  - {id: c, label: c, type: table}\n  - {id: d, label: d, type: table}\nedges:\n  - {from: a, to: b, edge_style: zero_to_many}\n  - {from: a, to: c, edge_style: one_to_one}\n  - {from: a, to: d, edge_style: \"1:0..1\"}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_er_ends_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let drawio = render("drawio");
+    let mut ends: Vec<&str> = drawio
+        .split("endArrow=")
+        .skip(1)
+        .filter(|s| s.contains("startArrow=ERmandOne;"))
+        .map(|s| s.split(';').next().unwrap())
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, ["ERmandOne", "ERzeroToMany", "ERzeroToOne"], "the child ends of edges whose parent end is `||`");
+    let svg = render("svg");
+    for family in ["er-mand-one", "er-zero-many", "er-zero-one"] {
+        assert!(svg.contains(&format!("<marker id=\"marker-{family}-")), "no {family} marker");
+    }
+    assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
+}
+
+/// An arrow on a table's side reads as naming the row it meets, so a relationship leaves
+/// the parent at its primary key and enters the child at the foreign key named for that
+/// parent (docs section 107): the side ports went to the nearest free row, so `loans`
+/// was entered at its title band and on a divider, and `books` left between two rows.
+#[test]
+fn test_a_relationship_meets_the_rows_its_keys_name() {
+    let yaml = "diagram_type: erd\ndirection: LR\nnodes:\n  - {id: members, label: members, type: table, fields: [\"id UUID PK\", \"name TEXT\", \"email TEXT\"]}\n  - {id: books, label: books, type: table, fields: [\"id UUID PK\", \"title TEXT\", \"isbn TEXT\"]}\n  - {id: loans, label: loans, type: table, fields: [\"id UUID PK\", \"due_at DATE\", \"book_id UUID FK\", \"member_id UUID FK\", \"note TEXT\"]}\nedges:\n  - {from: members, to: loans, edge_style: one_to_many}\n  - {from: books, to: loans, edge_style: one_to_many}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_er_rows_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let cell = |id: &str| drawio.split("<mxCell ").find(|c| c.starts_with(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("no cell {id}"));
+    let height = |id: &str| attr(cell(id).split("<mxGeometry").nth(1).unwrap(), "height").unwrap();
+    let tokens = rdg_layout::DesignTokens::default();
+    let row = |i: usize| tokens.field_header_height() + (i as f64 + 0.5) * tokens.field_row_height();
+    for (parent, fk) in [("members", 3), ("books", 2)] {
+        let edge = drawio.split("<mxCell ").find(|c| c.contains("edge=\"1\"") && c.contains(&format!("source=\"{parent}\""))).unwrap_or_else(|| panic!("no edge from {parent}"));
+        let style = |key: &str| edge.split(&format!("{key}=")).nth(1).and_then(|s| s.split(';').next()).and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| panic!("{parent}: no {key}"));
+        for (end, node, want, x, y) in [("leaves", parent, row(0), "exitX", "exitY"), ("enters", "loans", row(fk), "entryX", "entryY")] {
+            assert!(style(x) == 0.0 || style(x) == 1.0, "{parent}'s arrow {end} {node} off its sides");
+            let at = style(y) * height(node);
+            assert!((at - want).abs() <= tokens.field_row_height() / 4.0, "{parent}'s arrow {end} {node} at {at:.1}, not its key row's middle {want:.1}");
+        }
+    }
+}
+
+/// A class card files `cb: Fn(i32)` as an attribute (its `(` comes after the colon), so
+/// the divider falls before the operation, and any node type with fields (here an `enum`,
+/// with its «enumeration» line) is sized for every row it draws (docs section 102).
+#[test]
+fn test_a_card_holds_every_row_it_lists() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: shape, label: Shape, type: class, fields: [\"- cb: Fn(i32)\", \"+ origin: Point = (0, 0)\", \"+ reset()\"]}\n  - {id: status, label: Status, type: enum, fields: [PENDING, PAID, FAILED, REFUNDED]}\nedges:\n  - {from: shape, to: status}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_card_rows_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let svg = render("svg");
+    // A card is its box and what is drawn up to the next box.
+    let card = |title: &str| svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+    let rows = |card: &str| -> Vec<(String, f64)> {
+        card.split("<text").skip(1).filter(|t| t.contains("monospace")).map(|t| (t.split('>').nth(1).unwrap().split('<').next().unwrap().to_string(), attr(t, "y").unwrap())).collect()
+    };
+    for title in ["Shape", "Status"] {
+        let c = card(title);
+        let tag = c.split('>').next().unwrap();
+        let (top, bottom) = (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap());
+        for (text, y) in rows(c) {
+            assert!(y > top && y <= bottom, "{title}: row {text} at y={y} lies outside its card {top}..{bottom}");
+        }
+    }
+    let shape = card("Shape");
+    let at = |text: &str| rows(shape).into_iter().find(|(t, _)| t == text).unwrap_or_else(|| panic!("no row {text}")).1;
+    // The lines across the card: the title band's, then the compartment divider.
+    let lines: Vec<f64> = shape.split("<line ").skip(1).filter_map(|l| attr(l, "y1")).collect();
+    let divider = *lines.get(1).expect("Shape draws no compartment divider");
+    assert!(at("- cb") < divider && at("+ origin") < divider && at("+ reset()") > divider, "the divider at {divider} does not part the attributes from the operation");
+    assert!(card("Status").contains(">«enumeration»</text>"), "the enum card names no «enumeration»");
+    assert!(render("drawio").contains("&amp;lt;&amp;lt;enumeration&amp;gt;&amp;gt;"), "the draw.io enum card names no «enumeration»");
+}
+
+/// One unconnected class (an enum nothing points at) left the hierarchy layered: the
+/// auto layout sent any graph of several components to the spring embedder, which
+/// turned a hierarchy over and brought inheritance arrows into the superclass from
+/// the side (docs section 103).
+#[test]
+fn test_a_stray_node_keeps_the_hierarchy_layered() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: animal, label: Animal, type: abstract_class, fields: [\"# name: String\", \"+ speak(): String\"]}\n  - {id: dog, label: Dog, type: class, fields: [\"+ speak(): String\"]}\n  - {id: cat, label: Cat, type: class, fields: [\"+ speak(): String\"]}\n  - {id: color, label: Color, type: enum, fields: [RED, GREEN]}\nedges:\n  - {from: dog, to: animal, edge_style: inheritance}\n  - {from: cat, to: animal, edge_style: inheritance}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_stray_node_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    // (top, bottom) of a card: its box and what is drawn up to the next box.
+    let card = |title: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+        let tag = c.split('>').next().unwrap();
+        (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap())
+    };
+    let (top, bottom) = card("Animal");
+    for sub in ["Dog", "Cat"] {
+        assert!(card(sub).0 > top, "the superclass Animal (y={top}) is not above {sub} (y={})", card(sub).0);
+    }
+    // The inheritance arrows: solid, with the hollow triangle at their head end.
+    let heads: Vec<(f64, f64)> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter(|p| p.split('>').next().unwrap().contains("marker-uml-triangle") && !p.split('>').next().unwrap().contains("stroke-dasharray"))
+        .map(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            (n[n.len() - 2], n[n.len() - 1])
+        })
+        .collect();
+    assert_eq!(heads.len(), 2, "two inheritance arrows");
+    for (x, y) in heads {
+        assert_eq!(y, bottom, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
+    }
+}
+
+/// Three `fault` transitions into one state, drawn as three separate arrows, each keep
+/// their trigger in a state diagram: an unlabelled transition is a completion
+/// transition, so a folded one would read as firing by itself. An architecture diagram
+/// still says a fan of identical labels once (docs section 104).
+/// One arrow from two nodes in two boxes into a third box: the bundle cannot ladder
+/// "register", so its members are drawn apart, and each names what it does; "land"
+/// joins one trunk, which says it once (docs section 134).
+#[test]
+fn test_every_arrow_of_a_list_says_what_it_does() {
+    let yaml = "groups:\n  - {id: g1, label: Left, nodes: [a]}\n  - {id: g2, label: Right, nodes: [b]}\n  - {id: p, label: Platform, nodes: [hub, other]}\nnodes:\n  - {id: a, label: Alpha}\n  - {id: b, label: Beta}\n  - {id: hub, label: Hub}\n  - {id: other, label: Other}\nedges:\n  - {from: [a, b], to: hub, label: register}\n  - {from: [a, b], to: other, label: land}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_list_says_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert_eq!(svg.matches(">register</text>").count(), 2, "each arrow drawn apart names what it does");
+    assert_eq!(svg.matches(">land</text>").count(), 1, "a trunk says its label once");
+}
+
+#[test]
+fn test_a_state_transition_keeps_its_trigger() {
+    let body = "nodes:\n  - {id: s, label: \"\", type: start}\n  - {id: a, label: Idle, type: state}\n  - {id: b, label: Active, type: state}\n  - {id: c, label: Error, type: state}\n  - {id: d, label: Stopped, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: b, label: start}\n  - {from: b, to: a, label: stop}\n  - {from: b, to: c, label: fault}\n  - {from: a, to: c, label: fault}\n  - {from: d, to: c, label: fault}\n  - {from: c, to: d, label: halt}\n";
+    let render = |kind: &str, ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_state_trigger_{kind}_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], &format!("diagram_type: {kind}\n{body}"));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    assert_eq!(render("state", "svg").matches(">fault</text>").count(), 3, "every fault transition should name its trigger");
+    assert_eq!(render("state", "drawio").matches("value=\"fault\"").count(), 3, "every draw.io fault transition should name its trigger");
+    assert_eq!(render("architecture", "svg").matches(">fault</text>").count(), 1, "an architecture fan says its label once");
+}
+
+#[test]
+fn test_an_unlabelled_marker_prints_no_caption() {
+    // Every alias drawn as a marker is a marker without a caption too, whatever its case
+    // (docs section 106): no id under the dot or diamond.
+    let yaml = "diagram_type: state\nnodes:\n  - {id: s0, type: initial}\n  - {id: idle, label: Idle, type: state}\n  - {id: j, type: Branch}\n  - {id: busy, label: Busy, type: state}\n  - {id: done, type: final_state}\nedges:\n  - {from: s0, to: idle}\n  - {from: idle, to: j}\n  - {from: j, to: busy, label: work}\n  - {from: j, to: done, label: quit}\n  - {from: busy, to: done}\n";
+    let render = |ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_marker_caption_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let (svg, drawio) = (render("svg"), render("drawio"));
+    for id in ["s0", "j", "done"] {
+        assert!(!svg.contains(&format!(">{id}<")), "the svg captions the marker {id}");
+        assert!(!drawio.contains(&format!("value=\"{id}\"")) && !drawio.contains(&format!("&gt;{id}&lt;")), "the draw.io file captions the marker {id}");
+    }
+    assert!(svg.contains(">Idle<") && drawio.contains("&gt;Idle&lt;"), "states keep their names");
+}
+
+/// The opening of an icon's first path, which `render_icon_svg` copies into the SVG
+/// whatever the position or id prefix.
+fn icon_mark(key: &str) -> String {
+    let svg = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Color, 0.0, 0.0, 10.0, "").expect("icon exists");
+    let d = svg.split(" d=\"").nth(1).expect("icon has a path");
+    d.chars().take(40).collect()
+}
+
+#[test]
+fn test_a_badge_states_only_what_the_author_declared() {
+    // Bank rails, a spring clean, a sweeper, a tooltip's history: ordinary words, not
+    // technology (docs section 105). FastAPI in `technology` and `language: go` are stated.
+    let yaml = "diagram_type: architecture\ngroups:\n  - {id: rails, label: External rails, nodes: [swift]}\n  - {id: jobs, label: Spring cleanup jobs, nodes: [sweeper, ported]}\nnodes:\n  - {id: swift, label: SWIFT, type: external}\n  - {id: sweeper, label: Phoenix sweeper, type: function}\n  - {id: ported, label: Gin reconciler, metadata: ported from Python last year}\n  - {id: api, label: Orders API, technology: FastAPI}\n  - {id: ledger, label: Ledger, language: go}\nedges:\n  - {from: api, to: swift}\n  - {from: api, to: ledger}\n  - {from: sweeper, to: ledger}\n  - {from: ported, to: ledger}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_badges_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    for caption in ["[Swift]", "[Ruby]", "[Java]", "[elixir]", "[Python]"] {
+        assert!(!svg.contains(caption), "{caption} was guessed from a name");
+    }
+    for key in ["swift", "ruby", "java", "elixir"] {
+        assert!(!svg.contains(&icon_mark(key)), "a {key} logo was guessed from a name");
+    }
+    assert_eq!(svg.matches("[Go]").count(), 1, "only the node declaring go says Go");
+    assert!(svg.contains("[FastAPI]"), "the stated technology is the caption");
+    assert!(svg.contains(&icon_mark("python")) && svg.contains(&icon_mark("go")), "declared badges are drawn");
+}
+
+/// The `id="…"` values a draw.io file names more than once (docs section 101).
+fn repeated_cell_ids(drawio: &str) -> Vec<String> {
+    let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();
+    ids.sort_unstable();
+    let mut repeated: Vec<String> = ids.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].to_string()).collect();
+    repeated.dedup();
+    repeated
+}
+
+#[test]
+fn test_a_drawio_file_names_every_cell_once() {
+    // A two-way pair (one of them reversed by cycle breaking) and two parallel arrows,
+    // each numbered, so the step badges are drawn too.
+    let yaml = "numbered: true\nnodes:\n  - {id: a, label: a}\n  - {id: b, label: b}\n  - {id: c, label: c}\nedges:\n  - {from: a, to: b, label: go}\n  - {from: b, to: a, label: back}\n  - {from: b, to: c, label: one}\n  - {from: b, to: c, label: two}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_cell_ids_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert!(drawio.contains("id=\"step_"), "the arrows should carry step badges");
+    assert_eq!(repeated_cell_ids(&drawio), Vec::<String>::new(), "ids named twice");
+    for id in ["e_a_b", "e_b_a", "e_b_c", "e_b_c_2"] {
+        assert!(drawio.contains(&format!(" id=\"{id}\"")), "no cell {id}");
+    }
+}
+
+/// Rendering every fixture again here takes minutes in a debug build, so this reads the
+/// bundled outputs, which are regenerated with every change to the renderer.
+#[test]
+fn test_every_bundled_drawio_names_every_cell_once() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let entries = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).expect("read fixture dir").filter_map(|e| e.ok().map(|e| e.path())).collect() };
+    let mut files: Vec<PathBuf> = ["examples", "docs"]
+        .iter()
+        .flat_map(|dir| entries(&root.join(dir)))
+        .flat_map(|p| if p.is_dir() { entries(&p) } else { vec![p] })
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("drawio"))
+        .collect();
+    files.sort();
+    let bad: Vec<String> = files
+        .iter()
+        .filter_map(|file| {
+            let repeated = repeated_cell_ids(&std::fs::read_to_string(file).expect("read .drawio"));
+            (!repeated.is_empty()).then(|| format!("{}: {repeated:?}", file.display()))
+        })
+        .collect();
+    assert!(files.len() > 40, "only {} bundled .drawio files found", files.len());
+    assert!(bad.is_empty(), "ids named twice:\n{}", bad.join("\n"));
+}
+
+/// A class association is a plain line, and each end states its multiplicity beside
+/// the line near its own class, clear of both boxes; in draw.io each is a label cell of
+/// the edge at its source or target end (docs section 113).
+#[test]
+fn test_an_association_draws_plain_and_its_ends_state_their_multiplicities() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: customer, label: Customer, type: class, fields: [\"- name: String\"]}\n  - {id: order, label: Order, type: class, fields: [\"- total: Money\"]}\nedges:\n  - {from: customer, to: order, edge_style: association, from_label: \"1\", to_label: \"0..*\"}\n";
+    let dir = std::env::temp_dir();
+    let (svg_out, drawio_out) = (dir.join(format!("rdg_cli_test_assoc_{}.svg", std::process::id())), dir.join(format!("rdg_cli_test_assoc_{}.drawio", std::process::id())));
+    for out in [&svg_out, &drawio_out] {
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    }
+    let svg = std::fs::read_to_string(&svg_out).expect("svg written");
+    let drawio = std::fs::read_to_string(&drawio_out).expect("drawio written");
+    let _ = (std::fs::remove_file(&svg_out), std::fs::remove_file(&drawio_out));
+    // The one edge: no marker at either end.
+    let paths: Vec<&str> = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).filter(|t| t.contains("fill=\"none\"")).collect();
+    assert_eq!(paths.len(), 1, "{paths:?}");
+    assert!(!paths[0].contains("marker-"), "an association has no arrowhead: {}", paths[0]);
+    let n: Vec<f64> = paths[0].split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+    let (tail, head) = ((n[0], n[1]), (n[n.len() - 2], n[n.len() - 1]));
+    // (x, y, w, h) of the rect whose drawing holds `text`.
+    let rect_of = |text: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{text}</text>"))).unwrap_or_else(|| panic!("no {text}"));
+        let tag = format!(" {}", c.split('>').next().unwrap());
+        (attr(&tag, "x").unwrap(), attr(&tag, "y").unwrap(), attr(&tag, "width").unwrap(), attr(&tag, "height").unwrap())
+    };
+    let gap = |a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)| ((a.0 - b.0 - b.2).max(b.0 - a.0 - a.2).max(0.0)).hypot((a.1 - b.1 - b.3).max(b.1 - a.1 - a.3).max(0.0));
+    let to_point = |r: (f64, f64, f64, f64), p: (f64, f64)| gap(r, (p.0, p.1, 0.0, 0.0));
+    let (customer, order) = (rect_of("Customer"), rect_of("Order"));
+    for (text, end, other) in [("1", tail, head), ("0..*", head, tail)] {
+        let r = rect_of(text);
+        assert!(gap(r, customer) >= 1.0 && gap(r, order) >= 1.0, "{text} at {r:?} touches a class box");
+        assert!(to_point(r, end) <= 30.0, "{text} at {r:?} stands {:.0}px from its end {end:?}", to_point(r, end));
+        assert!(to_point(r, end) < to_point(r, other), "{text} at {r:?} is nearer the other end");
+    }
+    // draw.io: label cells of the edge at its source (x=-1) and target (x=1) ends.
+    for (id, value, x) in [("e_customer_order_from", "1", "-1"), ("e_customer_order_to", "0..*", "1")] {
+        let cell = drawio.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}"));
+        let cell = cell.split("</mxCell>").next().unwrap();
+        assert!(cell.contains(&format!("value=\"{value}\"")) && cell.contains("connectable=\"0\"") && cell.contains("parent=\"e_customer_order\""), "{cell}");
+        assert!(cell.contains(&format!("<mxGeometry x=\"{x}\" relative=\"1\"")) && cell.contains("as=\"offset\""), "{cell}");
+        let offset = cell.split("<mxPoint").nth(1).unwrap();
+        let (dx, dy) = (attr(offset, "x").unwrap(), attr(offset, "y").unwrap());
+        assert!(dx.hypot(dy) <= 40.0, "{id} stands ({dx}, {dy}) from its end");
+    }
+}
+
+/// A class diagram's plain arrow is a navigable association: an open head, not the
+/// flow's filled one (docs section 113).
+#[test]
+fn test_an_unstyled_class_edge_gets_an_open_head() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: cart, label: Cart, type: class, fields: [\"- items: List\"]}\n  - {id: item, label: Item, type: class, fields: [\"- sku: String\"]}\nedges:\n  - {from: cart, to: item}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_open_head_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let edge = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).find(|t| t.contains("marker-end")).expect("an arrow with a head");
+    assert!(edge.contains("marker-end=\"url(#marker-open-"), "{edge}");
 }

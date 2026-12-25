@@ -1,0 +1,29 @@
+# Interactive SVG with flow (docs sections 300 to 302): the dashed async arrows march
+# from producer to consumer, also where the SVG is shown as an image (a README) and in
+# the .drawio; hover a service, a legend row or the "Order domain" title to light what
+# belongs to it. Flow is motion, so it is asked for by name, not by `interactive: true`.
+title: "Order events, flowing"
+description: "Dashed arrows march towards their heads; hover a legend row or a group title"
+legend: true
+interactive: {highlight: true, tooltips: true, flow: true}
+groups:
+  - {id: domain, label: "Order domain", nodes: [orders, payments, inventory]}
+  - {id: readers, label: "Readers", nodes: [notify, analytics, search]}
+nodes:
+  - {id: shop, label: "Storefront", type: client, metadata: "Web and mobile checkout"}
+  - {id: api, title: "api-gateway", type: gateway, technology: "Envoy"}
+  - {id: orders, title: "orders-service", type: service, language: java, metadata: "Writes the order, then emits OrderPlaced"}
+  - {id: payments, title: "payments-service", type: service, language: go, metadata: "Charges the card on OrderPlaced"}
+  - {id: inventory, title: "inventory-service", type: service, language: kotlin, metadata: "Reserves stock on OrderPlaced"}
+  - {id: bus, label: "order-events", type: queue, db_type: kafka, metadata: "OrderPlaced, PaymentCaptured, StockReserved"}
+  - {id: db, label: "orders", type: database, db_type: postgres}
+  - {id: notify, title: "notifier", type: function, metadata: "Email and push on every state change"}
+  - {id: analytics, title: "analytics-sink", type: service, language: python}
+  - {id: search, title: "search-indexer", type: service, language: rust}
+edges:
+  - {from: shop, to: api, label: "HTTPS"}
+  - {from: api, to: orders, label: "place order"}
+  - {from: orders, to: db, label: "SQL", edge_style: data}
+  - {from: [orders, payments, inventory], to: bus, label: "emit", edge_style: async}
+  - {from: bus, to: [notify, analytics, search], label: "consume", edge_style: async}
+  - {from: payments, to: orders, label: "refund on timeout", edge_style: error}

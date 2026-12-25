@@ -5,9 +5,9 @@ name: mono-light
 custom_colors: false
 canvas: {background: "#ffffff", grid: null}
 text: {primary: "#0a0a0a", muted: "#525252", dim: "#a3a3a3"}
-title: {color: "#0a0a0a", description_color: "#525252"}
+title: {color: "#0a0a0a", description_color: "#525252", rule_color: "#d9d9d9"}
 node: {detail_color: "#525252"}
-group: {fill_opacity: 0.0}
+group: {fill_opacity: 0.0, title_color: "#737373"}
 edge: {color: "#404040"}
 edge_label: {color: "#404040", background: "#ffffff", use_edge_color: false}
 badge: {fill: "#0a0a0a", text: "#ffffff"}
@@ -27,6 +27,41 @@ edge_styles:
 sequence:
   lifeline: {color: "#a3a3a3"}
   activation: {fill: "@category", category_stroke: false, stroke: "#0a0a0a"}
-  note: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+  note:
+    fill: "#f5f5f5"
+    stroke: "#525252"
+    text: "#0a0a0a"
+    # Every kind keeps the plain note's greys; the leading mark says which kind it is.
+    kinds:
+      info:    {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      warning: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      error:   {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      success: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
   fragment: {stroke: "#404040", tab_fill: "#f5f5f5", tab_text: "#0a0a0a", guard_color: "#525252"}
   divider: {color: "#a3a3a3"}
+chart:
+  # Four greys 0.15 OkLab lightness apart, each at least 3:1 on the canvas (the
+  # lightest 3.15:1), the axis lighter than all of them. The first two series take
+  # the darkest and the third grey, twice that apart; then the same greys in another
+  # order: with the hatch (none, 45°, 135°, both by slot) every slot is a different pair.
+  palette: ["#141414", "#636363", "#393939", "#919191", "#636363", "#919191", "#141414", "#393939"]
+  sequential: ["#f5f5f5", "#d4d4d4", "#a3a3a3", "#737373", "#525252", "#404040", "#262626"]
+  # Both arms run to one grey, so equal distances from the midpoint get equal
+  # lightness; a heatmap tells the arms apart by hatching the upper one.
+  diverging: ["#262626", "#efefef", "#262626"]
+  other: "#919191"     # unhatched, a pair no slot uses
+  hatch: true
+  axis: {color: "#b3b3b3", label_color: "#525252", title_color: "#525252"}
+  grid: {color: "#e5e5e5"}
+  value_label: {color: "#0a0a0a"}
+  gantt: {label_color: "#0a0a0a", section_color: "#0a0a0a", band: "#f5f5f5", weekend: "#e9e9e9", milestone: "#0a0a0a", arrow_color: "#737373", today_color: "#525252"}
+  timeline: {stem_color: "#d4d4d4", label_color: "#0a0a0a", date_color: "#525252", detail_color: "#525252"}
+  legend: {color: "#525252"}
+  quadrant: {name_color: "#525252"}
+  tree: {fill: "#ececec", line_color: "#737373"}
+  gitgraph: {label_color: "#0a0a0a", id_color: "#525252", tag_fill: "#e5e5e5", tag_color: "#0a0a0a", pick_color: "#737373"}
+  waterfall: {increase: "#919191", decrease: "#525252", total: "#262626"}
+  # Priorities step through the four greys in order, low the lightest that clears 3:1.
+  kanban: {lane: "#f0f0f0", priority: {urgent: "#141414", high: "#393939", medium: "#636363", low: "#919191"}, over: "#0a0a0a"}
+  # Scores: neutral 3 the lightest grey, each step out darker, the good end darkest.
+  journey: {band: "#d4d4d4", ramp: ["#393939", "#636363", "#919191", "#636363", "#141414"], line_color: "#737373", card: "#ececec"}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="705" height="597" viewBox="0 0 705 597" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Quarterly revenue by region</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">North America grew every quarter; Europe dipped in Q3 before recovering.</text>
+  <rect x="24" y="90.28" width="10" height="10" rx="2" fill="#257de0"/>
+  <text x="40" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">North America</text>
+  <rect x="141.8" y="90.28" width="10" height="10" rx="2" fill="#f47230"/>
+  <text x="157.8" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">Europe</text>
+  <line x1="24" y1="115" x2="681" y2="115" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="475.57" x2="681" y2="475.57" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="424.14" x2="681" y2="424.14" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="372.71" x2="681" y2="372.71" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="321.29" x2="681" y2="321.29" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="269.86" x2="681" y2="269.86" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="218.43" x2="681" y2="218.43" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="37" y1="167" x2="681" y2="167" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <g>
+    <title>North America · Q1 2026: 4.2</title>
+    <path d="M61 311H116A4 4 0 0 1 120 315V527H57V315A4 4 0 0 1 61 311Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Europe · Q1 2026: 3.1</title>
+    <path d="M126 367.57H181A4 4 0 0 1 185 371.57V527H122V371.57A4 4 0 0 1 126 367.57Z" fill="#f47230"/>
+  </g>
+  <g>
+    <title>North America · Q2 2026: 4.8</title>
+    <path d="M221 280.14H276A4 4 0 0 1 280 284.14V527H217V284.14A4 4 0 0 1 221 280.14Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Europe · Q2 2026: 3.5</title>
+    <path d="M286 347H341A4 4 0 0 1 345 351V527H282V351A4 4 0 0 1 286 347Z" fill="#f47230"/>
+  </g>
+  <g>
+    <title>North America · Q3 2026: 5.6</title>
+    <path d="M381 239H436A4 4 0 0 1 440 243V527H377V243A4 4 0 0 1 381 239Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Europe · Q3 2026: 3.4</title>
+    <path d="M446 352.14H501A4 4 0 0 1 505 356.14V527H442V356.14A4 4 0 0 1 446 352.14Z" fill="#f47230"/>
+  </g>
+  <g>
+    <title>North America · Q4 2026: 6.3</title>
+    <path d="M541 203H596A4 4 0 0 1 600 207V527H537V207A4 4 0 0 1 541 203Z" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Europe · Q4 2026: 4.1</title>
+    <path d="M606 316.14H661A4 4 0 0 1 665 320.14V527H602V320.14A4 4 0 0 1 606 316.14Z" fill="#f47230"/>
+  </g>
+  <line x1="37" y1="527" x2="681" y2="527" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="531.16" text-anchor="end" font-size="11" fill="#5b6474">0</text>
+  <text x="31" y="479.73" text-anchor="end" font-size="11" fill="#5b6474">1</text>
+  <text x="31" y="428.3" text-anchor="end" font-size="11" fill="#5b6474">2</text>
+  <text x="31" y="376.87" text-anchor="end" font-size="11" fill="#5b6474">3</text>
+  <text x="31" y="325.44" text-anchor="end" font-size="11" fill="#5b6474">4</text>
+  <text x="31" y="274.02" text-anchor="end" font-size="11" fill="#5b6474">5</text>
+  <text x="31" y="222.59" text-anchor="end" font-size="11" fill="#5b6474">6</text>
+  <text x="31" y="171.16" text-anchor="end" font-size="11" fill="#5b6474">7</text>
+  <text x="121" y="544.58" text-anchor="middle" font-size="11" fill="#5b6474">Q1 2026</text>
+  <text x="281" y="544.58" text-anchor="middle" font-size="11" fill="#5b6474">Q2 2026</text>
+  <text x="441" y="544.58" text-anchor="middle" font-size="11" fill="#5b6474">Q3 2026</text>
+  <text x="601" y="544.58" text-anchor="middle" font-size="11" fill="#5b6474">Q4 2026</text>
+  <text x="24.4" y="150.31" text-anchor="start" font-size="11" fill="#5b6474">Revenue ($M)</text>
+  <text x="361" y="565.43" text-anchor="middle" font-size="11" fill="#5b6474">Quarter</text>
+</svg>

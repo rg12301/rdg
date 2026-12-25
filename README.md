@@ -28,6 +28,467 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **v1.9.0 — features**:
+  - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
+    "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
+    and its neighbours stay while the rest fades; a click or Enter pins it, Esc or a
+    background click clears; hold a node (a long press, or Shift+Enter) to light its
+    entire flow, everything that leads to it and everything it leads to; arrows get wide invisible hit areas, focused items are
+    raised over anything covering them, and each node and arrow carries a tooltip
+    (heading, technology, `metadata`) and an accessible name. A scoped style and
+    script of about 6.5 KB, no fetches; on, the SVG draws the same picture at rest and
+    the .drawio is unchanged; off, every output is byte for byte as before; docs
+    section 300.
+  - *A bus's shared trunk lights with every member*: in an interactive SVG, hovering any
+    arrow of a fan (or its node) now lights the heavy shared stroke to the dot's far
+    node too, so the arrow no longer seems to stop at the dot; hovering the shared stroke
+    or the dot lights every member; docs section 300.
+  - *Legend rows and group titles highlight their members*: hover, tab to or click a
+    legend row and the nodes of that category, or the arrows of that style, stay lit
+    (sequence diagrams too), and the rows that describe what is lit stay with it;
+    hover a group's title (not its box) and the group acts as one node: its members,
+    their arrows and the nodes they reach stay lit; docs section 301.
+  - *Flow animation*: `interactive: {flow: true}` marches the dashes of every dashed
+    arrow (async, error, …) from its source to its head, by CSS alone, so it plays in
+    `<img>` and GitHub READMEs too, and stops under reduced motion; the .drawio gets
+    `flowAnimation=1` on the same edges. Motion is opt-in: `interactive: true` leaves it
+    off. While something is highlighted only the lit arrows move, dashes and streaks alike;
+    docs section 302.
+  - *Step playback*: on a numbered diagram, `interactive: true` (or `{steps: true}`) lets
+    a reader play the arrows as a story: a small control the script draws in a free corner
+    of the canvas (previous, play/pause, next, "2/7", an icon that sets the arrows moving,
+    as marching dashes or as fading streaks, and a power icon that turns all interactivity off and
+    leaves only itself; drag it anywhere) and ←/→, Home and End light one step at a time,
+    its arrows and their ends at full strength and the steps before it at half; play moves
+    every 1.6 s and stops at the last step; Esc or a background click goes back to the
+    resting picture; a badge click jumps to its step. Steps read in badge order (`16a`
+    after `16`), a set's members as one step. A diagram without steps gets nothing; docs
+    section 303.
+  - *Interactive sequence diagrams*: `interactive: true` now reaches sequence diagrams:
+    hover, tab to or click a participant and its lifeline, bars, messages and the
+    participants it talks to stay lit (with the notes over it); hover a message for it,
+    its two ends and the notes that follow it; tooltips name participants and messages; the step control
+    walks the messages in script order, one per step; with `flow`, replies and async
+    messages march (in the .drawio too). A lit item now looks exactly as at rest (its
+    raised copy no longer doubles a tinted fill), the step control opens at the top of
+    a tall diagram, and a background click no longer outlines the whole SVG; docs
+    section 304.
+  - *Interactive charts*: `interactive: true` (or `--interactive`) reaches the chart kinds:
+    hover, tab to or click a bar, line, slice, point or legend row and its whole series
+    stays lit, values, leaders and legend row included, while the rest fades and the axes
+    stay readable; kinds without series (kanban, funnel, …) light the one datum. Lines
+    and dots get wide invisible hit areas; click pins, Esc clears. About 4.3 KB of style
+    and script plus the wrappers; off, and in the .drawio, nothing changes; docs section
+    305.
+  - *Paths in a chart*: with `interactive: true`, pointing at a sankey bar or band, a tree
+    or mind-map card, a commit or a gantt task lights all that leads to it and all it
+    leads to, links and labels included; docs section 306.
+  - *Rows and columns of a heatmap*: pointing at a cell lights its row, its column and
+    their labels and outlines the cell; pointing at a label lights that row or column;
+    docs section 307.
+  - *Chart values where you point*: with `tooltips` (part of `interactive: true`) a panel by
+    the pointer, the focused mark or a tap gives the value, then the name, in the theme's
+    colours and at a readable size however small the chart is shown. On a line or area chart a
+    vertical guide snaps to the nearest x anywhere in the plot and lists every series there,
+    with a stack's total; the arrow keys, Home and End move it. Docs section 308.
+- **v1.9.0 — fixes**:
+  - *Two arrows that leave as one line say their label once*: two arrows of one node
+    with the same text, drawn down one line before they part, write it once on the
+    stretch they share instead of once beside it for each (lld's "pass: clean");
+    arrows drawn apart keep a label each; docs section 83.
+  - *A bent arrow drops a step a moved box no longer needs*: two bends that only
+    shift a leg sideways, left by the router round a box that compaction then moved
+    aside, are dropped when the straight continuation is clear and nothing gets worse
+    (ride hailing's "TripUpdated", five bends to three); docs section 84.
+  - *A label keeps the air the lineup holds labels to*: the label placer pays for a
+    label nearer than a stub to another, the same gap the lineup's label guard
+    measures, so labels no longer stack into one block (kubernetes' "scale signal")
+    and youtube's "query" drops its step; docs section 85.
+  - *An ER end states its minimum and maximum*: each crow's-foot end shows its
+    minimum and maximum, the maximum at the table, the same in SVG and draw.io:
+    `zero_to_many` is now `||` at the parent and `o<` at the child (it drew the
+    reverse), every "exactly one" end is `||`, and the new `one_to_zero_or_one`
+    (`1:0..1`) draws `o|` at the child; docs section 100.
+  - *A draw.io file names every cell once*: an arrow's cell id reads as the author
+    wrote it (`e_<from>_<to>`, not the pair cycle breaking reversed), and a second
+    arrow between the same two nodes takes `_2`, so a two-way pair or two parallel
+    arrows no longer share an id and draw.io no longer drops one of them or its step
+    badge (tcp, loan approval, ad tech, incident triage, social graph); docs section 101.
+  - *A class card files and holds every row it lists*: an entry is an operation only
+    when its `(` comes before its first `:`, so `cb: Fn(i32)` and `origin: Point =
+    (0, 0)` stay attributes (the architecture doc's `status: VARCHAR(32)` gets its type
+    column); a node of any type with `fields` is sized for every row it draws, and the
+    new `enum` / `enumeration` types show «enumeration»; docs section 102.
+  - *A stray node keeps the diagram layered*: a graph of several separate pieces no
+    longer goes to the spring embedder, which turned a class hierarchy over for one
+    unconnected enum and pointed a flow's arrows up; each piece is ranked in its own
+    layers, side by side, and many nodes with no arrows fill an even block after the
+    flow instead of one long row (`--layout fcose` still asks for the embedder); docs
+    section 103.
+  - *A state transition keeps its trigger*: in a state diagram three or more
+    transitions into (or out of) one state with the same trigger, drawn as separate
+    arrows, each keep their label, since a bare transition reads as one that fires by
+    itself; members drawn along one line, and arrow sets (`from: [a, b, c]`), still
+    say it once, and architecture fans still fold; docs section 104.
+  - *A badge states only what the author declared*: a language badge, a `[…]`
+    caption or a group logo comes only from `icon`, `language`, `db_type`,
+    `provider` or a language named in `technology`, never from a label, a tooltip or
+    a group title, so fintech's SWIFT (the bank network) loses its Swift badge and
+    "[Swift]" caption and "External rails" its Rails logo; a store's label may still
+    name its engine ("Orders Postgres"), any other node's may not; docs section 105.
+  - *An unlabelled marker prints no caption*: every type drawn as a start, end or
+    choice marker, in any case (`initial`, `final_state`, `Branch`...), drops its
+    caption when it has no label, as `start`, `end` and `choice` already did, instead
+    of printing its id ("s0", "done") under the dot or diamond; docs section 106.
+  - *A relationship meets the rows its keys name*: an ER arrow on a table's side
+    leaves the parent at its primary key and enters the child at the foreign key
+    named for the parent (`<parent>_id`, singular or plural), or at the title band
+    when no key names it (`attending_id`), instead of the nearest free row: hospital's
+    wards enter admissions at `ward_id`, not `patient_id`, and library's members
+    enter loans at `member_id`, not `copy_id`; docs section 107.
+  - *A layout bet is settled on the finished drawings*: the review finishes the best
+    layout variant by its raw score and the second when it scores within 10 %, and
+    keeps the one that finishes better, so fintech is back to its side columns (20
+    crossings to 13); a plan with an arrow under 20 px, or an arrow meeting a state's
+    rounded end more than 20° off square, now scores as the defect it is; docs section
+    108.
+  - *A long chain folds as the YAML says*: `fold: auto | straight | fold` decides a long
+    top-to-bottom chain of tiers. `auto` (the default) keeps today's behaviour: the
+    review tries the drawing folded into columns and straight and keeps the better.
+    `straight` keeps one column, `fold` folds whenever the drawing is a long strip. A
+    left-to-right flow never folds; docs section 109.
+  - *A self-loop is drawn outside its node*: an arrow from a node to itself is a small
+    loop at the node's free corner, out of a side face and back in through the top or
+    bottom a stub clear of the box, with its label beside it, instead of a line through
+    the box; learning platform's `categories` "parent" loop no longer crosses the table
+    or its other arrow; docs section 110.
+  - *A bus's dot stands on its trunk's turn*: a meeting point left less than a jog
+    short of the trunk's turn, where a member's rung carries the turned leg on, moves
+    onto the turn, so trunk and branch are one line through the dot instead of a
+    sideways step (observability's "query" fan-out on the diagram-types branch);
+    docs section 150.
+  - *A decision corner carries one arrow*: an arrow and a branch, or two branches, no
+    longer meet at one corner of a diamond and read as one line; an arrival that took a
+    branch's corner comes in at the top vertex beside the other arrivals, and each
+    branch keeps its corner and its label (loan approval's arrow 9 and its red "no"
+    branch, incident triage's "Close incident" no longer looped under);
+    docs section 111.
+  - *An arrow meets an end marker's mark, not its caption*: an arrow no longer
+    comes up into the caption under a flowchart or state start or end marker, nor
+    leaves from under it against the flow; it meets the dot's top or sides, and
+    arrivals join on its top half a pitch apart; icon tiles keep their priced caption
+    face (incident triage's "Create ticket" still drops straight into "Close incident");
+    docs section 112.
+  - *A class association draws plain, and an end states its multiplicity*: a new
+    `edge_style: association` (`assoc`) draws UML's plain line and
+    `directed_association` (`navigable`) its open head, which an unstyled edge in a
+    class diagram now gets instead of the flow's filled one; `from_label` / `to_label`
+    put a multiplicity or role beside the line at each end, placed and judged like
+    any label, clear of the boxes and the end markers, and in draw.io as the edge's
+    own label cells at its ends; docs section 113.
+  - *A state machine forks, joins and remembers*: `type: fork` and `join` (`sync`,
+    `synchronization`, `bar`) draw UML's synchronisation bar, a short thick bar across
+    the flow (vertical in `direction: lr`), as long as its busier side's arrows need
+    (its label prints beside it, docs section 116); every arrow meets one of its long
+    faces square, spread along it, never its ends. `junction` draws a small dot,
+    `history` (`shallow_history`, `h`) a ring with H, `deep_history` (`history_deep`,
+    `h*`) one with H*, and `terminate` a cross, all markers like `start` and `end` (no
+    caption when unlabelled, arrivals on the mark); before, each was a plain card; docs
+    section 114.
+  - *A fork's bar spans its branches*: once the states around it are placed, a fork
+    or join bar reaches across the middles of its branches (or arrivals) and half a
+    port pitch beyond the outermost, so each branch drops straight from the bar into
+    its state instead of stepping sideways under a short bar; it stops short of any
+    other box level with it and stays inside its own group. Arrows into a bar meet its
+    upstream face and arrows out its downstream one, whichever way a fold turned the
+    drawing; docs section 115.
+  - *A labelled fork or join keeps its name*: a fork or join's label (a name, or a join
+    specification such as `{joinSpec = A and B}`) was dropped and `--check` warned
+    about it; now it prints beside the bar, a bar's thickness past its end, out of the
+    flow: past the right end in a top-to-bottom flow, centred on the bar, and past the
+    bottom end in `direction: lr`, centred across it. The layout keeps room for it, so
+    no box or arrow lands on it, and the arrows still meet the bar's long faces; in
+    draw.io the bar stays an empty filled cell and the label is a text cell beside it.
+    Unlabelled bars draw as before; docs section 116.
+  - *Ends that carry text stand apart*: when three or more arrows meet one face of a
+    box and their ends carry `from_label` / `to_label` text, their ports now stand far
+    enough apart for each text to sit beside its own line, clear of the next arrow's
+    line (three class relations leaving one face, where "0..*" lay across a
+    neighbour's leg and cut it); the box grows along that face where it is too short.
+    Ends without text keep the port pitch, and no bundled drawing changes; docs
+    section 117.
+  - *One decision does not make a component diagram a flowchart*: without
+    `diagram_type`, a chart is a flowchart when it has flow nodes (`decision`, `start`,
+    `end`, `state`, `fork`, …) and its components (`service`, `database`, `queue`,
+    `client`, … — every type with a category) are no more than twice as many;
+    otherwise it is an architecture diagram. Before, one flow node was enough, so
+    ml_training_pipeline's single approval gate among sixteen components drew every
+    component as a box instead of a tile; it now draws as an architecture diagram, the
+    gate still a diamond. An explicit `diagram_type` still wins; docs section 118.
+  - *`--check` reads a flow's structure*: for a flowchart or state machine it now warns
+    when an end has a way out, an arrow leads into a start, a decision has fewer than two
+    exits (or two that say the same answer), a fork has one branch or a join one arrival,
+    a node no start reaches, or a step nothing leaves in a chart that has an end.
+    Warnings only; rendering is unchanged. Among the bundled charts it flags
+    swiggy_order_flow's "Payment Failed" end that leads on and its one-exit decision,
+    and lld's two one-answer decisions; docs section 119.
+  - *An architecture key names every arrow and tells its kinds apart*: the legend of an
+    architecture diagram lists the plain arrow as "Call / request" (categories first,
+    then the arrows, the plain one before the styled ones; it never brings a legend on
+    by itself), so the unstyled line most arrows are drawn in is no longer left
+    unexplained (26 bundled diagrams). In black-and-white themes, where every category
+    swatch was the same black square, the swatches carry their category's glyph. A
+    `user` (`person`, `actor`) tile draws a person instead of the web app's window, and
+    `load_balancer` (`lb`), `cdn`, `dns` and `nat` draw their own marks (an arrow
+    splitting in three, an origin ringed by edge nodes, a signpost, two arrows crossing
+    a boundary); the four join the edge & cloud category; docs section 120.
+  - *A decision is as big as its question*: a diamond is the smallest rhombus that
+    holds its text padded as a card pads it, no flatter than 2:1, and the minimum card
+    size no longer doubles with it. Every one-line decision was 280 x 100 whatever it
+    asked; "approval gate" is now 200 x 100 and "Build OK?" 170 x 90, and the six
+    bundled charts with decisions are 18 to 110 px narrower. The label stays inside the
+    drawn diamond in SVG and draw.io; docs section 121.
+  - *A line drawn its own way is in the key*: in an architecture diagram an arrow that
+    sets its own `line_style:`, colour or width has a legend entry named for its line
+    ("Dotted line", "Dashed line", "Red line"), after the styles, unless a style or the
+    plain arrow already draws that line; a dotted "resolve" or "scrape" no longer goes
+    unexplained or passes for "Async / event" (seven bundled diagrams). The entries
+    never bring a legend on by themselves; docs section 122.
+  - *Separate parts keep the order they were written in*: parts of a diagram with no
+    arrow between them (two class hierarchies, unconnected pipelines, a flow and a
+    stray group) are laid out in the order their first nodes appear in `nodes:`,
+    first at the left top to bottom and at the top left to right, instead of last
+    written first. The order inside each part is unchanged, and no bundled drawing
+    changes; docs section 123.
+  - *A logo stands on a backing it shows against*: in the `dark` theme a tile's badge
+    disc and the logo before a group's caption sit on the theme's light plate
+    (`icon.backdrop`), as icon nodes and card logos already did, in SVG and draw.io, so
+    dark marks show: Rust's went from 1.04:1 to 17:1 and AWS's from 1.5:1 to 11:1. In
+    the one-ink themes AWS is no longer a solid
+    square, and on `mono-dark` a logo with only a colour form is drawn as its negative.
+    Light outputs render as before; docs section 124.
+  - *A group's title reads on its own tint*: group and boundary captions take a theme
+    colour of their own (`group.title_color`: slate `#525f73` in `light` and `classic`,
+    `#8090a5` in `dark`) instead of the border's faint grey or a category's light hue,
+    and read at least 4.5:1 four groups deep in every built-in theme (light was 2.09:1,
+    dark 2.29:1, classic 1.26:1; now 5.28, 5.32 and 5.51). A `text_color` still wins.
+    Only those colours change in the grouped drawings; docs section 125.
+  - *One ink still says what each thing is*: in `mono-light` and `mono-dark` a state,
+    a decision or a plain step no longer shows the empty square of the default
+    category before its text (it read as an unticked checkbox); real categories keep
+    their glyphs. When two legend swatches would differ only by a grey, each shows what
+    its nodes are drawn with: its glyph, or for Other a box, or a diamond when its nodes
+    are decisions. Logos now count toward the key, so a one-ink legend keeps Data and
+    Messaging for stores and queues drawn as their logos; colour themes key colours on
+    the page only, and render as before; docs section 126.
+  - *Text on an author's fill reads on that fill*: a group's title, and the caption
+    and detail lines of a tile, logo, marker or bar inside it, take the theme's text or
+    canvas ink, whichever reads, when the colour they had falls under 4.5:1 on the
+    group's own `fill:` (in `dark`, custom_style's pale `#eef2ff` group showed its title
+    at 2.91:1 and the `orders-api` caption at 1.07:1; both now 18:1). The fill stays as
+    written and a `text_color` still wins; only that drawing in `dark` changes;
+    docs section 127.
+  - *A label points only at its own arrow*: a label standing off its line no longer
+    takes a leader that crosses another arrow on its way (fintech_core_banking's
+    `post entry`, kubernetes_cluster's `scale signal`, observability_platform's
+    `investigate` in `mono-light`: 7 such leaders to 0), and a decision's branch label
+    keeps within reach of where its line parts from its siblings', so it is not pulled
+    back onto the trunk they share. Only those drawings change; docs section 128.
+  - *Every line the drawing uses is in the key*: in every diagram with a legend but a
+    sequence, each edge style its arrows use has an entry unless its line is already
+    keyed. A flowchart's `flow` arrows are "Flow" (hld and lld left half their arrows
+    out), and `stream` is drawn long-dashed in the data colour with an entry of its own
+    instead of passing for `data` ("Data read/write"), in the black-and-white themes
+    too. Arrows with no style and ends-only styles (crow's feet, UML) bring no entry;
+    sequence diagrams are left as they were; only deep_nesting grows (43 px); docs
+    section 129.
+  - *Every crossing hops*: a crossing a lane beside a bend no longer goes without its
+    hop (26 such crossings over the bundled drawings, among them social_graph_dense's
+    erin and frank arrows and the line at x = 830 in healthcare_records_platform). A
+    fillet stops 6 px short of a crossing on either leg, so both lines are straight
+    across the hop; where a square corner still leaves too little room the hop is drawn
+    smaller. No route changes; draw.io keeps its own jumps; docs section 130.
+  - *An arrow keeps off a tile's badge*: an arrow end under a tile's language or
+    provider badge slides up the tile's right face, its leg straight, where there is
+    room a lane from the face's other ends and the move adds no crossing or close
+    pair. It runs on the finished drawing only, so no layout choice changes:
+    marketplace's email-worker → Mailgun, video_conferencing's auth-service →
+    Enterprise and an adtech entry move; 3 of 25 such ends clear, and the rest share a
+    full face; docs section 131.
+  - *Code in a label keeps its own spacing*: a backtick code span in a label or detail
+    line no longer gets a space on either side in the SVG (hld's "( serde_yaml )" is
+    "(serde_yaml)" again). The tspans of a line are written as one run, and a space
+    at a piece's edge sits between the elements, where librsvg keeps it too. The
+    draw.io labels were right already; no width or layout changes; docs section 132.
+  - *An arrow reaches the mark it points at*: an arrow into or out of a node drawn as
+    its logo (Postgres's elephant, Kafka's mark, the one-ink themes' stores) no longer
+    stops 8 px short in the empty halo around it. In every theme without a plate behind
+    the logo, its end leg runs on, straight, to the logo's square, in SVG and draw.io
+    alike. Over the harness drawings in light and mono-light, 305 of 309 such ends now
+    reach the square. Drawing only, so no layout or label moves; docs section 133.
+  - *Every arrow of a list says what it does*: an arrow written with several nodes at
+    one end (`from: [a, b, c]`) and drawn as separate arrows, not one trunk, now names
+    each of them, where only the first carried the label (data_mesh's "register" and
+    "land"); a second trunk of the same list says it too (edge_cdn's "resolve" bus).
+    Members that join a trunk, or run along a labelled line, still say it once; docs
+    section 134.
+  - *Every mark clears 3:1, every label 4.5:1*: the mono themes' series greys all
+    stand 3:1 off the canvas and off the axis ink, dark and mono draw a faint title
+    rule of their own instead of light's near-white one, a label on a mid-tone fill
+    falls back to pure black or white, and quadrant region names read 4.5:1; docs
+    section 227. In mono and dark the mark settings outside the series slots follow
+    (kanban priorities, waterfall rises, "Other", journey scores): each clears 3:1 on
+    what it stands on, and mono's priorities step through its four greys in order;
+    light and classic keep theirs under the relief rule, as decided; docs section 236.
+- **v1.9.0 — new diagram kinds**:
+  - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
+    100 % stacked bars from `categories` + `series` (or a `data:` map), every bar
+    from a zero baseline, filling its band less 0.2 padding (Vega-Lite and Plot's
+    band padding), horizontal by itself when category labels are too wide for their
+    columns; colours, sizes and gaps from the theme's new `chart:` block, SVG and
+    editable draw.io; `rdg --guide charts`; docs sections 200 and 201.
+  - *Line and area charts*: `diagram_type: line` and `area` plot series over ISO
+    dates (a time axis whose labels name the year or day where it changes), numbers
+    or plain labels; a `null` breaks the line, up to four series are named at their
+    line ends instead of a legend, and areas stand on zero, stacked or 100 %
+    stacked; docs section 202.
+  - *Pie and donut charts*: `diagram_type: pie` or `donut` draws the parts of one
+    whole from a `data:` map (or `slices:`), from 12 o'clock clockwise, largest
+    first, the tail folded into a grey "Other" (`other: N`, and by itself past the
+    8-colour palette); every slice labelled with its name and a percent that adds up
+    to 100, inside when it fits and reads, else outside on a leader with the labels
+    of each side stacked apart; the donut's hole holds the total; slices are draw.io's
+    own pie and ring shapes, hatched there in mono as in the SVG, as sankey bands now
+    are; docs sections 203 and 238.
+  - *Mindmaps*: `diagram_type: mindmap` draws a central topic and its nested
+    `children` as a two-sided tidy tree, first-level branches split left and right
+    by leaf count (or `layout: right`), each in its own palette colour inherited by
+    its subtree, deeper topics on underlines joined by tapering curves; in draw.io
+    every topic is one cell and every branch an edge attached to its topics; docs
+    section 206.
+  - *Gantt charts*: `diagram_type: gantt` draws tasks as bars on a calendar, one row
+    each, grouped in `sections` (each a palette colour) with bold names in a left
+    column; a task starts at `start` or when the last of its `after` tasks ends and
+    runs to `end` or for a `duration` (`5d`, `2w`, `1.5h`), so a plan reflows when
+    one task moves; milestones are diamonds with their date, progress darkens the
+    done part, dependencies are elbow arrows from end to start (real edges in
+    draw.io) that detour round a bar two stubs clear of other arrows and a stub
+    clear of the bars they pass, the axis runs along the top in two tiers when the
+    plan crosses a month, and `today:` adds a dashed line; a cycle or an unknown id
+    is an error naming it; docs sections 204 and 231.
+  - *Timelines*: `diagram_type: timeline` puts dated `events` on one proportional
+    axis: a point is a dot with a stem to its date, label and wrapped detail, a
+    period (`end`) a rounded bar on a lane of its own; across, labels go above or
+    below the axis and climb a level rather than overlap or cross a stem; down
+    (`direction: vertical`) every label stands in one column, a crowded axis cutting
+    long empty stretches out behind a marked break; dates print at the
+    precision they were written (`2019`, `Jun 2019`, `02:05`), and two or more
+    sections take a legend; docs sections 205 and 229.
+  - *Sankey diagrams*: `diagram_type: sankey` draws `links` (`{from, to, value}`)
+    as bands as wide as their flows between node bars, laid out by a port of
+    d3-sankey (longest-path columns with `justify`, `left`, `right` or `center`
+    alignment, one value scale from the most crowded column, six rounds of
+    relaxation, bands stacked by their other end); declared `nodes` fix the order
+    within a column and give labels and colours; a cycle is an error naming its
+    path; every node is named with its value (`units`) toward the middle, and the
+    columns widen until facing labels fit; in mono a band carries its node's hatch
+    and a 3:1 outline, and a label over one stands on a chip; bands are draw.io
+    stencils; docs sections 210 and 228.
+  - *Heatmaps*: `diagram_type: heatmap` colours a `rows` × `columns` matrix of
+    `values` from the theme's one-hue `sequential` ramp (reversed in the dark theme)
+    or its `diverging` ramp about a `midpoint`, mixed in OKLab; square cells parted
+    by a 2 px gap, values printed in the cells that hold them in black or white by
+    the fill, `null` cells empty and outlined, column labels on top and a gradient
+    legend with round ticks; draw.io cells are rectangles and the legend draw.io's
+    own gradients; in the mono themes a diverging scale's two arms share one grey
+    ramp and the arm above the midpoint is hatched, in the cells and the legend, so
+    the sign reads without the numbers; docs sections 209 and 233.
+  - *Treemaps*: `diagram_type: treemap` draws nested `items` (a `label` with a
+    `value`, or with `children` whose values it sums) as rectangles as big as their
+    values, squarified as d3-hierarchy does (largest first, rows along the shorter
+    side, aspect ratios near φ), up to three levels (`depth`); top-level items take
+    palette colours, a parent's name sits on a header strip and its children under
+    it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
+    value (`units`) at its top-left when that fits, else with as much as fits (the
+    name broken at `-`, `_` or capitals, cut short, a one-word name too, to 4
+    letters or 60 %, or the value alone), turned to read bottom to top on a tall tile
+    where that shows more; a stated parent value that is not its children's sum is an
+    error naming both; docs sections 211, 230, 237 and 239.
+  - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
+    three series of points on two nice'd value axes with no forced zero (either one
+    logarithmic with `log: true`), translucent markers in a surface ring (each series
+    its own shape, dot, square, triangle, in the legend too), labels beside
+    their points where there is room (the rest counted in a note), an optional
+    least-squares `trend`, and bubbles whose area is a third number with a nested
+    size legend; docs sections 207 and 234.
+  - *Quadrant charts*: `diagram_type: quadrant` draws a square split into four tinted,
+    named regions at `split`, axes with low/high words instead of numbers, and every
+    point labelled, labels nudged off points, names and dividers (with a leader when
+    crowded) while points never move; a point off the square is an error naming it;
+    docs section 208.
+  - *Trees and org charts*: `diagram_type: tree` (or `orgchart`) draws a hierarchy,
+    nested under `root` or listed flat as `people` naming their `parent`, as a
+    top-down tidy tree of cards (a label over a muted `detail`) joined by square
+    elbows along a shared bus, each stretch drawn once (section 226); a tree wider than 960 px stacks whole levels of leaf
+    groups under their parents, as org charts draw individual contributors, then
+    runs of siblings in columns off the bus until it fits (section 222); cards
+    are one neutral fill or, with `branch_colors`, a tint per top-level branch,
+    which the mono themes back with a band in the branch's grey and hatch across
+    each card's top (section 235); draw.io cards are single cells and connectors real attached edges; a broken
+    flat list names the entry; docs section 212.
+  - *Git graphs*: `diagram_type: gitgraph` draws `commits` (commit, merge,
+    cherry-pick, with tags and Mermaid's normal/highlight/reverse types) in order,
+    one lane and palette colour per branch (main first, a merged lane reused),
+    branch-offs and merges as rounded elbows in the moving branch's colour, merge
+    commits as rings, and labels spread so none meets another or a line, each commit
+    taking only the room its label needs (a label hangs back over its dot where that
+    frees room); across or `orientation: vertical`; errors name the entry; docs
+    sections 213 and 221.
+  - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles, each
+    outlined at 3:1 over every fill (one grey, dashed per set, in mono), area-proportional when sized (two sets exact by bisection, three by
+    minimising the error over every region, with a note when a region is off by more
+    than 1 % of the whole) and the classic symmetric drawing otherwise; set names sit
+    outside their circles, region counts at each region's most open point or on a
+    leader; 4 or more sets, an overlap larger than a set, or an unknown set is an
+    error; docs sections 214 and 228.
+  - *Radar charts*: `diagram_type: radar` draws up to three `series` over 3 to 8
+    `axes`: spokes from 12 o'clock clockwise, zero at the centre, concentric
+    polygon rings at nice ticks, every ring's value written once, in the gap
+    between two spokes that the outlines, dots and names leave clear (the
+    straightest column, then the first clockwise), and each series a closed 2 px
+    outline over a 15 % fill with a dot per value, dots of series that score
+    alike standing side by side across their spoke at their own radius; spoke
+    names sit outside the rim, anchored away from it by their angle; `max` (or a
+    spoke's own `{name, max}`) sets the rim; fewer than 3 axes, a negative value
+    or a missing one is an error, past 8 axes a warning; polygons are draw.io
+    stencils; docs sections 218, 224, 225 and 232.
+  - *Histograms*: `diagram_type: histogram` bins one flat `values` list of raw
+    numbers as d3 does (Sturges' count on round edges, or `bins`, or an exact
+    `bin_width`), bars touching but for the 2 px gap over a continuous axis ticked on
+    bin edges, a count axis from zero and counts over the bars when they fit; docs
+    section 215.
+  - *Waterfalls*: `diagram_type: waterfall` draws `steps` (a `label` and a change
+    `value`, or `total: true`) as bars floating from the running total, rises and
+    falls in the theme's diverging pair and totals in neutral grey on zero, a thin
+    connector from each bar's end to the next start and every bar labelled signed;
+    a stated total that is not the running sum is an error naming both; docs
+    section 216.
+  - *Funnels*: `diagram_type: funnel` draws stages from a `data:` map (or `steps`)
+    as centred bars as wide as their counts, a row each parted by the 2 px gap, one
+    hue stepping lighter, each row with its count, its % of the first stage and its
+    % of the one before, both in one column (`8.9% · 60%`) aligned on the `·`; a
+    stage larger than the last is a warning; docs sections 217 and 223.
+  - *Kanban boards*: `diagram_type: kanban` draws `columns` as equal lanes side by
+    side, each headed by its name and card count (`3 / 4` against a `wip` limit, and
+    a pill that says "over limit" when it is), cards stacked in order with tag pills,
+    the label wrapped, a muted assignee and the priority's word, plus a left bar in
+    the status colour that carries it; in draw.io a column is a swimlane and a card
+    a container, so cards move with their column; docs section 219.
+  - *User journeys*: `diagram_type: journey` draws `sections` of `steps` left to
+    right under section bands, a score track above the step cards with a line
+    through every 1-5 `score` and a dot in a red-grey-blue diverging ramp with the
+    number printed in it, and a chip per actor on each card named in the legend; a
+    score outside 1..5 is an error naming the step; docs section 220.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the
@@ -543,9 +1004,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `else:` as a plain list of steps, every `--list-icons` key accepted by `icon:`.
 - **Sequence diagrams, properly**: an ordered `sequence:` script with notes, fragments
   (`alt`/`else`, `opt`, `loop`, `par`/`and`, `critical`, `break`, `region`), dividers,
-  participant groups, actors, automatic activation bars (a call with a reply activates
-  the callee), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to
-  fit the labels, notes and fragment headers between them.
+  participant groups, actors, automatic activation bars (a call that a reply answers
+  activates the callee, and each `else`/`and` branch starts from the bars open before
+  it), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to fit the
+  labels, notes and fragment headers between them.
 - **Logos with halos, centred cards**: a node drawn as its logo gets an invisible circle
   around the logo that arrows start and end on; a card's icon sits inline before its
   title and the two are centred together. Long node lines wrap into balanced lines;
@@ -574,15 +1036,18 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   near its start instead of on it. Node labels read as a bold title plus smaller detail
   lines, and icons sit inside their shape.
 - **Agent-friendly CLI**: unknown YAML keys are errors with a did-you-mean; `--check`
-  validates without writing and lists every problem (bad ids, unknown types/styles/icons)
-  with its YAML path; `--format json` reports results as one JSON object;
+  validates without writing and lists every problem (bad ids, unknown types/styles/icons,
+  a sequence message to a destroyed participant, a flow's structure: an end that leads
+  on, a one-exit decision, a node no start reaches) with its YAML path; `--format json`
+  reports results as one JSON object;
   `--guide <topic>` and `--list-icons` replace the old 27 KB help page.
 - **Topology-dispatched layout**: `rdg` inspects each input graph (cyclicity, edge
   density, compound/nested group structure, connected components) and automatically
   picks between three layout frameworks — the Sugiyama layered layout (dense webs get
   it too, as a compact block of ranks), a Barnes-Hut force-directed engine (`--layout
-  force`, or very large graphs), and an fCoSE-style compound spring embedder for
-  disconnected components (edges are then routed by the search router above). `--layout auto` (the default) reports its choice
+  force`, or very large graphs), and an fCoSE-style compound spring embedder (`--layout
+  fcose`; a disconnected graph stays layered, each component in its own ranks, side by
+  side). `--layout auto` (the default) reports its choice
   on stderr; `--layout sugiyama|force|fcose` forces one explicitly. See
   [`crates/rdg-dispatch`](crates/rdg-dispatch) for the decision logic.
 - **Self-review**: every render runs a deterministic geometry check (overlaps, edges
@@ -728,6 +1193,7 @@ diagram_type: flowchart        # required — logical category
 theme: light                   # optional — built-in name, or a mapping that overrides one
 legend: true                   # optional — list the colour categories used
 numbered: true                 # optional — step badges on the edges
+fold: auto                     # optional — long tb chains: auto (judged) | straight | fold
 groups:                        # optional — visual containers, nestable
   - id: g1
     label: "Ingestion Tier"
@@ -749,6 +1215,8 @@ edges:
   - from: n1                   # source node id
     to: n2                     # target node id
     label: "SQL queries"       # optional edge label
+    from_label: "1"            # optional — small text at the `from` end (multiplicity, role)
+    to_label: "0..*"           # optional — the same at the `to` end
     edge_style: data           # optional: flow | async | data | auth | error | bidirectional | ...
     step: 2a                   # optional — badge text; branches 2a / 2b / 2.1, later edges continue at 3
 ```
@@ -777,28 +1245,37 @@ theme:
 `type` (via the theme's `type_categories`) — and nothing else: containers are drawn
 neutral so they never compete with the nodes inside them, category glyphs are left out
 of colour themes (the colour already says it; black-and-white themes use the glyphs
-instead), and a legend explains the colours whenever there are at least two. A
+instead), and a legend explains the colours whenever there are at least two (in an
+architecture diagram it also names the plain arrow, "Call / request", before the styled
+ones; black-and-white themes draw each category's glyph in its swatch). A
 hand-picked `color:` on a node, group or edge still works, but `rdg --check` warns,
 because it breaks the code. Every diagram type — architecture, flowchart, ER, class,
 state, sequence — is coloured by the same rules unless the YAML customises it:
 
 | Category | Default types | Light theme stroke |
 |---|---|---|
-| `frontend` | client, user, browser, frontend | blue `#2563eb` |
+| `frontend` | client, user, person, browser, frontend | blue `#2563eb` |
 | `backend` | service, server, backend, function, lambda | green `#059669` |
 | `database` | database, db, storage, table, cache, redis | violet `#7c3aed` |
 | `messagebus` | queue, broker, bus | orange `#ea580c` |
-| `cloud` | proxy, gateway, api, cdn | teal `#0891b2` |
+| `cloud` | proxy, gateway, api, cdn, load_balancer, lb, dns, nat | teal `#0891b2` |
 | `security` | auth, firewall | red `#dc2626` |
 | `external` | external, third_party | slate `#64748b` |
 | `neutral` | anything else | grey `#94a3b8` |
 
 Edge styles also carry meaning: `async` is dashed in the messaging colour with an open
-head, `data`/`stream` is thicker in the data colour, `auth` and `error`/`fallback` use
-the security colour; ER (`one_to_many`, …) and UML (`inheritance`, `composition`, …)
-ends are built in. Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
+head, `data` is thicker in the data colour and `stream` long-dashed in it, `auth` and `error`/`fallback` use
+the security colour; ER (`one_to_many`, …) and UML (`association`, `inheritance`,
+`composition`, …) ends are built in; in a class diagram an edge with no style is a
+navigable association (`directed_association`, an open head). Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
 which types render as a bare logo (`icon.node_types`), the icon style (`color` or
-`mono`) and every font size and colour live in the theme too.
+`mono`) and every font size and colour live in the theme too. An edge label without its
+own `label_color` is darkened or lightened until it reads at 4.5:1 (WCAG AA); its line keeps its colour.
+
+State machines' UML pseudo-states are built-in markers in the theme's ink: `start`,
+`end`, `choice`, `junction` (a small dot), `history` (H), `deep_history` (H*),
+`terminate` (a cross), and `fork` / `join` (`sync`, `synchronization`, `bar`), a
+synchronisation bar across the flow with its label, if any, beside its end.
 
 Brand logos are the full-colour [devicon](https://devicon.dev) set (MIT); see
 [`crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md`](crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md).
@@ -838,8 +1315,15 @@ Each step is one of: a message (`from`, `to`, `label`, `style: flow|reply|async`
 `activate`, `deactivate`, `create`, `destroy`), a note (`note` + `over`/`left_of`/
 `right_of`), a fragment (`alt`, `opt`, `loop`, `par`, `critical`, `break`, `region`
 with nested `steps`, plus `else` / `and` branches) or a `divider`. Activation bars are
-automatic: a call opens one on the receiver when a reply comes back later. Colours and
-spacing live in the theme's `sequence:` section. `rdg --guide sequence` has the details;
+automatic: a call opens one on the receiver when a reply answers it (each reply answers
+the latest unanswered call between the two), and each `else` / `and` branch starts from
+the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
+section; its `message_styles` override, in sequence diagrams, the fields they set of the
+edge style of the same name (`async: {dash: null}` makes an async message a solid line,
+as in UML, where a dashed line is a reply; its colour still comes from `edge_styles.async`),
+and a diagram whose lifelines are over 800 px long repeats each participant's head under
+its lifeline (the section's `foot_heads`: `true` always, `false` never).
+`rdg --guide sequence` has the details;
 [`examples/login_sequence/login_sequence.yaml`](examples/login_sequence/login_sequence.yaml) uses every feature.
 
 ### CLI flags
@@ -864,6 +1348,7 @@ rdg [OPTIONS] [INPUT]
       --strict               Exit 1 if layout anomalies remain (the file is still written)
       --no-polish            Skip the final polish pass
       --svg-engine <ENGINE>  auto | drawio | native [default: auto]
+      --interactive          SVG: hover/click highlight + tooltips (as `interactive: true`)
       --design-config <FILE> Design-token overrides (spacing unit, font size, thresholds)
 ```
 

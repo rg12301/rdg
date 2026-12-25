@@ -1,0 +1,20 @@
+# Bubbles: a third number as area. Growth against margin, sized by market revenue.
+diagram_type: bubble
+title: Where to invest next
+description: Each bubble is a market segment; its area is the segment's 2026 revenue.
+x:
+  title: Annual growth (%)
+y:
+  title: Operating margin (%)
+size:
+  title: Revenue ($M)
+points:
+  - {x: 4.5, y: 31, size: 1850, label: Enterprise storage}
+  - {x: 12, y: 24, size: 920, label: Managed databases}
+  - {x: 27, y: 9, size: 310, label: AI inference}
+  - {x: 18, y: 17, size: 540, label: Observability}
+  - {x: 2.1, y: 12, size: 1240, label: On-prem support}
+  - {x: 35, y: -6, size: 95, label: Edge compute}
+  - {x: 9, y: 21, size: 660, label: Backup}
+  - {x: 22, y: 26, size: 210, label: Security add-ons}
+  - {x: -3, y: 5, size: 430, label: Hardware resale}

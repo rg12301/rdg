@@ -801,6 +801,10 @@ pub fn comb(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap
         } else {
             continue;
         };
+        // Not under a caption but to leave along the flow (docs section 112).
+        if !crate::routing::caption_end_ok(compiled, layout, tokens, end, face, !out, if out { s } else { d }) {
+            continue;
+        }
         let outline = crate::style::outline_of(&compiled.graph[end], tokens);
         let (lo, hi) = crate::ortho::port_range(&outline, face, nl);
         let face_len = if bus_horizontal { nl.width } else { nl.height };
@@ -1158,6 +1162,23 @@ pub fn strokes(
         }
         out.insert(e, strokes);
     }
+    out
+}
+
+/// The other arrows whose line runs along stroke `s` of `e`'s `path`: on a trunk's
+/// shared stretch, the members that branch off at or after its end and those that join
+/// at or before its start (docs section 300), in index order.
+pub fn riders(e: EdgeIndex, path: &[Pt], plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, s: &Stroke) -> Vec<EdgeIndex> {
+    let mut out: Vec<EdgeIndex> = plans
+        .iter()
+        .filter(|(o, p)| {
+            **o != e
+                && (p.start.and_then(|t| arc_on_path(path, t)).is_some_and(|b| b >= s.to - 0.5)
+                    || p.junction.and_then(|t| arc_on_path(path, t)).is_some_and(|j| j <= s.from + 0.5))
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    out.sort_unstable();
     out
 }
 

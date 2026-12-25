@@ -11,15 +11,19 @@ pub const NODE_TYPES: &[&str] = &[
     "proxy", "gateway", "api", "server", "service", "backend", "database", "db", "storage", "table",
     "entity", "record", "queue", "broker", "bus", "function", "lambda", "faas", "decision",
     "condition", "client", "user", "browser", "start", "start_state", "initial", "initial_state",
-    "end", "end_state", "final", "final_state", "choice", "branch", "cache", "redis", "memcache",
-    "class", "interface", "abstract_class", "struct", "participant", "actor", "state", "default",
+    "end", "end_state", "final", "final_state", "choice", "branch", "fork", "join", "sync",
+    "synchronization", "bar", "junction", "history", "shallow_history", "history_shallow", "h",
+    "deep_history", "history_deep", "h*", "terminate", "cache", "redis", "memcache",
+    "class", "interface", "abstract_class", "struct", "enum", "enumeration", "participant", "actor",
+    "state", "default",
 ];
 
 /// Every `edge_style` the renderers understand (aliases included).
 pub const EDGE_STYLES: &[&str] = &[
     "flow", "async", "error", "fallback", "data", "stream", "bidirectional", "bi", "sync", "call",
-    "reply", "return", "one_to_many", "many_to_many", "one_to_one", "zero_to_many", "inheritance",
-    "realization", "composition", "aggregation", "dependency",
+    "reply", "return", "one_to_many", "many_to_many", "one_to_one", "zero_to_many",
+    "one_to_zero_or_one", "inheritance", "realization", "composition", "aggregation", "dependency",
+    "association", "assoc", "directed_association", "navigable",
 ];
 
 
@@ -37,6 +41,10 @@ pub enum Outline {
     Captioned { mark: f64, shape: MarkShape },
     /// A state's pill: a box whose corners are quarter circles of [`pill_radius`].
     Pill,
+    /// A fork or join's bar: a thin box with fully rounded ends, met along its long
+    /// faces (docs sections 114 and 115), `thick` px across; a `label` (its size) grows
+    /// the box past the bar's end ([`rdg_layout::bar_parts`], docs section 116).
+    Bar { thick: f64, label: Option<(f64, f64)> },
 }
 
 /// Corner radius of the pill both renderers draw for a state (draw.io's `arcSize=40`).
@@ -48,6 +56,18 @@ pub fn pill_radius(nl: &rdg_layout::NodeLayout) -> f64 {
 /// the mark, one at its middle and one a pitch to either side.
 pub fn mark_pitch(mark: f64) -> f64 {
     mark / 3.5
+}
+
+/// A tile's brand badge as both renderers draw it (docs section 124): the centre and
+/// radius of the disc on the tile's lower-right corner, `0.35 b` in from it with radius
+/// `b / 2 + 1.5`. `None` for any other node, and with badges off.
+pub fn tile_badge(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &rdg_layout::DesignTokens) -> Option<(f64, f64, f64)> {
+    let b = tokens.tile_badge_size;
+    let tile = nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("tile");
+    (tile && b > 0.0 && nd.icon.is_some()).then(|| {
+        let size = tokens.tile_size;
+        (nl.x + (nl.width + size) / 2.0 - 0.35 * b, nl.y + size - 0.35 * b, b / 2.0 + 1.5)
+    })
 }
 
 /// Shape of a [`Outline::Captioned`] mark.
@@ -69,6 +89,9 @@ pub fn outline_of(nd: &rdg_graph::NodeData, tokens: &rdg_layout::DesignTokens) -
             _ => MarkShape::Circle,
         };
         return Outline::Captioned { mark, shape };
+    }
+    if rdg_layout::marker_shape(&nd.node_type) == Some("bar") {
+        return Outline::Bar { thick: tokens.bar_thickness(), label: rdg_layout::bar_label_size(nd, tokens) };
     }
     match nd.shape.as_deref() {
         Some("cylinder") => Outline::Cylinder { cap: tokens.cylinder_cap },

@@ -595,6 +595,26 @@ impl<'a> Polisher<'a> {
             if new_pitch + 0.01 < old_pitch.min(self.tokens.min_port_pitch()) {
                 return Err("crowds a sibling port");
             }
+            // Two ends with text keep their room (docs section 117): never nearer than
+            // it and than they stood.
+            let horizontal = matches!(side, Side::Top | Side::Bottom);
+            let room = rdg_layout::end_text_room(self.compiled, e, node, horizontal, self.tokens);
+            if room > 0.0 {
+                let (old_side, old_frac) = if is_exit { (old.src_side, old.exit_port) } else { (old.dst_side, old.entry_port) };
+                for (&oe, op) in self.plans.iter() {
+                    let Some((os, od, _, _)) = self.endpoints(oe).filter(|_| oe != e) else { continue };
+                    for (on, oside, ofrac) in [(os, op.src_side, op.exit_port), (od, op.dst_side, op.entry_port)] {
+                        if on != node || oside != side {
+                            continue;
+                        }
+                        let need = rdg_layout::end_pitch(self.tokens.min_port_pitch(), room, rdg_layout::end_text_room(self.compiled, oe, node, horizontal, self.tokens), new_fracs.len());
+                        let (now, was) = ((frac - ofrac).abs() * face_len, if old_side == side { (old_frac - ofrac).abs() * face_len } else { f64::INFINITY });
+                        if now + 0.01 < need && now + 0.01 < was {
+                            return Err("crowds a sibling's end text");
+                        }
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -771,8 +791,10 @@ impl<'a> Polisher<'a> {
         for (e, base) in [(a, pa), (b, pb)] {
             let Some((s_idx, d_idx, src_nl, dst_nl)) = self.endpoints(e) else { continue };
             let (pin_s, pin_d) = self.pinned(e);
-            for &ss in SIDES.iter().filter(|&&x| pin_s.is_none_or(|p| p == x)) {
-                for &ds in SIDES.iter().filter(|&&x| pin_d.is_none_or(|p| p == x)) {
+            // Never under a caption but to leave along the flow (docs section 112).
+            let free = |n: NodeIndex, x: Side, leaves: bool, other: NodeIndex| crate::routing::caption_end_ok(self.compiled, self.layout, self.tokens, n, x, leaves, other);
+            for &ss in SIDES.iter().filter(|&&x| pin_s.map_or_else(|| free(s_idx, x, true, d_idx), |p| p == x)) {
+                for &ds in SIDES.iter().filter(|&&x| pin_d.map_or_else(|| free(d_idx, x, false, s_idx), |p| p == x)) {
                     if ss == base.src_side && ds == base.dst_side {
                         continue;
                     }

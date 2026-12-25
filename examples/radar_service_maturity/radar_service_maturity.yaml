@@ -1,0 +1,6 @@
+diagram_type: radar
+title: Payments API maturity scorecard
+description: Share of the production-readiness checklist met in each area, November review
+axes: [Observability, Testing, Security, Documentation, Incident response, Deployment safety, Capacity planning]
+series:
+  - {name: Payments API, values: [85, 72, 90, 45, 68, 80, 38]}

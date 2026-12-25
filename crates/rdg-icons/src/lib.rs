@@ -93,14 +93,15 @@ static ICONS: LazyLock<HashMap<&'static str, IconDef>> = LazyLock::new(|| {
     vendored!("digitalocean", "#0080ff", "digitalocean.svg");
 
     // AWS: Simple Icons carries no Amazon-family marks (removed at Amazon's request), so
-    // this stays hand-drawn — a generic dark-cloud-tile approximation, not a copy of the
-    // registered trademark.
+    // this stays hand-drawn — a generic tile-and-smile approximation, not a copy of the
+    // registered trademark. The tile is an outline: a one-ink theme paints every colour
+    // in its ink, and a filled tile swallowed the smile into a solid square.
     m.insert(
         "aws",
         IconDef {
             name: "aws",
             default_color: "#ff9900",
-            svg_body: r##"<path fill="#232f3e" d="M2 3h20v18H2z"/><path fill="#ff9900" d="M6 15.5c3.2 2 8.8 2 12 0l-.8-1.2c-2.8 1.8-7.6 1.8-10.4 0L6 15.5zm11.2-.2l1.6 1.2.2-2-1.8.8z"/>"##,
+            svg_body: r##"<path fill="none" stroke="#232f3e" stroke-width="2" d="M3 4h18v16H3z"/><path fill="#ff9900" d="M6 15.5c3.2 2 8.8 2 12 0l-.8-1.2c-2.8 1.8-7.6 1.8-10.4 0L6 15.5zm11.2-.2l1.6 1.2.2-2-1.8.8z"/>"##,
         },
     );
 
@@ -214,6 +215,16 @@ const GLYPHS: &[(&str, &str)] = &[
     ("glyph-storage", r#"<path d="M4 8h16l-1.5 12h-13L4 8zM3 4h18v4H3z"/>"#),
     ("glyph-decision", r#"<path d="M12 3l9 9-9 9-9-9z"/>"#),
     ("glyph-generic", r#"<rect x="4" y="4" width="16" height="16" rx="3"/>"#),
+    // Network pieces that share the edge & cloud colour, told apart by their mark: a
+    // load balancer splits one arrow into three, a CDN is an origin ringed by edge nodes,
+    // DNS is a signpost, NAT is two arrows crossing a boundary.
+    ("glyph-lb", r#"<path d="M2 12h6M8 12c3.5 0 3.5-7 7-7h5M8 12h12M8 12c3.5 0 3.5 7 7 7h5M18 3l2 2-2 2M18 10l2 2-2 2M18 17l2 2-2 2"/>"#),
+    (
+        "glyph-cdn",
+        r#"<circle cx="12" cy="12" r="2"/><circle cx="12" cy="3.5" r="2"/><circle cx="19.36" cy="16.25" r="2"/><circle cx="4.64" cy="16.25" r="2"/><path d="M15.18 4.12A8.5 8.5 0 0 1 20.42 13.18M17.23 18.7A8.5 8.5 0 0 1 6.77 18.7M3.58 13.18A8.5 8.5 0 0 1 8.82 4.12"/>"#,
+    ),
+    ("glyph-dns", r#"<path d="M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5 2 2.5h7"/>"#),
+    ("glyph-nat", r#"<path d="M12 3v3M12 10.5v3M12 18v3M3 8.5h15l-3-3M21 15.5H6l3 3"/>"#),
 ];
 
 include!(concat!(env!("OUT_DIR"), "/color_icons.rs"));
@@ -328,15 +339,27 @@ pub fn icon_document(key: &str, style: IconStyle) -> Option<String> {
         },
         IconStyle::Mono(ink) => match get_icon(key) {
             Some(i) => Some(glyph_doc(i, Some(ink))),
-            // Only a colour logo exists: draw it desaturated.
+            // Only a colour logo exists: draw it desaturated, and as its negative when the
+            // ink is light (a dark canvas), so its marks stand on the ink's side.
             None => color_logo(key).map(|doc| {
                 let (vb, inner) = split_svg(strip_prolog(doc));
-                format!(
-                    r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><filter id="mono"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#mono)">{inner}</g></svg>"#
-                )
+                let filter = if is_light(ink) {
+                    r#"<filter id="mono" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 -0.2126 -0.7152 -0.0722 0 1 0 0 0 1 0"/></filter>"#
+                } else {
+                    r#"<filter id="mono"><feColorMatrix type="saturate" values="0"/></filter>"#
+                };
+                format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{filter}<g filter="url(#mono)">{inner}</g></svg>"#)
             }),
         },
     }
+}
+
+/// Whether a `#rgb` / `#rrggbb` colour is light (Rec. 709 luma over one half).
+fn is_light(hex: &str) -> bool {
+    let h = hex.trim_start_matches('#');
+    let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
+    let ch = |i: usize| h.get(i..i + 2).and_then(|c| u8::from_str_radix(c, 16).ok()).map_or(0.0, |v| f64::from(v) / 255.0);
+    0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4) > 0.5
 }
 
 fn strip_prolog(doc: &str) -> &str {
@@ -413,13 +436,10 @@ pub fn detect_provider(provider: &str) -> Option<&'static str> {
     }
 }
 
-/// Detect a programming language key from explicit fields or textual cues.
-pub fn detect_language(
-    explicit_lang: Option<&str>,
-    tech: Option<&str>,
-    label: &str,
-    metadata: Option<&str>,
-) -> Option<&'static str> {
+/// Detect a programming language key from the fields an author states technology in:
+/// `language`, else a language or framework named in `technology`. A name or a tooltip
+/// is never read: "SWIFT" is a bank network, "External rails" are payment rails.
+pub fn detect_language(explicit_lang: Option<&str>, tech: Option<&str>) -> Option<&'static str> {
     if let Some(l) = explicit_lang {
         let clean = l.trim().to_ascii_lowercase();
         let key = match clean.as_str() {
@@ -448,103 +468,101 @@ pub fn detect_language(
         }
     }
 
-    // Inspect label, tech, metadata for bracketed or prominent tags
+    // Inspect the technology text for bracketed or prominent tags
     fn has_word(text: &str, word: &str) -> bool {
         text.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '-')
             .any(|w| w.eq_ignore_ascii_case(word))
     }
 
-    let haystacks = [tech.unwrap_or(""), label, metadata.unwrap_or("")];
-    for hay in haystacks {
-        let lower = hay.to_ascii_lowercase();
-        if has_word(&lower, "rust")
-            || lower.contains("[rust]")
-            || has_word(&lower, "tokio")
-            || has_word(&lower, "axum")
-        {
-            return Some("rust");
-        }
-        if has_word(&lower, "python")
-            || lower.contains("[python]")
-            || has_word(&lower, "fastapi")
-            || has_word(&lower, "django")
-            || has_word(&lower, "flask")
-        {
-            return Some("python");
-        }
-        if has_word(&lower, "golang")
-            || lower.contains("[go]")
-            || has_word(&lower, "gin")
-            || has_word(&lower, "gorilla")
-        {
-            return Some("go");
-        }
-        if has_word(&lower, "typescript") || lower.contains("[ts]") || lower.contains("[typescript]")
-        {
-            return Some("typescript");
-        }
-        if has_word(&lower, "javascript")
-            || lower.contains("[js]")
-            || has_word(&lower, "nodejs")
-            || lower.contains("node.js")
-        {
-            return Some("node");
-        }
-        if lower.contains("[java]") || has_word(&lower, "java") || has_word(&lower, "spring") {
-            return Some("java");
-        }
-        if has_word(&lower, "kotlin") || lower.contains("[kotlin]") {
-            return Some("kotlin");
-        }
-        let is_csharp_dotnet = lower.contains("c#")
-            || lower.contains("[c#]")
-            || has_word(&lower, "csharp")
-            || has_word(&lower, "dotnet")
-            || lower.contains("[.net]")
-            || lower.split_whitespace().any(|w| {
-                let trimmed =
-                    w.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '#');
-                trimmed == ".net"
-                    || trimmed == "asp.net"
-                    || trimmed.starts_with(".net-")
-                    || trimmed.starts_with(".net/")
-            });
-        if is_csharp_dotnet {
-            return Some("csharp");
-        }
-        if lower.contains("c++") || has_word(&lower, "cpp") {
-            return Some("cpp");
-        }
-        if has_word(&lower, "ruby") || has_word(&lower, "rails") {
-            return Some("ruby");
-        }
-        if has_word(&lower, "swift") {
-            return Some("swift");
-        }
-        if has_word(&lower, "php") || lower.contains("laravel") {
-            return Some("php");
-        }
-        if has_word(&lower, "scala") || has_word(&lower, "akka") {
-            return Some("scala");
-        }
-        if has_word(&lower, "elixir") || has_word(&lower, "phoenix") {
-            return Some("elixir");
-        }
-        if has_word(&lower, "flutter") || has_word(&lower, "dart") {
-            return Some("dart");
-        }
-        if has_word(&lower, "perl") {
-            return Some("perl");
-        }
-        if has_word(&lower, "lua") {
-            return Some("lua");
-        }
+    let lower = tech.unwrap_or("").to_ascii_lowercase();
+    if has_word(&lower, "rust")
+        || lower.contains("[rust]")
+        || has_word(&lower, "tokio")
+        || has_word(&lower, "axum")
+    {
+        return Some("rust");
+    }
+    if has_word(&lower, "python")
+        || lower.contains("[python]")
+        || has_word(&lower, "fastapi")
+        || has_word(&lower, "django")
+        || has_word(&lower, "flask")
+    {
+        return Some("python");
+    }
+    if has_word(&lower, "golang")
+        || lower.contains("[go]")
+        || has_word(&lower, "gin")
+        || has_word(&lower, "gorilla")
+    {
+        return Some("go");
+    }
+    if has_word(&lower, "typescript") || lower.contains("[ts]") || lower.contains("[typescript]")
+    {
+        return Some("typescript");
+    }
+    if has_word(&lower, "javascript")
+        || lower.contains("[js]")
+        || has_word(&lower, "nodejs")
+        || lower.contains("node.js")
+    {
+        return Some("node");
+    }
+    if lower.contains("[java]") || has_word(&lower, "java") || has_word(&lower, "spring") {
+        return Some("java");
+    }
+    if has_word(&lower, "kotlin") || lower.contains("[kotlin]") {
+        return Some("kotlin");
+    }
+    let is_csharp_dotnet = lower.contains("c#")
+        || lower.contains("[c#]")
+        || has_word(&lower, "csharp")
+        || has_word(&lower, "dotnet")
+        || lower.contains("[.net]")
+        || lower.split_whitespace().any(|w| {
+            let trimmed =
+                w.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '#');
+            trimmed == ".net"
+                || trimmed == "asp.net"
+                || trimmed.starts_with(".net-")
+                || trimmed.starts_with(".net/")
+        });
+    if is_csharp_dotnet {
+        return Some("csharp");
+    }
+    if lower.contains("c++") || has_word(&lower, "cpp") {
+        return Some("cpp");
+    }
+    if has_word(&lower, "ruby") || has_word(&lower, "rails") {
+        return Some("ruby");
+    }
+    if has_word(&lower, "swift") {
+        return Some("swift");
+    }
+    if has_word(&lower, "php") || lower.contains("laravel") {
+        return Some("php");
+    }
+    if has_word(&lower, "scala") || has_word(&lower, "akka") {
+        return Some("scala");
+    }
+    if has_word(&lower, "elixir") || has_word(&lower, "phoenix") {
+        return Some("elixir");
+    }
+    if has_word(&lower, "flutter") || has_word(&lower, "dart") {
+        return Some("dart");
+    }
+    if has_word(&lower, "perl") {
+        return Some("perl");
+    }
+    if has_word(&lower, "lua") {
+        return Some("lua");
     }
 
     None
 }
 
-/// Detect a database engine key from explicit fields or textual cues.
+/// Detect a database engine key from `db_type`, `technology`, the node type, or the
+/// label of a store (database, queue, cache, storage) — never of any other node.
 pub fn detect_database(
     explicit_db: Option<&str>,
     tech: Option<&str>,
@@ -577,7 +595,13 @@ pub fn detect_database(
         }
     }
 
-    let haystacks = [tech.unwrap_or(""), label, node_type];
+    // A store's name may state its engine ("Orders Postgres"); any other node's name is
+    // only a name ("Elastic load balancer", "Kafka consumer").
+    let is_store = matches!(
+        node_type.to_ascii_lowercase().as_str(),
+        "database" | "db" | "storage" | "queue" | "broker" | "bus" | "cache" | "redis" | "memcache"
+    );
+    let haystacks = [tech.unwrap_or(""), if is_store { label } else { "" }, node_type];
     for hay in haystacks {
         let lower = hay.to_ascii_lowercase();
         if lower.contains("postgres") || lower.contains("psql") {
@@ -666,6 +690,8 @@ mod tests {
         assert!(glyph.contains("stroke=\"#222222\"") && !glyph.contains("currentColor"));
         // Logo-only keys still render in mono, desaturated.
         assert!(icon_document("zig", IconStyle::Mono("#000")).unwrap().contains("saturate"));
+        // In a light ink (a dark canvas) as its negative, so a dark mark comes out light.
+        assert!(icon_document("sentry", IconStyle::Mono("#fafafa")).unwrap().contains("values=\"-0.2126 "));
     }
 
     #[test]
@@ -682,10 +708,10 @@ mod tests {
         // Substrings of ordinary words used to pick an icon: "trails" → Ruby,
         // "scalable" → Scala, "trust" → Rust.
         for text in ["Audit log history, login trails", "highly scalable store", "zero trust gateway", "offspring"] {
-            assert_eq!(detect_language(None, None, text, None), None, "{text}");
+            assert_eq!(detect_language(None, Some(text)), None, "{text}");
         }
-        assert_eq!(detect_language(None, Some("Rails 7"), "", None), Some("ruby"));
-        assert_eq!(detect_language(None, None, "Spring Boot service", None), Some("java"));
+        assert_eq!(detect_language(None, Some("Rails 7")), Some("ruby"));
+        assert_eq!(detect_language(None, Some("Spring Boot service")), Some("java"));
     }
 
     #[test]
@@ -703,15 +729,15 @@ mod tests {
     #[test]
     fn test_detect_language_and_database() {
         assert_eq!(
-            detect_language(Some("rust"), None, "Auth Service", None),
+            detect_language(Some("rust"), None),
             Some("rust")
         );
         assert_eq!(
-            detect_language(None, Some("FastAPI / Python 3.12"), "Order Service", None),
+            detect_language(None, Some("FastAPI / Python 3.12")),
             Some("python")
         );
         assert_eq!(
-            detect_language(None, None, "Billing Svc [Go]", None),
+            detect_language(None, Some("Billing Svc [Go]")),
             Some("go")
         );
 
@@ -738,36 +764,31 @@ mod tests {
     #[test]
     fn test_detect_language_no_false_positive_domain_names() {
         // "diagrams.net" or any URL should not trigger C# detection
-        let res = detect_language(
-            None,
-            None,
-            "output.drawio",
-            Some("Uncompressed mxfile. Open in draw.io desktop or diagrams.net"),
-        );
+        let res = detect_language(None, Some("Uncompressed mxfile. Open in draw.io desktop or diagrams.net"));
         assert_eq!(res, None);
 
         // Standalone .net, [.net], or asp.net should trigger C#
         assert_eq!(
-            detect_language(None, Some(".NET Core"), "Backend", None),
+            detect_language(None, Some(".NET Core")),
             Some("csharp")
         );
         assert_eq!(
-            detect_language(None, None, "Backend [.NET]", None),
+            detect_language(None, Some("Backend [.NET]")),
             Some("csharp")
         );
         assert_eq!(
-            detect_language(None, Some("ASP.NET"), "API", None),
+            detect_language(None, Some("ASP.NET")),
             Some("csharp")
         );
 
         // "engine" should not trigger "gin" (Go)
         assert_eq!(
-            detect_language(None, None, "Hierarchical Layout Engine", None),
+            detect_language(None, Some("Hierarchical Layout Engine")),
             None
         );
         // But standalone "gin" or "Gin Gonic" should
         assert_eq!(
-            detect_language(None, Some("Gin Gonic"), "Web Server", None),
+            detect_language(None, Some("Gin Gonic")),
             Some("go")
         );
     }
@@ -879,19 +900,27 @@ mod tests {
 
     #[test]
     fn test_detect_language_new_languages() {
-        assert_eq!(detect_language(Some("php"), None, "", None), Some("php"));
+        assert_eq!(detect_language(Some("php"), None), Some("php"));
         assert_eq!(
-            detect_language(Some("elixir"), None, "", None),
+            detect_language(Some("elixir"), None),
             Some("elixir")
         );
         assert_eq!(
-            detect_language(None, None, "Payments [Scala]", None),
+            detect_language(None, Some("Payments [Scala]")),
             Some("scala")
         );
         assert_eq!(
-            detect_language(None, Some("Flutter"), "Mobile App", None),
+            detect_language(None, Some("Flutter")),
             Some("dart")
         );
+    }
+
+    #[test]
+    fn a_label_names_an_engine_only_on_a_store() {
+        assert_eq!(detect_database(None, None, "Orders Postgres", "database"), Some("postgres"));
+        assert_eq!(detect_database(None, None, "Kafka consumer", "service"), None);
+        assert_eq!(detect_database(None, None, "Elastic load balancer", "proxy"), None);
+        assert_eq!(detect_database(None, Some("Redis"), "Session store", "service"), Some("redis"));
     }
 
     #[test]

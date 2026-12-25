@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1165" height="421" viewBox="0 0 1165 421" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">New admin onboarding</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Median scores from 14 interviews, 1 (frustrating) to 5 (delightful).</text>
+  <rect x="24" y="90.28" width="10" height="10" rx="2" fill="#257de0"/>
+  <text x="40" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">Admin</text>
+  <rect x="89" y="90.28" width="10" height="10" rx="2" fill="#f47230"/>
+  <text x="105" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">IT team</text>
+  <rect x="167.2" y="90.28" width="10" height="10" rx="2" fill="#00b894"/>
+  <text x="183.2" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">Success manager</text>
+  <line x1="24" y1="115" x2="1141" y2="115" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="37" y="139" width="400" height="31" rx="6" fill="#d9dee6"/>
+  <text x="237" y="159.04" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Sign up</text>
+  <rect x="457" y="139" width="400" height="31" rx="6" fill="#d9dee6"/>
+  <text x="657" y="159.04" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Set up</text>
+  <rect x="877" y="139" width="264" height="31" rx="6" fill="#d9dee6"/>
+  <text x="1009" y="159.04" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">First week</text>
+  <line x1="37" y1="300" x2="1141" y2="300" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="304.16" text-anchor="end" font-size="11" fill="#5b6474">1</text>
+  <line x1="37" y1="274" x2="1141" y2="274" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="278.16" text-anchor="end" font-size="11" fill="#5b6474">2</text>
+  <line x1="37" y1="248" x2="1141" y2="248" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="252.16" text-anchor="end" font-size="11" fill="#5b6474">3</text>
+  <line x1="37" y1="222" x2="1141" y2="222" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="226.16" text-anchor="end" font-size="11" fill="#5b6474">4</text>
+  <line x1="37" y1="196" x2="1141" y2="196" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="31" y="200.16" text-anchor="end" font-size="11" fill="#5b6474">5</text>
+  <polyline points="101,222 237,196 373,274 521,300 657,274 793,248 941,222 1077,196" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <g>
+    <title>Find the pricing page: 4</title>
+    <circle cx="101" cy="222" r="10" fill="#89afde" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="101" y="226.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">4</text>
+  <g>
+    <title>Create the workspace: 5</title>
+    <circle cx="237" cy="196" r="10" fill="#2370cd" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="237" y="200.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">5</text>
+  <g>
+    <title>Verify the email address: 2</title>
+    <circle cx="373" cy="274" r="10" fill="#e69797" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="373" y="278.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">2</text>
+  <g>
+    <title>Connect single sign-on: 1</title>
+    <circle cx="521" cy="300" r="10" fill="#dd3f40" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="521" y="304.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">1</text>
+  <g>
+    <title>Import users from CSV: 2</title>
+    <circle cx="657" cy="274" r="10" fill="#e69797" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="657" y="278.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">2</text>
+  <g>
+    <title>Book an onboarding call: 3</title>
+    <circle cx="793" cy="248" r="10" fill="#c9ced6" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="793" y="252.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">3</text>
+  <g>
+    <title>Invite the first team: 4</title>
+    <circle cx="941" cy="222" r="10" fill="#89afde" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="941" y="226.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b0b0b">4</text>
+  <g>
+    <title>See the usage dashboard: 5</title>
+    <circle cx="1077" cy="196" r="10" fill="#2370cd" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="1077" y="200.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">5</text>
+  <g>
+    <title>Find the pricing page</title>
+    <rect x="37" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="101" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Find the</text>
+    <text x="101" y="362.84" text-anchor="middle" font-size="12" fill="#111827">pricing page</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="96" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Create the workspace</title>
+    <rect x="173" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="237" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Create the</text>
+    <text x="237" y="362.84" text-anchor="middle" font-size="12" fill="#111827">workspace</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="232" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Verify the email address</title>
+    <rect x="309" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="373" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Verify the</text>
+    <text x="373" y="362.84" text-anchor="middle" font-size="12" fill="#111827">email address</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="368" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Connect single sign-on</title>
+    <rect x="457" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="521" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Connect single</text>
+    <text x="521" y="362.84" text-anchor="middle" font-size="12" fill="#111827">sign-on</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="509" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>IT team</title>
+    <rect x="523" y="375" width="10" height="10" rx="2" fill="#f47230"/>
+  </g>
+  <g>
+    <title>Import users from CSV</title>
+    <rect x="593" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="657" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Import users</text>
+    <text x="657" y="362.84" text-anchor="middle" font-size="12" fill="#111827">from CSV</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="652" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Book an onboarding call</title>
+    <rect x="729" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="793" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Book an</text>
+    <text x="793" y="362.84" text-anchor="middle" font-size="12" fill="#111827">onboarding call</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="781" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Success manager</title>
+    <rect x="795" y="375" width="10" height="10" rx="2" fill="#00b894"/>
+  </g>
+  <g>
+    <title>Invite the first team</title>
+    <rect x="877" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="941" y="346.64" text-anchor="middle" font-size="12" fill="#111827">Invite the</text>
+    <text x="941" y="362.84" text-anchor="middle" font-size="12" fill="#111827">first team</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="929" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Success manager</title>
+    <rect x="943" y="375" width="10" height="10" rx="2" fill="#00b894"/>
+  </g>
+  <g>
+    <title>See the usage dashboard</title>
+    <rect x="1013" y="326" width="128" height="67" rx="6" fill="#e8ecf1"/>
+    <text x="1077" y="346.64" text-anchor="middle" font-size="12" fill="#111827">See the usage</text>
+    <text x="1077" y="362.84" text-anchor="middle" font-size="12" fill="#111827">dashboard</text>
+  </g>
+  <g>
+    <title>Admin</title>
+    <rect x="1072" y="375" width="10" height="10" rx="2" fill="#257de0"/>
+  </g>
+</svg>

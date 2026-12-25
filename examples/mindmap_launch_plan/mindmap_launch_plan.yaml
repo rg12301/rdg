@@ -1,0 +1,29 @@
+# Five workstreams split left and right by how much each holds.
+diagram_type: mindmap
+title: v2.0 launch plan
+description: Workstreams for the public launch on 14 March, with owners' first tasks.
+root:
+  label: v2.0 launch
+  children:
+    - label: Engineering
+      children:
+        - {label: Load test, children: [10k concurrent sessions, Checkout p99 under 300 ms]}
+        - Feature flags off by default
+        - {label: Runbooks, children: [Rollback, Database failover]}
+    - label: Marketing
+      children:
+        - Launch blog post
+        - Demo video
+        - {label: Press kit, children: [Logos, Screenshots]}
+    - label: Support
+      children:
+        - Help centre articles
+        - Escalation path to on-call
+    - label: Sales
+      children:
+        - Pricing page update
+        - Enterprise trial offer
+    - label: Legal
+      children:
+        - Terms of service v2
+        - Data processing addendum

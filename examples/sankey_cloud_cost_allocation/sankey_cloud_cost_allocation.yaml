@@ -1,0 +1,22 @@
+# A month's cloud budget split across teams, and what each team spends it on.
+diagram_type: sankey
+title: Cloud cost allocation, November
+description: Compute is the largest line for three of the four teams; ML research is mostly GPUs.
+units: USD
+links:
+  - {from: Cloud budget, to: Platform, value: 148000}
+  - {from: Cloud budget, to: Data, value: 116000}
+  - {from: Cloud budget, to: Product, value: 92000}
+  - {from: Cloud budget, to: ML research, value: 56000}
+  - {from: Platform, to: Compute, value: 64000}
+  - {from: Platform, to: Networking, value: 38000}
+  - {from: Platform, to: Observability, value: 26000}
+  - {from: Platform, to: Storage, value: 20000}
+  - {from: Data, to: Data warehouse, value: 58000}
+  - {from: Data, to: Storage, value: 34000}
+  - {from: Data, to: Compute, value: 24000}
+  - {from: Product, to: Compute, value: 41000}
+  - {from: Product, to: Databases, value: 37000}
+  - {from: Product, to: Networking, value: 14000}
+  - {from: ML research, to: GPUs, value: 44000}
+  - {from: ML research, to: Storage, value: 12000}

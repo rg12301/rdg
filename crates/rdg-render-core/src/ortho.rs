@@ -248,6 +248,9 @@ struct Pin {
     grid: (usize, usize),
     /// Fixed cost of using this pin (stub length, off-centre, off-flow face).
     cost: f64,
+    /// Room the end keeps from a neighbouring end that also carries text
+    /// (`rdg_layout::end_text_room`, docs section 117); 0 for an end with none.
+    room: f64,
 }
 
 struct Grid {
@@ -316,15 +319,16 @@ struct Occupancy {
     v_move: HashMap<usize, u32>,
     /// Per grid point: routes bending there, or starting/ending there (pins).
     bends: HashMap<usize, u32>,
-    /// Ports in use, per node face: their position along the face.
-    ports: HashMap<(NodeIndex, Side), Vec<f64>>,
+    /// Ports in use, per node face: their position along the face and their end's room.
+    ports: HashMap<(NodeIndex, Side), Vec<(f64, f64)>>,
 }
 
 impl Occupancy {
-    /// Ports on `pin`'s face closer than `pitch` to it (the same port counts too).
+    /// Ports on `pin`'s face closer than `pitch` to it (the same port counts too), or
+    /// than the room two ends with text keep ([`rdg_layout::end_pitch`]).
     fn ports_near(&self, pin: &Pin, pitch: f64) -> usize {
         let at = along(pin);
-        self.ports.get(&(pin.node, pin.side)).map_or(0, |v| v.iter().filter(|&&p| (p - at).abs() < pitch).count())
+        self.ports.get(&(pin.node, pin.side)).map_or(0, |v| v.iter().filter(|&&(p, room)| (p - at).abs() < rdg_layout::end_pitch(pitch, pin.room, room, v.len() + 1)).count())
     }
 }
 
@@ -378,8 +382,8 @@ fn apply(occ: &mut Occupancy, grid: &Grid, r: &Route, delta: i32) {
     for pin in [&r.src, &r.dst] {
         let v = occ.ports.entry((pin.node, pin.side)).or_default();
         if delta > 0 {
-            v.push(along(pin));
-        } else if let Some(k) = v.iter().position(|&p| (p - along(pin)).abs() < 1e-9) {
+            v.push((along(pin), pin.room));
+        } else if let Some(k) = v.iter().position(|&(p, _)| (p - along(pin)).abs() < 1e-9) {
             v.remove(k);
         }
     }
@@ -420,6 +424,10 @@ struct Constraints<'a> {
     own: &'a [Rect],
     away: Option<Dir>,
     lane: Option<f64>,
+    /// The target's face where arrivals join: a captioned marker's entry face (top, or
+    /// left across the flow) takes arrows half a pitch apart, as a decision's entry
+    /// vertex does (docs section 112).
+    join: Option<Side>,
 }
 
 struct Router<'a> {
@@ -508,7 +516,7 @@ impl Router<'_> {
     /// own end nodes, where running along the face is just leaving it.
     fn step_cost(&self, from: (usize, usize), to: (usize, usize), d: Dir, nd: Dir, c: &Constraints) -> StepCost {
         let ((i, j), (ni, nj)) = (from, to);
-        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane } = *c;
+        let Constraints { occ, own_groups, src_groups, both_groups, own, away, lane, .. } = *c;
         let g = &self.grid;
         let beside_own = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -677,7 +685,8 @@ impl Router<'_> {
                     if d == inward.opposite() {
                         continue;
                     }
-                    let taken = occ.ports_near(p, self.pitch) as f64 * W_PORT_TAKEN;
+                    let pitch = if c.join == Some(p.side) { self.pitch / 2.0 } else { self.pitch };
+                    let taken = occ.ports_near(p, pitch) as f64 * W_PORT_TAKEN;
                     let total = gc + p.cost + taken + if d != inward { W_BEND } else { 0.0 };
                     if done.is_none_or(|(t, _, _)| total < t - 1e-9) {
                         done = Some((total, s, k));
@@ -776,6 +785,14 @@ pub(crate) fn port_range(outline: &crate::style::Outline, side: Side, nl: &NodeL
                 }
                 Side::Bottom => (0.35, 0.65),
             }
+        }
+        // A bar spans the nodes it meets (docs section 115): its whole straight face, not
+        // the box beyond it that holds its label (docs section 116).
+        crate::style::Outline::Bar { thick, label } => {
+            let (bar, _) = rdg_layout::bar_parts(nl, thick, label);
+            let ((start, len), (b0, blen)) = if horizontal_face { ((nl.x, nl.width), (bar.x, bar.width)) } else { ((nl.y, nl.height), (bar.y, bar.height)) };
+            let (off, end) = ((b0 - start) / len, bar.width.min(bar.height) / 2.0 / len);
+            (off + end, off + blen / len - end)
         }
         _ => (0.12, 0.88),
     }
@@ -903,6 +920,12 @@ pub fn route_orthogonal_with(
             for n in [s, d] {
                 align_y.entry(n).or_default().push((oy0 + oy1) / 2.0);
             }
+        }
+    }
+    // A relationship's end on a table's side meets the row it names (docs section 107).
+    for &(e, s, d) in &todo {
+        for n in [s, d] {
+            align_y.entry(n).or_default().extend(crate::lineup::bound_places(compiled, e, n, Side::Left, &layout.positions[&n], tokens).unwrap_or_default());
         }
     }
     let mut face_pts: FacePins = HashMap::new();
@@ -1197,7 +1220,8 @@ pub fn route_orthogonal_with(
         let (y0, y1) = port_range(&outline, Side::Left, nl);
         ((nl.x + nl.width * x0, nl.x + nl.width * x1), (nl.y + nl.height * y0, nl.y + nl.height * y1))
     };
-    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool| -> Vec<Pin> {
+    // `rooms`: the end's text room on a top or bottom face, and on a side.
+    let pins_for = |n: NodeIndex, other: NodeIndex, exit: bool, port: Option<Side>, rooms: (f64, f64)| -> Vec<Pin> {
         let nl = &layout.positions[&n];
         let (nx, ny) = spans(n);
         let (ox, oy) = spans(other);
@@ -1209,6 +1233,11 @@ pub fn route_orthogonal_with(
         let back = if tb { if exit { dy < -reach.1 } else { dy > reach.1 } } else if exit { dx < -reach.0 } else { dx > reach.0 };
         let mut out = Vec::new();
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            // Under a marker's caption only an arrow leaving along the flow (docs section
+            // 112), unless the edge names that face.
+            if port != Some(side) && !crate::routing::caption_end_ok(compiled, layout, tokens, n, side, exit, other) {
+                continue;
+            }
             let lateral = if tb { matches!(side, Side::Left | Side::Right) } else { matches!(side, Side::Top | Side::Bottom) };
             // A side face of a stacked pair (or a top/bottom face of a pair side by
             // side): the arrow leaves and must come back to the column, a hook that
@@ -1249,6 +1278,7 @@ pub fn route_orthogonal_with(
                     port,
                     grid: (i, j),
                     cost: clearance + router.w.off_centre * (frac - mid).abs() * face_len + off_flow + under_label + hook,
+                    room: if matches!(side, Side::Top | Side::Bottom) { rooms.0 } else { rooms.1 },
                 });
             }
         }
@@ -1302,8 +1332,8 @@ pub fn route_orthogonal_with(
         if !ok || cells.len() < 2 {
             continue;
         }
-        let src = Pin { node: s, side: plan.src_side, port: pts[0], grid: cells[0], cost: 0.0 };
-        let dst = Pin { node: d, side: plan.dst_side, port: pts[pts.len() - 1], grid: cells[cells.len() - 1], cost: 0.0 };
+        let src = Pin { node: s, side: plan.src_side, port: pts[0], grid: cells[0], cost: 0.0, room: rdg_layout::end_text_room(compiled, *e, s, matches!(plan.src_side, Side::Top | Side::Bottom), tokens) };
+        let dst = Pin { node: d, side: plan.dst_side, port: pts[pts.len() - 1], grid: cells[cells.len() - 1], cost: 0.0, room: rdg_layout::end_text_room(compiled, *e, d, matches!(plan.dst_side, Side::Top | Side::Bottom), tokens) };
         apply(&mut occ, &router.grid, &Route { cells, src, dst }, 1);
     }
     let mut routes: HashMap<EdgeIndex, Route> = HashMap::new();
@@ -1320,8 +1350,17 @@ pub fn route_orthogonal_with(
                 if kept.is_empty() { pins } else { kept }
             };
             let data = &compiled.graph[e];
-            let src_pins = only(pins_for(s, d, true), data.source_port.as_deref().and_then(Side::parse));
-            let dst_pins = only(pins_for(d, s, false), data.target_port.as_deref().and_then(Side::parse));
+            // A relationship's end on a table's side takes the row it names, or a top or
+            // bottom face (docs section 107).
+            let named = |pins: Vec<Pin>| -> Vec<Pin> {
+                pins.into_iter()
+                    .filter(|p| crate::lineup::on_bound_place(compiled, e, p.node, p.side, &layout.positions[&p.node], p.port.1, tokens))
+                    .collect()
+            };
+            let (src_port, dst_port) = (data.source_port.as_deref().and_then(Side::parse), data.target_port.as_deref().and_then(Side::parse));
+            let rooms = |n: NodeIndex| (rdg_layout::end_text_room(compiled, e, n, true, tokens), rdg_layout::end_text_room(compiled, e, n, false, tokens));
+            let src_pins = only(named(pins_for(s, d, true, src_port, rooms(s))), src_port);
+            let dst_pins = only(named(pins_for(d, s, false, dst_port, rooms(d))), dst_port);
             let own_groups = node_groups.get(&s).copied().unwrap_or(0) | node_groups.get(&d).copied().unwrap_or(0);
             let own = [Rect::of(&layout.positions[&s]), Rect::of(&layout.positions[&d])];
             let src_groups = node_groups.get(&s).copied().unwrap_or(0);
@@ -1343,7 +1382,8 @@ pub fn route_orthogonal_with(
             // Foreign containers are obstacles first; only an edge that cannot be routed
             // at all without entering one gets the search that merely charges for it.
             let lane = layout.lane_hints.get(&e).copied();
-            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane };
+            let join = crate::routing::captioned_marker(compiled, tokens, d).then_some(if tb { Side::Top } else { Side::Left });
+            let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane, join };
             let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
                 if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
@@ -1399,7 +1439,7 @@ pub fn route_orthogonal_with(
             [(a, b), (b, c), (d, c), (a, d)]
         })
         .collect();
-    remove_jogs(&mut paths, &nudge_obstacles, &borders, layout, tokens.polish_min_jog(), pitch, router.grid.border_lane);
+    remove_jogs(&mut paths, &nudge_obstacles, &borders, compiled, layout, tokens, pitch, router.grid.border_lane);
     let debug = switches::debug(Topic::Ortho);
     let before: Vec<Vec<Pt>> = if debug { paths.iter().map(|p| p.1.clone()).collect() } else { Vec::new() };
     nudge(&mut paths, &nudge_obstacles, &borders, &groups, &router, pitch);
@@ -1642,10 +1682,19 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             if matches!(side, Side::Top | Side::Bottom) { (nl.x + lo * nl.width, nl.x + hi * nl.width) } else { (nl.y + lo * nl.height, nl.y + hi * nl.height) }
         };
         let along_face = |side: Side, p: Pt| if matches!(side, Side::Top | Side::Bottom) { p.0 } else { p.1 };
+        // The pitch this route's end keeps from another on its face: the room two ends
+        // with text keep (docs section 117), counting the face's ends only then.
+        let pair_pitch = |node: NodeIndex, side: Side, a: f64, b: f64| {
+            if a == 0.0 || b == 0.0 {
+                return router.pitch;
+            }
+            let ends = 1 + paths.iter().enumerate().filter(|(qi, _)| *qi != pi).flat_map(|(_, (_, _, qs, qd))| [qs, qd]).filter(|pp| pp.node == node && pp.side == side).count();
+            rdg_layout::end_pitch(router.pitch, a, b, ends)
+        };
         // Whether another route holds a port within a pitch of `at` on this face.
-        let taken = |node: NodeIndex, side: Side, at: f64| {
+        let taken = |node: NodeIndex, side: Side, at: f64, room: f64| {
             paths.iter().enumerate().any(|(qi, (_, q, qs, qd))| {
-                qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == node && pp.side == side && (along_face(side, *qport) - at).abs() < router.pitch)
+                qi != pi && [(qs, q[0]), (qd, q[q.len() - 1])].iter().any(|(pp, qport)| pp.node == node && pp.side == side && (along_face(side, *qport) - at).abs() < pair_pitch(node, side, room, pp.room))
             })
         };
         // Straight on a line both faces can hold, the two ports slid to it: a Z
@@ -1669,15 +1718,16 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                         continue;
                     }
                     for (pp, qport) in [(qs, q[0]), (qd, q[q.len() - 1])] {
-                        if [&paths[pi].2, &paths[pi].3].iter().any(|pin| pp.node == pin.node && pp.side == pin.side) {
-                            ats.extend([along(qport) - router.pitch, along(qport) + router.pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
+                        if let Some(pin) = [&paths[pi].2, &paths[pi].3].into_iter().find(|pin| pp.node == pin.node && pp.side == pin.side) {
+                            let pitch = pair_pitch(pin.node, pin.side, pin.room, pp.room);
+                            ats.extend([along(qport) - pitch, along(qport) + pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
                         }
                     }
                 }
                 ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
                 // A port that stays where it is takes nothing.
                 let stays = |pin: &Pin, at: f64| (along(pin.port) - at).abs() < 0.01;
-                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin.node, pin.side, at))) {
+                if let Some(at) = ats.into_iter().find(|&at| [&paths[pi].2, &paths[pi].3].iter().all(|pin| stays(pin, at) || !taken(pin.node, pin.side, at, pin.room))) {
                     let (a, b) = if vertical { ((at, p0.1), (at, pn.1)) } else { ((p0.0, at), (pn.0, at)) };
                     candidates.push((vec![a, b], sides));
                 }
@@ -1716,12 +1766,14 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 for (qi, (_, q, qs, qd)) in paths.iter().enumerate() {
                     for (pp, qport) in [(qs, q[0]), (qd, q[q.len() - 1])] {
                         if qi != pi && [(sn, fs), (dn, fd)].contains(&(pp.node, pp.side)) {
-                            ats.extend([along_face(fs, qport) - router.pitch, along_face(fs, qport) + router.pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
+                            let room = if (pp.node, pp.side) == (sn, fs) { paths[pi].2.room } else { paths[pi].3.room };
+                            let pitch = pair_pitch(pp.node, pp.side, room, pp.room);
+                            ats.extend([along_face(fs, qport) - pitch, along_face(fs, qport) + pitch].into_iter().filter(|x| (lo..=hi).contains(x)));
                         }
                     }
                 }
                 ats.sort_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs()));
-                if let Some(at) = ats.into_iter().find(|&at| !taken(sn, fs, at) && !taken(dn, fd, at)) {
+                if let Some(at) = ats.into_iter().find(|&at| !taken(sn, fs, at, paths[pi].2.room) && !taken(dn, fd, at, paths[pi].3.room)) {
                     let end = |r: &Rect, side: Side| match side {
                         Side::Top => (at, r.y0),
                         Side::Bottom => (at, r.y1),
@@ -1789,6 +1841,11 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
                 candidates.push((cand, sides));
             }
         }
+        // A relationship's end on a table's side stays on the row it names (docs section 107).
+        let e = paths[pi].0;
+        candidates.retain(|(cand, (cs, cd))| {
+            [(sn, *cs, cand[0]), (dn, *cd, cand[cand.len() - 1])].into_iter().all(|(n, side, p)| crate::lineup::on_bound_place(compiled, e, n, side, &layout.positions[&n], p.1, router.tokens))
+        });
         let mut best: Option<(usize, usize, f64, Candidate)> = None;
         // Why candidates were dropped: bends, legs, jog, blocked, lane, crossings, length, hugs.
         let mut rejected = [0usize; 8];
@@ -2148,9 +2205,11 @@ fn face_frac(nl: &NodeLayout, side: Side, p: Pt) -> f64 {
 /// pixels apart joined by a stub — by moving one leg onto the other's line: an interior
 /// leg only where the new line is clear of obstacles and hugs no group border the old
 /// one did not (within `border_lane`), a port leg only by sliding its port along the
-/// face (kept inside it and `pitch` clear of the face's other ports).
+/// face (kept inside it, `pitch` clear of the face's other ports, and on the row a
+/// relationship's end names, docs section 107).
 #[allow(clippy::too_many_arguments)]
-fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], layout: &LayoutResult, min_jog: f64, pitch: f64, border_lane: f64) {
+fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect], borders: &[(Pt, Pt)], compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, pitch: f64, border_lane: f64) {
+    let min_jog = tokens.polish_min_jog();
     let clear = |a: Pt, b: Pt| {
         let n = 8;
         (0..=n).all(|k| {
@@ -2200,13 +2259,14 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
                     let (pin, port) = if leg_start == 0 { (&paths[pi].2, cand[0]) } else { (&paths[pi].3, cand[n - 1]) };
                     let nl = &layout.positions[&pin.node];
                     let f = face_frac(nl, pin.side, port);
-                    if !(0.1..=0.9).contains(&f) {
+                    if !(0.1..=0.9).contains(&f) || !crate::lineup::on_bound_place(compiled, paths[pi].0, pin.node, pin.side, nl, port.1, tokens) {
                         continue;
                     }
+                    let ends = if pin.room > 0.0 { 1 + paths.iter().enumerate().filter(|(qi, _)| *qi != pi).flat_map(|(_, (_, _, s, d))| [s, d]).filter(|pp| pp.node == pin.node && pp.side == pin.side).count() } else { 0 };
                     let taken = paths.iter().enumerate().any(|(qi, (_, q, s, d))| {
                         qi != pi
                             && [(s, q[0]), (d, q[q.len() - 1])].iter().any(|(pp, qport)| {
-                                pp.node == pin.node && pp.side == pin.side && (coord(*qport) - target).abs() < pitch
+                                pp.node == pin.node && pp.side == pin.side && (coord(*qport) - target).abs() < rdg_layout::end_pitch(pitch, pin.room, pp.room, ends)
                             })
                     });
                     if taken {
@@ -2264,8 +2324,8 @@ mod tests {
         let plans = route_orthogonal(&c, &l, &tokens);
         assert!(plans.values().next().unwrap().waypoints.is_empty());
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Bottom, port: (160.0, 160.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Top, port: (160.0, 500.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Bottom, port: (160.0, 160.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (160.0, 500.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let detour = vec![(160.0, 160.0), (160.0, 250.0), (260.0, 250.0), (260.0, 400.0), (160.0, 400.0), (160.0, 500.0)];
         let mut paths = vec![(e, detour, src, dst)];
         let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
@@ -2330,8 +2390,8 @@ mod tests {
         let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![(e, vec![(100.0, 121.0), (56.0, 121.0), (56.0, 480.0), (100.0, 480.0)], src, dst)];
         let mut obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
         obstacles.push(Rect { x0: 56.0, y0: 300.0, x1: 130.0, y1: 320.0 });
@@ -2348,8 +2408,8 @@ mod tests {
         let (c, l) = layout_of(&[("a", 0.0, 0.0), ("c", 20.0, 200.0)], &[("a", "c")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 60.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Top, port: (90.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 60.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (90.0, 200.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![(e, vec![(50.0, 60.0), (50.0, 130.0), (90.0, 130.0), (90.0, 200.0)], src, dst)];
         simplify_routes(&mut paths, &[], &[], &bare_router(&tokens), &c, &l);
         assert_eq!(paths[0].1, vec![(70.0, 60.0), (70.0, 200.0)]);
@@ -2364,10 +2424,10 @@ mod tests {
         let (c, l) = layout_of(&[("a", 0.0, 0.0), ("b", 300.0, 0.0), ("c", 0.0, 200.0)], &[("a", "c"), ("a", "b")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Bottom, port: (56.0, 60.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Top, port: (44.0, 200.0), grid: (0, 0), cost: 0.0 };
-        let other = Pin { node: s, side: Side::Bottom, port: (40.0, 60.0), grid: (0, 0), cost: 0.0 };
-        let other_dst = Pin { node: c.node_map["b"], side: Side::Left, port: (300.0, 30.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Bottom, port: (56.0, 60.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (44.0, 200.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let other = Pin { node: s, side: Side::Bottom, port: (40.0, 60.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let other_dst = Pin { node: c.node_map["b"], side: Side::Left, port: (300.0, 30.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![
             (e, vec![(56.0, 60.0), (56.0, 130.0), (44.0, 130.0), (44.0, 200.0)], src, dst),
             (c.edge_order[1], vec![(40.0, 60.0), (40.0, 90.0), (280.0, 90.0), (280.0, 30.0), (300.0, 30.0)], other, other_dst),
@@ -2383,11 +2443,11 @@ mod tests {
         // leg moves onto 98 instead.
         let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", 150.0, 200.0)], &[("a", "c")]);
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 0.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Left, port: (150.0, 200.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Bottom, port: (50.0, 0.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (150.0, 200.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![(e, vec![(50.0, 0.0), (50.0, 60.0), (90.0, 60.0), (90.0, 100.0), (98.0, 100.0), (98.0, 200.0), (150.0, 200.0)], src, dst)];
         let borders = [((70.0, 0.0), (70.0, 300.0))];
-        remove_jogs(&mut paths, &[], &borders, &l, 12.0, 16.0, 22.5);
+        remove_jogs(&mut paths, &[], &borders, &c, &l, &DesignTokens::default(), 16.0, 22.5);
         assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
     }
 
@@ -2401,8 +2461,8 @@ mod tests {
         let (c, l) = layout_of(&[("a", 0.0, -60.0), ("c", -100.0, 400.0)], &[("a", "c")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Bottom, port: (90.0, 0.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Top, port: (-50.0, 400.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Bottom, port: (90.0, 0.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Top, port: (-50.0, 400.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let stair = vec![(90.0, 0.0), (90.0, 60.0), (90.0, 150.0), (30.0, 150.0), (30.0, 300.0), (-50.0, 300.0), (-50.0, 400.0)];
         let mut paths = vec![(e, simplify(stair), src, dst)];
         let obstacles = [Rect { x0: 20.0, y0: 140.0, x1: 40.0, y1: 250.0 }];
@@ -2418,8 +2478,8 @@ mod tests {
         let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![(e, vec![(100.0, 121.0), (74.0, 121.0), (74.0, 480.0), (100.0, 480.0)], src, dst)];
         let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
         let group = Rect { x0: 70.0, y0: 50.0, x1: 400.0, y1: 600.0 };
@@ -2436,8 +2496,8 @@ mod tests {
         let (c, l) = layout_of(&[("a", 100.0, 100.0), ("c", 100.0, 500.0)], &[("a", "c")]);
         let tokens = DesignTokens::default();
         let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["c"]);
-        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0 };
-        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0 };
+        let src = Pin { node: s, side: Side::Left, port: (100.0, 121.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (100.0, 480.0), grid: (0, 0), cost: 0.0, room: 0.0 };
         let mut paths = vec![(e, vec![(100.0, 121.0), (60.0, 121.0), (60.0, 480.0), (100.0, 480.0)], src, dst)];
         let obstacles: Vec<Rect> = l.positions.values().map(|nl| Rect::of(nl).inflate(18.0)).collect();
         let borders = [((52.0, 0.0), (52.0, 600.0)), ((76.0, 0.0), (76.0, 600.0))];

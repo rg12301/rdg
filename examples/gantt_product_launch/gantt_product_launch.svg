@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="914" height="590" viewBox="0 0 914 590" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Mobile app launch</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Design, build and go-to-market, from kickoff to public launch.</text>
+  <line x1="24" y1="84" x2="889" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="24" y="171" width="814" height="104" fill="#eef1f5"/>
+  <rect x="24" y="405" width="814" height="156" fill="#eef1f5"/>
+  <rect x="255.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="335.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="415.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="495.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="575.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="655.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="735.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <rect x="815.14" y="171" width="22.86" height="390" fill="#e4e8ee"/>
+  <line x1="198" y1="167" x2="198" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="278" y1="167" x2="278" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="358" y1="167" x2="358" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="438" y1="167" x2="438" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="518" y1="167" x2="518" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="598" y1="167" x2="598" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="678" y1="167" x2="678" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="758" y1="167" x2="758" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="838" y1="167" x2="838" y2="561" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="198" y1="171" x2="838" y2="171" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="198" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Mar 2</text>
+  <text x="278" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Mar 9</text>
+  <text x="358" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Mar 16</text>
+  <text x="438" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Mar 23</text>
+  <text x="518" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Mar 30</text>
+  <text x="598" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Apr 6</text>
+  <text x="678" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Apr 13</text>
+  <text x="758" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Apr 20</text>
+  <text x="838" y="161" text-anchor="middle" font-size="11" fill="#5b6474">Apr 27</text>
+  <line x1="540.86" y1="125.3" x2="540.86" y2="146.15" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="201" y="140.15" text-anchor="start" font-size="11" fill="#5b6474">Mar 2026</text>
+  <text x="543.86" y="140.15" text-anchor="start" font-size="11" fill="#5b6474">Apr</text>
+  <g>
+    <title>User research · Mar 2, 2026, 7d, 100% done</title>
+    <rect x="198" y="202.2" width="80" height="15.6" rx="4" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Flows and wireframes · Mar 9, 2026, 7d, 100% done</title>
+    <rect x="278" y="228.2" width="80" height="15.6" rx="4" fill="#257de0"/>
+  </g>
+  <g>
+    <title>Visual design · Mar 16, 2026, 10d, 60% done</title>
+    <rect x="358" y="254.2" width="114.29" height="15.6" rx="4" fill="#257de0" fill-opacity="0.3"/>
+  </g>
+  <path d="M362 254.2H426.57V269.8H362A4 4 0 0 1 358 265.8V258.2A4 4 0 0 1 362 254.2Z" fill="#257de0"/>
+  <g>
+    <title>Public API · Mar 16, 2026, 21d, 40% done</title>
+    <rect x="358" y="306.2" width="240" height="15.6" rx="4" fill="#f47230" fill-opacity="0.3"/>
+  </g>
+  <path d="M362 306.2H454V321.8H362A4 4 0 0 1 358 317.8V310.2A4 4 0 0 1 362 306.2Z" fill="#f47230"/>
+  <g>
+    <title>iOS and Android app · Mar 26, 2026, 21d, 10% done</title>
+    <rect x="472.29" y="332.2" width="240" height="15.6" rx="4" fill="#f47230" fill-opacity="0.3"/>
+  </g>
+  <path d="M476.29 332.2H496.29V347.8H476.29A4 4 0 0 1 472.29 343.8V336.2A4 4 0 0 1 476.29 332.2Z" fill="#f47230"/>
+  <g>
+    <title>QA and fixes · Apr 16, 2026, 7d</title>
+    <rect x="712.29" y="358.2" width="80" height="15.6" rx="4" fill="#f47230"/>
+  </g>
+  <g>
+    <title>Beta release · Apr 23, 2026</title>
+    <polygon points="792.29,384.2 800.09,392 792.29,399.8 784.49,392" fill="#111827"/>
+  </g>
+  <g>
+    <title>Pricing and plans · Mar 16, 2026, 14d, 80% done</title>
+    <rect x="358" y="436.2" width="160" height="15.6" rx="4" fill="#00b894" fill-opacity="0.3"/>
+  </g>
+  <path d="M362 436.2H486V451.8H362A4 4 0 0 1 358 447.8V440.2A4 4 0 0 1 362 436.2Z" fill="#00b894"/>
+  <g>
+    <title>Landing page · Mar 30, 2026, 14d, 20% done</title>
+    <rect x="518" y="462.2" width="160" height="15.6" rx="4" fill="#00b894" fill-opacity="0.3"/>
+  </g>
+  <path d="M522 462.2H550V477.8H522A4 4 0 0 1 518 473.8V466.2A4 4 0 0 1 522 462.2Z" fill="#00b894"/>
+  <g>
+    <title>Press kit · Apr 13, 2026, 7d</title>
+    <rect x="678" y="488.2" width="80" height="15.6" rx="4" fill="#00b894"/>
+  </g>
+  <g>
+    <title>App store listing · Apr 23, 2026, 4d</title>
+    <rect x="792.29" y="514.2" width="45.71" height="15.6" rx="4" fill="#00b894"/>
+  </g>
+  <g>
+    <title>Public launch · Apr 27, 2026</title>
+    <polygon points="838,540.2 845.8,548 838,555.8 830.2,548" fill="#111827"/>
+  </g>
+  <polyline points="270,217.8 270,236 273,236" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M278 236L273 239L273 233Z" fill="#8792a2"/>
+  <polyline points="350,243.8 350,262 353,262" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M358 262L353 265L353 259Z" fill="#8792a2"/>
+  <polyline points="350,243.8 350,314 353,314" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M358 314L353 317L353 311Z" fill="#8792a2"/>
+  <polyline points="464.29,269.8 464.29,275 334,275 334,340 467.29,340" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M472.29 340L467.29 343L467.29 337Z" fill="#8792a2"/>
+  <polyline points="598,314 720.29,314 720.29,353.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M720.29 358.2L717.29 353.2L723.29 353.2Z" fill="#8792a2"/>
+  <polyline points="704.29,347.8 704.29,366 707.29,366" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M712.29 366L707.29 369L707.29 363Z" fill="#8792a2"/>
+  <polyline points="792.29,373.8 792.29,379.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M792.29 384.2L789.29 379.2L795.29 379.2Z" fill="#8792a2"/>
+  <polyline points="510,451.8 510,470 513,470" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M518 470L513 473L513 467Z" fill="#8792a2"/>
+  <polyline points="670,477.8 670,496 673,496" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M678 496L673 499L673 493Z" fill="#8792a2"/>
+  <polyline points="792.29,399.8 792.29,405 784.29,405 784.29,522 787.29,522" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M792.29 522L787.29 525L787.29 519Z" fill="#8792a2"/>
+  <polyline points="838,529.8 838,535.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M838 540.2L835 535.2L841 535.2Z" fill="#8792a2"/>
+  <polyline points="750,503.8 750,548 825.2,548" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M830.2 548L825.2 551L825.2 545Z" fill="#8792a2"/>
+  <line x1="620.86" y1="171" x2="620.86" y2="561" stroke="#5b6474" stroke-width="1.5" stroke-dasharray="4 3" shape-rendering="crispEdges"/>
+  <text x="30" y="188.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Design</text>
+  <text x="186" y="214.54" text-anchor="end" font-size="12" fill="#111827">User research</text>
+  <text x="186" y="240.54" text-anchor="end" font-size="12" fill="#111827">Flows and wireframes</text>
+  <text x="186" y="266.54" text-anchor="end" font-size="12" fill="#111827">Visual design</text>
+  <text x="30" y="292.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Build</text>
+  <text x="186" y="318.54" text-anchor="end" font-size="12" fill="#111827">Public API</text>
+  <text x="186" y="344.54" text-anchor="end" font-size="12" fill="#111827">iOS and Android app</text>
+  <text x="186" y="370.54" text-anchor="end" font-size="12" fill="#111827">QA and fixes</text>
+  <text x="186" y="396.54" text-anchor="end" font-size="12" fill="#111827">Beta release</text>
+  <text x="30" y="422.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Go to market</text>
+  <text x="186" y="448.54" text-anchor="end" font-size="12" fill="#111827">Pricing and plans</text>
+  <text x="186" y="474.54" text-anchor="end" font-size="12" fill="#111827">Landing page</text>
+  <text x="186" y="500.54" text-anchor="end" font-size="12" fill="#111827">Press kit</text>
+  <text x="186" y="526.54" text-anchor="end" font-size="12" fill="#111827">App store listing</text>
+  <text x="186" y="552.54" text-anchor="end" font-size="12" fill="#111827">Public launch</text>
+  <text x="804.09" y="396.16" text-anchor="start" font-size="11" fill="#5b6474">Apr 23</text>
+  <text x="849.8" y="552.16" text-anchor="start" font-size="11" fill="#5b6474">Apr 27</text>
+  <text x="620.86" y="119.3" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b6474">Today</text>
+</svg>

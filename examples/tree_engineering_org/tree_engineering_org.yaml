@@ -1,0 +1,26 @@
+# An org chart from a flat list, as HR exports it: each person names their manager.
+diagram_type: orgchart
+title: Platform engineering, January 2027
+description: Reporting lines after the reorg. One team colour per director.
+branch_colors: true
+people:
+  - {id: vp, label: VP Engineering, detail: Priya Raman}
+  - {id: infra, label: Director of Infrastructure, detail: Tomás Ruiz, parent: vp}
+  - {id: product, label: Director of Product, detail: Mei Chen, parent: vp}
+  - {id: sec, label: Security Lead, detail: Ade Okafor, parent: vp}
+  - {id: sre, label: SRE Manager, detail: Jonas Berg, parent: infra}
+  - {label: Site reliability, detail: Lena Fischer, parent: sre}
+  - {label: Site reliability, detail: Omar Haddad, parent: sre}
+  - {label: Site reliability, detail: Open role, parent: sre}
+  - {id: plat, label: Platform Manager, detail: Sara Lindqvist, parent: infra}
+  - {label: Build systems, detail: Kenji Sato, parent: plat}
+  - {label: Developer tools, detail: Ana Costa, parent: plat}
+  - {label: Internal APIs, detail: Bruno Alves, parent: plat}
+  - {id: web, label: Web Lead, detail: Daniel Kim, parent: product}
+  - {label: Frontend, detail: Chloé Martin, parent: web}
+  - {label: Frontend, detail: Ravi Patel, parent: web}
+  - {label: Design systems, detail: Yuki Tanaka, parent: web}
+  - {id: mobile, label: Mobile Lead, detail: Fatima Zahra, parent: product}
+  - {label: iOS, detail: Lukas Novak, parent: mobile}
+  - {label: Android, detail: Grace Liu, parent: mobile}
+  - {label: Application security, detail: Noah Williams, parent: sec}

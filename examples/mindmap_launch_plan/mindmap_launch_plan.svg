@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1036" height="402" viewBox="0 0 1036 402" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">v2.0 launch plan</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Workstreams for the public launch on 14 March, with owners&apos; first tasks.</text>
+  <line x1="24" y1="84" x2="1011" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <path d="M512.5 259C519.83 259 527.17 247.59 534.5 224.76C541.83 201.94 549.17 190.53 556.5 190.53" fill="none" stroke="#257de0" stroke-width="3"/>
+  <path d="M662.3 190.53C669.63 190.53 676.97 181.79 684.3 164.33C691.63 146.86 698.97 138.13 706.3 138.13" fill="none" stroke="#257de0" stroke-width="2"/>
+  <path d="M779.1 138.13C786.43 138.13 793.77 136.11 801.1 132.07C808.43 128.04 815.77 126.02 823.1 126.02" fill="none" stroke="#257de0" stroke-width="1.5"/>
+  <path d="M779.1 138.13C786.43 138.13 793.77 140.14 801.1 144.18C808.43 148.21 815.77 150.23 823.1 150.23" fill="none" stroke="#257de0" stroke-width="1.5"/>
+  <path d="M662.3 190.53C669.63 190.53 676.97 191.88 684.3 194.58C691.63 197.28 698.97 198.63 706.3 198.63" fill="none" stroke="#257de0" stroke-width="2"/>
+  <path d="M662.3 190.53C669.63 190.53 676.97 199.26 684.3 216.73C691.63 234.19 698.97 242.93 706.3 242.93" fill="none" stroke="#257de0" stroke-width="2"/>
+  <path d="M771.9 242.93C779.23 242.93 786.57 240.91 793.9 236.88C801.23 232.84 808.57 230.83 815.9 230.83" fill="none" stroke="#257de0" stroke-width="1.5"/>
+  <path d="M771.9 242.93C779.23 242.93 786.57 244.94 793.9 248.98C801.23 253.01 808.57 255.03 815.9 255.03" fill="none" stroke="#257de0" stroke-width="1.5"/>
+  <path d="M512.5 259C519.83 259 527.17 270.41 534.5 293.24C541.83 316.06 549.17 327.48 556.5 327.48" fill="none" stroke="#f47230" stroke-width="3"/>
+  <path d="M646.7 327.48C654.03 327.48 661.37 321.77 668.7 310.35C676.03 298.93 683.37 293.23 690.7 293.23" fill="none" stroke="#f47230" stroke-width="2"/>
+  <path d="M646.7 327.48C654.03 327.48 661.37 325.8 668.7 322.45C676.03 319.1 683.37 317.43 690.7 317.43" fill="none" stroke="#f47230" stroke-width="2"/>
+  <path d="M646.7 327.48C654.03 327.48 661.37 333.18 668.7 344.6C676.03 356.02 683.37 361.73 690.7 361.73" fill="none" stroke="#f47230" stroke-width="2"/>
+  <path d="M763.5 361.73C770.83 361.73 778.17 359.71 785.5 355.68C792.83 351.64 800.17 349.63 807.5 349.63" fill="none" stroke="#f47230" stroke-width="1.5"/>
+  <path d="M763.5 361.73C770.83 361.73 778.17 363.74 785.5 367.78C792.83 371.81 800.17 373.83 807.5 373.83" fill="none" stroke="#f47230" stroke-width="1.5"/>
+  <path d="M381.5 259C374.17 259 366.83 248.39 359.5 227.17C352.17 205.95 344.83 195.34 337.5 195.34" fill="none" stroke="#00b894" stroke-width="3"/>
+  <path d="M262.9 195.34C255.57 195.34 248.23 193.33 240.9 189.29C233.57 185.26 226.23 183.24 218.9 183.24" fill="none" stroke="#00b894" stroke-width="2"/>
+  <path d="M262.9 195.34C255.57 195.34 248.23 197.36 240.9 201.39C233.57 205.43 226.23 207.44 218.9 207.44" fill="none" stroke="#00b894" stroke-width="2"/>
+  <path d="M381.5 259C374.17 259 366.83 259.07 359.5 259.21C352.17 259.35 344.83 259.42 337.5 259.42" fill="none" stroke="#f2a600" stroke-width="3"/>
+  <path d="M278.5 259.42C271.17 259.42 263.83 257.4 256.5 253.37C249.17 249.34 241.83 247.32 234.5 247.32" fill="none" stroke="#f2a600" stroke-width="2"/>
+  <path d="M278.5 259.42C271.17 259.42 263.83 261.44 256.5 265.47C249.17 269.5 241.83 271.52 234.5 271.52" fill="none" stroke="#f2a600" stroke-width="2"/>
+  <path d="M381.5 259C374.17 259 366.83 269.61 359.5 290.83C352.17 312.05 344.83 322.66 337.5 322.66" fill="none" stroke="#ee7fac" stroke-width="3"/>
+  <path d="M278.5 322.66C271.17 322.66 263.83 320.64 256.5 316.61C249.17 312.57 241.83 310.56 234.5 310.56" fill="none" stroke="#ee7fac" stroke-width="2"/>
+  <path d="M278.5 322.66C271.17 322.66 263.83 324.67 256.5 328.71C249.17 332.74 241.83 334.76 234.5 334.76" fill="none" stroke="#ee7fac" stroke-width="2"/>
+  <rect x="381.5" y="239.88" width="131" height="38.25" rx="19.13" fill="#111827"/>
+  <text x="447" y="264.67" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">v2.0 launch</text>
+  <rect x="556.5" y="176.75" width="105.8" height="27.55" rx="6" fill="#d5e4f6"/>
+  <text x="609.4" y="195.44" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Engineering</text>
+  <line x1="706.3" y1="138.13" x2="779.1" y2="138.13" stroke="#257de0" stroke-width="2"/>
+  <text x="710.3" y="132.56" text-anchor="start" font-size="12" fill="#111827">Load test</text>
+  <line x1="823.1" y1="126.03" x2="996.7" y2="126.03" stroke="#257de0" stroke-width="1.5"/>
+  <text x="827.1" y="120.46" text-anchor="start" font-size="12" fill="#111827">10k concurrent sessions</text>
+  <line x1="823.1" y1="150.22" x2="1011.1" y2="150.22" stroke="#257de0" stroke-width="1.5"/>
+  <text x="827.1" y="144.66" text-anchor="start" font-size="12" fill="#111827">Checkout p99 under 300 ms</text>
+  <line x1="706.3" y1="198.63" x2="815.1" y2="198.63" stroke="#257de0" stroke-width="2"/>
+  <text x="710.3" y="176.86" text-anchor="start" font-size="12" fill="#111827">Feature flags</text>
+  <text x="710.3" y="193.06" text-anchor="start" font-size="12" fill="#111827">off by default</text>
+  <line x1="706.3" y1="242.93" x2="771.9" y2="242.93" stroke="#257de0" stroke-width="2"/>
+  <text x="710.3" y="237.36" text-anchor="start" font-size="12" fill="#111827">Runbooks</text>
+  <line x1="815.9" y1="230.83" x2="881.5" y2="230.83" stroke="#257de0" stroke-width="1.5"/>
+  <text x="819.9" y="225.26" text-anchor="start" font-size="12" fill="#111827">Rollback</text>
+  <line x1="815.9" y1="255.03" x2="946.3" y2="255.03" stroke="#257de0" stroke-width="1.5"/>
+  <text x="819.9" y="249.46" text-anchor="start" font-size="12" fill="#111827">Database failover</text>
+  <rect x="556.5" y="313.7" width="90.2" height="27.55" rx="6" fill="#f7e3da"/>
+  <text x="601.6" y="332.39" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Marketing</text>
+  <line x1="690.7" y1="293.22" x2="813.9" y2="293.22" stroke="#f47230" stroke-width="2"/>
+  <text x="694.7" y="287.66" text-anchor="start" font-size="12" fill="#111827">Launch blog post</text>
+  <line x1="690.7" y1="317.43" x2="770.7" y2="317.43" stroke="#f47230" stroke-width="2"/>
+  <text x="694.7" y="311.86" text-anchor="start" font-size="12" fill="#111827">Demo video</text>
+  <line x1="690.7" y1="361.73" x2="763.5" y2="361.73" stroke="#f47230" stroke-width="2"/>
+  <text x="694.7" y="356.16" text-anchor="start" font-size="12" fill="#111827">Press kit</text>
+  <line x1="807.5" y1="349.63" x2="851.5" y2="349.63" stroke="#f47230" stroke-width="1.5"/>
+  <text x="811.5" y="344.06" text-anchor="start" font-size="12" fill="#111827">Logos</text>
+  <line x1="807.5" y1="373.83" x2="894.7" y2="373.83" stroke="#f47230" stroke-width="1.5"/>
+  <text x="811.5" y="368.26" text-anchor="start" font-size="12" fill="#111827">Screenshots</text>
+  <rect x="262.9" y="181.57" width="74.6" height="27.55" rx="6" fill="#cfeeea"/>
+  <text x="300.2" y="200.26" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Support</text>
+  <line x1="66.9" y1="183.24" x2="218.9" y2="183.24" stroke="#00b894" stroke-width="2"/>
+  <text x="214.9" y="177.68" text-anchor="end" font-size="12" fill="#111827">Help centre articles</text>
+  <line x1="23.7" y1="207.44" x2="218.9" y2="207.44" stroke="#00b894" stroke-width="2"/>
+  <text x="214.9" y="201.88" text-anchor="end" font-size="12" fill="#111827">Escalation path to on-call</text>
+  <rect x="278.5" y="245.64" width="59" height="27.55" rx="6" fill="#f6ebd2"/>
+  <text x="308" y="264.33" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Sales</text>
+  <line x1="89.7" y1="247.32" x2="234.5" y2="247.32" stroke="#f2a600" stroke-width="2"/>
+  <text x="230.5" y="241.75" text-anchor="end" font-size="12" fill="#111827">Pricing page update</text>
+  <line x1="68.1" y1="271.52" x2="234.5" y2="271.52" stroke="#f2a600" stroke-width="2"/>
+  <text x="230.5" y="265.95" text-anchor="end" font-size="12" fill="#111827">Enterprise trial offer</text>
+  <rect x="278.5" y="308.88" width="59" height="27.55" rx="6" fill="#f6e5ee"/>
+  <text x="308" y="327.57" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Legal</text>
+  <line x1="89.7" y1="310.56" x2="234.5" y2="310.56" stroke="#ee7fac" stroke-width="2"/>
+  <text x="230.5" y="304.99" text-anchor="end" font-size="12" fill="#111827">Terms of service v2</text>
+  <line x1="53.7" y1="334.76" x2="234.5" y2="334.76" stroke="#ee7fac" stroke-width="2"/>
+  <text x="230.5" y="329.19" text-anchor="end" font-size="12" fill="#111827">Data processing addendum</text>
+</svg>

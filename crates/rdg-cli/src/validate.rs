@@ -247,7 +247,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         let n = payload.effective_node(raw);
         let ty = n.node_type.to_ascii_lowercase();
         if let Some(lang) = n.language.as_deref().filter(|l| !l.trim().is_empty()) {
-            if rdg_icons::detect_language(Some(lang), None, "", None).is_none() {
+            if rdg_icons::detect_language(Some(lang), None).is_none() {
                 push(
                     Level::Warning,
                     format!("nodes[{i}].language"),
@@ -319,6 +319,20 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         }
     }
     check_steps(&payload.sequence, "sequence", &ids, &mut push);
+    for g in lifeline_gaps(&payload.sequence) {
+        let (what, verb, item) = match g.path.rsplit('.').next() {
+            Some("from") => ("this arrow", "starts", "message"),
+            Some("to") => ("this arrow", "ends", "message"),
+            _ => ("this note", "stands", "note"),
+        };
+        let (when, after) = if g.in_operand { (", earlier in this operand", " or after the operand") } else { ("", "") };
+        push(
+            Level::Warning,
+            g.path,
+            format!("`{}` was destroyed at {}{when}, so {what} {verb} on no lifeline", g.id, g.at),
+            Some(format!("move the {item} before the destroy{after}, or drop `destroy`")),
+        );
+    }
 
     // --- edge values ----------------------------------------------------------------
     let edge_presets: Vec<&str> = payload.edge_styles.keys().map(String::as_str).collect();
@@ -350,7 +364,221 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         }
     }
 
+    if matches!(payload.resolved_diagram_type(), "flowchart" | "state") {
+        check_flow(payload, &mut push);
+    }
+
     out
+}
+
+/// A message end or note on a participant at a point where it is destroyed, so it meets
+/// no lifeline (layout-rules section 95).
+#[derive(Debug)]
+struct Gap {
+    /// YAML path of the field naming the participant, e.g. `sequence[3].steps[1].to`.
+    path: String,
+    id: String,
+    /// The step whose `destroy: true` removed it.
+    at: String,
+    /// Destroyed in a conditional operand that has not ended yet: it comes back after it.
+    in_operand: bool,
+}
+
+/// Every [`Gap`] in a sequence script, by the rule the layout draws lifelines with
+/// (layout-rules section 91, `walk` in rdg-layout's sequence.rs): a destroy ends the
+/// receiver's lifeline for good, or, inside an operand of an `alt`, `opt`, `loop` or
+/// `break` (the innermost; `par`, `critical` and `region` are looked through), only until
+/// that operand ends, unless the receiver was created in that operand.
+fn lifeline_gaps(steps: &[rdg_schema::SeqStep]) -> Vec<Gap> {
+    #[derive(Default)]
+    struct Lives<'a> {
+        /// Destroyed participants: the destroying step's path, and the conditional
+        /// operand whose end brings them back (`None`: for good).
+        gone: HashMap<&'a str, (String, Option<usize>)>,
+        /// Messages walked when each participant was last created.
+        born: HashMap<&'a str, usize>,
+        /// Conditional operands being walked (innermost last): number, messages walked at their start.
+        open: Vec<(usize, usize)>,
+        operands: usize,
+        msgs: usize,
+        gaps: Vec<Gap>,
+    }
+    fn walk<'a>(steps: &'a [rdg_schema::SeqStep], path: &str, l: &mut Lives<'a>) {
+        use rdg_schema::SeqStepKind;
+        for (i, s) in steps.iter().enumerate() {
+            let p = format!("{path}[{i}]");
+            let gap = |l: &mut Lives<'a>, field: &str, id: &str| {
+                if let Some((at, until)) = l.gone.get(id) {
+                    let g = Gap { path: format!("{p}.{field}"), id: id.into(), at: at.clone(), in_operand: until.is_some() };
+                    l.gaps.push(g);
+                }
+            };
+            match s.kind() {
+                Ok(SeqStepKind::Message { from, to }) => {
+                    l.msgs += 1;
+                    // A self-message neither creates nor destroys (the layout skips both).
+                    let create = from != to && s.create == Some(true);
+                    let destroy = from != to && s.destroy == Some(true);
+                    gap(l, "from", from);
+                    // A created receiver gets the arrow on its new box.
+                    if from != to && !create {
+                        gap(l, "to", to);
+                    }
+                    if create {
+                        l.gone.remove(to);
+                        l.born.insert(to, l.msgs);
+                    }
+                    if destroy && !l.gone.contains_key(to) {
+                        let until = l.open.last().filter(|&&(_, start)| l.born.get(to).is_none_or(|&b| b <= start)).map(|&(n, _)| n);
+                        l.gone.insert(to, (p.clone(), until));
+                    }
+                }
+                Ok(SeqStepKind::Note) => {
+                    let sides = [("left_of", &s.left_of), ("right_of", &s.right_of)].into_iter().filter_map(|(f, v)| v.as_deref().map(|v| (f, v)));
+                    for (field, id) in sides.chain(s.over.iter().map(|o| ("over", o.as_str()))) {
+                        gap(l, field, id);
+                    }
+                }
+                Ok(SeqStepKind::Fragment { kind, .. }) => {
+                    let conditional = matches!(kind, "alt" | "opt" | "loop" | "break");
+                    let bodies = std::iter::once((&s.steps, format!("{p}.steps")))
+                        .chain(s.else_.iter().enumerate().map(|(j, b)| (&b.steps, format!("{p}.else[{j}].steps"))))
+                        .chain(s.and.iter().enumerate().map(|(j, b)| (&b.steps, format!("{p}.and[{j}].steps"))));
+                    for (body, bp) in bodies {
+                        if conditional {
+                            l.operands += 1;
+                            l.open.push((l.operands, l.msgs));
+                        }
+                        walk(body, &bp, l);
+                        if conditional {
+                            let (n, _) = l.open.pop().expect("pushed for this operand");
+                            l.gone.retain(|_, (_, until)| *until != Some(n));
+                        }
+                    }
+                }
+                // Reported by `check_steps`; a divider names no one.
+                Ok(SeqStepKind::Divider(_)) | Err(_) => {}
+            }
+        }
+    }
+    let mut l = Lives::default();
+    walk(steps, "sequence", &mut l);
+    l.gaps
+}
+
+/// A flow's structure, as BPMN validators and UML's well-formedness rules read it (docs
+/// section 119): what an end, a start, a decision and a fork or join must have, and nodes
+/// no start reaches or nothing leaves. Arrows count per drawn pair (a self-loop both in
+/// and out); groups are ignored.
+fn check_flow(payload: &DiagramPayload, push: &mut dyn FnMut(Level, String, String, Option<String>)) {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Start,
+        End,
+        Decision,
+        Fork,
+        Join,
+        Bar,
+        History,
+        Step,
+    }
+    let kind_of = |ty: &str| {
+        let ty = ty.to_ascii_lowercase();
+        match rdg_graph::marker_shape(&ty) {
+            Some("start") => Kind::Start,
+            Some("end" | "terminate") => Kind::End,
+            Some("choice") => Kind::Decision,
+            Some("history" | "deep_history") => Kind::History,
+            Some("bar") if ty == "fork" => Kind::Fork,
+            Some("bar") if ty == "join" => Kind::Join,
+            Some("bar") => Kind::Bar,
+            _ if ty == "decision" || ty == "condition" => Kind::Decision,
+            _ => Kind::Step,
+        }
+    };
+    let nodes = &payload.nodes;
+    let kinds: Vec<Kind> = nodes.iter().map(|n| kind_of(&n.node_type)).collect();
+    let mut index: HashMap<&str, usize> = HashMap::new();
+    for (i, n) in nodes.iter().enumerate() {
+        index.entry(n.id.as_str()).or_insert(i);
+    }
+    // Per node: the arrows leaving it (target, label) and the number arriving.
+    let mut outs: Vec<Vec<(usize, Option<&str>)>> = vec![Vec::new(); nodes.len()];
+    let mut ins = vec![0_usize; nodes.len()];
+    for (k, e) in payload.edges.iter().enumerate() {
+        let ends = |end: &rdg_schema::EdgeEnd| end.iter().filter_map(|id| index.get(id).copied()).collect::<Vec<_>>();
+        let (from, to) = (ends(&e.from), ends(&e.to));
+        for &a in &from {
+            for &b in &to {
+                outs[a].push((b, e.label.as_deref().map(str::trim).filter(|l| !l.is_empty())));
+                ins[b] += 1;
+            }
+        }
+        if !to.is_empty() {
+            for &a in from.iter().filter(|&&a| kinds[a] == Kind::End) {
+                push(
+                    Level::Warning,
+                    format!("edges[{k}].from"),
+                    format!("an end has no way out, but `{}` ({}) leads to `{}`", nodes[a].id, nodes[a].node_type, e.to),
+                    Some(format!("make `{}` a step if the flow goes on", nodes[a].id)),
+                );
+            }
+        }
+        if !from.is_empty() {
+            for &b in to.iter().filter(|&&b| kinds[b] == Kind::Start) {
+                push(
+                    Level::Warning,
+                    format!("edges[{k}].to"),
+                    format!("nothing leads into a start, but `{}` leads to `{}` ({})", e.from, nodes[b].id, nodes[b].node_type),
+                    Some("point it at the first step after the start".into()),
+                );
+            }
+        }
+    }
+
+    let starts: Vec<usize> = (0..nodes.len()).filter(|&i| kinds[i] == Kind::Start).collect();
+    let mut reached = vec![false; nodes.len()];
+    let mut stack = starts.clone();
+    while let Some(u) = stack.pop() {
+        if !std::mem::replace(&mut reached[u], true) {
+            stack.extend(outs[u].iter().map(|&(v, _)| v));
+        }
+    }
+    let has_end = kinds.contains(&Kind::End);
+
+    for (i, n) in nodes.iter().enumerate() {
+        let (id, out, inn) = (&n.id, outs[i].len(), ins[i]);
+        let path = format!("nodes[{i}]");
+        let bar_hint = || Some("one arrow needs no bar: drop it, or draw the parallel branches".to_string());
+        let shape_problem = match kinds[i] {
+            Kind::Decision if out < 2 => Some((
+                format!("a decision needs two ways out; `{id}` has {out}"),
+                Some("add an arrow per answer, labelled (\"yes\" / \"no\"); a step that asks nothing is not a decision".to_string()),
+            )),
+            Kind::Fork if out < 2 => Some((format!("a fork splits into two or more; `{id}` has {out} outgoing"), bar_hint())),
+            Kind::Join if inn < 2 => Some((format!("a join merges two or more; `{id}` has {inn} incoming"), bar_hint())),
+            Kind::Bar if out < 2 && inn < 2 => {
+                Some((format!("a bar splits into two or more or merges two or more; `{id}` has {inn} in and {out} out"), bar_hint()))
+            }
+            _ => None,
+        };
+        if let Some((message, hint)) = shape_problem {
+            push(Level::Warning, path.clone(), message, hint);
+        } else if has_end && out == 0 && inn > 0 && !matches!(kinds[i], Kind::End | Kind::History) {
+            // (A history state resumes the group's last state; it needs no arrow out.)
+            push(Level::Warning, path.clone(), format!("`{id}` is a dead end: nothing leaves it"), Some("add its next step, or make it an `end`".into()));
+        }
+        if kinds[i] == Kind::Decision {
+            let labels: Vec<&str> = outs[i].iter().filter_map(|&(_, l)| l).collect();
+            let twice = labels.iter().enumerate().find(|&(j, a)| labels[j + 1..].iter().any(|b| b.eq_ignore_ascii_case(a)));
+            if let Some((_, label)) = twice {
+                push(Level::Warning, path.clone(), format!("two branches of `{id}` both say '{label}'"), Some("label each exit with its own answer".into()));
+            }
+        }
+        if !starts.is_empty() && !reached[i] {
+            push(Level::Warning, path, format!("nothing reaches `{id}` from the start"), Some("add the arrow that leads to it, or drop it".into()));
+        }
+    }
 }
 
 /// Checks that need the resolved theme: every `category` it names, and `display` values.
@@ -510,6 +738,137 @@ mod tests {
         assert!(d.iter().any(|m| m.contains("sequence[2].steps[0]") && m.contains("exactly one")), "{d:#?}");
     }
 
+    /// The lifeline warnings for a script over participants `a`, `b` (and `c`).
+    fn lifeline_warnings(script: &str) -> Vec<String> {
+        let yaml = format!("participants:\n  - {{id: a, label: A}}\n  - {{id: b, label: B}}\n  - {{id: c, label: C}}\nsequence:\n{script}");
+        diags(&yaml).into_iter().filter(|m| m.contains("no lifeline")).collect()
+    }
+
+    #[test]
+    fn warns_on_a_message_to_a_participant_destroyed_for_good() {
+        let d = lifeline_warnings("  - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: late}\n  - {from: b, to: a, label: ghost}\n  - {from: a, to: b, label: again, destroy: true}\n");
+        assert_eq!(d.len(), 3, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `b` was destroyed at sequence[0], so this arrow ends on no lifeline"), "{d:#?}");
+        assert!(d[0].contains("move the message before the destroy, or drop `destroy`"), "{d:#?}");
+        assert!(d[1].starts_with("warning: sequence[2].from:") && d[1].contains("starts on no lifeline"), "{d:#?}");
+        assert!(d[2].starts_with("warning: sequence[3].to:"), "a second destroy is a message to a destroyed participant: {d:#?}");
+    }
+
+    #[test]
+    fn warns_on_a_message_later_in_the_operand_that_destroyed_it() {
+        let d = lifeline_warnings("  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: late}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[0].steps[1].to: `b` was destroyed at sequence[0].steps[0], earlier in this operand"), "{d:#?}");
+        assert!(d[0].contains("or after the operand"), "{d:#?}");
+    }
+
+    #[test]
+    fn a_participant_destroyed_in_an_operand_is_back_after_it_and_in_the_next_branch() {
+        // After the fragment.
+        assert!(lifeline_warnings("  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: after}\n").is_empty());
+        // In the else branch, and inside a par looked through in the first one.
+        let d = lifeline_warnings(
+            "  - alt: done\n    steps:\n      - par: both\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n    else:\n      label: more\n      steps:\n        - {from: a, to: b, label: work}\n",
+        );
+        assert!(d.is_empty(), "{d:#?}");
+        // A nested opt brings it back at the opt's end, inside the loop.
+        let d = lifeline_warnings("  - loop: each\n    steps:\n      - opt: maybe\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: next}\n");
+        assert!(d.is_empty(), "{d:#?}");
+    }
+
+    #[test]
+    fn a_participant_created_and_destroyed_in_one_operand_stays_gone() {
+        let d = lifeline_warnings("  - opt: once\n    steps:\n      - {from: a, to: c, label: new, create: true}\n      - {from: a, to: c, label: drop, destroy: true}\n  - {from: a, to: c, label: after}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `c` was destroyed at sequence[0].steps[1], so"), "{d:#?}");
+    }
+
+    #[test]
+    fn a_destroy_inside_a_par_is_for_good() {
+        let d = lifeline_warnings("  - par: both\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    and:\n      - {from: a, to: a, label: log}\n  - {from: a, to: b, label: after}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].to: `b` was destroyed at sequence[0].steps[0], so"), "{d:#?}");
+    }
+
+    #[test]
+    fn warns_on_a_note_by_a_destroyed_participant() {
+        let d = lifeline_warnings("  - {from: a, to: b, label: drop, destroy: true}\n  - {note: gone, over: [a, b]}\n");
+        assert_eq!(d.len(), 1, "{d:#?}");
+        assert!(d[0].starts_with("warning: sequence[1].over: `b` was destroyed at sequence[0], so this note stands on no lifeline"), "{d:#?}");
+    }
+
+    /// The check and the layout agree: a message end the check reports meets no drawn
+    /// lifeline stretch, and every other end meets one (ends above a participant's first
+    /// stretch, before it is created, are not judged; nor is a created receiver's).
+    #[test]
+    fn lifeline_warnings_agree_with_the_drawn_lifelines() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let mut scripts: Vec<(String, String)> = ["blue_green_rollout_sequence", "login_sequence", "checkout_sequence", "incident_response_sequence", "oauth_device_flow", "saga_payment_compensation", "webhook_retry_sequence"]
+            .iter()
+            .map(|name| (name.to_string(), std::fs::read_to_string(examples.join(name).join(format!("{name}.yaml"))).expect("bundled example")))
+            .collect();
+        let head = "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\nsequence:\n";
+        for script in [
+            "  - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: b, label: late}\n  - {from: b, to: a, label: ghost}\n",
+            "  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n      - {from: a, to: b, label: late}\n    else:\n      - {from: a, to: b, label: work}\n  - {from: b, to: a, label: after}\n",
+            "  - opt: once\n    steps:\n      - {from: a, to: c, label: new, create: true}\n      - {from: a, to: c, label: drop, destroy: true}\n  - {from: a, to: c, label: after}\n",
+            "  - loop: each\n    steps:\n      - par: both\n        steps:\n          - {from: a, to: b, label: drop, destroy: true}\n        and:\n          - {from: b, to: a, label: racing}\n      - {from: a, to: b, label: late}\n  - {from: a, to: b, label: after}\n",
+        ] {
+            scripts.push((script.into(), format!("{head}{script}")));
+        }
+        for (name, yaml) in scripts {
+            let payload = DiagramPayload::from_yaml(&yaml).unwrap();
+            let gaps = lifeline_gaps(&payload.sequence);
+            // Each message's step path, in script order (the order of the laid-out messages).
+            fn message_paths(steps: &[rdg_schema::SeqStep], path: &str, out: &mut Vec<String>) {
+                for (i, s) in steps.iter().enumerate() {
+                    let p = format!("{path}[{i}]");
+                    if s.from.is_some() {
+                        out.push(p.clone());
+                    }
+                    message_paths(&s.steps, &format!("{p}.steps"), out);
+                    s.else_.iter().enumerate().for_each(|(j, b)| message_paths(&b.steps, &format!("{p}.else[{j}].steps"), out));
+                    s.and.iter().enumerate().for_each(|(j, b)| message_paths(&b.steps, &format!("{p}.and[{j}].steps"), out));
+                }
+            }
+            let mut paths = Vec::new();
+            message_paths(&payload.sequence, "sequence", &mut paths);
+            let compiled = rdg_graph::build_graph(&payload).unwrap();
+            let layout = rdg_layout::compute_sequence_layout(&compiled, &rdg_layout::LayoutConfig::default()).unwrap();
+            let s = layout.sequence_info.unwrap();
+            assert_eq!(paths.len(), s.messages.len(), "{name}");
+            fn creates(items: &[rdg_graph::SeqItem], out: &mut Vec<bool>) {
+                for it in items {
+                    match it {
+                        rdg_graph::SeqItem::Message { create, .. } => out.push(*create),
+                        rdg_graph::SeqItem::Fragment { sections, .. } => sections.iter().for_each(|(_, body)| creates(body, out)),
+                        _ => {}
+                    }
+                }
+            }
+            let mut create = Vec::new();
+            creates(&compiled.sequence, &mut create);
+            for (k, m) in s.messages.iter().enumerate() {
+                let created = create[k];
+                for (field, node) in [("from", m.from_node), ("to", m.to_node)] {
+                    if field == "to" && (created || m.is_self_call) {
+                        continue;
+                    }
+                    let stretches: Vec<_> = s.lifelines.iter().filter(|l| l.node == node).collect();
+                    if stretches.first().is_none_or(|l| m.y < l.y0) {
+                        continue;
+                    }
+                    let drawn = stretches.iter().any(|l| l.y0 - 1e-6 <= m.y && m.y <= l.y1 + 1e-6);
+                    let warned = gaps.iter().any(|g| g.path == format!("{}.{field}", paths[k]));
+                    assert_eq!(drawn, !warned, "{name}: message {k} `{field}`: drawn on a lifeline {drawn}, warned {warned}; {gaps:#?}");
+                }
+            }
+            if name == "blue_green_rollout_sequence" || name == "login_sequence" {
+                assert!(gaps.is_empty(), "{name}: {gaps:#?}");
+            }
+        }
+    }
+
     #[test]
     fn reports_every_bad_reference_with_suggestions() {
         let d = diags(
@@ -552,6 +911,84 @@ mod tests {
         assert!(d.iter().any(|m| m.contains("nodes[0].language") && m.contains("did you mean `typescript`?")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("nodes[1].db_type") && m.contains("did you mean `postgres")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("edges[0].edge_style") && m.contains("did you mean `async`?")), "{d:#?}");
+    }
+
+    #[test]
+    fn uml_pseudo_states_are_known() {
+        let d = diags(
+            "diagram_type: state\nnodes:\n  - {id: f, type: fork}\n  - {id: j, label: Sync, type: join}\n  - {id: h, type: H*}\n  - {id: x, type: junction}\n  - {id: t, type: terminate}\n\
+             edges:\n  - {from: f, to: h}\n  - {from: f, to: j}\n  - {from: h, to: j}\n  - {from: j, to: x}\n  - {from: x, to: t}\n",
+        );
+        assert!(d.is_empty(), "{d:#?}");
+    }
+
+    #[test]
+    fn a_flow_that_makes_no_sense_is_flagged_once_per_rule() {
+        let flow = |nodes: &str, edges: &str| format!("diagram_type: flowchart\nnodes:\n{nodes}edges:\n{edges}");
+        let cases = [
+            // 1. an end with a way out
+            (
+                flow("  - {id: s, type: start}\n  - {id: e, type: end}\n  - {id: r, label: Refund}\n", "  - {from: s, to: e}\n  - {from: e, to: r}\n  - {from: r, to: e}\n"),
+                "warning: edges[1].from: an end has no way out",
+            ),
+            // 2. an arrow into a start (a self-loop counts)
+            (flow("  - {id: s, type: start}\n  - {id: e, type: end}\n", "  - {from: s, to: e}\n  - {from: s, to: s}\n"), "warning: edges[1].to: nothing leads into a start"),
+            // 3. a decision with one way out, and one whose two branches say the same
+            (
+                flow("  - {id: s, type: start}\n  - {id: d, type: decision}\n  - {id: e, type: end}\n", "  - {from: s, to: d}\n  - {from: d, to: e, label: yes}\n"),
+                "warning: nodes[1]: a decision needs two ways out",
+            ),
+            (
+                flow(
+                    "  - {id: s, type: start}\n  - {id: d, type: choice}\n  - {id: a, label: A}\n  - {id: e, type: end}\n",
+                    "  - {from: s, to: d}\n  - {from: d, to: a, label: yes}\n  - {from: d, to: e, label: Yes}\n  - {from: a, to: e}\n",
+                ),
+                "warning: nodes[1]: two branches of `d` both say 'yes'",
+            ),
+            // 4. a fork with one branch, a join with one arrival, a bar with one arrow each way
+            (
+                flow("  - {id: s, type: start}\n  - {id: f, type: fork}\n  - {id: e, type: end}\n", "  - {from: s, to: f}\n  - {from: f, to: e}\n"),
+                "warning: nodes[1]: a fork splits into two or more",
+            ),
+            (
+                flow("  - {id: s, type: start}\n  - {id: j, type: join}\n  - {id: e, type: end}\n", "  - {from: s, to: j}\n  - {from: j, to: e}\n"),
+                "warning: nodes[1]: a join merges two or more",
+            ),
+            (
+                flow("  - {id: s, type: start}\n  - {id: b, type: sync}\n  - {id: e, type: end}\n", "  - {from: s, to: b}\n  - {from: b, to: e}\n"),
+                "warning: nodes[1]: a bar splits into two or more or merges two or more",
+            ),
+            // 5. a node no start reaches
+            (
+                flow("  - {id: s, type: start}\n  - {id: a, label: A}\n  - {id: e, type: end}\n", "  - {from: s, to: e}\n  - {from: a, to: e}\n"),
+                "warning: nodes[1]: nothing reaches `a` from the start",
+            ),
+            // 6. a step nothing leaves, in a chart that has an end
+            (
+                flow("  - {id: s, type: start}\n  - {id: a, label: A}\n  - {id: e, type: end}\n", "  - {from: s, to: a}\n  - {from: s, to: e}\n"),
+                "warning: nodes[1]: `a` is a dead end: nothing leaves it",
+            ),
+        ];
+        for (yaml, expected) in &cases {
+            let d = diags(yaml);
+            assert!(d.len() == 1 && d[0].starts_with(expected), "expected only `{expected}` from\n{yaml}\ngot {d:#?}");
+        }
+        // Architecture charts get none of these.
+        let arch = "diagram_type: architecture\nnodes:\n  - {id: s, type: start}\n  - {id: e, type: end}\n  - {id: r, label: Refund}\nedges:\n  - {from: s, to: e}\n  - {from: e, to: r}\n";
+        assert!(diags(arch).is_empty(), "{:#?}", diags(arch));
+    }
+
+    #[test]
+    fn a_well_formed_flowchart_and_state_machine_pass_clean() {
+        let flowchart = "diagram_type: flowchart\nnodes:\n  - {id: s, type: start, label: Push}\n  - {id: b, label: Build}\n  - {id: d, type: decision, label: Green?}\n  - {id: r, label: Release}\n  - {id: e, type: end, label: Released}\n\
+                         edges:\n  - {from: s, to: b}\n  - {from: b, to: d}\n  - {from: d, to: r, label: yes}\n  - {from: d, to: b, label: no}\n  - {from: r, to: e}\n";
+        assert!(diags(flowchart).is_empty(), "{:#?}", diags(flowchart));
+        let state = "diagram_type: state\nnodes:\n  - {id: s, type: initial}\n  - {id: idle, label: Idle, type: state}\n  - {id: f, type: fork}\n  - {id: pay, label: Paying, type: state}\n  - {id: pack, label: Packing, type: state}\n\
+                     \x20 - {id: j, type: join}\n  - {id: c, type: choice}\n  - {id: done, type: final}\n  - {id: paused, label: Paused, type: state}\n  - {id: h, type: history}\n\
+                     groups:\n  - {id: work, label: Working, nodes: [pay, pack, h]}\n\
+                     edges:\n  - {from: s, to: idle}\n  - {from: idle, to: f, label: place}\n  - {from: f, to: pay}\n  - {from: f, to: pack}\n  - {from: pay, to: j}\n  - {from: pack, to: j}\n\
+                     \x20 - {from: j, to: c}\n  - {from: c, to: done, label: \"[ok]\"}\n  - {from: c, to: idle, label: \"[retry]\"}\n  - {from: pay, to: paused, label: suspend}\n  - {from: paused, to: h, label: resume}\n";
+        assert!(diags(state).is_empty(), "{:#?}", diags(state));
     }
 
     #[test]

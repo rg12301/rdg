@@ -1,0 +1,25 @@
+# Interactive SVG (docs sections 300 and 301): hover, focus or click a service to see
+# what it talks to; the rest fades. Each node's tooltip gives its technology and note.
+# Fan arrows (their shared trunks light with every member), a group (hover its title),
+# the legend (hover a row), labels and step badges all join in. The .drawio is unchanged.
+title: "Fan arrows, interactive"
+description: "Hover or tab to a service; click to pin, Esc to clear"
+interactive: true
+numbered: true
+groups:
+  - {id: core, label: "Core services", nodes: [orders, users, billing]}
+nodes:
+  - {id: web, label: "Web app", type: client, metadata: "The storefront: React, served from the CDN"}
+  - {id: gateway, title: "api-gateway", subtitle: "REST · 443", type: gateway, language: go, technology: "Envoy", metadata: "Auth, rate limits and routing"}
+  - {id: orders, title: "orders-service", type: service, language: java, metadata: "Owns orders and their state machine"}
+  - {id: users, title: "users-service", type: service, language: kotlin, metadata: "Accounts and profiles"}
+  - {id: billing, title: "billing-service", type: service, language: python, metadata: "Invoices and payment intents"}
+  - {id: metrics, title: "metrics-collector", subtitle: "Prometheus", type: service, language: go}
+  - {id: db, label: "orders", type: database, db_type: postgres, metadata: "Primary with one replica"}
+  - {id: bus, label: "events", type: queue, db_type: kafka, metadata: "Domain events, 7 days retention"}
+edges:
+  - {from: web, to: gateway, label: "HTTPS"}
+  - {from: gateway, to: [orders, users, billing], label: "gRPC"}
+  - {from: orders, to: db, label: "SQL", edge_style: data}
+  - {from: [orders, users, billing], to: bus, label: "publish", edge_style: async}
+  - {from: [orders, users, billing], to: metrics, label: "scrape", edge_style: data}

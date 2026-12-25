@@ -1,0 +1,17 @@
+# Interactive SVG that lights a cross (docs section 307): hover or tab to a cell to light its
+# row and column, or point at a day or an hour to light all of it; click to pin, Esc to clear.
+diagram_type: heatmap
+interactive: true
+title: When the library fills up
+description: Seats taken (%) by day and hour in term time; an empty cell is closed.
+rows: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+columns: ["08", "10", "12", "14", "16", "18", "20"]
+values:
+  - [12, 48, 71, 83, 79, 52, 31]
+  - [15, 55, 78, 91, 88, 61, 37]
+  - [14, 53, 74, 88, 84, 58, 35]
+  - [13, 50, 72, 86, 80, 49, 28]
+  - [10, 41, 58, 62, 47, 22, null]
+  - [null, 18, 34, 42, 39, 21, null]
+  - [null, null, 29, 45, 51, 44, 26]
+legend_title: Seats taken (%)

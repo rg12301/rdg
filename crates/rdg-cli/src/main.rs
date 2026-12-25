@@ -109,6 +109,11 @@ struct Cli {
     #[arg(long, default_value = "auto")]
     svg_engine: String,
 
+    /// SVG: turn on the recommended interactive effects (highlight, tooltips, steps), in
+    /// addition to the YAML's `interactive:`; renders with the native engine.
+    #[arg(long)]
+    interactive: bool,
+
     /// Exit 1 if layout anomalies (overlaps, arrows through nodes, …) remain; the file is still written.
     #[arg(long)]
     strict: bool,
@@ -232,6 +237,10 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             .with_context(|| format!("failed to read input file '{path}'"))?,
     };
 
+    if rdg_schema::chart::is_chart_kind(&yaml) {
+        return run_chart(cli, report, &yaml);
+    }
+
     // --- 2. Deserialise payload ---------------------------------------------
     let payload = DiagramPayload::from_yaml(&yaml).context(
         "YAML payload does not match the rdg schema — see `rdg --help` or `rdg --guide schema`",
@@ -289,6 +298,9 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     // which needs the compiled graph. `build_graph` only depends on `payload`, so
     // nothing else here needed to move with it.
     let mut compiled = build_graph(&payload)?;
+    if cli.interactive {
+        compiled.interactive = compiled.interactive.union(rdg_schema::Interactive::RECOMMENDED);
+    }
     rdg_render_core::look::prepare_graph(&theme, &mut compiled);
     if compiled.had_cycles {
         report.warning("cycles in the graph were broken automatically (some arrows point against the flow)");
@@ -359,6 +371,7 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
         rank_spacing,
         node_spacing,
         direction,
+        fold: payload.fold,
         margin_x,
         margin_y,
         group_gap_x,
@@ -477,14 +490,19 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
             .context("draw.io XML rendering failed")?;
 
         let mut rendered_exact_drawio = false;
-        if cli.svg_engine != "native" {
+        // The draw.io export cannot carry interactive effects (docs section 300).
+        let interactive = compiled.interactive.any();
+        if interactive && cli.svg_engine != "native" {
+            report.note("→  interactive effects: rendered with the native SVG engine (the draw.io export cannot carry them)");
+        }
+        if cli.svg_engine != "native" && !interactive {
             if let Some(()) = try_export_svg_via_drawio_cli(&drawio_xml, output_path, theme.mode == rdg_render_core::theme::Mode::Dark) {
                 rendered_exact_drawio = true;
             }
         }
 
         if !rendered_exact_drawio {
-            if cli.svg_engine == "drawio" {
+            if cli.svg_engine == "drawio" && !interactive {
                 anyhow::bail!(
                     "Exact draw.io export was requested (--svg-engine=drawio), but drawio CLI is not installed or failed"
                 );
@@ -535,6 +553,37 @@ fn load_custom_icons(payload: &DiagramPayload, base_dir: Option<&std::path::Path
         }
     }
     Ok(())
+}
+
+/// The chart pipeline: no graph, layout passes or review; payload → scene → file.
+fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
+    let payload = rdg_schema::chart::ChartPayload::from_yaml(yaml)
+        .context("YAML payload does not match the chart schema — see `rdg --guide charts`")?;
+    let theme = resolve_theme(cli.theme.as_deref(), payload.theme.as_ref()).map_err(|e| anyhow::anyhow!("theme: {e:#}"))?;
+    let issues = rdg_chart::validate(&payload, &theme);
+    for i in &issues {
+        let level = if i.error { validate::Level::Error } else { validate::Level::Warning };
+        report.diagnostic(&validate::Diagnostic { level, path: i.path.clone(), message: i.message.clone(), hint: i.hint.clone() });
+    }
+    let errors = issues.iter().filter(|i| i.error).count();
+    if errors > 0 {
+        anyhow::bail!("{errors} error(s) in the YAML payload — fix them and re-run (nothing was written)");
+    }
+    let scene = rdg_chart::layout(&payload, &theme)?;
+    if cli.check {
+        let warnings = if issues.is_empty() { String::new() } else { format!(", {} warning(s)", issues.len()) };
+        report.note(&format!("✓ valid: {} chart, {} item(s){warnings}", payload.diagram_type, scene.items.len()));
+        return Ok(0);
+    }
+    for n in &scene.notes {
+        report.advisory("chart", n);
+    }
+    let is_svg = Path::new(&cli.output).extension().and_then(|e| e.to_str()) == Some("svg");
+    let fx = payload.interactive.unwrap_or_default().union(if cli.interactive { rdg_schema::Interactive::RECOMMENDED } else { rdg_schema::Interactive::default() });
+    let content = if is_svg { rdg_render_svg::render_chart_svg(&scene, &theme, fx)? } else { rdg_render_drawio::render_chart_drawio(&scene)? };
+    fs::write(&cli.output, content).with_context(|| format!("failed to write output to '{}'", cli.output))?;
+    report.written(&cli.output);
+    Ok(0)
 }
 
 fn resolve_theme(cli: Option<&str>, yaml: Option<&serde_yaml::Value>) -> Result<rdg_render_core::theme::Theme> {

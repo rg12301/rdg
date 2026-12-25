@@ -11,9 +11,12 @@ rdg-graph = { workspace = true }
 rdg-layout = { workspace = true }
 rdg-icons = { workspace = true }
 rdg-render-core = { workspace = true }
+rdg-chart = { workspace = true }
+rdg-schema = { workspace = true }
 anyhow = { workspace = true }
 quick-xml = { workspace = true }
 petgraph = { workspace = true }
 
 [dev-dependencies]
+rdg-dispatch = { workspace = true }
 rdg-schema = { workspace = true }

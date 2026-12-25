@@ -28,6 +28,12 @@
 //! group title's text it kept off, and the drawing counts no more of any defect the
 //! review measures.
 //!
+//! Then a bent arrow loses a step: two bends that only shift a leg sideways between two
+//! legs running on the same way, where the router stepped round a box that compaction
+//! has since moved aside. One of the two legs (never an end's own) moves across onto the
+//! other's line and the leg beyond it stretches; it is kept on the same terms as a
+//! straight line above, with fewer bends.
+//!
 //! A bent arrow meets a face it holds alone where the search router put its port: the
 //! router offers a face's whole port range (its middle and slots out to its ends) and
 //! takes the pin that shortens the route, so an arrow coming from one side lands on the
@@ -61,6 +67,14 @@
 //! moves off its middle, the judge counts no more, and in the finished drawing no label goes onto a
 //! leader, comes a quarter pitch nearer a node box, another label or another line, or
 //! comes nearer another line than its own.
+//!
+//! Then a bus's meeting point that stands less than a jog short of its trunk's turn,
+//! where a member's rung leaves it on the line the trunk's turned leg runs on, moves
+//! onto the turn with its members: the moves above slide a trunk's leg and only stretch
+//! the leg the point sits on, which can leave the trunk arriving on one line and the
+//! rung carrying on along another a few pixels over, a sideways step at the dot. The
+//! rung moves across, the leg before it stretching (docs section 150); same clearances
+//! and the same judge.
 
 use std::collections::{HashMap, HashSet};
 
@@ -128,11 +142,15 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
 
 /// The part of `face_range` an arrow meets square: clear of a rounded corner's curve
 /// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
-fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
+pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
     let (lo, hi) = face_range(compiled, n, side, nl, tokens);
     let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
         crate::style::Outline::Pill => crate::style::pill_radius(nl),
         crate::style::Outline::Rect => tokens.node_corner_radius,
+        crate::style::Outline::Bar { thick, label } => {
+            let (bar, _) = rdg_layout::bar_parts(nl, thick, label);
+            bar.width.min(bar.height) / 2.0
+        }
         _ => 0.0,
     };
     let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
@@ -186,17 +204,102 @@ fn face_ports(routes: &[Route]) -> HashMap<(NodeIndex, Side), usize> {
 
 /// Each end's face middle ([`face_middle`]).
 fn centres(compiled: &CompiledGraph, layout: &LayoutResult, r: &Route, tokens: &DesignTokens) -> [f64; 2] {
-    [0, 1].map(|j| face_middle(compiled, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens))
+    [0, 1].map(|j| face_middle(compiled, r.edge, r.ends[j], r.sides[j], &layout.positions[&r.ends[j]], tokens))
 }
 
-/// Where an arrow holding face `side` of node `n` alone meets it: the middle of its port
-/// range, or on a table's side, when that middle is off a row's middle half (on a
-/// divider or the title band), the nearest row middle.
-fn face_middle(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
+/// Where edge `e`'s arrow meets face `side` of node `n` when it holds the face alone: the
+/// middle of its port range, or on a table's side, when that middle is off a row's
+/// middle half (on a divider or the title band), the nearest row middle. A relationship
+/// end on a table's side meets the row it names ([`bound_row`]), or the title band when
+/// it names none (docs section 107).
+fn face_middle(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
     let (lo, hi) = face_range(compiled, n, side, nl, tokens);
     let mid = (lo + hi) / 2.0;
+    if let Some(places) = bound_places(compiled, e, n, side, nl, tokens) {
+        return places[0];
+    }
     let near = row_middles(compiled, n, side, nl, tokens).and_then(|rows| rows.into_iter().min_by(|a, b| (a - mid).abs().total_cmp(&(b - mid).abs())));
     near.filter(|m| (m - mid).abs() > tokens.field_row_height() / 4.0).unwrap_or(mid)
+}
+
+/// Where edge `e`'s end on side `side` of table `n` may meet it, the first preferred,
+/// when the edge is a relationship and the side a table's left or right (docs section
+/// 107): the middle of the row the end names ([`bound_row`]), and for the parent's key
+/// the title band too (it names the table: room for a second arrow from the key); the
+/// title band alone for an end that names no row.
+pub(crate) fn bound_places(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> Option<Vec<f64>> {
+    row_middles(compiled, n, side, nl, tokens)?;
+    let band = title_band(compiled, n, side, nl, tokens);
+    Some(match bound_row(compiled, e, n)? {
+        Some(i) => {
+            let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
+            let row = (nl.y + rdg_layout::field_row_middles(&compiled.graph[n], tokens)[i]).clamp(lo, hi);
+            if parent_of(compiled, e) == Some(n) { vec![row, band] } else { vec![row] }
+        }
+        None => vec![band],
+    })
+}
+
+/// Whether an end of edge `e` at `at` along side `side` of node `n` stands where it may
+/// ([`bound_places`]): within a quarter row of one of its places, or anywhere when it
+/// names none.
+pub(crate) fn on_bound_place(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex, side: Side, nl: &NodeLayout, at: f64, tokens: &DesignTokens) -> bool {
+    bound_places(compiled, e, n, side, nl, tokens).is_none_or(|places| places.iter().any(|p| (at - p).abs() <= tokens.field_row_height() / 4.0))
+}
+
+/// The table a relationship's arrow starts at (the author's `from`).
+fn parent_of(compiled: &CompiledGraph, e: EdgeIndex) -> Option<NodeIndex> {
+    let (a, b) = compiled.graph.edge_endpoints(e)?;
+    Some(if compiled.graph[e].reversed { b } else { a })
+}
+
+/// Where a port on a table's side meets the title band: its middle, within the face's
+/// straight part.
+fn title_band(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> f64 {
+    let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
+    (nl.y + tokens.field_header_height() / 2.0).clamp(lo, hi)
+}
+
+/// The edge styles of an entity-relationship diagram's relationships.
+const RELATIONSHIPS: [&str; 5] = ["one_to_many", "many_to_many", "one_to_one", "zero_to_many", "one_to_zero_or_one"];
+
+/// The field row a relationship's end on node `n` names (docs section 107): at the
+/// `from` table (the parent) its primary key, the first row marked `PK` (or `PRIMARY
+/// KEY`), else a row named `id`; at the `to` table (the child) the foreign key named for
+/// the parent, `<parent>_id` with the parent's id or label singular (`-s`, `-es`, `-ies`)
+/// or ending in `_<name>`. `None` for an edge that is no relationship; `Some(None)` for
+/// an end whose row nothing names (a key named for its role, such as `attending_id`).
+fn bound_row(compiled: &CompiledGraph, e: EdgeIndex, n: NodeIndex) -> Option<Option<usize>> {
+    let data = &compiled.graph[e];
+    if !data.edge_style.as_deref().is_some_and(|s| RELATIONSHIPS.contains(&s)) {
+        return None;
+    }
+    let from = parent_of(compiled, e)?;
+    let fields = &compiled.graph[n].fields;
+    let names: Vec<String> = fields
+        .iter()
+        .map(|f| match rdg_layout::field_row(&rdg_layout::strip_markdown_tokens(f)) {
+            rdg_layout::FieldRow::Attribute { name, .. } => name.split_whitespace().next().unwrap_or("").to_ascii_lowercase(),
+            rdg_layout::FieldRow::Operation(_) => String::new(),
+        })
+        .collect();
+    if n == from {
+        let pk = |f: &String| f.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w.eq_ignore_ascii_case("pk")) || f.to_ascii_uppercase().contains("PRIMARY KEY");
+        return Some(fields.iter().position(pk).or_else(|| names.iter().position(|x| x == "id")));
+    }
+    let parent = &compiled.graph[from];
+    let singulars: Vec<String> = [&parent.id, parent.label.lines().next().unwrap_or("")]
+        .into_iter()
+        .map(|p| p.trim().to_ascii_lowercase().replace([' ', '-'], "_"))
+        .flat_map(|p| {
+            let mut out = vec![p.clone()];
+            out.extend(p.strip_suffix("ies").map(|s| format!("{s}y")));
+            out.extend(p.strip_suffix("es").map(str::to_owned));
+            out.extend(p.strip_suffix('s').map(str::to_owned));
+            out
+        })
+        .collect();
+    Some(names.iter().position(|x| x.strip_suffix("_id").is_some_and(|stem| !stem.is_empty() && singulars.iter().any(|p| p == stem || p.ends_with(&format!("_{stem}"))))))
 }
 
 /// How far, summed, the ends of straight routes between two nodes and of bent routes
@@ -249,6 +352,7 @@ fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, token
         m.off_centre_faces.saturating_sub(on_row_middles(compiled, layout, plans, tokens)),
         m.near_straight,
         anomalies,
+        m.off_rows,
     ];
     (counts, m.short_stubs + m.hug_tightness)
 }
@@ -264,7 +368,7 @@ fn on_row_middles(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans
             let nl = &layout.positions[&n];
             let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            row_middles(compiled, n, side, nl, tokens).is_some() && !near(&ps, (lo + hi) / 2.0) && near(&ps, face_middle(compiled, n, side, nl, tokens))
+            row_middles(compiled, n, side, nl, tokens).is_some() && !near(&ps, (lo + hi) / 2.0) && ps.iter().any(|p| near(&[*p], face_middle(compiled, routes[p.1].edge, n, side, nl, tokens)))
         })
         .count()
 }
@@ -276,7 +380,7 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         return;
     }
     let start = layout.clone();
-    straighten(compiled, &start, layout, plans, node_spacing, tokens);
+    straighten(compiled, &start, layout, plans, false, node_spacing, tokens);
     let mut score = defects(compiled, layout, plans, tokens);
     let mut off = misalignment(compiled, layout, plans, tokens);
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
@@ -315,6 +419,11 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+    // Then a bent arrow loses a step between two legs that run on the same way, now the
+    // nodes stand where the moves above put them; no node moves.
+    straighten(compiled, &start, layout, plans, true, node_spacing, tokens);
+    let mut score = defects(compiled, layout, plans, tokens);
+    let mut off = misalignment(compiled, layout, plans, tokens);
     // Then a bent arrow's end that holds its face alone slides to the face's middle: the
     // leg into the face moves with it and the leg it turns from stretches; no node moves.
     let mut tried: HashSet<(EdgeIndex, usize)> = HashSet::new();
@@ -390,9 +499,18 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
             let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
             let along: Vec<f64> = ps.iter().map(|p| p.0 + shift).collect();
             let onto = onto_straight(compiled, n, side, &layout.positions[&n], &ps, tokens);
-            for (to, ranged) in [(even, true), (along, true)].into_iter().chain(onto.into_iter().map(|to| (to, false))) {
+            // A relationship's end on a table's side goes to the row it names, and nowhere
+            // else (docs section 107).
+            let named = rows.as_ref().and_then(|_| row_targets(compiled, &layout.positions[&n], &routes, n, side, &ps, tokens));
+            let bound = named.is_some();
+            let tries: Vec<(Vec<f64>, bool)> = match named {
+                Some(to) => vec![(to, false)],
+                None => [(even, true), (along, true)].into_iter().chain(onto.into_iter().map(|to| (to, false))).collect(),
+            };
+            for (to, ranged) in tries {
                 // A port on a table's side names a row: it goes to the nearest free row.
                 let Some(to) = (match &rows {
+                    Some(_) if bound => Some(to),
                     Some(rows) => snap_to_rows(&to, rows, tokens.min_port_pitch()),
                     None => Some(to),
                 }) else {
@@ -423,14 +541,85 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
         }
         break;
     }
+    // Then a bus's meeting point a jog short of its trunk's turn moves onto it with its
+    // members; no node moves.
+    let mut tried: HashSet<(EdgeIndex, usize)> = HashSet::new();
+    'meet: loop {
+        let score = defects(compiled, layout, plans, tokens);
+        let air = label_air(compiled, layout, plans, tokens);
+        let routes = routes_of(compiled, layout, plans);
+        let ports = face_ports(&routes);
+        for (i, r) in routes.iter().enumerate() {
+            for j in 0..2 {
+                if r.port[j] || !tried.insert((r.edge, j)) {
+                    continue;
+                }
+                let Some((ax, d)) = onto_turn(&routes, i, j, tokens.polish_min_jog()) else { continue };
+                let Ok((l2, p2)) = moved_with(compiled, &start, layout, plans, &routes, &ports, i, &[], d, Shift::Meet(j, ax), node_spacing, tokens) else {
+                    continue;
+                };
+                let after = defects(compiled, &l2, &p2, tokens);
+                let keeps = after.0.iter().zip(&score.0).all(|(a, b)| a <= b) && after.1 <= score.1 + 1e-6 && labels_keep(&air, &label_air(compiled, &l2, &p2, tokens), tokens);
+                if switches::debug(Topic::Spread) {
+                    let p = end_point(&r.pts, j);
+                    eprintln!("lineup: {} -> {} meets its bus at ({:.1},{:.1}), {d:.1} short of the trunk's turn: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, p.0, p.1, if keeps { "kept" } else { "worse" });
+                }
+                if keeps {
+                    *layout = l2;
+                    *plans = p2;
+                    continue 'meet;
+                }
+            }
+        }
+        break;
+    }
+}
+
+/// Where the meeting point at route `i`'s end `j` moves onto its host's turn (docs
+/// section 150), as the axis and the distance along it: the host carries the point on a
+/// leg that turns less than `jog` further on, into a leg that runs away from the side
+/// the route's own leg at the point (its rung) leaves by, so the turned leg and the rung
+/// would be one straight line through the point. `None` otherwise, or when another
+/// member meets there from the side the host turns to (it would run over the turned leg).
+fn onto_turn(routes: &[Route], i: usize, j: usize, jog: f64) -> Option<(usize, f64)> {
+    let t = end_point(&routes[i].pts, j);
+    // The host carries the point on a leg; a sibling member ending there carries nothing.
+    let meets = |q: &Route| (0..2).filter(|&e| !q.port[e] && seg_len(end_point(&q.pts, e), t) < TOL).map(|e| if e == 0 { q.pts[1] } else { q.pts[q.pts.len() - 2] }).collect::<Vec<Pt>>();
+    let host = routes.iter().enumerate().find(|&(h, q)| h != i && on_route(t, &q.pts) && meets(q).is_empty())?.1;
+    let rungs: Vec<Pt> = routes.iter().flat_map(meets).collect();
+    let p = &host.pts;
+    for k in (0..p.len() - 1).filter(|&k| on_segment(t, p[k], p[k + 1])) {
+        // The axis the host's leg runs along, and the side the route's rung leaves by.
+        let ax = if (p[k].1 - p[k + 1].1).abs() < TOL { 0 } else { 1 };
+        let own = if j == 0 { routes[i].pts[1] } else { routes[i].pts[routes[i].pts.len() - 2] };
+        let side = at(own, 1 - ax) - at(t, 1 - ax);
+        if (at(p[k], 1 - ax) - at(p[k + 1], 1 - ax)).abs() >= TOL || (at(own, ax) - at(t, ax)).abs() >= TOL || side.abs() < TOL {
+            continue;
+        }
+        for (c, o) in [(p[k], k.checked_sub(1).map(|m| p[m])), (p[k + 1], p.get(k + 2).copied())] {
+            let Some(o) = o else { continue };
+            let (d, turn) = (at(c, ax) - at(t, ax), at(o, 1 - ax) - at(c, 1 - ax));
+            if d.abs() < TOL || d.abs() >= jog || (at(o, ax) - at(c, ax)).abs() >= TOL || turn * side >= 0.0 {
+                continue;
+            }
+            // No member at the point leaves it toward the turned leg's side.
+            if rungs.iter().any(|q| (at(*q, ax) - at(t, ax)).abs() < TOL && (at(*q, 1 - ax) - at(t, 1 - ax)) * turn > 0.0) {
+                return None;
+            }
+            return Some((ax, d));
+        }
+    }
+    None
 }
 
 /// First, a bent arrow between two nodes whose facing faces now overlap (compaction or
 /// an earlier move put one wholly above or beside the other) becomes the straight line
 /// through the overlap ([`straight_lines`]), when no defect count rises and the labels
 /// keep their air; or, when the line alone lands too far off a face's middle, together
-/// with the node move that lines it up there (the moves of [`options`]).
-fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut LayoutResult, plans: &mut Plans, node_spacing: f64, tokens: &DesignTokens) {
+/// with the node move that lines it up there (the moves of [`options`]). With `jogs`,
+/// instead, a bent arrow loses a step between two legs that run on the same way
+/// ([`Shift::Jog`]), on the same terms.
+fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut LayoutResult, plans: &mut Plans, jogs: bool, node_spacing: f64, tokens: &DesignTokens) {
     let mut tried: HashSet<EdgeIndex> = HashSet::new();
     'straight: loop {
         let score = defects(compiled, layout, plans, tokens);
@@ -442,12 +631,18 @@ fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut Layou
         let routes = routes_of(compiled, layout, plans);
         let ports = face_ports(&routes);
         for (i, r) in routes.iter().enumerate() {
-            if straight_axis(&r.pts).is_some() || !r.port[0] || !r.port[1] || !tried.insert(r.edge) {
+            if straight_axis(&r.pts).is_some() || !tried.insert(r.edge) {
                 continue;
             }
-            let Some((sides, ats)) = straight_lines(compiled, layout, &routes, i, tokens) else { continue };
-            for at in ats {
-                let Ok((l2, p2)) = moved_with(compiled, start, layout, plans, &routes, &ports, i, &[], 0.0, Shift::Straight(sides, at), node_spacing, tokens) else {
+            let shifts: Vec<Shift> = if jogs {
+                (1..r.pts.len().saturating_sub(2)).flat_map(|k| [Shift::Jog(k, true), Shift::Jog(k, false)]).collect()
+            } else if r.port[0] && r.port[1] {
+                straight_lines(compiled, layout, &routes, i, tokens).into_iter().flat_map(|(sides, ats)| ats.into_iter().map(move |at| Shift::Straight(sides, at))).collect()
+            } else {
+                Vec::new()
+            };
+            for shift in shifts {
+                let Ok((l2, p2)) = moved_with(compiled, start, layout, plans, &routes, &ports, i, &[], 0.0, shift, node_spacing, tokens) else {
                     continue;
                 };
                 let mut kept = keeps(&l2, &p2).then_some((l2.clone(), p2.clone()));
@@ -461,11 +656,18 @@ fn straighten(compiled: &CompiledGraph, start: &LayoutResult, layout: &mut Layou
                         .find(|(l3, p3)| keeps(l3, p3));
                 }
                 if switches::debug(Topic::Spread) {
-                    eprintln!("lineup: {} -> {} straight at {at:.1}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
+                    let how = match shift {
+                        Shift::Straight(_, at) => format!("straight at {at:.1}"),
+                        Shift::Jog(k, later) => format!("drops the step of leg {k} ({} leg moved)", if later { "later" } else { "earlier" }),
+                        Shift::Line(_) | Shift::End(_) | Shift::Meet(..) => String::new(),
+                    };
+                    eprintln!("lineup: {} -> {} {how}: {}", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id, if kept.is_some() { "kept" } else { "worse" });
                 }
                 if let Some((l2, p2)) = kept {
                     *layout = l2;
                     *plans = p2;
+                    // A route with another jog left gets another try.
+                    tried.remove(&r.edge);
                     continue 'straight;
                 }
             }
@@ -514,7 +716,7 @@ fn straight_lines(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Rou
         .filter(|(q, _)| *q != i)
         .flat_map(|(_, q)| (0..2).filter(move |&e| q.port[e] && (0..2).any(|j| q.ends[e] == r.ends[j] && q.sides[e] == sides[j])).map(move |e| at(end_point(&q.pts, e), ax)))
         .collect();
-    let middles = [0, 1].map(|j| face_middle(compiled, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
+    let middles = [0, 1].map(|j| face_middle(compiled, r.edge, r.ends[j], sides[j], &layout.positions[&r.ends[j]], tokens));
     let aim = ((middles[0] + middles[1]) / 2.0).clamp(lo, hi);
     let mut ats: Vec<f64> = [aim, middles[0].clamp(lo, hi), middles[1].clamp(lo, hi), lo, hi].into_iter().chain(others.iter().flat_map(|o| [o - pitch, o + pitch])).filter(|x| (lo - 1e-6..=hi + 1e-6).contains(x)).collect();
     ats.retain(|x| others.iter().all(|o| (x - o).abs() >= pitch - 1e-6));
@@ -536,14 +738,13 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
     let routes = routes_of(compiled, &layout, &plans);
     let ext = |(x, y, w, h): (f64, f64, f64, f64)| (x, y, x + w, y + h);
     let gaps = ann
-        .labels
-        .iter()
-        .map(|(e, spot)| {
+        .all_labels()
+        .map(|(key, spot)| {
             let r = ext(spot.rect());
             let node = layout.positions.values().map(|nl| rect_gap(r, bounds(nl))).fold(f64::INFINITY, f64::min);
-            let label = ann.labels.iter().filter(|(o, _)| *o != e).map(|(_, o)| rect_gap(r, ext(o.rect()))).fold(f64::INFINITY, f64::min);
-            let line = |own: bool| routes.iter().filter(|q| (q.edge == *e) == own).flat_map(|q| q.pts.windows(2)).map(|w| rect_gap(r, seg_bounds(w[0], w[1]))).fold(f64::INFINITY, f64::min);
-            (*e, [node, label, line(true), line(false)])
+            let label = ann.all_labels().filter(|(o, _)| *o != key).map(|(_, o)| rect_gap(r, ext(o.rect()))).fold(f64::INFINITY, f64::min);
+            let line = |own: bool| routes.iter().filter(|q| (q.edge == key.0) == own).flat_map(|q| q.pts.windows(2)).map(|w| rect_gap(r, seg_bounds(w[0], w[1]))).fold(f64::INFINITY, f64::min);
+            (key, [node, label, line(true), line(false)])
         })
         .collect();
     (ann.labels.values().filter(|l| l.leader).count() + ann.floating.len(), gaps)
@@ -551,7 +752,7 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
 
 /// Per drawing, the labels on a leader or floating; per label, its gaps to the nearest
 /// node box, other label, its own line and other line ([`label_air`]).
-type Air = (usize, HashMap<EdgeIndex, [f64; 4]>);
+type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
 
 /// Whether the labels of `after` keep what those of `before` had: no more on a leader or
 /// floating; none more than a quarter pitch nearer a node box, another label or another
@@ -569,7 +770,7 @@ fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
 /// sits on one, never on a divider or the title band. `None` for a face with no rows.
 fn row_middles(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> Option<Vec<f64>> {
     let nd = &compiled.graph[n];
-    if nd.fields.is_empty() || !matches!(side, Side::Left | Side::Right) {
+    if !rdg_layout::is_field_card(nd, tokens) || !matches!(side, Side::Left | Side::Right) {
         return None;
     }
     let (lo, hi) = straight_range(compiled, n, side, nl, tokens);
@@ -597,6 +798,41 @@ fn snap_to_rows(to: &[f64], rows: &[f64], pitch: f64) -> Option<Vec<f64>> {
     best.into_iter().flatten().min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
 }
 
+/// Where the ports `ps` (ascending) of face `side` of table `n` go when a relationship's
+/// end is among them (docs section 107): each such end to the row it names, or the
+/// title band ([`face_middle`]), any other port staying; ends naming one place fan
+/// across it, centred, half a pitch apart or closer to stay within a row. The ports
+/// stay where they are when the places run against their order (the arrows would
+/// cross). `None` when no relationship's end is among them.
+fn row_targets(compiled: &CompiledGraph, nl: &NodeLayout, routes: &[Route], n: NodeIndex, side: Side, ps: &[(f64, usize, usize)], tokens: &DesignTokens) -> Option<Vec<f64>> {
+    let named: Vec<bool> = ps.iter().map(|p| bound_row(compiled, routes[p.1].edge, n).is_some()).collect();
+    if !named.contains(&true) {
+        return None;
+    }
+    let mut at: Vec<f64> = ps.iter().zip(&named).map(|(p, b)| if *b { face_middle(compiled, routes[p.1].edge, n, side, nl, tokens) } else { p.0 }).collect();
+    if at.windows(2).any(|w| w[1] < w[0] - TOL) {
+        return Some(ps.iter().map(|p| p.0).collect());
+    }
+    // Two ends naming the face's first place: the first meets the title band when it may
+    // (a parent's key) and the band is a pitch clear of that place.
+    let band = title_band(compiled, n, side, nl, tokens);
+    let may = |k: usize| bound_places(compiled, routes[ps[k].1].edge, n, side, nl, tokens).is_some_and(|p| p.len() > 1);
+    if at.len() >= 2 && (at[1] - at[0]).abs() < TOL && at[0] - band >= tokens.min_port_pitch() - TOL && may(0) {
+        at[0] = band;
+    }
+    let mut out = at.clone();
+    let mut k = 0;
+    while k < at.len() {
+        let g = at[k..].iter().take_while(|t| (*t - at[k]).abs() < TOL).count();
+        let gap = if g > 1 { (tokens.min_port_pitch() / 2.0).min((tokens.field_row_height() - 2.0) / (g - 1) as f64) } else { 0.0 };
+        for (q, o) in out[k..k + g].iter_mut().enumerate() {
+            *o = at[k] + (q as f64 - (g - 1) as f64 / 2.0) * gap;
+        }
+        k += g;
+    }
+    Some(out)
+}
+
 /// The ports on face `side` of node `n`, in order along the face: where each sits along
 /// it, its route and the route's end.
 fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, usize)> {
@@ -615,6 +851,18 @@ fn shared_ports(routes: &[Route], n: NodeIndex, side: Side) -> Vec<(f64, usize, 
 /// The curve of a pill's corner turned this far from the face reads as the face: an
 /// arrow meeting it there stands within this of square (docs section 80).
 const SQUARE_DEG: f64 = 20.0;
+
+/// Whether an arrow end at `at` along a pill's face meets its curve more than
+/// [`SQUARE_DEG`] off square (`SpacingMetrics::slanted_ends`).
+pub(crate) fn off_square(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, at: f64, tokens: &DesignTokens) -> bool {
+    if !matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Pill) {
+        return false;
+    }
+    let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+    let r = crate::style::pill_radius(nl).min(len / 2.0);
+    let over = (start + r - at).max(at - (start + len - r));
+    over > r * SQUARE_DEG.to_radians().sin() + TOL
+}
 
 /// For a pill face whose ports `ps` (ascending) reach so far onto its rounded ends that
 /// an arrow meets the curve more than [`SQUARE_DEG`] off square: the ports moved along
@@ -657,9 +905,15 @@ fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, toke
         .into_iter()
         .filter(|(_, c)| *c >= 2)
         .map(|((n, side), _)| {
-            let (lo, hi) = face_range(compiled, n, side, &layout.positions[&n], tokens);
+            let nl = &layout.positions[&n];
+            let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs()
+            // A table's side holding a relationship's end: how far its ports stand off
+            // the rows they name.
+            match row_middles(compiled, n, side, nl, tokens).and_then(|_| row_targets(compiled, nl, &routes, n, side, &ps, tokens)) {
+                Some(to) => ps.iter().zip(&to).map(|(p, t)| (p.0 - t).abs()).sum(),
+                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs(),
+            }
         })
         .sum()
 }
@@ -818,6 +1072,45 @@ fn slid(pts: &[Pt], j: usize, ax: usize, d: f64, stub: f64, jog: f64) -> Option<
     Some(out)
 }
 
+/// The route through `pts` without the step that leg `k` makes between legs `k - 1` and
+/// `k + 1` when they run on the same way: the later of the two (`later`) or the earlier
+/// moves across onto the other's line, the step and its two bends go, and the leg beyond
+/// the moved one stretches, keeping its direction and at least a jog (a stub, when it is
+/// an end's own leg). `None` when the legs run opposite ways (a U, not a step) or the
+/// leg that would move is an end's own leg: the ends stay where they are.
+fn unjogged(pts: &[Pt], k: usize, later: bool, stub: f64, jog: f64) -> Option<Vec<Pt>> {
+    let n = pts.len();
+    if k < 1 || k + 2 >= n {
+        return None;
+    }
+    // The axis the step runs along, which the parallel legs cross.
+    let ax = if (pts[k].1 - pts[k + 1].1).abs() < TOL { 0 } else { 1 };
+    let way = |a: usize| at(pts[a + 1], 1 - ax) - at(pts[a], 1 - ax);
+    if way(k - 1) * way(k + 1) <= 0.0 {
+        return None;
+    }
+    // The moved leg's two points and the line they move to.
+    let (moved, line) = if later { ([k + 1, k + 2], at(pts[k], ax)) } else { ([k - 1, k], at(pts[k + 1], ax)) };
+    if moved[0] == 0 || moved[1] == n - 1 {
+        return None;
+    }
+    // The leg beyond the moved one, which stretches.
+    let beyond = if later { k + 2 } else { k - 2 };
+    let mut out = pts.to_vec();
+    for m in moved {
+        set(&mut out[m], ax, line);
+    }
+    let along = |p: &[Pt]| at(p[beyond + 1], ax) - at(p[beyond], ax);
+    let (before, after) = (along(pts), along(&out));
+    let floor = if beyond == 0 || beyond + 2 == n { stub } else { jog };
+    if after * before <= 0.0 || after.abs() < before.abs().min(floor) - 1e-6 {
+        return None;
+    }
+    // The step's two ends now stand on one point between two legs on one line.
+    out.drain(k..k + 2);
+    Some(out)
+}
+
 fn seg_len(a: Pt, b: Pt) -> f64 {
     (a.0 - b.0).abs() + (a.1 - b.1).abs()
 }
@@ -902,6 +1195,13 @@ enum Shift {
     /// The bent route becomes the straight line between these faces of its two nodes,
     /// at this coordinate along them, no node moving.
     Straight([Side; 2], f64),
+    /// The bent route's leg `k` stops being a step between two legs that run on the
+    /// same way: the later of them (`true`) or the earlier moves onto the other's line
+    /// ([`unjogged`]), no node moving.
+    Jog(usize, bool),
+    /// The meeting point at the bent route's end `j` (a bus point, not a port) moves
+    /// along axis `ax`, every member end there with it ([`onto_turn`]), no node moving.
+    Meet(usize, usize),
 }
 
 /// [`moved`] for a given set of moving nodes, or one bent route's end slid along its
@@ -926,6 +1226,9 @@ fn moved_with(
         Shift::Line(_) => straight_axis(&routes[i].pts).ok_or(None)?,
         Shift::End(j) => face_axis(routes[i].sides[j]),
         Shift::Straight(sides, _) => face_axis(sides[0]),
+        // No node moves and no end slides: the axis is not read.
+        Shift::Jog(..) => 0,
+        Shift::Meet(_, ax) => ax,
     };
     let (stub, jog) = (tokens.stub_clearance(), tokens.polish_min_jog());
     let shifts = d.abs() >= TOL && !moving.is_empty();
@@ -977,6 +1280,16 @@ fn moved_with(
             }
         }
         Shift::End(j) => pts[i] = slid(&routes[i].pts, j, ax, d, stub, jog).ok_or(None)?,
+        Shift::Jog(k, later) => pts[i] = unjogged(&routes[i].pts, k, later, stub, jog).ok_or(None)?,
+        Shift::Meet(j, _) => {
+            let t = end_point(&routes[i].pts, j);
+            for (k, r) in routes.iter().enumerate() {
+                for e in (0..2).filter(|&e| !r.port[e] && seg_len(end_point(&r.pts, e), t) < TOL) {
+                    move_end(&mut pts[k], e, ax, d, stub, jog).ok_or(None)?;
+                    changed[k] = true;
+                }
+            }
+        }
         Shift::Straight(faces, line) => {
             sides[i] = faces;
             pts[i] = [0, 1]
@@ -1019,7 +1332,7 @@ fn moved_with(
                     }
                     let (lo, hi) = face_range(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     let (from, to) = (at(r.pts[0], ax), at(r.pts[0], ax) + d);
-                    let mid = face_middle(compiled, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
+                    let mid = face_middle(compiled, r.edge, r.ends[o], r.sides[o], &l2.positions[&r.ends[o]], tokens);
                     if ports.get(&(r.ends[o], r.sides[o])) != Some(&1) || to < lo - TOL || to > hi + TOL || (to - mid).abs() > (from - mid).abs() + TOL {
                         return Err(Some(r.ends[o]));
                     }
@@ -1045,9 +1358,11 @@ fn moved_with(
                 if r.port[j] {
                     continue;
                 }
-                let end = if j == 0 { 0 } else { r.pts.len() - 1 };
+                // The end's index before and after the move (a route that lost a step has
+                // fewer points).
+                let (end, now) = if j == 0 { (0, 0) } else { (r.pts.len() - 1, pts[k].len() - 1) };
                 let t = r.pts[end];
-                if (pts[k][end].0 - t.0).abs() > 1e-9 || (pts[k][end].1 - t.1).abs() > 1e-9 {
+                if (pts[k][now].0 - t.0).abs() > 1e-9 || (pts[k][now].1 - t.1).abs() > 1e-9 {
                     continue;
                 }
                 // The host is the line the end sits on: a sibling member ending at the same
@@ -1292,4 +1607,35 @@ fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResul
         return Err(None);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fan-out from `s` below to `a` and `b` beside each other's column on the left:
+    /// the trunk to `b` rises from `s`'s top at x=1290 and turns left at y=177; `a`'s
+    /// branch starts on that leg 7 px short of the turn and rises at x=1283. The trunk
+    /// and the branch must leave the dot on one line (docs section 150).
+    #[test]
+    fn a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it() {
+        let payload = rdg_schema::DiagramPayload::from_yaml("nodes: [{id: s}, {id: a}, {id: b}]\nedges: [{from: s, to: [a, b]}]\n").unwrap();
+        let compiled = rdg_graph::build_graph(&payload).unwrap();
+        let mut positions = HashMap::new();
+        for (id, x, y, w) in [("s", 1250.0, 466.0, 80.0), ("a", 1105.0, 57.0, 120.0), ("b", 1105.0, 147.0, 120.0)] {
+            positions.insert(compiled.node_map[id], NodeLayout { x, y, width: w, height: 60.0 });
+        }
+        let mut layout = LayoutResult { positions, layered: Some(LayoutDirection::TopToBottom), ..Default::default() };
+        let edge = |to: &str| compiled.graph.edge_indices().find(|&e| compiled.graph[compiled.graph.edge_endpoints(e).unwrap().1].id == to).unwrap();
+        let (branch, trunk) = (edge("a"), edge("b"));
+        let plan = |waypoints: Vec<Pt>, start: Option<Pt>| EdgeRoutingPlan { src_side: Side::Top, dst_side: Side::Right, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start };
+        let mut plans: Plans = [(trunk, plan(vec![(1290.0, 177.0)], None)), (branch, plan(vec![(1283.0, 87.0)], Some((1283.0, 177.0))))].into_iter().collect();
+        line_up_arrows(&compiled, &mut layout, &mut plans, 40.0, &DesignTokens::default());
+        let trunk_path = edge_full_path(&compiled, &layout, trunk, &plans[&trunk]).unwrap();
+        let branch_path = edge_full_path(&compiled, &layout, branch, &plans[&branch]).unwrap();
+        // The trunk's last vertical leg before the dot, and the branch's first leg from it.
+        let rise = trunk_path.windows(2).find(|w| (w[0].0 - w[1].0).abs() < 0.5).expect("the trunk rises");
+        assert_eq!(branch_path[0], (rise[1].0, rise[1].1), "the dot stands off the trunk's turn: trunk {trunk_path:?}, branch {branch_path:?}");
+        assert_eq!(branch_path[1].0, rise[0].0, "the branch rises off the trunk's line: trunk {trunk_path:?}, branch {branch_path:?}");
+    }
 }

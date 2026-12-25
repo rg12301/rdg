@@ -4,9 +4,9 @@ name: dark
 mode: dark
 canvas: {background: "#020617", grid: "#1e293b"}
 text: {primary: "#f8fafc", muted: "#94a3b8", dim: "#475569"}
-title: {color: "#f8fafc", description_color: "#94a3b8"}
+title: {color: "#f8fafc", description_color: "#94a3b8", rule_color: "#273449"}
 node: {detail_color: "#94a3b8"}
-group: {fill_opacity: 0.07}
+group: {fill_opacity: 0.07, title_color: "#8090a5"}
 edge: {color: "#64748b"}
 edge_label: {color: "#94a3b8", background: "#020617"}
 badge: {fill: "#f8fafc", text: "#020617"}
@@ -26,6 +26,33 @@ edge_styles:
 sequence:
   lifeline: {color: "#475569"}
   activation: {fill: "@category", stroke: "#64748b"}
-  note: {fill: "#3f3a1c", stroke: "#a3872f", text: "#fde68a"}
+  note:
+    fill: "#3f3a1c"
+    stroke: "#a3872f"
+    text: "#fde68a"
+    # Kind notes take dark fills of their hue too, not light mode's pastels.
+    kinds:
+      info:    {fill: "#172554", stroke: "#3b82f6", text: "#bfdbfe"}
+      warning: {fill: "#422006", stroke: "#d97706", text: "#fde68a"}
+      error:   {fill: "#450a0a", stroke: "#dc2626", text: "#fecaca"}
+      success: {fill: "#052e16", stroke: "#16a34a", text: "#bbf7d0"}
   fragment: {stroke: "#64748b", tab_fill: "#1e293b", tab_text: "#f8fafc", guard_color: "#94a3b8"}
   divider: {color: "#334155"}
+chart:
+  palette: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+  sequential: ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]   # low recedes into the dark canvas
+  diverging: ["#338ced", "#383838", "#eb6263"]
+  other: "#545f6d"
+  axis: {color: "#64748b", label_color: "#94a3b8", title_color: "#94a3b8"}
+  grid: {color: "#1e293b"}
+  value_label: {color: "#f8fafc"}
+  gantt: {label_color: "#f8fafc", section_color: "#f8fafc", band: "#0b1426", weekend: "#131e33", milestone: "#f8fafc", arrow_color: "#64748b", today_color: "#94a3b8"}
+  timeline: {stem_color: "#334155", label_color: "#f8fafc", date_color: "#94a3b8", detail_color: "#94a3b8"}
+  legend: {color: "#94a3b8"}
+  quadrant: {name_color: "#94a3b8"}
+  tree: {fill: "#1a2436", tint: 0.24, line_color: "#64748b"}
+  gitgraph: {label_color: "#f8fafc", id_color: "#94a3b8", tag_fill: "#1e293b", tag_color: "#f8fafc", pick_color: "#64748b"}
+  venn: {opacity: 0.35}   # a quarter of a hue vanishes into the dark canvas
+  waterfall: {increase: "#338ced", decrease: "#eb6263", total: "#94a3b8"}
+  kanban: {lane: "#0b1426", card: "#1a2436", tag_tint: 0.3, priority: {low: "#64748b"}}
+  journey: {band: "#273449", ramp: ["#eb6263", "#924d4e", "#545f6d", "#356292", "#338ced"], line_color: "#64748b", card: "#1a2436"}

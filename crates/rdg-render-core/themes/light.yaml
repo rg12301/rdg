@@ -48,6 +48,7 @@ group:
   corner_radius: 10
   title_uppercase: false
   title_bold: true
+  title_color: "#525f73"   # captions read 4.5:1 on any group's tint, nested or coloured
   default_category: neutral
 
 # Node type → shape (card, cylinder, ellipse, diamond); unlisted types are cards.
@@ -123,6 +124,7 @@ categories:
 type_categories:
   client: frontend
   user: frontend
+  person: frontend
   browser: frontend
   frontend: frontend
   service: backend
@@ -147,6 +149,10 @@ type_categories:
   gateway: cloud
   api: cloud
   cdn: cloud
+  load_balancer: cloud
+  lb: cloud
+  dns: cloud
+  nat: cloud
   auth: security
   firewall: security
   external: external
@@ -161,7 +167,7 @@ edge_styles:
   call:          {}
   async:         {color: "@messagebus", dash: "6 4", head: open, head_fill: false, label: Async / event}
   data:          {color: "@database", width: 1.75, label: Data read/write}
-  stream:        {color: "@database", width: 1.75, label: Data read/write}
+  stream:        {color: "@database", width: 1.75, dash: "12 4", label: Stream}
   auth:          {color: "@security", dash: "4 3", label: Auth flow}
   error:         {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
   fallback:      {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
@@ -169,23 +175,80 @@ edge_styles:
   return:        {color: "#9aa3b2", dash: "4 4", head: open, head_fill: false}
   bidirectional: {tail: blockThin, tail_fill: true}
   bi:            {tail: blockThin, tail_fill: true}
-  one_to_many:   {head: ERmany, head_fill: false, tail: ERone, tail_fill: false}
+  # Crow's foot: each end states its minimum and maximum, the maximum at the table
+  # (docs section 100); the tail is the parent (`from`), the head the child.
+  one_to_many:   {head: ERmany, head_fill: false, tail: ERmandOne, tail_fill: false}
   many_to_many:  {head: ERmany, head_fill: false, tail: ERmany, tail_fill: false}
-  one_to_one:    {head: ERone, head_fill: false, tail: ERone, tail_fill: false}
-  zero_to_many:  {head: ERmany, head_fill: false, tail: ERzeroToOne, tail_fill: false}
+  one_to_one:    {head: ERmandOne, head_fill: false, tail: ERmandOne, tail_fill: false}
+  zero_to_many:  {head: ERzeroToMany, head_fill: false, tail: ERmandOne, tail_fill: false}
+  one_to_zero_or_one: {head: ERzeroToOne, head_fill: false, tail: ERmandOne, tail_fill: false}
   inheritance:   {head: block, head_fill: false}
   realization:   {head: block, head_fill: false, dash: "6 4"}
   composition:   {head: none, tail: diamond, tail_fill: true}
   aggregation:   {head: none, tail: diamond, tail_fill: false}
   dependency:    {head: open, head_fill: false, dash: "6 4"}
+  association:   {head: none}
+  directed_association: {head: open, head_fill: false}
 
 # Sequence diagrams.
 sequence:
   participant_gap: 32      # minimum gap between participant boxes
   message_gap: 20          # vertical room between messages, beyond their labels
+  # foot_heads repeats each participant's head under its lifeline. Absent (as here): only
+  # when the lifelines are over 800 px long; `foot_heads: true` always; `false` never.
   actor_types: [actor, user, person, human, customer]   # drawn as a stick figure
   lifeline: {color: "#9aa3b2", width: 1.25, dash: "6 6"}
   activation: {width: 10, fill: "@category", category_stroke: true, stroke: "#9aa3b2"}
   note: {fill: "#fef9c3", stroke: "#e2c55a", text: "#4a3f12", wrap_chars: 32}
   fragment: {stroke: "#8b95a5", width: 1.25, tab_fill: "#eef1f5", tab_text: "#111827", guard_color: "#5b6474", separator_dash: "6 4"}
   divider: {color: "#c3c9d3", width: 1, dash: null}
+  # Override, in sequence diagrams, the fields they set of the edge style of the same name
+  # (the rest, colour included, comes from edge_styles). UML (and Mermaid, PlantUML) draw
+  # an async message solid with an open head; dashed is a reply. `dash: null` is solid.
+  message_styles:
+    async: {dash: null, label: Async message}
+
+# Charts (bar, …). Palette slots are in a fixed order validated for colour-vision
+# deficiencies on this surface: never reorder them.
+chart:
+  palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+  sequential: ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+  diverging: ["#2370cd", "#efefef", "#dd3f40"]   # low, mid, high
+  other: "#9ca3af"     # an "Other" slice: a neutral grey outside the palette
+  hatch: false
+  hatch_spacing: 6
+  hatch_width: 1.25
+  plot: {width: 640, height: 360}   # inner plot; the canvas grows for labels
+  axis: {color: "#9aa3b2", width: 1, tick_length: 4, tick_spacing_x: 80, tick_spacing_y: 40, label_size: 11, label_color: "#5b6474", label_gap: 6, title_size: 11, title_color: "#5b6474"}
+  grid: {color: "#e3e7ed", width: 1}
+  bar: {max_thickness: 128, radius: 4, gap: 2, padding: 0.2}
+  line: {width: 2, marker_radius: 4, marker_ring: 2, max_markers: 12, area_opacity: 0.1, gap: 2, point_padding: 0.5, end_labels: 4, end_gap: 8, key_length: 12, key_gap: 4, leader_width: 1}
+  pie: {radius: 120, inner: 0.6, separator: 2, elbow: 12, run: 16, label_gap: 4, label_spacing: 2, center_size: 28, center_label_size: 11}
+  gantt: {row_height: 26, bar: 0.6, label_size: 12, label_color: "#111827", section_color: "#111827", label_gap: 12, indent: 12, band: "#eef1f5", weekend: "#e4e8ee", remainder: 0.3, milestone: "#111827", arrow_color: "#8792a2", arrow_width: 1, arrow_head: 5, arrow_stub: 8, arrow_halo: 2, today_color: "#5b6474", today_width: 1.5, today_dash: "4 3"}
+  timeline: {axis_width: 2, dot_radius: 5, dot_ring: 2, stem_color: "#c3c9d3", stem_width: 1, stem: 14, flag_gap: 6, level_gap: 10, label_spacing: 14, label_size: 12, label_color: "#111827", date_size: 11, date_color: "#5b6474", detail_size: 11, detail_color: "#5b6474", wrap: 34, period: 8, lane_gap: 6, stretch: 1.5}
+  value_label: {size: 11, color: "#111827", gap: 4, padding: 4, on_dark: "#ffffff", on_light: "#0b0b0b"}
+  legend: {swatch: 10, radius: 2, gap: 6, item_gap: 16, size: 11, color: "#5b6474"}
+  mindmap:
+    root: {size: 15, bold: true, padding_x: 16, padding_y: 9, radius: 999}   # a pill in text.primary
+    branch: {size: 13, bold: true, padding_x: 10, padding_y: 5, radius: 6}
+    topic: {size: 12, bold: false, padding_x: 4, padding_y: 2, radius: 0}
+    tint: 0.16
+    stroke_widths: [3, 2, 1.5]
+    level_gap: 44
+    sibling_gap: 6
+    cousin_gap: 14
+    branch_gap: 20
+    wrap_width: 192
+  sankey: {node_width: 24, node_padding: 8, link_opacity: 0.35, label_gap: 6, label_spacing: 2, link_edge: 1}
+  heatmap: {max_cell: 56, gap: 2, radius: 0, label_min_cell: 24, label_max_cells: 400, empty_dash: "3 2", legend_width: 200, legend_height: 10, legend_ticks: 5, legend_label_gap: 2}
+  treemap: {header: 18, gap: 2, padding: 4, label_size: 11, header_size: 11, leaf_tint: 0.6, inner_tint: 0.8}
+  point: {radius: 4, ring: 2, opacity: 0.85, bubble_max: 28, bubble_opacity: 0.7, max_series: 3, label_gap: 4, trend_width: 1.5, trend_dash: "6 4"}
+  quadrant: {size: 440, tint: 0.05, divider_width: 1.5, name_size: 12, name_color: "#5b6474", name_inset: 10}
+  tree: {fill: "#e8ecf1", tint: 0.18, radius: 6, padding_x: 12, padding_y: 8, min_width: 112, wrap_width: 192, label_size: 12, detail_size: 11, line_color: "#9aa3b2", line_width: 1.25, level_gap: 36, sibling_gap: 12, cousin_gap: 20, indent: 14, stack_gap: 8, max_width: 960, band: 6}
+  gitgraph: {dot: 6, ring: 2, line_width: 2.5, corner: 10, commit_gap: 36, lane_gap: 44, lane_width: 26, row_height: 28, label_gap: 6, label_spacing: 24, wrap: 24, label_size: 12, label_color: "#111827", id_color: "#5b6474", pill_size: 11, pill_pad_x: 6, pill_pad_y: 2, pill_gap: 4, branch_tint: 0.2, tag_fill: "#e3e7ed", tag_color: "#111827", pick_color: "#8792a2", pick_width: 1.25, pick_dash: "4 3", hatch_dash: "7 4"}
+  venn: {opacity: 0.25, ring: 2, name_size: 13, region_size: 12, gap: 8, padding: 4, hatch_dashes: ["6 4", "2 3"]}
+  radar: {radius: 160, ring_spacing: 40, fill_opacity: 0.15, label_size: 12, label_gap: 12, wrap_width: 132, tick_gap: 1}
+  waterfall: {increase: "#2370cd", decrease: "#dd3f40", total: "#6b7280"}
+  funnel: {row: 40, width: 480, first: 0.9, last: 0.45, column_gap: 16}
+  kanban: {lane: "#eceff3", lane_radius: 8, width: 248, gap: 12, padding: 10, name_size: 13, count_size: 12, card: "#ffffff", card_radius: 6, card_gap: 8, padding_x: 14, padding_y: 10, label_size: 12, meta_size: 11, row_gap: 6, tag_size: 10, tag_height: 18, tag_padding: 7, tag_gap: 4, tag_tint: 0.18, bar_width: 3, bar_inset: 5, priority: {urgent: "#dc3c3d", high: "#f18a59", medium: "#fbb315", low: "#9ca3af"}, over: "#dc3c3d"}
+  journey: {step_width: 128, step_gap: 8, section_gap: 12, band: "#d9dee6", band_padding: 7, name_size: 12, level_gap: 26, track_gap: 16, ramp: ["#dd3f40", "#e69797", "#c9ced6", "#89afde", "#2370cd"], dot_radius: 10, dot_ring: 2, score_size: 11, line_color: "#9aa3b2", line_width: 2, card: "#e8ecf1", card_radius: 6, padding_x: 8, padding_y: 8, label_size: 12, chip: 10, chip_gap: 4}

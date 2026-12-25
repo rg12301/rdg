@@ -16,8 +16,8 @@ use crate::html::format_html_label_with_details;
 use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, node_look};
-use rdg_render_core::theme::Theme;
+use rdg_render_core::look::{edge_look, group_look, message_label_color, node_look};
+use rdg_render_core::theme::{Theme, tint_over};
 
 pub fn render_sequence_drawio(
     compiled: &CompiledGraph,
@@ -27,6 +27,7 @@ pub fn render_sequence_drawio(
     background: Option<&str>,
     tokens: &DesignTokens,
 ) -> Result<String> {
+    let theme = &theme.for_sequence();
     let mut buf = Vec::with_capacity(4096);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
 
@@ -135,8 +136,9 @@ pub fn render_sequence_drawio(
     };
 
     // Participant groups.
+    let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
     for g in &seq.groups {
-        let gl = group_look(theme, &compiled.groups[g.group]);
+        let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let style = format!(
             "rounded=1;absoluteArcSize=1;arcSize={};html=1;whiteSpace=wrap;fillColor={};fillOpacity={};strokeColor={};strokeWidth={};{}verticalAlign=top;align=left;spacingLeft={};spacingTop={};fontFamily={};fontSize={};fontColor={};fontStyle={};connectable=0;",
             2.0 * gl.corner_radius,
@@ -164,19 +166,9 @@ pub fn render_sequence_drawio(
             fr.tab_h, fs.tab_fill, fs.stroke, fs.width, f.family, fs.tab_text, tokens.px(0.5)
         );
         write_vertex(&mut w, &format!("seq_frag_{i}"), &esc(&fr.kind), &style, (fr.x, fr.y, fr.w, fr.h))?;
-        if let Some(g) = &fr.label {
-            let text = format!("[{g}]");
-            let tw = text.chars().count() as f64 * cw + 4.0;
-            write_vertex(&mut w, &format!("seq_frag_{i}_guard"), &esc(&text), &text_style(&fs.guard_color, lbl, false, "left"), (fr.x + tab_w + tokens.px(0.75), fr.y, tw, fr.tab_h))?;
-        }
-        for (j, (sy, guard)) in fr.separators.iter().enumerate() {
+        for (j, (sy, _, _)) in fr.separators.iter().enumerate() {
             let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", fs.stroke, fs.width, dash_style(Some(&fs.separator_dash)));
             write_line(&mut w, &format!("seq_frag_{i}_sep_{j}"), "", &style, &[(fr.x, *sy), (fr.x + fr.w, *sy)], None)?;
-            if let Some(g) = guard {
-                let text = format!("[{g}]");
-                let tw = text.chars().count() as f64 * cw + 4.0;
-                write_vertex(&mut w, &format!("seq_frag_{i}_sep_{j}_guard"), &esc(&text), &text_style(&fs.guard_color, lbl, false, "left"), (fr.x + tokens.px(1.0), *sy + 1.0, tw, lh))?;
-            }
         }
     }
 
@@ -196,16 +188,19 @@ pub fn render_sequence_drawio(
         }
     }
 
-    // Lifelines (a destroyed one ends in an ✕).
+    // Lifelines (a destroyed one ends in an ✕); a participant's later stretches, after a
+    // branch that destroyed it, take ids `_2`, `_3`, ….
     let ls = &st.lifeline;
-    for l in &seq.lifelines {
+    for (i, l) in seq.lifelines.iter().enumerate() {
         let id = &compiled.graph[l.node].id;
+        let before = seq.lifelines[..i].iter().filter(|p| p.node == l.node).count();
+        let suffix = if before == 0 { String::new() } else { format!("_{}", before + 1) };
         let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ls.color, ls.width, dash_style(ls.dash.as_deref()));
-        write_line(&mut w, &format!("{id}_lifeline"), "", &style, &[(l.x, l.y0), (l.x, l.y1)], None)?;
+        write_line(&mut w, &format!("{id}_lifeline{suffix}"), "", &style, &[(l.x, l.y0), (l.x, l.y1)], None)?;
         if l.destroyed {
             let s = tokens.px(2.0);
             let style = format!("shape=umlDestroy;html=1;strokeWidth=2;strokeColor={};", theme.text.primary);
-            write_vertex(&mut w, &format!("{id}_destroy"), "", &style, (l.x - s / 2.0, l.y1 - s / 2.0, s, s))?;
+            write_vertex(&mut w, &format!("{id}_destroy{suffix}"), "", &style, (l.x - s / 2.0, l.y1 - s / 2.0, s, s))?;
         }
     }
 
@@ -213,20 +208,40 @@ pub fn render_sequence_drawio(
     for (i, a) in seq.activations.iter().enumerate() {
         let cat = node_look(theme, &compiled.graph[a.node]).stroke;
         let stroke = if st.activation.category_stroke { cat.clone() } else { st.activation.stroke.clone() };
-        let (fill, opacity) = if st.activation.fill == "@category" { (cat, "fillOpacity=28;") } else { (st.activation.fill.clone(), "") };
-        let style = format!("rounded=0;html=1;fillColor={fill};{opacity}strokeColor={stroke};strokeWidth=1.25;connectable=0;");
+        // A solid tint over the canvas, so the bar hides the lifeline under it.
+        let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
+        let style = format!("rounded=0;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.25;connectable=0;");
         write_vertex(&mut w, &format!("seq_activation_{i}"), "", &style, (a.x, a.y0, a.width, a.y1 - a.y0))?;
+    }
+
+    // Fragment guards, after the lifelines and bars so they draw over them, on the label
+    // background as message labels are (the layout set them clear of the bars). The cells
+    // keep their old offsets from the text x: the tab guard's a quarter unit left of it.
+    let guard_style = format!("{}labelBackgroundColor={};", text_style(&fs.guard_color, lbl, false, "left"), theme.edge_label.background);
+    for (i, fr) in seq.fragments.iter().enumerate() {
+        let tab = fr.label.as_ref().map(|g| (format!("seq_frag_{i}_guard"), g, (fr.label_x - tokens.px(0.25), fr.y, fr.tab_h)));
+        let seps = fr.separators.iter().enumerate().filter_map(|(j, (sy, g, x))| g.as_ref().map(|g| (format!("seq_frag_{i}_sep_{j}_guard"), g, (*x, *sy + 1.0, lh))));
+        for (id, g, (x, y, h)) in tab.into_iter().chain(seps) {
+            let text = format!("[{g}]");
+            let tw = text.chars().count() as f64 * cw + 4.0;
+            write_vertex(&mut w, &id, &esc(&text), &guard_style, (x, y, tw, h))?;
+        }
     }
 
     // Messages, their labels above the arrow (right of a self-call's loop).
     for msg in &seq.messages {
         let ed = &compiled.graph[msg.edge_idx];
-        let look = edge_look(theme, ed);
+        let mut look = edge_look(theme, ed);
+        look.label_color = Some(message_label_color(theme, &look));
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;
         let label_h = lines.len() as f64 * lh;
-        let style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        // Flow (docs sections 302 and 304): a dashed message marches from sender to receiver.
+        if compiled.interactive.flow && look.dash.is_some() {
+            style.push_str("flowAnimation=1;");
+        }
         let id = format!("msg_{}", msg.edge_idx.index());
         if msg.is_self_call {
             let right = msg.from_x.max(msg.to_x) + msg.loop_w;
@@ -240,7 +255,8 @@ pub fn render_sequence_drawio(
             let want = (right + tokens.px(0.75) + label_w / 2.0, msg.y + msg.loop_h / 2.0);
             write_line(&mut w, &id, &value, &format!("{style}align=center;"), &pts, Some((want.0 - mid_x, want.1 - mid_y)))?;
         } else {
-            let offset = (!lines.is_empty()).then_some((0.0, -(label_h / 2.0 + tokens.px(0.5))));
+            // draw.io anchors the label at the arrow's middle; the layout may have moved it.
+            let offset = (!lines.is_empty()).then_some((msg.label_x - (msg.from_x + msg.to_x) / 2.0, -(label_h / 2.0 + tokens.px(0.5))));
             write_line(&mut w, &id, &value, &style, &[(msg.from_x, msg.y), (msg.to_x, msg.y)], offset)?;
         }
     }
@@ -256,10 +272,11 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, &format!("seq_note_{i}"), &value, &style, (n.x, n.y, n.w, n.h))?;
     }
 
-    // Participants, on top.
-    for node_idx in compiled.graph.node_indices() {
+    // Participants, on top: the heads, then the ones repeated at the lifelines' feet.
+    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, compiled.graph[idx].id.clone())));
+    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, format!("{}_foot", compiled.graph[*idx].id)));
+    for (node_idx, nl, id) in heads.chain(feet) {
         let nd = &compiled.graph[node_idx];
-        let Some(nl) = layout.positions.get(&node_idx) else { continue };
         let look = node_look(theme, nd);
         if look.shape == "actor" {
             let fig = actor_figure_h(tokens) - tokens.px(0.5);
@@ -269,12 +286,12 @@ pub fn render_sequence_drawio(
                 look.stroke, f.family, f.node_title_size, look.title_color, tokens.px(0.5) - 2.0
             );
             let caption: Vec<String> = rdg_layout::node_lines(nd, tokens.wrap_chars_normal).iter().map(|l| esc(&l.text)).collect();
-            write_vertex(&mut w, &nd.id, &caption.join("<br/>"), &style, (nl.x + (nl.width - fw) / 2.0, nl.y, fw, fig))?;
+            write_vertex(&mut w, &id, &caption.join("<br/>"), &style, (nl.x + (nl.width - fw) / 2.0, nl.y, fw, fig))?;
             continue;
         }
         let style = node_style(theme, &look, 0.0);
         let value = format_html_label_with_details(nd, theme, &look, tokens, nd.icon.as_deref());
-        write_vertex(&mut w, &nd.id, &value, &style, (nl.x, nl.y, nl.width, nl.height))?;
+        write_vertex(&mut w, &id, &value, &style, (nl.x, nl.y, nl.width, nl.height))?;
     }
 
     if let Some(l) = &frame.legend {

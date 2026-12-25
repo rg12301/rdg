@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="907" height="598" viewBox="0 0 907 598" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" id="rdg-0e5d30f3" class="rdg" role="graphics-document" aria-roledescription="chart" data-lights="flow">
+  <defs><style>#rdg-0e5d30f3 :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}#rdg-0e5d30f3 :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid #111827;outline-offset:2px}#rdg-0e5d30f3.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}#rdg-0e5d30f3.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-tie,.rdg-legend-item):not(.rdg-on){opacity:.18}#rdg-0e5d30f3:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label,.rdg-tie):not(:hover,:focus){opacity:.18}@media (prefers-reduced-motion:no-preference){#rdg-0e5d30f3 :is(.rdg-mark,.rdg-label,.rdg-tie,.rdg-legend-item){transition:opacity .15s}}#rdg-0e5d30f3.rdg-js .rdg-mark[data-ways]{pointer-events:none;transition:none}#rdg-0e5d30f3 .rdg-up,#rdg-0e5d30f3 .rdg-up *{fill-opacity:0;stroke-opacity:0}#rdg-0e5d30f3 .rdg-box{fill:#f7f8fa;stroke:#5b6474}#rdg-0e5d30f3 .rdg-tip text{fill:#111827;font-size:12px}#rdg-0e5d30f3 .rdg-tip .rdg-value{font-size:13px;font-weight:bold;font-variant-numeric:tabular-nums}#rdg-0e5d30f3 .rdg-tip .rdg-muted{fill:#5b6474}</style><script><![CDATA[(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-0e5d30f3');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var L=R.dataset.lights=='series',T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,M=A('.rdg-mark,.rdg-label'),any=(a,b)=>ids(a).some(i=>b.indexOf(i)>=0),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});R.classList.add('rdg-js');R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],.rdg-mark:not([data-to]) path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));var walk=(s,L)=>{var b=new Set(),t={},u=new Set([s]),d=new Set(),e=new Set(),dfs=n=>{t['$'+n]=1;L.forEach(a=>{if(a[1]==n){var m=t['$'+a[2]];if(m==1)b.add(a[0]);else if(!m)dfs(a[2])}});t['$'+n]=2},up=n=>L.forEach(a=>{if(a[2]==n&&!b.has(a[0])){e.add(a[0]);if(!u.has(a[1])){u.add(a[1]);up(a[1])}}}),down=n=>L.forEach(a=>{if(a[1]==n){e.add(a[0]);if(!u.has(a[2])&&!d.has(a[2])){d.add(a[2]);down(a[2])}}});L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+a[1]])dfs(a[1])});up(s);down(s);return[[...u,...d],[...e]]},J=[].concat(...M.filter(g=>g.dataset.to).map(g=>{var d=g.dataset,t=ids(d.to);return ids(d.datum).map((k,i)=>[k,d.from,t[i],d.aside])})),reach=ds=>{var l=J.filter(e=>ds.indexOf(e[0])>=0),s=l[0]?'*':ds[0],r=walk(s,J.filter(e=>!e[3]||l.indexOf(e)>=0).map(e=>l.indexOf(e)<0?e:[e[0],s,e[2]]).concat(l[0]?[['*',l[0][1],s]]:[])),o=r[0].concat(r[1]);J.forEach(e=>{if(e[3]&&(e[1]==s||e[2]==s))o.push(e[0],e[1],e[2])});return o};M.forEach(g=>{var w=g.dataset.ways;if(w)w.split('|').forEach((p,i)=>{mk(Z,'polyline',{points:p.split(' ').slice(-2).join(' '),class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12}).dataset.datum=ids(g.dataset.datum)[i]})});A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),se=ids(d.series),up;if(!s)ds=reach(ds);up=M.filter(x=>s?any(x.dataset.series,se):any(x.dataset.datum,ds));up=up.filter(x=>{var w=x.dataset.ways,k=ids(x.dataset.datum),l=i=>ds.indexOf(k[i])>=0;if(!w||k.every((_,i)=>l(i)))return true;var p=x.querySelector('path').cloneNode();p.setAttribute('d',w.split('|').filter((_,i)=>l(i)).map(v=>'M'+v.replace(/ /g,'L')).join(''));T.appendChild(p)});if(!s)up.forEach(x=>se.push(...ids(x.dataset.series)));up=up.concat(A('.rdg-over'));R.classList.add('rdg-focus');A('.rdg-legend-item,.rdg-label:not([data-datum])').forEach(x=>{if(any(x.dataset.series,se)){x.classList.add('rdg-on');on.push(x)}});up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}var pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});R.addEventListener('pointermove',v=>{if(q&&Math.hypot(v.clientX-px,v.clientY-py)>8)drop()});['pointerup','pointercancel'].forEach(e=>R.addEventListener(e,drop));R.addEventListener('contextmenu',v=>{if(pt!='mouse'&&(q||held))v.preventDefault();else drop()});R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K(x)!=P?x:null)});R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});R.addEventListener('focusout',()=>{if(!P)clear()});R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-0e5d30f3');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var T=mk(R,'g',{class:'rdg-tip','pointer-events':'none','aria-hidden':'true'}),Q=mk(T,'g',{}),P=mk(T,'g',{}),VW=R.viewBox.baseVal.width,VH=R.viewBox.baseVal.height,key='',w,h,z,touch=false,box,max=Math.max,min=Math.min,hide=()=>{key=P.textContent=Q.textContent=''},open=k=>{hide();key=k;box=mk(P,'rect',{class:'rdg-box',rx:6})},size=(a,b)=>{w=a;h=b;box.setAttribute('width',w);box.setAttribute('height',h)},text=(s,x,y,c)=>{var t=mk(P,'text',{x:x,y:y,class:c});t.textContent=s;return t},wide=t=>t.getComputedTextLength(),swatch=(f,y)=>f.forEach(c=>mk(P,'rect',{x:10,y:y-10,width:10,height:10,rx:2,fill:c})),wrap=s=>s.split(' ').reduce((l,x)=>{var n=l.length-1;if(l[n]&&(l[n]+' '+x).length>40)l.push(x);else l[n]=l[n]?l[n]+' '+x:x;return l},['']),fit=()=>{var m=T.getScreenCTM();z=min(4,max(1,m?1/m.a:1),(VW-8)/w,(VH-8)/h)},keep=(v,n,N)=>max(4,min(v,N-n-4)),move=(x,y)=>P.setAttribute('transform','translate('+x+' '+y+') scale('+z+')'),pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-hit'):null;return x&&R.contains(x)?x:null};A('title').forEach(t=>t.remove());var M=A('.rdg-mark,.rdg-label'),kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),own=x=>{var d=x.dataset,l=M.filter(m=>(m.dataset.name||m.dataset.value)&&m.dataset.datum==d.datum);return l.indexOf(x)<0?l.find(m=>m.dataset.series==d.series)||l[0]:x},paints=x=>{var l=kids(x).filter(s=>s.localName!='text'),of=a=>l.map(s=>s.getAttribute(a)).filter(c=>c&&c!='none'),f=of('fill');return f.length?f.slice(0,1).concat(f.slice(1).filter(c=>c.slice(0,4)=='url(').slice(0,1)):of('stroke').slice(0,1)},hides=(x,y,W,H,l)=>l.some(s=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,fill=s.getAttribute('fill')!='none',i,j,q;if(x>b.x+b.width+r||x+W<b.x-r||y>b.y+b.height+r||y+H<b.y-r)return false;if(!s.isPointInFill)return true;for(i=0;i<9;i++)for(j=0;j<5;j++){q=new DOMPoint(x+W*i/8,y+H*j/4);if(fill&&s.isPointInFill(q)||s.isPointInStroke(q))return true}return false}),put=(b,l)=>{fit();var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),near,at,d;for(d=12*z;d<=96*z&&!at;d+=12*z)[[x,b[1]-d-H],[b[2]+d,y],[b[0]-d-W,y],[x,b[3]+d]].forEach(p=>{if(!at&&p[0]>3.9&&p[1]>3.9&&p[0]+W<VW-3.9&&p[1]+H<VH-3.9){near=near||p;if(!hides(p[0],p[1],W,H,l))at=p}});at=at||near||[x,y];move(at[0],at[1])},mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l);return true},point=(e,p)=>{var m=e&&own(e);return m&&mark(m,[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},focus=t=>{var e=pick(t),m=e&&own(e),b=m&&m.getBBox();return m&&mark(m,[b.x,b.y,b.x+b.width,b.y+b.height],kids(m))};var at=v=>{var c=T.getScreenCTM();if(c&&!point(pick(v.target),new DOMPoint(v.clientX,v.clientY).matrixTransform(c.inverse())))hide()};R.addEventListener('pointerdown',v=>{touch=v.pointerType=='touch'});R.addEventListener('pointermove',v=>{if(v.pointerType!='touch')at(v)});R.addEventListener('pointerleave',v=>{if(v.pointerType!='touch')hide()});R.addEventListener('click',v=>{if(touch)at(v)});R.addEventListener('focusin',v=>{if(v.target.matches(':focus-visible'))focus(v.target)});R.addEventListener('focusout',hide);document.addEventListener('pointerdown',v=>{if(!R.contains(v.target))hide()});document.addEventListener('keydown',v=>{if(v.key=='Escape')hide()});}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();]]></script></defs>
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Opening the Leith store</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">The fit-out and the hiring run side by side and meet at the soft opening.</text>
+  <line x1="24" y1="84" x2="882" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="24.2" y="154" width="806.8" height="130" fill="#eef1f5"/>
+  <rect x="24.2" y="388" width="806.8" height="104" fill="#eef1f5"/>
+  <line x1="191" y1="150" x2="191" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="262.11" y1="150" x2="262.11" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="333.22" y1="150" x2="333.22" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="404.33" y1="150" x2="404.33" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="475.44" y1="150" x2="475.44" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="546.56" y1="150" x2="546.56" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="617.67" y1="150" x2="617.67" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="688.78" y1="150" x2="688.78" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="759.89" y1="150" x2="759.89" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="831" y1="150" x2="831" y2="570" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="191" y1="154" x2="831" y2="154" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="191" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Jan 11</text>
+  <text x="262.11" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Jan 18</text>
+  <text x="333.22" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Jan 25</text>
+  <text x="404.33" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Feb 1</text>
+  <text x="475.44" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Feb 8</text>
+  <text x="546.56" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Feb 15</text>
+  <text x="617.67" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Feb 22</text>
+  <text x="688.78" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Mar 1</text>
+  <text x="759.89" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Mar 8</text>
+  <text x="831" y="144" text-anchor="middle" font-size="11" fill="#5b6474">Mar 15</text>
+  <line x1="404.33" y1="108.3" x2="404.33" y2="129.15" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="688.78" y1="108.3" x2="688.78" y2="129.15" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="194" y="123.15" text-anchor="start" font-size="11" fill="#5b6474">Jan 2027</text>
+  <text x="407.33" y="123.15" text-anchor="start" font-size="11" fill="#5b6474">Feb</text>
+  <text x="691.78" y="123.15" text-anchor="start" font-size="11" fill="#5b6474">Mar</text>
+  <g class="rdg-mark" data-datum="0" data-series="0" data-name="Sign the lease" data-value="Jan 11, 2027" tabindex="0" role="graphics-symbol" aria-label="Sign the lease · Jan 11, 2027">
+    <g>
+      <title>Sign the lease · Jan 11, 2027</title>
+      <polygon points="191,185.2 198.8,193 191,200.8 183.2,193" fill="#111827"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="1" data-series="0" data-name="Permits" data-value="Jan 11, 2027, 14d" tabindex="0" role="graphics-symbol" aria-label="Permits · Jan 11, 2027, 14d">
+    <g>
+      <title>Permits · Jan 11, 2027, 14d</title>
+      <rect x="191" y="211.2" width="142.22" height="15.6" rx="4" fill="#257de0"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="2" data-series="0" data-name="Fit-out" data-value="Jan 25, 2027, 28d" tabindex="0" role="graphics-symbol" aria-label="Fit-out · Jan 25, 2027, 28d">
+    <g>
+      <title>Fit-out · Jan 25, 2027, 28d</title>
+      <rect x="333.22" y="237.2" width="284.44" height="15.6" rx="4" fill="#257de0"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="3" data-series="0" data-name="Safety inspection" data-value="Feb 22, 2027, 3d" tabindex="0" role="graphics-symbol" aria-label="Safety inspection · Feb 22, 2027, 3d">
+    <g>
+      <title>Safety inspection · Feb 22, 2027, 3d</title>
+      <rect x="617.67" y="263.2" width="30.48" height="15.6" rx="4" fill="#257de0"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="4" data-series="1" data-name="Hire the manager" data-value="Jan 11, 2027, 21d" tabindex="0" role="graphics-symbol" aria-label="Hire the manager · Jan 11, 2027, 21d">
+    <g>
+      <title>Hire the manager · Jan 11, 2027, 21d</title>
+      <rect x="191" y="315.2" width="213.33" height="15.6" rx="4" fill="#f47230"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="5" data-series="1" data-name="Hire the staff" data-value="Feb 1, 2027, 21d" tabindex="0" role="graphics-symbol" aria-label="Hire the staff · Feb 1, 2027, 21d">
+    <g>
+      <title>Hire the staff · Feb 1, 2027, 21d</title>
+      <rect x="404.33" y="341.2" width="213.33" height="15.6" rx="4" fill="#f47230"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="6" data-series="1" data-name="Training" data-value="Feb 22, 2027, 7d" tabindex="0" role="graphics-symbol" aria-label="Training · Feb 22, 2027, 7d">
+    <g>
+      <title>Training · Feb 22, 2027, 7d</title>
+      <rect x="617.67" y="367.2" width="71.11" height="15.6" rx="4" fill="#f47230"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="7" data-series="2" data-name="Choose the range" data-value="Jan 18, 2027, 14d" tabindex="0" role="graphics-symbol" aria-label="Choose the range · Jan 18, 2027, 14d">
+    <g>
+      <title>Choose the range · Jan 18, 2027, 14d</title>
+      <rect x="262.11" y="419.2" width="142.22" height="15.6" rx="4" fill="#00b894"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="8" data-series="2" data-name="Orders and delivery" data-value="Feb 1, 2027, 35d" tabindex="0" role="graphics-symbol" aria-label="Orders and delivery · Feb 1, 2027, 35d">
+    <g>
+      <title>Orders and delivery · Feb 1, 2027, 35d</title>
+      <rect x="404.33" y="445.2" width="355.56" height="15.6" rx="4" fill="#00b894"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="9" data-series="2" data-name="Fill the shelves" data-value="Mar 8, 2027, 4d" tabindex="0" role="graphics-symbol" aria-label="Fill the shelves · Mar 8, 2027, 4d">
+    <g>
+      <title>Fill the shelves · Mar 8, 2027, 4d</title>
+      <rect x="759.89" y="471.2" width="40.63" height="15.6" rx="4" fill="#00b894"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="10" data-series="3" data-name="Soft opening" data-value="Mar 12, 2027, 3d" tabindex="0" role="graphics-symbol" aria-label="Soft opening · Mar 12, 2027, 3d">
+    <g>
+      <title>Soft opening · Mar 12, 2027, 3d</title>
+      <rect x="800.52" y="523.2" width="30.48" height="15.6" rx="4" fill="#f2a600"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="11" data-series="3" data-name="Doors open" data-value="Mar 15, 2027" tabindex="0" role="graphics-symbol" aria-label="Doors open · Mar 15, 2027">
+    <g>
+      <title>Doors open · Mar 15, 2027</title>
+      <polygon points="831,549.2 838.8,557 831,564.8 823.2,557" fill="#111827"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="13" data-from="0" data-to="1">
+    <polyline points="191,200.8 191,206 183,206 183,219 186,219" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M191 219L186 222L186 216Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="14" data-from="1" data-to="2">
+    <polyline points="325.22,226.8 325.22,245 328.22,245" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M333.22 245L328.22 248L328.22 242Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="15" data-from="2" data-to="3">
+    <polyline points="609.67,252.8 609.67,271 612.67,271" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M617.67 271L612.67 274L612.67 268Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="16" data-from="0" data-to="4">
+    <polyline points="191,200.8 191,206 183,206 183,323 186,323" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M191 323L186 326L186 320Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="17" data-from="4" data-to="5">
+    <polyline points="396.33,330.8 396.33,349 399.33,349" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M404.33 349L399.33 352L399.33 346Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="18" data-from="5" data-to="6">
+    <polyline points="609.67,356.8 609.67,375 612.67,375" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M617.67 375L612.67 378L612.67 372Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="19" data-from="7" data-to="8">
+    <polyline points="396.33,434.8 396.33,453 399.33,453" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M404.33 453L399.33 456L399.33 450Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="20" data-from="8" data-to="9">
+    <polyline points="751.89,460.8 751.89,479 754.89,479" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M759.89 479L754.89 482L754.89 476Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="21" data-from="3" data-to="9">
+    <polyline points="648.14,271 767.89,271 767.89,466.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M767.89 471.2L764.89 466.2L770.89 466.2Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="22" data-from="9" data-to="10">
+    <polyline points="792.52,486.8 792.52,531 795.52,531" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M800.52 531L795.52 534L795.52 528Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="23" data-from="6" data-to="10">
+    <polyline points="688.78,375 808.52,375 808.52,518.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M808.52 523.2L805.52 518.2L811.52 518.2Z" fill="#8792a2"/>
+  </g>
+  <g class="rdg-mark" data-datum="24" data-from="10" data-to="11">
+    <polyline points="831,538.8 831,544.2" fill="none" stroke="#8792a2" stroke-width="1"/>
+    <path d="M831 549.2L828 544.2L834 544.2Z" fill="#8792a2"/>
+  </g>
+  <text x="30.2" y="171.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Premises</text>
+  <g class="rdg-label" data-datum="0" data-series="0">
+    <text x="179" y="197.54" text-anchor="end" font-size="12" fill="#111827">Sign the lease</text>
+  </g>
+  <g class="rdg-label" data-datum="1" data-series="0">
+    <text x="179" y="223.54" text-anchor="end" font-size="12" fill="#111827">Permits</text>
+  </g>
+  <g class="rdg-label" data-datum="2" data-series="0">
+    <text x="179" y="249.54" text-anchor="end" font-size="12" fill="#111827">Fit-out</text>
+  </g>
+  <g class="rdg-label" data-datum="3" data-series="0">
+    <text x="179" y="275.54" text-anchor="end" font-size="12" fill="#111827">Safety inspection</text>
+  </g>
+  <text x="30.2" y="301.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Team</text>
+  <g class="rdg-label" data-datum="4" data-series="1">
+    <text x="179" y="327.54" text-anchor="end" font-size="12" fill="#111827">Hire the manager</text>
+  </g>
+  <g class="rdg-label" data-datum="5" data-series="1">
+    <text x="179" y="353.54" text-anchor="end" font-size="12" fill="#111827">Hire the staff</text>
+  </g>
+  <g class="rdg-label" data-datum="6" data-series="1">
+    <text x="179" y="379.54" text-anchor="end" font-size="12" fill="#111827">Training</text>
+  </g>
+  <text x="30.2" y="405.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Stock</text>
+  <g class="rdg-label" data-datum="7" data-series="2">
+    <text x="179" y="431.54" text-anchor="end" font-size="12" fill="#111827">Choose the range</text>
+  </g>
+  <g class="rdg-label" data-datum="8" data-series="2">
+    <text x="179" y="457.54" text-anchor="end" font-size="12" fill="#111827">Orders and delivery</text>
+  </g>
+  <g class="rdg-label" data-datum="9" data-series="2">
+    <text x="179" y="483.54" text-anchor="end" font-size="12" fill="#111827">Fill the shelves</text>
+  </g>
+  <text x="30.2" y="509.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Opening</text>
+  <g class="rdg-label" data-datum="10" data-series="3">
+    <text x="179" y="535.54" text-anchor="end" font-size="12" fill="#111827">Soft opening</text>
+  </g>
+  <g class="rdg-label" data-datum="11" data-series="3">
+    <text x="179" y="561.54" text-anchor="end" font-size="12" fill="#111827">Doors open</text>
+  </g>
+  <g class="rdg-label" data-datum="0" data-series="0">
+    <text x="202.8" y="197.16" text-anchor="start" font-size="11" fill="#5b6474">Jan 11</text>
+  </g>
+  <g class="rdg-label" data-datum="11" data-series="3">
+    <text x="842.8" y="561.16" text-anchor="start" font-size="11" fill="#5b6474">Mar 15</text>
+  </g>
+</svg>

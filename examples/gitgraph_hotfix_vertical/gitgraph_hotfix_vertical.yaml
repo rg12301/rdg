@@ -1,0 +1,12 @@
+diagram_type: gitgraph
+title: Patching 1.4 while 1.5 moves on
+orientation: vertical
+commits:
+  - {branch: main, id: 1d4e7a2, message: Ship 1.4}
+  - {branch: release/1.4, id: 8b3f0c6, message: Freeze 1.4 for QA, tag: v1.4.0}
+  - {branch: main, id: 5a9c1e4, message: Fix crash on empty config}
+  - {branch: feature/search, id: e27d9b0, message: Add search index}
+  - {cherry_pick: 5a9c1e4, branch: release/1.4, tag: v1.4.1}
+  - {branch: feature/search, id: 0f6a3d8, message: Rank results by recency, type: highlight}
+  - {merge: feature/search, into: main}
+  - {id: 9c4b2f1, message: Revert recency ranking, type: reverse}

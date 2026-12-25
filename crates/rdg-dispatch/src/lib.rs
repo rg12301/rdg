@@ -172,23 +172,23 @@ pub struct AlgorithmDecision {
 /// 1. `node_count > `[`DesignTokens::massive_node_threshold`] → `ForceDirected`. A hard safety valve:
 ///    regardless of shape, a graph this large cannot be laid out hierarchically in
 ///    reasonable time or produce a legible result.
-/// 2. else `component_count > 1` without groups → `FCose`. (With groups, the tiered
-///    group layout ranks the groups themselves, so a group or node unconnected to the
-///    rest simply takes its own slot — it stays on `Sugiyama`.) Genuinely disconnected structure is the one
-///    shape `Sugiyama` (and its compound-grid variant) has **no** handling for at all —
-///    it assumes a single connected structure to rank. This is deliberately narrower
-///    than "has compound structure": a real-fixture regression surfaced during
-///    verification showed that routing every grouped-but-connected diagram to `FCose`
-///    made things *worse* — `Sugiyama`'s existing compound grid-search (a mature,
-///    already-proven discrete placement search) handles ordinary flat visual groups
-///    on a connected graph better than the spring embedder does, so those diagrams
-///    stay on `Sugiyama`, which still applies its own compound-aware layout internally
-///    when groups are present. `FCose` is reserved for the case nothing else covers.
-/// 3. else `is_dense` → `ForceDirected`. Dense but not massive is still a poor fit for
-///    layered ranking (too many crossing long edges).
+/// 2. Disconnection alone does not leave the layered layout: a graph of several
+///    components stays on `Sugiyama`, which ranks each component in its own layers
+///    side by side (a node with no arrows simply takes a slot, and many such nodes
+///    fill a block of rows after the flow), exactly as the grouped case already does.
+///    This once sent every disconnected graph without groups to `FCose`, on the
+///    premise that `Sugiyama` had no handling for disconnected structure; measured
+///    on rendered pictures that premise no longer held, and the spring embedder cost
+///    the structure itself: one unconnected enum in a class diagram turned the whole
+///    hierarchy over (superclasses under subclasses, inheritance arrows entering from
+///    the side), two separate flows drew arrows pointing up, and one unconnected tile
+///    took an architecture diagram's flow direction away (docs/layout-rules.md
+///    section 103). `FCose` stays available through `--layout fcose`.
+/// 3. else `is_dense` → layered with ranks capped at about √n nodes (a compact block
+///    rather than a long chain).
 /// 4. else → `Sugiyama`. The common case: a dependency DAG or chronological process
-///    flow, which is what the vast majority of `rdg` diagrams are — including grouped
-///    ones, per point 2 above.
+///    flow, which is what the vast majority of `rdg` diagrams are — grouped or not,
+///    connected or not.
 ///
 /// Routing is decided independently of the framework, based only on obstacle density
 /// (`node_count`), since it governs edge routing cost regardless of how nodes were
@@ -202,14 +202,6 @@ pub fn dispatch(sig: &TopologySignature, tokens: &DesignTokens) -> AlgorithmDeci
             sig.node_count, tokens.massive_node_threshold
         ));
         LayoutFramework::ForceDirected
-    } else if sig.component_count > 1 && !sig.has_compound_structure {
-        steps.push(format!(
-            "graph has {} disconnected components — bridging with dummy nodes",
-            sig.component_count
-        ));
-        steps.push("spectral draft layout (classical MDS) + convex-hull-constrained relaxation"
-            .into());
-        LayoutFramework::FCose
     } else if sig.is_dense {
         steps.push(format!(
             "density {:.2} edges/node exceeds {:.1} — layered with ranks capped at about √n nodes (a compact block, not a chain)",
@@ -224,6 +216,9 @@ pub fn dispatch(sig: &TopologySignature, tokens: &DesignTokens) -> AlgorithmDeci
         });
         if sig.has_compound_structure {
             steps.push("visual groups present — tiered group layout applied".into());
+        }
+        if sig.component_count > 1 {
+            steps.push(format!("{} disconnected components — each ranked in its own layers, side by side", sig.component_count));
         }
         LayoutFramework::Sugiyama
     };
@@ -413,10 +408,15 @@ mod tests {
     }
 
     #[test]
-    fn test_dispatch_multi_component_dispatches_fcose() {
+    fn test_dispatch_disconnected_graph_stays_layered() {
+        // Disconnection alone is no reason to leave the layered layout: the spring
+        // embedder turned a class hierarchy over for one stray enum and pointed a
+        // flow's arrows up, while `Sugiyama` ranks each component in its own layers
+        // (docs/layout-rules.md section 103).
         let sig = signature(10, 8, false, false, false, false, 3);
         let decision = dispatch(&sig, &DesignTokens::default());
-        assert_eq!(decision.framework, LayoutFramework::FCose);
+        assert_eq!(decision.framework, LayoutFramework::Sugiyama);
+        assert!(decision.preprocessing_steps.iter().any(|s| s.contains("3 disconnected components")), "{:?}", decision.preprocessing_steps);
     }
 
     #[test]

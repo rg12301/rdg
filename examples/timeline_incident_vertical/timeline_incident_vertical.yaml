@@ -1,0 +1,16 @@
+# An incident, minute by minute, down the page. Times of day name their date
+# once; the period is the time the checkout was degraded.
+diagram_type: timeline
+direction: vertical
+title: Checkout outage, March 14
+description: Payment provider timeouts after a certificate rotation.
+events:
+  - {date: 2026-03-14T02:05, label: Error rate alert fires, detail: 5xx on /checkout above 2% for 3 minutes}
+  - {date: 2026-03-14T02:09, label: On-call acknowledges}
+  - {date: 2026-03-14T02:10, end: 2026-03-14T02:52, label: Checkout degraded, detail: About one payment in four failed}
+  - {date: 2026-03-14T02:16, label: Incident declared, detail: "SEV-2, incident channel opened"}
+  - {date: 2026-03-14T02:24, label: Cause found, detail: The provider's new certificate chain was not trusted}
+  - {date: 2026-03-14T02:31, label: Trust store patched on one canary}
+  - {date: 2026-03-14T02:38, label: Rollout to every pod}
+  - {date: 2026-03-14T02:52, label: Error rate back to normal}
+  - {date: 2026-03-14T03:20, label: Incident resolved, detail: Postmortem scheduled for Monday}
