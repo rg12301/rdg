@@ -483,6 +483,52 @@ pub enum LegendItem {
     Edge { label: String, look: ResolvedEdge },
 }
 
+/// Space between a legend mark's ink and its word, px.
+pub const LEGEND_WORD_GAP: f64 = 8.0;
+
+impl LegendItem {
+    /// Where the ink of the entry's mark starts, from the left of the shape both writers
+    /// draw, and how wide it is: a stroke reaches past its shape, a glyph's drawing and a
+    /// dashed line stop short of theirs. Rows are set from ink to ink.
+    pub fn mark_ink(&self) -> (f64, f64) {
+        match self {
+            LegendItem::Category { glyph: Some(_), solid: true, .. } => (0.0, 18.0),
+            LegendItem::Category { glyph: Some(key), .. } => {
+                let xs = || rdg_icons::icon_outline(key, rdg_icons::IconStyle::Mono("#000000")).into_iter().flat_map(|(a, b)| [a.0, b.0]);
+                let (x0, x1) = (xs().fold(1.0, f64::min).max(0.0), xs().fold(0.0, f64::max).min(1.0));
+                if x0 < x1 { (16.0 * x0, 16.0 * (x1 - x0)) } else { (0.0, 16.0) }
+            }
+            // An 18 x 16 rhombus: its stroke's sharp corners reach furthest.
+            LegendItem::Category { diamond: true, solid: false, .. } => {
+                let out = 0.625 * 9.0_f64.hypot(8.0) / 8.0;
+                (-out, 18.0 + 2.0 * out)
+            }
+            LegendItem::Category { solid: true, .. } => (0.0, 14.0),
+            LegendItem::Category { .. } => (-0.625, 14.0),
+            LegendItem::Edge { look, .. } => (0.0, dash_ink(look.dash.as_deref(), 22.0)),
+        }
+    }
+}
+
+/// Where the last dash of a line `len` long ends.
+fn dash_ink(dash: Option<&str>, len: f64) -> f64 {
+    let marks: Vec<f64> = dash.unwrap_or_default().split_whitespace().filter_map(|v| v.parse().ok()).collect();
+    if marks.iter().sum::<f64>() <= 0.0 {
+        return len;
+    }
+    let (mut x, mut ink) = (0.0, 0.0);
+    for (i, m) in marks.iter().cycle().enumerate() {
+        x += m;
+        if i % 2 == 0 {
+            ink = x;
+        }
+        if x >= len {
+            break;
+        }
+    }
+    ink.min(len)
+}
+
 /// What an arrow drawn in the theme's plain line means in an architecture diagram: the
 /// legend's name for it.
 const PLAIN_ARROW: &str = "Call / request";
@@ -748,7 +794,7 @@ pub fn legend_rows<'a>(items: &'a [LegendItem], theme: &Theme, tokens: &DesignTo
         let label = match it {
             LegendItem::Category { label, .. } | LegendItem::Edge { label, .. } => label,
         };
-        let w = 30.0 + tokens.text_width(label, theme.font.edge_label_size, false) + tokens.px(LEGEND_ITEM_GAP);
+        let w = it.mark_ink().1 + LEGEND_WORD_GAP + tokens.text_width(label, theme.font.edge_label_size, false) + tokens.px(LEGEND_ITEM_GAP);
         if x + w > max_width && !rows.last().unwrap().is_empty() {
             rows.push(Vec::new());
             x = 0.0;

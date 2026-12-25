@@ -27,7 +27,7 @@ use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
+use rdg_render_core::look::{LEGEND_WORD_GAP, LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -1167,6 +1167,9 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
         let mut x = align.line_x(x0, block_w, legend_row_width(row, tokens));
         for (k, (it, width)) in row.iter().enumerate() {
             let mid = y + row_h / 2.0;
+            let (ink_x, ink_w) = it.mark_ink();
+            // Where the mark's shape goes for its ink to start at `x`.
+            let mx = x - ink_x;
             if keys {
                 let (attr, key, label) = match it {
                     LegendItem::Category { key, label, .. } => ("data-category", key, label),
@@ -1180,31 +1183,31 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
                         // Colours alone would not tell the swatches apart: a small tile
                         // with its glyph, or the glyph in the category's ink.
                         let (ink, gx, gs) = if *solid {
-                            el(w, "rect", &[("x", f1(x + 2.0)), ("y", f1(mid - 9.0)), ("width", "18".into()), ("height", "18".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
-                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                            el(w, "rect", &[("x", f1(mx)), ("y", f1(mid - 9.0)), ("width", "18".into()), ("height", "18".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                            (theme.canvas.background.as_str(), mx + 3.0, 12.0)
                         } else {
-                            (stroke.as_str(), x + 3.0, 16.0)
+                            (stroke.as_str(), mx, 16.0)
                         };
                         if let Some(m) = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Mono(ink), gx, mid - gs / 2.0, gs, &format!("legend{r}-{k}-")) {
                             w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                         }
                     } else if *solid {
-                        el(w, "rect", &[("x", f1(x + 4.0)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                        el(w, "rect", &[("x", f1(mx)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
                     } else if *diamond {
                         // The category's nodes are decisions that show no glyph: their shape.
-                        let points = format!("{},{} {},{} {},{} {},{}", f1(x + 11.0), f1(mid - 8.0), f1(x + 20.0), f1(mid), f1(x + 11.0), f1(mid + 8.0), f1(x + 2.0), f1(mid));
+                        let points = format!("{},{} {},{} {},{} {},{}", f1(mx + 9.0), f1(mid - 8.0), f1(mx + 18.0), f1(mid), f1(mx + 9.0), f1(mid + 8.0), f1(mx), f1(mid));
                         el(w, "polygon", &[("points", points), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())])?;
                     } else {
                         el(
                             w,
                             "rect",
-                            &[("x", f1(x)), ("y", f1(mid - 7.0)), ("width", "22".into()), ("height", "14".into()), ("rx", "3".into()), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())],
+                            &[("x", f1(mx)), ("y", f1(mid - 6.375)), ("width", "12.75".into()), ("height", "12.75".into()), ("rx", "3".into()), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())],
                         )?;
                     }
                     label
                 }
                 LegendItem::Edge { label, look } => {
-                    let mut a = vec![("x1", f1(x)), ("y1", f1(mid)), ("x2", f1(x + 22.0)), ("y2", f1(mid)), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
+                    let mut a = vec![("x1", f1(mx)), ("y1", f1(mid)), ("x2", f1(mx + 22.0)), ("y2", f1(mid)), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
                     a.extend(dash_attr(look.dash.as_deref()));
                     el(w, "line", &a)?;
                     label
@@ -1212,7 +1215,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
             };
             text_el(
                 w,
-                &[("x", f1(x + 30.0)), ("y", f1(mid + f.edge_label_size * 0.35)), ("font-size", format!("{}", f.edge_label_size)), ("fill", theme.text.muted.clone())],
+                &[("x", f1(x + ink_w + LEGEND_WORD_GAP)), ("y", f1(mid + f.edge_label_size * 0.35)), ("font-size", format!("{}", f.edge_label_size)), ("fill", theme.text.muted.clone())],
                 label,
             )?;
             if keys {
@@ -2093,6 +2096,61 @@ mod tests {
     fn legend_entries(xml: &str) -> Vec<&str> {
         let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
         legend.split("</text>").filter_map(|c| c.rsplit('>').next()).filter(|t| !t.is_empty()).skip(1).collect()
+    }
+
+    #[test]
+    fn a_legends_marks_start_on_its_left_line_and_stand_one_gap_from_their_words() {
+        // Tiles, outlined boxes, a decision's diamond, solid and dashed lines, one of them
+        // ("4 4") with a gap at its sample's end; on one row and on several.
+        let arch = KEYED.replace("{from: web, to: api}", "{from: web, to: api}, {from: q, to: api, edge_style: data}, {from: api, to: web, edge_style: return}");
+        let boxes = format!("diagram_type: flowchart\n{}", arch.replace("display: tile}", "display: tile}, {id: d, title: Paid?, type: decision}"));
+        let mut kinds = HashSet::new();
+        for (theme, yaml) in ["light", "mono-light", "classic"].into_iter().flat_map(|t| [(t, &arch), (t, &boxes)]) {
+            let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+            let mut tokens = DesignTokens::default();
+            let look = Theme::builtin(theme).unwrap();
+            look.apply_to_tokens(&mut tokens);
+            let num = |a: &HashMap<String, String>, k: &str| a.get(k).map_or(0.0, |v| v.parse::<f64>().unwrap());
+            let texts = xml.matches("<text").count() - xml[xml.find(">Legend</text>").expect("a legend")..].matches("<text").count();
+            let els = elements(&xml);
+            let head = els.iter().enumerate().filter(|(_, (n, _))| n == "text").nth(texts - 1).expect("the heading").0;
+            let left = num(&els[head].1, "x");
+            // The first shape before a word is its mark: a tile, not the glyph drawn on it.
+            let mut mark: Option<Option<(f64, f64)>> = None;
+            let (mut word_end, mut row) = (left, 0.0);
+            let mut words = legend_entries(&xml).into_iter();
+            for (name, a) in &els[head + 1..] {
+                let ink = match name.as_str() {
+                    // A bare glyph's ink is its own drawing: `mark_ink` knows it.
+                    "svg" => None,
+                    "rect" => Some((num(a, "x") - num(a, "stroke-width") / 2.0, num(a, "x") + num(a, "width") + num(a, "stroke-width") / 2.0)),
+                    "line" if words.len() > 0 => Some((num(a, "x1"), num(a, "x2") - if a.get("stroke-dasharray").is_some_and(|d| d == "4 4") { 2.0 } else { 0.0 })),
+                    "polygon" => {
+                        let xs: Vec<f64> = a["points"].split(' ').map(|p| p.split_once(',').unwrap().0.parse().unwrap()).collect();
+                        Some((xs[3] - 0.94, xs[1] + 0.94))
+                    }
+                    "text" => {
+                        let word = words.next().expect("an entry");
+                        let new_row = (num(a, "y") - row).abs() > 1.0;
+                        if let Some((x0, x1)) = mark.take().flatten() {
+                            let from = if new_row { left } else { word_end + tokens.px(2.5) };
+                            assert!((x0 - from).abs() < 0.2, "{theme}: `{word}`'s mark starts at {x0}, not {from}");
+                            assert!((num(a, "x") - x1 - 8.0).abs() < 0.2, "{theme}: `{word}` is {} from its mark", num(a, "x") - x1);
+                        }
+                        row = num(a, "y");
+                        word_end = num(a, "x") + tokens.text_width(word, look.font.edge_label_size, false);
+                        continue;
+                    }
+                    _ => continue,
+                };
+                if mark.is_none() {
+                    kinds.insert(name.clone());
+                    mark = Some(ink);
+                }
+            }
+            assert_eq!(words.len(), 0, "{theme}: every entry seen");
+        }
+        assert_eq!(kinds.len(), 4, "boxes, lines, a diamond and a glyph: {kinds:?}");
     }
 
     #[test]

@@ -88,19 +88,19 @@
   <rect x="620.0" y="1367.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="647.0" y="1378.5" text-anchor="middle" font-size="10" fill="#6b7380">discover</text>
   <text x="24.0" y="99.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="28.0" y="113.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="54.0" y="124.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="120.0" y="113.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="146.0" y="124.1" font-size="10" fill="#5b6474">Data</text>
-  <rect x="194.0" y="113.6" width="14" height="14" rx="4" fill="#64748b"/>
-  <text x="220.0" y="124.1" font-size="10" fill="#5b6474">External</text>
-  <rect x="292.0" y="113.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="318.0" y="124.1" font-size="10" fill="#5b6474">Frontend</text>
-  <line x1="386.0" y1="120.6" x2="408.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="416.0" y="124.1" font-size="10" fill="#5b6474">Call / request</text>
-  <line x1="520.0" y1="120.6" x2="542.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="550.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
-  <line x1="660.0" y1="120.6" x2="682.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
-  <text x="690.0" y="124.1" font-size="10" fill="#5b6474">Dotted line</text>
+  <rect x="24.0" y="113.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="46.0" y="124.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="108.0" y="113.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="130.0" y="124.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="174.0" y="113.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <text x="196.0" y="124.1" font-size="10" fill="#5b6474">External</text>
+  <rect x="264.0" y="113.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="286.0" y="124.1" font-size="10" fill="#5b6474">Frontend</text>
+  <line x1="354.0" y1="120.6" x2="376.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="384.0" y="124.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="488.0" y1="120.6" x2="510.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="518.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="628.0" y1="120.6" x2="650.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="658.0" y="124.1" font-size="10" fill="#5b6474">Dotted line</text>
   <line x1="24.0" y1="144.0" x2="825.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

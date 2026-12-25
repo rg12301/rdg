@@ -315,31 +315,31 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_title" value="Legend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="3267.4" y="28.0" width="43.6" height="14.9" as="geometry"/>
+        <mxCell id="legend_title" value="Legend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="3271.4" y="28.0" width="39.6" height="14.9" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_0_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#059669;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="2589.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="2617.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_0_label" value="Backend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="2615.0" y="48.9" width="62.0" height="23.5" as="geometry"/>
+        <mxCell id="legend_0_0_label" value="Backend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="2639.0" y="48.9" width="62.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_1_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#7c3aed;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="2681.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="2701.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_1_label" value="Data" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="2707.0" y="48.9" width="44.0" height="23.5" as="geometry"/>
+        <mxCell id="legend_0_1_label" value="Data" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="2723.0" y="48.9" width="44.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_2_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;fillColor=#ffffff;fillOpacity=100;strokeColor=#94a3b8;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="2751.0" y="53.6" width="22.0" height="14.0" as="geometry"/>
+          <mxGeometry x="2767.6" y="54.2" width="12.8" height="12.8" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_2_label" value="Other" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="2781.0" y="48.9" width="50.0" height="23.5" as="geometry"/>
+        <mxCell id="legend_0_2_label" value="Other" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="2789.0" y="48.9" width="50.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_3_swatch" value="" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#2563eb;strokeColor=none;connectable=0;" vertex="1" parent="1">
-          <mxGeometry x="2835.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
+          <mxGeometry x="2839.0" y="53.6" width="14.0" height="14.0" as="geometry"/>
         </mxCell>
-        <mxCell id="legend_0_3_label" value="Frontend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_3_label" value="Frontend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="2861.0" y="48.9" width="68.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_4_line" value="" style="endArrow=none;html=1;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;" edge="1" parent="1">
@@ -348,7 +348,7 @@
             <mxPoint x="2951.0" y="60.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_0_4_label" value="Call / request" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_4_label" value="Call / request" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="2959.0" y="48.9" width="104.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_5_line" value="" style="endArrow=none;html=1;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;" edge="1" parent="1">
@@ -357,7 +357,7 @@
             <mxPoint x="3085.0" y="60.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_0_5_label" value="Async / event" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_5_label" value="Async / event" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="3093.0" y="48.9" width="98.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="legend_0_6_line" value="" style="endArrow=none;html=1;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;" edge="1" parent="1">
@@ -366,7 +366,7 @@
             <mxPoint x="3213.0" y="60.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="legend_0_6_label" value="Data read/write" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+        <mxCell id="legend_0_6_label" value="Data read/write" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="3221.0" y="48.9" width="110.0" height="23.5" as="geometry"/>
         </mxCell>
         <mxCell id="diagram_header_rule" value="" style="line;strokeWidth=1;strokeColor=#d0d5de;html=1;connectable=0;" vertex="1" parent="1">

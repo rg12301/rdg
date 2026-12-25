@@ -101,15 +101,15 @@
   <rect x="1760.7" y="447.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="1775.7" y="458.5" text-anchor="middle" font-size="10" fill="#c1490a">push</text>
   <text x="2471.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="1649.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="1675.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="1747.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="1773.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="1869.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
-  <text x="1895.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
-  <rect x="1967.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1993.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="2059.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <rect x="1685.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="1707.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="1775.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="1797.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="1889.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
+  <text x="1911.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
+  <rect x="1979.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="2001.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="2063.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
   <text x="2085.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
   <line x1="2129.0" y1="60.6" x2="2151.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="2159.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>

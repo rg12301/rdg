@@ -746,17 +746,17 @@ pub(crate) fn write_legend<W: std::io::Write>(
     block_w: f64,
     align: rdg_render_core::frame::Align,
 ) -> Result<()> {
-    use rdg_render_core::look::LegendItem;
+    use rdg_render_core::look::{LEGEND_WORD_GAP, LegendItem};
     let f = &theme.font;
     let text_style = |size: f64, color: &str, bold: bool| {
         format!(
-            "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily={};fontSize={size};fontColor={color};fontStyle={};",
+            "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily={};fontSize={size};fontColor={color};fontStyle={};",
             f.family,
             u8::from(bold)
         )
     };
     let head_h = tokens.line_height(f.group_title_size);
-    let head_w = rdg_render_core::look::legend_heading_width(theme, tokens) + 4.0;
+    let head_w = rdg_render_core::look::legend_heading_width(theme, tokens);
     write_vertex(w, "legend_title", "Legend", &text_style(f.group_title_size, &theme.text.primary, true), (align.line_x(x0, block_w, head_w), y0, head_w, head_h))?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;
@@ -765,6 +765,9 @@ pub(crate) fn write_legend<W: std::io::Write>(
         for (k, (it, width)) in row.iter().enumerate() {
             let id = format!("legend_{r}_{k}");
             let mid = y + row_h / 2.0;
+            let (ink_x, ink_w) = it.mark_ink();
+            // Where the mark's shape goes for its ink to start at `x`.
+            let mx = x - ink_x;
             let label = match it {
                 LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph, diamond, .. } => {
                     if let Some(key) = glyph {
@@ -772,10 +775,10 @@ pub(crate) fn write_legend<W: std::io::Write>(
                         // with its glyph, or the glyph in the category's ink.
                         let (ink, gx, gs) = if *solid {
                             let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
-                            write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 9.0, 18.0, 18.0))?;
-                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                            write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 9.0, 18.0, 18.0))?;
+                            (theme.canvas.background.as_str(), mx + 3.0, 12.0)
                         } else {
-                            (stroke.as_str(), x + 3.0, 16.0)
+                            (stroke.as_str(), mx, 16.0)
                         };
                         if let Some(uri) = rdg_icons::icon_as_data_uri(key, rdg_icons::IconStyle::Mono(ink)) {
                             let style = format!("shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;", uri.replacen(";base64,", ",", 1));
@@ -783,17 +786,17 @@ pub(crate) fn write_legend<W: std::io::Write>(
                         }
                     } else if *solid {
                         let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 4.0, mid - 7.0, 14.0, 14.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 7.0, 14.0, 14.0))?;
                     } else if *diamond {
                         // The category's nodes are decisions that show no glyph: their shape.
                         let style = format!("rhombus;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;", (fill_opacity * 100.0).round());
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 8.0, 18.0, 16.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 8.0, 18.0, 16.0))?;
                     } else {
                         let style = format!(
                             "rounded=1;absoluteArcSize=1;arcSize=6;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;",
                             (fill_opacity * 100.0).round()
                         );
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x, mid - 7.0, 22.0, 14.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 6.375, 12.75, 12.75))?;
                     }
                     label
                 }
@@ -812,7 +815,7 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     g.push_attribute(("relative", "1"));
                     g.push_attribute(("as", "geometry"));
                     w.write_event(Event::Start(g))?;
-                    for (k2, px) in [("sourcePoint", x), ("targetPoint", x + 22.0)] {
+                    for (k2, px) in [("sourcePoint", mx), ("targetPoint", mx + 22.0)] {
                         let mut p = BytesStart::new("mxPoint");
                         p.push_attribute(("x", format!("{px:.1}").as_str()));
                         p.push_attribute(("y", format!("{mid:.1}").as_str()));
@@ -824,7 +827,8 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     label
                 }
             };
-            write_vertex(w, &format!("{id}_label"), label, &text_style(f.edge_label_size, &theme.text.muted, false), (x + 30.0, mid - row_h / 2.0, width - 30.0, row_h))?;
+            let word = ink_w + LEGEND_WORD_GAP;
+            write_vertex(w, &format!("{id}_label"), label, &text_style(f.edge_label_size, &theme.text.muted, false), (x + word, mid - row_h / 2.0, width - word, row_h))?;
             x += width;
         }
         y += row_h;
@@ -1463,6 +1467,26 @@ edges:
         let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "mono-light");
         assert!(xml.contains("id=\"legend_0_0_glyph\""), "Backend's swatch is its glyph: {xml}");
         assert!(xml.contains("style=\"rhombus;fillColor=#ffffff"), "Other's swatch is a diamond: {xml}");
+    }
+
+    #[test]
+    fn a_legends_heading_marks_and_words_stand_on_the_same_lines_as_in_the_svg() {
+        let yaml = "nodes: [{id: web, title: Web, type: client}, {id: q, title: events, type: queue, display: tile}]\nedges: [{from: web, to: q, edge_style: async}]\n";
+        for theme in ["light", "classic"] {
+            let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+            let cell = |id: &str| &xml[xml.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("{theme}: no {id}: {xml}"))..];
+            let num = |id: &str, k: &str| -> f64 { cell(id).split_once(&format!(" {k}=\"")).unwrap().1.split('"').next().unwrap().parse().unwrap() };
+            let left = num("legend_title", "x");
+            let stroke = if theme == "classic" { 0.625 } else { 0.0 };
+            assert!((num("legend_0_0_swatch", "x") - stroke - left).abs() < 0.1, "{theme}: the first mark under the heading");
+            let end = num("legend_0_0_swatch", "x") + num("legend_0_0_swatch", "width") + stroke;
+            assert!((num("legend_0_0_label", "x") - end - 8.0).abs() < 0.2, "{theme}: a swatch's word");
+            assert!((num("legend_0_2_label", "x") - num("legend_0_2_line", "x") - 30.0).abs() < 0.2, "{theme}: a line's word");
+            // draw.io sets text 2 px inside its cell unless told not to.
+            for id in ["legend_title", "legend_0_0_label"] {
+                assert!(cell(id).split("</mxCell>").next().unwrap().contains("spacing=0;"), "{theme}: {id}");
+            }
+        }
     }
 
     #[test]

@@ -94,11 +94,11 @@
   <rect x="157.0" y="889.6" width="30.0" height="15.5" rx="2" fill="#e9ecf1"/>
   <text x="172.0" y="900.8" text-anchor="middle" font-size="10" fill="#646b77">LDAP</text>
   <text x="1122.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="454.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="480.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="576.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="602.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="668.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
+  <rect x="474.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="496.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="588.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="610.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="672.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
   <text x="694.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
   <line x1="762.0" y1="60.6" x2="784.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="792.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>

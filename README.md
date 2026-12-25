@@ -143,6 +143,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     20 px corners, where a taller box used to get rounder ones and turn into a lozenge. It
     shows in the TCP, order and document approval state diagrams, and on any node with
     `shape: rounded`, in SVG and draw.io alike; docs section 427.
+  - *A legend's entries are evenly set*: swatches started a little to the right of the
+    "Legend" heading and stood further from their words than the line samples did. Every
+    mark now starts on the heading's line, every word is 8 px from its mark, and an outlined
+    swatch is as wide as a filled one, in the SVG and in draw.io; docs section 428.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -10062,3 +10062,41 @@ Tests: `test_a_tall_state_has_the_corners_of_a_short_one`,
 `test_an_arrow_end_meets_a_pill_outline`,
 `test_an_arrow_meets_a_crowded_pill_face_near_square` (cli). Example:
 `tcp_connection_states`.
+
+## 428. A legend's entries are set from ink to ink (2026-12-25)
+
+A legend's marks did not line up. Each mark sat somewhere inside a slot 22 px wide, and the
+word began 30 px from the slot's start. A square swatch is 14 px wide, so it began 4 px to
+the right of the "Legend" heading and ended 12 px before its word. A line sample fills the
+slot, so it began under the heading and ended 8 px before its word. An outlined swatch, for
+a category drawn as cards, was 22 px wide beside the 14 px filled ones.
+
+The rule now: a row is set from the ink of its marks, not from slots.
+
+- The first mark of a row starts on the legend's left line, under the heading.
+- Every word starts 8 px after its mark's ink ends.
+- Every mark starts 20 px (`px(2.5)`) after the word before it.
+- An outlined swatch is 14 px square with its stroke, the size of a filled one.
+
+The row layout and both writers read `LegendItem::mark_ink`. It counts the stroke round a
+swatch or a diamond, the margin of a bare glyph, and a dash pattern that ends on a gap.
+
+In draw.io, text also stood 2 px too far right, as draw.io pads it unless told not to, and a
+heading on the right stopped short of the rule's end. Both now stand where the SVG has them.
+
+Measured in the 45 bundled drawings with a legend, in `light`, `mono-light` and `classic`:
+
+- first mark from the heading's line: 0, 2, 4 or 5 px before, 0 now;
+- mark to word: 7.5 to 13.5 px before (draw.io 9.5 to 15.5), 8 now;
+- word to next mark: 19.5 to 25.5 px before (draw.io 17.5 to 23.5), 20 now.
+
+Legends are a little narrower. In three drawings that saves a row or puts the legend beside
+the title, and all below it moves up: `multi_region_aws` (`classic`) and `swiggy_order_flow`
+(`light`) by 43 px, `cicd_environments` (`light`) by 24 px. Elsewhere only the legend moves.
+
+Limits: a bare glyph's ink is exact to about half a pixel. Chart legends have a layout of
+their own and are not touched.
+
+Tests: `a_legends_marks_start_on_its_left_line_and_stand_one_gap_from_their_words`
+(rdg-render-svg), `a_legends_heading_marks_and_words_stand_on_the_same_lines_as_in_the_svg`
+(rdg-render-drawio). Example: `custom_style`.

@@ -161,15 +161,15 @@
   <rect x="1232.0" y="1070.8" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="1244.0" y="1082.0" text-anchor="middle" font-size="10" fill="#69707d">SIP</text>
   <text x="1792.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="946.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="972.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="1044.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="1070.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="1166.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
-  <text x="1192.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
-  <rect x="1264.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1290.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="1356.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <rect x="982.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="1004.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="1072.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="1094.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="1186.0" y="53.6" width="14" height="14" rx="4" fill="#ca8a04"/>
+  <text x="1208.0" y="64.1" font-size="10" fill="#5b6474">Security</text>
+  <rect x="1276.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="1298.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="1360.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
   <text x="1382.0" y="64.1" font-size="10" fill="#5b6474">External</text>
   <line x1="1450.0" y1="60.6" x2="1472.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="1480.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>

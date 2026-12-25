@@ -92,23 +92,23 @@
   <rect x="744.0" y="494.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="762.0" y="505.5" text-anchor="middle" font-size="10" fill="#69707d">purge</text>
   <text x="24.0" y="99.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="28.0" y="113.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="54.0" y="124.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="126.0" y="113.6" width="14" height="14" rx="4" fill="#64748b"/>
-  <text x="152.0" y="124.1" font-size="10" fill="#5b6474">External</text>
-  <rect x="224.0" y="113.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="250.0" y="124.1" font-size="10" fill="#5b6474">Data</text>
-  <rect x="298.0" y="113.6" width="14" height="14" rx="4" fill="#0891b2"/>
-  <text x="324.0" y="124.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="420.0" y="113.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="446.0" y="124.1" font-size="10" fill="#5b6474">Backend</text>
-  <line x1="508.0" y1="120.6" x2="530.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="538.0" y="124.1" font-size="10" fill="#5b6474">Call / request</text>
-  <line x1="642.0" y1="120.6" x2="664.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="672.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
-  <line x1="782.0" y1="120.6" x2="804.0" y2="120.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="812.0" y="124.1" font-size="10" fill="#5b6474">Async / event</text>
-  <line x1="910.0" y1="120.6" x2="932.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
-  <text x="940.0" y="124.1" font-size="10" fill="#5b6474">Dotted line</text>
+  <rect x="24.0" y="113.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="46.0" y="124.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="114.0" y="113.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <text x="136.0" y="124.1" font-size="10" fill="#5b6474">External</text>
+  <rect x="204.0" y="113.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="226.0" y="124.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="270.0" y="113.6" width="14" height="14" rx="4" fill="#0891b2"/>
+  <text x="292.0" y="124.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="384.0" y="113.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="406.0" y="124.1" font-size="10" fill="#5b6474">Backend</text>
+  <line x1="468.0" y1="120.6" x2="490.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="498.0" y="124.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="602.0" y1="120.6" x2="624.0" y2="120.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="632.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="742.0" y1="120.6" x2="764.0" y2="120.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="772.0" y="124.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="870.0" y1="120.6" x2="892.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="900.0" y="124.1" font-size="10" fill="#5b6474">Dotted line</text>
   <line x1="24.0" y1="144.0" x2="1180.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
