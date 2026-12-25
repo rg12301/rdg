@@ -1561,6 +1561,7 @@ fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision
     if line_up {
         crate::spread::slide_off_badges(compiled, &layout, &mut edge_plans, &config.tokens);
         crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens, true);
+        crate::tiers::level_tiers(compiled, &mut layout, &mut edge_plans, &config);
     }
     // The passes above move nodes and arrows a loop was placed among: it takes its
     // corner again on the finished drawing, on the snapped boxes.

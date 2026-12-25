@@ -87,22 +87,22 @@ use rdg_layout::{DesignTokens, LayoutDirection, LayoutResult, NodeLayout, groups
 
 use crate::routing::{EdgeRoutingPlan, Side, edge_full_path, resolve_edge_layout};
 
-type Pt = (f64, f64);
-type Plans = HashMap<EdgeIndex, EdgeRoutingPlan>;
+pub(crate) type Pt = (f64, f64);
+pub(crate) type Plans = HashMap<EdgeIndex, EdgeRoutingPlan>;
 
 /// Two coordinates closer than this are one line (the routers' own tolerance).
-const TOL: f64 = 0.5;
+pub(crate) const TOL: f64 = 0.5;
 
 /// A route as the pass reads it: its edge's two nodes, the faces it meets them on,
 /// whether each end holds a port there (a bus member's end on its trunk does not), and
 /// its points.
 #[derive(Clone, Debug)]
-struct Route {
-    edge: EdgeIndex,
-    ends: [NodeIndex; 2],
-    sides: [Side; 2],
-    port: [bool; 2],
-    pts: Vec<Pt>,
+pub(crate) struct Route {
+    pub(crate) edge: EdgeIndex,
+    pub(crate) ends: [NodeIndex; 2],
+    pub(crate) sides: [Side; 2],
+    pub(crate) port: [bool; 2],
+    pub(crate) pts: Vec<Pt>,
 }
 
 fn at(p: Pt, ax: usize) -> f64 {
@@ -163,7 +163,7 @@ pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side,
     (lo.max(start + clear), hi.min(start + len - clear))
 }
 
-fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
+pub(crate) fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
     let dx = (a.0 - b.2).max(b.0 - a.2).max(0.0);
     let dy = (a.1 - b.3).max(b.1 - a.3).max(0.0);
     dx.hypot(dy)
@@ -181,7 +181,7 @@ fn seg_bounds(a: Pt, b: Pt) -> (f64, f64, f64, f64) {
     (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1))
 }
 
-fn routes_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans) -> Vec<Route> {
+pub(crate) fn routes_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans) -> Vec<Route> {
     let mut ids: Vec<EdgeIndex> = plans.keys().copied().collect();
     ids.sort_by_key(|e| e.index());
     ids.into_iter()
@@ -333,7 +333,7 @@ fn misalignment(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, 
 }
 
 /// What the review counts against a drawing, for the no-worse test of a move.
-fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> (Vec<usize>, f64) {
+pub(crate) fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> (Vec<usize>, f64) {
     let m = crate::review::spacing_metrics(compiled, layout, plans, tokens);
     let (w, h) = crate::review::estimate_canvas_bounds(layout);
     let anomalies = crate::review::detect_anomalies(compiled, layout, plans, w, h, tokens).len();
@@ -747,7 +747,7 @@ fn straight_lines(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Rou
 /// Where the drawing's edge labels would go: how many stand off their line on a leader,
 /// and how near each comes to a node box, to another label, to its own line and to the
 /// nearest other line.
-fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> Air {
+pub(crate) fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> Air {
     // As the finished drawing will have them: its corner ends slid and its boxes on
     // whole pixels, which can send a label to another spot.
     let (mut layout, mut plans) = (layout.clone(), plans.clone());
@@ -771,13 +771,13 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
 
 /// Per drawing, the labels on a leader or floating; per label, its gaps to the nearest
 /// node box, other label, its own line and other line ([`label_air`]).
-type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
+pub(crate) type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
 
 /// Whether the labels of `after` keep what those of `before` had: no more on a leader or
 /// floating; none more than a quarter pitch nearer a node box, another label or another
 /// line than it was, or than a stub's clearance; and none nearer another line than its
 /// own that was not so already, since a reader could not tell which line it names.
-fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
+pub(crate) fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
     // A label moves a little whenever its line does: only a quarter pitch nearer counts.
     let (room, slack) = (tokens.stub_clearance(), tokens.min_port_pitch() / 4.0);
     let keeps = |a: &[f64; 4], b: &[f64; 4]| [0, 1, 3].iter().all(|&k| a[k] >= b[k].min(room) - slack) && (a[3] >= a[2] || b[3] < b[2]);
@@ -1196,7 +1196,7 @@ fn on_segment(t: Pt, a: Pt, b: Pt) -> bool {
 }
 
 /// Whether `t` lies on the route through `pts`.
-fn on_route(t: Pt, pts: &[Pt]) -> bool {
+pub(crate) fn on_route(t: Pt, pts: &[Pt]) -> bool {
     pts.windows(2).any(|w| on_segment(t, w[0], w[1]))
 }
 
@@ -1543,7 +1543,7 @@ pub(crate) fn crosses(pts: &[Pt], z: (f64, f64, f64, f64)) -> bool {
 
 /// How near a leg of `pts` running along a border of the group box `(x, y, w, h)`, and
 /// beside it for more than a point, comes to that border.
-fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
+pub(crate) fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
     let lines = [(1, y, x, x + w), (1, y + h, x, x + w), (0, x, y, y + h), (0, x + w, y, y + h)];
     let mut gap = f64::INFINITY;
     for s in pts.windows(2) {
@@ -1584,7 +1584,7 @@ pub(crate) fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, token
 /// room the layout left for the title (`group_title_shift`) is kept only left of a node
 /// an arrow from outside the group enters over its top face, past the title (`fed`: each
 /// top-face port's node and the arrow's other end).
-fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, fed: &[(NodeIndex, NodeIndex)], tokens: &DesignTokens) {
+pub(crate) fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, fed: &[(NodeIndex, NodeIndex)], tokens: &DesignTokens) {
     let Some(mut fixed) = after.fixed_group_rects.clone() else { return };
     let rects = groups::group_rects(compiled, before, tokens);
     let ext = |r: (f64, f64, f64, f64)| (r.0, r.1, r.0 + r.2, r.1 + r.3);
@@ -1629,7 +1629,7 @@ fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut Layo
 /// comes onto its title; a group of fixed size keeps the node within its padding (or as
 /// far as its content already reaches).
 #[allow(clippy::too_many_arguments)]
-fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, moving: &[NodeIndex], ax: usize, d: f64, node_spacing: f64, tokens: &DesignTokens) -> Result<(), Option<NodeIndex>> {
+pub(crate) fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, moving: &[NodeIndex], ax: usize, d: f64, node_spacing: f64, tokens: &DesignTokens) -> Result<(), Option<NodeIndex>> {
     let rects = groups::group_rects(compiled, before, tokens);
     let rects2 = groups::group_rects(compiled, after, tokens);
     let rect = |r: &Option<(f64, f64, f64, f64)>| r.map(|(x, y, w, h)| (x, y, x + w, y + h));

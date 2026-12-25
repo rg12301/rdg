@@ -33,7 +33,7 @@
           <mxGeometry x="822" y="439" width="459" height="322" as="geometry"/>
         </mxCell>
         <mxCell id="ml" value="ML platform" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="24" y="1457" width="397" height="303" as="geometry"/>
+          <mxGeometry x="24" y="1457" width="397" height="305" as="geometry"/>
         </mxCell>
         <mxCell id="stores" value="Data stores" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="1426" y="1457" width="692" height="305" as="geometry"/>

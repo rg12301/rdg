@@ -15,7 +15,7 @@
           <mxGeometry x="24" y="125" width="634" height="187" as="geometry"/>
         </mxCell>
         <mxCell id="process" value="Processing" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="723" y="132" width="392" height="387" as="geometry"/>
+          <mxGeometry x="723" y="125" width="392" height="394" as="geometry"/>
         </mxCell>
         <mxCell id="store" value="Storage" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="1179" y="108" width="176" height="530" as="geometry"/>
@@ -54,7 +54,7 @@
           <mxGeometry x="20" y="8" width="48" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="stream" value="&lt;b&gt;stream-processor&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;Flink&lt;/font&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Java]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="process">
-          <mxGeometry x="32" y="48" width="132" height="100" as="geometry"/>
+          <mxGeometry x="32" y="55" width="132" height="100" as="geometry"/>
         </mxCell>
         <mxCell id="stream_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#059669;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="stream">
           <mxGeometry x="44" y="0" width="44" height="44" as="geometry"/>
@@ -69,7 +69,7 @@
           <mxGeometry x="75" y="31" width="13" height="13" as="geometry"/>
         </mxCell>
         <mxCell id="enrich" value="&lt;b&gt;geo / device&lt;/b&gt;&lt;br/&gt;&lt;b&gt;enrichment&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Python]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="process">
-          <mxGeometry x="256" y="48" width="104" height="100" as="geometry"/>
+          <mxGeometry x="256" y="55" width="104" height="100" as="geometry"/>
         </mxCell>
         <mxCell id="enrich_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#059669;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="enrich">
           <mxGeometry x="30" y="0" width="44" height="44" as="geometry"/>
@@ -84,7 +84,7 @@
           <mxGeometry x="61" y="31" width="13" height="13" as="geometry"/>
         </mxCell>
         <mxCell id="batch" value="&lt;b&gt;nightly-batch&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;Spark&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="process">
-          <mxGeometry x="42" y="271" width="112" height="84" as="geometry"/>
+          <mxGeometry x="42" y="278" width="112" height="84" as="geometry"/>
         </mxCell>
         <mxCell id="batch_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#059669;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="batch">
           <mxGeometry x="34" y="0" width="44" height="44" as="geometry"/>

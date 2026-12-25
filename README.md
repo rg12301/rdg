@@ -199,6 +199,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     are 5 px under the top edge and the text starts 5 px from the side, where it was 7.9 and
     4; turned labels follow the same rule. Five tiles in the two examples gain their value
     and no label loses anything; docs section 441.
+  - *What almost lines up in one tier lines up*: groups side by side whose top or bottom
+    borders missed each other by a few px now share one line, and so do their rows of
+    tiles where the arrows and labels leave room. Shows in `adtech_realtime_bidding`,
+    `multiplayer_game_backend` and most large diagrams; docs section 442.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

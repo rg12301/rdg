@@ -10585,3 +10585,40 @@ the mono themes the strip of hatch left beside a label that nearly fills its til
 Tests: `a_labels_capitals_are_as_far_from_the_tiles_edge_as_its_first_letter` (rdg-chart);
 `a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left` (rdg-render-drawio).
 Example: `treemap_cloud_costs`, `treemap_repo_size`.
+
+## 442. What almost lines up in one tier lines up (2026-12-25)
+
+In `adtech_realtime_bidding` the Event pipeline group stood beside Reporting with its top
+border 8 px lower, and so did its tiles. The two boxes ended on the same line below. The
+same slip of 5 to 16 px showed in most of the large drawings: compaction closes each
+group up by its own rows, and a group centred in its tier is off by half of what its
+content is shorter.
+
+A last pass on the chosen drawing (`tiers.rs`) now levels the tier. A slip is a
+difference of at most two units (16 px); more is a real difference and stays.
+
+- **Rows.** In a top-to-bottom drawing, a row of nodes that misses the row beside it, in
+  another group or its own, slides up or down onto its line. Arrows into its top or
+  bottom faces get longer or shorter; an arrow into a side face takes its leg along.
+- **Borders.** Of two sibling groups side by side, the one whose top or bottom stops
+  short grows to the other's line. No content moves, and no border grows more than 16 px.
+
+A step is kept only when it brings no group or node nearer than the group gap (a padding
+when they stand side by side), sweeps over no arrow and hugs none, keeps the group's
+title clear, keeps the edge labels their room, makes the page no taller, and leaves every
+count of the review as low as it was. The pass runs after all bets, so it flips none.
+
+Sibling groups a slip apart, before and after: tops 12 to 1 and bottoms 15 to 2 in light,
+12 to 3 and 12 to 1 in mono-light, 12 to 1 and 13 to 2 in classic. Neighbouring nodes a
+slip apart: 54 to 42, 53 to 39, 41 to 23. Crossings, bends, close pairs, border hugs and
+canvas sizes are the same in all three themes; arrow length grows by 0.03 % at most.
+
+Limits: a row stays where a label would lose its room. In `healthcare_records_platform`
+API edge and Interoperability share their borders now, but the FHIR gateway is still
+12 px low, since "FHIR R4" would touch a node. The same holds for two rows of
+`fintech_core_banking` (9 px). Rows of a left-to-right drawing do not move
+(`iot_fleet_platform`: marks 1 to 3 px apart), as their arrows run along the row.
+
+Tests: `rows_a_few_px_apart_in_two_groups_side_by_side_stand_on_one_line`,
+`the_shorter_of_two_groups_side_by_side_grows_to_the_others_line` (rdg-render-core).
+Example: `adtech_realtime_bidding`, `multiplayer_game_backend`.

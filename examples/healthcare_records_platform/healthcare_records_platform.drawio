@@ -15,7 +15,7 @@
           <mxGeometry x="99" y="108" width="757" height="164" as="geometry"/>
         </mxCell>
         <mxCell id="edge" value="API edge" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="75" y="348" width="344" height="292" as="geometry"/>
+          <mxGeometry x="75" y="336" width="344" height="304" as="geometry"/>
         </mxCell>
         <mxCell id="clinical" value="Clinical domain" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="51" y="704" width="658" height="296" as="geometry"/>
@@ -81,7 +81,7 @@
           <mxGeometry x="50" y="10" width="25" height="25" as="geometry"/>
         </mxCell>
         <mxCell id="fhir_gw" value="&lt;b&gt;FHIR gateway&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="edge">
-          <mxGeometry x="208" y="48" width="104" height="72" as="geometry"/>
+          <mxGeometry x="208" y="60" width="104" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="fhir_gw_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#0891b2;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="fhir_gw">
           <mxGeometry x="30" y="0" width="44" height="44" as="geometry"/>
@@ -90,7 +90,7 @@
           <mxGeometry x="40" y="10" width="25" height="25" as="geometry"/>
         </mxCell>
         <mxCell id="consent" value="&lt;b&gt;consent-service&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Go]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="edge">
-          <mxGeometry x="32" y="176" width="124" height="84" as="geometry"/>
+          <mxGeometry x="32" y="188" width="124" height="84" as="geometry"/>
         </mxCell>
         <mxCell id="consent_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#ca8a04;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="consent">
           <mxGeometry x="40" y="0" width="44" height="44" as="geometry"/>
@@ -105,7 +105,7 @@
           <mxGeometry x="71" y="31" width="13" height="13" as="geometry"/>
         </mxCell>
         <mxCell id="audit_proxy" value="&lt;b&gt;audit-proxy&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Go]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="edge">
-          <mxGeometry x="216" y="176" width="96" height="84" as="geometry"/>
+          <mxGeometry x="216" y="188" width="96" height="84" as="geometry"/>
         </mxCell>
         <mxCell id="audit_proxy_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#ca8a04;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="audit_proxy">
           <mxGeometry x="26" y="0" width="44" height="44" as="geometry"/>
