@@ -405,6 +405,13 @@ impl DesignTokens {
         }
     }
 
+    /// Room for `text` in a font an author names, whose glyphs are not known here: its
+    /// letters in a Helvetica-class sans and a fifth more (Georgia and Tahoma run up to a
+    /// sixth wider), or a monospace face's advances where those are wider.
+    pub fn any_font_width(&self, text: &str, font_size: f64, bold: bool) -> f64 {
+        (crate::advances::em_width(text, bold) * 1.2 * font_size).max(text.chars().count() as f64 * self.code_char_width(font_size))
+    }
+
     /// The widest of `lines`; see [`Self::text_width`].
     pub fn widest<S: AsRef<str>>(&self, lines: impl IntoIterator<Item = S>, font_size: f64, bold: bool) -> f64 {
         lines.into_iter().map(|l| self.text_width(l.as_ref(), font_size, bold)).fold(0.0, f64::max)

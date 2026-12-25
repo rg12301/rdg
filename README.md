@@ -115,6 +115,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     beside a card's title takes the title's ink, where it was grey or blue on a pale square. A
     brand logo stands on a light disc only when one of its colours would fail on the card.
     Shows in `social_graph_dense` and the sequence diagrams; docs section 420.
+  - *An arrow keeps off a group's title as it is drawn*: no arrow runs through a group's
+    title or closer than 6 px to its letters, in every theme. A title with its own `font:`
+    or `font_size:` is measured in them. It shows in `custom_style`, `multi_region_aws`,
+    `ml_training_pipeline` and `observability_platform`; docs section 421.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

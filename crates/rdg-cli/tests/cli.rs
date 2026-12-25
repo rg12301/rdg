@@ -515,10 +515,10 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
 }
 
 /// The tight-titles bet is settled on the drawings the reader sees, compacted and
-/// finished (docs section 65): on custom_style the uncompacted drawings rate tight
-/// better (703 against 753), and so do the compacted ones before finishing (702 against
-/// 753); the finished ones rate wide better (676 against 635), so the default render is
-/// the wide one.
+/// finished (docs section 65): on custom_style in mono-light the uncompacted drawings
+/// rate tight better (860 against 915), and so do the compacted ones before finishing
+/// (761 against 851); the finished ones rate wide better (716 against 698), so the
+/// default render is the wide one.
 #[test]
 fn test_the_titles_bet_judges_the_finished_drawings() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/custom_style/custom_style.yaml");
@@ -527,7 +527,7 @@ fn test_the_titles_bet_judges_the_finished_drawings() {
         if let Some(t) = titles {
             cmd.env("RDG_TITLES", t);
         }
-        let out = cmd.args(["-i", file.to_str().unwrap(), "-o", "/dev/stdout", "--svg-engine", "native"]).output().expect("run rdg");
+        let out = cmd.args(["-i", file.to_str().unwrap(), "-o", "/dev/stdout", "-t", "mono-light", "--svg-engine", "native"]).output().expect("run rdg");
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         out.stdout
     };
@@ -3008,4 +3008,40 @@ fn test_an_unstyled_class_edge_gets_an_open_head() {
     let _ = std::fs::remove_file(&out);
     let edge = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).find(|t| t.contains("marker-end")).expect("an arrow with a head");
     assert!(edge.contains("marker-end=\"url(#marker-open-"), "{edge}");
+}
+
+/// No arrow runs through a group's title or within 6 px of its letters (docs section 421):
+/// a title in the author's own font and size, one a lined-up arrow stops beside, and one
+/// an arrow's track passes under. Each title with its drawn width.
+#[test]
+fn test_no_arrow_runs_through_or_along_a_groups_title() {
+    let cases = [
+        ("custom_style", "classic", "Core (custom look)", 138.1),
+        ("multi_region_aws", "classic", "VPC 10.1.0.0/16", 80.7),
+        ("ml_training_pipeline", "mono-light", "Monitoring", 66.0),
+        ("observability_platform", "light", "Instrumented services", 138.6),
+    ];
+    for (name, theme, title, width) in cases {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{name}/{name}.yaml"));
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_title_{name}_{}.svg", std::process::id()));
+        let run = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out.to_str().unwrap(), "-t", theme]).output().unwrap();
+        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        let svg = std::fs::read_to_string(&out).unwrap();
+        let _ = std::fs::remove_file(&out);
+        let attr = |tag: &str, key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap() };
+        let text = svg.lines().find(|l| l.contains("<text") && l.contains(&format!(">{title}<"))).unwrap();
+        let (x, y, size) = (attr(text, "x"), attr(text, "y"), attr(text, "font-size"));
+        let (x0, y0, x1, y1) = (x - 6.0, y - 0.73 * size - 6.0, x + width + 6.0, y + 0.2 * size + 6.0);
+        for d in svg.lines().filter(|l| l.contains("<path d=\"M ") && l.contains("fill=\"none\"")).map(|l| l.split("d=\"").nth(1).unwrap().split('"').next().unwrap()) {
+            // An arrow's path is all M, L and Q; an icon's is not.
+            if d.contains(|c: char| c.is_ascii_alphabetic() && !"MLQ".contains(c)) {
+                continue;
+            }
+            let n: Vec<f64> = d.split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            for w in n.chunks_exact(2).collect::<Vec<_>>().windows(2) {
+                let clear = w[0][0].max(w[1][0]) <= x0 || w[0][0].min(w[1][0]) >= x1 || w[0][1].max(w[1][1]) <= y0 || w[0][1].min(w[1][1]) >= y1;
+                assert!(clear, "{name} ({theme}): {w:?} runs within 6 px of the title {title:?} at ({x}, {y})");
+            }
+        }
+    }
 }

@@ -759,6 +759,9 @@ fn obstacles(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTok
             Box2 { x0: nl.x - lane_margin, y0: nl.y - lane_margin, x1: nl.x + nl.width + lane_margin, y1: nl.y + nl.height + lane_margin }
         })
         .collect();
+    // And the boxes themselves: a leg already within a margin may not move on into the box.
+    let bare: Vec<Box2> = boxes.iter().map(|b| Box2 { x0: b.x0 + lane_margin, y0: b.y0 + lane_margin, x1: b.x1 - lane_margin, y1: b.y1 - lane_margin }).collect();
+    boxes.extend(bare);
     boxes.extend(
         crate::routing::compute_group_title_zones(compiled, layout, tokens)
             .iter()
@@ -1342,6 +1345,30 @@ mod tests {
         let y = 100.0 + plans[&edge].entry_port * 70.0;
         assert!((y - 142.0).abs() < 0.6, "the arrow enters at y {y:.1}, the tile ends at 144");
         assert!((plans[&edge].waypoints[1].1 - y).abs() < 0.6, "{:?}", plans[&edge].waypoints);
+    }
+
+    #[test]
+    fn an_arrow_end_never_slides_into_a_box_it_passes_under() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The arrow into b's tile (y 100..144) at 145 passes 1 px under c, already within
+        // a lane of it: up at 142 it would run through c.
+        let payload = DiagramPayload {
+            nodes: ["a", "b", "c"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, b, c) = (compiled.node_map["a"], compiled.node_map["b"], compiled.node_map["c"]);
+        compiled.graph[b].shape = Some("tile".into());
+        let at = |x: f64, y: f64, width: f64, height: f64| rdg_layout::NodeLayout { x, y, width, height };
+        let positions = HashMap::from_iter([(a, at(0.0, 0.0, 120.0, 60.0)), (b, at(400.0, 100.0, 60.0, 70.0)), (c, at(240.0, 84.0, 60.0, 60.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Left, exit_port: 0.5, entry_port: 45.0 / 70.0, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![(200.0, 30.0), (200.0, 145.0)], corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let y = plans[&edge].waypoints[1].1;
+        assert!(y >= 144.0, "the arrow runs at y {y:.1}, through c, which ends at 144");
     }
 
     #[test]

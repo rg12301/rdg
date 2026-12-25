@@ -76,6 +76,7 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
     // keeps the hug band off every border it would run beside (section 39).
     let border_lane = crate::review::hug_band(tokens);
     let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    let titles = crate::lineup::title_texts(compiled, layout, tokens);
     let debug = switches::debug(Topic::Tracks);
     let mut moved = 0;
     for vertical in [false, true] {
@@ -208,14 +209,25 @@ pub fn assign_tracks(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mu
                 // rows are bands over the whole width, not the leg's own node.
                 let path = &paths[l.path];
                 let stubs: Vec<f64> = [(l.k == 1).then(|| across(path[0])), (l.k + 3 == path.len()).then(|| across(path[path.len() - 1]))].into_iter().flatten().collect();
+                // Nor does it bring the leg, or the two legs it joins, onto a group's title
+                // (section 421).
+                let clear_of_titles = |y: f64| {
+                    let mut run = path[l.k - 1..=l.k + 2].to_vec();
+                    for p in &mut run[1..=2] {
+                        *(if vertical { &mut p.0 } else { &mut p.1 }) = y;
+                    }
+                    !titles.iter().flatten().any(|&t| crate::lineup::crosses(&run, t))
+                };
                 let fits = |y: f64| {
                     y >= lo - 0.5
                         && y <= hi + 0.5
                         && beside.iter().all(|bd| (bd - y).abs() >= border_lane - 0.5)
                         && stubs.iter().all(|&port| (y - port).abs() >= clearance - 0.5 && (y - port).signum() == (l.at - port).signum())
+                        && clear_of_titles(y)
                 };
                 let Some(want) = std::iter::once(want0)
                     .chain(beside.iter().flat_map(|bd| [bd + border_lane, bd - border_lane]))
+                    .chain(titles.iter().flatten().flat_map(|t| if vertical { [t.0.floor(), t.2.ceil()] } else { [t.1.floor(), t.3.ceil()] }))
                     .map(f64::round)
                     .filter(|&y| fits(y))
                     .min_by(|a, b| (a - want0).abs().total_cmp(&(b - want0).abs()))
@@ -272,7 +284,8 @@ mod tests {
         use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
         let node = |id: &str| NodeDef { id: id.into(), label: id.into(), ..Default::default() };
         let edge = |f: &str, t: &str| EdgeDef { from: f.into(), to: t.into(), ..Default::default() };
-        let compiled = rdg_graph::build_graph(&DiagramPayload { nodes: ["a", "b", "c", "d"].map(node).to_vec(), edges: vec![edge("a", "d"), edge("b", "c")], ..Default::default() }).unwrap();
+        let mut compiled = rdg_graph::build_graph(&DiagramPayload { nodes: ["a", "b", "c", "d"].map(node).to_vec(), edges: vec![edge("a", "d"), edge("b", "c")], ..Default::default() }).unwrap();
+        compiled.groups = vec![rdg_schema::GroupDef { id: "g".into(), ..Default::default() }];
         let mut positions = HashMap::new();
         for (id, x, y) in [("a", 0.0, 0.0), ("b", 300.0, 0.0), ("c", 0.0, 140.0), ("d", 300.0, 140.0)] {
             positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 120.0, height: 60.0 });
@@ -309,6 +322,20 @@ mod tests {
         let mut ys: Vec<f64> = plans.values().map(|p| p.waypoints[0].1).collect();
         ys.sort_by(f64::total_cmp);
         assert_eq!(ys, vec![93.0, 109.0]);
+    }
+
+    #[test]
+    fn a_track_never_runs_along_a_groups_title() {
+        // The box's top border at 70 and its title under it, over the tracks' middle: the
+        // hug band alone puts the upper track at 93, along the title's foot.
+        let tokens = DesignTokens::default();
+        let (mut compiled, mut layout, mut plans) = crossing_pair(101.0, 112.0, 70.0);
+        compiled.groups[0].label = "Persistent storage".into();
+        layout.fixed_group_rects = Some(vec![Some((100.0, 70.0, 360.0, 180.0))]);
+        assign_tracks(&compiled, &layout, &mut plans, &tokens);
+        let foot = crate::lineup::title_texts(&compiled, &layout, &tokens)[0].unwrap().3;
+        let ys: Vec<f64> = plans.values().map(|p| p.waypoints[0].1).collect();
+        assert!(ys.iter().all(|&y| y >= foot), "tracks at {ys:?}, the title's air ends at {foot:.1}");
     }
 
     #[test]

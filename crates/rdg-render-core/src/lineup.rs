@@ -1452,7 +1452,7 @@ fn moved_with(
     }
     // And comes onto no group title it kept off.
     let (z1, z2) = (title_texts(compiled, layout, tokens), title_texts(compiled, &l2, tokens));
-    let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1));
+    let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| crosses(ps, z));
     for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
         if z1.iter().zip(&z2).any(|(a, b)| crosses(&pts[k], b) && !crosses(&r.pts, a)) {
             return Err(None);
@@ -1488,6 +1488,11 @@ fn moved_with(
     Ok((l2, p2))
 }
 
+/// Whether a leg of `pts` comes into the box `z` (`(x0, y0, x1, y1)`).
+pub(crate) fn crosses(pts: &[Pt], z: (f64, f64, f64, f64)) -> bool {
+    pts.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1)
+}
+
 /// How near a leg of `pts` running along a border of the group box `(x, y, w, h)`, and
 /// beside it for more than a point, comes to that border.
 fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
@@ -1506,11 +1511,12 @@ fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
 }
 
 /// Each group's title text as the renderer draws it (its icon first, when it has one),
-/// widened by the air an edge label keeps from its line: what a moved route keeps off.
-/// The router's title zone (`routing::compute_group_title_zones`) reaches a unit further
-/// past the text, which would refuse lines that clear the text.
-fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<(f64, f64, f64, f64)>> {
-    let ((ix, iy), air, lh) = (groups::group_title_inset(tokens), tokens.px(0.5), tokens.line_height(tokens.group_title_font_size));
+/// widened all round by the air an arrow keeps from a node's caption (docs section 421):
+/// what a moved route keeps off. The router's title zone
+/// (`routing::compute_group_title_zones`) reaches further, which would refuse lines that
+/// clear the text.
+pub(crate) fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let ((ix, iy), air, lh) = (groups::group_title_inset(tokens), crate::routing::caption_clearance(tokens), tokens.line_height(tokens.group_title_font_size));
     groups::group_rects(compiled, layout, tokens)
         .into_iter()
         .enumerate()

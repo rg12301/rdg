@@ -58,12 +58,14 @@ pub fn group_icon_size(tokens: &DesignTokens) -> (f64, f64) {
     (tokens.group_title_font_size + 4.0, 6.0)
 }
 
-/// Width of the title text plus its icon.
+/// Width of the title text, in the size and font it is drawn in, plus its icon.
 pub fn title_text_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) -> f64 {
-    let font = tokens.group_title_font_size;
+    let size = group.font_size.unwrap_or(tokens.group_title_font_size);
     let (icon, gap) = group_icon_size(tokens);
     let icon_w = if group.resolved_icon().is_some() { icon + gap } else { 0.0 };
-    tokens.widest(group_title_lines(group, tokens, wrapped), font, true) + icon_w
+    let lines = group_title_lines(group, tokens, wrapped);
+    let text = if group.font.is_some() { lines.iter().map(|l| tokens.any_font_width(l, size, true)).fold(0.0, f64::max) } else { tokens.widest(lines, size, true) };
+    text + icon_w
 }
 
 /// The narrowest a group's box may be: its title, inset on both sides.
@@ -136,6 +138,18 @@ pub fn group_rects(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &Des
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_title_in_an_authors_font_and_size_has_room_for_its_letters() {
+        let group = GroupDef { id: "g".into(), label: "Core (custom look)".into(), font: Some("Georgia, serif".into()), font_size: Some(14.0), ..Default::default() };
+        // 138.1 px wide in Georgia Bold at 14 px, 12 px in from the border, and 6 px of air.
+        for proportional in [false, true] {
+            let tokens = DesignTokens { proportional, char_width_ratio: if proportional { 0.55 } else { 0.6 }, ..DesignTokens::default() };
+            let (_, _, w, _) = group_title_rect(&group, (0.0, 0.0, 400.0, 200.0), &tokens, false);
+            assert!(w >= 12.0 + 138.1 + 6.0, "the title's box is {w:.1} px wide");
+            assert!(w <= 12.0 + 138.1 * 1.2 + 8.0, "the title's box is {w:.1} px wide");
+        }
+    }
 
     #[test]
     fn a_title_past_the_wrap_width_splits_at_the_space_nearest_its_middle() {

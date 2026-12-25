@@ -3050,10 +3050,13 @@ bends 967 → 956, foreign 8 → 6, hugs 14 → 11, zigzags 38 → 34. Cost: bot
 finished, about 9 % more time over the fixtures (18.4 → 20.1 s). Test:
 `test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube was the fixture
 whose choice depended on the basis alone, uncompacted 3876 tight against 3947 wide,
-finished 3803 against 3780). Section 411 took out the bad arrow end that had made
+finished 3803 against 3780).
+Section 411 took out the bad arrow end that had made
 youtube's wide drawing cheap, and its finished drawings now tie (3799 tight against
-3800 wide), so the test moved to custom_style: uncompacted 703 tight against 753 wide,
-finished 676 against 635.
+3800 wide), so the test moved to custom_style. Section 421 measures that example's group
+title in its own font, and in `light` tight now wins at every stage (finished 677 against
+700), so the test renders it in `mono-light`: uncompacted 860 tight against 915 wide,
+compacted 761 against 851, finished 716 against 698.
 
 ## 66. A bus's label is drawn on its shared stretch; draw.io dashes in px (2026-12-07)
 
@@ -9784,3 +9787,39 @@ Tests: `a_one_colour_icon_takes_an_ink_that_reads_on_its_card_and_only_a_failing
 (rdg-render-svg and rdg-render-drawio),
 `a_logos_colours_are_read_from_its_drawing_and_a_glyph_has_one` (rdg-icons).
 Example: `social_graph_dense` with `--theme dark`.
+
+## 421. An arrow keeps off a group's title as it is drawn (2026-12-25)
+
+In classic `custom_style` the arrow into orders-api ran through the last letter of "Core
+(custom look)". In `ml_training_pipeline` (mono) and `multi_region_aws` (classic) an arrow
+came down 4 to 5 px beside a title, and in `observability_platform` a dashed line ran just
+under one. The router keeps off titles. The faults came from three other places:
+
+- **The title was measured in the wrong font.** A group's own `font:` and `font_size:` were
+  ignored. The title is now measured in its own size. A font the author names has no letter
+  table here, so its text is given a fifth more than the same letters in Helvetica (or a
+  monospace face's width, when that is wider). Georgia Bold needs up to 16 % more over the
+  152 bundled titles, Tahoma 15 %. Verdana needs up to 27 % and can still come up short.
+- **The line-up pass allowed 4 px.** An arrow it moves now keeps the 6 px an arrow keeps
+  from a node's caption (`caption_clearance`), on all four sides of the title.
+- **The track pass did not know about titles.** When it spreads parallel arrows it now keeps
+  each leg, and the two legs joined to it, out of the same box.
+
+One more fix came with it. A leg that already stood within a lane of a node could be slid on
+into the node, through its caption. It may still slide within that margin, but not into the
+node's box.
+
+Over the 100 bundled drawings (184 titles, 181 in classic), arrows through a title or nearer
+than 6 px went from 2 to 0 in light and dark, 1 to 0 in the mono themes and 3 to 0 in
+classic. No crossing total rises by more than one.
+
+**Limits.** The clearance is 6 px, not 8. At 8 px eight more drawings moved in light and
+dark, for lines that already read as clear. Between 6 and 8 px there are still 15 legs in
+light and dark, 17 in the mono themes and 1 in classic. In classic `multi_region_aws` the
+arrow into the ALB now lands 9 px right of the box's middle.
+
+Tests: `test_no_arrow_runs_through_or_along_a_groups_title` (rdg-cli),
+`a_title_in_an_authors_font_and_size_has_room_for_its_letters` (rdg-layout),
+`a_track_never_runs_along_a_groups_title`,
+`an_arrow_end_never_slides_into_a_box_it_passes_under` (rdg-render-core). Example:
+`custom_style`.
