@@ -6,7 +6,7 @@
 //! unit under them, the legend two units under that, the rule a unit and a half under
 //! the band and the drawing three units under the rule; margins are the design tokens'.
 
-use rdg_layout::{DesignTokens, wrap_label};
+use rdg_layout::{DesignTokens, fill_lines};
 use rdg_render_core::theme::Theme;
 
 use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Lights, Line, Rect, Role, Scene, Shape, Stroke, Text, split_alpha};
@@ -144,12 +144,7 @@ fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>
     let title_lines: Vec<&str> = h.title.map(|t| t.lines().collect()).unwrap_or_default();
     let title_w = title_lines.iter().map(|l| ctx.bold_width(l, f.title_size)).fold(0.0, f64::max);
     let avail = width.max(title_w);
-    let dcw = ctx.tokens.char_width(f.description_size);
-    let description: Vec<String> = match h.description {
-        Some(d) if ctx.text_width(d, f.description_size) > avail => wrap_label(d, ((avail / dcw) as usize).max(24)),
-        Some(d) => d.lines().map(str::to_string).collect(),
-        None => Vec::new(),
-    };
+    let description = h.description.map_or(Vec::new(), |d| fill_lines(d, avail, |l| ctx.text_width(l, f.description_size)));
     let mut header_w = title_w;
     let mut cy = y;
     for line in &title_lines {

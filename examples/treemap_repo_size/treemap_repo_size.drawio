@@ -11,11 +11,11 @@
         <mxCell id="chart-1" value="Lines of Rust in rdg, by area, crate and module" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=20;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="24" y="28" width="564" height="27" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-2" value="Source lines per module (unit tests included) in each" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="24" y="57" width="349.8" height="14.85" as="geometry"/>
+        <mxCell id="chart-2" value="Source lines per module (unit tests included) in each rdg-* crate; small modules are folded" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="24" y="57" width="600.6" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-3" value="rdg-* crate; small modules are folded into &quot;other&quot;." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="24" y="71.85" width="336.6" height="14.85" as="geometry"/>
+        <mxCell id="chart-3" value="into &quot;other&quot;." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="24" y="71.85" width="85.8" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-4" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#d0d5de;strokeWidth=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">

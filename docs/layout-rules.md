@@ -10182,3 +10182,39 @@ which only the routing can part. draw.io places and sizes its own hops.
 Tests: `every_corner_of_an_arrow_has_one_radius`, `no_hop_sits_on_a_bend`
 (rdg-render-svg), `an_arrows_corners_have_the_radius_of_the_svg` (rdg-render-drawio).
 Example: `adtech_realtime_bidding`.
+
+## 432. A description fills its header (2026-12-25)
+
+`interactive_event_flow` set its 76-character description on three lines of about 27
+characters, under a rule 501 px long. One line needs 501.6 px, so it missed by a hair. The
+next width the layout tried was the title's, so the text became a narrow column at the left.
+
+The rule now: a description that does not fit on one line fills the width its header has.
+
+- With no legend, or with the legend under it, that is the whole header, margin to margin.
+- With the legend at the right of the title, it is the room up to the legend, less a gap of
+  four units. If that room is under 40 average characters, the legend goes under the
+  description and the description takes the whole header.
+- The last line is not one stray word when the line before it can spare another.
+- A word longer than the room keeps a line to itself. Only then can text widen the canvas.
+
+A description that fits on one line is set as before, and so is the legend with it.
+Charts wrapped at the right width but then evened their lines out, so two lines filled about
+half of the header. They now use the same function, `fill_lines` in rdg-layout.
+
+Measured over the 55 examples with a description, in five themes, before and after:
+
+- `interactive_event_flow` (all but `classic`): 3 lines to 2, longest line 27 to 64
+  characters. Its drawing moves up 14 px, and nothing in it changes.
+- `hld` (`mono-light`, `mono-dark`): 2 lines still, longest 31 to 39. One line needs 376 px
+  and the header has 371.
+- `heatmap_latency_change` 45 to 73, `scatter_service_latency` 53 to 96, `treemap_repo_size`
+  53 to 91, `venn_service_safeguards` 38 to 59, `interactive_heatmap_library_visits` 35 to
+  54: 2 lines still, so nothing moves.
+
+Limits: a sequence diagram keeps its description on one line and grows its canvas for it.
+
+Tests: `a_description_fills_its_header_and_not_the_width_of_its_title`,
+`a_long_description_stops_short_of_the_legend_or_has_the_header_to_itself`
+(rdg-render-core), `a_filled_paragraph_leaves_no_stray_word_and_breaks_no_long_one`
+(rdg-layout). Example: `interactive_event_flow`.

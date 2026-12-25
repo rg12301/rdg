@@ -2,8 +2,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="688" height="511" viewBox="0 0 688 511" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Lines of Rust in rdg, by area, crate and module</text>
-  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Source lines per module (unit tests included) in each</text>
-  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">rdg-* crate; small modules are folded into &quot;other&quot;.</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Source lines per module (unit tests included) in each rdg-* crate; small modules are folded</text>
+  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">into &quot;other&quot;.</text>
   <line x1="24" y1="99" x2="664" y2="99" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>Graph pipeline: 29.5K</title>

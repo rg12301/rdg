@@ -69,6 +69,35 @@ fn wrap_greedy(line: &str, max: usize) -> Vec<String> {
     out
 }
 
+/// `text` in lines that fill `width` as `measure` reads them. Its own line breaks stay, a
+/// word longer than `width` keeps a line to itself, and the last line is not one stray word
+/// when the line before it can spare another.
+pub fn fill_lines(text: &str, width: f64, measure: impl Fn(&str) -> f64) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        if measure(raw) <= width {
+            out.push(raw.to_string());
+            continue;
+        }
+        let mut lines: Vec<Vec<&str>> = Vec::new();
+        for word in raw.split_whitespace() {
+            match lines.last_mut() {
+                Some(line) if measure(&format!("{} {word}", line.join(" "))) <= width => line.push(word),
+                _ => lines.push(vec![word]),
+            }
+        }
+        if let [.., before, last] = lines.as_mut_slice()
+            && before.len() > 2
+            && let [stray] = last[..]
+            && measure(&format!("{} {stray}", before[before.len() - 1])) <= width
+        {
+            last.splice(..0, before.pop());
+        }
+        out.extend(lines.iter().map(|l| l.join(" ")));
+    }
+    out
+}
+
 /// One rendered line of a node label: its text and whether it's a muted detail line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LabelLine {
@@ -709,5 +738,13 @@ mod tests {
         let payload = rdg_schema::DiagramPayload::from_yaml(&format!("nodes: [{{id: n, label: {label:?}}}]")).unwrap();
         let g = rdg_graph::build_graph(&payload).unwrap();
         g.graph[g.node_map["n"]].clone()
+    }
+
+    #[test]
+    fn a_filled_paragraph_leaves_no_stray_word_and_breaks_no_long_one() {
+        let chars = |s: &str| s.chars().count() as f64;
+        assert_eq!(fill_lines("one line", 8.0, chars), ["one line"]);
+        assert_eq!(fill_lines("hover a legend row or a group title", 30.0, chars), ["hover a legend row or a", "group title"]);
+        assert_eq!(fill_lines("see https://example.org/orders now\nand then", 12.0, chars), ["see", "https://example.org/orders", "now", "and then"]);
     }
 }

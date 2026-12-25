@@ -2,8 +2,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="735" height="616" viewBox="0 0 735 616" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Service latency against error rate</text>
-  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Last 7 days, p50 per service. Search and payments are</text>
-  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">slow and noisy; the batch workers are slow by design.</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Last 7 days, p50 per service. Search and payments are slow and noisy; the batch workers are slow</text>
+  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">by design.</text>
   <circle cx="29" cy="110.12" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
   <text x="40" y="114.28" text-anchor="start" font-size="11" fill="#5b6474">User-facing</text>
   <polygon points="128.6,105.12 138.6,105.12 138.6,115.12 128.6,115.12" fill="#f47230" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>

@@ -12,8 +12,8 @@
   </defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">p95 latency after the v4.2 rollout</text>
-  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Change in p95 latency, the week after against</text>
-  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">the week before, by service and region.</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Change in p95 latency, the week after against the week before, by service</text>
+  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">and region.</text>
   <line x1="24" y1="99" x2="554" y2="99" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="24" y="134.58" text-anchor="start" font-size="11" fill="#5b6474">Change in p95 latency (%)</text>
   <rect x="24" y="140.85" width="100" height="10" fill="url(#ramp-0)"/>

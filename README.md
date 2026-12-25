@@ -157,6 +157,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     jog used to have tight corners under a round one. A hop is always full size, and a
     crossing right beside a bend is drawn plain. draw.io files carry the same radius; docs
     section 430.
+  - *A description fills its header*: a description too long for one line runs to the right
+    margin, or to the legend beside it, where it used to wrap at the title's width. If a
+    legend would leave it under 40 characters, the legend goes below. Charts follow the same
+    rule. Seen in `interactive_event_flow`; docs section 432.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

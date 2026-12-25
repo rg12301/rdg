@@ -11,11 +11,11 @@
         <mxCell id="chart-1" value="Service latency against error rate" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=20;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="24" y="28" width="408" height="27" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-2" value="Last 7 days, p50 per service. Search and payments are" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="24" y="57" width="349.8" height="14.85" as="geometry"/>
+        <mxCell id="chart-2" value="Last 7 days, p50 per service. Search and payments are slow and noisy; the batch workers are slow" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="24" y="57" width="633.6" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-3" value="slow and noisy; the batch workers are slow by design." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="24" y="71.85" width="349.8" height="14.85" as="geometry"/>
+        <mxCell id="chart-3" value="by design." style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="24" y="71.85" width="66" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-4" value="" style="ellipse;html=1;fillColor=#257de0;fillOpacity=85.1;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="24" y="105.12" width="10" height="10" as="geometry"/>
