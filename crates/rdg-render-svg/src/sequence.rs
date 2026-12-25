@@ -94,7 +94,7 @@ pub fn render_sequence_svg(
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
     if let Some(id) = &root {
-        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps)?;
+        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps.then_some((24.0, 12.0)))?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;

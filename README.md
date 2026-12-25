@@ -232,6 +232,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     centred on its tick, and an event whose stem would cross it goes above the axis
     instead. Ticks are long enough to show past an event's dot. It shows on "2026" in
     `timeline_rdg_history`; docs section 450.
+  - *The step control is evenly spaced and keeps the drawing's margin*: its icons and the count
+    stand the same distance apart by what is drawn (they were 4 to 12 px), the pill has equal
+    padding at both ends, and it sits on the margin the drawing keeps from the canvas edge
+    where there is room, not 8 px from it; press areas are as large as before; docs section 451.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

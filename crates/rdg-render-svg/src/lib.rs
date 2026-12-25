@@ -410,7 +410,7 @@ pub fn render_svg(
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
     if let Some(id) = &root {
-        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps)?;
+        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, frame.as_ref().filter(|_| steps).map(|f| (f.min_x, f.min_y)))?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
@@ -3056,6 +3056,79 @@ edges:
         let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
         assert_eq!(svg.matches("N=Object.create(null)").count(), 2, "highlight and steps");
         assert!(!svg.contains("N={}"), "{svg}");
+    }
+
+    /// The px a path of the step control spans across: `M` and the relative `h`, `v`, `l`, `a`, `z`.
+    fn icon_span(d: &str, stroke: f64) -> (f64, f64) {
+        let (mut x, mut span) = (0.0, (f64::INFINITY, f64::NEG_INFINITY));
+        for part in d.split_inclusive(|c: char| c.is_ascii_alphabetic()).collect::<Vec<_>>().windows(2) {
+            let nums: Vec<f64> = part[1].trim_end_matches(|c: char| c.is_ascii_alphabetic()).replace('-', " -").split_whitespace().map(|v| v.parse().unwrap()).collect();
+            match part[0].chars().last().unwrap() {
+                'M' => x = nums[0],
+                'h' => x += nums[0],
+                'l' => {
+                    for step in nums.chunks(2) {
+                        span = (span.0.min(x), span.1.max(x));
+                        x += step[0];
+                    }
+                }
+                // The power icon's arc: most of a circle of radius `nums[0]`, level ends.
+                'a' => {
+                    let mid = x + nums[5] / 2.0;
+                    span = (span.0.min(mid - nums[0]), span.1.max(mid + nums[0]));
+                }
+                _ => {}
+            }
+            span = (span.0.min(x), span.1.max(x));
+        }
+        ((span.0 - stroke / 2.0) * 0.7, (span.1 + stroke / 2.0) * 0.7)
+    }
+
+    #[test]
+    fn interactive_the_step_controls_icons_stand_evenly_apart() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        let between = |a: &str, b: &str| -> &str { svg.split_once(a).unwrap_or_else(|| panic!("no {a}")).1.split_once(b).unwrap().0 };
+        let n = |a: &str, b: &str| -> f64 { between(a, b).parse().unwrap() };
+        let count = 20.0;
+        let w = n("w+=", ";ba.") + count;
+        let words = n("tx.setAttribute('x',", "+w/2)");
+        // Each button: its x, and the icons it is ever drawn as.
+        let head = format!("{}z", between("[an]+'", "'"));
+        let buttons = [
+            (n("bp=btn(", ","), vec![format!("{}z", between("'Previous step','", "z'"))], 0.0),
+            (n("bq=btn(", ","), vec![format!("{}z", between("PLAY='", "z'")), format!("{}z", between("PAUSE='", "z'"))], 0.0),
+            (n("bn=btn(", ","), vec![format!("{}z", between("'Next step','", "z')"))], 0.0),
+            (w - n("ba.setAttribute('transform','translate('+(w-", ")"), ["off:'", "dashes:'", "streaks:'"].map(|k| format!("{}{head}", between(k, "'"))).to_vec(), 2.0),
+            (w - n("bs.setAttribute('transform','translate('+(w-", ")"), vec![format!("{}z", between("'Interactivity','", "'"))], 2.0),
+        ];
+        let mut ink: Vec<(f64, f64)> = buttons
+            .iter()
+            .map(|(x, icons, stroke)| {
+                let spans: Vec<_> = icons.iter().map(|d| icon_span(d, *stroke)).collect();
+                assert!(spans.iter().all(|s| (s.0 - spans[0].0).abs() < 0.01 && (s.1 - spans[0].1).abs() < 0.01), "an icon changes in place: {spans:?}");
+                (x + spans[0].0, x + spans[0].1)
+            })
+            .collect();
+        ink.insert(3, (words, words + count));
+        let gaps: Vec<f64> = ink.windows(2).map(|p| p[1].0 - p[0].1).collect();
+        assert!(gaps.iter().all(|g| (g - gaps[0]).abs() < 0.05), "gaps {gaps:?}");
+        assert!((ink[0].0 - (w - ink[5].1)).abs() < 0.05, "left {}, right {}", ink[0].0, w - ink[5].1);
+        // The press areas are as wide as ever and do not meet.
+        assert!(svg.contains("mk(b,'rect',{width:17,height:18,rx:8})"));
+        assert!(buttons.windows(2).all(|p| p[1].0 - p[0].0 >= 17.0 - 1e-9), "{buttons:?}");
+    }
+
+    #[test]
+    fn interactive_the_step_control_keeps_the_drawings_margin() {
+        // A sequence's header starts 12 px down; a graph's drawing keeps the canvas margin.
+        let first = |yaml: &str| {
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{yaml}")).unwrap(), "light");
+            assert!(!svg.contains("%margin%"));
+            let at = svg.split_once("at=fit(1,").unwrap().1;
+            at[..at.find(')').unwrap()].to_string()
+        };
+        assert_eq!(first(SEQUENCE_YAML), "0,0,24,12");
+        assert_eq!(first(STEPS_YAML), "0,0,24,28");
     }
 
     #[test]

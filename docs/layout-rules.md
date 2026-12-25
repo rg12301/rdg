@@ -10897,3 +10897,42 @@ Tests: `a_tick_label_stands_centred_on_its_tick_and_the_tick_shows_past_every_do
 `a_flag_kept_off_a_tick_label_leaves_the_history_as_short_as_before` and, unchanged,
 `no_stem_or_leader_crosses_a_tick_label` (rdg-chart). Examples: `timeline_rdg_history`,
 `timeline_incident_vertical`.
+
+## 451. The step control is evenly spaced and keeps the drawing's margin (2026-12-26)
+
+The step control (section 303) looked uneven. Its buttons stood at equal steps, but an icon
+does not fill its button: a play triangle is 5.6 px wide, the arrow 11. So the gaps one sees,
+from the ink of one icon to the ink of the next, were 12.1, 10, 6.3, 4.3 and 7.1 px, with
+7.6 px of padding on the left and 4.4 on the right. The pill also sat 8 px from the canvas's edges,
+where everything else keeps 24.
+
+**Spacing.** Now every gap is the same, measured on the ink. The count is one item, in a slot
+as wide as its widest value (`17/17`). The gap is 11.4 px, the least at which the narrowest icons
+still get a press area 17 px wide with none overlapping. Both ends have 7.5 px of padding. An
+icon that changes in place (play and pause; the arrow standing, marching, streaking) keeps the
+same ink width, so nothing shifts when it is pressed.
+
+**Place.** The control first looks for a free spot on the drawing's own margin: 24 px from the
+sides and at the height where the header starts (28 px in a graph with a header, 12 px in a
+sequence diagram). There it must also be clear of the boxes round the arrows, the group borders and
+the header's rule, because so far inside the canvas it is among the drawing. With no free spot
+it goes where it went before: 8 px from the edge, then 4 px, then smaller, then the bottom
+edge (section 303), clear of nodes, labels, badges, titles and the legend.
+
+Measured in a browser at natural size:
+
+| | before | after |
+|---|---|---|
+| gaps between inks | 12.1, 10, 6.3, 4.3, 7.1 | 11.4 each, at the widest count |
+| padding, left and right | 7.6 and 4.4 | 7.5 and 7.5 |
+| from the canvas's side | 8 | 24 |
+| press areas | 17 wide | 17 wide, none overlap |
+| pill, one- and two-digit counts | 109 and 120 wide | 130 and 141 wide |
+
+Limits: a count narrower than the widest leaves its slot's spare room on both sides (`0/17`
+stands 14.4 px from its neighbours). `layout_hints`, `loan_approval_flow` and
+`swiggy_order_flow` have no free spot on the margin and keep the control 4 px from the edge.
+
+Tests: `interactive_the_step_controls_icons_stand_evenly_apart`,
+`interactive_the_step_control_keeps_the_drawings_margin` (rdg-render-svg).
+Example: `interactive_ci_pipeline`, `interactive_checkout_sequence`, `interactive_fan_services`.
