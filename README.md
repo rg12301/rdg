@@ -173,6 +173,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     among rounded tiles (`youtube_architecture`, `multiplayer_game_backend`). A logo node
     whose artwork fills its square now has a tile's corners, in the SVG and in draw.io, and
     an arrow near a corner meets the curve; docs section 435.
+  - *An author's icon keeps its drawing in one ink*: in `mono-light` and `mono-dark` a custom
+    icon's colours become tones by lightness (darkest in the ink, white in the paper), so a
+    white triangle on an amber disc no longer turns into a plain disc. The `argocd`, `grpc`
+    and `memcached` logos now also show in mono draw.io files; docs section 436.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

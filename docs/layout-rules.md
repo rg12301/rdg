@@ -10351,3 +10351,40 @@ Tests: `a_logo_drawn_on_a_solid_square_gets_round_corners_and_no_other_logo_does
 `a_logo_on_a_solid_square_has_a_tiles_corners_and_an_arrow_meets_them` (rdg-render-svg),
 `a_logo_on_a_solid_square_is_an_image_with_a_tiles_corners` (rdg-render-drawio).
 Example: `youtube_architecture`.
+
+## 436. In one ink, an author's icon keeps its drawing (2026-12-25)
+
+In `mono-light` and `mono-dark` the Storefront badge of `custom_style` was a flat disc. The
+author's icon is an amber circle with a white triangle on it, and every `#` colour in a custom
+icon was painted in the theme's ink, so the triangle had the circle's colour (1:1). Colours
+written another way (`orange`, a gradient's stops) were not touched at all and stayed in colour.
+
+An author's icon now maps its colours to tones by lightness. The darkest colour takes the ink.
+Near-white (luma over 0.9) takes the paper: white in a dark ink, black in a light one. The
+colours between take even steps, up to 0.6 of the way to the paper, so the lightest of them
+still shows on the paper. The steps go by order and not by amount, so a red ground and a green
+figure of nearly the same lightness come apart too. An icon of one colour is all ink, as
+before. A shape that sets no fill counts as black, unless it is a line that sets its stroke.
+
+| Icon | Before | mono-light | mono-dark |
+|---|---|---|---|
+| white triangle on amber | 1:1 | 19.8:1 | 20.1:1 |
+| green triangle on red, near one lightness | 1:1 | 7.3:1 | 5.7:1 |
+
+Bundled icons do not lose their drawing. The marks with a one-ink glyph are drawn for one
+colour, with real holes. The logos with only a colour form are drawn in greys (section 124)
+and stay byte-identical, except three. `argocd`, `grpc` and `memcached` link their own parts
+with `xlink:href`, and their grey form did not declare that prefix. An SVG page declares it,
+so they showed there; draw.io embeds each icon as its own image, and that image did not parse.
+The prefix is now declared.
+
+Both writers take the icon from `icon_document`, so SVG and draw.io agree. The colour form of
+all bundled icons is byte-identical to before.
+
+Limits: colour names other than black and white, and `rgb()` or `hsl()`, count as middle
+lightness. They stay apart, but their order may be wrong, and `rgba()` loses its transparency
+(`#rrggbbaa` keeps it). Values in single quotes and pictures inside an icon keep their colours.
+
+Tests: `a_custom_icons_figure_still_shows_on_its_ground_in_one_ink`,
+`a_line_with_no_fill_of_its_own_does_not_grey_a_custom_icons_ground`,
+`a_one_ink_logo_that_links_its_parts_parses_alone` (rdg-icons). Example: `custom_style`.

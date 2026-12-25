@@ -299,6 +299,45 @@ pub fn one_colour(key: &str) -> Option<&'static str> {
     get_icon(key).filter(|_| !has_color_logo(key)).map(|i| i.default_color)
 }
 
+/// Where a document writes a paint: the value of each `fill`, `stroke` and `stop-color`,
+/// as an attribute or a style property.
+fn paint_values(doc: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    for prop in ["fill", "stroke", "stop-color"] {
+        for (i, _) in doc.match_indices(prop).filter(|(i, _)| !doc[..*i].ends_with(|c: char| c.is_alphanumeric() || c == '-')) {
+            let at = i + prop.len();
+            if let Some(v) = doc[at..].strip_prefix("=\"").or_else(|| doc[at..].strip_prefix(':')) {
+                let start = doc.len() - v.len();
+                out.push(start..start + v.find(['"', ';', '}']).unwrap_or(v.len()));
+            }
+        }
+    }
+    out
+}
+
+/// The tags of the shapes that set no fill, nor any group round them: SVG fills them black.
+fn unfilled_shapes(doc: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    // Whether each open element settles the fill of the shapes in it (a clip path paints nothing).
+    let mut settled = vec![false];
+    for tag in doc.split('<').skip(1).filter_map(|t| t.split('>').next()) {
+        let name = tag.split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
+        if tag.starts_with('/') {
+            settled.pop();
+        } else if !tag.starts_with(['?', '!']) {
+            let own = tag.contains(" fill=") || tag.contains("fill:") || tag.contains(" class=") || matches!(name, "defs" | "clipPath" | "mask");
+            let here = own || settled.last() == Some(&true);
+            if !here && matches!(name, "path" | "circle" | "ellipse" | "rect" | "polygon" | "polyline") {
+                out.push(tag);
+            }
+            if !tag.ends_with('/') {
+                settled.push(here);
+            }
+        }
+    }
+    out
+}
+
 /// Every colour the full-colour icon paints with, as written: its fills, strokes and
 /// gradient stops, and black for a shape that sets no fill (SVG's default).
 pub fn icon_colours(key: &str) -> Vec<String> {
@@ -310,29 +349,11 @@ pub fn icon_colours(key: &str) -> Vec<String> {
             out.push(c);
         }
     };
-    for prop in ["fill", "stroke", "stop-color"] {
-        for (i, _) in doc.match_indices(prop).filter(|(i, _)| !doc[..*i].ends_with(|c: char| c.is_alphanumeric() || c == '-')) {
-            if let Some(v) = doc[i + prop.len()..].strip_prefix("=\"").or_else(|| doc[i + prop.len()..].strip_prefix(':')) {
-                add(v.split(['"', ';', '}']).next().unwrap_or(""));
-            }
-        }
+    for value in paint_values(&doc) {
+        add(&doc[value]);
     }
-    // Whether each open element settles the fill of the shapes in it (a clip path paints nothing).
-    let mut settled = vec![false];
-    for tag in doc.split('<').skip(1).filter_map(|t| t.split('>').next()) {
-        let name = tag.split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
-        if tag.starts_with('/') {
-            settled.pop();
-        } else if !tag.starts_with(['?', '!']) {
-            let own = tag.contains(" fill=") || tag.contains("fill:") || tag.contains(" class=") || matches!(name, "defs" | "clipPath" | "mask");
-            let here = own || settled.last() == Some(&true);
-            if !here && matches!(name, "path" | "circle" | "ellipse" | "rect" | "polygon" | "polyline") {
-                add("#000000");
-            }
-            if !tag.ends_with('/') {
-                settled.push(here);
-            }
-        }
+    if !unfilled_shapes(&doc).is_empty() {
+        add("#000000");
     }
     out
 }
@@ -356,6 +377,74 @@ fn recolor(body: &str, ink: &str) -> String {
     out
 }
 
+/// A custom icon in one ink. Its darkest colour takes the ink, near-white the paper, and
+/// the others even steps between by lightness, so a shape on a shape of another colour
+/// still shows (docs section 436).
+fn custom_in_ink(doc: &str, ink: &str) -> String {
+    // One spelling per colour; `None` for a value that is no colour of the icon's own.
+    let spelled = |c: &str| match c.trim().to_ascii_lowercase().as_str() {
+        "" | "none" | "transparent" | "inherit" => None,
+        c if c.starts_with("url(") => None,
+        "black" | "currentcolor" => Some(Paint::Rgb([0; 3])),
+        "white" => Some(Paint::Rgb([255; 3])),
+        c => Some(rgb(c).map_or_else(|| Paint::Other(c.to_string()), Paint::Rgb)),
+    };
+    let mut colours: Vec<Paint> = Vec::new();
+    // A line that sets only its stroke has no fill to see, though SVG gives it a black one.
+    let black = unfilled_shapes(doc).iter().any(|t| !t.contains("stroke")).then_some("black");
+    for c in paint_values(doc).into_iter().map(|v| &doc[v]).chain(black).filter_map(spelled) {
+        if !colours.contains(&c) {
+            colours.push(c);
+        }
+    }
+    colours.sort_by(|a, b| a.luma().total_cmp(&b.luma()));
+    // The lightest step short of the paper still shows on it.
+    let steps = colours.iter().skip(1).filter(|c| c.luma() <= 0.9).count().max(1) as f64;
+    let (from, paper) = (rgb(ink).unwrap_or([0; 3]), if is_light(ink) { 0.0 } else { 255.0 });
+    let tone = |c: &Paint| match colours.iter().position(|o| o == c) {
+        None | Some(0) => ink.to_string(),
+        Some(i) => {
+            let t = if c.luma() > 0.9 { 1.0 } else { 0.6 * i as f64 / steps };
+            let [r, g, b] = from.map(|v| (f64::from(v) + (paper - f64::from(v)) * t).round() as u8);
+            format!("#{r:02x}{g:02x}{b:02x}")
+        }
+    };
+    let mut out = doc.to_string();
+    let mut values = paint_values(doc);
+    values.sort_by_key(|v| std::cmp::Reverse(v.start));
+    for v in values {
+        if let Some(c) = spelled(&doc[v.clone()]) {
+            // A see-through shade (`#rrggbbaa`) stays see-through.
+            let alpha = doc[v.clone()].trim().strip_prefix('#').and_then(|h| h.get(6..8)).unwrap_or("");
+            out.replace_range(v, &format!("{}{alpha}", tone(&c)));
+        }
+    }
+    // A shape that sets no fill is black, the darkest there is.
+    let open = out.find('>').map_or(0, |i| i + 1);
+    if let Some(close) = out.rfind("</svg>").filter(|_| !out[..open].contains(" fill=")) {
+        out.insert_str(close, "</g>");
+        out.insert_str(open, &format!("<g fill=\"{ink}\">"));
+    }
+    out
+}
+
+/// A colour as an icon writes it: read as RGB, or kept by name.
+#[derive(PartialEq)]
+enum Paint {
+    Rgb([u8; 3]),
+    Other(String),
+}
+
+impl Paint {
+    /// Rec. 709 luma, 0 to 1; the middle for a colour rdg cannot read.
+    fn luma(&self) -> f64 {
+        match self {
+            Paint::Rgb(c) => luma(*c),
+            Paint::Other(_) => 0.5,
+        }
+    }
+}
+
 /// The icon as a standalone SVG document.
 pub fn icon_document(key: &str, style: IconStyle) -> Option<String> {
     let glyph_doc = |icon: &IconDef, ink: Option<&str>| {
@@ -376,7 +465,7 @@ pub fn icon_document(key: &str, style: IconStyle) -> Option<String> {
     if let Some(doc) = custom_icon(key) {
         return Some(match style {
             IconStyle::Color => doc,
-            IconStyle::Mono(ink) => recolor(&doc, ink),
+            IconStyle::Mono(ink) => custom_in_ink(&doc, ink),
         });
     }
     match style {
@@ -395,18 +484,30 @@ pub fn icon_document(key: &str, style: IconStyle) -> Option<String> {
                 } else {
                     r#"<filter id="mono"><feColorMatrix type="saturate" values="0"/></filter>"#
                 };
-                format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{filter}<g filter="url(#mono)">{inner}</g></svg>"#)
+                // A logo that links its own parts needs the prefix declared to parse alone.
+                let xlink = if inner.contains("xlink:") { r#" xmlns:xlink="http://www.w3.org/1999/xlink""# } else { "" };
+                format!(r#"<svg xmlns="http://www.w3.org/2000/svg"{xlink} viewBox="{vb}">{filter}<g filter="url(#mono)">{inner}</g></svg>"#)
             }),
         },
     }
 }
 
-/// Whether a `#rgb` / `#rrggbb` colour is light (Rec. 709 luma over one half).
+/// A `#rgb` / `#rrggbb` colour (an alpha after it is dropped).
+fn rgb(hex: &str) -> Option<[u8; 3]> {
+    let h = hex.strip_prefix('#').filter(|h| h.is_ascii())?;
+    let h: String = if h.len() < 6 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
+    let ch = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok();
+    Some([ch(0)?, ch(2)?, ch(4)?])
+}
+
+/// Rec. 709 luma, 0 to 1.
+fn luma([r, g, b]: [u8; 3]) -> f64 {
+    (0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b)) / 255.0
+}
+
+/// Whether a `#rgb` / `#rrggbb` colour is light (luma over one half).
 fn is_light(hex: &str) -> bool {
-    let h = hex.trim_start_matches('#');
-    let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
-    let ch = |i: usize| h.get(i..i + 2).and_then(|c| u8::from_str_radix(c, 16).ok()).map_or(0.0, |v| f64::from(v) / 255.0);
-    0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4) > 0.5
+    rgb(hex).is_some_and(|c| luma(c) > 0.5)
 }
 
 fn strip_prolog(doc: &str) -> &str {
@@ -747,6 +848,44 @@ mod tests {
         assert!(icon_document("zig", IconStyle::Mono("#000")).unwrap().contains("saturate"));
         // In a light ink (a dark canvas) as its negative, so a dark mark comes out light.
         assert!(icon_document("sentry", IconStyle::Mono("#fafafa")).unwrap().contains("values=\"-0.2126 "));
+    }
+
+    #[test]
+    fn a_custom_icons_figure_still_shows_on_its_ground_in_one_ink() {
+        // The figure white, of the ground's own lightness, named, and in a style.
+        let figures = [r##"fill="#fff""##, r##"fill="#1f7a1f""##, r#"fill="yellow""#, r##"style="stroke:none;fill:#1f7a1f""##];
+        for (n, figure) in figures.into_iter().enumerate() {
+            let key = format!("figure-{n}");
+            register_icon(&key, &format!(r##"<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#d62728"/><path d="M9 20l7-10 7 10z" {figure}/></svg>"##)).unwrap();
+            for ink in ["#0a0a0a", "#fafafa"] {
+                let doc = icon_document(&key, IconStyle::Mono(ink)).unwrap();
+                let shapes = &doc[doc.find("<circle").unwrap()..];
+                let tones: Vec<[u8; 3]> = paint_values(shapes).into_iter().filter_map(|v| rgb(&shapes[v])).collect();
+                let [a, b] = tones[..] else { panic!("{figure} in {ink}: {doc}") };
+                assert!((luma(a) - luma(b)).abs() > 0.5, "{figure} in {ink}: {a:?} on {b:?}");
+                assert!(tones.iter().all(|[r, g, b]| r == g && g == b), "{figure} in {ink}: greys only, {doc}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_line_with_no_fill_of_its_own_does_not_grey_a_custom_icons_ground() {
+        let doc = |mark: &str| {
+            register_icon("lined", &format!(r##"<svg viewBox="0 0 48 48"><rect width="48" height="48" fill="#0f766e"/><path d="M12 18h24" {mark}/></svg>"##)).unwrap();
+            icon_document("lined", IconStyle::Mono("#0a0a0a")).unwrap()
+        };
+        let lined = doc(r##"stroke="#fff""##);
+        assert!(lined.contains(r##"height="48" fill="#0a0a0a""##) && lined.contains(r##"stroke="#ffffff""##), "{lined}");
+        // A shape that does show its default black keeps off its ground.
+        assert!(!doc("").contains(r##"height="48" fill="#0a0a0a""##));
+    }
+
+    #[test]
+    fn a_one_ink_logo_that_links_its_parts_parses_alone() {
+        for key in icon_keys() {
+            let doc = icon_document(key, IconStyle::Mono("#0a0a0a")).unwrap();
+            assert!(!doc.contains("xlink:href") || doc.contains("xmlns:xlink="), "{key}");
+        }
     }
 
     #[test]
