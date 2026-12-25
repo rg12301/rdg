@@ -744,7 +744,7 @@ pub struct ChartTreemap {
     pub header: f64,
     /// Surface gap between cells, px.
     pub gap: f64,
-    /// Text inset from a cell's edges, px.
+    /// From a cell's edges to its text's start and to its capitals' top, px.
     pub padding: f64,
     /// Leaf labels (name, then value), px.
     pub label_size: f64,

@@ -195,6 +195,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     nothing. It now leaves from the flat of the bar's bottom edge and goes right into the
     diamond's left corner, and no arrow is shorter than 13 px. It shows in all three gantt
     examples; docs section 440.
+  - *A treemap label stands as far from the top of its tile as from the side*: the capitals
+    are 5 px under the top edge and the text starts 5 px from the side, where it was 7.9 and
+    4; turned labels follow the same rule. Five tiles in the two examples gain their value
+    and no label loses anything; docs section 441.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -647,8 +647,9 @@ mod tests {
                     continue;
                 }
                 turned += 1;
-                // Read bottom to top, 4 px in from the tile's bottom (the label's left) and left edge (its top).
-                assert!(style.contains("horizontal=0;align=left;spacingLeft=4;") && style.contains("verticalAlign=top;") && style.contains("spacingTop=4;"), "{theme}: {style}");
+                // Read bottom to top, 5 px in from the tile's bottom (the label's left); its line box
+                // starts 1.12 px from the left edge (its top), which puts the capitals 5 px in too.
+                assert!(style.contains("horizontal=0;align=left;spacingLeft=5;") && style.contains("verticalAlign=top;") && style.contains("spacingTop=1.12;"), "{theme}: {style}");
             }
             assert_eq!(turned, 2, "{theme}: both thin tiles turn their labels (a mono chip carries them)");
         }

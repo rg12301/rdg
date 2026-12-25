@@ -10547,3 +10547,41 @@ join the first at the left corner instead of coming down onto the top one.
 Tests: `an_arrow_meets_the_flat_of_a_bars_edge_or_a_corner_of_a_diamond`,
 `an_arrow_runs_from_the_predecessors_end_to_the_successors_start` (rdg-chart). Example:
 `gantt_migration_plan`.
+
+## 441. A treemap label stands as far from the top of its tile as from the side (2026-12-25)
+
+A treemap label sat 4 px from the left edge of its tile, but its capitals stood 7.9 px under
+the top edge, nearly twice as far. A turned label had the same fault on its side: 4 px from
+the bottom edge, 7.9 px from the left one. The 4 px padding was measured to the line's box,
+and a line's box has almost 4 px of air over its capitals.
+
+Now the padding is measured to the letters. `chart.treemap.padding` is 5 px (it was 4), and it
+is the distance from the tile's edge to the start of the text and to the top of its capitals
+(0.7 em tall, as in section 409). A turned label has the same two distances in its own
+direction. It still starts at the tile's bottom-left and reads upward, as section 239 decided.
+A group header's name also starts 5 px in, so it lines up with the names under it.
+
+The far ends of a label need less air than its corner: 3 px past the longest line, and 3 px
+under the last line's box (`FAR_PAD`). So a line has exactly the room it had before
+(4 + 4 = 5 + 3), and no name is cut that was whole. Down the tile a label now needs 3.9 px
+less, so some tiles gain their value. The order of what a tile shows (sections 230, 237 and
+239) is unchanged: a tight tile still shows its full name alone.
+
+Measured on both examples in all five themes, start edge and capitals, before then after:
+
+- level labels: 4 and 7.9, then 5 and 5;
+- turned labels: 4 and 7.9, then 5 and 5;
+- headers: 4 and 5.5, then 5 and 5.5 (the name stays centred in its strip).
+
+Labels that changed form, the same in every theme: Backups (cloud bill), sequence, mindmap,
+scene and cli's other (rdg lines) showed the name alone and now show the value too. In classic,
+cli's other already had both but turned, and is now level. No label lost anything.
+
+Limits: a name in small letters with no tall first letter looks a little lower than one with a
+capital. "Load balance…", "heatm…", "timel…", "dispa…" and "Cloud / Front" are as they were. In
+the mono themes the strip of hatch left beside a label that nearly fills its tile is up to
+2 px narrower, and a tile that gained its value (mindmap, scene, Backups) keeps only a rim.
+
+Tests: `a_labels_capitals_are_as_far_from_the_tiles_edge_as_its_first_letter` (rdg-chart);
+`a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left` (rdg-render-drawio).
+Example: `treemap_cloud_costs`, `treemap_repo_size`.
