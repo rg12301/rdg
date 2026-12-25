@@ -40,8 +40,8 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
         ("font-family", scene.font_family.clone()),
     ];
     if let Some(id) = &root {
-        let lights = match scene.lights {
-            Lights::Series => "series",
+        let lights = match &scene.lights {
+            Lights::Series | Lights::Sets(_) => "series",
             Lights::Datum => "datum",
         };
         attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "chart".into()), ("data-lights", lights.into())]);
@@ -226,6 +226,11 @@ fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
     stops.iter().enumerate().map(|(i, (d, _, name))| (*d, (interactive::plain(name), every || first(i)))).collect()
 }
 
+/// The numbers as an attribute's list.
+fn numbers(list: &[usize]) -> String {
+    list.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")
+}
+
 /// Opens the group of `part`, whose first item is `i` and whose items draw `data`. A
 /// datum's name goes to its first group of marks, and out of `stops`.
 fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
@@ -239,8 +244,13 @@ fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, s
         Part::Datum(datum, series) => {
             let mark = scene.items[i].role == Role::Mark;
             attrs.push(("class", if mark { "rdg-mark" } else { "rdg-label" }.into()));
-            attrs.push(("data-datum", data.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")));
-            attrs.extend(series.map(|s| ("data-series", s.to_string())));
+            attrs.push(("data-datum", numbers(&data)));
+            let sets = match &scene.lights {
+                Lights::Sets(shared) => shared.iter().find(|r| r.0 == datum).map(|r| r.1.as_slice()),
+                _ => None,
+            };
+            let series = sets.map_or_else(|| series.map(|s| s.to_string()), |sets| Some(numbers(sets)));
+            attrs.extend(series.map(|s| ("data-series", s)));
             if let Some((name, tab)) = mark.then(|| stops.remove(&datum)).flatten() {
                 attrs.extend(tab.then(|| ("tabindex", "0".into())));
                 attrs.extend([("role", "graphics-symbol".into()), ("aria-label", name)]);
@@ -727,6 +737,17 @@ mod tests {
         assert_eq!((mark["aria-label"].as_str(), mark["role"].as_str(), mark["tabindex"].as_str()), ("North America · Q1 2026: 4.2", "graphics-symbol", "0"));
         // The baseline is drawn over the bars, so it is raised with them.
         assert_eq!(with_class(&els, "rdg-over").len(), 1);
+    }
+
+    #[test]
+    fn a_venn_count_names_every_set_its_region_lies_in() {
+        let svg = interactive_svg("diagram_type: venn\nsets: [{label: A, size: 40}, {label: B, size: 50}]\noverlaps: [{sets: [A, B], size: 12}]\n", "light");
+        let els = elements(&svg);
+        assert_eq!(els[0].1["data-lights"], "series");
+        let mut series: Vec<&str> = with_class(&els, "rdg-label").iter().map(|a| a["data-series"].as_str()).collect();
+        series.sort_unstable();
+        series.dedup();
+        assert_eq!(series, ["0", "0 1", "1"]);
     }
 
     #[test]

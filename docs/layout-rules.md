@@ -6471,18 +6471,22 @@ names share one. `Scene::lights` says what pointing at one lights:
 
 - *Series*: bar, line, area, pie, donut, radar, scatter, bubble, timeline, treemap and
   venn. Every mark, label and leader of the series stays, and its legend row. With fewer
-  than two series among the marks there is nothing to tell apart, so the chart lights data.
+  than two series among the marks there is nothing to tell apart, so the chart lights data,
+  but for line, area and radar: one line, band or outline lights with its dots, never
+  without them.
 - *Datum*: histogram, waterfall, funnel, quadrant, kanban, journey, gantt, heatmap, sankey,
   mind map, tree and git graph. The mark and what belongs to it stay. A link, connector or
   dependency arrow is a datum of its own; connectors the SVG merges into one path (a tree
-  parent's elbows) carry all their numbers.
+  parent's elbows) carry all their numbers. The legend rows of the series among what is lit
+  stay full too: the people on a journey's step, a waterfall's rise, fall or total.
 
 All other marks, labels and legend rows fade to 0.18, as in section 300. Titles, axes,
 ticks and grid keep full strength, since the lit data is read against them, and so do the
 words that belong to no datum: a donut's total, a quadrant's name, a kanban column's count.
 Pointing at a legend row, its gap included, lights its series, in a chart that lights data
-too (a journey's actor, a waterfall's rises). A venn region's label is no set's, so it lights
-alone. Click, Enter or Space pins; a click on what is pinned (a bar or its legend row) or on
+too (a journey's actor, a waterfall's rises). A venn region's count belongs to every set the
+region lies in (`Lights::Sets`, `data-series="0 1"`): it lights with any of them, and pointing
+at it lights them all. Click, Enter or Space pins; a click on what is pinned (a bar or its legend row) or on
 the background, or Esc, clears.
 
 **Structure.** The root has the id, class and `role` of section 300,
@@ -6522,9 +6526,11 @@ charts +4,903 to +13,110.
 
 Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `a_chart_lights_series_only_where_it_draws_two`,
+`a_venn_region_belongs_to_every_set_it_lies_in`,
 `steps_and_flow_written_out_on_a_chart_warn` (rdg-chart);
 `a_chart_with_highlight_off_has_no_interactive_structure`,
 `a_legend_row_its_marks_and_their_labels_share_a_series_key`,
+`a_venn_count_names_every_set_its_region_lies_in`,
 `an_interactive_charts_own_ids_carry_its_root_id`,
 `past_sixty_marks_tabbing_visits_one_mark_per_series`,
 `a_trees_merged_connectors_name_every_datum_they_draw`,

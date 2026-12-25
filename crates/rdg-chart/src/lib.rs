@@ -225,15 +225,20 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         ChartKind::Kanban => kanban::layout(payload, &ctx),
         ChartKind::Journey => journey::layout(payload, &ctx),
     };
-    scene.lights = lights(kind, &scene);
+    // A layout that says so itself knows more than the scene shows.
+    if scene.lights == Lights::Datum {
+        scene.lights = lights(kind, &scene);
+    }
     Ok(scene)
 }
 
 /// What pointing at a mark lights: its series where the kind draws series and this chart
-/// has at least two of them, else its own datum.
+/// has at least two of them, else its own datum. One line's or outline's dots are never
+/// apart from it, so those kinds light the series even when it is the only one.
 fn lights(kind: ChartKind, scene: &Scene) -> Lights {
     let by_series = match kind {
-        ChartKind::Bar | ChartKind::Line | ChartKind::Area | ChartKind::Pie | ChartKind::Donut | ChartKind::Radar | ChartKind::Scatter | ChartKind::Timeline | ChartKind::Treemap | ChartKind::Venn => true,
+        ChartKind::Line | ChartKind::Area | ChartKind::Radar => return Lights::Series,
+        ChartKind::Bar | ChartKind::Pie | ChartKind::Donut | ChartKind::Scatter | ChartKind::Timeline | ChartKind::Treemap | ChartKind::Venn => true,
         ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Quadrant | ChartKind::Tree | ChartKind::Gitgraph | ChartKind::Histogram | ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Kanban | ChartKind::Journey => false,
     };
     let mut series = scene.items.iter().filter(|it| it.role == Role::Mark).filter_map(|it| it.series);
@@ -301,7 +306,10 @@ mod tests {
         let lights = |yaml: &str| scene(yaml).lights;
         assert_eq!(lights("diagram_type: bar\ncategories: [a, b]\nseries: [{name: x, values: [1, 2]}, {name: y, values: [2, 1]}]\n"), Lights::Series);
         assert_eq!(lights("diagram_type: bar\ndata: {a: 1, b: 2}\n"), Lights::Datum);
-        assert_eq!(lights("diagram_type: line\ndata: {a: 1, b: 2}\n"), Lights::Datum);
+        // One line or outline still lights with its dots.
+        for one in ["diagram_type: line\ndata: {a: 1, b: 2}\n", "diagram_type: area\ndata: {a: 1, b: 2}\n", "diagram_type: radar\naxes: [a, b, c]\nseries: [{name: x, values: [1, 2, 3]}]\n"] {
+            assert_eq!(lights(one), Lights::Series, "{one}");
+        }
         assert_eq!(lights("diagram_type: pie\ndata: {a: 1, b: 2}\n"), Lights::Series);
         assert_eq!(lights("diagram_type: timeline\nevents: [{date: 2026-01-01, label: a}, {date: 2026-02-01, label: b}]\n"), Lights::Datum);
         // Its bars take three slots (up, down, total), which are not series.
@@ -314,6 +322,19 @@ mod tests {
         let of = |role: Role| s.items.iter().filter(|it| it.role == role).filter_map(|it| it.series).max();
         assert_eq!((of(Role::Mark), of(Role::Label)), (Some(8), Some(8)));
         assert_eq!(of(Role::Legend), Some(8));
+    }
+
+    #[test]
+    fn a_venn_region_belongs_to_every_set_it_lies_in() {
+        let s = scene("diagram_type: venn\nsets: [{label: A, size: 40}, {label: B, size: 50}, {label: C, size: 30}]\noverlaps: [{sets: [A, B], size: 12}, {sets: [B, C], size: 8}]\n");
+        let Lights::Sets(regions) = &s.lights else { panic!("{:?}", s.lights) };
+        // The text of each region's count, with its sets.
+        let mut counts: Vec<(&str, &[usize])> = Vec::new();
+        for (datum, sets) in regions {
+            counts.extend(s.items.iter().filter(|it| it.datum == Some(*datum)).filter_map(|it| if let scene::Shape::Text(t) = &it.shape { Some((t.text.as_str(), sets.as_slice())) } else { None }));
+        }
+        assert!(counts.contains(&("12", &[0, 1])) && counts.contains(&("8", &[1, 2])), "{counts:?}");
+        assert!(regions.iter().all(|(datum, _)| *datum >= 3), "a set's own marks keep their series");
     }
 
     #[test]

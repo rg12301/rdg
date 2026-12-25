@@ -27,11 +27,14 @@ pub struct Scene {
 }
 
 /// What pointing at a mark of an interactive chart lights.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lights {
     /// Every item of the mark's series, and its legend row.
     Series,
-    /// The items that share the mark's datum.
+    /// As [`Lights::Series`], where some data belong to several series: each such datum
+    /// with its series (a Venn region and the sets it lies in).
+    Sets(Vec<(usize, Vec<usize>)>),
+    /// The items that share the mark's datum, and the legend rows that describe them.
     Datum,
 }
 

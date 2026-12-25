@@ -279,21 +279,23 @@ const CHART_STYLE: &str = "\
 
 // `M` is every group of marks and labels. An item's key is its series (`s2`) where the
 // chart lights series (`L`), and always for a legend row, else its data (`d7`); what
-// shares it is lit. Frame items drawn over the marks (`.rdg-over`: a baseline, the today
+// shares any of them is lit, and the legend rows of the series lit (`se`). Frame items drawn over the marks (`.rdg-over`: a baseline, the today
 // line) are raised with them, so a raised bar does not cover its axis.
 // Thin marks get invisible hit shapes in a layer of their own, under the marks, so what is
 // drawn always wins over a neighbour's margin, but over the translucent fills of an area
 // or radar chart, which would swallow them.
 const CHART_SCRIPT: &[&str] = &["var L=R.dataset.lights=='series',", STATE, "\
-M=A('.rdg-mark,.rdg-label'),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},\
+M=A('.rdg-mark,.rdg-label'),any=(a,b)=>ids(a).some(i=>b.indexOf(i)>=0),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},\
 F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});\
 R.classList.add('rdg-js');\
 R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);\
 M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};\
 h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));\
-", SHOW, "var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),up=M.filter(x=>s?x.dataset.series==d.series:ids(x.dataset.datum).some(i=>ds.indexOf(i)>=0)).concat(A('.rdg-over'));\
+", SHOW, "var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),se=ids(d.series),up=M.filter(x=>s?any(x.dataset.series,se):any(x.dataset.datum,ds));\
+if(!s)up.forEach(x=>se.push(...ids(x.dataset.series)));\
+up=up.concat(A('.rdg-over'));\
 R.classList.add('rdg-focus');\
-if(s)A('.rdg-legend-item').forEach(x=>{if(x.dataset.series==d.series){x.classList.add('rdg-on');on.push(x)}});\
+A('.rdg-legend-item').forEach(x=>{if(any(x.dataset.series,se)){x.classList.add('rdg-on');on.push(x)}});\
 ", LIFT, ".rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit", EVENTS];
 
 // Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)

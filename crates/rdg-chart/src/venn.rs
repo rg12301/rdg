@@ -20,7 +20,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::mindmap::{graphic_ink, tint};
-use crate::scene::{Anchor, Baseline, Circle, Item, Line, Role, Scene, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Item, Lights, Line, Role, Scene, Shape, Stroke, with_alpha};
 
 /// Area-proportional circles are solved for two or three sets only: past three, circles
 /// cannot show every overlap.
@@ -675,7 +675,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let legend = if p.legend == Some(true) { p.sets.iter().enumerate().map(|(i, s)| LegendEntry { series: i, name: s.label.clone(), fill: with_alpha(&colors[i], v.opacity), hatch: None, marker: None }).collect() } else { Vec::new() };
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend };
     let canvas = p.canvas.as_ref();
-    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
+    let regions = (n..).zip(&m.regions).map(|(datum, r)| (datum, (0..n).filter(|i| r.mask & (1 << i) != 0).collect())).collect();
+    Scene { lights: Lights::Sets(regions), ..assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes) }
 }
 
 #[cfg(test)]
