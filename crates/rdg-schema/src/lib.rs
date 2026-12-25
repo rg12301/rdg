@@ -64,6 +64,12 @@ pub struct DiagramPayload {
     #[serde(default, alias = "flow", alias = "layout_direction")]
     pub direction: Option<String>,
 
+    /// Whether a long top-to-bottom chain of tiers may fold into columns: `auto` (the
+    /// layout review keeps the fold only when that drawing judges better), `straight`
+    /// (never fold) or `fold` (fold whenever the drawing is a long strip).
+    #[serde(default)]
+    pub fold: Fold,
+
     /// Optional vertical spacing between ranks in pixels.
     #[serde(default)]
     pub rank_spacing: Option<u32>,
@@ -421,9 +427,34 @@ pub enum Direction {
     LeftToRight,
 }
 
+/// How a long top-to-bottom chain of tiers is laid out (`fold:` in the YAML). A
+/// left-to-right flow never folds, whatever this says.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fold {
+    /// The layout review tries the drawing folded and straight and keeps the better.
+    #[default]
+    Auto,
+    /// A long chain stays one straight column.
+    Straight,
+    /// A long strip folds into two or three columns, whether or not it judges better.
+    Fold,
+}
+
 fn default_diagram_type() -> String {
     "auto".to_owned()
 }
+
+/// The architecture component types: every type the built-in themes give a category
+/// (`type_categories` in `rdg-render-core/themes/light.yaml`, which a test there keeps
+/// equal to this list). [`DiagramPayload::resolved_diagram_type`] weighs them against
+/// the flow nodes.
+pub const COMPONENT_TYPES: &[&str] = &[
+    "client", "user", "person", "browser", "frontend", "service", "server", "backend", "function", "lambda", "faas",
+    "database", "db", "storage", "table", "entity", "record", "cache", "redis", "memcache", "queue",
+    "broker", "bus", "proxy", "gateway", "api", "cdn", "load_balancer", "lb", "dns", "nat", "auth", "firewall",
+    "external", "third_party",
+];
 
 fn default_node_type() -> String {
     "default".to_owned()
@@ -519,12 +550,21 @@ impl DiagramPayload {
             "state" | "state_machine" | "fsm" => "state",
             "arch" | "architecture" | "system" => "architecture",
             "flow" | "flowchart" | "process" => "flowchart",
-            // Unspecified: a chart with decisions, start/end markers or states is a
-            // flowchart (boxes with the text inside); anything else is an architecture
-            // diagram of components.
+            // Unspecified: a chart with flow nodes (decisions, start/end markers, states)
+            // is a flowchart (boxes with the text inside) unless its components outnumber
+            // them more than two to one; anything else is an architecture diagram of
+            // components (docs section 118). Flowchart steps are often typed `service` or
+            // `function` for their colour, so components alone do not make a diagram an
+            // architecture; one decision among many components does not make a flowchart.
             _ => {
-                let flow_types = ["decision", "condition", "start", "start_state", "initial", "initial_state", "end", "end_state", "final", "final_state", "choice", "branch", "state"];
-                if self.nodes.iter().any(|n| flow_types.contains(&n.node_type.to_ascii_lowercase().as_str())) {
+                let flow_types = [
+                    "decision", "condition", "start", "start_state", "initial", "initial_state", "end", "end_state", "final", "final_state", "choice", "branch", "state",
+                    "fork", "join", "sync", "synchronization", "bar", "junction", "history", "shallow_history", "history_shallow", "h", "deep_history",
+                    "history_deep", "h*", "terminate",
+                ];
+                let count = |list: &[&str]| self.nodes.iter().filter(|n| list.contains(&n.node_type.to_ascii_lowercase().as_str())).count();
+                let flow = count(&flow_types);
+                if flow > 0 && count(COMPONENT_TYPES) <= 2 * flow {
                     "flowchart"
                 } else {
                     "architecture"
@@ -665,6 +705,7 @@ impl Default for DiagramPayload {
             diagram_type: default_diagram_type(),
             theme: None,
             direction: None,
+            fold: Fold::Auto,
             rank_spacing: None,
             node_spacing: None,
             canvas: None,
@@ -860,19 +901,10 @@ pub struct GroupDef {
 }
 
 impl GroupDef {
-    /// Resolves the programming language for this container.
+    /// Resolves the programming language for this container: its `language`, never a
+    /// word in its title ("External rails" are payment rails, not Ruby on Rails).
     pub fn resolved_language(&self) -> Option<String> {
-        let explicit =
-            rdg_icons::detect_language(self.language.as_deref(), None, &self.label, None);
-        if explicit.is_some() {
-            return explicit.map(|s| s.to_string());
-        }
-        // Check for common prefix patterns like "crates/" or "cargo/"
-        let lower = self.label.to_ascii_lowercase();
-        if lower.contains("crates/") || lower.contains("cargo") {
-            return Some("rust".to_string());
-        }
-        None
+        rdg_icons::detect_language(self.language.as_deref(), None).map(str::to_string)
     }
 
     /// Resolves the icon key for the container header.
@@ -1394,15 +1426,11 @@ impl NodeDef {
         Vec::new()
     }
 
-    /// Resolves the programming language for this component.
+    /// Resolves the programming language for this component: its `language`, else a
+    /// language or framework its `technology` names. The label and `metadata` are never
+    /// read — "SWIFT" is a bank network, not the Swift language.
     pub fn resolved_language(&self) -> Option<String> {
-        rdg_icons::detect_language(
-            self.language.as_deref(),
-            self.technology.as_deref(),
-            &self.resolved_label(),
-            self.metadata.as_deref(),
-        )
-        .map(|s| s.to_string())
+        rdg_icons::detect_language(self.language.as_deref(), self.technology.as_deref()).map(str::to_string)
     }
 
     /// Resolves the database engine for this component.
@@ -1445,17 +1473,16 @@ impl NodeDef {
 
     /// Resolves the icon key to render (language, database, user, or custom icon).
     ///
-    /// Explicit fields win over anything guessed from free text: an explicit `icon`, then
-    /// an explicit `language`, then the database engine, then the cloud `provider`, and
-    /// only then a language inferred from the label/technology/metadata — so a Postgres
-    /// node whose tooltip mentions "login trails" stays a Postgres node.
+    /// An explicit `icon`, then an explicit `language`, then the database engine, then
+    /// the cloud `provider`, and only then a language the `technology` names — so a
+    /// Postgres node whose stack mentions Django stays a Postgres node.
     pub fn resolved_icon(&self) -> Option<String> {
         if let Some(i) = &self.icon {
             if !i.trim().is_empty() {
                 return Some(i.trim().to_ascii_lowercase());
             }
         }
-        if let Some(l) = self.language.as_deref().and_then(|l| rdg_icons::detect_language(Some(l), None, "", None)) {
+        if let Some(l) = self.language.as_deref().and_then(|l| rdg_icons::detect_language(Some(l), None)) {
             return Some(l.to_string());
         }
         if let Some(db) = self.resolved_db_type() {
@@ -1618,9 +1645,19 @@ pub struct EdgeDef {
     #[serde(default, alias = "name", alias = "text")]
     pub label: Option<String>,
 
+    /// Optional text at the `from` end (a multiplicity such as `1`, a role name), drawn
+    /// small beside the line near that node.
+    #[serde(default, alias = "source_label", alias = "tail_label", alias = "from_multiplicity")]
+    pub from_label: Option<String>,
+
+    /// Optional text at the `to` end (a multiplicity such as `0..*`, a role name).
+    #[serde(default, alias = "target_label", alias = "head_label", alias = "to_multiplicity")]
+    pub to_label: Option<String>,
+
     /// Optional semantic edge style: `flow`, `async`, `error`, `data`, `bidirectional`,
     /// `sync`, `reply`, `self`, `one_to_many`, `many_to_many`, `one_to_one`, `zero_to_many`,
-    /// `inheritance`, `composition`, `aggregation`, `realization`, `dependency`.
+    /// `one_to_zero_or_one`, `inheritance`, `composition`, `aggregation`, `realization`, `dependency`,
+    /// `association` (a plain line), `directed_association` (a navigable one: an open head).
     #[serde(default, alias = "style", alias = "type")]
     pub edge_style: Option<String>,
 
@@ -1721,11 +1758,14 @@ impl EdgeDef {
                 "*..*" | "m:n" | "many_to_many" => "many_to_many".to_string(),
                 "1..1" | "1:1" | "one_to_one" => "one_to_one".to_string(),
                 "0..*" | "0:n" | "zero_to_many" => "zero_to_many".to_string(),
+                "0..1" | "1:0..1" | "one_to_zero_or_one" => "one_to_zero_or_one".to_string(),
                 "inheritance" | "extends" | "is_a" => "inheritance".to_string(),
                 "realization" | "implements" => "realization".to_string(),
                 "composition" => "composition".to_string(),
                 "aggregation" => "aggregation".to_string(),
                 "dependency" => "dependency".to_string(),
+                "association" | "assoc" => "association".to_string(),
+                "directed_association" | "navigable" => "directed_association".to_string(),
                 other => other.to_string(),
             })
     }
@@ -1744,6 +1784,7 @@ diagram_type: architecture         # architecture | flowchart | sequence | erd |
 theme: light                       # light | dark | mono-light | mono-dark | classic, or {extends: dark, ...overrides}
 legend: true                       # legend of the categories / edge styles used
 direction: tb                      # tb (top-to-bottom) | lr (left-to-right)
+fold: auto                         # long tb chains: auto (judged) | straight | fold (into columns)
 title: "Distributed Order Processing System"
 description: "High-level service architecture, persistent storage, and event streams"
 numbered: true                     # number edges 1, 2, 3... in declaration order
@@ -1846,6 +1887,8 @@ edges:
     to: inventory_db
     label: "SQL UPDATE"
     edge_style: data
+    # from_label: "1"                # text at an end: a multiplicity or a role (class diagrams)
+    # to_label: "0..*"
 "##;
 
 const JSON_SCHEMA: &str = r##"{
@@ -1887,6 +1930,12 @@ const JSON_SCHEMA: &str = r##"{
       "enum": ["tb", "lr", "TB", "LR", "horizontal", "vertical"],
       "default": "tb",
       "description": "Flow direction: tb (top-to-bottom) or lr (left-to-right)"
+    },
+    "fold": {
+      "type": "string",
+      "enum": ["auto", "straight", "fold"],
+      "default": "auto",
+      "description": "A long top-to-bottom chain of tiers: auto (folded into columns only when that drawing judges better), straight (never folded) or fold (folded into two or three columns whenever it is a long strip)"
     },
     "rank_spacing": {
       "type": "integer",
@@ -2024,7 +2073,7 @@ const JSON_SCHEMA: &str = r##"{
           "type": {
             "type": "string",
             "default": "default",
-            "description": "Semantic node type: service, proxy, database, table, queue, cache, function, client, decision, class, interface, abstract_class, start, end, choice"
+            "description": "Semantic node type: service, proxy, database, table, queue, cache, function, client, decision, class, interface, abstract_class, enum, start, end, choice, state, fork, join (alias sync, synchronization, bar: a bar with no caption), junction, history (alias shallow_history, h), deep_history (alias history_deep, h*), terminate"
           },
           "language": {
             "type": "string",
@@ -2077,13 +2126,16 @@ const JSON_SCHEMA: &str = r##"{
           "from": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Source node ID (alias: source, src), or a list of ids: one arrow fanning in from all of them, drawn as a trunk with a branch per node" },
           "to": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Target node ID (alias: target, dst), or a list of ids: one arrow fanning out to all of them (only one end may be a list)" },
           "label": { "type": "string", "description": "Text rendered along connector" },
+          "from_label": { "type": "string", "description": "Text at the from end, e.g. a multiplicity (1, 0..*) or a role (alias: source_label, tail_label)" },
+          "to_label": { "type": "string", "description": "Text at the to end, e.g. a multiplicity (1, 0..*) or a role (alias: target_label, head_label)" },
           "edge_style": {
             "type": "string",
             "enum": [
               "flow", "async", "error", "data", "bidirectional",
               "sync", "reply", "self",
-              "one_to_many", "many_to_many", "one_to_one", "zero_to_many",
-              "inheritance", "composition", "aggregation", "realization", "dependency"
+              "one_to_many", "many_to_many", "one_to_one", "zero_to_many", "one_to_zero_or_one",
+              "inheritance", "composition", "aggregation", "realization", "dependency",
+              "association", "directed_association"
             ],
             "default": "flow",
             "description": "Visual connector style with semantic arrowheads (ER crow's foot, UML markers, async dashed)"
@@ -2176,6 +2228,20 @@ edges:
         assert_eq!(p.resolved_diagram_type(), "flowchart");
         let p = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, type: service}]\n").unwrap();
         assert_eq!(p.resolved_diagram_type(), "flowchart");
+    }
+
+    #[test]
+    fn one_decision_among_components_stays_architecture_and_a_flow_of_steps_stays_flowchart() {
+        let components = "nodes: [{id: q, type: queue}, {id: d, type: database}, {id: s, type: service}, {id: f, type: function}, \
+                          {id: t, type: storage}, {id: c, type: client}, {id: gate, type: decision}]\n";
+        assert_eq!(DiagramPayload::from_yaml(components).unwrap().resolved_diagram_type(), "architecture");
+        let flow = "nodes: [{id: a, type: start}, {id: b, label: Validate}, {id: c, type: decision}, {id: d, type: service}, \
+                    {id: e, type: function}, {id: f, type: decision}, {id: g, type: end}]\n";
+        assert_eq!(DiagramPayload::from_yaml(flow).unwrap().resolved_diagram_type(), "flowchart");
+        // The bound: components at most twice the flow nodes is a flowchart.
+        let edge = "nodes: [{id: a, type: start}, {id: b, type: service}, {id: c, type: service}, {id: d, type: end}, \
+                    {id: e, type: service}, {id: f, type: function}]\n";
+        assert_eq!(DiagramPayload::from_yaml(edge).unwrap().resolved_diagram_type(), "flowchart");
     }
 
     #[test]
@@ -2413,6 +2479,18 @@ edges:
             er_payload.edges[0].resolved_style().as_deref(),
             Some("one_to_many")
         );
+    }
+
+    #[test]
+    fn an_association_resolves_and_its_ends_carry_labels() {
+        let p = DiagramPayload::from_yaml(
+            "diagram_type: class\nnodes: [{id: a}, {id: b}]\nedges:\n  - {from: a, to: b, edge_style: assoc, from_label: '1', to_label: '0..*'}\n  - {from: a, to: b, style: navigable, source_label: owner, head_label: items}\n",
+        )
+        .unwrap();
+        assert_eq!(p.edges[0].resolved_style().as_deref(), Some("association"));
+        assert_eq!(p.edges[1].resolved_style().as_deref(), Some("directed_association"));
+        assert_eq!((p.edges[0].from_label.as_deref(), p.edges[0].to_label.as_deref()), (Some("1"), Some("0..*")));
+        assert_eq!((p.edges[1].from_label.as_deref(), p.edges[1].to_label.as_deref()), (Some("owner"), Some("items")));
     }
 
     // -----------------------------------------------------------------------
@@ -2720,6 +2798,33 @@ edges: []
         let yaml = "nodes:\n  - {id: a, label: A, db_type: postgres, language: go}\n";
         let p = DiagramPayload::from_yaml(yaml).unwrap();
         assert_eq!(p.nodes[0].resolved_icon().as_deref(), Some("go"));
+    }
+
+    #[test]
+    fn test_technology_comes_only_from_fields_that_state_it() {
+        let yaml = "groups:\n  - {id: rails, label: External rails, nodes: [swift]}\n  - {id: jobs, label: Spring cleanup jobs, nodes: [ported]}\n  - {id: cargo, label: Cargo tracking crates/, nodes: [api]}\nnodes:\n  - {id: swift, label: SWIFT}\n  - {id: ported, label: Phoenix sweeper, metadata: ported from Python last year}\n  - {id: api, label: Gin reconciler, technology: FastAPI}\n  - {id: go, label: Ledger, language: go}\n";
+        let p = DiagramPayload::from_yaml(yaml).unwrap();
+        for n in &p.nodes[..2] {
+            assert_eq!(n.resolved_language(), None, "{}", n.id);
+            assert_eq!(n.resolved_technology(), None, "{}", n.id);
+            assert_eq!(n.resolved_icon(), None, "{}", n.id);
+        }
+        assert_eq!(p.nodes[2].resolved_icon().as_deref(), Some("python"));
+        assert_eq!(p.nodes[2].resolved_technology().as_deref(), Some("FastAPI"));
+        assert_eq!(p.nodes[3].resolved_icon().as_deref(), Some("go"));
+        assert_eq!(p.nodes[3].resolved_technology().as_deref(), Some("Go"));
+        for g in &p.groups {
+            assert_eq!(g.resolved_icon(), None, "{}", g.id);
+        }
+    }
+
+    #[test]
+    fn test_a_label_names_a_store_engine_only_on_a_store() {
+        let yaml = "nodes:\n  - {id: db, label: Orders Postgres, type: database}\n  - {id: lb, label: Elastic load balancer, type: proxy}\n  - {id: svc, label: Kafka consumer, type: service}\n";
+        let p = DiagramPayload::from_yaml(yaml).unwrap();
+        assert_eq!(p.nodes[0].resolved_icon().as_deref(), Some("postgres"));
+        assert_eq!(p.nodes[1].resolved_icon(), None);
+        assert_eq!(p.nodes[2].resolved_icon(), None);
     }
 
     #[test]

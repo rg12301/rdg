@@ -177,6 +177,12 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
+    /// Whether an end may sit on frame side `side` of `n`, leaving it (`leaves`) or
+    /// arriving, with `other` at the far end: not under a caption (docs section 112).
+    fn end_ok(&self, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
+        crate::routing::caption_end_ok(self.compiled, self.layout, self.tokens, n, self.frame.side(side), leaves, other)
+    }
+
     /// How far a line through a gutter keeps off the boxes beside it: a stub's
     /// clearance, or a pitch where gutters are narrow.
     fn lane_clearance(&self) -> f64 {
@@ -515,6 +521,15 @@ fn route_channels_inner(compiled: &CompiledGraph, layout: &LayoutResult, tokens:
             Kind::Lateral => plan_lateral(&ctx, w),
         }
     }
+    free_shared_corners(&ctx, &mut work);
+    // No end under a caption but a leave along the flow (docs section 112): an edge
+    // whose gutters left it only that face goes to the search router.
+    for w in work.iter_mut().filter(|w| !w.failed) {
+        if !ctx.end_ok(w.s, w.exit.0, true, w.t) || !ctx.end_ok(w.t, w.entry.0, false, w.s) {
+            debug_fail(&ctx, w, "an end under a caption");
+            w.failed = true;
+        }
+    }
 
     // --- Phase B: pack the lanes of every gutter a pitch apart ------------------------
     pack_lanes(&ctx, &mut work);
@@ -623,6 +638,81 @@ fn plan_down(ctx: &Ctx, w: &mut Work) {
     side_faces(ctx, w);
 }
 
+/// A decision's corner carries one arrow end (docs section 111); only its entry vertex
+/// (the top, in the flow frame) takes several, and then only arrivals: an arrow
+/// arriving where a branch leaves, or two branches leaving by one corner, read as one
+/// line. An arrival that took a side corner another end uses drops in on the top
+/// instead, beside the other arrivals; an end that still shares a corner (an arrival
+/// at a branch's corner, a branch at the top, a second branch) is left to the search
+/// router, which keeps corners apart.
+fn free_shared_corners(ctx: &Ctx, work: &mut [Work]) {
+    let corner = |n: NodeIndex| matches!(crate::style::outline_of(&ctx.compiled.graph[n], ctx.tokens), crate::style::Outline::Diamond);
+    // Every end on a corner: (work, leaves).
+    let ends = |work: &[Work]| {
+        let mut m: HashMap<(NodeIndex, Side), Vec<(usize, bool)>> = HashMap::new();
+        for (k, w) in work.iter().enumerate().filter(|(_, w)| !w.failed) {
+            for (n, side, leaves) in [(w.s, w.exit.0, true), (w.t, w.entry.0, false)] {
+                if corner(n) {
+                    m.entry((n, side)).or_default().push((k, leaves));
+                }
+            }
+        }
+        m
+    };
+    let shared = |side: Side, list: &[(usize, bool)]| list.len() > 1 && (side != Side::Top || list.iter().any(|&(_, leaves)| leaves));
+    for k in 0..work.len() {
+        let w = &work[k];
+        if w.failed || w.kind != Kind::Down || w.entry.0 == Side::Top || !corner(w.t) {
+            continue;
+        }
+        let m = ends(work);
+        let top_branches = m.get(&(w.t, Side::Top)).is_some_and(|l| l.iter().any(|&(_, leaves)| leaves));
+        if top_branches || !m.get(&(w.t, w.entry.0)).is_some_and(|l| shared(w.entry.0, l)) {
+            continue;
+        }
+        let w = &mut work[k];
+        w.lanes.clear();
+        w.exit = (Side::Bottom, (w.sr.cx(), w.sr.y1));
+        w.entry = (Side::Top, (w.tr.cx(), w.tr.y0));
+        w.pinned_entry = true;
+        plan_down(ctx, w);
+    }
+    // In a fixed order, each corner judged on the ends no earlier corner gave up.
+    let mut corners: Vec<_> = ends(work).into_iter().collect();
+    corners.sort_by_key(|((n, side), _)| (n.index(), *side as u8));
+    for ((n, side), list) in corners {
+        let list: Vec<(usize, bool)> = list.into_iter().filter(|&(k, _)| !work[k].failed).collect();
+        if !shared(side, &list) {
+            continue;
+        }
+        // Arrivals give way to branches, except at the top; of several ends of a kind
+        // the one whose other end lies nearest the corner keeps it.
+        let r = ctx.nodes[&n];
+        let at = match side {
+            Side::Top => (r.cx(), r.y0),
+            Side::Bottom => (r.cx(), r.y1),
+            Side::Left => (r.x0, (r.y0 + r.y1) / 2.0),
+            Side::Right => (r.x1, (r.y0 + r.y1) / 2.0),
+        };
+        let reach = |&(k, leaves): &(usize, bool)| {
+            let o = if leaves { work[k].tr } else { work[k].sr };
+            (o.cx() - at.0).abs() + ((o.y0 + o.y1) / 2.0 - at.1).abs()
+        };
+        let keep = list
+            .iter()
+            .filter(|&&(_, leaves)| side != Side::Top || !leaves)
+            .min_by(|a, b| b.1.cmp(&a.1).then(reach(a).total_cmp(&reach(b))))
+            .map(|&(k, _)| k);
+        for &(k, leaves) in &list {
+            if (side == Side::Top && !leaves) || Some(k) == keep {
+                continue;
+            }
+            debug_fail(ctx, &work[k], "shares a decision's corner");
+            work[k].failed = true;
+        }
+    }
+}
+
 /// Swaps a `Down` edge's bottom exit for a side exit when its first line lies beyond
 /// the source box (the line then continues straight through the source's band), and
 /// its top entry for a side entry when its last line lies beyond the target box.
@@ -646,7 +736,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
         }
     };
     // A side exit: the stub across to the line and the drop beside the box must be clear.
-    if let Some(side) = side_of(&w.sr, margin(w.s), first_x).filter(|_| !w.pinned_exit) {
+    if let Some(side) = side_of(&w.sr, margin(w.s), first_x).filter(|&sd| !w.pinned_exit && ctx.end_ok(w.s, sd, true, w.t)) {
         let (ya, yb) = ctx.face_range(w.s, side);
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
@@ -681,7 +771,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
     }
     let (ta, tb) = ctx.face_range(w.t, Side::Top);
     if ta > tb {
-        if let Some((side, x)) = lane_beside(ctx, w.bt, &w.tr, w.groups, last_x) {
+        if let Some((side, x)) = lane_beside(ctx, w.bt, &w.tr, w.groups, last_x).filter(|&(sd, _)| ctx.end_ok(w.t, sd, false, w.s)) {
             let (ya, yb) = ctx.face_range(w.t, side);
             w.entry = (side, (if side == Side::Right { w.tr.x1 } else { w.tr.x0 }, (ya + yb) / 2.0));
             w.lanes.push((w.bt, x));
@@ -692,7 +782,7 @@ fn side_faces(ctx: &Ctx, w: &mut Work) {
     if w.lanes.is_empty() && matches!(w.exit.0, Side::Left | Side::Right) {
         return;
     }
-    if let Some(side) = side_of(&w.tr, margin(w.t), last_x).filter(|_| !w.pinned_entry) {
+    if let Some(side) = side_of(&w.tr, margin(w.t), last_x).filter(|&sd| !w.pinned_entry && ctx.end_ok(w.t, sd, false, w.s)) {
         let (ya, yb) = ctx.face_range(w.t, side);
         let y = (ya + yb) / 2.0;
         let fx = if side == Side::Right { w.tr.x1 } else { w.tr.x0 };
@@ -831,7 +921,8 @@ fn plan_up_best(ctx: &Ctx, w: &mut Work) {
         failed: false,
     };
     plan_down(ctx, &mut rev);
-    let reversed = if rev.failed {
+    // Its exit is the target's end: an arrival, which a caption's face does not take.
+    let reversed = if rev.failed || !ctx.end_ok(w.t, rev.exit.0, false, w.s) || !ctx.end_ok(w.s, rev.entry.0, true, w.t) {
         None
     } else {
         let mut lanes = rev.lanes.clone();
@@ -889,7 +980,7 @@ fn plan_up(ctx: &Ctx, w: &mut Work) {
     let sy = |side: Side| (ctx.face_range(w.s, side).0 + ctx.face_range(w.s, side).1) / 2.0;
     let ty = |side: Side| (ctx.face_range(w.t, side).0 + ctx.face_range(w.t, side).1) / 2.0;
     let mut best: Option<(f64, Side, f64)> = None;
-    for side in [Side::Left, Side::Right] {
+    for side in [Side::Left, Side::Right].into_iter().filter(|&sd| ctx.end_ok(w.s, sd, true, w.t)) {
         let fx = if side == Side::Right { w.sr.x1 } else { w.sr.x0 };
         let x = common
             .iter()
@@ -897,7 +988,7 @@ fn plan_up(ctx: &Ctx, w: &mut Work) {
             .map(|&(a, b)| if side == Side::Right { a.max(fx + ctx.clearance) } else { b.min(fx - ctx.clearance) })
             .filter(|&x| ctx.horizontal_clear(sy(side), fx, x))
             .min_by(|a, b| (a - fx).abs().total_cmp(&(b - fx).abs()));
-        let Some(x) = x else { continue };
+        let Some(x) = x.filter(|&x| ctx.end_ok(w.t, if x > w.tr.x1 { Side::Right } else { Side::Left }, false, w.s)) else { continue };
         let t_face = if x > w.tr.x1 { w.tr.x1 } else { w.tr.x0 };
         if !ctx.horizontal_clear(ty(if x > w.tr.x1 { Side::Right } else { Side::Left }), t_face, x) {
             continue;
@@ -1224,6 +1315,10 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
         // their order by edge.
         members.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
         let n_ports = members.len();
+        // Neighbours a pitch apart, or the room two ends with text keep (docs section 117).
+        let real_horizontal = matches!(ctx.frame.side(side), Side::Top | Side::Bottom);
+        let rooms: Vec<f64> = members.iter().map(|m| rdg_layout::end_text_room(ctx.compiled, work[m.0].e, n, real_horizontal, ctx.tokens)).collect();
+        let gaps: Vec<f64> = rooms.windows(2).map(|r| rdg_layout::end_pitch(pitch, r[0], r[1], n_ports)).collect();
         let mut xs: Vec<f64> = if n_ports == 1 {
             let want = members[0].2;
             vec![if want >= lo && want <= hi && (want - centre).abs() > 0.5 { want } else { centre }]
@@ -1232,7 +1327,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             // face a pitch apart (straight lines); else each snapped into a cluster of
             // `n_ports` pitches around the face's middle, then kept a pitch apart.
             let wants: Vec<f64> = members.iter().map(|m| m.2).collect();
-            let all_fit = wants.iter().all(|&x| x >= lo && x <= hi) && wants.windows(2).all(|p| p[1] - p[0] >= pitch - 1e-6);
+            let all_fit = wants.iter().all(|&x| x >= lo && x <= hi) && wants.windows(2).zip(&gaps).all(|(p, g)| p[1] - p[0] >= g - 1e-6);
             if all_fit {
                 for ((wi, is_exit, _), x) in members.iter().zip(wants) {
                     let w = &mut work[*wi];
@@ -1245,12 +1340,13 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
                 }
                 continue;
             }
-            let half = n_ports as f64 * pitch / 2.0;
+            let span: f64 = gaps.iter().sum();
+            let half = (span + pitch) / 2.0;
             let (clo, chi) = ((centre - half).max(lo), (centre + half).min(hi));
             let mut v: Vec<f64> = members.iter().map(|m| m.2.clamp(clo, chi)).collect();
-            let spacing = pitch.min((chi - clo) / (n_ports as f64 - 1.0).max(1.0));
+            let scale = ((chi - clo) / span).min(1.0);
             for i in 1..v.len() {
-                v[i] = v[i].max(v[i - 1] + spacing);
+                v[i] = v[i].max(v[i - 1] + gaps[i - 1] * scale);
             }
             let over = v.last().map_or(0.0, |&l| (l - chi).max(0.0));
             for x in &mut v {
@@ -1262,7 +1358,7 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
                 *first = first.max(clo);
             }
             for i in 1..v.len() {
-                v[i] = v[i].max(v[i - 1] + spacing);
+                v[i] = v[i].max(v[i - 1] + gaps[i - 1] * scale);
             }
             v
         };
@@ -1283,7 +1379,8 @@ fn assign_ports(ctx: &Ctx, work: &mut [Work]) {
             if pinned.iter().any(|&(pk, _)| pk == k) {
                 continue;
             }
-            for &(_, px) in &pinned {
+            for &(pk, px) in &pinned {
+                let pitch = rdg_layout::end_pitch(pitch, rooms[k], rooms[pk], n_ports);
                 if (*x - px).abs() < pitch {
                     let moved = if *x >= px { px + pitch } else { px - pitch };
                     *x = if moved >= lo && moved <= hi { moved } else if px + pitch <= hi { px + pitch } else { (px - pitch).max(lo) };
@@ -1774,6 +1871,32 @@ mod tests {
         let p = plan(&compiled, &plans, "b", "a");
         assert_eq!((p.src_side, p.dst_side), (Side::Top, Side::Bottom), "{p:?}");
         assert!(p.waypoints.is_empty(), "{:?}", p.waypoints);
+    }
+
+    #[test]
+    fn a_decision_corner_carries_one_arrow() {
+        // Two reviews feed `Approved?` from the left and its "no" branch leaves to the
+        // left as well; `Score band?` sends two branches down to its left. Each corner
+        // carries one arrow end; only arrivals may join at the top vertex.
+        let yaml = "diagram_type: flowchart\nnodes:\n  - {id: s, label: Score band?, type: decision}\n  - {id: a, label: Senior review, type: service}\n  - {id: b, label: Manual review, type: service}\n  - {id: c, label: Auto approve, type: service}\n  - {id: d, label: Approved?, type: decision}\n  - {id: r, label: Reject, type: end}\n  - {id: o, label: Offer, type: service}\nedges:\n  - {from: s, to: a, label: low}\n  - {from: s, to: b, label: medium}\n  - {from: s, to: c, label: high}\n  - {from: a, to: d}\n  - {from: b, to: d}\n  - {from: c, to: o}\n  - {from: d, to: o, label: \"yes\"}\n  - {from: d, to: r, label: \"no\"}\n";
+        let compiled = rdg_graph::build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        // Per decision corner, whether each arrow end on it leaves there.
+        let mut ends: HashMap<(String, Side), Vec<bool>> = HashMap::new();
+        for (&e, p) in &r.edge_plans {
+            let (s, t) = compiled.graph.edge_endpoints(e).unwrap();
+            let (s, t) = if compiled.graph[e].reversed { (t, s) } else { (s, t) };
+            for (n, side, leaves, port) in [(s, p.src_side, true, p.start.is_none()), (t, p.dst_side, false, p.junction.is_none())] {
+                if port && compiled.graph[n].node_type == "decision" {
+                    ends.entry((compiled.graph[n].id.clone(), side)).or_default().push(leaves);
+                }
+            }
+        }
+        for ((n, side), leaves) in &ends {
+            assert!(leaves.len() == 1 || (*side == Side::Top && leaves.iter().all(|&l| !l)), "{n}'s {side:?} corner carries {leaves:?}: {ends:?}");
+        }
     }
 
     #[test]

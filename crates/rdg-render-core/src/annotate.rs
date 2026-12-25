@@ -87,18 +87,26 @@ pub struct EdgeAnnotations {
     /// with the same text say it once, on the one in the middle of the fan (or on the
     /// bundle's trunk), and a renderer must not fall back to drawing it itself.
     pub folded: std::collections::HashSet<EdgeIndex>,
+    /// Text at an arrow's ends (`from_label`, `to_label`: a multiplicity, a role), beside
+    /// the line near the node.
+    pub end_labels: HashMap<(EdgeIndex, End), LabelSpot>,
 }
 
-/// Size of an edge label's box (text plus the thin background pad both backends draw).
-pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
-    let lines: Vec<&str> = text.lines().collect();
-    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
-    // Text width at the theme's edge-label size and glyph width, plus the background pad.
-    let font = tokens.edge_label_font_size;
-    let w = longest * tokens.char_width(font) + 6.0;
-    let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
-    (w.max(tokens.px(2.5)), h)
+/// An end of a drawn arrow: where it leaves its source, or where it meets its target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum End {
+    Tail,
+    Head,
 }
+
+impl EdgeAnnotations {
+    /// Every label placed: each edge's own (`None`) and its end labels.
+    pub fn all_labels(&self) -> impl Iterator<Item = ((EdgeIndex, Option<End>), &LabelSpot)> {
+        self.labels.iter().map(|(e, s)| ((*e, None), s)).chain(self.end_labels.iter().map(|((e, end), s)| ((*e, Some(*end)), s)))
+    }
+}
+
+pub use rdg_layout::edge_label_size;
 
 /// The label split onto two lines at the space nearest its middle, if it has one and
 /// is long enough for wrapping to help.
@@ -301,6 +309,9 @@ const IN_LINE_AIR: f64 = 0.5;
 /// Such a label is still nearest its own line (the attachment test holds): the rule buys
 /// a short drift along that line, never a wrap, a leader or the other seat.
 const W_IN_LINE: f64 = 10.0;
+/// A label's leader that crosses another arrow on its way to its own, per arrow crossed:
+/// the eye follows the leader to the first line it meets.
+const W_LEADER_CROSS: f64 = 300.0;
 /// Air a badge keeps from every node box (beyond the 2 px of any annotation).
 const BADGE_NODE_AIR: f64 = 1.0;
 /// Badges of arrows leaving one face of one node line up: per px their distances
@@ -309,6 +320,13 @@ const W_BADGE_FAN: f64 = 0.5;
 const W_BADGE_FAN_SIDE: f64 = 6.0;
 /// Per px a label stands nearer another label than [`Scene::label_air`].
 const W_LABEL_AIR: f64 = 2.0;
+/// Half the width of an arrow's end marker, beside its line (a crow's foot's, the
+/// widest, is 0.8 heads of 7 px): an end label keeps out of the marker.
+const MARKER_ACROSS: f64 = 0.75;
+/// How far from its node an end label may stand, measured to the middle of its box.
+const END_LABEL_REACH: f64 = 6.0;
+/// Per px an end label stands further from its node: it reads as that end's.
+const W_END_DRIFT: f64 = 0.5;
 
 /// Bit of group `g` in a membership mask (groups past 63 share the last bit).
 fn group_bit(g: usize) -> u64 {
@@ -343,6 +361,12 @@ fn shared_run(a: &[Pt], b: &[Pt]) -> f64 {
         }
     }
     run
+}
+
+/// Whether segments `a→b` and `c→d` cross at a point inside both (touching ends do not).
+fn segments_cross(a: Pt, b: Pt, c: Pt, d: Pt) -> bool {
+    let side = |p: Pt, q: Pt, r: Pt| (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+    side(c, d, a) * side(c, d, b) < -1e-6 && side(a, b, c) * side(a, b, d) < -1e-6
 }
 
 /// Distance from segment `a→b` to rect `r` (0 when they touch).
@@ -458,14 +482,15 @@ impl Scene {
     }
 
     /// What a label at `r` costs for standing within [`Scene::label_air`] of another
-    /// label: two texts that near read as one, or as each other's.
-    fn near_label(&self, r: Rect) -> f64 {
+    /// arrow's label: two texts that near read as one, or as each other's. The texts of
+    /// one arrow (its name, its ends') may stand together.
+    fn near_label(&self, r: Rect, own: EdgeIndex) -> f64 {
         let gap = |p: Rect| {
             let dx = (r.0 - (p.0 + p.2)).max(p.0 - (r.0 + r.2)).max(0.0);
             let dy = (r.1 - (p.1 + p.3)).max(p.1 - (r.1 + r.3)).max(0.0);
             dx.hypot(dy)
         };
-        self.placed.iter().filter(|&&(_, label, _)| label).map(|&(_, _, p)| W_LABEL_AIR * (self.label_air - gap(p)).max(0.0)).sum()
+        self.placed.iter().filter(|&&(e, label, _)| label && e != own).map(|&(_, _, p)| W_LABEL_AIR * (self.label_air - gap(p)).max(0.0)).sum()
     }
 
     /// What a label at `r` costs for standing level with another arrow's horizontal leg
@@ -744,23 +769,85 @@ pub fn place_edge_annotations(
         }
     }
 
+    // --- End labels -----------------------------------------------------------
+    // Text at an arrow's end (a multiplicity, a role) stands beside the stretch that
+    // meets the node, near it and clear of the end's marker, off the line by the gap a
+    // label keeps, and is judged against the scene like any label. A set's shared end
+    // is labelled once, on its trunk: a member that starts or ends on the trunk has no
+    // label there.
+    let mut ends: Vec<(usize, End, String)> = Vec::new();
+    for (i, (e, _)) in scene.paths.iter().enumerate() {
+        let data = &compiled.graph[*e];
+        let plan = edge_plans.get(e);
+        for (end, text, on_trunk) in [(End::Tail, &data.from_label, plan.is_some_and(|p| p.start.is_some())), (End::Head, &data.to_label, plan.is_some_and(|p| p.junction.is_some()))] {
+            if let Some(t) = text.as_deref().map(str::trim).filter(|t| !t.is_empty() && !on_trunk) {
+                ends.push((i, end, t.to_string()));
+            }
+        }
+    }
+    // Every arrow's end markers (heads, diamonds, triangles, crow's feet): the room each
+    // takes from the end point along the line's first stretch. No end text covers one,
+    // its own arrow's or a neighbour's on the same face.
+    let markers: Vec<Rect> = if ends.is_empty() {
+        Vec::new()
+    } else {
+        scene
+            .paths
+            .iter()
+            .flat_map(|(e, path)| {
+                let total = path_len(path);
+                let marks = compiled.graph[*e].end_marks;
+                [(path[0], point_at(path, 0.0).1, marks[0]), (path[path.len() - 1], { let d = point_at(path, total).1; (-d.0, -d.1) }, marks[1])]
+            })
+            .filter(|&(_, _, along)| along > 0.0)
+            .map(|(at, away, along)| {
+                let across = px(MARKER_ACROSS);
+                let tip = (at.0 + away.0 * along, at.1 + away.1 * along);
+                (at.0.min(tip.0) - across * away.1.abs(), at.1.min(tip.1) - across * away.0.abs(), (tip.0 - at.0).abs() + 2.0 * across * away.1.abs(), (tip.1 - at.1).abs() + 2.0 * across * away.0.abs())
+            })
+            .collect()
+    };
+    for (i, end, text) in ends {
+        let (edge_idx, path) = &scene.paths[i];
+        let total = path_len(path);
+        let (w, h) = edge_label_size(&text, tokens);
+        let mut best: Option<(f64, LabelSpot)> = None;
+        let mut d = 2.0;
+        // Never past the middle of its arrow, where it would read as the other end's.
+        while d <= px(END_LABEL_REACH).min(total / 2.0).max(2.0) + 1e-9 {
+            let s = if end == End::Tail { d } else { total - d };
+            let (p, dir, _) = point_at(path, s);
+            let horizontal = dir.0.abs() >= dir.1.abs();
+            // Always beside the line: a plate on the stroke would cut it into dashes.
+            for (gap, gap_pen) in [(px(0.5), 0.0), (px(1.0), 4.0), (px(1.5), 12.0)] {
+                let off = if horizontal { h / 2.0 + gap } else { w / 2.0 + gap };
+                for (k, sign) in [(0.0, 1.0), (2.0, -1.0)] {
+                    let (cx, cy) = if horizontal { (p.0, p.1 - off * sign) } else { (p.0 + off * sign, p.1) };
+                    let spot = LabelSpot { text: text.clone(), cx, cy, w, h, anchor: p, dir, along: s, total, leader: false, on_line: false };
+                    let r = spot.rect();
+                    let mut cost = scene.cost(r, *edge_idx, false, gap) + markers.iter().map(|&m| W_AREA * overlap_area(inflate(r, 2.0), m)).sum::<f64>() + scene.near_caption(r) + scene.near_label(r, *edge_idx) + scene.in_line(r, *edge_idx) + W_END_DRIFT * d + gap_pen + k;
+                    let (foreign, own_d) = scene.ownership(r, *edge_idx);
+                    if foreign < scene.attached_from(own_d) {
+                        cost += W_FLOATING;
+                    }
+                    if best.as_ref().is_none_or(|(b, _)| cost < b - 1e-9) {
+                        best = Some((cost, spot));
+                    }
+                }
+            }
+            d += 2.0;
+        }
+        if let Some((_, spot)) = best {
+            scene.placed.push((*edge_idx, true, spot.rect()));
+            out.end_labels.insert((*edge_idx, end), spot);
+        }
+    }
+
     // --- Labels ---------------------------------------------------------------
     // Repeated labels: the same text on three or more arrows leaving (or entering)
     // one node is said once, on the arrow in the middle of the fan — or, in a bundle,
     // on the trunk (the one that still reaches its target).
     let lr = layout.layered == Some(rdg_layout::LayoutDirection::LeftToRight);
-    // An arrow written with several nodes at one end says its label once, on the
-    // trunk (the member that still reaches the other end), whatever the set's size;
-    // its members take no part in the fan fold below.
-    for k in 0..compiled.sets.len() {
-        let members: Vec<usize> = scene.paths.iter().enumerate().filter(|(_, (e, _))| compiled.graph[*e].set == Some(k)).map(|(i, _)| i).collect();
-        let keep = members.iter().copied().find(|&i| edge_plans.get(&scene.paths[i].0).is_none_or(|p| p.junction.is_none() && p.start.is_none())).or(members.first().copied());
-        for &i in &members {
-            if Some(i) != keep {
-                out.folded.insert(scene.paths[i].0);
-            }
-        }
-    }
     let mut fans: HashMap<(petgraph::stable_graph::NodeIndex, bool, String), Vec<usize>> = HashMap::new();
     for (i, (e, _)) in scene.paths.iter().enumerate() {
         if compiled.graph[*e].set.is_some() {
@@ -777,25 +864,63 @@ pub fn place_edge_annotations(
     // read as a line that parts: the text is said once, on the stretch they share. Two
     // arrows drawn apart keep a label each, or the bare one misreads (docs section 28).
     let mut together: HashMap<EdgeIndex, (f64, f64)> = HashMap::new();
+    // The stretch of `a` (from the node's end) that `b` is drawn along, when it is long
+    // enough for the text clear of both bends and of the end `place` keeps clear.
+    let stretch = |a: usize, b: usize, leaving: bool, text: &str| -> Option<(f64, f64)> {
+        let (pa, pb) = (&scene.paths[a].1, &scene.paths[b].1);
+        let (ra, rb): (Vec<Pt>, Vec<Pt>) = (pa.iter().rev().copied().collect(), pb.iter().rev().copied().collect());
+        let (run, from) = if leaving { (shared_run(pa, pb), pa.as_slice()) } else { (shared_run(&ra, &rb), ra.as_slice()) };
+        let dir = from.get(1).map(|q| (q.0 - from[0].0, q.1 - from[0].1))?;
+        let (w, h) = edge_label_size(text, tokens);
+        let along = if dir.0.abs() >= dir.1.abs() { w } else { h };
+        if run < along + 2.0 * tokens.px(BEND_CLEAR) + 14.0 {
+            return None;
+        }
+        let total = path_len(pa);
+        Some(if leaving { (0.0, run) } else { (total - run, total) })
+    };
+    // An arrow written with several nodes at one end says its label once on each line
+    // it is drawn with: a member that joins a trunk says nothing (the trunk names it),
+    // a member drawn to the other end by a line of its own says it, unless its line
+    // runs along one that does, where the text stands on the stretch they share (docs
+    // section 134). Its members take no part in the fan fold below.
+    for k in 0..compiled.sets.len() {
+        let members: Vec<usize> = scene.paths.iter().enumerate().filter(|(_, (e, _))| compiled.graph[*e].set == Some(k)).map(|(i, _)| i).collect();
+        let Some(text) = members.first().and_then(|&i| compiled.graph[scene.paths[i].0].label.as_deref()).map(str::trim).filter(|l| !l.is_empty()) else { continue };
+        let leaving = !compiled.sets[k].fan_in;
+        let mut lines: Vec<(usize, Option<(f64, f64)>)> = Vec::new();
+        for &i in &members {
+            let own_line = edge_plans.get(&scene.paths[i].0).is_none_or(|p| p.junction.is_none() && p.start.is_none());
+            if own_line {
+                match lines.iter_mut().find_map(|(j, span)| stretch(*j, i, leaving, text).map(|s| (span, s))) {
+                    Some((span, (from, to))) => *span = Some(span.map_or((from, to), |(f, t)| (f.max(from), t.min(to)))),
+                    None => {
+                        lines.push((i, None));
+                        continue;
+                    }
+                }
+            }
+            out.folded.insert(scene.paths[i].0);
+        }
+        if lines.is_empty() {
+            out.folded.remove(&scene.paths[members[0]].0);
+        }
+        together.extend(lines.into_iter().filter_map(|(j, span)| Some((scene.paths[j].0, span?))));
+    }
+    // In a state machine an unlabelled transition is a completion transition, so a
+    // fan's folded member would read as firing by itself: only the members drawn
+    // along the kept one's line fold (docs section 104).
+    let state = compiled.diagram_type == "state";
     for key in fan_keys {
         let members = &fans[&key];
         if let &[a, b] = members.as_slice() {
             if out.folded.contains(&scene.paths[a].0) || out.folded.contains(&scene.paths[b].0) {
                 continue;
             }
-            let (pa, pb) = (&scene.paths[a].1, &scene.paths[b].1);
-            let (ra, rb): (Vec<Pt>, Vec<Pt>) = (pa.iter().rev().copied().collect(), pb.iter().rev().copied().collect());
-            let (run, from) = if key.1 { (shared_run(pa, pb), pa.as_slice()) } else { (shared_run(&ra, &rb), ra.as_slice()) };
-            let Some(dir) = from.get(1).map(|q| (q.0 - from[0].0, q.1 - from[0].1)) else { continue };
-            let (w, h) = edge_label_size(&key.2, tokens);
-            let along = if dir.0.abs() >= dir.1.abs() { w } else { h };
-            // Room for the text clear of both bends and of the end `place` keeps clear.
-            if run < along + 2.0 * tokens.px(BEND_CLEAR) + 14.0 {
-                continue;
+            if let Some(span) = stretch(a, b, key.1, &key.2) {
+                together.insert(scene.paths[a].0, span);
+                out.folded.insert(scene.paths[b].0);
             }
-            let total = path_len(pa);
-            together.insert(scene.paths[a].0, if key.1 { (0.0, run) } else { (total - run, total) });
-            out.folded.insert(scene.paths[b].0);
             continue;
         }
         if members.len() < 3 {
@@ -811,10 +936,19 @@ pub fn place_edge_annotations(
         let mut ordered: Vec<(f64, usize)> = pool.iter().filter_map(|&i| far(i).map(|p| (if lr { p.1 } else { p.0 }, i))).collect();
         ordered.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let Some(&(_, keep)) = ordered.get(ordered.len() / 2) else { continue };
+        let mut span: Option<(f64, f64)> = None;
         for &i in members {
-            if i != keep {
-                out.folded.insert(scene.paths[i].0);
+            if i == keep {
+                continue;
             }
+            if state {
+                let Some((from, to)) = stretch(keep, i, key.1, &key.2) else { continue };
+                span = Some(span.map_or((from, to), |(f, t)| (f.max(from), t.min(to))));
+            }
+            out.folded.insert(scene.paths[i].0);
+        }
+        if let Some(span) = span {
+            together.insert(scene.paths[keep].0, span);
         }
     }
     let mut order: Vec<(f64, usize)> = scene
@@ -869,7 +1003,7 @@ pub fn place_edge_annotations(
             .paths
             .iter()
             .filter(|(o, _)| *o != *edge_idx && sources.get(o) == Some(&s_idx))
-            .map(|(_, other)| shared_prefix_len(path, other))
+            .map(|(_, other)| shared_run(path, other))
             .fold(0.0, f64::max);
         // Keep clear of the arrowhead and the badge/stub at the start.
         let end_clear = (total * 0.2).min(14.0);
@@ -970,7 +1104,7 @@ pub fn place_edge_annotations(
                             if within.is_some() && !scene.clear_of_groups(spot.rect()) {
                                 continue;
                             }
-                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect()) + scene.near_label(spot.rect());
+                            let mut cost = scene.cost(spot.rect(), *edge_idx, on_line, gap.max(0.0)) + soft + scene.near_caption(spot.rect()) + scene.near_label(spot.rect(), *edge_idx);
                             // On its line or on a leader, the label's own line is what
                             // the eye follows from it.
                             if !on_line && !spot.leader {
@@ -984,6 +1118,14 @@ pub fn place_edge_annotations(
                                 if foreign < scene.attached_from(own_d) {
                                     cost += switches::tune("W_FLOATING", W_FLOATING);
                                 }
+                            }
+                            // A label points only at its own arrow: its leader meets no
+                            // other line on the way (docs section 128).
+                            if spot.leader {
+                                let (x, y, w, h) = spot.rect();
+                                let tip = (p.0.clamp(x, x + w), p.1.clamp(y, y + h));
+                                let crossed = scene.paths.iter().filter(|(o, other)| o != edge_idx && other.windows(2).any(|v| segments_cross(p, tip, v[0], v[1]))).count();
+                                cost += W_LEADER_CROSS * crossed as f64;
                             }
                             if best.as_ref().is_none_or(|(b, _)| cost < b - 1e-9) {
                                 best = Some((cost, spot));
@@ -1015,7 +1157,8 @@ pub fn place_edge_annotations(
     // Refinement: each label re-placed against the final positions of all the others.
     for &(_, i) in &order {
         let e = scene.paths[i].0;
-        let Some(pos) = scene.placed.iter().position(|&(pe, is_label, _)| pe == e && is_label) else {
+        // Its own box, not one of its end labels'.
+        let Some(pos) = out.labels.get(&e).and_then(|l| scene.placed.iter().position(|&(pe, is_label, r)| pe == e && is_label && r == l.rect())) else {
             continue;
         };
         let removed = scene.placed.remove(pos);
@@ -1029,19 +1172,21 @@ pub fn place_edge_annotations(
     }
     // Report what still floats: a label whose nearest foreign line is inside its
     // ownership band (rule A1). Deterministic order: by edge index.
-    let mut labelled: Vec<(&EdgeIndex, &LabelSpot)> = out.labels.iter().collect();
-    labelled.sort_by_key(|(e, _)| e.index());
-    for (e, spot) in labelled {
+    let mut labelled: Vec<((EdgeIndex, Option<End>), &LabelSpot)> = out.all_labels().collect();
+    labelled.sort_by_key(|((e, end), _)| (e.index(), *end));
+    let mut floating = Vec::new();
+    for ((e, _), spot) in labelled {
         if spot.leader || spot.on_line {
             continue;
         }
-        let (foreign, own_d) = scene.ownership(spot.rect(), *e);
+        let (foreign, own_d) = scene.ownership(spot.rect(), e);
         let band = scene.attached_from(own_d);
         if foreign < band {
-            let name = compiled.graph.edge_endpoints(*e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
-            out.floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
+            let name = compiled.graph.edge_endpoints(e).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
+            floating.push(format!("{:?} on {name}: another arrow {foreign:.0}px away (own {own_d:.0}px, needs {band:.0}px)", spot.text));
         }
     }
+    out.floating = floating;
     if switches::debug(Topic::Annotate) {
         for f in &out.floating {
             eprintln!("floating label {f}");
@@ -1193,6 +1338,81 @@ mod tests {
         let spot = &ann.labels[&e];
         assert!(spot.on_line || spot.leader, "the label on its line or on a leader: {spot:?}");
         assert!(ann.floating.is_empty(), "{:?}", ann.floating);
+    }
+
+    #[test]
+    fn a_branch_label_stands_past_the_trunk_its_branches_share() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str, ty: &str| NodeDef { id: id.into(), label: id.to_uppercase(), node_type: ty.into(), ..Default::default() };
+        let edge = |to: &str, label: &str| EdgeDef { from: "q".into(), to: to.into(), label: Some(label.into()), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            diagram_type: "flowchart".into(),
+            nodes: vec![node("q", "decision"), node("a", "function"), node("b", "function")],
+            edges: vec![edge("a", "SEV-2"), edge("b", "SEV-3")],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (id, x, y) in [("q", 70.0, 0.0), ("a", 70.0, 300.0), ("b", 270.0, 300.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: 60.0, height: 40.0 });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        // Both branches leave the decision by one trunk 120px long; `b`'s then turns off
+        // to the right while `a`'s runs on down, with no bend where they part.
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled
+            .graph
+            .edge_indices()
+            .map(|e| {
+                let to_b = compiled.graph[compiled.graph.edge_endpoints(e).unwrap().1].id == "b";
+                let waypoints = if to_b { vec![(100.0, 160.0), (300.0, 160.0)] } else { vec![] };
+                (e, EdgeRoutingPlan { src_side: Side::Bottom, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 160.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None })
+            })
+            .collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        for spot in ann.labels.values() {
+            assert!(spot.along > 120.0, "{:?} sits on the shared trunk, {:.0}px down its arrow: {spot:?}", spot.text, spot.along);
+        }
+    }
+
+    #[test]
+    fn a_leader_crosses_no_other_arrow_on_its_way() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let edge = |from: &str, label: Option<&str>| EdgeDef { from: from.into(), to: "t".into(), label: label.map(String::from), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a"), node("b"), node("x"), node("t")],
+            edges: vec![edge("a", Some("post entry")), edge("b", None)],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let mut positions = HashMap::new();
+        for (id, x, y, w, h) in [("a", 0.0, 40.0, 30.0, 50.0), ("b", 0.0, 110.0, 60.0, 40.0), ("x", 35.0, 60.0, 255.0, 36.0), ("t", 300.0, 80.0, 60.0, 60.0)] {
+            positions.insert(compiled.node_map[id], rdg_layout::NodeLayout { x, y, width: w, height: h });
+        }
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::LeftToRight), ..Default::default() };
+        // `a`'s arrow runs into `t` just under `x`, so its label has no room above; `b`'s
+        // runs in 30px below. Under `a`'s line the label stands near `b`'s; past it, it
+        // would need a leader across `b`'s.
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled
+            .graph
+            .edge_indices()
+            .map(|e| {
+                let from_a = compiled.graph[compiled.graph.edge_endpoints(e).unwrap().0].id == "a";
+                let (src_side, start, waypoints) = if from_a { (Side::Bottom, (15.0, 90.0), vec![(15.0, 100.0)]) } else { (Side::Right, (60.0, 130.0), vec![]) };
+                let end = if from_a { (300.0, 100.0) } else { (300.0, 130.0) };
+                (e, EdgeRoutingPlan { src_side, dst_side: Side::Left, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: Some(end), start: Some(start) })
+            })
+            .collect();
+        let ann = place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine);
+        let e = compiled.graph.edge_indices().find(|&e| compiled.graph[e].label.is_some()).unwrap();
+        let spot = &ann.labels[&e];
+        let (x, y, w, h) = spot.rect();
+        let tip = (spot.anchor.0.clamp(x, x + w), spot.anchor.1.clamp(y, y + h));
+        let other = compiled.graph.edge_indices().find(|&o| o != e).unwrap();
+        let path = edge_polyline(&compiled, &layout, other, plans.get(&other), &tokens).unwrap();
+        assert!(!spot.leader || !path.windows(2).any(|v| segments_cross(spot.anchor, tip, v[0], v[1])), "the leader crosses the other arrow: {spot:?}");
     }
 
     #[test]
@@ -1353,5 +1573,25 @@ mod tests {
         let through: f64 = path.windows(2).map(|w| clip_len(w[0], w[1], lr)).sum();
         assert!((through - lr.3).abs() < 1e-6, "the line runs through the label: {spot:?} {path:?}");
         assert!(spot.along > lr.3 / 2.0 + tokens.px(BEND_CLEAR) && spot.along < path_len(&path) - lr.3 / 2.0 - tokens.px(BEND_CLEAR), "{spot:?}");
+    }
+
+    #[test]
+    fn three_labelled_ends_on_one_face_stand_apart_so_each_text_clears_the_other_lines() {
+        // Account's three relations all leave its bottom face, each end with text: the
+        // ports stand far enough apart for every text to sit beside its own line, on no
+        // other arrow's (docs section 117).
+        let yaml = "diagram_type: class\nnodes:\n  - {id: account, label: Account, type: class, fields: [\"- id: UUID\", \"+ balance(): Money\"]}\n  - {id: owner, label: Owner, type: class, fields: [\"- name: String\"]}\n  - {id: signer, label: Signer, type: class, fields: [\"- name: String\"]}\n  - {id: auditor, label: Auditor, type: class, fields: [\"- firm: String\"]}\nedges:\n  - {from: account, to: owner, edge_style: association, from_label: \"1..*\", to_label: \"0..* holders\", source_port: bottom}\n  - {from: account, to: signer, edge_style: association, from_label: \"0..*\", to_label: \"1\", source_port: bottom}\n  - {from: account, to: auditor, edge_style: aggregation, from_label: \"0..1\", to_label: \"0..*\", source_port: bottom}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let ann = place_edge_annotations(&compiled, &r.layout, &r.edge_plans, &config.tokens, Seat::OnLine);
+        assert_eq!(ann.end_labels.len(), 6);
+        for (&(e, end), spot) in &ann.end_labels {
+            for (&o, plan) in r.edge_plans.iter().filter(|(o, _)| **o != e) {
+                let pts = crate::routing::edge_full_path(&compiled, &r.layout, o, plan).unwrap();
+                assert!(pts.windows(2).all(|w| seg_rect_dist(w[0], w[1], spot.rect()) > 0.0), "{end:?} text {:?} {:?} lies on another arrow's line {pts:?}", spot.text, spot.rect());
+            }
+        }
     }
 }

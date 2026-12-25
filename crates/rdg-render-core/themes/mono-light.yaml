@@ -7,7 +7,7 @@ canvas: {background: "#ffffff", grid: null}
 text: {primary: "#0a0a0a", muted: "#525252", dim: "#a3a3a3"}
 title: {color: "#0a0a0a", description_color: "#525252", rule_color: "#d9d9d9"}
 node: {detail_color: "#525252"}
-group: {fill_opacity: 0.0}
+group: {fill_opacity: 0.0, title_color: "#737373"}
 edge: {color: "#404040"}
 edge_label: {color: "#404040", background: "#ffffff", use_edge_color: false}
 badge: {fill: "#0a0a0a", text: "#ffffff"}

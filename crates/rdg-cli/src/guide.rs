@@ -65,7 +65,7 @@ TEN RULES (the rest: rdg --guide rules)
   8. Sequence: 3-8 participants in first-use order; one-line messages; fragments
      only for real control flow; replies as `style: reply`.
   9. Class/ERD: inheritance child → parent (drawn upward); 2-6 fields per class;
-     multiplicity on associations.
+     multiplicity at an association's ends (from_label, to_label).
  10. No hints unless the picture is wrong: same_rank, rank, constraint: false, lr.
 
 NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type, category,
@@ -77,13 +77,14 @@ NODE FIELDS   id, title, subtitle, description (or the `label` shorthand), type,
 EDGE FIELDS   from, to (a node id, or on ONE end a list: `to: [a, b, c]` is one arrow
               fanning out to all three, drawn as a trunk with a branch per node, the
               nodes side by side with no box; `from: [a, b]` fans in), label,
+              from_label / to_label (small text at that end: a multiplicity, a role),
               edge_style, color, width, line_style (solid|dashed|dotted),
               label_color, font, font_size, head, tail,
               source_port / target_port (top|bottom|left|right),
               step (3, or a branch: 3a, 3b, 3.1), constraint (false: the edge is drawn
               but does not push its target down a rank), class (an edge_styles preset),
               style_extra
-TOP LEVEL     title, description, diagram_type, direction, theme, legend, numbered,
+TOP LEVEL     title, description, diagram_type, direction, fold, theme, legend, numbered,
               interactive (SVG: true, or {highlight, tooltips, flow, steps}),
               icons (name: svg file or inline <svg>), groups (id, label, nodes: node or
               group ids, parent, rank, fill, text_color, font, font_size, stroke_width,
@@ -95,11 +96,15 @@ Unknown keys are errors (with a did-you-mean), so a typo can't silently drop a f
 NODE TYPES    service|server|backend  proxy|gateway|api  database|db|storage (cylinder)
               table|entity|record (cylinder)  queue|broker|bus (ellipse)  cache|redis
               function|lambda|faas  client|user|browser  decision|condition (diamond)
-              start  end  choice  state  class|interface|abstract_class|struct
+              start  end  choice  state  class|interface|abstract_class|struct|enum
+              fork|join|sync|synchronization|bar (a bar)  junction
+              history|shallow_history|h  deep_history|history_deep|h*  terminate
               participant|actor   Anything else renders as a neutral card (--check warns).
-EDGE STYLES   flow (default)  async  sync|call  reply|return  data|stream  error|fallback
+EDGE STYLES   flow (default)  async  sync|call  reply|return  data  stream  error|fallback
               bidirectional  one_to_many  many_to_many  one_to_one  zero_to_many
+              one_to_zero_or_one
               inheritance  realization  composition  aggregation  dependency
+              association|assoc  directed_association|navigable
 
 DIAGRAM TYPES architecture (default) | flowchart | sequence | erd | class | state
 SEQUENCE      `participants:` + an ordered `sequence:` of messages, notes, fragments
@@ -229,14 +234,19 @@ HLD / ARCHITECTURE (diagram_type: architecture — the default)
     carry a protocol or payload, a title and one-line description.
 
 LLD / CLASS (diagram_type: class)
-  - `type: class | interface | abstract_class | struct`; `fields:` is the list of
-    members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
+  - `type: class | interface | abstract_class | struct | enum`; `fields:` is the list
+    of members in UML notation (\"+ send(msg: Message): Result\", \"- id: UUID\",
     \"# retries: int\"). 2-6 fields per class: the ones that explain the design.
-  - Relations: `inheritance` (child → parent), `realization` (class → interface),
+    An operation has its `(` before any `:`; `cb: Fn(i32)` is an attribute. An
+    `enum` (or `enumeration`) lists its literals as bare names (\"PENDING\").
+  - Relations: `association` (a plain line), `directed_association` (navigable one
+    way: open head; an edge with no style draws so in a class diagram),
+    `inheritance` (child → parent), `realization` (class → interface),
     `composition` (owner → part, part cannot live alone), `aggregation` (owner →
     part), `dependency` (user → used), `one_to_many` etc. for data models.
     Inheritance points UP: declare the child → parent edge and rdg draws parents on
-    top. Label associations with multiplicity (\"1..*\", \"0..1\") or a role (\"assignee\").
+    top. Put multiplicities and roles at the ends: `from_label: \"1\"`,
+    `to_label: \"0..* orders\"`, drawn beside the line near each class.
   - One inheritance tree per diagram plus its collaborators; 8-20 classes.
   - No getters/setters, no framework base classes, no utility classes.
 
@@ -259,19 +269,35 @@ FLOWCHART (diagram_type: flowchart)
   - `numbered: true` with `step:` branches (3a, 3b) to narrate; ≤ 25 steps.
   - Loops: the edge back to an earlier step is drawn against the flow — declare it
     last and label it (\"retry\", \"< 3 attempts\").
+  - --check warns on a flow that makes no sense: an end with an arrow out, an arrow
+    into a start, a decision with one exit or two exits saying the same answer, a
+    fork with one branch or a join with one arrival, a node no start reaches, a step
+    nothing leaves. The same holds for state machines.
 
 STATE MACHINE (diagram_type: state)
   - `type: start` (unlabelled or with the entry event), `state` for every state,
     `choice` for a guard split, `end` for terminals. Transition labels are
     \"event [guard] / action\", short. 6-15 states; one diagram per entity.
+  - Concurrency: `fork` splits one transition into parallel regions and `join`
+    merges them; both draw as a short thick bar across the flow, a label (a name or
+    `{joinSpec = ...}`) printed beside the bar's end. `junction` (a small dot) merges
+    or splits plain transitions; `history` (H) and `deep_history` (H*) re-enter a
+    group's last state; `terminate` (a cross) ends the machine.
   - The happy path is declared first so it runs down the middle; cancellations and
     error states branch off; a terminal state shared by several paths is fine.
 
 ERD (diagram_type: erd)
   - `type: table` with `fields:` of \"name TYPE [PK|FK]\" rows; 6-15 tables; name
     tables as in the schema. Edges `edge_style: one_to_many | many_to_many |
-    one_to_one | zero_to_many` from parent to child, labelled with the verb
-    (\"publishes\", \"holds\") when it adds meaning.
+    one_to_one | zero_to_many | one_to_zero_or_one` from parent to child,
+    labelled with the verb (\"publishes\", \"holds\") when it adds meaning.
+  - Each end states a minimum and a maximum, the maximum at the table: `||`
+    exactly one, `o|` zero or one, `o<` zero or many, a bare crow's foot many.
+    one_to_many: one parent `||`, many children (crow's foot).
+    zero_to_many: one parent `||`; a parent has zero or many children `o<`.
+    one_to_one: exactly one at both ends `||`.
+    one_to_zero_or_one: one parent `||`; a parent has zero or one child `o|`.
+    many_to_many: a crow's foot at both ends.
   - Junction tables are tables; do not draw columns that exist only to join.
 
 DATA PIPELINE / ETL (direction: lr)
@@ -383,6 +409,7 @@ Top level
   theme                        light | dark | mono-light | mono-dark | classic,
                                or {extends: <name>, …overrides} (see --guide theming)
   legend                       true: legend of the categories and edge styles used
+                               (in architecture, the plain arrow too: Call / request)
   numbered                     true: badge each edge with its step number
   interactive                  true: SVG hover/click highlight + tooltips + step
                                playback; or pick {highlight: bool, tooltips: bool,
@@ -445,16 +472,19 @@ NODES
 Types → category (colour) and shape, in the default theme
   service | server | backend | function | lambda   backend      card
   proxy | gateway | api | cdn                       cloud        card
+  load_balancer | lb | dns | nat                    cloud        card
   database | db | storage | table | entity          database     cylinder
   cache | redis | memcache                          database     card
   queue | broker | bus                              messagebus   card
-  client | user | browser | frontend                frontend     card
+  client | user | person | browser | frontend       frontend     card
   auth | firewall                                   security     card
   external | third_party                            external     card
   decision | condition                                           diamond
   Any node can set `category:`; themes can remap types and shapes.
   start, end, choice             small markers, caption (title/subtitle) underneath
-  class | interface | abstract_class | struct   UML card with `fields`
+  junction, history (H), deep_history (H*), terminate (a cross)   UML pseudo-state markers
+  fork | join | sync | bar       a synchronisation bar across the flow, label beside its end
+  class | interface | abstract_class | struct | enum   UML card with `fields`
   participant | actor            sequence-diagram participants
   anything else                  neutral card (rdg --check warns)
 
@@ -472,7 +502,8 @@ Text
 Tiles (architecture diagrams)
   A component is drawn as a small square in its category's colour with the
   category's glyph (a service, a client, a gateway, …) and the title and details
-  underneath — no box around the text. Its language or product logo is a small badge
+  underneath — no box around the text. A user, load_balancer, cdn, dns or nat has a
+  glyph of its own, so a person or a load balancer stands apart from its category. Its language or product logo is a small badge
   on the tile's corner. Databases, caches and queues with a real logo (db_type:
   postgres, redis, kafka, …) are drawn *as* the logo with the label below. Arrows meet
   a tile or logo at the middle of its face. Flowcharts, state machines, tables and
@@ -482,7 +513,10 @@ Tiles (architecture diagrams)
 
 Icons
   Chosen from, in order: `icon`, `language`, `db_type`, `provider`, then a language
-  named in technology/label/metadata. In a box the icon sits inline before the title.
+  or framework named in `technology` (FastAPI → Python). A label or metadata never
+  picks one, and a group's logo comes only from its own `language`/`icon` (or every
+  member stating the same language). A store's label may name its engine
+  (`Orders Postgres` on a database). In a box the icon sits inline before the title.
   `rdg --list-icons` prints every key.
   Custom icons: a top-level `icons:` map of name → SVG file (relative to the YAML) or
   inline `<svg …>` markup; the name then works anywhere a key does (`icon:`,
@@ -506,11 +540,17 @@ Styles (edge_style)
   async                 dashed amber line, open arrow (events, queues; solid in sequences)
   sync | call           synchronous call
   reply | return        dashed return arrow
-  data | stream         thicker indigo line (reads/writes, replication)
+  data                  thicker indigo line (reads/writes)
+  stream                thicker indigo long-dashed line (streams, replication)
   error | fallback      dashed red line, hollow arrow
   bidirectional         arrows at both ends
-  one_to_many, many_to_many, one_to_one, zero_to_many      ER crow's-foot ends
+  one_to_many, many_to_many, one_to_one, zero_to_many,
+  one_to_zero_or_one    ER crow's-foot ends; the child end of zero_to_many is
+                        \"zero or many\" (o<), of one_to_zero_or_one \"zero or one\" (o|)
   inheritance, realization, composition, aggregation, dependency   UML ends
+  association | assoc   plain line, no head (UML association)
+  directed_association | navigable   open head (navigable association; the default
+                        for an unstyled edge in a class diagram)
 
 Placement (automatic)
   Arrows are routed orthogonally around every node and group title, choosing the
@@ -638,9 +678,12 @@ const LAYOUT: &str = "\
 LAYOUT
 
   --layout auto (default) inspects the graph and picks: layered (hierarchies, flows,
-  grouped architectures), force (dense webs, >2 edges per node), fcose (disconnected
-  components). The choice is printed to stderr.
+  grouped architectures, separate pieces side by side), force (dense webs, >2 edges
+  per node). --layout fcose lays disconnected pieces out with a spring embedder. The
+  choice is printed to stderr.
   direction: tb | lr sets the main flow.
+  fold: auto | straight | fold decides a long top-to-bottom chain: auto folds it into
+    columns only when that judges better, straight keeps one column, fold always folds.
   Spacing scales with node size; override with rank_spacing / node_spacing (px).
 
 Hints (when the automatic tiers are not what you meant)

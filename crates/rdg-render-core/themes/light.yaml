@@ -48,6 +48,7 @@ group:
   corner_radius: 10
   title_uppercase: false
   title_bold: true
+  title_color: "#525f73"   # captions read 4.5:1 on any group's tint, nested or coloured
   default_category: neutral
 
 # Node type → shape (card, cylinder, ellipse, diamond); unlisted types are cards.
@@ -123,6 +124,7 @@ categories:
 type_categories:
   client: frontend
   user: frontend
+  person: frontend
   browser: frontend
   frontend: frontend
   service: backend
@@ -147,6 +149,10 @@ type_categories:
   gateway: cloud
   api: cloud
   cdn: cloud
+  load_balancer: cloud
+  lb: cloud
+  dns: cloud
+  nat: cloud
   auth: security
   firewall: security
   external: external
@@ -161,7 +167,7 @@ edge_styles:
   call:          {}
   async:         {color: "@messagebus", dash: "6 4", head: open, head_fill: false, label: Async / event}
   data:          {color: "@database", width: 1.75, label: Data read/write}
-  stream:        {color: "@database", width: 1.75, label: Data read/write}
+  stream:        {color: "@database", width: 1.75, dash: "12 4", label: Stream}
   auth:          {color: "@security", dash: "4 3", label: Auth flow}
   error:         {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
   fallback:      {color: "#dc2626", dash: "6 3", head: blockThin, head_fill: false, label: Error / fallback}
@@ -169,15 +175,20 @@ edge_styles:
   return:        {color: "#9aa3b2", dash: "4 4", head: open, head_fill: false}
   bidirectional: {tail: blockThin, tail_fill: true}
   bi:            {tail: blockThin, tail_fill: true}
-  one_to_many:   {head: ERmany, head_fill: false, tail: ERone, tail_fill: false}
+  # Crow's foot: each end states its minimum and maximum, the maximum at the table
+  # (docs section 100); the tail is the parent (`from`), the head the child.
+  one_to_many:   {head: ERmany, head_fill: false, tail: ERmandOne, tail_fill: false}
   many_to_many:  {head: ERmany, head_fill: false, tail: ERmany, tail_fill: false}
-  one_to_one:    {head: ERone, head_fill: false, tail: ERone, tail_fill: false}
-  zero_to_many:  {head: ERmany, head_fill: false, tail: ERzeroToOne, tail_fill: false}
+  one_to_one:    {head: ERmandOne, head_fill: false, tail: ERmandOne, tail_fill: false}
+  zero_to_many:  {head: ERzeroToMany, head_fill: false, tail: ERmandOne, tail_fill: false}
+  one_to_zero_or_one: {head: ERzeroToOne, head_fill: false, tail: ERmandOne, tail_fill: false}
   inheritance:   {head: block, head_fill: false}
   realization:   {head: block, head_fill: false, dash: "6 4"}
   composition:   {head: none, tail: diamond, tail_fill: true}
   aggregation:   {head: none, tail: diamond, tail_fill: false}
   dependency:    {head: open, head_fill: false, dash: "6 4"}
+  association:   {head: none}
+  directed_association: {head: open, head_fill: false}
 
 # Sequence diagrams.
 sequence:

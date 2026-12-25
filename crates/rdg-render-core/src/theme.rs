@@ -954,8 +954,17 @@ pub struct GroupStyle {
     pub corner_radius: f64,
     pub title_uppercase: bool,
     pub title_bold: bool,
+    /// Title colour of a group that sets no `text_color` (a category's `text` wins when
+    /// it has one): one muted ink, dark enough to read on any group's tint, nested or
+    /// coloured, so a caption never takes the border's faint grey or a light hue.
+    #[serde(default = "default_group_title_color")]
+    pub title_color: String,
     /// Category for groups that don't name one.
     pub default_category: String,
+}
+
+fn default_group_title_color() -> String {
+    "#525f73".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1016,8 +1025,9 @@ pub struct IconTheme {
     pub node_types: Vec<String>,
     /// Put the category glyph in cards that have no brand icon.
     pub category_glyphs: bool,
-    /// Plate drawn behind an icon node's logo, or null — dark themes use a light one
-    /// so dark brand marks (Kafka, GitHub, …) stay visible.
+    /// Plate drawn behind a brand logo (an icon node's halo, a tile's badge disc, the
+    /// logo before a card or group title), or null for the canvas — dark themes use a
+    /// light one so dark brand marks (Rust, Kafka, GitHub, …) stay visible.
     pub backdrop: Option<String>,
     /// The tile a component is drawn as (see `node.style: tile`).
     pub tile: Tile,
@@ -1314,6 +1324,7 @@ impl Theme {
         t.icon_node_size = self.icon.node_size;
         t.icon_halo_padding = self.icon.halo.padding;
         t.icon_halo_circle = self.icon.halo.shape == HaloShape::Circle;
+        t.icon_halo_drawn = self.icon.backdrop.is_some();
         t.tile_size = self.icon.tile.size;
         t.tile_badge_size = self.icon.tile.badge_size;
         t.edge_label_wrap_chars = self.edge_label.wrap_chars;
@@ -1362,6 +1373,15 @@ mod tests {
             let t = Theme::builtin(name).unwrap_or_else(|e| panic!("{name}: {e:#}"));
             assert_eq!(&t.name, name);
         }
+    }
+
+    #[test]
+    fn the_component_types_are_the_types_with_a_category() {
+        let light = Theme::builtin("light").unwrap();
+        let themed: Vec<&str> = light.type_categories.keys().map(String::as_str).collect();
+        let mut listed = rdg_schema::COMPONENT_TYPES.to_vec();
+        listed.sort_unstable();
+        assert_eq!(themed, listed);
     }
 
     #[test]

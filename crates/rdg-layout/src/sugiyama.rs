@@ -20,9 +20,21 @@ pub(crate) fn layout_topological(
 
     // A self-loop (a table whose parent is a row of itself) is drawn but never ranks.
     let no_self_loops = petgraph::visit::EdgeFiltered::from_fn(&compiled.graph, |e| e.source() != e.target());
-    let topo_order = toposort(&no_self_loops, None).map_err(|_| {
+    let mut topo_order = toposort(&no_self_loops, None).map_err(|_| {
         anyhow::anyhow!("topological sort failed — unexpected cycle after FAS pass")
     })?;
+    // `toposort` lists the last-written of several unconnected parts first, which put
+    // it leftmost (or topmost). The parts go in the order they were written, each by
+    // its first node in `nodes:`; within a part the order is kept.
+    let mut parts = petgraph::unionfind::UnionFind::new(petgraph::visit::NodeIndexable::node_bound(&compiled.graph));
+    for e in compiled.graph.edge_references() {
+        parts.union(e.source().index(), e.target().index());
+    }
+    let mut first_of: HashMap<usize, usize> = HashMap::new();
+    for n in compiled.graph.node_indices() {
+        first_of.entry(parts.find(n.index())).or_insert(n.index());
+    }
+    topo_order.sort_by_key(|n| first_of[&parts.find(n.index())]);
 
     // Longest path over the ranking edges (`constraint: false` edges are drawn but
     // never push their target down a rank).
@@ -36,7 +48,7 @@ pub(crate) fn layout_topological(
     // (that is, declaration) order, and the arrows go where they go.
     let n = compiled.graph.node_count();
     let density = compiled.graph.edge_count() as f64 / n.max(1) as f64;
-    let per_rank = if density > config.tokens.density_threshold { Some(((n as f64 * 1.3).sqrt().ceil() as usize).max(2)) } else { None };
+    let per_rank = if density > config.tokens.density_threshold { Some(block_width(n)) } else { None };
     let mut layer: HashMap<NodeIndex, usize> = HashMap::with_capacity(topo_order.len());
     for (i, &node) in topo_order.iter().enumerate() {
         let node_layer = match per_rank {
@@ -57,6 +69,7 @@ pub(crate) fn layout_topological(
         }
     }
     apply_rank_hints(compiled, &mut layer, &topo_order);
+    let strays = if per_rank.is_none() { stack_strays(compiled, &mut layer, &topo_order) } else { 0..0 };
 
     let max_layer = layer.values().copied().max().unwrap_or(0);
     let mut layer_buckets: Vec<Vec<NodeIndex>> = vec![Vec::new(); max_layer + 1];
@@ -72,6 +85,11 @@ pub(crate) fn layout_topological(
     for &node in &topo_order {
         let l = layer[&node];
         layer_buckets[l].push(node);
+    }
+    // The block of strays reads in the author's order (the topological order lists
+    // unconnected nodes last declared first).
+    for bucket in &mut layer_buckets[strays] {
+        bucket.sort_by_key(|n| n.index());
     }
 
     minimise_crossings(&mut layer_buckets, compiled);
@@ -500,6 +518,52 @@ fn transpose<T: Copy + Eq + std::hash::Hash>(layers: &mut [Vec<T>], preds: &Hash
 // ---------------------------------------------------------------------------
 // Chain straightening (lightweight stand-in for Brandes–Köpf coordinate assignment)
 // ---------------------------------------------------------------------------
+
+/// The nodes per rank of a compact block of `n` nodes: about √n, so the block is
+/// about as wide as it is tall.
+fn block_width(n: usize) -> usize {
+    ((n as f64 * 1.3).sqrt().ceil() as usize).max(2)
+}
+
+/// Nodes with no arrows (and no rank hint) have no rank to show: they sit beside the
+/// sources in the first rank while that rank stays no wider than the widest rank of
+/// the rest, or a compact block of all the nodes. Past that, a single row of them
+/// strings the page out (twelve strays beside a three-step chain made a row 1,658 px
+/// wide), so they move into a block of their own after the last rank, in rows as even
+/// as the block width allows. Returns the block's ranks (empty when they stay).
+fn stack_strays(compiled: &CompiledGraph, layer: &mut HashMap<NodeIndex, usize>, order: &[NodeIndex]) -> std::ops::Range<usize> {
+    let hinted: HashSet<&str> = compiled.same_rank.iter().flatten().map(String::as_str).collect();
+    let mut strays: Vec<NodeIndex> = order
+        .iter()
+        .copied()
+        .filter(|&n| {
+            let node = &compiled.graph[n];
+            node.rank.is_none() && !hinted.contains(node.id.as_str()) && compiled.graph.neighbors_undirected(n).all(|m| m == n)
+        })
+        .collect();
+    if strays.is_empty() {
+        return 0..0;
+    }
+    strays.sort_by_key(|n| n.index());
+    let stray_set: HashSet<NodeIndex> = strays.iter().copied().collect();
+    let mut per_layer: HashMap<usize, usize> = HashMap::new();
+    for (n, &l) in layer.iter() {
+        if !stray_set.contains(n) {
+            *per_layer.entry(l).or_default() += 1;
+        }
+    }
+    let cap = per_layer.values().copied().max().unwrap_or(0).max(block_width(order.len()));
+    if per_layer.get(&0).copied().unwrap_or(0) + strays.len() <= cap {
+        return 0..0;
+    }
+    let first = per_layer.keys().max().map_or(0, |&l| l + 1);
+    let rows = strays.len().div_ceil(cap);
+    let per_row = strays.len().div_ceil(rows);
+    for (i, n) in strays.into_iter().enumerate() {
+        layer.insert(n, first + i / per_row);
+    }
+    first..first + rows
+}
 
 /// Applies the author's layout hints to longest-path ranks: a node's `rank:` pins it
 /// (nothing pushes it; what it feeds still moves below it), and every `same_rank`
@@ -973,5 +1037,50 @@ mod tests {
         let nl = &result.positions[&compiled.node_map["a"]];
         assert_eq!(nl.width, 300.0);
         assert_eq!(nl.height, 120.0);
+    }
+
+    #[test]
+    fn strays_fill_a_block_after_the_flow_once_they_would_string_the_first_rank_out() {
+        // Twelve nodes with no arrows beside a three-step chain: in the first rank they
+        // would make a row of thirteen; instead they fill even rows of at most the
+        // block width (√(1.3 × 15) → 5, so three rows of four) under the chain, in
+        // the order they were written.
+        let strays: Vec<String> = (0..12).map(|i| format!("s{i}")).collect();
+        let mut nodes = vec!["a", "b", "c"];
+        nodes.extend(strays.iter().map(String::as_str));
+        let compiled = build_graph(&flow(&nodes, &[("a", "b", ""), ("b", "c", "")])).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let at = |id: &str| result.positions[&compiled.node_map[id]].clone();
+        let mut rows: Vec<f64> = strays.iter().map(|s| at(s).y).collect();
+        rows.dedup();
+        assert_eq!(rows.len(), 3, "rows at {rows:?}");
+        assert!(rows[0] > at("c").y, "the block starts under the chain");
+        for row in strays.chunks(4) {
+            let xs: Vec<f64> = row.iter().map(|s| at(s).x).collect();
+            assert!(row.iter().all(|s| at(s).y == at(&row[0]).y) && xs.windows(2).all(|w| w[0] < w[1]), "{row:?} is one row, left to right: {xs:?}");
+        }
+
+        // One stray beside a wider flow keeps its slot in the first rank.
+        let compiled = build_graph(&flow(&["a", "b", "c", "x"], &[("a", "b", ""), ("a", "c", "")])).unwrap();
+        let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let y = |id: &str| result.positions[&compiled.node_map[id]].y;
+        assert_eq!(y("x"), y("a"));
+    }
+
+    #[test]
+    fn separate_parts_keep_the_order_they_were_written_in() {
+        // Two chains with no arrow between them, a -> b written before c -> d: a's part
+        // comes first, at the left top to bottom and at the top left to right.
+        let compiled = build_graph(&flow(&["a", "b", "c", "d"], &[("a", "b", ""), ("c", "d", "")])).unwrap();
+        for direction in [LayoutDirection::TopToBottom, LayoutDirection::LeftToRight] {
+            let config = LayoutConfig { direction, ..LayoutConfig::default() };
+            let result = compute_layout(&compiled, &config).unwrap();
+            let at = |id: &str| result.positions[&compiled.node_map[id]].clone();
+            let (a, c) = (at("a"), at("c"));
+            match direction {
+                LayoutDirection::TopToBottom => assert!(a.x < c.x, "a at x {} before c at x {}", a.x, c.x),
+                LayoutDirection::LeftToRight => assert!(a.y < c.y, "a at y {} above c at y {}", a.y, c.y),
+            }
+        }
     }
 }

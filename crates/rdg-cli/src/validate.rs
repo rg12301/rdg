@@ -247,7 +247,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         let n = payload.effective_node(raw);
         let ty = n.node_type.to_ascii_lowercase();
         if let Some(lang) = n.language.as_deref().filter(|l| !l.trim().is_empty()) {
-            if rdg_icons::detect_language(Some(lang), None, "", None).is_none() {
+            if rdg_icons::detect_language(Some(lang), None).is_none() {
                 push(
                     Level::Warning,
                     format!("nodes[{i}].language"),
@@ -364,6 +364,10 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         }
     }
 
+    if matches!(payload.resolved_diagram_type(), "flowchart" | "state") {
+        check_flow(payload, &mut push);
+    }
+
     out
 }
 
@@ -460,6 +464,121 @@ fn lifeline_gaps(steps: &[rdg_schema::SeqStep]) -> Vec<Gap> {
     let mut l = Lives::default();
     walk(steps, "sequence", &mut l);
     l.gaps
+}
+
+/// A flow's structure, as BPMN validators and UML's well-formedness rules read it (docs
+/// section 119): what an end, a start, a decision and a fork or join must have, and nodes
+/// no start reaches or nothing leaves. Arrows count per drawn pair (a self-loop both in
+/// and out); groups are ignored.
+fn check_flow(payload: &DiagramPayload, push: &mut dyn FnMut(Level, String, String, Option<String>)) {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Start,
+        End,
+        Decision,
+        Fork,
+        Join,
+        Bar,
+        History,
+        Step,
+    }
+    let kind_of = |ty: &str| {
+        let ty = ty.to_ascii_lowercase();
+        match rdg_graph::marker_shape(&ty) {
+            Some("start") => Kind::Start,
+            Some("end" | "terminate") => Kind::End,
+            Some("choice") => Kind::Decision,
+            Some("history" | "deep_history") => Kind::History,
+            Some("bar") if ty == "fork" => Kind::Fork,
+            Some("bar") if ty == "join" => Kind::Join,
+            Some("bar") => Kind::Bar,
+            _ if ty == "decision" || ty == "condition" => Kind::Decision,
+            _ => Kind::Step,
+        }
+    };
+    let nodes = &payload.nodes;
+    let kinds: Vec<Kind> = nodes.iter().map(|n| kind_of(&n.node_type)).collect();
+    let mut index: HashMap<&str, usize> = HashMap::new();
+    for (i, n) in nodes.iter().enumerate() {
+        index.entry(n.id.as_str()).or_insert(i);
+    }
+    // Per node: the arrows leaving it (target, label) and the number arriving.
+    let mut outs: Vec<Vec<(usize, Option<&str>)>> = vec![Vec::new(); nodes.len()];
+    let mut ins = vec![0_usize; nodes.len()];
+    for (k, e) in payload.edges.iter().enumerate() {
+        let ends = |end: &rdg_schema::EdgeEnd| end.iter().filter_map(|id| index.get(id).copied()).collect::<Vec<_>>();
+        let (from, to) = (ends(&e.from), ends(&e.to));
+        for &a in &from {
+            for &b in &to {
+                outs[a].push((b, e.label.as_deref().map(str::trim).filter(|l| !l.is_empty())));
+                ins[b] += 1;
+            }
+        }
+        if !to.is_empty() {
+            for &a in from.iter().filter(|&&a| kinds[a] == Kind::End) {
+                push(
+                    Level::Warning,
+                    format!("edges[{k}].from"),
+                    format!("an end has no way out, but `{}` ({}) leads to `{}`", nodes[a].id, nodes[a].node_type, e.to),
+                    Some(format!("make `{}` a step if the flow goes on", nodes[a].id)),
+                );
+            }
+        }
+        if !from.is_empty() {
+            for &b in to.iter().filter(|&&b| kinds[b] == Kind::Start) {
+                push(
+                    Level::Warning,
+                    format!("edges[{k}].to"),
+                    format!("nothing leads into a start, but `{}` leads to `{}` ({})", e.from, nodes[b].id, nodes[b].node_type),
+                    Some("point it at the first step after the start".into()),
+                );
+            }
+        }
+    }
+
+    let starts: Vec<usize> = (0..nodes.len()).filter(|&i| kinds[i] == Kind::Start).collect();
+    let mut reached = vec![false; nodes.len()];
+    let mut stack = starts.clone();
+    while let Some(u) = stack.pop() {
+        if !std::mem::replace(&mut reached[u], true) {
+            stack.extend(outs[u].iter().map(|&(v, _)| v));
+        }
+    }
+    let has_end = kinds.contains(&Kind::End);
+
+    for (i, n) in nodes.iter().enumerate() {
+        let (id, out, inn) = (&n.id, outs[i].len(), ins[i]);
+        let path = format!("nodes[{i}]");
+        let bar_hint = || Some("one arrow needs no bar: drop it, or draw the parallel branches".to_string());
+        let shape_problem = match kinds[i] {
+            Kind::Decision if out < 2 => Some((
+                format!("a decision needs two ways out; `{id}` has {out}"),
+                Some("add an arrow per answer, labelled (\"yes\" / \"no\"); a step that asks nothing is not a decision".to_string()),
+            )),
+            Kind::Fork if out < 2 => Some((format!("a fork splits into two or more; `{id}` has {out} outgoing"), bar_hint())),
+            Kind::Join if inn < 2 => Some((format!("a join merges two or more; `{id}` has {inn} incoming"), bar_hint())),
+            Kind::Bar if out < 2 && inn < 2 => {
+                Some((format!("a bar splits into two or more or merges two or more; `{id}` has {inn} in and {out} out"), bar_hint()))
+            }
+            _ => None,
+        };
+        if let Some((message, hint)) = shape_problem {
+            push(Level::Warning, path.clone(), message, hint);
+        } else if has_end && out == 0 && inn > 0 && !matches!(kinds[i], Kind::End | Kind::History) {
+            // (A history state resumes the group's last state; it needs no arrow out.)
+            push(Level::Warning, path.clone(), format!("`{id}` is a dead end: nothing leaves it"), Some("add its next step, or make it an `end`".into()));
+        }
+        if kinds[i] == Kind::Decision {
+            let labels: Vec<&str> = outs[i].iter().filter_map(|&(_, l)| l).collect();
+            let twice = labels.iter().enumerate().find(|&(j, a)| labels[j + 1..].iter().any(|b| b.eq_ignore_ascii_case(a)));
+            if let Some((_, label)) = twice {
+                push(Level::Warning, path.clone(), format!("two branches of `{id}` both say '{label}'"), Some("label each exit with its own answer".into()));
+            }
+        }
+        if !starts.is_empty() && !reached[i] {
+            push(Level::Warning, path, format!("nothing reaches `{id}` from the start"), Some("add the arrow that leads to it, or drop it".into()));
+        }
+    }
 }
 
 /// Checks that need the resolved theme: every `category` it names, and `display` values.
@@ -792,6 +911,84 @@ mod tests {
         assert!(d.iter().any(|m| m.contains("nodes[0].language") && m.contains("did you mean `typescript`?")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("nodes[1].db_type") && m.contains("did you mean `postgres")), "{d:#?}");
         assert!(d.iter().any(|m| m.contains("edges[0].edge_style") && m.contains("did you mean `async`?")), "{d:#?}");
+    }
+
+    #[test]
+    fn uml_pseudo_states_are_known() {
+        let d = diags(
+            "diagram_type: state\nnodes:\n  - {id: f, type: fork}\n  - {id: j, label: Sync, type: join}\n  - {id: h, type: H*}\n  - {id: x, type: junction}\n  - {id: t, type: terminate}\n\
+             edges:\n  - {from: f, to: h}\n  - {from: f, to: j}\n  - {from: h, to: j}\n  - {from: j, to: x}\n  - {from: x, to: t}\n",
+        );
+        assert!(d.is_empty(), "{d:#?}");
+    }
+
+    #[test]
+    fn a_flow_that_makes_no_sense_is_flagged_once_per_rule() {
+        let flow = |nodes: &str, edges: &str| format!("diagram_type: flowchart\nnodes:\n{nodes}edges:\n{edges}");
+        let cases = [
+            // 1. an end with a way out
+            (
+                flow("  - {id: s, type: start}\n  - {id: e, type: end}\n  - {id: r, label: Refund}\n", "  - {from: s, to: e}\n  - {from: e, to: r}\n  - {from: r, to: e}\n"),
+                "warning: edges[1].from: an end has no way out",
+            ),
+            // 2. an arrow into a start (a self-loop counts)
+            (flow("  - {id: s, type: start}\n  - {id: e, type: end}\n", "  - {from: s, to: e}\n  - {from: s, to: s}\n"), "warning: edges[1].to: nothing leads into a start"),
+            // 3. a decision with one way out, and one whose two branches say the same
+            (
+                flow("  - {id: s, type: start}\n  - {id: d, type: decision}\n  - {id: e, type: end}\n", "  - {from: s, to: d}\n  - {from: d, to: e, label: yes}\n"),
+                "warning: nodes[1]: a decision needs two ways out",
+            ),
+            (
+                flow(
+                    "  - {id: s, type: start}\n  - {id: d, type: choice}\n  - {id: a, label: A}\n  - {id: e, type: end}\n",
+                    "  - {from: s, to: d}\n  - {from: d, to: a, label: yes}\n  - {from: d, to: e, label: Yes}\n  - {from: a, to: e}\n",
+                ),
+                "warning: nodes[1]: two branches of `d` both say 'yes'",
+            ),
+            // 4. a fork with one branch, a join with one arrival, a bar with one arrow each way
+            (
+                flow("  - {id: s, type: start}\n  - {id: f, type: fork}\n  - {id: e, type: end}\n", "  - {from: s, to: f}\n  - {from: f, to: e}\n"),
+                "warning: nodes[1]: a fork splits into two or more",
+            ),
+            (
+                flow("  - {id: s, type: start}\n  - {id: j, type: join}\n  - {id: e, type: end}\n", "  - {from: s, to: j}\n  - {from: j, to: e}\n"),
+                "warning: nodes[1]: a join merges two or more",
+            ),
+            (
+                flow("  - {id: s, type: start}\n  - {id: b, type: sync}\n  - {id: e, type: end}\n", "  - {from: s, to: b}\n  - {from: b, to: e}\n"),
+                "warning: nodes[1]: a bar splits into two or more or merges two or more",
+            ),
+            // 5. a node no start reaches
+            (
+                flow("  - {id: s, type: start}\n  - {id: a, label: A}\n  - {id: e, type: end}\n", "  - {from: s, to: e}\n  - {from: a, to: e}\n"),
+                "warning: nodes[1]: nothing reaches `a` from the start",
+            ),
+            // 6. a step nothing leaves, in a chart that has an end
+            (
+                flow("  - {id: s, type: start}\n  - {id: a, label: A}\n  - {id: e, type: end}\n", "  - {from: s, to: a}\n  - {from: s, to: e}\n"),
+                "warning: nodes[1]: `a` is a dead end: nothing leaves it",
+            ),
+        ];
+        for (yaml, expected) in &cases {
+            let d = diags(yaml);
+            assert!(d.len() == 1 && d[0].starts_with(expected), "expected only `{expected}` from\n{yaml}\ngot {d:#?}");
+        }
+        // Architecture charts get none of these.
+        let arch = "diagram_type: architecture\nnodes:\n  - {id: s, type: start}\n  - {id: e, type: end}\n  - {id: r, label: Refund}\nedges:\n  - {from: s, to: e}\n  - {from: e, to: r}\n";
+        assert!(diags(arch).is_empty(), "{:#?}", diags(arch));
+    }
+
+    #[test]
+    fn a_well_formed_flowchart_and_state_machine_pass_clean() {
+        let flowchart = "diagram_type: flowchart\nnodes:\n  - {id: s, type: start, label: Push}\n  - {id: b, label: Build}\n  - {id: d, type: decision, label: Green?}\n  - {id: r, label: Release}\n  - {id: e, type: end, label: Released}\n\
+                         edges:\n  - {from: s, to: b}\n  - {from: b, to: d}\n  - {from: d, to: r, label: yes}\n  - {from: d, to: b, label: no}\n  - {from: r, to: e}\n";
+        assert!(diags(flowchart).is_empty(), "{:#?}", diags(flowchart));
+        let state = "diagram_type: state\nnodes:\n  - {id: s, type: initial}\n  - {id: idle, label: Idle, type: state}\n  - {id: f, type: fork}\n  - {id: pay, label: Paying, type: state}\n  - {id: pack, label: Packing, type: state}\n\
+                     \x20 - {id: j, type: join}\n  - {id: c, type: choice}\n  - {id: done, type: final}\n  - {id: paused, label: Paused, type: state}\n  - {id: h, type: history}\n\
+                     groups:\n  - {id: work, label: Working, nodes: [pay, pack, h]}\n\
+                     edges:\n  - {from: s, to: idle}\n  - {from: idle, to: f, label: place}\n  - {from: f, to: pay}\n  - {from: f, to: pack}\n  - {from: pay, to: j}\n  - {from: pack, to: j}\n\
+                     \x20 - {from: j, to: c}\n  - {from: c, to: done, label: \"[ok]\"}\n  - {from: c, to: idle, label: \"[retry]\"}\n  - {from: pay, to: paused, label: suspend}\n  - {from: paused, to: h, label: resume}\n";
+        assert!(diags(state).is_empty(), "{:#?}", diags(state));
     }
 
     #[test]

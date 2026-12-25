@@ -258,13 +258,15 @@ fn test_layout_auto_on_dense_graph_reports_capped_layered() {
 }
 
 #[test]
-fn test_layout_auto_on_disconnected_graph_reports_fcose() {
+fn test_layout_auto_on_disconnected_graph_stays_layered() {
+    // Disconnection alone does not leave the layered layout: each component is
+    // ranked in its own layers, side by side (docs section 103).
     let out_path = std::env::temp_dir().join("rdg_cli_test_layout_auto_disconnected.svg");
     let yaml = "nodes:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n  - {id: d, label: D}\nedges:\n  - {from: a, to: b}\n  - {from: c, to: d}\n";
     let output = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("fcose"), "expected auto-dispatch to fcose, got: {stderr}");
+    assert!(stderr.contains("layout: sugiyama") && stderr.contains("2 disconnected components"), "expected a disconnected graph to stay layered, got: {stderr}");
     let _ = std::fs::remove_file(&out_path);
 }
 
@@ -412,6 +414,27 @@ fn test_bundled_diagrams_keep_arrows_and_ports_readable() {
     // 8px (measured: 12 over 21 fixtures, the router pays 2px/px to avoid them).
     // Measured 49 over the 49 fixtures of round 6 (one per fixture on average).
     assert!(total_border_hugs <= 58.0, "arrows tracing a group border: {total_border_hugs} (budget 58)");
+}
+
+/// A layout bet is settled on the finished drawings (docs section 108): fintech's layout
+/// without side columns scored better than the side-column one as freshly routed (8509
+/// against 8695) and worse once both were compacted and finished (8282 against 7692),
+/// and the raw choice shipped 20 crossings, its data arrows run through Accounts.
+#[test]
+fn test_a_layout_bet_is_settled_on_the_finished_drawing() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/fintech_core_banking/fintech_core_banking.yaml");
+    let out_path = std::env::temp_dir().join("rdg_cli_test_finished_bet.svg");
+    let out = Command::new(bin())
+        .env("RDG_DEBUG_SPACING", "1")
+        .args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"])
+        .output()
+        .expect("run rdg");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let _ = std::fs::remove_file(&out_path);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let line = stderr.lines().find(|l| l.starts_with("spacing:")).expect("spacing line");
+    let crossings: usize = line.split_whitespace().find_map(|t| t.strip_prefix("crossings=")).and_then(|v| v.parse().ok()).expect("crossings field");
+    assert!(crossings <= 13, "fintech's arrows cross {crossings} times — {line}");
 }
 
 /// Pairs of junction dots in `svg` that stand within a port pitch of each other: a bus's
@@ -2629,4 +2652,337 @@ sequence:
         };
         check("draw.io", [fill_of("the cache is warm"), fill_of("the request timed out")]);
     }
+}
+
+/// Each crow's-foot end states its minimum and maximum, the maximum at the table (docs
+/// section 100): `zero_to_many` drew the parent's end as "zero or one" and the child's as
+/// a bare crow's foot, the reverse of "a parent has zero or many children", and draw.io's
+/// one-bar `ERone` showed where the SVG drew two bars.
+#[test]
+fn test_an_er_end_states_its_minimum_and_maximum() {
+    let yaml = "diagram_type: erd\nnodes:\n  - {id: a, label: a, type: table}\n  - {id: b, label: b, type: table}\n  - {id: c, label: c, type: table}\n  - {id: d, label: d, type: table}\nedges:\n  - {from: a, to: b, edge_style: zero_to_many}\n  - {from: a, to: c, edge_style: one_to_one}\n  - {from: a, to: d, edge_style: \"1:0..1\"}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_er_ends_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let drawio = render("drawio");
+    let mut ends: Vec<&str> = drawio
+        .split("endArrow=")
+        .skip(1)
+        .filter(|s| s.contains("startArrow=ERmandOne;"))
+        .map(|s| s.split(';').next().unwrap())
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, ["ERmandOne", "ERzeroToMany", "ERzeroToOne"], "the child ends of edges whose parent end is `||`");
+    let svg = render("svg");
+    for family in ["er-mand-one", "er-zero-many", "er-zero-one"] {
+        assert!(svg.contains(&format!("<marker id=\"marker-{family}-")), "no {family} marker");
+    }
+    assert!(!svg.contains("marker-arrow"), "an ER end fell back to the flow arrowhead");
+}
+
+/// An arrow on a table's side reads as naming the row it meets, so a relationship leaves
+/// the parent at its primary key and enters the child at the foreign key named for that
+/// parent (docs section 107): the side ports went to the nearest free row, so `loans`
+/// was entered at its title band and on a divider, and `books` left between two rows.
+#[test]
+fn test_a_relationship_meets_the_rows_its_keys_name() {
+    let yaml = "diagram_type: erd\ndirection: LR\nnodes:\n  - {id: members, label: members, type: table, fields: [\"id UUID PK\", \"name TEXT\", \"email TEXT\"]}\n  - {id: books, label: books, type: table, fields: [\"id UUID PK\", \"title TEXT\", \"isbn TEXT\"]}\n  - {id: loans, label: loans, type: table, fields: [\"id UUID PK\", \"due_at DATE\", \"book_id UUID FK\", \"member_id UUID FK\", \"note TEXT\"]}\nedges:\n  - {from: members, to: loans, edge_style: one_to_many}\n  - {from: books, to: loans, edge_style: one_to_many}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_er_rows_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let cell = |id: &str| drawio.split("<mxCell ").find(|c| c.starts_with(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("no cell {id}"));
+    let height = |id: &str| attr(cell(id).split("<mxGeometry").nth(1).unwrap(), "height").unwrap();
+    let tokens = rdg_layout::DesignTokens::default();
+    let row = |i: usize| tokens.field_header_height() + (i as f64 + 0.5) * tokens.field_row_height();
+    for (parent, fk) in [("members", 3), ("books", 2)] {
+        let edge = drawio.split("<mxCell ").find(|c| c.contains("edge=\"1\"") && c.contains(&format!("source=\"{parent}\""))).unwrap_or_else(|| panic!("no edge from {parent}"));
+        let style = |key: &str| edge.split(&format!("{key}=")).nth(1).and_then(|s| s.split(';').next()).and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| panic!("{parent}: no {key}"));
+        for (end, node, want, x, y) in [("leaves", parent, row(0), "exitX", "exitY"), ("enters", "loans", row(fk), "entryX", "entryY")] {
+            assert!(style(x) == 0.0 || style(x) == 1.0, "{parent}'s arrow {end} {node} off its sides");
+            let at = style(y) * height(node);
+            assert!((at - want).abs() <= tokens.field_row_height() / 4.0, "{parent}'s arrow {end} {node} at {at:.1}, not its key row's middle {want:.1}");
+        }
+    }
+}
+
+/// A class card files `cb: Fn(i32)` as an attribute (its `(` comes after the colon), so
+/// the divider falls before the operation, and any node type with fields (here an `enum`,
+/// with its «enumeration» line) is sized for every row it draws (docs section 102).
+#[test]
+fn test_a_card_holds_every_row_it_lists() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: shape, label: Shape, type: class, fields: [\"- cb: Fn(i32)\", \"+ origin: Point = (0, 0)\", \"+ reset()\"]}\n  - {id: status, label: Status, type: enum, fields: [PENDING, PAID, FAILED, REFUNDED]}\nedges:\n  - {from: shape, to: status}\n";
+    let dir = std::env::temp_dir();
+    let render = |ext: &str| {
+        let out = dir.join(format!("rdg_cli_test_card_rows_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let svg = render("svg");
+    // A card is its box and what is drawn up to the next box.
+    let card = |title: &str| svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+    let rows = |card: &str| -> Vec<(String, f64)> {
+        card.split("<text").skip(1).filter(|t| t.contains("monospace")).map(|t| (t.split('>').nth(1).unwrap().split('<').next().unwrap().to_string(), attr(t, "y").unwrap())).collect()
+    };
+    for title in ["Shape", "Status"] {
+        let c = card(title);
+        let tag = c.split('>').next().unwrap();
+        let (top, bottom) = (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap());
+        for (text, y) in rows(c) {
+            assert!(y > top && y <= bottom, "{title}: row {text} at y={y} lies outside its card {top}..{bottom}");
+        }
+    }
+    let shape = card("Shape");
+    let at = |text: &str| rows(shape).into_iter().find(|(t, _)| t == text).unwrap_or_else(|| panic!("no row {text}")).1;
+    // The lines across the card: the title band's, then the compartment divider.
+    let lines: Vec<f64> = shape.split("<line ").skip(1).filter_map(|l| attr(l, "y1")).collect();
+    let divider = *lines.get(1).expect("Shape draws no compartment divider");
+    assert!(at("- cb") < divider && at("+ origin") < divider && at("+ reset()") > divider, "the divider at {divider} does not part the attributes from the operation");
+    assert!(card("Status").contains(">«enumeration»</text>"), "the enum card names no «enumeration»");
+    assert!(render("drawio").contains("&amp;lt;&amp;lt;enumeration&amp;gt;&amp;gt;"), "the draw.io enum card names no «enumeration»");
+}
+
+/// One unconnected class (an enum nothing points at) left the hierarchy layered: the
+/// auto layout sent any graph of several components to the spring embedder, which
+/// turned a hierarchy over and brought inheritance arrows into the superclass from
+/// the side (docs section 103).
+#[test]
+fn test_a_stray_node_keeps_the_hierarchy_layered() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: animal, label: Animal, type: abstract_class, fields: [\"# name: String\", \"+ speak(): String\"]}\n  - {id: dog, label: Dog, type: class, fields: [\"+ speak(): String\"]}\n  - {id: cat, label: Cat, type: class, fields: [\"+ speak(): String\"]}\n  - {id: color, label: Color, type: enum, fields: [RED, GREEN]}\nedges:\n  - {from: dog, to: animal, edge_style: inheritance}\n  - {from: cat, to: animal, edge_style: inheritance}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_stray_node_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    // (top, bottom) of a card: its box and what is drawn up to the next box.
+    let card = |title: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{title}</text>"))).unwrap_or_else(|| panic!("no card {title}"));
+        let tag = c.split('>').next().unwrap();
+        (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap())
+    };
+    let (top, bottom) = card("Animal");
+    for sub in ["Dog", "Cat"] {
+        assert!(card(sub).0 > top, "the superclass Animal (y={top}) is not above {sub} (y={})", card(sub).0);
+    }
+    // The inheritance arrows: solid, with the hollow triangle at their head end.
+    let heads: Vec<(f64, f64)> = svg
+        .split("<path d=\"")
+        .skip(1)
+        .filter(|p| p.split('>').next().unwrap().contains("marker-uml-triangle") && !p.split('>').next().unwrap().contains("stroke-dasharray"))
+        .map(|p| {
+            let n: Vec<f64> = p.split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+            (n[n.len() - 2], n[n.len() - 1])
+        })
+        .collect();
+    assert_eq!(heads.len(), 2, "two inheritance arrows");
+    for (x, y) in heads {
+        assert_eq!(y, bottom, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
+    }
+}
+
+/// Three `fault` transitions into one state, drawn as three separate arrows, each keep
+/// their trigger in a state diagram: an unlabelled transition is a completion
+/// transition, so a folded one would read as firing by itself. An architecture diagram
+/// still says a fan of identical labels once (docs section 104).
+/// One arrow from two nodes in two boxes into a third box: the bundle cannot ladder
+/// "register", so its members are drawn apart, and each names what it does; "land"
+/// joins one trunk, which says it once (docs section 134).
+#[test]
+fn test_every_arrow_of_a_list_says_what_it_does() {
+    let yaml = "groups:\n  - {id: g1, label: Left, nodes: [a]}\n  - {id: g2, label: Right, nodes: [b]}\n  - {id: p, label: Platform, nodes: [hub, other]}\nnodes:\n  - {id: a, label: Alpha}\n  - {id: b, label: Beta}\n  - {id: hub, label: Hub}\n  - {id: other, label: Other}\nedges:\n  - {from: [a, b], to: hub, label: register}\n  - {from: [a, b], to: other, label: land}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_list_says_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert_eq!(svg.matches(">register</text>").count(), 2, "each arrow drawn apart names what it does");
+    assert_eq!(svg.matches(">land</text>").count(), 1, "a trunk says its label once");
+}
+
+#[test]
+fn test_a_state_transition_keeps_its_trigger() {
+    let body = "nodes:\n  - {id: s, label: \"\", type: start}\n  - {id: a, label: Idle, type: state}\n  - {id: b, label: Active, type: state}\n  - {id: c, label: Error, type: state}\n  - {id: d, label: Stopped, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: b, label: start}\n  - {from: b, to: a, label: stop}\n  - {from: b, to: c, label: fault}\n  - {from: a, to: c, label: fault}\n  - {from: d, to: c, label: fault}\n  - {from: c, to: d, label: halt}\n";
+    let render = |kind: &str, ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_state_trigger_{kind}_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], &format!("diagram_type: {kind}\n{body}"));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    assert_eq!(render("state", "svg").matches(">fault</text>").count(), 3, "every fault transition should name its trigger");
+    assert_eq!(render("state", "drawio").matches("value=\"fault\"").count(), 3, "every draw.io fault transition should name its trigger");
+    assert_eq!(render("architecture", "svg").matches(">fault</text>").count(), 1, "an architecture fan says its label once");
+}
+
+#[test]
+fn test_an_unlabelled_marker_prints_no_caption() {
+    // Every alias drawn as a marker is a marker without a caption too, whatever its case
+    // (docs section 106): no id under the dot or diamond.
+    let yaml = "diagram_type: state\nnodes:\n  - {id: s0, type: initial}\n  - {id: idle, label: Idle, type: state}\n  - {id: j, type: Branch}\n  - {id: busy, label: Busy, type: state}\n  - {id: done, type: final_state}\nedges:\n  - {from: s0, to: idle}\n  - {from: idle, to: j}\n  - {from: j, to: busy, label: work}\n  - {from: j, to: done, label: quit}\n  - {from: busy, to: done}\n";
+    let render = |ext: &str| {
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_marker_caption_{}.{ext}", std::process::id()));
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        let content = std::fs::read_to_string(&out).expect("output file should exist");
+        let _ = std::fs::remove_file(&out);
+        content
+    };
+    let (svg, drawio) = (render("svg"), render("drawio"));
+    for id in ["s0", "j", "done"] {
+        assert!(!svg.contains(&format!(">{id}<")), "the svg captions the marker {id}");
+        assert!(!drawio.contains(&format!("value=\"{id}\"")) && !drawio.contains(&format!("&gt;{id}&lt;")), "the draw.io file captions the marker {id}");
+    }
+    assert!(svg.contains(">Idle<") && drawio.contains("&gt;Idle&lt;"), "states keep their names");
+}
+
+/// The opening of an icon's first path, which `render_icon_svg` copies into the SVG
+/// whatever the position or id prefix.
+fn icon_mark(key: &str) -> String {
+    let svg = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Color, 0.0, 0.0, 10.0, "").expect("icon exists");
+    let d = svg.split(" d=\"").nth(1).expect("icon has a path");
+    d.chars().take(40).collect()
+}
+
+#[test]
+fn test_a_badge_states_only_what_the_author_declared() {
+    // Bank rails, a spring clean, a sweeper, a tooltip's history: ordinary words, not
+    // technology (docs section 105). FastAPI in `technology` and `language: go` are stated.
+    let yaml = "diagram_type: architecture\ngroups:\n  - {id: rails, label: External rails, nodes: [swift]}\n  - {id: jobs, label: Spring cleanup jobs, nodes: [sweeper, ported]}\nnodes:\n  - {id: swift, label: SWIFT, type: external}\n  - {id: sweeper, label: Phoenix sweeper, type: function}\n  - {id: ported, label: Gin reconciler, metadata: ported from Python last year}\n  - {id: api, label: Orders API, technology: FastAPI}\n  - {id: ledger, label: Ledger, language: go}\nedges:\n  - {from: api, to: swift}\n  - {from: api, to: ledger}\n  - {from: sweeper, to: ledger}\n  - {from: ported, to: ledger}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_badges_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    for caption in ["[Swift]", "[Ruby]", "[Java]", "[elixir]", "[Python]"] {
+        assert!(!svg.contains(caption), "{caption} was guessed from a name");
+    }
+    for key in ["swift", "ruby", "java", "elixir"] {
+        assert!(!svg.contains(&icon_mark(key)), "a {key} logo was guessed from a name");
+    }
+    assert_eq!(svg.matches("[Go]").count(), 1, "only the node declaring go says Go");
+    assert!(svg.contains("[FastAPI]"), "the stated technology is the caption");
+    assert!(svg.contains(&icon_mark("python")) && svg.contains(&icon_mark("go")), "declared badges are drawn");
+}
+
+/// The `id="…"` values a draw.io file names more than once (docs section 101).
+fn repeated_cell_ids(drawio: &str) -> Vec<String> {
+    let mut ids: Vec<&str> = drawio.split(" id=\"").skip(1).filter_map(|s| s.split('"').next()).collect();
+    ids.sort_unstable();
+    let mut repeated: Vec<String> = ids.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].to_string()).collect();
+    repeated.dedup();
+    repeated
+}
+
+#[test]
+fn test_a_drawio_file_names_every_cell_once() {
+    // A two-way pair (one of them reversed by cycle breaking) and two parallel arrows,
+    // each numbered, so the step badges are drawn too.
+    let yaml = "numbered: true\nnodes:\n  - {id: a, label: a}\n  - {id: b, label: b}\n  - {id: c, label: c}\nedges:\n  - {from: a, to: b, label: go}\n  - {from: b, to: a, label: back}\n  - {from: b, to: c, label: one}\n  - {from: b, to: c, label: two}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_cell_ids_{}.drawio", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let drawio = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    assert!(drawio.contains("id=\"step_"), "the arrows should carry step badges");
+    assert_eq!(repeated_cell_ids(&drawio), Vec::<String>::new(), "ids named twice");
+    for id in ["e_a_b", "e_b_a", "e_b_c", "e_b_c_2"] {
+        assert!(drawio.contains(&format!(" id=\"{id}\"")), "no cell {id}");
+    }
+}
+
+/// Rendering every fixture again here takes minutes in a debug build, so this reads the
+/// bundled outputs, which are regenerated with every change to the renderer.
+#[test]
+fn test_every_bundled_drawio_names_every_cell_once() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let entries = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).expect("read fixture dir").filter_map(|e| e.ok().map(|e| e.path())).collect() };
+    let mut files: Vec<PathBuf> = ["examples", "docs"]
+        .iter()
+        .flat_map(|dir| entries(&root.join(dir)))
+        .flat_map(|p| if p.is_dir() { entries(&p) } else { vec![p] })
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("drawio"))
+        .collect();
+    files.sort();
+    let bad: Vec<String> = files
+        .iter()
+        .filter_map(|file| {
+            let repeated = repeated_cell_ids(&std::fs::read_to_string(file).expect("read .drawio"));
+            (!repeated.is_empty()).then(|| format!("{}: {repeated:?}", file.display()))
+        })
+        .collect();
+    assert!(files.len() > 40, "only {} bundled .drawio files found", files.len());
+    assert!(bad.is_empty(), "ids named twice:\n{}", bad.join("\n"));
+}
+
+/// A class association is a plain line, and each end states its multiplicity beside
+/// the line near its own class, clear of both boxes; in draw.io each is a label cell of
+/// the edge at its source or target end (docs section 113).
+#[test]
+fn test_an_association_draws_plain_and_its_ends_state_their_multiplicities() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: customer, label: Customer, type: class, fields: [\"- name: String\"]}\n  - {id: order, label: Order, type: class, fields: [\"- total: Money\"]}\nedges:\n  - {from: customer, to: order, edge_style: association, from_label: \"1\", to_label: \"0..*\"}\n";
+    let dir = std::env::temp_dir();
+    let (svg_out, drawio_out) = (dir.join(format!("rdg_cli_test_assoc_{}.svg", std::process::id())), dir.join(format!("rdg_cli_test_assoc_{}.drawio", std::process::id())));
+    for out in [&svg_out, &drawio_out] {
+        let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    }
+    let svg = std::fs::read_to_string(&svg_out).expect("svg written");
+    let drawio = std::fs::read_to_string(&drawio_out).expect("drawio written");
+    let _ = (std::fs::remove_file(&svg_out), std::fs::remove_file(&drawio_out));
+    // The one edge: no marker at either end.
+    let paths: Vec<&str> = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).filter(|t| t.contains("fill=\"none\"")).collect();
+    assert_eq!(paths.len(), 1, "{paths:?}");
+    assert!(!paths[0].contains("marker-"), "an association has no arrowhead: {}", paths[0]);
+    let n: Vec<f64> = paths[0].split('"').next().unwrap().split(' ').filter_map(|t| t.parse().ok()).collect();
+    let (tail, head) = ((n[0], n[1]), (n[n.len() - 2], n[n.len() - 1]));
+    // (x, y, w, h) of the rect whose drawing holds `text`.
+    let rect_of = |text: &str| {
+        let c = svg.split("<rect ").skip(1).find(|c| c.contains(&format!(">{text}</text>"))).unwrap_or_else(|| panic!("no {text}"));
+        let tag = format!(" {}", c.split('>').next().unwrap());
+        (attr(&tag, "x").unwrap(), attr(&tag, "y").unwrap(), attr(&tag, "width").unwrap(), attr(&tag, "height").unwrap())
+    };
+    let gap = |a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)| ((a.0 - b.0 - b.2).max(b.0 - a.0 - a.2).max(0.0)).hypot((a.1 - b.1 - b.3).max(b.1 - a.1 - a.3).max(0.0));
+    let to_point = |r: (f64, f64, f64, f64), p: (f64, f64)| gap(r, (p.0, p.1, 0.0, 0.0));
+    let (customer, order) = (rect_of("Customer"), rect_of("Order"));
+    for (text, end, other) in [("1", tail, head), ("0..*", head, tail)] {
+        let r = rect_of(text);
+        assert!(gap(r, customer) >= 1.0 && gap(r, order) >= 1.0, "{text} at {r:?} touches a class box");
+        assert!(to_point(r, end) <= 30.0, "{text} at {r:?} stands {:.0}px from its end {end:?}", to_point(r, end));
+        assert!(to_point(r, end) < to_point(r, other), "{text} at {r:?} is nearer the other end");
+    }
+    // draw.io: label cells of the edge at its source (x=-1) and target (x=1) ends.
+    for (id, value, x) in [("e_customer_order_from", "1", "-1"), ("e_customer_order_to", "0..*", "1")] {
+        let cell = drawio.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}"));
+        let cell = cell.split("</mxCell>").next().unwrap();
+        assert!(cell.contains(&format!("value=\"{value}\"")) && cell.contains("connectable=\"0\"") && cell.contains("parent=\"e_customer_order\""), "{cell}");
+        assert!(cell.contains(&format!("<mxGeometry x=\"{x}\" relative=\"1\"")) && cell.contains("as=\"offset\""), "{cell}");
+        let offset = cell.split("<mxPoint").nth(1).unwrap();
+        let (dx, dy) = (attr(offset, "x").unwrap(), attr(offset, "y").unwrap());
+        assert!(dx.hypot(dy) <= 40.0, "{id} stands ({dx}, {dy}) from its end");
+    }
+}
+
+/// A class diagram's plain arrow is a navigable association: an open head, not the
+/// flow's filled one (docs section 113).
+#[test]
+fn test_an_unstyled_class_edge_gets_an_open_head() {
+    let yaml = "diagram_type: class\nnodes:\n  - {id: cart, label: Cart, type: class, fields: [\"- items: List\"]}\n  - {id: item, label: Item, type: class, fields: [\"- sku: String\"]}\nedges:\n  - {from: cart, to: item}\n";
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_open_head_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    let edge = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).find(|t| t.contains("marker-end")).expect("an arrow with a head");
+    assert!(edge.contains("marker-end=\"url(#marker-open-"), "{edge}");
 }

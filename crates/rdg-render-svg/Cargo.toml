@@ -16,3 +16,7 @@ rdg-schema = { workspace = true }
 anyhow = { workspace = true }
 quick-xml = { workspace = true }
 petgraph = { workspace = true }
+
+[dev-dependencies]
+rdg-dispatch = { workspace = true }
+rdg-schema = { workspace = true }

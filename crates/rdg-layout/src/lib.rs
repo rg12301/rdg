@@ -27,7 +27,7 @@ pub use sequence::{
 pub use tokens::DesignTokens;
 pub use wrap::{
     estimate_node_box, estimate_node_size, estimate_node_size_with_details, estimate_node_size_with_fields,
-    explicit_lines, field_compartment_split, field_row, field_row_middles, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
+    explicit_lines, field_compartment_split, field_row, field_row_middles, field_stereotype, is_classifier, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
     strip_markdown_tokens, wrap_label,
 };
 
@@ -114,9 +114,10 @@ pub struct LayoutConfig {
     /// leaves more room left of the content under a long title but never costs the
     /// routers anything; the review judges both.
     pub tight_titles: bool,
-    /// Fold a long strip of tiers into columns (see `fold`); the review judges the
-    /// folded and the unfolded layout.
-    pub fold: bool,
+    /// Fold a long strip of tiers into columns (see `fold`): with `Auto` the review
+    /// judges the folded and the unfolded layout, `Straight` never folds, `Fold`
+    /// always does (the YAML's `fold:`).
+    pub fold: rdg_schema::Fold,
     /// Set two neighbours of a rank that belong to different sub-flows one and a half
     /// rank gaps apart (see `sugiyama::sub_flow_gap`). Placement in a flowchart; in a
     /// diagram with containers the review judges the plain tiers too.
@@ -144,7 +145,7 @@ impl Default for LayoutConfig {
             side_columns: true,
             pass_through: true,
             tight_titles: true,
-            fold: true,
+            fold: rdg_schema::Fold::Auto,
             sub_flow_gaps: true,
             outside_siblings: true,
         }
@@ -232,6 +233,7 @@ pub fn compute_layout(compiled: &CompiledGraph, config: &LayoutConfig) -> Result
         compound::layout_compound(compiled, config)?
     };
 
+    stretch_bars(compiled, &mut result, config);
     normalize_positions(&mut result, config, !compiled.groups.is_empty());
 
     Ok(result)
@@ -300,6 +302,9 @@ pub(crate) fn layout_node_size(
     // A mark with its caption underneath: a logo node (the logo in its halo) or a
     // flowchart marker. The box holds both, so groups, routing and labels all make room
     // for the caption; arrows attach to the mark (see `rdg_render_core::style::Outline`).
+    if marker_shape(&data.node_type) == Some("bar") {
+        return bar_size(compiled, idx, config);
+    }
     if let Some(mark) = caption_mark(data, &tokens) {
         // Arrows meet the mark, not the caption: the box grows across the flow for
         // its ports but never below the caption (a taller box would leave the arrow
@@ -322,8 +327,129 @@ pub fn caption_mark(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f
         "start" => Some(tokens.start_marker_size()),
         "end" => Some(tokens.end_marker_size()),
         "choice" => Some(tokens.choice_marker_size()),
+        "junction" => Some(tokens.junction_marker_size()),
+        "history" | "deep_history" => Some(tokens.history_marker_size()),
+        "terminate" => Some(tokens.terminate_marker_size()),
         _ => None,
     }
+}
+
+/// A fork or join's synchronisation bar: across the flow, as long as the ports of its
+/// busier side need at the minimum port pitch (at least three of them), and
+/// [`DesignTokens::bar_thickness`] along it (docs section 114). A label grows the box
+/// past the bar's end to hold it ([`bar_parts`], docs section 116).
+fn bar_size(compiled: &CompiledGraph, idx: NodeIndex, config: &LayoutConfig) -> (f64, f64) {
+    let side = |dir| compiled.graph.edges_directed(idx, dir).filter(|e| e.source() != e.target()).count();
+    let busier = side(petgraph::Direction::Incoming).max(side(petgraph::Direction::Outgoing)).max(3);
+    // n ports over 70% of a face sit `0.7 * len / (n + 1)` apart (as `grow_for_degree`).
+    let len = ((busier + 1) as f64 * config.tokens.min_port_pitch() / 0.7 / 4.0).ceil() * 4.0;
+    let thick = config.tokens.bar_thickness();
+    let label = bar_label_size(&compiled.graph[idx], &config.tokens);
+    match config.direction {
+        LayoutDirection::TopToBottom => (len + label.map_or(0.0, |(w, _)| thick + w), thick),
+        LayoutDirection::LeftToRight => (label.map_or(thick, |(w, _)| w.max(thick)), len + label.map_or(0.0, |(_, h)| thick + h)),
+    }
+}
+
+/// Size of the label a fork or join prints beside its bar (docs section 116): its
+/// caption lines in the caption's font, whole pixels; `None` for an unlabelled bar.
+pub fn bar_label_size(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<(f64, f64)> {
+    let t = match nd.font_size {
+        Some(fs) => DesignTokens { font_size: fs, detail_font_size: fs * tokens.detail_font_size / tokens.font_size, ..*tokens },
+        None => *tokens,
+    };
+    let (w, h) = caption_text_size(nd, &t);
+    (h > 0.0).then(|| (w.ceil(), h.ceil()))
+}
+
+/// A fork or join's drawn bar inside its box, and the box of its label (docs section
+/// 116). The label sits a bar's thickness past the bar's end, where [`bar_size`] grew
+/// the box for it: in a top-to-bottom flow past the right end, centred on the bar; in
+/// `direction: lr` past the bottom end, the box as wide as the label and the bar centred
+/// across it. An unlabelled bar is its box.
+pub fn bar_parts(nl: &NodeLayout, thick: f64, label: Option<(f64, f64)>) -> (NodeLayout, Option<NodeLayout>) {
+    let Some((w, h)) = label else { return (nl.clone(), None) };
+    // Across a top-to-bottom flow the box is as thick as the bar.
+    if nl.height <= thick + 0.5 {
+        let bar = NodeLayout { x: nl.x, y: nl.y, width: nl.width - thick - w, height: nl.height };
+        (bar, Some(NodeLayout { x: nl.x + nl.width - w, y: nl.y + (nl.height - h) / 2.0, width: w, height: h }))
+    } else {
+        let bar = NodeLayout { x: nl.x + (nl.width - thick) / 2.0, y: nl.y, width: thick, height: nl.height - thick - h };
+        (bar, Some(NodeLayout { x: nl.x + (nl.width - w) / 2.0, y: nl.y + nl.height - h, width: w, height: h }))
+    }
+}
+
+/// Each fork or join bar stretched, once its neighbours are placed, across the centres
+/// of the nodes on its busier side (a fork's branches, a join's arrivals) plus half a
+/// port pitch beyond the outermost ones, so each of those arrows meets the bar square in
+/// line with its node (docs section 115). Never shorter than [`bar_size`]: a span that
+/// fits keeps the placed bar, slid only as far as needed to cover it. Only neighbours in
+/// the bar's own group count, and the bar stops a node spacing short of any other node
+/// across the flow from it, its label included (docs section 116).
+fn stretch_bars(compiled: &CompiledGraph, result: &mut LayoutResult, config: &LayoutConfig) {
+    let margin = config.tokens.min_port_pitch() / 2.0;
+    let gap = f64::from(config.node_spacing);
+    let thick = config.tokens.bar_thickness();
+    for bar in compiled.graph.node_indices().filter(|&n| marker_shape(&compiled.graph[n].node_type) == Some("bar")) {
+        let Some(placed) = result.positions.get(&bar).cloned() else { continue };
+        let (b, _) = bar_parts(&placed, thick, bar_label_size(&compiled.graph[bar], &config.tokens));
+        // (start, length) across the flow, and along it.
+        let across = b.width >= b.height;
+        let cross = |nl: &NodeLayout| if across { (nl.x, nl.width) } else { (nl.y, nl.height) };
+        let along = |nl: &NodeLayout| if across { (nl.y, nl.height) } else { (nl.x, nl.width) };
+        let ((b0, blen), (f0, flen)) = (cross(&b), along(&placed));
+        // How far the box runs on past the bar's end, to the label.
+        let room = cross(&placed).1 - blen;
+        let group = compiled.group_of(bar);
+        let inside = |n| group.is_none_or(|g| compiled.group_of(n).is_some_and(|d| compiled.group_tree.contains(g, d)));
+        // Centres across the flow of the nodes arrows from (or to) the bar meet.
+        let centres_of = |dir: petgraph::Direction| -> Vec<f64> {
+            compiled.graph.edges_directed(bar, dir).map(|e| if e.source() == bar { e.target() } else { e.source() })
+                .filter(|&o| o != bar && inside(o))
+                .filter_map(|o| result.positions.get(&o).map(|nl| cross(nl).0 + cross(nl).1 / 2.0))
+                .collect()
+        };
+        let (ins, outs) = (centres_of(petgraph::Direction::Incoming), centres_of(petgraph::Direction::Outgoing));
+        let centres = match ins.len().cmp(&outs.len()) {
+            std::cmp::Ordering::Less => outs,
+            std::cmp::Ordering::Greater => ins,
+            std::cmp::Ordering::Equal => [ins, outs].concat(),
+        };
+        let lo = centres.iter().copied().fold(f64::INFINITY, f64::min) - margin;
+        let hi = centres.iter().copied().fold(f64::NEG_INFINITY, f64::max) + margin;
+        let (mut lo, mut hi) = if hi - lo >= blen {
+            (lo, hi)
+        } else {
+            let start = b0.min(lo).max(hi - blen);
+            (start, start + blen)
+        };
+        // Other nodes level with the bar keep it out, from its placed extent outward.
+        for (&n, o) in &result.positions {
+            let ((c0, clen), (o0, olen)) = (cross(o), along(o));
+            if n == bar || o0 >= f0 + flen || o0 + olen <= f0 {
+                continue;
+            }
+            if c0 + clen / 2.0 < b0 + blen / 2.0 {
+                lo = lo.max((c0 + clen + gap).min(b0));
+            } else {
+                hi = hi.min((c0 - gap - room).max(b0 + blen));
+            }
+        }
+        let nl = result.positions.get_mut(&bar).expect("the bar was placed above");
+        if across {
+            (nl.x, nl.width) = (lo, hi - lo + room);
+        } else {
+            (nl.y, nl.height) = (lo, hi - lo + room);
+        }
+    }
+}
+
+/// Whether node `nd` is drawn as a field card: a title header over one row per entry of
+/// its `fields`. Any node type with fields is one (a table, a class, an enumeration, a
+/// service), except a mark with its caption underneath (a logo node, a tile, a flowchart
+/// marker), which has no box for rows. Sizing, port rows and both renderers ask this.
+pub fn is_field_card(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> bool {
+    !nd.fields.is_empty() && caption_mark(nd, tokens).is_none()
 }
 
 /// Gap between a mark and the caption under it.
@@ -331,9 +457,8 @@ pub fn caption_gap(tokens: &DesignTokens) -> f64 {
     tokens.px(0.5)
 }
 
-/// Box for a `mark`-sized shape with the node's caption lines (and technology line)
-/// underneath, rounded up to 4px.
-fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f64, f64) {
+/// Width and height of a node's caption lines (and technology line), unrounded.
+fn caption_text_size(data: &rdg_graph::NodeData, t: &DesignTokens) -> (f64, f64) {
     let lines: Vec<LabelLine> = node_lines(data, t.wrap_chars_normal).into_iter().filter(|l| !l.text.trim().is_empty()).collect();
     let font = |l: &LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
     let mut text_w = lines.iter().map(|l| strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
@@ -342,6 +467,13 @@ fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f
         text_w = text_w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
         text_h += t.line_height(t.detail_font_size);
     }
+    (text_w, text_h)
+}
+
+/// Box for a `mark`-sized shape with the node's caption lines (and technology line)
+/// underneath, rounded up to 4px.
+fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f64, f64) {
+    let (text_w, text_h) = caption_text_size(data, t);
     let w = (text_w + t.px(2.0)).max(mark + t.px(2.0));
     // No caption (an unlabelled start or end dot): the box is the mark.
     let h = if text_h > 0.0 { mark + caption_gap(t) + text_h } else { mark };
@@ -364,9 +496,68 @@ pub(crate) fn grow_for_degree(
         .count();
     // n ports over 70% of a face sit `0.7 * len / (n + 1)` apart.
     let len_for = |n: usize| ((n + 1) as f64 * config.tokens.min_port_pitch() / 0.7 / 4.0).ceil() * 4.0;
-    let new_h = if data.height.is_some() { h } else { h.max(len_for(degree.div_ceil(3))) };
-    let new_w = if data.width.is_some() { w } else { w.max(len_for(degree.div_ceil(2))) };
+    // Ends that carry text stand their rooms apart (docs section 117): the face across
+    // the flow holds the busier direction's labelled ends at the widest room — every
+    // end that names its port, and like the degree rule above half of the others (the
+    // routers spread the rest onto the side faces).
+    let lr = config.direction == LayoutDirection::LeftToRight;
+    let labelled = |dir| {
+        let (mut named, mut free, mut room) = (0usize, 0usize, 0.0f64);
+        for e in compiled.graph.edges_directed(idx, dir).filter(|e| e.source() != e.target()) {
+            let r = end_text_room(compiled, e.id(), idx, !lr, &config.tokens);
+            if r > 0.0 {
+                let port = if dir == petgraph::Direction::Outgoing { &e.weight().source_port } else { &e.weight().target_port };
+                if port.is_some() { named += 1 } else { free += 1 }
+                room = room.max(r);
+            }
+        }
+        (named + free.div_ceil(2), room)
+    };
+    let (k, room) = std::cmp::max_by(labelled(petgraph::Direction::Outgoing), labelled(petgraph::Direction::Incoming), |a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let text_len = if k >= 3 { ((k - 1) as f64 * room / 0.7 / 4.0).ceil() * 4.0 } else { 0.0 };
+    let new_h = if data.height.is_some() { h } else { h.max(len_for(degree.div_ceil(3))).max(if lr { text_len } else { 0.0 }) };
+    let new_w = if data.width.is_some() { w } else { w.max(len_for(degree.div_ceil(2))).max(if lr { 0.0 } else { text_len }) };
     (new_w, new_h)
+}
+
+/// Size of an edge label's box (text plus the thin background pad both backends draw).
+pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
+    let lines: Vec<&str> = text.lines().collect();
+    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
+    // Text width at the theme's edge-label size and glyph width, plus the background pad.
+    let font = tokens.edge_label_font_size;
+    let w = longest * tokens.char_width(font) + 6.0;
+    let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
+    (w.max(tokens.px(2.5)), h)
+}
+
+/// The room an arrow's end on `node` keeps from a neighbouring end on the same face
+/// when both carry end text (`from_label`/`to_label`, docs section 117): its text's
+/// plate across the line (its width on a top or bottom face, `horizontal_face`, where
+/// the line leaves vertically; its height on a side), the gap a label keeps from its
+/// own line and the lane every other line keeps from a label. 0 for an end with no text.
+pub fn end_text_room(compiled: &CompiledGraph, e: petgraph::stable_graph::EdgeIndex, node: NodeIndex, horizontal_face: bool, tokens: &DesignTokens) -> f64 {
+    let data = &compiled.graph[e];
+    let text = match compiled.graph.edge_endpoints(e) {
+        Some((s, _)) if s == node => data.from_label.as_deref(),
+        Some((_, t)) if t == node => data.to_label.as_deref(),
+        _ => None,
+    };
+    match text.map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) => {
+            let (w, h) = edge_label_size(t, tokens);
+            (if horizontal_face { w } else { h }) + tokens.px(0.5) + tokens.channel_pitch().max(10.0)
+        }
+        None => 0.0,
+    }
+}
+
+/// The pitch two neighbouring ends on one face keep: `base`, or when both carry end
+/// text the wider of their rooms ([`end_text_room`]), so the text between them fits
+/// beside its own line clear of the other. Not on a face of two ends (`face_ends`,
+/// counting both): each text then stands on its outer side.
+pub fn end_pitch(base: f64, a: f64, b: f64, face_ends: usize) -> f64 {
+    if a > 0.0 && b > 0.0 && face_ends >= 3 { base.max(a).max(b) } else { base }
 }
 
 /// The ideal edge length the force-directed and fCoSE engines relax toward. Node

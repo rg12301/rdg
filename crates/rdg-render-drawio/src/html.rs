@@ -101,14 +101,7 @@ pub fn format_html_label_with_details(nd: &NodeData, theme: &Theme, look: &NodeL
 pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme, look: &NodeLook, tokens: &DesignTokens, node_type: &str) -> String {
     let header_bg = rgba(&look.stroke, 0.12);
     let border = &theme.text.dim;
-    let is_class = matches!(node_type.to_ascii_lowercase().as_str(), "class" | "interface" | "abstract_class" | "struct");
-    let title_prefix = if node_type.eq_ignore_ascii_case("interface") {
-        "&lt;&lt;interface&gt;&gt;<br/>"
-    } else if node_type.eq_ignore_ascii_case("abstract_class") {
-        "&lt;&lt;abstract&gt;&gt;<br/>"
-    } else {
-        ""
-    };
+    let title_prefix = rdg_layout::field_stereotype(node_type).map_or(String::new(), |st| format!("&lt;&lt;{st}&gt;&gt;<br/>"));
     let f = &theme.font;
     // Row and header heights match the `field_*` tokens the card was sized with, so the
     // table fills its box with no blank band under the last row.
@@ -126,7 +119,7 @@ pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme,
     );
     let cleaned: Vec<String> = fields.iter().map(|f| rdg_layout::strip_markdown_tokens(f)).collect();
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
-    let split = if is_class { rdg_layout::field_compartment_split(&rows) } else { None };
+    let split = if rdg_layout::is_classifier(node_type) { rdg_layout::field_compartment_split(&rows) } else { None };
     for (i, row) in rows.iter().enumerate() {
         let upper = cleaned[i].to_ascii_uppercase();
         let is_pk = upper.contains("[PK]") || upper.contains("PRIMARY KEY");

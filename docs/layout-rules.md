@@ -379,7 +379,8 @@ each line's ports really are that far apart, which is the L1 sink-column case).
 
 **R9 Ports and faces.** Forward edge: leaves the face toward the target in the flow frame
 (bottom for a lower tier, side for the same tier), enters the top face; the port along the
-face follows O2; icon nodes are never entered under their caption ✅ (`W_UNDER_LABEL`). A
+face follows O2; start and end markers are never entered under their caption ✅ (section
+112), icon nodes only at a price (`W_UNDER_LABEL`). A
 face holds at most `capacity` ports 16 px apart; past that, spill to the adjacent face in
 order ✅; a trunk when G6 applies ❌. Decisions take arrows only at their corners ✅; the
 `yes`/main branch continues down, the exception branch leaves a side corner (flowchart
@@ -4320,6 +4321,1736 @@ Tests: `look::tests::an_edge_label_reaches_aa_unless_the_author_chose_its_colour
 written, a passing colour is unchanged) and `test_an_edge_label_reaches_aa_contrast`
 (cli: a plain and an async label in the light theme and both in the dark theme reach
 4.5:1 in SVG and draw.io, and the lines keep `#8b95a5`, `#ea580c` and `#64748b`).
+
+## 100. An ER end states its minimum and maximum (2026-12-23)
+
+In crow's-foot notation every end of a relationship states a minimum and a maximum,
+the maximum nearest the table: `||` exactly one, `o|` zero or one, `|<` one or many,
+`o<` zero or many (Mermaid, PlantUML's IE notation and draw.io's ER markers all draw
+it so). rdg had it wrong three ways. `zero_to_many` drew "zero or one" at the parent
+and a bare crow's foot at the child, which says a child's parent is optional, the
+reverse of what the style and its aliases (`0..*`, `0:n`) mean and of how the bundled
+schemas use it (a lesson may have no quiz, every quiz has its lesson). The SVG knew
+only three of draw.io's six ER markers, so `ERzeroToMany` and `ERoneToMany` fell back
+to the flow arrowhead, and it drew `ERone` as two bars where draw.io draws one, so the
+bundled .drawio files showed a bare `|` where the SVG showed `||`. And an optional
+one-to-one ("a loan may incur a fine") could only be drawn as exactly one at both ends.
+
+The SVG now draws each of draw.io's six ER markers as draw.io does, from one table of
+(maximum, minimum) marks: `ERmandOne` two bars, `ERone` one bar, `ERzeroToOne` ring
+and bar, `ERmany` the crow's foot alone, `ERoneToMany` bar and crow's foot,
+`ERzeroToMany` ring and crow's foot; the maximum sits at the table, the minimum
+further out along the line, and nothing ER-like falls back to the arrowhead. The
+theme gives every "exactly one" end `ERmandOne`, so both backends show `||`:
+`zero_to_many` is `||` at the parent (`from`) and `o<` at the child, `one_to_many`
+keeps its bare crow's foot at the child and gets `||` at the parent, `one_to_one` is
+`||` at both ends, `many_to_many` is unchanged. A new style `one_to_zero_or_one`
+(aliases `1:0..1`, `0..1`) draws `||` at the parent and `o|` at the child.
+
+Measured over the 54 harness drawings: no fixture differs in any metric (markers
+only; no box or line moves). Five drawings change, all in their markers: learning
+platform's three `zero_to_many` arrows (lessons to quizzes, enrolments to reviews and
+to certificates) now read `||` at the parent and `o<` at the child in both backends;
+in ecommerce, hospital, library and learning platform the .drawio files show `||`
+where they showed `|` at every one-end, and the SVGs only rename those markers
+(`marker-er-mand-one`); the architecture doc's one `one_to_many` arrow likewise.
+Test: `test_an_er_end_states_its_minimum_and_maximum` (cli).
+
+## 101. A draw.io file names every cell once (2026-12-24)
+
+mxGraph keys a file's cells by id: when two cells share one, draw.io keeps one of them
+and the other arrow, or its step badge, is lost or attached to the wrong cell. The
+draw.io writer named each arrow `e_<from>_<to>` from the graph's endpoints, which for an
+arrow reversed by cycle breaking are the swapped pair, so a two-way pair (a state
+machine's A to B and B to A) came out as one id twice, and so did two parallel arrows,
+with every cell named after them (`step_<id>`, `<id>_end`, `<id>_leader`,
+`<id>_trunk<n>`). Five bundled files carried such twins: tcp (`e_closed_syn_sent`),
+incident triage (`e_ack_escalate`), loan approval (`e_offer_accepted` and its badge),
+the dense social graph (three pairs) and ad tech (`e_ssp_openrtb_gw` and its badge).
+
+An arrow's id is now built as the author wrote it, `e_<from>_<to>` (the same pair its
+cell's `source` and `target` already name), and when an earlier arrow holds that id it
+takes `_2`, `_3`, ... in edge order; every cell derived from the arrow follows its
+final id. A two-way pair is then `e_a_b` and `e_b_a`, two parallel arrows `e_a_b` and
+`e_a_b_2`. Node, group, legend, title and sequence-message ids (`msg_<n>`) were checked
+over the bundled files and have no twins.
+
+Measured over the bundled drawings: no SVG changes and no geometry, style or label
+changes in any .drawio. Twenty .drawio files change in id values only: the five above,
+and fifteen whose reversed arrows (class diagrams' inheritance, a state machine's
+backward transitions) now read in the author's direction (booking's
+`e_aggregate_booking` is `e_booking_aggregate`, matching `from: booking, to:
+aggregate`). Tests: `test_a_drawio_file_names_every_cell_once`,
+`test_every_bundled_drawio_names_every_cell_once` (cli).
+
+## 102. A class card files and holds every row it lists (2026-12-24)
+
+UML writes an attribute as `name: Type [= default]` and an operation as
+`name(params)[: Return]`, and on a class card the compartment says which is which.
+rdg filed every `fields` entry holding a `(` as an operation, so `- cb: Fn(i32)`,
+`+ origin: Point = (0, 0)` or `items: List<Map(K,V)>` were drawn below the divider as
+one left-aligned line, read as methods; on a table, `status: VARCHAR(32)` lost its
+type column. And the renderers drew a field card for any node with `fields`, while the
+size estimator reserved rows only for table and class types, so a natural
+`type: enum` (or a service with fields) drew its second row past the bottom of its box.
+
+An entry is now an operation only when a `(` comes before its first `:`; otherwise it
+is an attribute split at that colon (an entry with no colon is a name alone, which is
+how an enumeration's literals read). One predicate, `is_field_card`, says whether a
+node is drawn as a field card: it has fields and is not a mark with a caption under it
+(a flowchart marker, a logo node, a tile), which has no box for rows. The size
+estimator, the port rows (section 76) and both renderers ask it, so a card of any type
+is sized for exactly the rows it draws. `enum` and `enumeration` join the UML
+classifier types: they are known types (`--check` no longer warns), their card shows
+an «enumeration» line above the title the way `interface` and `abstract_class` show
+theirs, and operations after their literals get the compartment divider. An attribute
+listed after an operation still sits below the divider: rows keep the author's order.
+
+Measured over the 54 harness drawings: no fixture differs in any metric. One bundled
+drawing changes: the architecture doc's `orders` table draws `status` and
+`VARCHAR(32)` in its name and type columns like its other rows (same box, no line
+moves). Its .drawio also stops drawing a table over the logos of the two logo nodes
+that list fields (the Redis cache and the lakehouse): it shows their caption, as the
+SVG already did; that logo nodes do not draw `fields` is a gap of its own. Tests:
+`test_an_operation_has_its_parameter_list_before_any_colon` (rdg-layout),
+`test_a_card_holds_every_row_it_lists` (cli).
+
+## 103. A stray node keeps the diagram layered (2026-12-24)
+
+The automatic layout sent every graph of more than one connected component without
+groups to the fCoSE spring embedder, on the premise that the layered layout had no
+handling for disconnected structure. One stray node was enough: an unconnected
+`Priority` enum in a UML class diagram turned the whole hierarchy over (superclasses
+under their subclasses, inheritance arrows entering from the side, the shared
+generalization tree lost), a flowchart of two separate flows drew arrows pointing up
+and crossing, and an architecture diagram with one unconnected tile lost its flow
+direction. Forcing the layered engine (`--layout sugiyama`) on the same inputs showed
+the premise was out of date: it ranks each component in its own layers, side by side,
+flowing down, and an isolated node simply takes a slot in the first rank.
+
+Disconnection alone no longer leaves the layered layout: a graph of several components
+stays on `Sugiyama`, as the grouped case already did. The massive and dense rules are
+unchanged, and `--layout fcose` still asks for the embedder. The dispatch report names
+the components ("3 disconnected components — each ranked in its own layers, side by
+side").
+
+The shapes the embedder was meant for were checked before settling. Four separate
+chains, two class hierarchies and an ER schema with an unconnected lookup table all
+came out layered and plainly better than under fCoSE (every arrow down, each hierarchy
+whole). One shape came out worse: twelve nodes with no arrows beside a three-step
+chain put all twelve in the first rank, a single row 1,658 px wide (top to bottom) or
+a column 1,253 px tall (left to right), where fCoSE packed them in a grid. A node with
+no arrows has no rank to show, so the strays now keep their slot in the first rank only
+while it stays no wider than the widest rank of the rest or a compact block of all the
+nodes (about √(1.3 n), the width the dense rule already uses); past that they fill a
+block of their own after the last rank, in rows as even as that width allows, in the
+order they were written. The same input is now 532 × 791 px top to bottom and
+838 × 457 px left to right, the chain flowing down (or across) above (or beside) a 4 × 3
+block. A lone stray beside a hierarchy (the `Priority` enum) keeps its slot. A graph
+with no arrows at all, which also went to fCoSE, becomes that block.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no bundled
+drawing changes (none of them was disconnected without groups). Separate components
+are still placed in reverse declaration order (the last-declared piece leftmost),
+because the topological order lists unconnected sources last first; reordering it would
+move ties in connected drawings too, so it is left for its own round. Tests:
+`test_dispatch_disconnected_graph_stays_layered` (rdg-dispatch),
+`strays_fill_a_block_after_the_flow_once_they_would_string_the_first_rank_out`
+(rdg-layout), `test_a_stray_node_keeps_the_hierarchy_layered` and
+`test_layout_auto_on_disconnected_graph_stays_layered` (cli).
+
+## 104. A state transition keeps its trigger (2026-12-24)
+
+Three or more arrows of one node with the same text were said once, on the middle
+arrow of the fan, whatever their lines did (section 28). In a UML state machine an
+unlabelled transition is a completion transition: it fires by itself when the state's
+activity ends. So three `fault` transitions into `Error` from Idle, Active and
+Stopped, drawn as three separate arrows, printed one "fault", and the other two read
+as "Active and Stopped fall into Error on their own".
+
+In a state diagram a fan member's label is now folded only when its line runs along
+the kept arrow's line from the shared node for the label's length plus the bend and
+end clearances, the test two arrows already pass to share a label (section 83); the
+kept label then stands on the stretch every folded member shares. Members drawn apart
+keep their own label and go through the normal placement. An arrow written with
+several nodes at one end (`from: [a, b, c]`) still says its label once: the author
+wrote one transition with one trigger. Other diagram types keep the fan fold: in an
+architecture drawing a fan of three or more identical labels leaving a component
+reads as one statement about that component, and a bare arrow means no more than an
+unnamed flow.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no
+bundled drawing changes (the three state fixtures have no label repeated three times).
+On the probe each `fault` stands beside its own arrow. Test:
+`test_a_state_transition_keeps_its_trigger` (cli).
+
+## 105. A badge states only what the author declared (2026-12-24)
+
+A node's language badge and its `[…]` caption, and a group's title logo, read as the
+author's statement of a technology choice: in C4 every element names its technology,
+and the reader takes that name as decided, not guessed. rdg guessed. It searched a
+node's label and its `metadata` tooltip, as well as `technology`, for language and
+framework words, and a group's title for the same words plus any "cargo" or "crates/".
+Ordinary words came out as facts: the fintech drawing's SWIFT (the bank network) carried
+the Swift-language badge and a "[Swift]" caption, and its "External rails" group the
+Ruby on Rails logo; on a probe "Spring cleanup jobs" gave a group the Java logo,
+"Phoenix sweeper" an Elixir badge, "Gin reconciler" a "[Go]" caption, and a tooltip
+"ported from Python last year" a "[Python]" caption on a service that set no language.
+
+Visible technology now comes only from the fields an author states it in. A node's badge
+comes from `icon`, `language`, `db_type`, `provider`, or a language or framework named
+in `technology` (`technology: FastAPI` still shows the Python logo); its caption is its
+`technology`, else the name of its `language`. The label and `metadata` are never read
+for a language. A group's logo comes from its own `icon` or `language`, or from every
+member stating the same language, never from its title; the "cargo" / "crates/" rule is
+gone (a logistics diagram's "Cargo tracking" group was one word from a Rust logo).
+
+Database engines are a separate question and keep one label rule. A node typed as a
+store (database, db, storage, queue, broker, bus, cache) still takes its engine from its
+label when no field names one: a database named "Orders Postgres" is the author stating
+the engine in the name, and a store has no other engine to be mistaken for. Any other
+node's label no longer picks an engine logo: an "Elastic load balancer" proxy drew the
+Elasticsearch logo and a "Kafka consumer" service the Kafka one. Tables, entities and
+records keep the plain table glyph.
+
+Measured before the change, over every node and group of the 51 bundled examples and
+three docs drawings: nine items drew a badge, caption or logo that came from a guess.
+Two were false facts, now removed: fintech's SWIFT badge and "[Swift]" caption, and the
+Rails logo on "External rails". Seven were lld's `crates/…` groups, true (rdg is Rust):
+five keep their logo because every member states `language: rust`; the two render
+groups hold an `output.*` file node with no language, so they lose the title logo and
+their backend nodes, which state Rust, show it themselves instead. No fixture took a
+language from `metadata`, and none took an engine from a label (every store sets
+`db_type`). `--check` did not rely on the guess and is unchanged.
+
+Of the harness drawings two differ. lld moves only by the two badges (width 1047 to
+1029). Fintech is laid out again: the "External rails" title lost its 15 px icon, the
+review's "no side columns" variant then scored under the side-column layout (8509
+against 8695) and won, putting the data stores in a row under the domains instead of a
+column beside them; crossings 13 to 20, total length 20,371 to 17,536 px, the canvas
+2115 × 1730 to 2072 × 1638. By the review's own score the finished drawing is worse
+(8328 against 7759): variants are compared before the finishing passes, which favoured
+the side-column layout by more than they did the other. That choice is left for its own
+round. Tests: `test_technology_comes_only_from_fields_that_state_it` and
+`test_a_label_names_a_store_engine_only_on_a_store` (rdg-schema),
+`a_label_names_an_engine_only_on_a_store` (rdg-icons),
+`test_a_badge_states_only_what_the_author_declared` (cli).
+
+## 106. An unlabelled marker prints no caption (2026-12-24)
+
+A start dot, an end dot or a choice diamond with no label is a handle for arrows, not a
+named state: in UML the initial pseudostate, the final state and a choice carry no name
+unless the author gives one. rdg dropped the caption only for the types `start`, `end`
+and `choice`, written in lower case, while the drawing took eleven names as markers
+(`start`, `start_state`, `initial`, `initial_state`; `end`, `end_state`, `final`,
+`final_state`; `choice`, `branch`) in any case. So a node typed `initial`, `final_state`
+or `Branch` with no label was drawn as a dot or a diamond with its id printed under it,
+and "s0", "done" or "j" read as states of those names.
+
+One function now holds the aliases, `marker_shape` in rdg-graph (rdg-layout re-exports
+it under the same name, so its callers are unchanged), and it decides both questions: a
+node it names is drawn as a marker, and the same node with no label and no `text` has no
+caption. The names that count as markers are the same as before. The schema's guess of
+a flowchart for an unspecified diagram type keeps its own list, which also takes
+`decision`, `condition` and `state`.
+
+No bundled drawing changes (every unlabelled marker in them is typed `start`, `end` or
+`choice`), and none of the 54 harness drawings differs in any metric. On the probe the
+initial dot, the final dot and the branch diamond stand without captions and the
+layout closes up the room their captions took. Test:
+`test_an_unlabelled_marker_prints_no_caption` (cli).
+
+## 107. A relationship meets the rows its keys name (2026-12-24)
+
+In an ER diagram an arrow that ends on a table's left or right face reads as naming the
+row it meets: the parent's key at one end, the child's foreign key at the other. rdg
+chose that row by geometry: the router took any pin on the face and the lineup snapped
+each side port to the nearest free row middle (section 76), so 16 of the 22 side-face
+ends in the four bundled ER drawings met the wrong row. Hospital's `wards` entered
+`admissions` at `patient_id`, `admissions` sent four arrows out of its `ward_id` and
+`attending_id` rows, library's `members` entered `loans` at `copy_id`, and e-commerce's
+`orders` left for `order_items` from `user_id`.
+
+Each end of a relationship (an edge styled `one_to_many`, `many_to_many`, `one_to_one`,
+`zero_to_many` or `one_to_zero_or_one`) on a table with `fields` is now bound to a row
+(`bound_row` in rdg-render-core's lineup):
+
+- the parent end (the edge's `from`) to its primary key: the first field marked `PK`
+  (a word of its own, as in `id UUID PK` or `id: UUID [PK]`) or `PRIMARY KEY`, else a
+  field named `id`;
+- the child end to the foreign key named for the parent: the first field named
+  `<stem>_id` where the stem is the parent's id or label (spaces and dashes as `_`),
+  as written or singular (`-ies` to `-y`, `-es`, `-s`), or the last `_` part of one
+  (`membership_tiers` names `tier_id`). The schema has no explicit binding, so the
+  name decides;
+- an end no row resolves (a key named for its role: `attending_id`, `recorded_by`,
+  `parent_id`) goes to the title band, which names the table, never to an attribute
+  row that would name the wrong column. The face's middle was the other choice; on
+  a table it falls on an arbitrary row.
+
+A bound end on a side face stands at its row's middle, within a quarter row
+(`on_bound_place`). The ortho search takes only pins there (the row's middle is one of
+the grid's lines), its simplify and jog passes keep a port there, and the lineup moves
+a shared face's ports there instead of to the nearest free rows; ends that name one
+row fan across it half a pitch apart. The parent's key may also use the title band, so
+a second arrow from the key leaves a pitch above the first instead of crowding it. A
+bound end may still take the top or bottom face, where no row is named; how far to
+prefer the sides is left to the router's costs. The review counts an end off its place
+(`off_rows`) and the lineup refuses a move that adds one. The router choice does not
+charge for them: charged at two crossings each, they put every left-to-right row right
+but let the ortho router beat the channel router, which ignores the rows, with drawings
+twice as bent and visibly tangled (hospital LR: 5 crossings and 33 bends against 2 and
+12), so the judge still picks the plainer drawing and a few left-to-right ends stay
+off their rows.
+
+The four bundled ER drawings change, and no other of the 54 harness drawings. All 14
+side-face ends a key names now meet their rows, and the one no key names
+(staff→admissions, `attending_id`) meets the title band. E-commerce's `orders` leaves
+from its bottom into `order_items`'s `order_id` row; hospital is 55 px narrower, with one more crossing (departments→wards
+no longer loops over insurers but hops the insurers line) and one close pair under
+`admissions`; learning platform takes five more bends, as `enrolments` sends four
+arrows down from its bottom instead of from three wrong rows on its sides; library's
+`books`→`reservations` enters at `book_id` and `members`→`loans` at `member_id`. Over
+left-to-right variants of hospital and library, where the channel router still wins,
+ends off their rows drop from 30 to 15 with the drawings as plain as before. Test:
+`test_a_relationship_meets_the_rows_its_keys_name` (cli).
+
+## 108. A layout bet is settled on the finished drawings (2026-12-24)
+
+The review tries up to six variants of the layout bets (side columns, pass-through
+lanes, both off, the fold, sub-flow tiers, outside siblings) and picked one by its
+badness on the freshly routed layout, before the passes that settle and finish it
+(regrid, retries, compaction, polish). Those passes change a variant's badness by 0.66
+to 1.005 of its raw value (median 0.92), and not by the same amount for every variant,
+so a close bet could go to a drawing the later passes made worse. Fintech showed it
+after section 105 removed a 15 px logo from "External rails": the variant without side
+columns scored 8509 raw against the side-column layout's 8695 and won, then finished at
+8282 against 7692; the shipped drawing had 20 crossings for 13, a border hug, and its
+data arrows ran through the Accounts group.
+
+The best variant by raw badness is now settled, compacted and finished (without the
+lineup, which runs on the winner alone, as in the titles bet of section 65) and judged
+by its finished badness, and so is the second best when its raw badness is within 10 %
+of the best's. Measured by finishing every variant of every bet over the 54 harness
+drawings (80 bets, 47 with two or more variants): the finished winner was the raw best
+in 31 and the raw second in 13; the second finished better than the first in 12 of the
+26 bets where it stood within 10 % of it and in 2 of the 21 beyond (at 10.5 % and
+29.8 %). Finishing changes two variants' badness by 7 % of each other at the median and
+13 % at the third quartile, so a 10 % gap is about what it can close. The 15 % rule gave
+the same 54 drawings for 4 % more time; finishing the second always added architecture
+(two fewer bends, three off-centre faces) for 17 % more.
+
+Finishing more drawings let the judge pick two that broke budgets the bundled drawings
+are held to and badness did not price, so both are now in the plan score:
+
+- an arrow under 20 px (2.5 units, `min_arrow`) makes a plan cramped (1000), the floor
+  `test_bundled_diagrams_keep_arrows_and_ports_readable` holds every drawing to; the
+  cutoff was 0.6 of the stub clearance, 14.4 px, and lakehouse's "plain tiers" variant
+  finished with an 18 px arrow and won by 393;
+- an arrow end on a state pill's rounded end more than 20° off square
+  (`slanted_ends`, the same 20° as section 80's `SQUARE_DEG`, read by
+  `lineup::off_square`) costs what a crossing does (100), a glancing touch the reader
+  cannot tell meets the state; document approval's folded variant finished 37 under the
+  unfolded one with an end 27° off square on Technical review.
+
+Alone, the two terms change none of the 54 drawings (they only bite on the variants
+finishing now reaches). With the finishing rule, six drawings differ; totals crossings
+202 to 195, border hugs 10 to 7, bends 941 to 944, near-bend crossings 9 to 8, length
++0.2 %. Fintech is back to its side-column picture (crossings 20 to 13, the data stores
+in a column beside the domains, 2115 × 1730); observability lays the pipeline out left
+to right with consumption at the end (crossings 5 to 3, length 9250 to 7964 px); swiggy
+folds its eight-step strip into two columns (aspect 0.37 to 0.91, one arrow climbs the
+gutter to the second column); marketplace takes wide titles and a smaller page (1848 ×
+2346 to 1633 × 2268, title room 480 to 166 px) for two more crossings and four more
+bends; ml training straightens "register" and "predictions" while "online features"
+goes over the top (bends 17 to 15); data mesh moves Finance under the platform (one
+bend and one close pair more, one hug less).
+
+Cost: the harness over the 54 drawings took 25.2 and 25.9 s of CPU at HEAD against
+33.5 and 31.6 s with the rule, run alternately under the same load (1.27×; real 28.1
+and 29.2 s against 38.2 and 34.6 s). Finishing the two best always cost 1.51×.
+Test: `test_a_layout_bet_is_settled_on_the_finished_drawing` (cli, fintech's crossings
+at most 13; 20 before).
+
+## 109. A long chain folds as the YAML says (2026-12-24)
+
+A top-to-bottom layout more than 2.2 times as tall as it is wide, with at least four
+tiers, folds into two or three columns at the cut the fewest arrows cross (`fold.rs`,
+and the same rule inside a container in `compound.rs`). Whether the fold ships has been
+a layout bet: the review lays the diagram out folded and straight and keeps the drawing
+that judges better. Since section 108 judges the finished drawings, swiggy's order flow
+folds (folded 648 against straight 680; on the raw drawings straight had won, 681
+against 688), and step 5 climbs the gutter to the top of the second column. Whether a
+reader wants a two-column page or one straight column depends on where the drawing goes,
+which the judge cannot know, so the author can now say:
+
+- `fold: auto`, the default: the bet as before, judged on the finished drawings;
+- `fold: straight`: the layout never folds, and the review tries no folded variant;
+- `fold: fold`: a strip folds whenever the rule above finds one, and the review tries no
+  straight variant.
+
+A left-to-right flow never folds, whatever the setting (a folded ribbon drags its
+arrows back across the page). `LayoutConfig::fold` carries the schema's own `Fold`
+enum; `RDG_FOLD=on|off` still overrides the YAML for a measurement run. With no bundled
+YAML naming the field, all 54 drawings are byte-identical. Swiggy with `fold: straight`
+is byte-identical to its drawing before section 108 (one column, 459 × 1240), and with
+`fold: fold` to today's.
+Test: `a_long_chain_folds_as_the_yaml_says` (render-core: a twelve-step chain stays one
+column under `straight` and folds under `fold`; under `auto` the review folds it, so
+the test fails when the setting is ignored).
+
+## 110. A self-loop is drawn outside its node (2026-12-24)
+
+An edge from a node to itself (`from: busy, to: busy`) went to the heuristic planner,
+the fallback for what the ortho search and the channel router leave out. It chose the
+faces as for any pair (`choose_edge_sides`: the two centres coincide, so bottom to top)
+and routed between them with the edge's own ends taken out of the obstacles
+(`route_edge`), so the line ran straight through its own box. A state Busy at
+x 138..258, y 232..282 had its "retry" loop leave the bottom face, run up at x = 242
+inside the box and come back down into the top; the box's fill hid the middle, so the
+reader saw two brackets, one with the arrowhead and one with the label under the box.
+Learning platform's `categories.parent` left the table's bottom at x = 70, hopped the
+`categories`→`course_categories` arrow, ran up at x = 136 through all three rows and
+came back down into the title.
+
+A self-loop is now a small loop outside its node, at one of its corners
+(`routing::loop_self_edges`):
+
+- it leaves the left or right face a stub (`stub_clearance`) from the corner, goes a
+  stub out, round, and enters the top or bottom face a stub from the corner, coming in
+  a stub straight; each end stays on its face's straight part (a pill's side at its
+  middle, a captioned node's ends on its mark, a table's side end on the row or title
+  band its key names, section 107), on whole pixels;
+- of the four corners (the top two only under a caption, which the bottom face carries)
+  it takes the one that meets no other node or group title and costs least: the plan
+  score of the whole drawing with the loop there (crossings, group borders crossed or
+  hugged), plus a bend's price for each other arrow's end on its two faces; a node's
+  second loop takes another corner;
+- the planners leave self-loops out, so they take no port on any face; the loops are
+  placed last in `plan_all_edge_routes`, and again on the finished drawing after the
+  pixel snap, so no pass after routing (compaction, lineup, polish) moves one back. The
+  draw.io output reads the same plan: an exit on the side face, three points, an entry
+  on the top or bottom face.
+
+Its label is placed like any other (section 8's search) and lands beside the loop.
+Section 31 had noted a self-loop as a small hook under an icon and left it.
+Only learning platform changes of the 54 harness drawings (the only bundled YAML with a
+self-loop): the loop leaves `categories`'s right face at the title band, goes up past
+the table's top-right corner and enters its title from above, "parent" beside it; the
+crossing goes (1 to 0), one bend and one zigzag less, 154 px less arrow, and the page
+19 px shorter (1234 to 1215), the label no longer standing above the loop. Same CPU
+time over the harness (36.7 s against 36.6 s at HEAD, run back to back).
+Test: `a_self_loop_is_drawn_outside_its_node_at_a_corner_of_its_own` (render-core: a
+state with two loops; each end on the face its plan names, no leg inside the box, the
+two loops on different corners; it fails on the old planner, whose leg runs through
+the box).
+
+## 111. A decision corner carries one arrow (2026-12-24)
+
+A diamond's faces are its four corners (`port_range` gives each one point), and a
+flowchart reads them as ports: the arrow comes in at the entry vertex and each branch
+leaves by a corner of its own, labelled beside it (ISO 5807). The channel router chose
+each end's face alone (`side_faces`): a lane beyond the box's side turns the end onto
+that side, with no margin on a diamond. In loan approval, arrow 9 from "Senior credit
+review" ran down beside the "Approved?" diamond and came in at its left corner
+(x 211, y 972), and the red "no" branch to "Reject (credit)" left the same corner, so
+the two shared 45 px of line (x 211 to 166) and the "no" label stood above on a stub,
+away from its branch. The search router already kept them apart (a taken port costs
+400), but the channel router's plan won the judge, and the self-review's congested
+corridor warning did not stop the drawing.
+
+After the channel router's first phase, `channels::free_shared_corners` holds every
+decision corner to one arrow end; only the entry vertex (the top, in the flow's frame)
+takes several, and only arrivals:
+
+- an arrival that took a side corner another end uses drops in on the top vertex
+  instead, beside the other arrivals, when no branch leaves there;
+- an end that still shares a corner (an arrival at a branch's corner, a branch at the
+  top, a second branch at one corner) leaves the channel plan: branches keep a corner
+  before arrivals, and of two branches the one whose target lies nearest keeps it.
+  The composite plan routes the others with the search router, which keeps corners
+  apart, and the judge picks as before.
+
+The search router, the later passes and the judge are unchanged: a corner term in the
+search (an end on a corner another end holds) and one in the judge (each end past the
+first, as a crossing) each changed none of the 54 drawings, and the search term moved
+a probe's arrival off the entry vertex, so neither was kept. Where every free corner
+costs a detour (a decision with one arrival and three branches all to one side), the
+search still lets two branches share a corner, as it did before.
+
+A count of corners carrying more than one arrow end (arrivals joining at the top
+excepted) over the 54 bundled drawings went from 2 to 1; the one left is lld's
+`review_loop`, whose two edges name `source_port: bottom`. Two drawings change. Loan
+approval: arrow 9 runs across under "Senior credit review" and joins arrow 8 at the
+top vertex, and "no" leaves the left corner alone with its label beside it (one bend
+and 70 px of arrow more, the page 3 px narrower). Incident triage: the channel plan had put
+"Acknowledged in 5 min?"'s "yes" branch and "repage" arrival on the "no" branch's
+bottom corner and lost to the search's; those two are now searched, the composite plan
+wins, and "Attach to open incident" comes into "Close incident" from the side
+instead of looping under it (three bends, two hooks and 296 px of arrow less, the page
+25 by 24 px smaller). Crossings stay at 194 over the set. Same CPU time over the harness
+(28.1 s against 28.3 s at HEAD). Test: `channels::tests::a_decision_corner_carries_one_arrow`
+(rdg-render-core: a loan-like flowchart through the whole review; it fails on the old
+router, whose "Score band?" sends two branches out of its left corner and whose
+"Approved?" takes arrow and branch at its left).
+
+## 112. An arrow meets a captioned node's mark, not its caption (2026-12-24)
+
+A flowchart's or a state diagram's start and end markers (`marker_shape`, section 106:
+`start`, `end`, `initial`, `final` and their aliases) are drawn as a dot or a bullseye
+with the caption under it, and the box's bottom face lies under the caption. An arrow
+leaving downward starts there, the way mark, caption and arrow read top to bottom. An
+arrow arriving there points up into the words, as if it targeted "Close incident" and
+not the marker above it, and an arrow leaving there against the flow reads the same
+way in reverse. Every planner offered that face: the search router (`ortho.rs`) priced
+an arrival under a caption but kept it among its pins; the channel router's upward plan
+(`plan_up_best`) routes an up arrow as the reversed down route, whose exit is the
+target's bottom face; `choose_edge_sides`, the polish pass's face moves and the bus comb
+chose faces with no caption rule; and compaction could slide a node above a marker whose
+arrow left by the caption face. The bundled incident triage had "Attach to open
+incident" loop under the drawing and come up into "Close incident"'s caption until
+section 111.
+
+An end may sit on a captioned marker's bottom face only when it leaves there and its
+other end's middle lies below the box (`routing::caption_end_ok`); every other end
+meets the mark, on its top, left or right face. A face the edge names
+(`source_port`/`target_port`) is kept. The rule is a filter on the faces each planner
+offers, not a repair afterwards:
+
+- the search router drops the face from an end's pins (`pins_for`);
+- the channel router keeps it out of side exits and entries (`side_faces`), refuses a
+  reversed up plan that would end there or start there against the flow, and sends an
+  edge left only that face to the search router (the composite plan, section 111);
+- the heuristic planner (`choose_edge_sides`), the polish pass's face moves and the bus
+  comb skip it the same way;
+- compaction holds the target of an arrow leaving a marker's caption face below the
+  marker's box (a constraint in its pass, top-to-bottom frames).
+
+In a left-to-right flow the rule is the same: the bottom face is never an arrival.
+
+With the bottom face gone, a marker's entry face (the top, or the left across a
+left-to-right flow) has to take every arrival, as a decision's entry vertex does
+(section 111). The search router kept ports a pitch apart, and a marker's top is about a
+pitch wide, so a second arrival there cost a taken port (400) and went round to a side
+face. Arrivals now join on a marker's entry face half a pitch apart (`Constraints::join`).
+
+Icon and logo tiles keep their price instead of the ban. All six bundled arrivals under a
+caption are on architecture tiles (observability's grafana "query" into Mimir, hybrid
+cloud's "egress" into the NAT gateway, fintech's `PaymentMissed` into collections-worker,
+healthcare's cohort-builder into the research lake, lakehouse's Airflow into dbt, cicd's
+rollback into Pull request), where the search weighs an arrival under the caption (700
+for an icon, two bends for a tile) against crossings and detours. A ban there was tried:
+it took those six away but cost healthcare a loop over its Analytics group and a
+"features" arrow the length of the page, and 24 bends and 11 zigzags over the set, for
+eight fewer crossings. A tile's caption is a label beside a large mark, and an arrow
+under it still reads as meeting the tile; a marker's caption names a dot that is smaller
+than the arrowhead.
+
+A count of arrow ends under a caption over the 54 bundled drawings, from the final
+plans: on markers, arrivals 0 to 0 and downward leaves 10 to 10; on tiles, 6
+arrivals, 2 leaves against the flow and 217 downward leaves, as before. On the probes
+(an end ranked above its last step, a left-to-right flowchart's end fed from below)
+marker arrivals go 2 to 0: "Write audit trail" goes round to "Finished"'s right face,
+and "cancel" joins "Ship" on "Done"'s left face. A retry loop round an end also lays out
+better (the end below its last step, where before it stood at the top right). A state
+end reached by a back edge and the tile probes are unchanged. One bundled drawing
+changes: incident triage, whose search plan had to stop arriving under "Close incident"
+and now drops "Create ticket" straight in beside "yes, SEV-3"; the drawing is HEAD's
+but 6 px wider (12 px more arrow). Every other output is byte-identical. Same CPU time
+over the harness, within the machine's noise.
+Test: `routing::tests::an_arrow_fed_from_below_meets_an_end_marker_on_its_mark`
+(rdg-render-core: an end marker ranked above its last step, through the whole review;
+no arrival on a captioned node's bottom face and no leave there against the flow; it
+fails on the old routers, where "Write audit trail" comes up into "Finished"'s caption).
+
+## 113. A class association draws plain, and an end states its multiplicity (2026-12-24)
+
+UML draws a class diagram's relations by their ends: an association is a plain line,
+or a line with an open head when it is navigable one way; inheritance and realization
+end in a hollow triangle, composition and aggregation in a diamond at the whole, a
+dependency in an open head on a dashed line. rdg had every one but the association, so
+an edge with no style in a class diagram got the flow's filled arrowhead, which is not
+UML; and multiplicities and role names could only go in the one label at the middle of
+the edge, so "1" and "0..*" could not stand at their ends.
+
+Two styles fill the gap (`resolved_style`, the theme's `edge_styles`):
+
+- `association` (`assoc`): a solid line with no marker at either end;
+- `directed_association` (`navigable`): a solid line with an open head at the `to` end.
+
+In a class diagram an edge with no `edge_style` is a `directed_association`
+(`build_graph`): a class pointing at another reads as one knowing the other. None of the
+six bundled class diagrams has an unstyled edge, so none of them changes.
+
+Two edge fields, `from_label` and `to_label` (aliases `source_label`/`target_label`,
+`tail_label`/`head_label`, `from_multiplicity`/`to_multiplicity`), put small text at
+an end of any edge in any diagram: a multiplicity, a role name, or both
+(`"0..* orders"`). Each is placed by the label search (section 8) as one more label,
+after the step badges and before the mid labels, with candidates anchored near its end
+instead of along the clear stretches:
+
+- along the line from 2 px to six units from the node, never past the arrow's middle,
+  where it would read as the other end's, at the gaps a label keeps (half a unit, one,
+  one and a half), on either side of the line;
+- every arrow's end markers are obstacles, its own and its neighbours' on the same
+  face: a rect from the node face as long as the marker reaches (a head, two heads
+  for a diamond, 2.8 for a crow's foot with its ring, resolved from the theme before
+  layout into `EdgeData::end_marks`) and 0.75 units to either side;
+- each spot pays what a label pays (boxes, titles, other lines, captions, other labels,
+  standing level with another arrow's leg, standing nearer a foreign line than its own)
+  plus half a point per px from its node, so of two clear spots the nearer wins;
+- the text is always beside its line, never on it: a plate on the stroke cuts it into
+  dashes, and a plain association would read as a dependency. Where the ends on one
+  face stand too close for text between them, the least-cost spot beside the line
+  wins, however crowded;
+- a set's shared end (a fan's trunk) carries no end label: a member starting or ending
+  on the trunk has none there.
+
+The placed spots go into `EdgeAnnotations::end_labels`, keyed by edge and end, and
+`EdgeAnnotations::all_labels` hands them with the mid labels to everyone who treats
+labels as obstacles: the lineup's label room, the canvas bounds, compaction's label
+items, the floating-label metric and the refinement sweep, which now finds an edge's own
+box by its rect (it had taken the edge's first placed label, by then an end label, and
+let the mid label collide with its own old box). Texts of one arrow (its name, its
+ends') no longer keep the label air from each other (`near_label`), so "1" beside the
+"lives at" label of its own short edge does not push either off the line; mid labels of
+different arrows keep it as before.
+
+The SVG draws an end label like any edge label, on its plate. draw.io gets the edge's
+own label cells, as draw.io writes them: `<id>_from` and `<id>_to`, `connectable="0"`,
+parented to the stroke that carries that end, with relative geometry `x="-1"` (the
+source end) or `x="1"` (the target end) and an `offset` from the end point to the
+label's centre, so they move with the edge when it is edited.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (no
+bundled diagram has an end label or an unstyled class edge). The probes (two
+associations with both ends labelled and a role, a composition with its diamond, a
+navigable association, three relations on one class face, an `lr` flow with labels and
+end labels) place every end text beside its own end, clear of the boxes and markers,
+but one: three relations leaving one class face 20 px apart, with texts 20 to 30 px
+wide, left no clear spot beside the middle line short of its middle, so its "0..*"
+took the least-cost spot, on the neighbour's leg near its corner. The label search
+cannot move ports; since section 117 the ports of ends with text stand far enough apart.
+Same CPU time over the harness.
+Tests: `tests::an_association_resolves_and_its_ends_carry_labels` (rdg-schema: the
+styles and the fields with their aliases), and in rdg-cli
+`test_an_association_draws_plain_and_its_ends_state_their_multiplicities` (no marker on
+an association; "1" and "0..*" near their own ends, clear of both class boxes; the two
+draw.io label cells at x=-1 and x=1) and `test_an_unstyled_class_edge_gets_an_open_head`.
+
+## 114. A state machine forks, joins and remembers (2026-12-24)
+
+UML 2 state machines use more pseudo-states than the initial and final states and the
+choice rdg drew (`marker_shape`, section 106): a fork splits one transition into
+concurrent regions and a join merges them, both drawn as a synchronisation bar, a short
+thick bar across the flow; a junction is a small filled dot; a shallow history is a
+ring with H in it, a deep history one with H*; a terminate is a cross. rdg had none of
+them, so `type: fork` or `type: history` fell through to a plain card with its id in it.
+
+`marker_shape` now resolves them (any case):
+
+- `fork`, `join`, `sync`, `synchronization`, `bar` → `bar`. Fork and join share the
+  shape; they differ only in meaning (one arrow in and several out, or the reverse);
+- `junction` → `junction`;
+- `history`, `shallow_history`, `history_shallow`, `h` → `history`;
+- `deep_history`, `history_deep`, `h*` → `deep_history` (YAML reads `h*` and `H*` as
+  plain strings; only a leading `*` would be an alias);
+- `terminate` → `terminate`.
+
+Junction, history and terminate are captioned markers like `start` and `end`, so the
+rules for markers hold for them unchanged: no caption when unlabelled (section 106),
+arrivals on the mark and never under the caption (section 112), a self-loop at the
+mark's top corners (section 110). Their marks: the junction's dot is two units (smaller
+than the initial state's three and a half), the history ring three and a half (wide
+enough for H*), the cross three. All take the theme's ink, as start and end do; the
+history ring is filled with the canvas colour so the letter reads on a grid.
+
+The bar is not a captioned mark: its box is the bar. Across the flow it is as long as
+the ports of its busier side need at the minimum port pitch, with at least three
+(`bar_size`: `(n + 1) × pitch / 0.7`, the rule `grow_for_degree` sizes a face by; that
+is the length it is placed with, and once placed it stretches across the nodes it
+meets, section 115), and along it three quarters of a unit (6 px) thick; it stands horizontal in a top-to-bottom
+flow and vertical in `direction: lr`. Its outline is a rectangle, so the routers spread
+ports along its faces as on any box. What a box does not have is the face rule: an
+arrow meets a bar only on the long face toward its other end (since section 115: the
+downstream face for an arrow leaving the bar, the upstream one for an arrow arriving) (`routing::caption_end_ok`,
+through `bar_face`), never on its short ends and never on the far face. The filter sits
+where section 112's caption rule sits, so the search router's pins, the channel
+router's faces, the polish pass's face moves and the bus comb all apply it; the
+heuristic planner (`choose_edge_sides`, the routers' fallback and `RDG_LEGACY_ROUTER`)
+moves a bar end it put elsewhere onto that face. A face the edge names is kept.
+
+The far-face part of the rule was found on a test render: with only the short ends
+ruled out, one branch of a three-way fork left the bar's top face, went up and over the
+drawing and came down into its target.
+
+A bar printed no caption: a label on a fork or join was dropped at build time
+(`build_graph`) and `--check` warned about it; since section 116 the label prints
+beside the bar's end. The SVG draws
+the bar as a filled rect with fully rounded ends; draw.io as a vertex with
+`rounded=1;arcSize=50;fillColor=<ink>;strokeColor=none;` and an empty value, the cell
+the edges connect to. The other marks are child cells as for start and end: a junction
+an `ellipse`, a history an `ellipse` with no fill whose value is `H` or `H*`, a
+terminate draw.io's own `shape=umlDestroy`.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none
+uses the new types). Probes: an order lifecycle where Paid forks to Packing and
+Invoicing, which join before Shipped; the same in `direction: lr`, where both bars
+stand vertical; a four-way fork and join; a player whose "Active" group is re-entered
+through H and H*, with a terminate; a junction merging two transitions. Every branch
+leaves the bar's bottom face straight down from its own point and every arrival meets
+its top face, spread along it; the main path stays straight through both bars and the
+other branches step sideways off them (section on fan-outs: no bend is added to centre
+a child; section 115 stretches the bar over the branches, so they drop straight). The same probes through each router alone (`RDG_ROUTER=channels|ortho|composite`,
+`RDG_LEGACY_ROUTER=1`) keep every end on a long face. Same CPU time over the harness.
+Tests: `tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph: every alias, and
+a labelled fork drops its caption while a labelled history keeps it; since section 116
+both keep theirs),
+`tests::a_fork_is_a_bar_whose_branches_leave_its_long_face_square_and_spread`
+(rdg-render-svg: one bar and no card text; three branches from three points on its
+bottom face, each leaving straight down; nothing on its ends; the history shows H),
+`tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter`
+(rdg-render-drawio: the cells parse; the bar's style and empty value; H and H*), and in
+rdg-cli `validate::tests::uml_pseudo_states_are_known_and_a_labelled_bar_warns` (since
+section 116 `uml_pseudo_states_are_known`, with no warning).
+
+## 115. A fork's bar spans its branches (2026-12-24)
+
+Section 114 sized a fork or join bar before placement, from its port count alone: about
+a hundred px for up to three arrows a side. The states it forks to are placed by their
+own widths, so four branches spread wider than the bar, and the outer ones left its
+bottom face near the middle and stepped sideways under it to reach their states: a bend
+each and a long horizontal under the bar. UML draws the bar across its branches, each
+dropping straight from the bar into its state.
+
+The bar now stretches once its neighbours are placed (`stretch_bars`, rdg-layout, run on
+the Sugiyama or compound placement before it is moved onto the margin):
+
+- across the centres of the nodes on its busier side, by arrow direction (a fork's
+  branches, a join's arrivals; both sides when they tie), from the outermost to the
+  outermost, plus half a port pitch beyond each;
+- never shorter than `bar_size`: a span that fits keeps the placed bar, slid only as far
+  as needed to cover it;
+- only nodes in the bar's own group (or nested in it) count, so a branch leaving the group
+  does not drag the bar across its border;
+- a node level with the bar (overlapping its band along the flow) keeps it a node spacing
+  away, cutting only the stretch, never the placed bar.
+
+The placement itself is unchanged: the bar's placed width still feeds the x-placement,
+and the stretch happens after it, so no node moves for it. The review's later passes
+(compaction, the lineup, polish) move the bar and its branches together: over the probes
+and every router the bar still spans its branches on the finished drawing.
+
+A bar has its own outline now (`Outline::Bar`): its port range is the whole long face
+but the rounded ends (half its thickness from each end), where a box keeps 12% clear
+of its corners. With that, each router puts an end in line with its node: the grid
+search has a pin at every neighbour's centre already (its alignment pins), the channel
+router asks for the neighbours' centres, and the heuristic planner (`RDG_LEGACY_ROUTER`)
+sets each end on a bar face at its node's centre, clamped to the face, while those stand
+a port pitch apart (else the count-based spread as before). The lineup's straight range
+keeps an arrowhead off the rounded ends.
+
+The face rule of section 114 now goes by the arrow's direction, not by where its other
+end lies: an arrow leaving a bar meets its downstream face (bottom, or right in `lr`),
+an arrow arriving its upstream face. Found on the probes: with the stretched bar, the
+review's tighter retry folded the order lifecycle into two columns (the fold, sections 36 and 109), Paid at
+the foot of the first and the fork at the head of the second, so Paid lay below the fork
+and its arrow came up into the bar's bottom face beside the branches leaving it, one face
+carrying a fork's way in and its ways out. By direction, that arrow must meet the top face,
+the folded variant routes worse, and the straight one wins as before.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none
+has a bar). Probes: four branches and a join (every branch and arrival now a straight
+drop, the bars spanning 8 px past the outer states, where four of eight arrows bent);
+the order lifecycle top to bottom and `lr` (both branches straight, where one bent each
+way); branches of very different widths (a two-letter state beside a three-line one:
+straight drops, the bar spanning them); a fork whose second branch also hangs off a
+wide fan of another state (the bar reaches it); a bar with a state level with it (the
+bar stops a node spacing short and the branch beyond it enters from the side, as it
+did); a fork in a group with one branch outside it (the bar stays inside the group);
+the history probe (no bar, unchanged). draw.io's bar cell has the stretched geometry.
+Through each router alone (`RDG_ROUTER=ortho|channels`, `RDG_LEGACY_ROUTER=1`) the
+four-branch probe bent six arrows of twelve on HEAD with every router; now the grid
+search bends none, the channel router two (one branch and its arrival, whose state
+compaction moved after the route was laid) and the heuristic planner two (every branch
+and arrival straight, but compaction slid the bars and branches off the main path, so the
+arrows in to the fork and out of the join step sideways). Same CPU time over the harness.
+Test: `routing::tests::a_forks_bar_spans_its_branches_and_each_drops_straight_into_its_state`
+(rdg-render-core, through the review: every branch and arrival of a four-way fork and
+join is one straight segment at its state's middle, and each bar spans its outermost
+states' middles; on HEAD the outer branch to "Log audit" bent twice).
+
+## 116. A labelled fork or join keeps its name (2026-12-24)
+
+UML lets a fork or join carry a name, and a join a join specification
+(`{joinSpec = A and B}`); authors label bars too ("split order", "all done"). Section
+114 dropped the label at build time and `--check` warned about it, so the author's words
+were lost. The label now prints beside the bar, out of the flow: a bar's thickness
+(6 px) past its end, in a top-to-bottom flow past the right end and vertically centred on
+the bar, in `direction: lr` past the bottom end and centred across the bar. The build no
+longer drops it and `--check` no longer warns.
+
+The label is part of the node's box, as a marker's caption is (section 106), not a label
+placed by the label search (section 8): the layout then keeps room for it, the routers
+treat it as part of an obstacle, and the label search keeps edge labels off it, with no
+new kind of placed label. `bar_size` grows the box along the bar by the gap and the
+label (its caption lines in the caption font, `bar_label_size`); in `lr` the box is also
+as wide as the label, the bar centred across it. `bar_parts` (rdg-layout) is the one
+place that splits a box back into the drawn bar and the label's box, and everything
+that needs the bar asks it: `stretch_bars` stretches the bar alone and carries the room
+past its far end (and a node level with the bar keeps the label, not only the bar, a node
+spacing away); `Outline::Bar` carries the thickness and the label size, so its port
+range is the bar's straight face only, `attach_point` takes an end from the box's face
+to the bar's (in `lr` the box's long faces stand off the bar by half the label's width,
+as a captioned mark's sides stand off its caption box), the lineup's straight range
+keeps off the bar's rounded ends, and the face rule (`bar_face`) reads the bar's own
+orientation. The box keeps the bar's thickness across the flow in a top-to-bottom flow,
+so a two-line label stands a few px above and below the bar's band without moving its
+faces.
+
+The SVG draws the bar and then the label's lines with the caption's text
+(`node_text`), centred in the label's box. draw.io keeps the bar cell an empty filled
+vertex, now with the bar's geometry rather than the box's, its edges' exit and entry
+points taken against that cell, and writes the label as a text cell `<id>_label`
+(`text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;…`, the
+caption's font and colour) in the label's box, in the bar's parent.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (none has
+a bar); same CPU time over the harness (37.2 s user against 36.8 s on HEAD). Every
+unlabelled probe of section 115 renders byte-identically in SVG and draw.io. Probes,
+each with "split order into parallel work" on the fork and "all done" on the join: the
+four-way fork and join, the order lifecycle top to bottom and `lr`, the bar with a
+neighbour, uneven branch widths, a branch pulled aside, one branch far off, a fork in a
+group, and `{joinSpec = A and B}` on a join: every label sits 6 px past its bar's end,
+clear of every arrow and box, with each router (`RDG_ROUTER=ortho|channels`,
+`RDG_LEGACY_ROUTER=1`) and the review. In the grouped probe the review picks another
+route for the branch leaving the group (down the middle with one hopped crossing, where
+the unlabelled drawing goes round the group's left side), since the box is wider. Tests:
+`tests::a_labelled_fork_and_join_print_their_labels_beside_their_bars_clear_of_the_arrows`
+(rdg-render-svg, through the review in both directions: each label's lines lie past the
+bar's end, within three thicknesses of it, centred on the bar, crossing no arrow
+segment; on HEAD the label is not printed) and
+`tests::a_fork_is_a_filled_bar_cell_and_a_history_a_ring_with_its_letter` (rdg-render-drawio:
+the bar cell stays empty and its label is a text cell; on HEAD there is no label cell);
+`tests::uml_pseudo_states_resolve_to_their_markers` (rdg-graph) now has the labelled fork
+keep its label, and rdg-cli's `validate::tests::uml_pseudo_states_are_known` expects no
+warning.
+
+## 117. Ends that carry text stand apart (2026-12-24)
+
+Section 113 left one crowded case: three relations leaving one class face, their ports
+a port pitch (about 20 px) apart, with end texts 20 to 30 px wide. No spot beside the
+middle line was clear of its neighbours, so its "0..*" lay on the auditor's leg near
+the corner and its plate cut a 28 px gap in the stroke. The label search only picks
+spots once the routes are laid; the room has to come from the ports.
+
+Two neighbouring ends on one face that both carry end text now stand at least their
+room apart (`end_pitch`, rdg-layout). An end's room is `end_text_room`: its text's
+plate across the line (the plate's width on a top or bottom face, where the line leaves
+vertically, its height on a side face), plus the half unit a label keeps from its own
+line, plus the lane every other line keeps from a label (`channel_pitch`, at least
+10 px). That is the room the label search needs to put the text beside its own line
+and still count it clear of the next one. The pair keeps the larger of the two rooms
+and the port pitch. Ends without text, and a pair where only one end has text, keep
+the port pitch as before. On a face with only two ends the rule does not apply: each
+text stands on its outer side, with nothing to cross.
+
+Every pass that spreads or moves ports keeps the wider pitch:
+
+- the grid search's port pins (`Occupancy::ports_near`, through each `Pin`'s `room`)
+  and its straightening and jog passes, which slide a port only where it keeps the room
+  from the face's other ports;
+- the channel router's port assignment (`assign_ports`): the cluster about the face's
+  middle steps by each pair's pitch, shrunk to the face only where the face is too
+  short, and a pinned port pushes its neighbours its room away;
+- the heuristic planner (`RDG_LEGACY_ROUTER`): where the even spread leaves two ends
+  with text closer than their room, the face's ends pack about its middle at their
+  pitches, shrunk to the face's range if need be;
+- the parallel spread (`spread_parallels`, `Ends::port_range`) and the polish pass,
+  whose guard refuses a move that brings an end with text nearer a neighbour with text
+  than both their room and where it stood.
+
+The box grows to admit it (`grow_for_degree`): across the flow (its width top to bottom,
+its height in `direction: lr`) a box holds the busier direction's ends with text at the
+widest room: `(k - 1) × room / 0.7`, for k of three or more, as the degree rule sizes a
+face. Here k counts every end that names its port and half of the others, since the
+routers spread unnamed ends onto the side faces, as the degree rule does.
+
+Measured over the 54 bundled drawings: every metric and every output unchanged (no
+bundled diagram has an end label); same CPU time over the harness (53.9 s user against
+53.3 s on HEAD over two interleaved runs). Probes,
+before and after: three relations on Account's bottom face, with named and unnamed
+ports; four relations with long role names ("0..* holders", "1 primary owner") on one
+face top to bottom and in `lr`, named and unnamed; arrivals into one top face; a wide
+fan; labelled and plain ends mixed on one face; the probes of section 113. With three
+named ports on Account's bottom face, the ports stand about 61 px apart in the
+160 px box and every text sits beside its own line, with no plate on another arrow's
+stroke. With four named ports and long role names, Account grows from 160 to 508 px and
+both plates that lay on strokes clear. The unnamed probes and the two-end faces render
+byte-identically: the routers already split those ends across faces. Through each
+router alone (`RDG_ROUTER=channels|ortho|composite`, `RDG_LEGACY_ROUTER=1`) the three-
+and four-relation probes clear on every router. One plate on a stroke remains, and it
+has another cause: in the `lr` probe with named ports, "0..* accounts" lies on its own
+arrow's vertical leg, because the stub before the turn (about 44 px) is shorter than
+the 84 px text. It does so on HEAD as well. The channel router alone also keeps
+HEAD's "0..* accounts" on a side-face leg in the unnamed four-relation probe.
+Test: `annotate::tests::three_labelled_ends_on_one_face_stand_apart_so_each_text_clears_the_other_lines`
+(rdg-render-core, through the review: three relations with text at both ends leave one
+class face by named ports, and no end label's box touches another arrow's line; on
+HEAD Account's "0..*" lies on the auditor's leg).
+
+## 118. One decision does not make a component diagram a flowchart (2026-12-24)
+
+A chart without `diagram_type` was a flowchart as soon as one node had a flow type
+(`decision`, `start`, `end`, `state`, `fork`, …), and an architecture diagram otherwise.
+ml_training_pipeline has sixteen components (queues, databases, services, functions,
+storage, a client, with their `db_type` and `language` logos) and one `approval gate`
+of `type: decision`, and that one diamond made the whole chart a flowchart: every
+component a box with its text inside instead of a tile (tiles are drawn in
+architecture diagrams only; `rdg --guide nodes`, "Tiles").
+
+The rule now weighs the two kinds: without `diagram_type`, a chart is a flowchart when
+it has flow nodes and its components are no more than twice as many; otherwise it is an
+architecture diagram. Components are the types a theme gives a category
+(`COMPONENT_TYPES`, rdg-schema, which a test keeps equal to `type_categories` in the
+light theme): client, user, browser, frontend, service, server, backend, function,
+lambda, faas, database, db, storage, table, entity, record, cache, redis, memcache,
+queue, broker, bus, proxy, gateway, api, cdn, auth, firewall, external, third_party.
+Untyped nodes and any other type count for neither side. An explicit `diagram_type`
+still wins.
+
+Why two to one and not one to one: the 22 bundled charts without `diagram_type` give
+no bound but ml_training_pipeline (1 flow node, 16 components; every other one has no
+flow node), so the bound comes from the bundled flowcharts, which name their type but
+show how flowcharts are written here: steps typed `service` or `function` for their
+colour, beside the decisions and terminals. Their flow and component counts are
+loan_approval 9 and 9, ci_pipeline_retries 7 and 8, incident_triage 7 and 10,
+swiggy_order 4 and 7. Without their `diagram_type`, "not outnumbered" would turn three
+of the four into architecture diagrams; twice as many keeps all four flowcharts (the
+closest, swiggy, at 1.75) and leaves ml_training_pipeline (16) far on the other side.
+docs/lld.yaml (2 decisions among 14 components, `diagram_type: flowchart` like its
+flow-free sibling hld.yaml, for the boxes) would resolve to architecture without its
+type; it names its type, so it does not change.
+
+An architecture diagram keeps a decision's diamond and the terminals' markers: the tile
+rule (`prepare_graph`) leaves a type whose theme shape is a diamond alone, and markers
+are chosen before any tile, so in SVG the gate is the same four-point path and in
+draw.io a `rhombus` cell, as in a flowchart.
+
+Measured over the 54 bundled drawings: ml_training_pipeline is the only output that
+changes, and it renders as the other architecture diagrams do, components as tiles with
+their logo badges. Its crossings stay at 1 and the canvas shrinks from 3733 x 683 to
+3435 x 624; it has more bends (15 to 19), one zigzag and one hook more, and
+`off_centre` falls from 3 to 0. The main line from the registry through the gate,
+the deployer and online inference to the drift detector is now straight. The decision's
+diamond keeps its card size, large beside 44 px tiles. Same CPU time over the harness
+(about 34 s user on both, interleaved). Tests:
+`tests::one_decision_among_components_stays_architecture_and_a_flow_of_steps_stays_flowchart`
+(rdg-schema: six components and one decision resolve to architecture, start, end, two
+decisions, two components and a plain step to flowchart, and two flow nodes with four
+components still to flowchart; on HEAD the first is a flowchart),
+`tests::a_decision_in_an_architecture_diagram_stays_a_diamond_and_its_terminals_markers`
+(rdg-render-drawio: the gate is a `rhombus` cell, start and end are markers, a service
+is a tile; on HEAD the chart is a flowchart) and
+`theme::tests::the_component_types_are_the_types_with_a_category` (rdg-render-core).
+
+## 119. --check reads a flow's structure (2026-12-24)
+
+`rdg --check` reported bad references, scale, unknown types, styles and icons, and
+sequence-step mistakes, and said nothing about the shape of a flow: swiggy_order_flow
+has an `end` ("Payment Failed") with an arrow out to "Refund Initiated" and a decision
+with one exit, lld two decisions with one answer each, and both printed `✓ valid`.
+BPMN validators and UML's well-formedness rules flag exactly these.
+
+For a chart that resolves to `flowchart` or `state` (`diagram_type`, or section 118's
+rule without it), `--check` now warns, never errors; rendering is unchanged. A node's
+kind comes from its marker (`marker_shape`, rdg-graph: start, end, choice, bar, history,
+terminate) or its type (`decision`, `condition`). Arrows count per drawn pair (an edge
+with a list at one end is several), a self-loop both in and out; groups are ignored.
+
+1. An end (`end`, `final`, `final_state`, …) or `terminate` with an arrow out: "an end
+   has no way out", at the edge's `from`.
+2. A start (`start`, `initial`, …) with an arrow in: "nothing leads into a start", at
+   the edge's `to`.
+3. A decision (`decision`, `condition`, `choice`, `branch`) with fewer than two arrows
+   out: "a decision needs two ways out"; with two or more, two whose labels say the
+   same (trimmed, any case): "two branches of `d` both say 'yes'".
+4. A `fork` with fewer than two arrows out: "a fork splits into two or more"; a `join`
+   with fewer than two in: "a join merges two or more"; a generic `bar`, `sync` or
+   `synchronization` with fewer than two on either side: "a bar splits into two or more
+   or merges two or more".
+5. In a chart with a start, a node no start reaches along the arrows (one search from
+   every start): "nothing reaches `x` from the start".
+6. In a chart with an end, a node other than an end with arrows in and none out: "`x`
+   is a dead end: nothing leaves it". A node with no arrows at all (a free-standing
+   note) is left alone, and so is a history state, which resumes its group's last state
+   and needs no arrow out. A decision, fork or bar already warned by rules 3 or 4 is not
+   warned twice.
+
+Each warning names its YAML path (`edges[4].from`, `nodes[1]`) and a hint, as the other
+diagnostics do. Architecture, ER, class and sequence charts get none of them.
+
+Measured over the 54 bundled drawings: every output byte-identical, and five new
+warnings, all real. swiggy_order_flow: "Payment Failed" is an end with a way out,
+"Validate Cart & Address" has one exit, and "Refund Initiated", the true last step of
+that branch, is a dead end. lld: "FAS Cycle Breaker" has one exit (it asks nothing),
+and "Self-Review Validator" leaves by two arrows both labelled "pass: clean", with no
+fail branch. The other flowcharts and the three state machines stay clean. Tests:
+`validate::tests::a_flow_that_makes_no_sense_is_flagged_once_per_rule` (rdg-cli: a tiny
+chart per rule, each giving that warning and nothing else, and an architecture chart
+with an end leading on giving none; on HEAD every case gives nothing) and
+`validate::tests::a_well_formed_flowchart_and_state_machine_pass_clean` (a flowchart
+with a decision and a loop, and a state machine with a fork, a join, a choice and a
+history state in a group: no diagnostics). `validate::tests::uml_pseudo_states_are_known`
+now gives its fork two branches and its join two arrivals, so it stays warning-free.
+
+## 120. An architecture key names every arrow and tells its kinds apart (2026-12-24)
+
+The legend of an architecture diagram listed its categories and the labelled edge
+styles (`Async / event`, `Data read/write`, …) and nothing for the arrow most diagrams
+are made of: about 60 % of the bundled edges carry no style and draw in the theme's
+plain grey line, and the key left the reader to guess what that line means. C4's advice
+is that every diagram needs a key and every arrow kind belongs in it. Two more gaps hid
+behind the colours. In the black-and-white themes every category's swatch resolved to
+the same fill and stroke (a black square for every tile), so the key showed three or
+five identical squares beside different words. And a tile shows its category's glyph,
+so a person and a web app (both `frontend`) drew the same browser window, and a load
+balancer, DNS and NAT (no category: the neutral square) could not be told from each
+other.
+
+Three changes, in `look.rs` (rdg-render-core) and both backends' legends:
+
+1. *The plain arrow has an entry.* In a diagram that resolves to `architecture`, when
+   any drawn arrow resolves to the plain line (the same colour, width, dash and ends as
+   an arrow with no style: `edge_look` against `theme.edge_look(None)`), the legend
+   lists it as "Call / request" (`PLAIN_ARROW`) with a sample of that line. Entries keep
+   one order: categories first, then the arrow kinds, the plain one first and then the
+   labelled styles in order of first use. Flowcharts, state machines, ER, class and
+   sequence diagrams get no such entry: there an arrow means "then", a transition, a
+   relation or a message, which their kind already says. The entry never brings a
+   legend on by itself: the theme's default still asks for two meanings besides it, so
+   a one-colour diagram of plain arrows stays without a key.
+2. *Swatches that would look alike carry their glyph.* `legend_items` compares the
+   category swatches as they would be drawn (a solid tile: its colour; a tinted box: its
+   fill, opacity and stroke). When any two match, every category swatch carries a glyph
+   (`LegendItem::Category::glyph`): a solid swatch becomes an 18 px tile of the category
+   colour with its glyph in the canvas colour, as the tiles draw it; a box swatch
+   becomes the glyph alone, 16 px, in the category's stroke. The glyph is the
+   category's own when one of its nodes draws it, else that of its first node (a
+   category holding only people shows the person). In the colour themes no two swatches
+   match and the legend draws as before.
+3. *A type that must stand apart inside its category has its own glyph* (`node_glyph`):
+   `user`, `person` and `actor` draw the existing person glyph (`glyph-user`, until now
+   unused by the themes), and four new glyphs in the house style (24-unit stroke paths,
+   round caps, rdg-icons) mark network pieces: `glyph-lb`, one arrow splitting into
+   three, for `load_balancer` and `lb`; `glyph-cdn`, an origin ringed by three edge
+   nodes, for `cdn`; `glyph-dns`, a signpost, for `dns`; `glyph-nat`, two arrows
+   crossing a dashed boundary, for `nat`. Every other type keeps its category's glyph.
+   `client` stays a web app: most of the 59 bundled `client` nodes are apps (Web, iOS,
+   Android, Browser, Smart TV, dashboards); the people among them are social_graph_dense's
+   eight followers (a flowchart), oauth_sequence's User and multi_region_aws's Users,
+   and a person is better typed `user`. `load_balancer`, `lb`, `dns` and `nat` join the
+   `cloud` category and `person` joins `frontend` (`type_categories` in the light
+   theme, and so `COMPONENT_TYPES`, the list section 118 weighs). `actor` keeps no
+   category, since a sequence diagram's actors colour their activations by it.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287790, and the rest). 26 bundled diagrams change, each pair of
+outputs (SVG and draw.io): all 26 architecture diagrams with a legend gain the "Call /
+request" entry; four of them also change a tile's glyph, cicd_environments ("Release
+manager"), data_mesh_domains ("ML team") and observability_platform ("On-call
+engineer") a `user` to the person, marketplace_platform's `cdn` to the CDN glyph. Four
+grow taller because the longer legend no longer fits beside the title or wraps once
+more: k8s_deployment, multi_region_aws and video_conferencing_platform by one band
+(43 px), layout_hints by one legend row (24 px). The flowcharts with a legend (hld,
+lld, swiggy_order_flow, …) and the sequences are byte-identical. Same CPU time over the
+harness (26.5 s against 27.0 s on HEAD). Tests:
+`tests::plain_arrows_are_named_in_the_legend_after_the_categories` (rdg-render-svg and
+rdg-render-drawio: a client, a service and a queue joined by a plain and an async arrow
+list Messaging, then "Call / request", then "Async / event"; the same chart as a
+flowchart lists no plain arrow; on HEAD there is no entry),
+`tests::black_and_white_legend_swatches_tell_categories_apart` (rdg-render-svg: in
+mono-light, mono-dark and light the three swatches differ once their places are
+stripped; on HEAD mono-light draws three equal black squares) and
+`look::tests::a_person_a_web_app_and_each_network_piece_show_their_own_glyph`
+(rdg-render-core: `user`, `browser`, `load_balancer`, `cdn`, `dns` and `nat` draw six
+different glyphs in light and mono-light; on HEAD `user` and `browser` both draw
+`glyph-frontend` and three of the network types the neutral square).
+
+## 121. A decision is as big as its question (2026-12-24)
+
+Every single-line decision was drawn 280 x 100 whatever it asked: "ok?" as large as
+"approval gate", in loan approval, incident triage, ci_pipeline_retries and
+ml_training_pipeline, where the gate stood beside 44 px tiles. The estimator
+(`estimate_from_lines`, rdg-layout `wrap.rs`) padded the text like a card, floored it
+at the minimum card size (120 x 44) and only then multiplied by 2.3 and 2.2, so the
+floor was doubled with the text and a short question got a diamond made for none.
+
+A rhombus with half-diagonals a and b holds a centred W x H box when
+W/(2a) + H/(2b) <= 1. The box here is the text padded as a card pads it (W the widest
+line plus 28 px, H the lines plus 20 px for one line, 24 for more), and the minimum
+card size no longer applies. On that line the least area is a = W, b = H, a diamond
+twice its box each way, and that is the diamond unless it would be flatter than 2:1.
+A one-line question is three to four times as wide as its padded box is tall, which
+gives a sliver whose side corners are sharper than 53 degrees; past 2:1 the diamond is
+the point of the same line with a = 2b, so a = W/2 + H and b = W/4 + H/2, still
+holding the box exactly. Diamond titles wrap at 14 characters (`wrap_chars_diamond`), so
+a box is rarely more than 3.6 times as wide as tall, and the 2:1 diamond is then at most
+8 % larger in area than the least one. Both sides are rounded up to the 10 px grid as
+before. A diamond's arrows meet its four corners (sections 111 and 112), so it needs no
+size for its ports; `grow_for_degree` still applies and binds no bundled decision.
+Both backends draw the node's box (the SVG path through its side midpoints, the draw.io
+`rhombus` cell on its geometry), so the label stays inside the drawn diamond in both:
+draw.io lays the text over the cell less 12 px a side, wider than the padded box.
+
+A cache type sized by its type (drawn as a tile or an icon by the bundled themes, so
+its estimate only feeds the average node size the default spacing comes from) keeps the
+old factors: shrinking it moved the spacing of 14 architecture diagrams with no
+diamond in them.
+
+Measured over the 54 bundled drawings: the six with decisions change and no other.
+The single-line diamonds go from 280 x 100 to 170-200 x 90-100 ("approval gate"
+200 x 100), the two-line ones from 280 x 120 to 230 x 120 (loan's from 280 x 120 to
+180-190 x 110), lld's from 290-300 x 210 to 250-260 x 190. Crossings stay at 194 and
+bends at 945 over the set. ci_pipeline_retries: 110 px narrower, one loop less;
+incident triage: 52 px narrower, "Resolved?"'s "yes, SEV-3" now comes down 15 px from
+"Create ticket"'s arrival at "Close incident" (19 before), one close pair more;
+loan approval: 18 px narrower and 40 px shorter, 97 px of arrow more;
+ml_training_pipeline: 100 px narrower, the same arrangement, one overbent arrow more and
+the canary arrow 18 px off the deployer's middle; swiggy_order_flow: 27 px narrower, so
+its legend no longer fits beside the title and the page grows 86 px; lld: 37 px
+narrower and 23 px shorter. A flat a = W, b = H diamond (250 x 80 for the gate)
+reshuffled ml_training_pipeline's training group (the trainer off the main line, the
+page 79 px taller), which the 2:1 diamond does not. No exit label touches a diamond,
+and every diamond's text reaches at most 0.78 of the way to its border. Same CPU time
+over the harness (four interleaved pairs, 0.97 to 1.14, 31.2 s against 32.3 s user in
+the quietest). Test:
+`tests::a_decision_diamond_is_the_rhombus_its_question_needs` (rdg-render-svg: "ok?"
+and "approval gate" hold their padded text, sit within the grid of the fit line, are no
+flatter than 2:1 and are drawn on their boxes; on HEAD "ok?" is 280 x 100, fit 0.54).
+
+## 122. A line drawn its own way is in the key (2026-12-24)
+
+Section 120 keyed the plain arrow and every labelled style, but an edge can also set its
+look itself instead of naming a style: `line_style: dashed|dotted|solid`, `color:` and
+`width:` (and `head:`, `tail:`) on the edge. 21 bundled arrows in seven architecture
+diagrams are dotted or dashed that way (edge_cdn_delivery's "resolve" and "purge",
+layout_hints' and k8s_deployment's "scrape", deep_nesting's "failover writes", …) and
+one is red (cicd_environments' "budget burnt"). The key listed none of them, so a dotted
+arrow drawn beside an "Async / event" entry read as one more event.
+
+In an architecture diagram every line an arrow draws now has one entry. After the
+categories, the plain arrow and the labelled styles (unchanged), `legend_items` resolves
+each arrow (`edge_look`) and compares its line, the colour, width and dash, with the
+lines already keyed. A line none of them draws gets an entry named for how it differs
+from the plain line (`line_name`): its colour's hue when that differs from the plain
+line's ("Red", from `colour_name`), "thick" or "thin", "dotted" (the `2 3` dash) or
+"dashed", then "line": "Dotted line", "Dashed line", "Red line", "Thick dashed line".
+The name is generic, not the arrow's label: the label is already on the arrow, and the
+key cannot name the line better than the drawing does. A line equal to a listed one adds
+nothing: an `async` arrow given `line_style: dashed` is still "Async / event", an
+unstyled one given `line_style: solid` is "Call / request". Two lines of one name (two
+reds) keep the first entry. The entries come after the styles, in order of first use.
+
+Only the line counts. The key's samples draw no arrowheads, so an arrow that differs only
+in its ends (docs/architecture's `one_to_many` crow's feet, a two-way arrow) would get an
+entry whose sample is the "Call / request" sample under another name; its ends speak for
+themselves on the arrow. A named style without a label (`reply`, `return`) is keyed the
+same way when an architecture diagram draws it (no bundled one does).
+
+These entries do not bring a legend on: `legend_enabled` counts only categories and
+labelled styles towards the theme default's two meanings, so the generic entries are
+left out like the plain arrow. A generic name states no meaning of its own; it keeps a
+key that exists from leaving a line out or letting it pass for another, and with no key
+there is nothing to misread. No bundled legend turns on or off.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287327, and the rest). Seven diagrams change, each pair of outputs:
+cicd_environments, data_mesh_domains, edge_cdn_delivery, k8s_deployment, layout_hints
+and observability_platform gain "Dotted line", deep_nesting "Dashed line", and
+cicd_environments also "Red line". Only cicd_environments grows: its two new entries
+wrap the legend onto a second row, 24 px taller. In the black-and-white themes, which
+ignore an edge's own `color:`, "Red line" is not drawn and the red arrow is a call.
+docs/architecture is byte-identical (its crow's feet differ only in their ends), and so
+are the flowcharts and sequences. Same CPU time over the harness (two interleaved pairs,
+35.4 and 36.4 s user against 35.9 and 35.5 s on HEAD). Tests:
+`tests::a_line_drawn_its_own_way_is_in_the_legend_after_the_styles` (rdg-render-svg and
+rdg-render-drawio: a plain, an async and a `line_style: dotted` arrow list "Call /
+request", "Async / event", then "Dotted line", with a dotted sample in draw.io; an async
+arrow given `line_style: dashed` and a plain one given `line_style: solid` add nothing;
+on HEAD there is no "Dotted line").
+
+## 123. Separate parts keep the order they were written in (2026-12-24)
+
+A diagram of several parts with no arrow between them (two class hierarchies, a flow
+beside a stray group of steps, an architecture of unconnected pipelines) came out in
+reverse: the part written last stood leftmost top to bottom and topmost left to right.
+Two chains `a → b` and `c → d`, written in that order, drew `c → d` first. Section 103
+left this behind. The cause was the topological sort that seeds the layered layout
+(`petgraph::algo::toposort`): it lists the last-written of several unconnected parts
+first, the ranks are filled in that order, and crossing minimisation, which sees no
+arrow between two parts, keeps the seeded order. Authors write the main part first and
+expect it first. Grouped diagrams (the compound layout) already kept the written order.
+
+The layered layout now sorts the topological order by part before it ranks: the parts
+are found over every arrow (a `constraint: false` arrow is drawn between them, so it
+joins them too), each part goes by its first node in `nodes:`, and the sort is stable,
+so the order inside a part, and with it the crossing minimisation and the sibling order
+there, is what it was. Rank hints set ranks, not order, and are untouched. A lone stray
+beside a flow now stands in its written place among the parts (an enum written last
+ends the first rank instead of starting it), and the block of strays was already in the
+written order.
+
+Inside a part, siblings that nothing else orders still come last written first
+(`Square` before `Circle` under `Shape`), from the same sort; reordering them moves ties
+in connected drawings too, so it is left for its own round.
+
+Measured over the 54 harness drawings: no fixture differs in any metric, and no bundled
+drawing changes (none of them is disconnected without groups). Probes of two and three
+parts, as flowcharts, class and architecture diagrams, in both directions, all read in
+the written order; the grouped probes are byte-identical. Same CPU time over the
+harness (37.1 and 38.1 s user against 37.7 and 39.8 s on HEAD). Test:
+`separate_parts_keep_the_order_they_were_written_in` (rdg-layout: on HEAD `c` stands
+left of `a`, x 24 against 222).
+
+## 124. A logo stands on a backing it shows against (2026-12-24)
+
+Brand logos are drawn for a light page, and in the `dark` theme three of the places a
+logo stands were filled with the canvas colour, `#020617`. A tile's badge disc took the
+canvas colour (both backends), and the logo before a group's caption stood on the
+group's 7 % tint of nearly the same colour. Dark marks vanished. Rust's mark sets no
+fill at all, so it draws black, 1.04:1 on that disc, and showed as an empty black ring;
+the crate logo before every lld caption was gone. AWS's wordmark (`#252f3e`) was 1.5:1
+and Sentry's purple 1.6:1, and only the red steam of Java's cup stood out. An icon
+node's halo and a card's inline logo already sat on the theme's light plate,
+`icon.backdrop` (`#e2e8f0` in `dark`, null elsewhere), added for the same reason.
+
+The rule: a brand logo is always drawn on a backing it contrasts with. The badge disc
+and the caption logo now take `icon.backdrop` where the theme sets one, and the canvas
+colour where it does not, so the plate is one key for every logo in a theme. The disc
+keeps its ring in the category colour; the caption logo gets the card's plate, a
+rounded square 1 px larger than the logo each way. draw.io draws the same: the ring
+cell's `fillColor` is the plate, and the caption's `<img>` carries the card's
+`background-color`. Recolouring logo by logo was the other way, and it is fragile: every
+new logo would need its own light variant. A light disc is what draw.io's own shape
+libraries and the icon sets assume.
+
+A logo shape with no `fill` paints SVG's default black (Rust's, Go's gopher outlines,
+Postgres's outline, …): on the light plate that reads, so the logos are left as shipped.
+
+In the one-ink themes (`mono-light`, `mono-dark`) a logo is drawn in the theme's ink.
+The hand-drawn AWS mark (Simple Icons carries no Amazon logo) was a filled tile with the
+smile on it, so painting both in the ink gave a solid square. Its tile is now an
+outline, and the one ink shows a square with the smile in it. A logo that has only a
+full-colour form is drawn desaturated, which on `mono-dark`'s near-black disc made a
+dark mark (Sentry) disappear. When the ink is light (Rec. 709 luma over one half), the
+grey logo is now drawn as its negative, so its marks come out on the ink's side.
+`mono-light`'s ink is dark, and it keeps the plain desaturation byte for byte.
+
+Measured over the 54 harness drawings: no metric changes (crossings 194, bends 945, and
+the rest). The bundled outputs, all in light themes, are byte-identical.
+The badge disc goes from 1.04:1 to 17:1 for Rust, 1.5 to 11:1 for AWS and 1.6 to
+10:1 for Sentry. Tests: `tests::a_brand_logo_stands_on_a_badge_it_shows_against`
+(rdg-render-svg: a `language: rust` tile and a `provider: aws` tile in `dark` and
+`mono-light`, where the paint of each badge logo's shape with the most path data (a
+shape with no fill counting as black) stands at least 3:1 against the disc, and no filled
+straight-edged shape covers half the logo's box. On HEAD it fails two ways: Rust's black
+path at 1.04:1 on `#020617`, and in `mono-light` the AWS tile `M2 3h20v18H2z` filled in
+the ink). Also the draw.io tile test (the dark
+ring is `#e2e8f0`) and the rdg-icons mono test (a light ink draws the negative).
+
+## 125. A group's title reads on its own tint (2026-12-24)
+
+A group's caption (11 px bold) took its border colour: the default category's stroke for
+a plain group, the category's hue for a categorised one, the author's `color:` for a
+coloured one. The plain border is a faint grey on purpose, so the caption was the
+faintest text on the page. It stands on the group's own tint, the border colour at
+`group.fill_opacity` over whatever is beneath, and a nested group's tint stacks on its
+parents'. In `light`, `#94a3b8` read 2.33:1 on a top-level group and 2.09:1 four deep
+(hybrid_cloud_deployment's subnets, multi_region_aws, deep_nesting); in `dark`,
+`#475569` read 2.57 and 2.29:1; in `classic`, `#cbd5e1` read 1.37 and 1.26:1. The hues
+did little better in the light themes: `cloud` 3.28:1, `backend` 3.35, `messagebus`
+3.16, `security` 2.63 in `light`, and 1.6 to 2.8 in `classic`. Small text needs 4.5:1.
+
+The rule: a group's title reads at least 4.5:1 on its own tint, four groups deep (the
+deepest any bundled drawing nests), in every built-in theme, whatever colour tints the
+group. The caption now takes a colour of its own, `group.title_color`, as a node's
+caption takes the theme's ink rather than its category's hue: the border and the tint
+still say what the group is, and the title is text. An author's `text_color` still wins,
+and so does a category's `text` where a theme sets one. The colours are slate greys of
+the old caption's hue, the lightest that pass with room on the worst tint, so the order
+node caption, group title, edge label stays: `#525f73` in `light` (and `classic`, which
+inherits it), `#8090a5` in `dark`. The black-and-white themes keep the grey they had,
+`#737373` and `#a3a3a3` (the tint there is 0 %), set explicitly so they do not inherit
+the slate. A theme file that names no `title_color` gets `#525f73`, as one without a
+`rule_color` gets the light rule, so a full theme printed from an older rdg still loads.
+
+Measured on the tints the renderer paints: `light` 5.88:1 on a top-level group and 5.28
+four deep, `dark` 5.98 and 5.32, `classic` 5.98 and 5.51, `mono-light` 4.74 and
+`mono-dark` 7.85 (unchanged). On one more group inside those four, tinted by any
+category or by a saturated `color:` (red, green, amber, cyan, indigo, pink, violet,
+orange), the caption stays at 4.88:1 or more in `light`, 4.66 in `dark` and 4.72 in
+`classic`. A group's own opaque `fill:` is the author's choice and no theme colour can
+promise to read on every one: custom_style's `#eef2ff` gives 5.79:1 in `light` but 2.91
+in `dark`, where the title used to take the author's indigo; a `text_color` fixes it.
+
+The other muted text was measured too and passes, so it is left as it is: node detail
+lines (`light` `#5b6474`, 4.54:1 at worst on an entity card's tint; `dark` `#94a3b8`,
+5.90), the legend's entries and the title's description line (`light` 5.61, `dark` 7.87,
+`classic` 4.55 on the canvas).
+
+Only colours change: in the 32 bundled drawings with groups, both outputs, every
+difference is a group title's colour (`fill` in SVG, `fontColor` in draw.io), and masking
+the colours leaves the files identical. No layout metric moves over the 54 harness
+drawings. Test: `tests::a_group_title_reads_on_its_own_tint` (rdg-render-svg: in every
+built-in theme, the caption of a plain group one to four deep, and of a group tinted by
+each category or by eight saturated colours inside those four, reads at least 4.5:1 on
+the stacked tint; on HEAD it fails at once, `light`'s top-level caption at 2.33:1).
+
+## 126. One ink still says what each thing is (2026-12-24)
+
+The one-ink themes (`mono-light`, `mono-dark`) turn on `icon.category_glyphs`, so a box
+shows its category's glyph before its text in place of the colour it cannot have. A box
+of no category took the default category's glyph too, `glyph-generic`, an empty rounded
+square: every state of a state machine ("☐ Draft", "☐ CLOSED"), every flowchart decision
+("☐ Identity verified?") and ml_training_pipeline's approval gate read as an unticked
+checkbox, which `light` and `dark` never draw. The legends had two more faults. Section
+120 gives the swatches glyphs only when two of them are drawn exactly alike, and a
+flowchart's Backend (white box, `#0a0a0a` border) and Other (white box, `#737373`
+border) differ by a grey, so both stayed plain boxes, neither like what is drawn: the
+service steps carry `<>` and the Other nodes are diamonds. And the legend counted boxes
+and tiles only, never a node drawn as its logo. In the one-ink themes any store with a
+brand becomes its logo (a colour theme needs a colour logo), so where `light` keys the
+data lake and warehouse as Data tiles, `mono-light` drew bare cylinders and dropped
+"Data" from 19 of the 54 drawings, and "Messaging" from 15 (queues drawn as their logos, Kafka's and the like).
+
+Three rules, in `look.rs` (rdg-render-core) and both backends' legends:
+
+1. *A glyph that says nothing is not drawn before the text.* The default category's
+   glyph is what any node of no category would show, so it names no kind
+   (`says_nothing`): `prepare_graph` gives a box no glyph when its glyph is that one.
+   A box whose type has a glyph of its own keeps it (an `actor` its person), and every
+   real category keeps its glyph (Backend `<>`, Frontend, Data, …). Tiles are not
+   boxes: a tile shows its glyph, the neutral square included, as in the colour themes,
+   and a node drawn as an icon keeps its glyph too.
+2. *Swatches that look alike show what their nodes are drawn with.* Two swatches look
+   alike when they are of one kind (solid tile or tinted box) and match once every pure
+   grey (channels within 5 % of each other) is taken as one colour, since a grey's
+   shade names no kind. The colour themes' greys are slates with a hue (`light`'s Other
+   `#94a3b8`, External `#64748b`), so their swatches still differ and draw as before;
+   in the one-ink themes any two categories now look alike, and every swatch carries
+   what its nodes show: the glyph of a tile, a logo or a box (the category's own when
+   one of its nodes shows it, else the first shown, as in section 120). A category whose
+   nodes show no glyph, the default category's boxes, keeps a box swatch, and when every
+   one of its nodes is a decision the swatch is a small diamond instead
+   (`LegendItem::Category::diamond`; an 18 by 16 px rhombus in the category's fill and
+   border, SVG polygon and draw.io `rhombus`). A flowchart's key now reads `<>` Backend,
+   ◇ Other.
+3. *Every category drawn has its entry, however its nodes are drawn.* Logos count, as
+   boxes and tiles do (markers and custom-coloured nodes still do not), and a category
+   takes its place in the key from its first node that is not a logo. When the
+   swatches carry glyphs, a category drawn only as logos is listed with its glyph, on a
+   solid tile when the diagram draws tiles. When the swatches are colours it is not:
+   a logo carries its brand's colours and none of its category's, so an orange
+   Messaging swatch beside a Kafka logo would point at nothing on the page, or at the
+   orange async arrows. Colour themes key what they keyed before.
+
+Measured over the 54 harness drawings: no fixture differs in any metric (crossings 194,
+bends 945, length 287327, and the rest), and every bundled output, all in light themes,
+is byte-identical; so are all 54 drawings in `light`, `dark` and `classic`. In
+`mono-light` and `mono-dark` 29 drawings change each: the generic glyph leaves every
+state, decision and plain step (their boxes narrow by the glyph and its gap, and the
+routes follow), 19 legends gain Data and 15 Messaging, and the flowchart and state keys
+with an Other entry draw it as a box or a diamond beside glyph swatches. No legend
+turns on or off. Same CPU time over the harness (26.2 s user). Tests:
+`look::tests::a_node_whose_glyph_says_nothing_has_no_glyph_before_its_text`
+(rdg-render-core: in `mono-light` and `mono-dark` the states of a state machine and a
+flowchart's decision and plain step show no glyph, its service `glyph-service`; on HEAD
+`Draft` shows `glyph-generic`),
+`look::tests::every_category_drawn_has_a_legend_entry_in_one_ink` (rdg-render-core: a
+service and a `postgres` store drawn as its logo key Backend and Data with glyphs in
+both one-ink themes, and Backend alone in `light`; on HEAD `mono-light` keys Backend
+alone), `tests::one_ink_flowchart_legend_shows_what_each_category_draws`
+(rdg-render-svg: a service and a decision key Backend as its glyph and Other as a
+polygon, no box between them; on HEAD both are plain rects) and
+`tests::one_ink_flowchart_legend_draws_other_as_its_decisions_diamond`
+(rdg-render-drawio: the Backend swatch is a glyph cell and Other a `rhombus`; on HEAD
+neither).
+
+## 127. Text on an author's fill reads on that fill (2026-12-24)
+
+A group's `fill:` is drawn as the author wrote it, opaque and in any theme, but the text
+the renderer sets straight on it took the theme's colours, which are chosen for the
+theme's own canvas and tints. custom_style's core group is filled `#eef2ff` (pale
+indigo): in `light` its title reads 5.79:1 and the caption under its `orders-api` tile
+15.86:1, but in `dark` the title took `#8090a5` (2.91:1, section 125), the caption the
+dark theme's light ink `#f8fafc` (1.07:1, gone) and the tile's detail line `[Go]`
+`#94a3b8` (2.29:1). A dark fill in `light` fails the same way: on `#1e293b` the title
+read 2.26:1, a caption 1.21:1, a detail line 2.45:1.
+
+The rule: text the renderer draws straight on a group's fill reads at least 4.5:1
+against what lies under it, wherever an author's `fill:` is part of that. "Straight on"
+means a group's title, and the caption and detail lines of a node drawn without a card
+of its own: a tile, a node drawn as its logo, a flowchart or state marker (start, end,
+choice, junction, history, terminate) whose caption sits under the mark, and a fork or
+join bar's label. What lies under it is the group's paint over every enclosing group's
+over the canvas (a fill at its alpha, inner over outer), so a theme-tinted group inside
+an author's fill counts too. Such text keeps the colour it had when that colour passes;
+otherwise it takes whichever of the theme's two inks reads better there: its text
+colour (`text.primary`) or its canvas colour (`canvas.background`, the ink a tile's glyph
+already takes on its tile). On a mid-tone fill where neither reaches 4.5:1, pure black
+or pure white, whichever reads better (one of them always reaches 4.58:1). An author's
+`text_color` on the group or the node wins, as written. The fill is never recoloured:
+it is the author's colour, and the text is what has to read on it.
+
+Stacks with no author's `fill:` are left alone (section 125 already makes the theme's
+tints read), as are the one-ink themes, which ignore `fill:`. The same applies to a
+sequence diagram's participant groups. Not covered: edge labels, which stand on their
+own background chip (section 99), and a node with a card of its own, whose text stands
+on that card; a card whose tint is translucent shows the group's fill through it, which
+this rule does not measure.
+
+custom_style in `dark` now draws its title, `orders-api` and `[Go]` in `#020617`
+(18.04:1 on `#eef2ff`); on `#1e293b` in `light` they take `#f7f8fa` (13.77:1), and in
+`dark` the title moves from `#8090a5` (4.49:1) to `#f8fafc` while the caption and detail
+line, which pass, keep theirs. Over the 54 harness drawings in `light`, `dark`,
+`mono-light`, `mono-dark` and `classic`, SVG and draw.io, only custom_style in `dark`
+changes: those three colours (`fill` in SVG, `fontColor` and the detail line's `color`
+in draw.io). Every bundled output is byte-identical, and no layout metric moves. Test:
+`tests::text_on_an_authors_group_fill_reads_on_that_fill` (rdg-render-svg: a tile in a
+group filled `#eef2ff` in `dark` and `#1e293b` in `light`; the title, the caption and
+the detail line each read at least 4.5:1 on the fill, and a group's own `text_color`
+is drawn as written; on HEAD it fails at once, `dark`'s title at 2.91:1).
+
+## 128. A label points only at its own arrow (2026-12-24)
+
+When an edge label cannot stand on or beside its own arrow it stands off it, and a thin
+leader runs from the arrow to the box (section 8, rule A7). The eye follows a leader to the
+first line it meets, so a leader that crosses another arrow on its way names that
+arrow. The placer did not see it: a label on a leader only keeps a lane off its box
+(`Scene::band`), and the line the leader cut through lay outside that lane. Over the 54
+harness drawings in `light`, `dark` and `mono-light`, seven labels did this:
+fintech_core_banking's `post entry` (its leader dropped across the `accruals` arrow
+running 20 px under its own into `ledger-service`), kubernetes_cluster's upper
+`scale signal` (across the other `scale signal` arrow beside it, with no hop) and, in
+`mono-light` only, observability_platform's `investigate` (up across the `flip flag`
+arrow).
+
+A related case was a decision's branch labels sitting on the trunk the branches share
+before they part (incident_triage_flow's `SEV-2` and `SEV-3` in an earlier review). A
+branch label keeps within reach of its decision, measured from where its line parts
+from its siblings' (section 8, rule A3); that point was the shared prefix of their vertex lists,
+so a branch that runs straight on past the point where its sibling turns off (no vertex
+of its own there) shared nothing, and the reach pulled both labels back onto the trunk,
+on leaders, where nothing tells which branch each names.
+
+The rule: a label's spot pays 300 for every other arrow its leader crosses between the
+arrow and the box (the leader drawn as both renderers draw it, from its anchor to the
+nearest point of the box; a line through the anchor itself does not count). And a
+branch label's reach is measured from where its line stops being drawn along a
+sibling's, collinear legs included, not from the last vertex they share. A spot on its
+own arrow past the parting comes first; a leader that crosses nothing next; a crossing
+leader only where nothing else is left. The change is local to label placement: no
+route changes, and the compactor's room follows the label, so a box moves only to give
+a label the room on its own line.
+
+Leader crossings over those 162 drawings go from 7 to 0. `post entry` now stands above
+its own line (`ledger-service` moves 17 px right to make the room), the two
+`scale signal` labels stand side by side, each beside its own arrow (kubernetes_cluster
+grows 17 px taller), and `investigate` sits on its line. No other drawing changes; no
+crossing, bend, close pair or zigzag moves (totals 194, 945, 14, 37). The new reach
+changes no harness drawing (the incident_triage case no longer arises), and is pinned by
+a test. Not covered: hospital_schema's `covers` sits on the one stretch of its 53 px
+arrow clear of both ends, where another arrow crosses it, so its box masks that arrow;
+it already pays for that, and moving it needs room the leg does not have. lld's
+`pass: clean` stands on a trunk on purpose: both branches carry that text, so it is said
+once for both (section 28). Tests: `tests::a_leader_crosses_no_other_arrow_on_its_way`
+(rdg-render-core: a labelled arrow under a node with another arrow 30 px below; the label
+stands under its own line, not on a leader across the other; on HEAD its leader crosses)
+and `tests::a_branch_label_stands_past_the_trunk_its_branches_share` (rdg-render-core:
+two branches share a 120 px trunk out of a decision, one running straight on; both labels
+stand past it; on HEAD `SEV-2` sits on the trunk 24 px down).
+
+## 129. Every line the drawing uses is in the key (2026-12-24)
+
+Sections 120 and 122 keyed every line an architecture diagram draws, but a style the
+theme gives no label was keyed nowhere else, and two styles drew one line. docs/hld and
+docs/lld are flowcharts made of `flow` and `data` arrows (4 of 8 and 8 of 15 are
+`flow`): their legends listed "Data read/write" (and hld's "Async / event") and nothing
+for the other half of the arrows. And `stream` drew exactly as `data` (the database
+hue, 1.75 px, solid) under the same label, so deep_nesting's, layout_hints' and
+multi_region_aws' replication streams could not be told from a read or write, on the
+page or in the key.
+
+The rule: in every diagram that has a legend, sequence diagrams aside, every edge style
+an arrow uses has one entry, unless its line (colour, width, dash) is already in the
+key. Sequence diagrams are left as they were: their legend keys the categories and the
+labelled styles only (their messages are a separate piece of work).
+
+1. *The plain arrow, by name.* In an architecture diagram the plain line stays "Call /
+   request". Elsewhere it is keyed when an arrow names a style that draws it (`flow`,
+   `sync`, `call`: no colour, width, dash or ends of their own), under that style's
+   name, "Flow", in the same place: after the categories, before the other arrows.
+   Arrows with no style still bring no entry there (section 120: a flowchart's arrow
+   means "then"). In an architecture diagram a `flow` arrow is the plain arrow, so it is
+   "Call / request" and adds nothing.
+2. *A style without a label is keyed by its name* (`style_name`: "Reply", "Directed
+   association") when it draws a line the key does not hold yet (an architecture
+   diagram's `reply` is "Reply", where section 122 called it by its dash; its alias
+   `return` draws the same line and adds nothing). A style that draws the plain line
+   with ends of its own (crow's feet, UML ends, a two-way arrow) is left to its ends, as
+   section 122 left arrows that differ only there.
+3. *Lines drawn their own way* (section 122) are keyed in every diagram with a legend
+   but a sequence, not only in architecture.
+4. *`stream` has a look of its own*: the data hue and width, long-dashed (`dash: "12
+   4"`), labelled "Stream". It is the only theme entry changed (light; dark, mono-light,
+   mono-dark and classic inherit it). The long dash sets it apart from every other
+   pattern in the theme (`async` `6 4`, `error` `6 3`, `auth` `4 3`, `reply` `4 4`,
+   dotted `2 3`), and from `data` by dash alone, so it holds in the black-and-white
+   themes, where both are black.
+
+Entries keep one order: categories, the plain arrow, the styles in order of first use,
+then lines arrows draw their own way. None of the new names brings a legend on:
+`legend_enabled` still counts only categories and labelled styles, so "Flow" and the
+generic lines are left out of the theme default's two meanings ("Stream" has a
+label and counts, like "Data read/write"). No bundled legend turns on or off.
+
+Measured over the 54 bundled drawings: every layout metric unchanged (crossings 194,
+bends 945, length 287461, and the rest); only deep_nesting's height moves. Five diagrams
+change, each pair of outputs, and nothing in them but the legend and the stream strokes
+(checked by stripping both and comparing): hld and lld gain "Flow"; deep_nesting,
+layout_hints and multi_region_aws gain "Stream" and draw their stream long-dashed. Only
+deep_nesting grows: its longer legend no longer fits beside the title and takes a row of
+its own, 43 px taller. docs/architecture is byte-identical (its `flow` and `sync` arrows
+are "Call / request"), and so are the eight sequence diagrams in all five themes, though
+their replies still go unkeyed; no bundled sequence draws `stream`. Same CPU time over
+the harness (26.4 s user against 27.4 s on HEAD). Tests:
+`tests::a_flow_arrow_is_in_the_key_of_every_diagram_type` (rdg-render-svg: a flowchart
+whose plain arrow is `flow` lists Frontend, Backend, Messaging, "Flow", "Async / event";
+the same chart as an architecture diagram lists "Call / request" and no "Flow"; on HEAD
+the flowchart lists no arrow but "Async / event") and
+`tests::stream_and_data_draw_apart_and_are_both_keyed` (rdg-render-svg: a `data` and a
+`stream` arrow draw different strokes and list "Data read/write" and "Stream", in
+`light` and `mono-light`; on HEAD both draw `stroke="#7c3aed" stroke-width="1.8"`).
+
+## 130. Every crossing hops (2026-12-24)
+
+Where one arrow crosses another, the horizontal line hops over the vertical one in a
+5 px half circle (section 8, rule R14), so a crossing cannot be read as a junction. Some
+crossings were drawn plain in drawings where every other crossing hops:
+social_graph_dense's erin and frank arrows, healthcare_records_platform's two lines
+over the vertical at x = 830, hybrid_cloud_deployment's `alb_a` arrow over `app_a1`'s.
+A hop was only drawn on the straight part of a horizontal leg, at least its radius plus
+1 px (6 px) inside both ends of that part, and the straight part stops where a corner's
+fillet starts, up to 14 px before the bend. So a vertical line crossing within about
+20 px of a bend was skipped, and that is exactly one lane: where the router puts the
+next parallel line. Counted over the 54 harness drawings (every pair of arrow strokes
+that properly cross, and whether a hop is drawn within 1.5 px of the point), 26 of 208
+crossings had no hop in `light` and `dark` and 25 of 205 in `mono-light`; every one was
+a crossing 13 to 20 px from the bend of the leg that should hop. netflix_architecture
+and incident_triage_flow drew no hop at all: their one crossing was such a case. The
+discover and enforce arrows of data_mesh_domains the review named already hop on HEAD
+(the layout has moved since); its two plain crossings were others.
+
+The rule: every crossing of two arrows' strokes hops. A fillet ends at least the hop's
+radius plus 1 px short of any crossing on either of its legs: it shrinks, and a corner
+whose fillet would come under 1 px is square. Both lines are then straight across the
+hop, the one that hops and the one hopped over. Where even a square corner leaves less
+room, the hop is drawn smaller: it keeps 1 px of straight line on each side along its
+leg, and stays 1 px under the upper end or bend of the line it crosses (a hop rises
+above its leg, and that is where the crossing line turns back across it); a hop that
+would come under 1 px is left out (no drawing has one). The fillets of corners with no
+crossing near them, the hop's 5 px radius and the rule that two crossings closer than
+two radii share one hop are unchanged. Hops are drawn after layout, so no route changes.
+The draw.io output is unchanged: draw.io draws its own jumps (`jumpStyle=arc`) and was
+not checked here.
+
+Unhopped crossings over the 54 drawings go from 26 to 0 in `light` and `dark` and from
+25 to 0 in `mono-light`. 24 take a full hop beside a fillet trimmed by up to 5 px (by none
+where the crossing sat exactly 6 px inside the straight part, which the old strict
+test refused); two take a
+smaller one: netflix_architecture's (radius 4, beside a square corner: the vertical
+line runs 5 px from the bend) and social_graph_dense's (radius 3: the erin and frank
+arrows run 4 px apart for 14 px before they cross, so the vertical one turns 4 px above
+the crossing, and its corner goes square). Both read as crossings now; both are cramped,
+and the cause there is the routing, not the hop. Fifteen bundled SVGs change, each only
+in the paths of arrows that cross near a bend (four of them only by a fillet 1 or 2 px
+smaller on a line another hops over); no layout metric moves (crossings 194, bends 945,
+close pairs 14, length 287461). Tests: `path::tests::a_crossing_one_lane_before_a_bend_still_hops`
+(rdg-render-svg: a horizontal leg crossed 15 px before its bend hops, its fillet 9 px;
+on HEAD it draws no hop under a 14 px fillet) and
+`path::tests::a_crossing_too_near_a_bend_takes_a_smaller_hop` (rdg-render-svg: crossed
+4 px before the bend, the corner is square and the hop's radius 3, and a crossing line
+that turns 4 px above leaves the same room; on HEAD no hop).
+
+## 131. An arrow keeps off a tile's badge (2026-12-24)
+
+A tile carries its language or provider logo on a disc at its lower-right corner
+(section 124). The disc's centre is `0.35 b` in from the tile's corner, and its radius is
+`b / 2 + 1.5` (10.5 px at the default `b` of 18). An arrow on the tile's right face is
+drawn from half the badge's overhang right of the tile (9.3 px right of the disc's
+centre). So any end in the lower half of the face runs through the logo. Counted over
+the 54 harness drawings (the first and last point of each arrow path, within the disc
+or 2 px of it), 25 ends in 12 drawings sat under a badge, all on a tile's right face:
+marketplace_platform 6, video_conferencing_platform 4, observability_platform 3, two
+each in adtech, healthcare and ride_hailing, and one each in six others. No arrow ran
+through a disc elsewhere.
+
+Narrowing every router's port range on such a face made the review re-decide its layout
+bets: observability_platform shipped a much worse variant, and marketplace gained four
+crossings. So the fix runs on the chosen drawing alone, after every bet. The review's
+own finish of a candidate leaves it out, so no bet turns on it.
+
+The rule: on the finished drawing, an arrow end on a tile's right face within its
+badge's disc, or 2 px of it, slides up the face, and its end leg moves with it and stays
+straight. It goes to the nearest place where the disc's ring, 2 px of air and half an
+arrowhead (3.5 px) stay clear of the line: 25.1 px under the mark's top at the default
+sizes. It goes no higher than a pitch under the mark's top (the corner, section 57). It
+stays within the leg's own range, so the legs beside it keep their direction and a
+readable length. It also keeps a pitch from every other end on the faces it reaches. A
+straight arrow between two side faces is one leg, and it slides with both its ends. The
+move must also be clear, as for the corner slide: no box newly touched, no group border
+come nearer, no leg alongside within a lane, no new crossing. Otherwise the end stays
+where it is. `style::tile_badge` gives the disc as both renderers draw it, and
+`spread::slide_off_badges` runs in the review's finish for the chosen drawing.
+
+Over the 54 drawings, 3 of the 25 ends clear. These are marketplace's email-worker →
+Mailgun and video_conferencing's auth-service → Enterprise, straight arrows now level
+with the tile's middle, and adtech's pacing-controller, whose entry moves up 11 px.
+Only those three drawings change, each in one leg. Every total is unchanged (crossings
+194, bends 945, close pairs 14, zigzags 37); the arrow length grows 11 px, and two ends
+are no longer off-centre. 22 stay under the badge. In 18 of them another end is a pitch
+above on the same face: the face holds two ends 20 px apart about its middle, and the
+upper one sits where the lower one would need to go. In three (observability_platform)
+the leg beside the end would turn back or come under its readable length. In one
+(marketplace) every place in reach crosses another arrow or comes within a lane of one.
+Freeing those faces means moving more than one end, or a different port choice: a router
+change, which the bets react to. Test:
+`tests::an_arrow_keeps_off_a_tiles_badge` (rdg-render-svg, through the review: four
+badged tiles and a database; no arrow ends within a disc or 2 px of it. On HEAD the
+straight arrow from n0 to n1 left from under n0's badge).
+
+## 132. Code in a label keeps its own spacing (2026-12-25)
+
+A label or detail line may hold inline code in backticks, drawn in the theme's code face.
+In the SVG it showed spaces the source does not have: ``(`serde_yaml`)`` read as
+"( serde_yaml )", and ``(`node_styles` /`` as "( node_styles /". The cause was the
+writer, not the parser or the layout. Each styled run of a line is its own `<tspan>`,
+and the SVG writer indents its output, so a line break and an indent stood between two
+tspans. SVG draws that whitespace as one space. A first fix wrote the tspans as one run.
+That showed a second fault: librsvg drops a space at the start or end of an element's
+text, so ``(`petgraph` + FAS)`` became "(petgraph+ FAS)". Browsers keep it.
+
+The rule: a line's text is written as one run, with no whitespace between its pieces
+that the source does not have. A space at the edge of a styled piece goes outside its
+tspan, between the elements, where every renderer keeps it. The characters of each
+printed line are then the source line without its markup, in SVG and draw.io. The
+draw.io label was right already: its HTML puts the `<code>` run right beside its
+neighbours. Widths do not change. The size estimate (`strip_markdown_tokens`, and the
+inline icon's text width) counted the characters without the extra spaces already. Only
+the drawing changes.
+
+Of the 54 bundled drawings, 44 SVGs change, and only in where whitespace sits inside
+`<text>`. A plain line now reads `<text …><tspan>Created</tspan></text>` on one line, and
+an empty label drops its empty tspan. No .drawio changes, and every layout total is the
+same (crossings 194, bends 945, width 53812, height 58407). Only hld and lld show a
+difference you can see: every code span in their labels loses its stray spaces. Test:
+`tests::code_in_a_label_keeps_its_own_spacing`, in rdg-render-svg and rdg-render-drawio.
+The labels are ``(`serde_yaml`)``, ``a `b` c`` and ``(`petgraph` + FAS)``. Each printed line's
+characters, joined in order, are the source without backticks, and no tspan's text
+starts or ends with a space. On HEAD the SVG test failed: "(serde_yaml)" read as
+"\n    (\n    serde_yaml\n    )\n  ".
+
+## 133. An arrow reaches the mark it points at (2026-12-25)
+
+A node drawn as its logo (a brand store such as Postgres or Kafka, and in the one-ink
+themes any store with a brand, section 126) stands in a halo: a circle, or a square,
+`icon.node_size + 2 × icon.halo.padding` across (64 px by default), with the 48 px logo
+centred in it. The routers end arrows on the halo, so a line keeps clear of the logo's
+corners. The dark theme fills the halo with a plate (`icon.backdrop`), and there the
+arrow meets something. Every other built-in theme draws no plate, so the arrowhead
+stopped in the air, 8 px short of the logo's square and more short of its ink.
+
+Measured over the 54 harness drawings in `light` and `mono-light` (an arrow path's first
+and last point within 14 px of a 48 px logo's drawn square, the nested `<svg>`'s x, y,
+width and height), there were 309 such ends in 48 drawings: 255 heads and 54 tails.
+299 sat more than 1 px from the square, 232 of them 6 px or more (186 at exactly 8 px,
+on a side face's middle), and the mean was 6.5 px. The ends a little off a face's
+middle meet the circle nearer the square, 1 to 4 px away.
+
+Ending arrows on the logo's square as the outline the layout reads moved more than the
+ends. Labels sit on their legs, the compaction makes room for labels, and a leg 8 px
+longer moves its label 4 px: architecture, clickstream_pipeline and ml_training_pipeline
+came out 3 to 4 px wider or narrower. So the run-on is drawing only. The layout, its
+bets and the labels still see the halo.
+
+The rule: when a theme draws no plate on a logo's halo, an arrow end on the logo's side
+or top face runs on, straight along its end leg, to where that leg enters the logo's
+square. The arrow's tip, or its tail, then sits on the square's edge. An end under the
+caption (the bottom face) stays where it is, and so does an end whose leg misses the
+square, and every end in a theme with a plate. The square is the logo's viewBox as
+drawn. A mark can sit a little inside it (Kafka's does), and the line stops at the
+square, not at the mark's outline. `routing::run_on_to_logo` gives the point. The SVG
+moves its path's end there, and draw.io its `exitX`/`entryX` point, so both backends
+draw the same line.
+
+After: 305 of the 309 ends are on the square (0 px). In the crops looked at, no arrowhead overlaps a mark.
+Four stay on the halo, 5 to 11 px off. Their port is on a side face below the logo's
+span, so the leg passes under the square: youtube_architecture's lowest entry into
+video_blobs (in both themes), and one end each in marketplace_platform and
+observability_platform (mono-light). Every layout total is unchanged (crossings 194,
+bends 945, close pairs 14, width 53812, height 58407), as is every label. 22 bundled
+drawings change in their .svg and .drawio, and only in arrow end coordinates. Test:
+`tests::an_arrow_reaches_the_logo_it_points_at` (rdg-render-svg, through the review: a
+`postgres` store drawn as its logo in `light` and a database in `mono-light`, each with
+an arrow in and an arrow out; both ends lie within 1 px of the logo's square. On HEAD
+the arrow into the logo ended 8 px short of it).
+
+## 134. Every arrow of a list says what it does (2026-12-25)
+
+An arrow written with several nodes at one end (`from: [a, b, c]`, `to: [a, b]`) is one
+statement, "a, b and c register with the catalog", so its label was said once: on the
+member that still reaches the other end (the trunk), with every other member folded.
+That is right when the members are drawn as one trunk with branches. It was wrong when
+the bundle could not ladder them and they were drawn apart: the fold still kept only
+the first member's label, and the others carried no text, so they read as different,
+unnamed flows. data_mesh_domains' "register" and "land" (three sources in three domain
+boxes into the Platform box: the bundle finds no rung, so the arrows run apart) each
+printed once of three, and edge_cdn_delivery's "resolve" kept Browser's own arrow and
+left the Mobile/Partner/TV bus into GeoDNS, a second trunk of the same list, bare.
+
+The rule: a list's label is said once on each line it is drawn with. A member that
+joins a trunk (a junction or branch point on another member's line) says nothing; the
+trunk names it, on the stretch the bus is drawn heavy along (section 66). A member
+drawn to the other end by a line of its own says the label, unless its line runs along
+one that already does, from the shared node, for the label's length plus the bend and
+end clearances (the test of section 83): then it folds, and the kept label stands on
+the stretch they share. No merge is forced and no bend added; the members are drawn as
+the router left them, and only who says the label changes. Lines that run together
+keep one label (lld's "pass: clean", section 83, is untouched).
+
+A set the graph implied (two or more inheritance or realization arrows into one
+parent, the compiler's generalisation fans) is folded by the same rule. When the bundle is judged worse and dropped, each
+arrow keeps the label its author wrote: payment_class_diagram's WalletPayment now says
+"implements" as CreditCardPayment does.
+
+Counted over every labelled list in the bundled drawings (13 lists, members read from
+the .drawio: a member is bare when it has no text and no stretch along, or junction on,
+a labelled member's line): 7 bare members on HEAD (data_mesh_domains 2 + 2,
+edge_cdn_delivery 3), 0 after. Measured over the 54 harness drawings: one fixture
+differs, data_mesh_domains (the four new labels widen it 4 px and heighten it 14 px;
+close pairs 2 to 1, border hugs 0 to 1, crossings and bends unchanged). Totals:
+crossings 194, bends 945, zigzags 37 unchanged; close pairs 14 to 13; border hugs 7 to 8.
+Bundled drawings changed: data_mesh_domains, edge_cdn_delivery (one label, no layout
+move), payment_class_diagram (one label, no layout move).
+
+Not changed: three separate arrows with the same text into one node (marketplace's
+three "traces" into otel-collector) are a fan, not a list, and outside a state machine
+the fan still says its text once on its middle arrow (sections 28 and 104).
+
+Test: `test_every_arrow_of_a_list_says_what_it_does` (cli): `from: [a, b]` from two boxes
+into a third, drawn apart, prints "register" twice; the second list, which joins one
+trunk, prints "land" once. On HEAD "register" printed once.
 
 ## 135. A fragment guard sits on a plate, clear of activation bars (2026-12-24)
 

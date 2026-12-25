@@ -73,6 +73,16 @@ pub fn attach_point(nl: &NodeLayout, outline: crate::style::Outline, side: Side,
     // Inward depth from the bounding box to the outline.
     let depth = match (outline, side) {
         (Outline::Rect, _) => 0.0,
+        // From the box's face to the bar's (a label grows the box past it, docs section 116).
+        (Outline::Bar { thick, label }, _) => {
+            let (bar, _) = rdg_layout::bar_parts(nl, thick, label);
+            match side {
+                Side::Top => bar.y - nl.y,
+                Side::Bottom => (nl.y + nl.height) - (bar.y + bar.height),
+                Side::Left => bar.x - nl.x,
+                Side::Right => (nl.x + nl.width) - (bar.x + bar.width),
+            }
+        }
         (Outline::Pill, _) => {
             let r = crate::style::pill_radius(nl);
             let (along, lo, len) = match side {
@@ -125,6 +135,46 @@ pub fn caption_clearance(tokens: &DesignTokens) -> f64 {
     tokens.px(0.75)
 }
 
+/// Whether `n` is a start or end marker drawn with a caption under it (docs section 112).
+pub fn captioned_marker(compiled: &CompiledGraph, tokens: &DesignTokens, n: NodeIndex) -> bool {
+    crate::look::marker_shape(&compiled.graph[n].node_type).is_some() && matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Captioned { .. })
+}
+
+/// Whether an arrow end may sit on `side` of node `n`, whose other end is `other`
+/// (docs section 112). A captioned marker's bottom face lies under its caption: an arrow
+/// arriving there points at the words, with the mark it belongs to above them. Only an
+/// arrow leaving downward, along the flow (to a node whose middle lies below the box),
+/// starts there; every other end meets the mark. An icon tile's caption face is priced
+/// by the routers instead (`ortho.rs`), not ruled out.
+///
+/// A fork or join's bar takes an arrow leaving it on its downstream long face and one
+/// arriving on its upstream one, never on its short ends (docs sections 114 and 115).
+pub fn caption_end_ok(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, n: NodeIndex, side: Side, leaves: bool, other: NodeIndex) -> bool {
+    if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {
+        return side == bar_face(compiled, layout, tokens, n, leaves);
+    }
+    if side != Side::Bottom || !captioned_marker(compiled, tokens, n) {
+        return true;
+    }
+    let (a, b) = (&layout.positions[&n], &layout.positions[&other]);
+    leaves && b.y + b.height / 2.0 > a.y + a.height
+}
+
+/// The long face of bar `n` an arrow takes: the downstream one for an arrow leaving
+/// it, the upstream one for an arrow arriving (docs sections 114 and 115).
+fn bar_face(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens, n: NodeIndex, leaves: bool) -> Side {
+    let nl = match crate::style::outline_of(&compiled.graph[n], tokens) {
+        crate::style::Outline::Bar { thick, label } => rdg_layout::bar_parts(&layout.positions[&n], thick, label).0,
+        _ => layout.positions[&n].clone(),
+    };
+    match (nl.width >= nl.height, leaves) {
+        (true, true) => Side::Bottom,
+        (true, false) => Side::Top,
+        (false, true) => Side::Right,
+        (false, false) => Side::Left,
+    }
+}
+
 /// [`attach_point`] for node `idx` of `compiled`.
 pub fn node_attach_point(
     compiled: &CompiledGraph,
@@ -135,6 +185,40 @@ pub fn node_attach_point(
     tokens: &DesignTokens,
 ) -> (f64, f64) {
     attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac, caption_clearance(tokens))
+}
+
+/// Where a drawn arrow end meets the ink (docs section 133). A logo drawn with no plate
+/// stands in an empty halo, the outline the layout routes to, so the end leg runs on,
+/// straight, to the logo's square when it is headed into it. `end` is the end on the
+/// halo ([`node_attach_point`]) and `from` the leg's other end. An end under the caption
+/// (the bottom face) stays put, as does an end on any other node. Drawing only: the
+/// layout and its bets keep the halo.
+pub fn run_on_to_logo(compiled: &CompiledGraph, idx: NodeIndex, nl: &NodeLayout, side: Side, from: (f64, f64), end: (f64, f64), tokens: &DesignTokens) -> (f64, f64) {
+    let nd = &compiled.graph[idx];
+    let logo = nd.icon.is_some() && nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("icon");
+    if !logo || tokens.icon_halo_drawn || side == Side::Bottom {
+        return end;
+    }
+    let s = tokens.icon_node_size;
+    let (dx, dy) = crate::style::logo_offset(nl.width, s, tokens.icon_halo_size());
+    let u = (end.0 - from.0, end.1 - from.1);
+    // Where the ray `end + t u` (t >= 0) enters the square, slab by slab.
+    let (mut t_in, mut t_out) = (0.0_f64, f64::INFINITY);
+    for (p, u, lo) in [(end.0, u.0, nl.x + dx), (end.1, u.1, nl.y + dy)] {
+        if u.abs() < 1e-9 {
+            if p < lo || p > lo + s {
+                return end;
+            }
+            continue;
+        }
+        let (a, b) = ((lo - p) / u, (lo + s - p) / u);
+        t_in = t_in.max(a.min(b));
+        t_out = t_out.min(a.max(b));
+    }
+    if t_in > t_out {
+        return end;
+    }
+    (end.0 + t_in * u.0, end.1 + t_in * u.1)
 }
 
 /// How many ports fit on `side` of `nl` while keeping [`DesignTokens::min_port_pitch`]
@@ -424,7 +508,8 @@ pub fn compute_group_title_zones(
 
 /// Determines the exit side and entry side for an edge, evaluating Euclidean face distance
 /// as the starting candidate, while adjusting for geometric flow, obstacle avoidance,
-/// and container title banners.
+/// and container title banners. `bottom_ok` says whether the source's and the target's
+/// bottom face may take the end ([`caption_end_ok`]), unless the edge names a face.
 #[allow(clippy::too_many_arguments)]
 pub fn choose_edge_sides(
     src_nl: &NodeLayout,
@@ -437,6 +522,7 @@ pub fn choose_edge_sides(
     title_zones: &[GroupTitleZone],
     face_usage: &mut HashMap<(NodeIndex, Side), usize>,
     tokens: &DesignTokens,
+    bottom_ok: (bool, bool),
 ) -> (Side, Side) {
     let explicit_src = edge_data.source_port.as_deref().and_then(Side::parse);
     let explicit_dst = edge_data.target_port.as_deref().and_then(Side::parse);
@@ -474,12 +560,16 @@ pub fn choose_edge_sides(
             if es != s_side {
                 continue;
             }
+        } else if s_side == Side::Bottom && !bottom_ok.0 {
+            continue;
         }
         for &(d_side, d_pt) in &dst_faces {
             if let Some(ed) = explicit_dst {
                 if ed != d_side {
                     continue;
                 }
+            } else if d_side == Side::Bottom && !bottom_ok.1 {
+                continue;
             }
 
             let mut penalty = 0.0_f64;
@@ -720,7 +810,95 @@ pub fn plan_all_edge_routes(
     if !switches::no_comb() {
         crate::trunk::comb(compiled, layout, &mut plans, tokens);
     }
+    loop_self_edges(compiled, layout, &mut plans, tokens);
     plans
+}
+
+/// Every self-loop drawn as a small loop outside its node, at one of its corners (docs
+/// section 110): out of the left or right face a stub from the corner, a stub out,
+/// round, and in through the top or bottom face a stub from the corner, a stub clear of
+/// the box all the way (each end kept on its face's straight part). Of the four corners
+/// (the top ones only under a caption) the loop takes the one that meets no other node
+/// or group title and costs least: the drawing's `review::plan_score` with the loop
+/// there (crossings, group borders), plus a bend's price per other arrow's end on its two
+/// faces; a node's second loop takes another corner. Replaces whatever plan a self-loop
+/// had, so a pass that moved one can call it again.
+pub(crate) fn loop_self_edges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    let mut loops: Vec<EdgeIndex> = compiled.graph.edge_indices().filter(|&e| compiled.graph.edge_endpoints(e).is_some_and(|(a, b)| a == b)).collect();
+    if loops.is_empty() {
+        return;
+    }
+    loops.sort_by_key(|e| e.index());
+    for e in &loops {
+        plans.remove(e);
+    }
+    let titles = compute_group_title_zones(compiled, layout, tokens);
+    let d = tokens.stub_clearance();
+    let mut taken: Vec<(NodeIndex, Side, Side)> = Vec::new();
+    for e in loops {
+        let Some((n, _)) = compiled.graph.edge_endpoints(e) else { continue };
+        let Some(nl) = layout.positions.get(&n) else { continue };
+        let captioned = matches!(crate::style::outline_of(&compiled.graph[n], tokens), crate::style::Outline::Captioned { .. });
+        let mut best: Option<(f64, EdgeRoutingPlan)> = None;
+        for (side, cap) in [(Side::Right, Side::Top), (Side::Right, Side::Bottom), (Side::Left, Side::Top), (Side::Left, Side::Bottom)] {
+            if (captioned && cap == Side::Bottom) || taken.contains(&(n, side, cap)) {
+                continue;
+            }
+            // Along each face, a stub in from the corner, kept on the face's straight
+            // part (a table's side: the row or band its key names nearest there), on
+            // whole pixels like every other line once the snap has run.
+            let near = |face: Side, toward_far: bool| {
+                let (lo, hi) = crate::lineup::straight_range(compiled, n, face, nl, tokens);
+                let (start, len) = if matches!(face, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+                let want = if toward_far { start + len - d } else { start + d };
+                let at = if lo <= hi { want.clamp(lo, hi) } else { (lo + hi) / 2.0 };
+                crate::lineup::bound_places(compiled, e, n, face, nl, tokens)
+                    .and_then(|ps| ps.into_iter().min_by(|a, b| (a - at).abs().total_cmp(&(b - at).abs())))
+                    .unwrap_or(at)
+                    .round()
+            };
+            let at_side = near(side, cap == Side::Bottom);
+            let at_cap = near(cap, side == Side::Right);
+            let out_x = (if side == Side::Right { nl.x + nl.width + d } else { nl.x - d }).round();
+            let out_y = (if cap == Side::Top { nl.y - d } else { nl.y + nl.height + d }).round();
+            let plan = EdgeRoutingPlan {
+                src_side: side,
+                dst_side: cap,
+                exit_port: (at_side - nl.y) / nl.height,
+                entry_port: (at_cap - nl.x) / nl.width,
+                channel_y: out_y,
+                corridor_x: out_x,
+                waypoints: vec![(out_x, at_side), (out_x, out_y), (at_cap, out_y)],
+                corridor_bucket_size: 1,
+                searched: false,
+                junction: None,
+                start: None,
+            };
+            let (x0, x1) = (out_x.min(nl.x + nl.width / 2.0), out_x.max(nl.x + nl.width / 2.0));
+            let (y0, y1) = (out_y.min(nl.y + nl.height / 2.0), out_y.max(nl.y + nl.height / 2.0));
+            let meets = |(rx0, ry0, rx1, ry1): (f64, f64, f64, f64)| rx0 < x1 && x0 < rx1 && ry0 < y1 && y0 < ry1;
+            let blocked = layout.positions.iter().filter(|&(&m, o)| m != n && meets((o.x, o.y, o.x + o.width, o.y + o.height))).count()
+                + titles.iter().filter(|t| meets((t.min_x, t.min_y, t.max_x, t.max_y))).count();
+            // Everything the judge reads: crossings, group borders crossed or hugged.
+            plans.insert(e, plan.clone());
+            let judged = crate::review::plan_score(&crate::review::spacing_metrics(compiled, layout, plans, tokens), tokens);
+            plans.remove(&e);
+            // Other arrows' ends on the two faces.
+            let shared = plans
+                .iter()
+                .filter_map(|(o, p)| resolve_edge_layout(compiled, layout, *o).map(|(s, t, _, _)| (s, t, p)))
+                .map(|(s, t, p)| usize::from(s == n && [side, cap].contains(&p.src_side)) + usize::from(t == n && [side, cap].contains(&p.dst_side)))
+                .sum::<usize>();
+            let cost = 10.0 * crate::review::W_CROSSING * blocked as f64 + judged + crate::review::W_BEND * shared as f64;
+            if best.as_ref().is_none_or(|(c, _)| cost < *c) {
+                best = Some((cost, plan));
+            }
+        }
+        if let Some((_, plan)) = best {
+            taken.push((n, plan.src_side, plan.dst_side));
+            plans.insert(e, plan);
+        }
+    }
 }
 
 fn plan_all_edge_routes_unbundled(
@@ -838,6 +1016,10 @@ fn plan_all_edge_routes_legacy(
         else {
             continue;
         };
+        // A self-loop takes no port here: `loop_self_edges` draws it at a corner last.
+        if s_idx == d_idx {
+            continue;
+        }
         let edge_data = &compiled.graph[edge_idx];
         let src_id = &compiled.graph[s_idx].id;
         let dst_id = &compiled.graph[d_idx].id;
@@ -852,7 +1034,14 @@ fn plan_all_edge_routes_legacy(
             &title_zones,
             &mut face_usage,
             tokens,
+            (caption_end_ok(compiled, layout, tokens, s_idx, Side::Bottom, true, d_idx), caption_end_ok(compiled, layout, tokens, d_idx, Side::Bottom, false, s_idx)),
         );
+        // A bar's end goes on its downstream long face if it leaves, upstream if it
+        // arrives, unless the edge names the face (docs sections 114 and 115).
+        let on_bar = |n: NodeIndex, side: Side, leaves: bool, named: bool| {
+            if named || crate::look::marker_shape(&compiled.graph[n].node_type) != Some("bar") { side } else { bar_face(compiled, layout, tokens, n, leaves) }
+        };
+        let sides = (on_bar(s_idx, sides.0, true, edge_data.source_port.is_some()), on_bar(d_idx, sides.1, false, edge_data.target_port.is_some()));
         initial_sides.insert(edge_idx, sides);
     }
 
@@ -899,7 +1088,7 @@ fn plan_all_edge_routes_legacy(
 
     let mut exit_ports: HashMap<EdgeIndex, f64> = HashMap::new();
     let mut entry_ports: HashMap<EdgeIndex, f64> = HashMap::new();
-    for (_, mut edges) in face_groups {
+    for ((n, side), mut edges) in face_groups {
         edges.sort_by(|a, b| {
             a.key
                 .partial_cmp(&b.key)
@@ -914,7 +1103,31 @@ fn plan_all_edge_routes_legacy(
             (true, false) => (0.1, 0.9),
             _ => (0.2, 0.8),
         };
-        let assigned = canonical_port_fractions(edges.len(), lo, hi);
+        let mut assigned = canonical_port_fractions(edges.len(), lo, hi);
+        // Ends that carry text stand their room apart (docs section 117): where the even
+        // spread leaves two of them closer, the face's ends pack about its middle, each
+        // gap the pitch or the two texts' room, shrunk to the range if need be.
+        let horizontal = matches!(side, Side::Top | Side::Bottom);
+        let len = if horizontal { layout.positions[&n].width } else { layout.positions[&n].height };
+        let rooms: Vec<f64> = edges.iter().map(|fe| rdg_layout::end_text_room(compiled, fe.edge_idx, n, horizontal, tokens)).collect();
+        let gaps: Vec<f64> = rooms.windows(2).map(|r| rdg_layout::end_pitch(tokens.min_port_pitch(), r[0], r[1], edges.len()) / len).collect();
+        if assigned.windows(2).zip(&gaps).any(|(w, g)| w[1] - w[0] < g - 1e-9) {
+            let span: f64 = gaps.iter().sum();
+            let scale = ((hi - lo) / span).min(1.0);
+            let start = (lo + hi) / 2.0 - span * scale / 2.0;
+            assigned = std::iter::once(start).chain(gaps.iter().scan(start, |at, g| { *at += g * scale; Some(*at) })).collect();
+        }
+        // A bar spans the nodes it meets (docs section 115): each end in line with its
+        // other node, while those stand a port pitch apart.
+        if crate::look::marker_shape(&compiled.graph[n].node_type) == Some("bar") {
+            let nl = &layout.positions[&n];
+            let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+            let (lo, hi) = crate::ortho::port_range(&crate::style::outline_of(&compiled.graph[n], tokens), side, nl);
+            let in_line: Vec<f64> = edges.iter().map(|e| ((e.key - start) / len).clamp(lo, hi)).collect();
+            if in_line.windows(2).all(|w| (w[1] - w[0]) * len >= tokens.min_port_pitch()) {
+                assigned = in_line;
+            }
+        }
         for (fe, port) in edges.into_iter().zip(assigned) {
             if fe.is_exit {
                 exit_ports.insert(fe.edge_idx, port);
@@ -2452,6 +2665,86 @@ fn compute_edge_waypoints_astar_with_clearance(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_self_loop_is_drawn_outside_its_node_at_a_corner_of_its_own() {
+        let yaml = "diagram_type: state\nnodes:\n  - {id: s0, type: start}\n  - {id: idle, label: Idle, type: state}\n  - {id: busy, label: Busy, type: state}\n  - {id: s1, type: end}\nedges:\n  - {from: s0, to: idle}\n  - {from: idle, to: busy, label: request}\n  - {from: busy, to: busy, label: retry}\n  - {from: busy, to: busy, label: tick}\n  - {from: busy, to: idle, label: done}\n  - {from: idle, to: s1, label: stop}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let loops: Vec<EdgeIndex> = compiled.graph.edge_indices().filter(|&e| compiled.graph.edge_endpoints(e).is_some_and(|(a, b)| a == b)).collect();
+        assert_eq!(loops.len(), 2);
+        let mut corners = Vec::new();
+        for e in loops {
+            let plan = &r.edge_plans[&e];
+            let (n, _) = compiled.graph.edge_endpoints(e).unwrap();
+            let nl = &r.layout.positions[&n];
+            let pts = edge_full_path(&compiled, &r.layout, e, plan).unwrap();
+            // Both ends on the faces the plan names.
+            for (p, side) in [(pts[0], plan.src_side), (pts[pts.len() - 1], plan.dst_side)] {
+                let on = match side {
+                    Side::Left => (p.0 - nl.x).abs() < 0.5,
+                    Side::Right => (p.0 - nl.x - nl.width).abs() < 0.5,
+                    Side::Top => (p.1 - nl.y).abs() < 0.5,
+                    Side::Bottom => (p.1 - nl.y - nl.height).abs() < 0.5,
+                };
+                assert!(on && p.0 >= nl.x - 0.5 && p.0 <= nl.x + nl.width + 0.5 && p.1 >= nl.y - 0.5 && p.1 <= nl.y + nl.height + 0.5, "{p:?} not on the {side:?} face of {nl:?}");
+            }
+            // No leg enters the box beyond its faces.
+            for w in pts.windows(2) {
+                let (x0, x1, y0, y1) = (w[0].0.min(w[1].0), w[0].0.max(w[1].0), w[0].1.min(w[1].1), w[0].1.max(w[1].1));
+                let inside = x1 > nl.x + 0.5 && x0 < nl.x + nl.width - 0.5 && y1 > nl.y + 0.5 && y0 < nl.y + nl.height - 0.5;
+                assert!(!inside, "leg {w:?} runs through {nl:?}: {pts:?}");
+            }
+            corners.push((plan.src_side, plan.dst_side));
+        }
+        assert_ne!(corners[0], corners[1], "two loops on one corner");
+    }
+
+    #[test]
+    fn an_arrow_fed_from_below_meets_an_end_marker_on_its_mark() {
+        // An end marker ranked above its last step: that arrow arrives from under the caption.
+        let flow = "diagram_type: flowchart\nnodes:\n  - {id: start, label: Begin, type: start}\n  - {id: a, label: Validate, type: function}\n  - {id: b, label: Persist, type: function}\n  - {id: done, label: Finished, type: end, rank: 2}\n  - {id: audit, label: Write audit trail, type: function, rank: 4}\n  - {id: c, label: Notify, type: function}\nedges:\n  - {from: start, to: a}\n  - {from: a, to: b}\n  - {from: b, to: c}\n  - {from: c, to: audit}\n  - {from: audit, to: done}\n  - {from: b, to: done}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(flow).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let captioned = |n: NodeIndex| matches!(crate::style::outline_of(&compiled.graph[n], &config.tokens), crate::style::Outline::Captioned { .. });
+        for (&e, plan) in &r.edge_plans {
+            let (s, d, sl, dl) = resolve_edge_layout(&compiled, &r.layout, e).unwrap();
+            let (sn, dn) = (&compiled.graph[s].id, &compiled.graph[d].id);
+            assert!(plan.junction.is_some() || !(captioned(d) && plan.dst_side == Side::Bottom), "{sn} -> {dn} arrives under {dn}'s caption");
+            let down = dl.y + dl.height / 2.0 > sl.y + sl.height;
+            assert!(plan.start.is_some() || !(captioned(s) && plan.src_side == Side::Bottom) || down, "{sn} -> {dn} leaves {sn}'s caption against the flow");
+        }
+    }
+
+    #[test]
+    fn a_forks_bar_spans_its_branches_and_each_drops_straight_into_its_state() {
+        use petgraph::visit::EdgeRef;
+        let yaml = "diagram_type: state\nnodes:\n  - {id: s, type: start}\n  - {id: a, label: Received, type: state}\n  - {id: f, type: fork}\n  - {id: b1, label: Check stock, type: state}\n  - {id: b2, label: Charge card, type: state}\n  - {id: b3, label: Notify customer, type: state}\n  - {id: b4, label: Log audit, type: state}\n  - {id: j, type: join}\n  - {id: done, label: Done, type: state}\nedges:\n  - {from: s, to: a}\n  - {from: a, to: f}\n  - {from: f, to: b1}\n  - {from: f, to: b2}\n  - {from: f, to: b3}\n  - {from: f, to: b4}\n  - {from: b1, to: j}\n  - {from: b2, to: j}\n  - {from: b3, to: j}\n  - {from: b4, to: j}\n  - {from: j, to: done}\n";
+        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = rdg_layout::LayoutConfig::default();
+        let decision = rdg_dispatch::dispatch(&rdg_dispatch::analyze(&compiled, &config.tokens), &config.tokens);
+        let r = crate::review::compute_reviewed_layout(&compiled, &config, config.tokens.max_review_passes, &decision).unwrap();
+        let centre = |n: NodeIndex| r.layout.positions[&n].x + r.layout.positions[&n].width / 2.0;
+        for (bar, out) in [("f", true), ("j", false)] {
+            let b = compiled.node_map[bar];
+            let bl = &r.layout.positions[&b];
+            let dir = if out { petgraph::Direction::Outgoing } else { petgraph::Direction::Incoming };
+            let mut centres = Vec::new();
+            for e in compiled.graph.edges_directed(b, dir) {
+                let other = if out { e.target() } else { e.source() };
+                centres.push(centre(other));
+                let pts = edge_full_path(&compiled, &r.layout, e.id(), &r.edge_plans[&e.id()]).unwrap();
+                assert!(pts.len() == 2 && (pts[0].0 - pts[1].0).abs() < 0.5, "{bar} <-> {}: not a straight drop: {pts:?}", compiled.graph[other].id);
+                assert!((pts[0].0 - centre(other)).abs() < 0.5, "{bar} <-> {}: off the state's middle: {pts:?}", compiled.graph[other].id);
+            }
+            let (lo, hi) = centres.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, z), &c| (a.min(c), z.max(c)));
+            assert!(bl.x < lo && bl.x + bl.width > hi, "bar {bar} {bl:?} does not span {lo}..{hi}");
+        }
+    }
 
     #[test]
     fn test_nearest_clear_position_no_obstacles_returns_target() {

@@ -90,7 +90,7 @@ pub(crate) fn fold_strip(
     // Only top-to-bottom strips fold: columns of a downward flow read like text,
     // while a left-to-right strip folded into bands either drags a ribbon of arrows
     // back across the page or loops its hops round the outside.
-    if tiers.len() < FOLD_MIN_TIERS || lr || !config.fold {
+    if tiers.len() < FOLD_MIN_TIERS || lr || config.fold == rdg_schema::Fold::Straight {
         return hints;
     }
     // (main, cross) extents of a tier: along the flow and across it.

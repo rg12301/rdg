@@ -90,6 +90,9 @@ pub struct DesignTokens {
     pub tile_badge_size: f64,
     /// Whether that halo is a circle (else a square).
     pub icon_halo_circle: bool,
+    /// Whether the halo is drawn, as a plate behind the logo (the theme's
+    /// `icon.backdrop`); else arrows run on to the logo itself (docs section 133).
+    pub icon_halo_drawn: bool,
     /// Edge labels longer than this wrap onto two lines.
     pub edge_label_wrap_chars: usize,
     /// A group title longer than this (in characters) is split onto two balanced
@@ -308,6 +311,7 @@ impl Default for DesignTokens {
             tile_size: 44.0,
             tile_badge_size: 18.0,
             icon_halo_circle: true,
+            icon_halo_drawn: false,
             edge_label_wrap_chars: 22,
             group_title_wrap_chars: 27,
             seq_participant_gap: 32.0,
@@ -524,6 +528,21 @@ impl DesignTokens {
     }
     pub fn choice_marker_size(&self) -> f64 {
         self.px(self.choice_marker_units)
+    }
+    /// A junction's dot: smaller than the initial state's (docs section 114).
+    pub fn junction_marker_size(&self) -> f64 {
+        self.px(2.0)
+    }
+    /// A history pseudo-state's ring, wide enough for "H*" inside.
+    pub fn history_marker_size(&self) -> f64 {
+        self.px(3.5)
+    }
+    pub fn terminate_marker_size(&self) -> f64 {
+        self.px(3.0)
+    }
+    /// Thickness of a fork or join's synchronisation bar.
+    pub fn bar_thickness(&self) -> f64 {
+        self.px(0.75)
     }
 }
 
