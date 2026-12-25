@@ -834,17 +834,13 @@ pub(crate) fn draw_node(
         }
         "cylinder" => {
             let (rx, rh) = (nl.width / 2.0, theme.node.cylinder_cap);
-            let body = format!(
-                "M {x:.1} {t:.1} L {x:.1} {b:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {b:.1} L {r:.1} {t:.1} Z",
-                x = nl.x,
-                t = nl.y + rh,
-                b = nl.y + nl.height - rh,
-                r = nl.x + nl.width
-            );
+            let (x, r, t, b) = (nl.x, nl.x + nl.width, nl.y + rh, nl.y + nl.height - rh);
+            // The body closes along the lid's back edge, so one fill covers lid and body and
+            // no stroke crosses the lid.
+            let body = format!("M {x:.1} {t:.1} L {x:.1} {b:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {b:.1} L {r:.1} {t:.1} A {rx:.1} {rh:.1} 0 0 0 {x:.1} {t:.1} Z");
             el(w, "path", &paint(&[("d", body)]))?;
-            let mut cap = vec![("cx", f1(cx)), ("cy", f1(nl.y + rh)), ("rx", f1(rx)), ("ry", f1(rh))];
-            cap.extend([("fill", look.fill.clone()), ("fill-opacity", format!("{:.3}", look.fill_opacity)), ("stroke", look.stroke.clone()), ("stroke-width", f1(look.stroke_width))]);
-            el(w, "ellipse", &cap)?;
+            let front = format!("M {x:.1} {t:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {t:.1}");
+            el(w, "path", &[("d", front), ("fill", "none".into()), ("stroke", look.stroke.clone()), ("stroke-width", f1(look.stroke_width))])?;
         }
         "tile" => {
             let size = tokens.tile_size;
@@ -1452,7 +1448,48 @@ mod tests {
         let xml = render(&payload_with_types(&[("n1", "database")]), "classic");
         assert!(xml.contains("url(#card-shadow)"));
         assert!(!render(&payload_with_types(&[("n1", "database")]), "light").contains("url(#card-shadow)"));
-        assert!(xml.contains("<ellipse"));
+        assert!(xml.contains(" A "), "the cylinder's curves");
+    }
+
+    #[test]
+    fn a_cylinders_lid_is_a_whole_ellipse_with_no_line_across_it() {
+        // The mono themes draw a plain database as a bare logo, so the shape is asked for.
+        let mut payload = payload_with_types(&[("n1", "database")]);
+        payload.nodes[0].shape = Some("cylinder".into());
+        for theme in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            let svg = render(&payload, theme);
+            // Every stroked path with a curve, as (is a line, from, to), a `Z` as the line it draws.
+            let mut segments = Vec::new();
+            for tag in svg.split("<path").skip(1).filter_map(|c| c.split("/>").next()) {
+                let d = attr(tag, "d").unwrap();
+                if !d.contains(" A ") || attr(tag, "stroke").is_none_or(|s| s == "none") {
+                    continue;
+                }
+                let (mut words, mut start, mut at) = (d.split_whitespace(), (0.0, 0.0), (0.0, 0.0));
+                while let Some(cmd) = words.next() {
+                    let mut take = |n: usize| -> Vec<f64> { words.by_ref().take(n).map(|v| v.parse().unwrap()).collect() };
+                    let to = match cmd {
+                        "M" | "L" => take(2),
+                        "A" => take(7)[5..].to_vec(),
+                        "Z" => vec![start.0, start.1],
+                        other => panic!("path command {other}: {d}"),
+                    };
+                    let to = (to[0], to[1]);
+                    if cmd == "M" {
+                        start = to;
+                    } else if to != at {
+                        segments.push((cmd != "A", at, to));
+                    }
+                    at = to;
+                }
+            }
+            // The lid's centre line is where the sides end at the top.
+            let lid = segments.iter().map(|s| s.1.1).fold(f64::INFINITY, f64::min);
+            let on_lid = |line: bool| segments.iter().filter(|(l, a, b)| *l == line && a.1 == lid && b.1 == lid).count();
+            assert_eq!(on_lid(true), 0, "{theme}: a line crosses the lid: {segments:?}");
+            assert_eq!(on_lid(false), 2, "{theme}: the lid's back and front edges: {segments:?}");
+            assert_eq!(svg.matches("fill-opacity=").count(), 1, "{theme}: one fill, so no tint step at the lid: {svg}");
+        }
     }
 
     #[test]

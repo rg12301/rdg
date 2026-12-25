@@ -9126,3 +9126,37 @@ byte for byte. Both writers draw the same scene, so draw.io shows the same place
 Tests: `in_mono_a_sankeys_labels_leave_its_hatched_bands_in_sight`,
 `a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers` (rdg-chart).
 Example: `sankey_cloud_cost_allocation`.
+
+## 402. A cylinder's lid is a whole ellipse with no line across it (2026-12-25)
+
+A database drawn as a cylinder had a straight stroke across the middle of its lid, so the
+lid looked like a coin with a line through it. The lower half of the lid was also darker
+than the upper half. Both showed in the light and dark themes.
+
+The body was a closed path whose top edge ran straight from side to side, at the height of
+the lid's centre. Closing the path stroked that edge. The lid was a second shape drawn over
+it with the same see-through fill, so the stroke showed through, and the half of the lid
+that lay over the body took the tint twice.
+
+The rule now: a cylinder strokes only what a real one shows, which is its two sides, its
+bottom curve and the whole lid. The body's path closes along the back edge of the lid, so
+one fill covers the lid and the body in one even tint. The front edge of the lid is a
+second path with a stroke and no fill. draw.io's own cylinder shape is built the same way,
+so the two outputs now match.
+
+| One cylinder | before | after |
+|---|---|---|
+| straight strokes across the lid | 1 | 0 |
+| filled shapes | 2 | 1 |
+| tints inside the lid (light, dark) | 2 | 1 |
+
+The classic theme had the same stroke, hidden by its solid lid. The mono themes draw a plain
+database as a bare logo; with `shape: cylinder` they draw a solid one, which hid the stroke
+too. All five themes now follow the rule, so a custom theme with a see-through fill is safe.
+
+Limits: the lid has the same tint as the body, so only its outline sets it apart. The
+node's size, its outline for arrow ends and the depth of the lid (`node.cylinder_cap`) are
+unchanged: every arrow ends where it did. The draw.io file is unchanged.
+
+Tests: `a_cylinders_lid_is_a_whole_ellipse_with_no_line_across_it` (rdg-render-svg).
+Example: `hld`.

@@ -38,6 +38,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the end columns sit outside their bars and middle ones inside a plain ribbon, in place
     of grey plates over the flow; a label with no such place keeps a plate one line tall.
     It shows in `mono-light` and `mono-dark`, where these charts get wider; docs section 401.
+  - *A cylinder's lid is a whole ellipse with no line across it*: a database's cylinder no
+    longer shows a straight stroke through the middle of its lid, nor a lid that is half
+    darker than the other half. Seen in the light and dark themes, for example in
+    `docs/hld.yaml`; docs section 402.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
