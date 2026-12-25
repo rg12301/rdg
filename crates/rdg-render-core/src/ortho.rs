@@ -412,6 +412,42 @@ impl PartialOrd for Open {
     }
 }
 
+/// The best way found so far into one search state (grid point and heading).
+#[derive(Clone, Copy)]
+struct Visit {
+    best: f64,
+    parent: u32,
+    origin: u16,
+}
+
+/// The states of `Router::search`, kept from one search to the next: a search visits a
+/// fraction of the grid, so the next one resets only the states the last one reached.
+struct Visits {
+    states: Vec<Visit>,
+    reached: Vec<u32>,
+}
+
+impl Visits {
+    const UNSEEN: Visit = Visit { best: f64::INFINITY, parent: u32::MAX, origin: u16::MAX };
+
+    fn new(grid: &Grid) -> Self {
+        Visits { states: vec![Self::UNSEEN; grid.xs.len() * grid.ys.len() * 4], reached: Vec::new() }
+    }
+
+    fn reset(&mut self) {
+        for s in self.reached.drain(..) {
+            self.states[s as usize] = Self::UNSEEN;
+        }
+    }
+
+    fn set(&mut self, s: usize, v: Visit) {
+        if self.states[s].best == f64::INFINITY {
+            self.reached.push(s as u32);
+        }
+        self.states[s] = v;
+    }
+}
+
 /// What one route must respect besides the grid: the other routes' occupancy, the
 /// groups its ends are in (`src_groups` the source's alone), its own two end boxes (a
 /// route leaving a face naturally runs beside its own node for a moment, which is not
@@ -615,7 +651,7 @@ impl Router<'_> {
     /// A* from any `srcs` pin to any `dsts` pin. `None` when unreachable. `strict`:
     /// containers neither end is in are obstacles except along their public corridors
     /// (`Grid::foreign_v` / `foreign_h`).
-    fn search(&self, srcs: &[Pin], dsts: &[Pin], c: &Constraints, strict: bool) -> Option<Route> {
+    fn search(&self, srcs: &[Pin], dsts: &[Pin], c: &Constraints, strict: bool, visits: &mut Visits) -> Option<Route> {
         let Constraints { occ, own_groups, .. } = *c;
         let g = &self.grid;
         // Without a goal the heuristic is infinite everywhere, and the heap's depth
@@ -624,22 +660,13 @@ impl Router<'_> {
             return None;
         }
         let (nx, ny) = (g.xs.len(), g.ys.len());
-        let n_states = nx * ny * 4;
-        let mut best = vec![f64::INFINITY; n_states];
-        let mut parent: Vec<u32> = vec![u32::MAX; n_states];
-        let mut origin: Vec<u16> = vec![u16::MAX; n_states];
+        visits.reset();
         let mut heap = BinaryHeap::new();
 
-        // Terminal lookup: grid point -> (pin index, inward direction).
-        let mut goal: HashMap<usize, Vec<usize>> = HashMap::new();
-        for (k, p) in dsts.iter().enumerate() {
-            goal.entry(g.id(p.grid.0, p.grid.1)).or_default().push(k);
-        }
+        let goals: Vec<Pt> = dsts.iter().map(|p| g.pt(p.grid.0, p.grid.1)).collect();
         let h = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
-            dsts.iter()
-                .map(|p| (x - g.xs[p.grid.0]).abs() + (y - g.ys[p.grid.1]).abs())
-                .fold(f64::INFINITY, f64::min)
+            goals.iter().map(|&(gx, gy)| (x - gx).abs() + (y - gy).abs()).fold(f64::INFINITY, f64::min)
         };
         let state = |i: usize, j: usize, d: Dir| (g.id(i, j)) * 4 + d as usize;
 
@@ -657,16 +684,16 @@ impl Router<'_> {
             let taken = occ.ports_near(p, self.pitch) as f64 * W_PORT_TAKEN;
             let s = state(p.grid.0, p.grid.1, d);
             let cost = p.cost + taken;
-            if cost < best[s] {
-                best[s] = cost;
-                origin[s] = k as u16;
+            if cost < visits.states[s].best {
+                visits.set(s, Visit { best: cost, parent: u32::MAX, origin: k as u16 });
                 heap.push(Open { f: cost + h(p.grid.0, p.grid.1), g: cost, state: s });
             }
         }
 
         let mut done: Option<(f64, usize, usize)> = None; // (total, state, dst pin)
         while let Some(Open { f, g: gc, state: s }) = heap.pop() {
-            if gc > best[s] + 1e-9 {
+            let Visit { best, origin, .. } = visits.states[s];
+            if gc > best + 1e-9 {
                 continue;
             }
             if done.is_some_and(|(t, _, _)| f >= t - 1e-9) {
@@ -677,19 +704,16 @@ impl Router<'_> {
             let (i, j) = (cell % nx, cell / nx);
             let here = cell;
 
-            if let Some(pins) = goal.get(&cell) {
-                for &k in pins {
-                    let p = &dsts[k];
-                    let inward = Dir::out_of(p.side).opposite();
-                    if d == inward.opposite() {
-                        continue;
-                    }
-                    let pitch = if c.join == Some(p.side) { self.pitch / 2.0 } else { self.pitch };
-                    let taken = occ.ports_near(p, pitch) as f64 * W_PORT_TAKEN;
-                    let total = gc + p.cost + taken + if d != inward { W_BEND } else { 0.0 };
-                    if done.is_none_or(|(t, _, _)| total < t - 1e-9) {
-                        done = Some((total, s, k));
-                    }
+            for (k, p) in dsts.iter().enumerate().filter(|(_, p)| p.grid == (i, j)) {
+                let inward = Dir::out_of(p.side).opposite();
+                if d == inward.opposite() {
+                    continue;
+                }
+                let pitch = if c.join == Some(p.side) { self.pitch / 2.0 } else { self.pitch };
+                let taken = occ.ports_near(p, pitch) as f64 * W_PORT_TAKEN;
+                let total = gc + p.cost + taken + if d != inward { W_BEND } else { 0.0 };
+                if done.is_none_or(|(t, _, _)| total < t - 1e-9) {
+                    done = Some((total, s, k));
                 }
             }
 
@@ -720,10 +744,8 @@ impl Router<'_> {
                 }
                 let ns = state(ni, nj, nd);
                 let ng = gc + self.step_cost((i, j), (ni, nj), d, nd, c).total();
-                if ng < best[ns] - 1e-9 {
-                    best[ns] = ng;
-                    parent[ns] = s as u32;
-                    origin[ns] = origin[s];
+                if ng < visits.states[ns].best - 1e-9 {
+                    visits.set(ns, Visit { best: ng, parent: s as u32, origin });
                     heap.push(Open { f: ng + h(ni, nj), g: ng, state: ns });
                 }
             }
@@ -735,14 +757,15 @@ impl Router<'_> {
         loop {
             let cell = s / 4;
             cells.push((cell % nx, cell / nx));
-            if parent[s] == u32::MAX {
+            let parent = visits.states[s].parent;
+            if parent == u32::MAX {
                 break;
             }
-            s = parent[s] as usize;
+            s = parent as usize;
         }
         cells.reverse();
         cells.dedup();
-        let src = srcs[origin[end] as usize];
+        let src = srcs[visits.states[end].origin as usize];
         Some(Route { cells, src, dst: dsts[k] })
     }
 }
@@ -1330,6 +1353,7 @@ pub fn route_orthogonal_with(
         apply(&mut occ, &router.grid, &Route { cells, src, dst }, 1);
     }
     let mut routes: HashMap<EdgeIndex, Route> = HashMap::new();
+    let mut visits = Visits::new(&router.grid);
     for round in 0..=REROUTE_ROUNDS {
         for &(e, s, d) in &todo {
             if round > 0 {
@@ -1377,11 +1401,11 @@ pub fn route_orthogonal_with(
             let lane = layout.lane_hints.get(&e).copied();
             let join = crate::routing::captioned_marker(compiled, tokens, d).then_some(if tb { Side::Top } else { Side::Left });
             let c = Constraints { occ: &occ, own_groups, src_groups, both_groups, own: &own, away, lane, join };
-            let found = router.search(&src_pins, &dst_pins, &c, true).or_else(|| {
+            let found = router.search(&src_pins, &dst_pins, &c, true, &mut visits).or_else(|| {
                 if switches::debug(Topic::Ortho) {
                     eprintln!("ortho {} -> {}: no route clear of foreign containers, relaxing", compiled.graph[s].id, compiled.graph[d].id);
                 }
-                router.search(&src_pins, &dst_pins, &c, false)
+                router.search(&src_pins, &dst_pins, &c, false, &mut visits)
             });
             if let Some(r) = found {
                 if round == REROUTE_ROUNDS && switches::debug_is(Topic::Ortho, "costs") {
