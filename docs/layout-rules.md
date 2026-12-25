@@ -9140,3 +9140,41 @@ effect off all outputs are byte-identical. Highlight with flow grows by 870 byte
 Tests: `interactive_arrows_move_by_css_animations_that_reach_raised_copies`,
 `interactive_flow_marches_every_dashed_stroke_towards_its_head`,
 `interactive_steps_play_the_badges_in_reading_order` (rdg-render-svg).
+
+## 501. An icon's drawing is written once per SVG (2026-12-25)
+
+A logo or glyph used to be copied into the SVG at every node, badge, group title, table row
+and legend row that shows it. Over the 100 bundled drawings icons were 52 % of all SVG bytes,
+and 23 % of all bytes were second and later copies of an icon already in the same file
+(marketplace_platform: 72 KB of 150).
+
+Now each distinct drawing is one `<symbol>` at the end of the file's `<defs>`, in the order
+first used, and each place that shows it is a `<use class="node-tech-icon">` with its x, y,
+width and height, referenced by `xlink:href`, which older renderers need (the root declares
+the namespace). A symbol keeps the aspect ratio the same way the nested `<svg>` did, so the
+picture is the same.
+
+The symbol's id is `rdg-` and the FNV-1a hash of the drawing (what the icon's key and style
+resolve to), so it does not depend on the order of the nodes, one icon in two inks is two
+symbols, aliases of one drawing share one, and two files inlined in one page share an id only
+for the same drawing. Ids inside the drawing (gradients, clip paths, the one-ink filter) take
+the symbol's id as prefix. An icon used once is a symbol too: one rule, for a few bytes
+(custom_style, whose icons barely repeat, grows by 486).
+
+In an interactive file the hidden original of a raised item (section 300) also gets
+`.rdg-up use{opacity:0}`: shapes behind a `<use>` that set their own fill or stroke opacity
+(elixir, memcached, argocd, firebase, supabase) are out of reach of the rule that hides the
+rest, and `opacity` keeps the pointer events, so hovering still works. The rule is 36 bytes
+in every interactive file.
+
+The draw.io output does not change.
+
+Measured on the 100 drawings: plain SVG 3,124,017 to 2,469,947 bytes (20.9 % less; gzip 4.3 %
+less), interactive 4,666,477 to 4,021,679 (13.8 % less; gzip 3.0 % less). marketplace_platform
+150,126 to 83,437, ride_hailing_platform 159,847 to 94,435, adtech_realtime_bidding 120,827 to
+63,648. Rasterised at twice the size (rsvg-convert), no pixel differs in any of the 200 files,
+light theme; dark and the one-ink themes were compared on six icon-heavy drawings, also with
+no pixel different. Every .drawio is byte-identical.
+
+Tests: `an_icon_is_drawn_once_and_shown_by_reference`, `no_two_icon_drawings_share_an_id`,
+`a_symbols_inner_ids_take_its_id`.

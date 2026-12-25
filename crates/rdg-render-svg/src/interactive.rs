@@ -216,8 +216,10 @@ const STYLE: &str = "\
 // takes one (nothing in it may set `pointer-events` itself). The rule is scoped by
 // the root id, which the copy (a clone in its own shadow tree) has no ancestor of, so the
 // copy is drawn as at rest. Fill and stroke opacity, not `opacity`: that one eases, and
-// the original would blink back in when the copy goes.
-const RAISE: &str = "#@@ .rdg-up,#@@ .rdg-up *{fill-opacity:0;stroke-opacity:0}";
+// the original would blink back in when the copy goes. An icon's shapes stand behind a
+// `<use>`, out of the rule's reach where they set their own fill opacity, so the `<use>`
+// (which nothing eases) takes `opacity`.
+const RAISE: &str = "#@@ .rdg-up,#@@ .rdg-up *{fill-opacity:0;stroke-opacity:0}#@@ .rdg-up use{opacity:0}";
 
 // Flow: dashes march one period per 0.8 s from each stroke's anchored phase (`--o`)
 // towards its head (`--p` carries the direction). CSS only, so it plays in `<img>` too.

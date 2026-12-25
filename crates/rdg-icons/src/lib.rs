@@ -380,8 +380,8 @@ fn split_svg(doc: &str) -> (String, &str) {
     (vb, &doc[open_end..close])
 }
 
-/// Prefixes every `id` (and its `#id` references) so several copies of one icon can
-/// share an SVG document without their gradients/clip paths colliding.
+/// Prefixes every `id` (and its `#id` references) so several icons can share an SVG
+/// document without their gradients/clip paths colliding.
 fn prefix_ids(markup: &str, prefix: &str) -> String {
     let mut out = markup.replace("id=\"", &format!("id=\"{prefix}"));
     out = out.replace("url(#", &format!("url(#{prefix}"));
@@ -396,15 +396,11 @@ pub fn icon_as_data_uri(key: &str, style: IconStyle) -> Option<String> {
     Some(format!("data:image/svg+xml;base64,{b64}"))
 }
 
-/// The icon as a nested `<svg>` element at `(x, y)`, `size` px square, for embedding in
-/// an SVG document; `id_prefix` must be unique per embedded copy.
-pub fn render_icon_svg(key: &str, style: IconStyle, x: f64, y: f64, size: f64, id_prefix: &str) -> Option<String> {
-    let doc = icon_document(key, style)?;
-    let (vb, inner) = split_svg(&doc);
-    Some(format!(
-        r#"<svg class="node-tech-icon" x="{x:.1}" y="{y:.1}" width="{size:.1}" height="{size:.1}" viewBox="{vb}" preserveAspectRatio="xMidYMid meet">{}</svg>"#,
-        prefix_ids(inner, id_prefix)
-    ))
+/// An [`icon_document`] as a `<symbol>` for an SVG file's `<defs>`, drawn by `<use>`;
+/// `id` must be unique per icon drawing in the file (the inner ids take it as prefix).
+pub fn icon_symbol(doc: &str, id: &str) -> String {
+    let (vb, inner) = split_svg(doc);
+    format!(r#"<symbol id="{id}" viewBox="{vb}">{}</symbol>"#, prefix_ids(inner, &format!("{id}-")))
 }
 
 // ---------------------------------------------------------------------------
@@ -695,12 +691,11 @@ mod tests {
     }
 
     #[test]
-    fn inline_icons_get_unique_ids() {
-        let a = render_icon_svg("kubernetes", IconStyle::Color, 0.0, 0.0, 20.0, "n1-").unwrap();
-        assert!(a.starts_with("<svg class=\"node-tech-icon\" x=\"0.0\""));
-        if a.contains("id=\"") {
-            assert!(a.contains("id=\"n1-"));
-        }
+    fn a_symbols_inner_ids_take_its_id() {
+        // A desaturated logo: its filter's id and the reference to it.
+        let zig = icon_symbol(&icon_document("zig", IconStyle::Mono("#000")).unwrap(), "i1");
+        assert!(zig.starts_with("<symbol id=\"i1\" viewBox=\"") && zig.ends_with("</symbol>"), "{zig}");
+        assert!(zig.contains("<filter id=\"i1-mono\"") && zig.contains("url(#i1-mono)"), "{zig}");
     }
 
     #[test]
@@ -753,11 +748,8 @@ mod tests {
     }
 
     #[test]
-    fn test_render_icon_svg() {
-        let svg_g = render_icon_svg("java", IconStyle::Color, 10.0, 20.0, 16.0, "t-").expect("svg rendering");
-        assert!(svg_g.contains(r#"x="10.0" y="20.0" width="16.0""#));
-        // Mono falls back to the hand-drawn glyph, recoloured.
-        let mono = render_icon_svg("java", IconStyle::Mono("#123456"), 0.0, 0.0, 16.0, "t-").unwrap();
+    fn test_mono_falls_back_to_the_hand_drawn_glyph_recoloured() {
+        let mono = icon_document("java", IconStyle::Mono("#123456")).unwrap();
         assert!(mono.contains("#123456") && !mono.contains("#5382a1"));
     }
 
@@ -943,6 +935,6 @@ mod tests {
     fn test_unknown_icon_key_returns_none() {
         assert!(get_icon("not-a-real-icon-key").is_none());
         assert!(icon_as_data_uri("not-a-real-icon-key", IconStyle::Color).is_none());
-        assert!(render_icon_svg("not-a-real-icon-key", IconStyle::Color, 0.0, 0.0, 10.0, "t-").is_none());
+        assert!(icon_document("not-a-real-icon-key", IconStyle::Color).is_none());
     }
 }
