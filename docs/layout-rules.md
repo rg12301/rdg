@@ -9226,3 +9226,19 @@ flat width per character for its own proportional family is unchanged.
 Tests: `a_class_or_table_row_ends_inside_its_box_in_every_theme`,
 `code_in_a_label_is_measured_in_the_code_font` (rdg-render-core). Example:
 `booking_domain_model`.
+
+## 405. In every theme a label's plate is the canvas colour (2026-12-25)
+
+An arrow label has a small plate behind it, so a line does not run through the letters. In
+`classic` the plate was `#ffffff` on a `#f8fafc` canvas, so every label showed as a white box.
+The other four themes already used the canvas colour (rule A6). Now `classic` does too:
+`edge_label.background` is `#f8fafc`. On the open canvas the plate reads as a gap in the line.
+This covers arrow labels, sequence messages and guards, in SVG and in draw.io. The label text
+`#475569` goes from 7.58:1 to 7.24:1 on its plate.
+
+Limits: inside a tinted group the plate keeps the canvas colour, so a faint edge stays
+(`#f8fafc` on `#f4f6f9`; it was `#ffffff`). A theme that extends `classic` with its own canvas
+colour must set `edge_label.background` as well.
+
+Tests: `a_label_on_the_open_canvas_sits_on_a_plate_of_the_canvas_colour` (rdg-render-core).
+Example: `kubernetes_cluster` with `--theme classic`.

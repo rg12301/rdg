@@ -50,6 +50,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     are measured in the code font they are drawn in, not in the theme's own family. In
     `classic`, 17 method rows of the bundled class diagrams ran past the right border and
     none does now; the monospace themes are unchanged; docs section 404.
+  - *In every theme a label's plate is the canvas colour*: in the `classic` theme, arrow
+    labels, sequence messages and guards no longer sit in white boxes on the open canvas; the
+    plate now reads as a gap in the line, as in the other themes. SVG and draw.io; docs
+    section 405.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

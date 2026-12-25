@@ -1450,6 +1450,16 @@ mod tests {
     }
 
     #[test]
+    fn a_label_on_the_open_canvas_sits_on_a_plate_of_the_canvas_colour() {
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            let rgb = |c: &str| hex_rgb(c).unwrap_or_else(|| panic!("{name}: {c} is not #rrggbb"));
+            let (plate, canvas) = (&t.edge_label.background, &t.canvas.background);
+            assert_eq!(rgb(plate), rgb(canvas), "{name}: label plate {plate} on canvas {canvas}");
+        }
+    }
+
+    #[test]
     fn alpha_colours_split() {
         assert_eq!(split_alpha("#ff000080"), ("#ff0000".into(), 128.0 / 255.0));
         assert_eq!(split_alpha("#123456"), ("#123456".into(), 1.0));
