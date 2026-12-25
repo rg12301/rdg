@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="433" height="596" viewBox="0 0 433 596" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" id="rdg-1084f5df" class="rdg" role="graphics-document" aria-roledescription="chart" data-lights="cross">
+  <defs><style>#rdg-1084f5df :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}#rdg-1084f5df :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid #111827;outline-offset:2px}#rdg-1084f5df.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}#rdg-1084f5df.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-legend-item):not(.rdg-on){opacity:.18}#rdg-1084f5df:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label):not(:hover,:focus){opacity:.18}@media (prefers-reduced-motion:no-preference){#rdg-1084f5df :is(.rdg-mark,.rdg-label,.rdg-legend-item){transition:opacity .15s}}#rdg-1084f5df .rdg-cross{fill:none;stroke:#111827;stroke-width:2;display:none}#rdg-1084f5df .rdg-cross.rdg-on{display:inline}#rdg-1084f5df .rdg-up,#rdg-1084f5df .rdg-up *{fill-opacity:0;stroke-opacity:0}</style><script><![CDATA[(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-1084f5df');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var L=R.dataset.lights=='series',T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,M=A('.rdg-mark,.rdg-label'),any=(a,b)=>ids(a).some(i=>b.indexOf(i)>=0),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});R.classList.add('rdg-js');R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],.rdg-mark:not([data-to]) path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));var O=mk(R,'g',{class:'rdg-cross','pointer-events':'none'}),box=(e,g)=>{var b=g.getBBox(),o={x:b.x-1,y:b.y-1,width:b.width+2,height:b.height+2};for(var a in o)e.setAttribute(a,o[a])};A('.rdg-mark').forEach(g=>{var h=mk(Z,'rect',{class:'rdg-hit',fill:'transparent'});box(h,g);Object.assign(h.dataset,g.dataset)});mk(O,'rect',{stroke:A('rect')[0].getAttribute('fill'),'stroke-width':4});mk(O,'rect');A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),se=ids(d.series),up;var r=d.row,c=d.col;up=M.filter(x=>{var e=x.dataset;return r&&e.row==r||c&&e.col==c||!c&&!e.row||!r&&!e.col});if(r&&c){O.childNodes.forEach(x=>box(x,A('.rdg-mark[data-datum="'+d.datum+'"]')[0]));O.classList.add('rdg-on');on.push(O)}if(!s)up.forEach(x=>se.push(...ids(x.dataset.series)));up=up.concat(A('.rdg-over'));R.classList.add('rdg-focus');A('.rdg-legend-item,.rdg-label:not([data-datum])').forEach(x=>{if(any(x.dataset.series,se)){x.classList.add('rdg-on');on.push(x)}});up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}var pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});R.addEventListener('pointermove',v=>{if(q&&Math.hypot(v.clientX-px,v.clientY-py)>8)drop()});['pointerup','pointercancel'].forEach(e=>R.addEventListener(e,drop));R.addEventListener('contextmenu',v=>{if(pt!='mouse'&&(q||held))v.preventDefault();else drop()});R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K(x)!=P?x:null)});R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});R.addEventListener('focusout',()=>{if(!P)clear()});R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();]]></script><linearGradient id="rdg-1084f5df-ramp-0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cce3fd"/>
+      <stop offset="1" stop-color="#9dc8f7"/>
+    </linearGradient>
+    <linearGradient id="rdg-1084f5df-ramp-1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9dc8f7"/>
+      <stop offset="1" stop-color="#6aabf1"/>
+    </linearGradient>
+    <linearGradient id="rdg-1084f5df-ramp-2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6aabf1"/>
+      <stop offset="1" stop-color="#338ced"/>
+    </linearGradient>
+    <linearGradient id="rdg-1084f5df-ramp-3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#338ced"/>
+      <stop offset="1" stop-color="#2370cd"/>
+    </linearGradient>
+    <linearGradient id="rdg-1084f5df-ramp-4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2370cd"/>
+      <stop offset="1" stop-color="#1757ac"/>
+    </linearGradient>
+    <linearGradient id="rdg-1084f5df-ramp-5" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1757ac"/>
+      <stop offset="1" stop-color="#0e3d7e"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">When the library fills up</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Seats taken (%) by day and hour in</text>
+  <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">term time; an empty cell is closed.</text>
+  <line x1="24" y1="99" x2="409" y2="99" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="24.2" y="134.58" text-anchor="start" font-size="11" fill="#5b6474">Seats taken (%)</text>
+  <rect x="28" y="140.85" width="33" height="10" fill="url(#rdg-1084f5df-ramp-0)"/>
+  <rect x="61" y="140.85" width="34" height="10" fill="url(#rdg-1084f5df-ramp-1)"/>
+  <rect x="95" y="140.85" width="33" height="10" fill="url(#rdg-1084f5df-ramp-2)"/>
+  <rect x="128" y="140.85" width="33" height="10" fill="url(#rdg-1084f5df-ramp-3)"/>
+  <rect x="161" y="140.85" width="34" height="10" fill="url(#rdg-1084f5df-ramp-4)"/>
+  <rect x="195" y="140.85" width="33" height="10" fill="url(#rdg-1084f5df-ramp-5)"/>
+  <line x1="28" y1="150.85" x2="28" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="28" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">0</text>
+  <line x1="128" y1="150.85" x2="128" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="128" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">50</text>
+  <line x1="228" y1="150.85" x2="228" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="228" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">100</text>
+  <path d="M254.5 141.5L263.5 141.5L263.5 150.5L254.5 150.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="270" y="150.01" text-anchor="start" font-size="11" fill="#5b6474">No data</text>
+  <g class="rdg-label" data-datum="56" data-col="0">
+    <text x="75.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">08</text>
+  </g>
+  <g class="rdg-label" data-datum="57" data-col="1">
+    <text x="127" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">10</text>
+  </g>
+  <g class="rdg-label" data-datum="58" data-col="2">
+    <text x="178.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">12</text>
+  </g>
+  <g class="rdg-label" data-datum="59" data-col="3">
+    <text x="230" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">14</text>
+  </g>
+  <g class="rdg-label" data-datum="60" data-col="4">
+    <text x="281.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">16</text>
+  </g>
+  <g class="rdg-label" data-datum="61" data-col="5">
+    <text x="333" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">18</text>
+  </g>
+  <g class="rdg-label" data-datum="62" data-col="6">
+    <text x="384.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
+  </g>
+  <g class="rdg-label" data-datum="49" data-row="0">
+    <text x="44" y="238.66" text-anchor="end" font-size="11" fill="#5b6474">Mon</text>
+  </g>
+  <g class="rdg-label" data-datum="50" data-row="1">
+    <text x="44" y="290.16" text-anchor="end" font-size="11" fill="#5b6474">Tue</text>
+  </g>
+  <g class="rdg-label" data-datum="51" data-row="2">
+    <text x="44" y="341.66" text-anchor="end" font-size="11" fill="#5b6474">Wed</text>
+  </g>
+  <g class="rdg-label" data-datum="52" data-row="3">
+    <text x="44" y="393.16" text-anchor="end" font-size="11" fill="#5b6474">Thu</text>
+  </g>
+  <g class="rdg-label" data-datum="53" data-row="4">
+    <text x="44" y="444.66" text-anchor="end" font-size="11" fill="#5b6474">Fri</text>
+  </g>
+  <g class="rdg-label" data-datum="54" data-row="5">
+    <text x="44" y="496.16" text-anchor="end" font-size="11" fill="#5b6474">Sat</text>
+  </g>
+  <g class="rdg-label" data-datum="55" data-row="6">
+    <text x="44" y="547.66" text-anchor="end" font-size="11" fill="#5b6474">Sun</text>
+  </g>
+  <g class="rdg-mark" data-datum="0" data-row="0" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Mon · 08: 12">
+    <g>
+      <title>Mon · 08: 12</title>
+      <rect x="51" y="210" width="49" height="49" fill="#aad0f9"/>
+    </g>
+    <text x="75.5" y="238.66" text-anchor="middle" font-size="11" fill="#0b0b0b">12</text>
+  </g>
+  <g class="rdg-mark" data-datum="1" data-row="0" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Mon · 10: 48">
+    <g>
+      <title>Mon · 10: 48</title>
+      <rect x="102" y="210" width="50" height="49" fill="#3b90ee"/>
+    </g>
+    <text x="127" y="238.66" text-anchor="middle" font-size="11" fill="#0b0b0b">48</text>
+  </g>
+  <g class="rdg-mark" data-datum="2" data-row="0" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Mon · 12: 71">
+    <g>
+      <title>Mon · 12: 71</title>
+      <rect x="154" y="210" width="49" height="49" fill="#2069c4"/>
+    </g>
+    <text x="178.5" y="238.66" text-anchor="middle" font-size="11" fill="#ffffff">71</text>
+  </g>
+  <g class="rdg-mark" data-datum="3" data-row="0" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Mon · 14: 83">
+    <g>
+      <title>Mon · 14: 83</title>
+      <rect x="205" y="210" width="50" height="49" fill="#1757ad"/>
+    </g>
+    <text x="230" y="238.66" text-anchor="middle" font-size="11" fill="#ffffff">83</text>
+  </g>
+  <g class="rdg-mark" data-datum="4" data-row="0" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Mon · 16: 79">
+    <g>
+      <title>Mon · 16: 79</title>
+      <rect x="257" y="210" width="49" height="49" fill="#1a5db4"/>
+    </g>
+    <text x="281.5" y="238.66" text-anchor="middle" font-size="11" fill="#ffffff">79</text>
+  </g>
+  <g class="rdg-mark" data-datum="5" data-row="0" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Mon · 18: 52">
+    <g>
+      <title>Mon · 18: 52</title>
+      <rect x="308" y="210" width="50" height="49" fill="#3189e9"/>
+    </g>
+    <text x="333" y="238.66" text-anchor="middle" font-size="11" fill="#0b0b0b">52</text>
+  </g>
+  <g class="rdg-mark" data-datum="6" data-row="0" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Mon · 20: 31">
+    <g>
+      <title>Mon · 20: 31</title>
+      <rect x="360" y="210" width="49" height="49" fill="#71aff2"/>
+    </g>
+    <text x="384.5" y="238.66" text-anchor="middle" font-size="11" fill="#0b0b0b">31</text>
+  </g>
+  <g class="rdg-mark" data-datum="7" data-row="1" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Tue · 08: 15">
+    <g>
+      <title>Tue · 08: 15</title>
+      <rect x="51" y="261" width="49" height="50" fill="#a2cbf8"/>
+    </g>
+    <text x="75.5" y="290.16" text-anchor="middle" font-size="11" fill="#0b0b0b">15</text>
+  </g>
+  <g class="rdg-mark" data-datum="8" data-row="1" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Tue · 10: 55">
+    <g>
+      <title>Tue · 10: 55</title>
+      <rect x="102" y="261" width="50" height="50" fill="#2e84e3"/>
+    </g>
+    <text x="127" y="290.16" text-anchor="middle" font-size="11" fill="#0b0b0b">55</text>
+  </g>
+  <g class="rdg-mark" data-datum="9" data-row="1" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Tue · 12: 78">
+    <g>
+      <title>Tue · 12: 78</title>
+      <rect x="154" y="261" width="49" height="50" fill="#1b5fb6"/>
+    </g>
+    <text x="178.5" y="290.16" text-anchor="middle" font-size="11" fill="#ffffff">78</text>
+  </g>
+  <g class="rdg-mark" data-datum="10" data-row="1" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Tue · 14: 91">
+    <g>
+      <title>Tue · 14: 91</title>
+      <rect x="205" y="261" width="50" height="50" fill="#134b97"/>
+    </g>
+    <text x="230" y="290.16" text-anchor="middle" font-size="11" fill="#ffffff">91</text>
+  </g>
+  <g class="rdg-mark" data-datum="11" data-row="1" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Tue · 16: 88">
+    <g>
+      <title>Tue · 16: 88</title>
+      <rect x="257" y="261" width="49" height="50" fill="#14509f"/>
+    </g>
+    <text x="281.5" y="290.16" text-anchor="middle" font-size="11" fill="#ffffff">88</text>
+  </g>
+  <g class="rdg-mark" data-datum="12" data-row="1" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Tue · 18: 61">
+    <g>
+      <title>Tue · 18: 61</title>
+      <rect x="308" y="261" width="50" height="50" fill="#2879d8"/>
+    </g>
+    <text x="333" y="290.16" text-anchor="middle" font-size="11" fill="#0b0b0b">61</text>
+  </g>
+  <g class="rdg-mark" data-datum="13" data-row="1" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Tue · 20: 37">
+    <g>
+      <title>Tue · 20: 37</title>
+      <rect x="360" y="261" width="49" height="50" fill="#5fa4f0"/>
+    </g>
+    <text x="384.5" y="290.16" text-anchor="middle" font-size="11" fill="#0b0b0b">37</text>
+  </g>
+  <g class="rdg-mark" data-datum="14" data-row="2" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Wed · 08: 14">
+    <g>
+      <title>Wed · 08: 14</title>
+      <rect x="51" y="313" width="49" height="49" fill="#a5ccf8"/>
+    </g>
+    <text x="75.5" y="341.66" text-anchor="middle" font-size="11" fill="#0b0b0b">14</text>
+  </g>
+  <g class="rdg-mark" data-datum="15" data-row="2" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Wed · 10: 53">
+    <g>
+      <title>Wed · 10: 53</title>
+      <rect x="102" y="313" width="50" height="49" fill="#3087e7"/>
+    </g>
+    <text x="127" y="341.66" text-anchor="middle" font-size="11" fill="#0b0b0b">53</text>
+  </g>
+  <g class="rdg-mark" data-datum="16" data-row="2" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Wed · 12: 74">
+    <g>
+      <title>Wed · 12: 74</title>
+      <rect x="154" y="313" width="49" height="49" fill="#1e65be"/>
+    </g>
+    <text x="178.5" y="341.66" text-anchor="middle" font-size="11" fill="#ffffff">74</text>
+  </g>
+  <g class="rdg-mark" data-datum="17" data-row="2" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Wed · 14: 88">
+    <g>
+      <title>Wed · 14: 88</title>
+      <rect x="205" y="313" width="50" height="49" fill="#14509f"/>
+    </g>
+    <text x="230" y="341.66" text-anchor="middle" font-size="11" fill="#ffffff">88</text>
+  </g>
+  <g class="rdg-mark" data-datum="18" data-row="2" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Wed · 16: 84">
+    <g>
+      <title>Wed · 16: 84</title>
+      <rect x="257" y="313" width="49" height="49" fill="#1756aa"/>
+    </g>
+    <text x="281.5" y="341.66" text-anchor="middle" font-size="11" fill="#ffffff">84</text>
+  </g>
+  <g class="rdg-mark" data-datum="19" data-row="2" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Wed · 18: 58">
+    <g>
+      <title>Wed · 18: 58</title>
+      <rect x="308" y="313" width="50" height="49" fill="#2b7ede"/>
+    </g>
+    <text x="333" y="341.66" text-anchor="middle" font-size="11" fill="#0b0b0b">58</text>
+  </g>
+  <g class="rdg-mark" data-datum="20" data-row="2" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Wed · 20: 35">
+    <g>
+      <title>Wed · 20: 35</title>
+      <rect x="360" y="313" width="49" height="49" fill="#65a8f1"/>
+    </g>
+    <text x="384.5" y="341.66" text-anchor="middle" font-size="11" fill="#0b0b0b">35</text>
+  </g>
+  <g class="rdg-mark" data-datum="21" data-row="3" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Thu · 08: 13">
+    <g>
+      <title>Thu · 08: 13</title>
+      <rect x="51" y="364" width="49" height="50" fill="#a7cef8"/>
+    </g>
+    <text x="75.5" y="393.16" text-anchor="middle" font-size="11" fill="#0b0b0b">13</text>
+  </g>
+  <g class="rdg-mark" data-datum="22" data-row="3" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Thu · 10: 50">
+    <g>
+      <title>Thu · 10: 50</title>
+      <rect x="102" y="364" width="50" height="50" fill="#338ced"/>
+    </g>
+    <text x="127" y="393.16" text-anchor="middle" font-size="11" fill="#0b0b0b">50</text>
+  </g>
+  <g class="rdg-mark" data-datum="23" data-row="3" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Thu · 12: 72">
+    <g>
+      <title>Thu · 12: 72</title>
+      <rect x="154" y="364" width="49" height="50" fill="#1f68c2"/>
+    </g>
+    <text x="178.5" y="393.16" text-anchor="middle" font-size="11" fill="#ffffff">72</text>
+  </g>
+  <g class="rdg-mark" data-datum="24" data-row="3" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Thu · 14: 86">
+    <g>
+      <title>Thu · 14: 86</title>
+      <rect x="205" y="364" width="50" height="50" fill="#1653a4"/>
+    </g>
+    <text x="230" y="393.16" text-anchor="middle" font-size="11" fill="#ffffff">86</text>
+  </g>
+  <g class="rdg-mark" data-datum="25" data-row="3" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Thu · 16: 80">
+    <g>
+      <title>Thu · 16: 80</title>
+      <rect x="257" y="364" width="49" height="50" fill="#195cb3"/>
+    </g>
+    <text x="281.5" y="393.16" text-anchor="middle" font-size="11" fill="#ffffff">80</text>
+  </g>
+  <g class="rdg-mark" data-datum="26" data-row="3" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Thu · 18: 49">
+    <g>
+      <title>Thu · 18: 49</title>
+      <rect x="308" y="364" width="50" height="50" fill="#378eed"/>
+    </g>
+    <text x="333" y="393.16" text-anchor="middle" font-size="11" fill="#0b0b0b">49</text>
+  </g>
+  <g class="rdg-mark" data-datum="27" data-row="3" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Thu · 20: 28">
+    <g>
+      <title>Thu · 20: 28</title>
+      <rect x="360" y="364" width="49" height="50" fill="#7bb4f3"/>
+    </g>
+    <text x="384.5" y="393.16" text-anchor="middle" font-size="11" fill="#0b0b0b">28</text>
+  </g>
+  <g class="rdg-mark" data-datum="28" data-row="4" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Fri · 08: 10">
+    <g>
+      <title>Fri · 08: 10</title>
+      <rect x="51" y="416" width="49" height="49" fill="#b0d3fa"/>
+    </g>
+    <text x="75.5" y="444.66" text-anchor="middle" font-size="11" fill="#0b0b0b">10</text>
+  </g>
+  <g class="rdg-mark" data-datum="29" data-row="4" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Fri · 10: 41">
+    <g>
+      <title>Fri · 10: 41</title>
+      <rect x="102" y="416" width="50" height="49" fill="#529def"/>
+    </g>
+    <text x="127" y="444.66" text-anchor="middle" font-size="11" fill="#0b0b0b">41</text>
+  </g>
+  <g class="rdg-mark" data-datum="30" data-row="4" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Fri · 12: 58">
+    <g>
+      <title>Fri · 12: 58</title>
+      <rect x="154" y="416" width="49" height="49" fill="#2b7ede"/>
+    </g>
+    <text x="178.5" y="444.66" text-anchor="middle" font-size="11" fill="#0b0b0b">58</text>
+  </g>
+  <g class="rdg-mark" data-datum="31" data-row="4" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Fri · 14: 62">
+    <g>
+      <title>Fri · 14: 62</title>
+      <rect x="205" y="416" width="50" height="49" fill="#2778d6"/>
+    </g>
+    <text x="230" y="444.66" text-anchor="middle" font-size="11" fill="#000000">62</text>
+  </g>
+  <g class="rdg-mark" data-datum="32" data-row="4" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Fri · 16: 47">
+    <g>
+      <title>Fri · 16: 47</title>
+      <rect x="257" y="416" width="49" height="49" fill="#3e92ee"/>
+    </g>
+    <text x="281.5" y="444.66" text-anchor="middle" font-size="11" fill="#0b0b0b">47</text>
+  </g>
+  <g class="rdg-mark" data-datum="33" data-row="4" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Fri · 18: 22">
+    <g>
+      <title>Fri · 18: 22</title>
+      <rect x="308" y="416" width="50" height="49" fill="#8dbff5"/>
+    </g>
+    <text x="333" y="444.66" text-anchor="middle" font-size="11" fill="#0b0b0b">22</text>
+  </g>
+  <g class="rdg-mark" data-datum="34" data-row="4" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Fri · 20: no data">
+    <g>
+      <title>Fri · 20: no data</title>
+      <path d="M360.5 416.5L408.5 416.5L408.5 464.5L360.5 464.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="35" data-row="5" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Sat · 08: no data">
+    <g>
+      <title>Sat · 08: no data</title>
+      <path d="M51.5 467.5L99.5 467.5L99.5 516.5L51.5 516.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="36" data-row="5" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Sat · 10: 18">
+    <g>
+      <title>Sat · 10: 18</title>
+      <rect x="102" y="467" width="50" height="50" fill="#99c6f7"/>
+    </g>
+    <text x="127" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">18</text>
+  </g>
+  <g class="rdg-mark" data-datum="37" data-row="5" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Sat · 12: 34">
+    <g>
+      <title>Sat · 12: 34</title>
+      <rect x="154" y="467" width="49" height="50" fill="#68aaf1"/>
+    </g>
+    <text x="178.5" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">34</text>
+  </g>
+  <g class="rdg-mark" data-datum="38" data-row="5" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Sat · 14: 42">
+    <g>
+      <title>Sat · 14: 42</title>
+      <rect x="205" y="467" width="50" height="50" fill="#4f9bef"/>
+    </g>
+    <text x="230" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">42</text>
+  </g>
+  <g class="rdg-mark" data-datum="39" data-row="5" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Sat · 16: 39">
+    <g>
+      <title>Sat · 16: 39</title>
+      <rect x="257" y="467" width="49" height="50" fill="#59a1f0"/>
+    </g>
+    <text x="281.5" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">39</text>
+  </g>
+  <g class="rdg-mark" data-datum="40" data-row="5" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Sat · 18: 21">
+    <g>
+      <title>Sat · 18: 21</title>
+      <rect x="308" y="467" width="50" height="50" fill="#90c1f6"/>
+    </g>
+    <text x="333" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">21</text>
+  </g>
+  <g class="rdg-mark" data-datum="41" data-row="5" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Sat · 20: no data">
+    <g>
+      <title>Sat · 20: no data</title>
+      <path d="M360.5 467.5L408.5 467.5L408.5 516.5L360.5 516.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="42" data-row="6" data-col="0" tabindex="0" role="graphics-symbol" aria-label="Sun · 08: no data">
+    <g>
+      <title>Sun · 08: no data</title>
+      <path d="M51.5 519.5L99.5 519.5L99.5 567.5L51.5 567.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="43" data-row="6" data-col="1" tabindex="0" role="graphics-symbol" aria-label="Sun · 10: no data">
+    <g>
+      <title>Sun · 10: no data</title>
+      <path d="M102.5 519.5L151.5 519.5L151.5 567.5L102.5 567.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g class="rdg-mark" data-datum="44" data-row="6" data-col="2" tabindex="0" role="graphics-symbol" aria-label="Sun · 12: 29">
+    <g>
+      <title>Sun · 12: 29</title>
+      <rect x="154" y="519" width="49" height="49" fill="#78b3f3"/>
+    </g>
+    <text x="178.5" y="547.66" text-anchor="middle" font-size="11" fill="#0b0b0b">29</text>
+  </g>
+  <g class="rdg-mark" data-datum="45" data-row="6" data-col="3" tabindex="0" role="graphics-symbol" aria-label="Sun · 14: 45">
+    <g>
+      <title>Sun · 14: 45</title>
+      <rect x="205" y="519" width="50" height="49" fill="#4596ee"/>
+    </g>
+    <text x="230" y="547.66" text-anchor="middle" font-size="11" fill="#0b0b0b">45</text>
+  </g>
+  <g class="rdg-mark" data-datum="46" data-row="6" data-col="4" tabindex="0" role="graphics-symbol" aria-label="Sun · 16: 51">
+    <g>
+      <title>Sun · 16: 51</title>
+      <rect x="257" y="519" width="49" height="49" fill="#328aeb"/>
+    </g>
+    <text x="281.5" y="547.66" text-anchor="middle" font-size="11" fill="#0b0b0b">51</text>
+  </g>
+  <g class="rdg-mark" data-datum="47" data-row="6" data-col="5" tabindex="0" role="graphics-symbol" aria-label="Sun · 18: 44">
+    <g>
+      <title>Sun · 18: 44</title>
+      <rect x="308" y="519" width="50" height="49" fill="#4997ef"/>
+    </g>
+    <text x="333" y="547.66" text-anchor="middle" font-size="11" fill="#0b0b0b">44</text>
+  </g>
+  <g class="rdg-mark" data-datum="48" data-row="6" data-col="6" tabindex="0" role="graphics-symbol" aria-label="Sun · 20: 26">
+    <g>
+      <title>Sun · 20: 26</title>
+      <rect x="360" y="519" width="49" height="49" fill="#81b8f4"/>
+    </g>
+    <text x="384.5" y="547.66" text-anchor="middle" font-size="11" fill="#0b0b0b">26</text>
+  </g>
+</svg>

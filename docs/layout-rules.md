@@ -6474,10 +6474,11 @@ names share one. `Scene::lights` says what pointing at one lights:
   than two series among the marks there is nothing to tell apart, so the chart lights data,
   but for line, area and radar: one line, band or outline lights with its dots, never
   without them.
-- *Datum*: histogram, waterfall, funnel, quadrant, kanban, journey and heatmap. The mark and
-  what belongs to it stay. The legend rows of the series among what is lit
+- *Datum*: histogram, waterfall, funnel, quadrant, kanban and journey. The mark and what
+  belongs to it stay. The legend rows of the series among what is lit
   stay full too: the people on a journey's step, a waterfall's rise, fall or total.
 - *Flow*: sankey, tree, mind map, git graph and gantt; section 306.
+- *Cross*: heatmap; section 307.
 
 All other marks, labels and legend rows fade to 0.18, as in section 300. Titles, axes,
 ticks and grid keep full strength, since the lit data is read against them, and so do the
@@ -6584,3 +6585,33 @@ Tests: `a_kind_that_joins_its_marks_lights_along_the_joins` (rdg-chart);
 `the_ways_of_a_tree_parents_connectors_are_its_drawn_path`,
 `a_gantts_row_label_and_a_branchs_name_light_with_their_marks` (rdg-render-svg). Examples:
 `interactive_sankey_water_use`, `interactive_gantt_store_opening`.
+
+## 307. Pointing at a heatmap cell lights its row and column (2026-12-25)
+
+A cell far from both labels is read by running a finger to the left and another to the top.
+Pointing at a cell now lights its row, its column and their two labels, and outlines the
+cell where they meet; the other cells and labels fade. Pointing at a row's label lights the
+row and outlines nothing. The columns' labels all stay then, since a row is read by them,
+and the rows' labels when a column is pointed at. The colour legend never fades: it is the
+key to every cell.
+
+**The outline** is 2 px of the theme's text colour in the gap round the cell, with a 1 px
+line of the canvas's colour on both sides, without which it would sink into a dark cell. It
+is over the raised cells and takes no pointer.
+
+**Reaching a cell.** Each cell has an invisible rect under it that reaches 1 px into the
+gaps, so moving across the matrix does not put the light out between two cells, and a cell
+without data, drawn unfilled, answers inside too.
+
+**Structure.** `data-lights="cross"`. `Lights::Cross` has the counts of rows and columns; the
+data are the cells row by row, then the row labels, then the column labels. A cell's group
+has `data-row` and `data-col`, a row's label only the first, a column's only the second.
+
+**Measured** in Chrome: 2 writes of the root's class with the pointer resting 2 s on a cell,
+and no point of the matrix without a cell under it. Style and script are 5.1 KB. On minus
+off: `interactive_heatmap_library_visits` (49 cells) +13,323 bytes, `heatmap_latency_change`
+(35) +11,638, `heatmap_deploys_by_hour` (56) +14,347.
+
+Tests: `the_data_are_the_cells_then_the_row_and_column_labels` (rdg-chart);
+`a_heatmaps_cells_and_labels_name_their_row_and_column` (rdg-render-svg). Example:
+`interactive_heatmap_library_visits`.

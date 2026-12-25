@@ -139,14 +139,15 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     Ok(())
 }
 
-/// The style and script of an interactive chart's highlight (docs sections 305 and 306),
+/// The style and script of an interactive chart's highlight (docs sections 305 to 307),
 /// scoped by the root id as the graph kinds' are.
 pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, lights: &Lights) -> Result<()> {
     let (style, setup, pick) = match lights {
         Lights::Series | Lights::Sets(_) | Lights::Datum => ("", String::new(), CHART_PICK.to_string()),
         Lights::Flow(_) => (FLOW_CHART_STYLE, FLOW_SETUP.concat(), FLOW_PICK.concat()),
+        Lights::Cross { .. } => (CROSS_STYLE, CROSS_SETUP.to_string(), CROSS_PICK.to_string()),
     };
-    let css = format!("{}{style}{RAISE}", CHART_STYLE.replace("%%", &theme.text.primary));
+    let css = format!("{CHART_STYLE}{style}{RAISE}").replace("%%", &theme.text.primary);
     let js = [OPEN, &CHART_SETUP.concat(), &setup, SHOW, CHART_ITEM, &pick, &CHART_LIGHT.concat(), CLOSE].concat();
     let effects = format!("<style>{css}</style><script><![CDATA[{js}]]></script>").replace("@@", root);
     w.write_event(Event::Text(BytesText::from_escaped(effects)))?;
@@ -331,6 +332,21 @@ M.forEach(g=>{var w=g.dataset.ways;if(w)w.split('|').forEach((p,i)=>{mk(Z,'polyl
 const FLOW_PICK: &[&str] = &["if(!s)ds=reach(ds);", CHART_PICK, "\
 up=up.filter(x=>{var w=x.dataset.ways,k=ids(x.dataset.datum),l=i=>ds.indexOf(k[i])>=0;if(!w||k.every((_,i)=>l(i)))return true;\
 var p=x.querySelector('path').cloneNode();p.setAttribute('d',w.split('|').filter((_,i)=>l(i)).map(v=>'M'+v.replace(/ /g,'L')).join(''));T.appendChild(p)});"];
+
+// A heatmap (docs section 307). A cell lights its row and column with their labels and is
+// outlined (`O`) where they meet, with a hairline of the canvas's colour on both sides of
+// the outline, which a dark cell would hide; a row's label lights the row and leaves every column's
+// label full, since a row is read by them, and a column's likewise. Each cell gets a hit
+// rect that reaches halfway into the gaps, so crossing one does not put the light out, and
+// a cell without a value, drawn unfilled, answers too.
+const CROSS_STYLE: &str = "#@@ .rdg-cross{fill:none;stroke:%%;stroke-width:2;display:none}#@@ .rdg-cross.rdg-on{display:inline}";
+const CROSS_SETUP: &str = "\
+var O=mk(R,'g',{class:'rdg-cross','pointer-events':'none'}),box=(e,g)=>{var b=g.getBBox(),o={x:b.x-1,y:b.y-1,width:b.width+2,height:b.height+2};for(var a in o)e.setAttribute(a,o[a])};\
+A('.rdg-mark').forEach(g=>{var h=mk(Z,'rect',{class:'rdg-hit',fill:'transparent'});box(h,g);Object.assign(h.dataset,g.dataset)});\
+mk(O,'rect',{stroke:A('rect')[0].getAttribute('fill'),'stroke-width':4});mk(O,'rect');";
+const CROSS_PICK: &str = "\
+var r=d.row,c=d.col;up=M.filter(x=>{var e=x.dataset;return r&&e.row==r||c&&e.col==c||!c&&!e.row||!r&&!e.col});\
+if(r&&c){O.childNodes.forEach(x=>box(x,A('.rdg-mark[data-datum=\"'+d.datum+'\"]')[0]));O.classList.add('rdg-on');on.push(O)}";
 
 // Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)
 // and, at half strength, earlier steps' (`.rdg-past`). The control's colours come from

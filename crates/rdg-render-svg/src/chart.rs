@@ -44,6 +44,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             Lights::Series | Lights::Sets(_) => "series",
             Lights::Datum => "datum",
             Lights::Flow(_) => "flow",
+            Lights::Cross { .. } => "cross",
         };
         attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "chart".into()), ("data-lights", lights.into())]);
     }
@@ -272,6 +273,14 @@ fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, w
             };
             let series = sets.map_or_else(|| series.map(|s| s.to_string()), |sets| Some(numbers(sets)));
             attrs.extend(series.map(|s| ("data-series", s)));
+            if let Lights::Cross { rows, columns } = scene.lights {
+                // A row label's datum has a row only, a column label's a column only.
+                let label = datum.checked_sub(rows * columns);
+                let row = label.map_or(Some(datum / columns), |l| (l < rows).then_some(l));
+                let column = label.map_or(Some(datum % columns), |l| l.checked_sub(rows));
+                attrs.extend(row.map(|r| ("data-row", r.to_string())));
+                attrs.extend(column.map(|c| ("data-col", c.to_string())));
+            }
             if let Lights::Flow(joins) = &scene.lights {
                 let ends: Vec<&Join> = data.iter().filter_map(|d| joins.iter().find(|j| j.link == *d)).collect();
                 if let Some(first) = ends.first() {
@@ -876,6 +885,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_heatmaps_cells_and_labels_name_their_row_and_column() {
+        let svg = interactive_svg("diagram_type: heatmap\nrows: [x, y]\ncolumns: [a, b, c]\nvalues: [[1, 2, 3], [4, null, 6]]\n", "light");
+        let els = elements(&svg);
+        assert_eq!(els[0].1["data-lights"], "cross");
+        let at = |class: &str| with_class(&els, class).iter().map(|a| (a.get("data-row").map_or("", |v| v), a.get("data-col").map_or("", |v| v))).collect::<Vec<_>>();
+        assert_eq!(at("rdg-mark"), [("0", "0"), ("0", "1"), ("0", "2"), ("1", "0"), ("1", "1"), ("1", "2")]);
+        assert_eq!(at("rdg-label"), [("", "0"), ("", "1"), ("", "2"), ("0", ""), ("1", "")]);
     }
 
     #[test]

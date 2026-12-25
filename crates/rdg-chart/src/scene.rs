@@ -37,6 +37,9 @@ pub enum Lights {
     /// Everything that leads to the mark and everything it leads to along these links, and
     /// the links (docs section 306).
     Flow(Vec<Join>),
+    /// Of a matrix, the mark's row and column with their labels (docs section 307). The
+    /// data are the cells, row by row, then the row labels, then the column labels.
+    Cross { rows: usize, columns: usize },
     /// The items that share the mark's datum, and the legend rows that describe them.
     Datum,
 }

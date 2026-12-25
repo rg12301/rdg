@@ -18,7 +18,7 @@ use crate::chrome::{Ctx, Header, assemble, contrast};
 use crate::format::Format;
 use crate::mindmap::rgb;
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, BASELINE, Baseline, Card, Corners, Gradient, Hatch, HatchKind, Item, Line, Path, Rect, Role, Scene, Seg, Shape, Stroke};
+use crate::scene::{Anchor, BASELINE, Baseline, Card, Corners, Gradient, Hatch, HatchKind, Item, Lights, Line, Path, Rect, Role, Scene, Seg, Shape, Stroke};
 
 /// A colour in OKLab: lightness, then the green–red and blue–yellow axes.
 type Lab = [f64; 3];
@@ -387,11 +387,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let col_bottom = top + lh_axis;
     for (j, col) in p.columns.iter().enumerate() {
         let x = (edge(j, w) + edge(j + 1, w)) / 2.0;
-        items.push(item(Role::Axis, text(x, col_bottom - (1.0 - BASELINE) * lh_axis, &col.name, Anchor::Middle, Baseline::Alphabetic, ax.label_size, &ax.label_color)));
+        items.push(item(Role::Axis, text(x, col_bottom - (1.0 - BASELINE) * lh_axis, &col.name, Anchor::Middle, Baseline::Alphabetic, ax.label_size, &ax.label_color)).of(cells + p.rows.len() + j));
     }
     let grid_top = (col_bottom + ax.label_gap).round();
     for (i, row) in p.rows.iter().enumerate() {
-        items.push(item(Role::Axis, text(-ax.label_gap, grid_top + (edge(i, h) + edge(i + 1, h)) / 2.0, row, Anchor::End, Baseline::Middle, ax.label_size, &ax.label_color)));
+        items.push(item(Role::Axis, text(-ax.label_gap, grid_top + (edge(i, h) + edge(i + 1, h)) / 2.0, row, Anchor::End, Baseline::Middle, ax.label_size, &ax.label_color)).of(cells + i));
     }
 
     // --- The matrix -----------------------------------------------------------------------
@@ -430,7 +430,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };
     let canvas = p.canvas.as_ref();
-    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
+    let lights = Lights::Cross { rows: p.rows.len(), columns: p.columns.len() };
+    Scene { lights, ..assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes) }
 }
 
 #[cfg(test)]
@@ -465,6 +466,15 @@ mod tests {
 
     const SEQ: &str = "diagram_type: heatmap\nrows: [Mon, Tue]\ncolumns: [a, b, c]\nvalues: [[0, 5, 10], [20, 30, 40]]\n";
     const DIV: &str = "diagram_type: heatmap\nscale: diverging\nrows: [x]\ncolumns: [a, b, c]\nvalues: [[-40, 0, 25]]\n";
+
+    #[test]
+    fn the_data_are_the_cells_then_the_row_and_column_labels() {
+        let s = scene(SEQ);
+        assert_eq!(s.lights, Lights::Cross { rows: 2, columns: 3 });
+        assert_eq!(cells(&s).iter().filter_map(|i| i.datum).collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5]);
+        let label = |d: usize| s.items.iter().find_map(|i| if let (Some(datum), Shape::Text(t)) = (i.datum, &i.shape) { (datum == d).then_some(t.text.as_str()) } else { None });
+        assert_eq!([6, 7, 8, 9, 10].map(label), [Some("Mon"), Some("Tue"), Some("a"), Some("b"), Some("c")]);
+    }
 
     #[test]
     fn min_midpoint_and_max_take_the_ramp_ends_and_the_neutral() {

@@ -73,13 +73,16 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Interactive charts*: `interactive: true` (or `--interactive`) reaches the chart kinds:
     hover, tab to or click a bar, line, slice, point or legend row and its whole series
     stays lit, values, leaders and legend row included, while the rest fades and the axes
-    stay readable; kinds without series (kanban, heatmap, …) light the one datum. Lines
+    stay readable; kinds without series (kanban, funnel, …) light the one datum. Lines
     and dots get wide invisible hit areas; click pins, Esc clears. About 4.3 KB of style
     and script plus the wrappers; off, and in the .drawio, nothing changes; docs section
     305.
   - *Paths in a chart*: with `interactive: true`, pointing at a sankey bar or band, a tree
     or mind-map card, a commit or a gantt task lights all that leads to it and all it
     leads to, links and labels included; docs section 306.
+  - *Rows and columns of a heatmap*: pointing at a cell lights its row, its column and
+    their labels and outlines the cell; pointing at a label lights that row or column;
+    docs section 307.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the

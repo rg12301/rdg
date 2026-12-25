@@ -302,8 +302,9 @@ mod tests {
                             // count; and a branch's label, which is its series'.
                             None => assert!(matches!(kind, ChartKind::Donut | ChartKind::Quadrant | ChartKind::Kanban) || (kind == ChartKind::Gitgraph && it.series.is_some()), "{dir:?}: {it:?}"),
                         },
-                        // A gantt's row label is its task's.
-                        Role::Axis if it.datum.is_some() => assert!(kind == ChartKind::Gantt && marks.iter().any(|m| m.datum == it.datum), "{dir:?}: {it:?}"),
+                        // A heatmap's row and column labels are data of their own, a gantt's
+                        // row label is its task's.
+                        Role::Axis if it.datum.is_some() => assert!(kind == ChartKind::Heatmap || kind == ChartKind::Gantt && marks.iter().any(|m| m.datum == it.datum), "{dir:?}: {it:?}"),
                         Role::Title | Role::Description | Role::Rule | Role::Axis | Role::Grid | Role::Legend => assert_eq!(it.datum, None, "{dir:?}: {it:?}"),
                     }
                 }
