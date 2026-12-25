@@ -30,6 +30,7 @@
 use rdg_layout::switches::{self, Topic};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
+use std::ops::Range;
 
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
 
@@ -96,6 +97,8 @@ impl Weights {
 const W_SHARE: f64 = 0.8;
 /// Per px of running within a lane's width of a parallel route (a corridor filling up).
 const W_CROWD: f64 = 0.15;
+/// How close to a bend a crossing reads as part of it, in base units (`Router::near_bend`).
+const NEAR_BEND: f64 = 2.5;
 /// Parallel lines closer than this are drawn as one smeared line.
 const SAME_LANE: f64 = 4.0;
 /// Per px of running along a group's dashed border.
@@ -294,6 +297,22 @@ struct Grid {
     /// it is the lane's purpose, not a trespass.
     reserved_v: Vec<bool>,
     reserved_h: Vec<bool>,
+    /// Per vertical / horizontal line, the lines within a lane's width of it, itself
+    /// included, and those within [`Router::near_bend`].
+    x_lane: Vec<Range<usize>>,
+    y_lane: Vec<Range<usize>>,
+    x_bend: Vec<Range<usize>>,
+    y_bend: Vec<Range<usize>>,
+}
+
+/// For each of the sorted lines `v`, the lines closer to it than `reach`.
+fn lines_within(v: &[f64], reach: f64) -> Vec<Range<usize>> {
+    (0..v.len())
+        .map(|k| {
+            let near = |&o: &usize| (v[o] - v[k]).abs() < reach;
+            k - (0..k).rev().take_while(near).count()..k + 1 + (k + 1..v.len()).take_while(near).count()
+        })
+        .collect()
 }
 
 impl Grid {
@@ -321,6 +340,13 @@ struct Occupancy {
     v_move: Vec<u32>,
     /// Per grid point: routes bending there, or starting/ending there (pins).
     bends: Vec<u32>,
+    /// Per grid move: how many uses `h_move` / `v_move` count on the other lines within a
+    /// lane of it, so a move with none beside it (most) is not looked round for.
+    h_near: Vec<u32>,
+    v_near: Vec<u32>,
+    /// Per grid point: how many `bends` count within [`Router::near_bend`] along either
+    /// of its lines, the point included.
+    bends_near: Vec<u32>,
     /// Ports in use, per node face: their position along the face and their end's room.
     ports: HashMap<(NodeIndex, Side), Vec<(f64, f64)>>,
 }
@@ -328,7 +354,7 @@ struct Occupancy {
 impl Occupancy {
     fn new(grid: &Grid) -> Self {
         let n = grid.xs.len() * grid.ys.len();
-        Occupancy { h_pass: vec![0; n], v_pass: vec![0; n], h_move: vec![0; n], v_move: vec![0; n], bends: vec![0; n], ports: HashMap::new() }
+        Occupancy { h_pass: vec![0; n], v_pass: vec![0; n], h_move: vec![0; n], v_move: vec![0; n], bends: vec![0; n], h_near: vec![0; n], v_near: vec![0; n], bends_near: vec![0; n], ports: HashMap::new() }
     }
 
     /// Ports on `pin`'s face closer than `pitch` to it (the same port counts too), or
@@ -371,15 +397,29 @@ fn apply(occ: &mut Occupancy, grid: &Grid, r: &Route, delta: i32) {
         let turns = (horiz_in && vert_out) || (vert_in && horiz_out);
         if turns || k == 0 || k + 1 == r.cells.len() {
             bump(&mut occ.bends, id);
+            for ii in grid.x_bend[i].clone() {
+                bump(&mut occ.bends_near, grid.id(ii, j));
+            }
+            for jj in grid.y_bend[j].clone().filter(|&jj| jj != j) {
+                bump(&mut occ.bends_near, grid.id(i, jj));
+            }
         }
         if vert_in || vert_out {
             bump(&mut occ.v_pass, id);
         }
         if let Some(n) = next {
             if n.1 == j {
-                bump(&mut occ.h_move, grid.id(i.min(n.0), j));
+                let a = i.min(n.0);
+                bump(&mut occ.h_move, grid.id(a, j));
+                for jj in grid.y_lane[j].clone().filter(|&jj| jj != j) {
+                    bump(&mut occ.h_near, grid.id(a, jj));
+                }
             } else {
-                bump(&mut occ.v_move, grid.id(i, j.min(n.1)));
+                let b = j.min(n.1);
+                bump(&mut occ.v_move, grid.id(i, b));
+                for ii in grid.x_lane[i].clone().filter(|&ii| ii != i) {
+                    bump(&mut occ.v_near, grid.id(ii, b));
+                }
             }
         }
     }
@@ -549,25 +589,22 @@ impl Router<'_> {
     /// it outright; further ones cost the lighter crowding rate.
     fn crowding(&self, i: usize, j: usize, ni: usize, nj: usize, horizontal: bool, occ: &Occupancy) -> f64 {
         let g = &self.grid;
-        let lane = self.tokens.channel_pitch().max(10.0);
         let rate = |d: f64, k: u32| k as f64 * if d < SAME_LANE { self.w.share } else { self.w.crowd };
         let mut c = 0.0;
         if horizontal {
-            let (a, y) = (i.min(ni), g.ys[j]);
-            for dir in [-1isize, 1] {
-                let mut jj = j as isize + dir;
-                while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < lane {
-                    c += rate((g.ys[jj as usize] - y).abs(), occ.h_move[g.id(a, jj as usize)]);
-                    jj += dir;
+            let a = i.min(ni);
+            if occ.h_near[g.id(a, j)] > 0 {
+                let near = &g.y_lane[j];
+                for jj in (near.start..j).rev().chain(j + 1..near.end) {
+                    c += rate((g.ys[jj] - g.ys[j]).abs(), occ.h_move[g.id(a, jj)]);
                 }
             }
         } else {
-            let (b, x) = (j.min(nj), g.xs[i]);
-            for dir in [-1isize, 1] {
-                let mut ii = i as isize + dir;
-                while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < lane {
-                    c += rate((g.xs[ii as usize] - x).abs(), occ.v_move[g.id(ii as usize, b)]);
-                    ii += dir;
+            let b = j.min(nj);
+            if occ.v_near[g.id(i, b)] > 0 {
+                let near = &g.x_lane[i];
+                for ii in (near.start..i).rev().chain(i + 1..near.end) {
+                    c += rate((g.xs[ii] - g.xs[i]).abs(), occ.v_move[g.id(ii, b)]);
                 }
             }
         }
@@ -576,35 +613,7 @@ impl Router<'_> {
 
     /// How close to a bend or port a crossing must be to read as part of it.
     fn near_bend(&self) -> f64 {
-        self.tokens.px(2.5)
-    }
-
-    /// Whether some route bends or ends within [`Self::near_bend`] of grid point `(i, j)`.
-    fn bend_near(&self, i: usize, j: usize, occ: &Occupancy) -> bool {
-        let reach = self.near_bend();
-        let g = &self.grid;
-        let (x, y) = g.pt(i, j);
-        let hit = |ii: usize, jj: usize| occ.bends[g.id(ii, jj)] > 0;
-        if hit(i, j) {
-            return true;
-        }
-        for dir in [-1isize, 1] {
-            let mut ii = i as isize + dir;
-            while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < reach {
-                if hit(ii as usize, j) {
-                    return true;
-                }
-                ii += dir;
-            }
-            let mut jj = j as isize + dir;
-            while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < reach {
-                if hit(i, jj as usize) {
-                    return true;
-                }
-                jj += dir;
-            }
-        }
-        false
+        self.tokens.px(NEAR_BEND)
     }
 
     /// Cost of one grid move from `from` heading `d` to `to` heading `nd`, split
@@ -637,7 +646,7 @@ impl Router<'_> {
         if perp > 0 {
             c.cross = self.w.cross * perp as f64;
             // …worse when it lands right at a bend or port (theirs), or just after our own bend.
-            if self.bend_near(ni, nj, occ) || (nd != d && len < self.near_bend()) {
+            if occ.bends_near[nid] > 0 || (nd != d && len < self.near_bend()) {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
@@ -1287,7 +1296,9 @@ pub fn route_orthogonal_with(
             }
         }
     }
-    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, vborder_gap, hborder_gap, border_lane, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h };
+    let (near_bend, lane) = (tokens.px(NEAR_BEND), tokens.channel_pitch().max(10.0));
+    let (x_lane, y_lane, x_bend, y_bend) = (lines_within(&xs, lane), lines_within(&ys, lane), lines_within(&xs, near_bend), lines_within(&ys, near_bend));
+    let grid = Grid { xs, ys, blocked, hblock, vblock, on_vborder, on_hborder, vborder_groups, hborder_groups, vborder_gap, hborder_gap, border_lane, near_vnode, near_hnode, inside_groups, foreign_v, foreign_h, reserved_v, reserved_h, x_lane, y_lane, x_bend, y_bend };
     let router = Router { grid, tokens, clearance, grid_clearance, pitch, node_zone, w: Weights::load() };
 
     // The icon's span on each face (the box of a captioned node is as wide as its
@@ -2468,6 +2479,10 @@ mod tests {
             foreign_h: vec![0; 18],
             reserved_v: vec![false; 18],
             reserved_h: vec![false; 18],
+            x_lane: Vec::new(),
+            y_lane: Vec::new(),
+            x_bend: Vec::new(),
+            y_bend: Vec::new(),
         };
         let router = Router { grid, tokens: &tokens, clearance: tokens.stub_clearance(), grid_clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() };
         simplify_routes(&mut paths, &obstacles, &[], &router, &c, &l);
@@ -2497,6 +2512,10 @@ mod tests {
             foreign_h: vec![0; n],
             reserved_v: vec![false; n],
             reserved_h: vec![false; n],
+            x_lane: Vec::new(),
+            y_lane: Vec::new(),
+            x_bend: Vec::new(),
+            y_bend: Vec::new(),
         };
         Router { grid, tokens, clearance: tokens.stub_clearance(), grid_clearance: tokens.stub_clearance(), pitch: 16.0, node_zone: 20.0, w: Weights::load() }
     }
