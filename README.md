@@ -34,6 +34,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     now makes room for the legend, as it does for a description, and the diagram starts a
     little lower. It shows in eight bundled sequences, `checkout_sequence` among them, in
     every theme, in SVG and draw.io; docs section 400.
+  - *In black and white, a sankey's labels stand clear of the hatched ribbons*: labels of
+    the end columns sit outside their bars and middle ones inside a plain ribbon, in place
+    of grey plates over the flow; a label with no such place keeps a plate one line tall.
+    It shows in `mono-light` and `mono-dark`, where these charts get wider; docs section 401.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -9090,3 +9090,39 @@ drawn over the participants' row, and now has a header of its own, with a rule.
 Tests: `a_sequences_header_rule_clears_the_legend_beside_its_title`,
 `a_sequence_with_a_description_stays_where_it_was_laid_out` (rdg-render-core).
 Example: `checkout_sequence`.
+
+## 401. In mono, a sankey's labels stand clear of the hatched ribbons (2026-12-25)
+
+In `mono-light` and `mono-dark` a sankey's ribbons carry their source's hatch, and every
+label over a hatched ribbon stood on an opaque chip (section 228). The chip was the line
+of text plus 4 px on every side, 22.85 px tall. On a real chart that made a row of grey
+boxes over the places where ribbons leave and arrive. In `sankey_signup_funnel` the chip
+under "Paid" was 107 px wide over a ribbon 7.7 px thick, so that much of the ribbon was
+gone.
+
+Now a label first looks for a place with no hatch:
+
+- *An end column* (the first or the last) with a hatched ribbon has all its labels on the
+  outer side of its bars, over the bare canvas. The chart grows by their width.
+- *A middle column* with a label on a hatch moves its labels inside plain ribbons of their
+  own nodes, on either side. A ribbon must hold the whole line of text with no other
+  ribbon crossing it, and the move may not widen a gap between columns. Of several, the
+  one nearest the node's middle wins.
+- *A label with no such place* keeps a chip, now one line of text tall (14.85 px) and as
+  far past the text's ends as the line reaches past the letters (1.9 px), so the hatch
+  runs up to the words.
+
+The ribbon area hidden by chips, in square px, before and after (the same in both mono
+themes): cloud costs 20,283 and 0; signup funnel 10,034 and 2,409; campus water 22,493
+and 0. The one chip left is under "Started trial", whose ribbons are hatched on both
+sides. Text keeps at least 4.5:1 on what is behind it.
+
+The cost is width: cloud costs go from 688 to 840 px, the signup funnel from 695 to 866,
+campus water from 688 to 964. The columns stay as far apart as before (the funnel's come
+about 2 px closer). A kept chip can still cross a ribbon's edge when its node's middle
+falls between two ribbons. Light, dark and classic have no hatch, so they draw as before,
+byte for byte. Both writers draw the same scene, so draw.io shows the same places.
+
+Tests: `in_mono_a_sankeys_labels_leave_its_hatched_bands_in_sight`,
+`a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers` (rdg-chart).
+Example: `sankey_cloud_cost_allocation`.
