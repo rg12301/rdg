@@ -802,7 +802,9 @@ impl Router<'_> {
             let (i, j) = (cell % nx, cell / nx);
             let here = cell;
 
-            for (k, p) in dsts.iter().enumerate().filter(|(_, p)| p.grid == (i, j)) {
+            // At a target's pin the distance left is 0, so `f` is `g`; anywhere else the
+            // pins need no look.
+            for (k, p) in dsts.iter().enumerate().filter(|(_, p)| f == gc && p.grid == (i, j)) {
                 let inward = Dir::out_of(p.side).opposite();
                 if d == inward.opposite() {
                     continue;
