@@ -42,6 +42,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     longer shows a straight stroke through the middle of its lid, nor a lid that is half
     darker than the other half. Seen in the light and dark themes, for example in
     `docs/hld.yaml`; docs section 402.
+  - *"Today" stands on its line*: in a Gantt chart with `today:`, the word now sits
+    directly on top of its dashed line, under the dates, instead of floating above the
+    month names. It holds for any day of the plan, and the line never crosses a date.
+    See `gantt_product_launch`; docs section 403.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

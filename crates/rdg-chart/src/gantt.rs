@@ -19,6 +19,9 @@ use crate::scale::Linear;
 use crate::scene::{Anchor, Arrow, Baseline, Corners, Diamond, Item, Line, Name, Rect, Role, Scene, Shape, Stroke, num, with_alpha};
 use crate::time::{self, DAY, HOUR, Unit, WEEK};
 
+/// From the baseline of "Today" to the top of its line.
+const TODAY_GAP: f64 = 4.0;
+
 const DATE_HINT: &str = "write dates as YYYY-MM-DD or YYYY-MM-DDTHH:MM";
 
 /// A task as resolved: in row order within its section.
@@ -591,27 +594,39 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             day += DAY;
         }
     }
+    // "Today" stands on its line in a row of its own between the plot and the dates, so
+    // the line never runs through a date, wherever the day falls.
+    let tier = ctx.line_height(ax.label_size) + ax.label_gap;
+    let today = p.today.as_deref().and_then(time::parse).filter(|&t| t >= lo && t <= hi).map(|t| {
+        let word = ctx.text(x(t), -ax.tick_length - ax.label_gap, "Today", Anchor::Middle, Baseline::Alphabetic, ax.label_size, true, &g.today_color);
+        (x(t), word)
+    });
+    let lift = if today.is_some() { tier } else { 0.0 };
+    let dates = -lift - ax.tick_length;
     for &t in &ticks {
-        items.push(item(Role::Grid, None, None, Shape::Line(Line { x1: x(t), y1: -ax.tick_length, x2: x(t), y2: rows_h, stroke: grid.clone() })));
+        // A tick reaches up to its date, but not through the word.
+        let under_word = today.as_ref().is_some_and(|(_, word)| {
+            let (x0, _, x1, _) = word.bounds();
+            x(t) > x0 - ax.label_gap / 2.0 && x(t) < x1 + ax.label_gap / 2.0
+        });
+        let top = if under_word { -ax.tick_length } else { dates };
+        items.push(item(Role::Grid, None, None, Shape::Line(Line { x1: x(t), y1: top, x2: x(t), y2: rows_h, stroke: grid.clone() })));
     }
 
     // --- Axis -------------------------------------------------------------------------
-    let tier = ctx.line_height(ax.label_size) + ax.label_gap;
     items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: 0.0, x2: pw, y2: 0.0, stroke: axis_stroke.clone() })));
     for (&t, label) in ticks.iter().zip(&lower) {
-        items.push(item(Role::Axis, None, None, ctx.text(x(t), -ax.tick_length - ax.label_gap, label, Anchor::Middle, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
+        items.push(item(Role::Axis, None, None, ctx.text(x(t), dates - ax.label_gap, label, Anchor::Middle, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
     }
-    let mut tiers = 1.0;
     if let Some(unit) = upper {
         // The coarser unit's spans, each named at its left where the name fits.
-        tiers = 2.0;
         let bounds = time::boundaries(d0, d1, unit);
         let pad = ax.label_gap / 2.0;
         let mut kept = Vec::new();
         for (i, &b) in bounds.iter().enumerate().filter(|&(_, &b)| b < d1) {
             let (from, to) = (x(b.max(d0)), bounds.get(i + 1).map_or(pw, |&n| x(n.min(d1))));
             if from > 0.0 {
-                items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: from, y1: -2.0 * tier - ax.tick_length, x2: from, y2: -tier - ax.tick_length, stroke: axis_stroke.clone() })));
+                items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: from, y1: dates - 2.0 * tier, x2: from, y2: dates - tier, stroke: axis_stroke.clone() })));
             }
             kept.push((b, from, to));
         }
@@ -627,7 +642,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             .collect();
         let names = time::tick_labels(&fitting.iter().map(|k| k.0).collect::<Vec<_>>(), unit);
         for ((_, from), name) in fitting.iter().zip(names) {
-            items.push(item(Role::Axis, None, None, ctx.text(from + pad, -tier - ax.tick_length - ax.label_gap, &name, Anchor::Start, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
+            items.push(item(Role::Axis, None, None, ctx.text(from + pad, dates - tier - ax.label_gap, &name, Anchor::Start, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
         }
     }
 
@@ -690,12 +705,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     // --- Today --------------------------------------------------------------------------
-    if let Some(today) = p.today.as_deref().and_then(time::parse).filter(|&t| t >= lo && t <= hi) {
-        let tx = x(today);
+    if let Some((tx, word)) = today {
         let stroke = Stroke { color: g.today_color.clone(), width: g.today_width, dash: Some(g.today_dash.clone()) };
-        items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: tx, y1: 0.0, x2: tx, y2: rows_h, stroke })));
-        let y = -tiers * tier - ax.tick_length - ax.label_gap;
-        labels.push(item(Role::Axis, None, None, ctx.text(tx, y, "Today", Anchor::Middle, Baseline::Alphabetic, ax.label_size, true, &g.today_color)));
+        items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: tx, y1: -ax.tick_length - ax.label_gap + TODAY_GAP, x2: tx, y2: rows_h, stroke })));
+        labels.push(item(Role::Axis, None, None, word));
     }
 
     // --- Names --------------------------------------------------------------------------
@@ -935,6 +948,34 @@ sections:
         assert_eq!(dashed(&a), 1, "the today line");
         assert_eq!(dashed(&scene(&PLAN.replace("today: 2026-03-10\n", ""))), 0, "no today line without `today`");
         assert!(a.items.iter().any(|i| matches!(&i.shape, Shape::Text(t) if t.text == "Today")));
+    }
+
+    #[test]
+    fn today_stands_on_its_line_clear_of_every_date_on_any_day() {
+        // Every day of a one-month plan (one tier of dates) and of one into April (two).
+        let march = (2..=31).map(|d| format!("2026-03-{d:02}"));
+        let days: Vec<String> = march.chain((1..=20).map(|d| format!("2026-04-{d:02}"))).collect();
+        let plans = [("2026-03-27", 26), ("2026-04-20", days.len())];
+        for (end, date) in plans.iter().flat_map(|&(end, n)| days[..n].iter().map(move |d| (end, d))) {
+            let s = scene(&PLAN.replace("today: 2026-03-10", &format!("today: {date}")).replace("end: 2026-03-27", &format!("end: {end}")));
+            let texts: Vec<&crate::scene::Text> = s.items.iter().filter_map(|i| if let Shape::Text(t) = &i.shape { Some(t) } else { None }).collect();
+            let word = *texts.iter().find(|t| t.text == "Today").unwrap();
+            let line = s.items.iter().find_map(|i| match &i.shape {
+                Shape::Line(l) if l.stroke.dash.is_some() => Some(l),
+                _ => None,
+            }).unwrap();
+            let gap = line.y1.min(line.y2) - word.y;
+            assert!(gap > 0.0 && gap < 8.0 && (word.x - line.x1).abs() < 1e-6, "{date}: the line ends {gap} under the word");
+            let b = Shape::Text(word.clone()).bounds();
+            assert!(b.0 >= 0.0 && b.1 >= 0.0 && b.2 <= s.width && b.3 <= s.height, "{date}: {b:?} leaves the canvas");
+            // The dates over the plot: "Mar 2026", "Mar 9"; a milestone's own date is a label.
+            let dates: Vec<_> = s.items.iter().filter(|i| i.role == Role::Axis && matches!(&i.shape, Shape::Text(t) if t.text.starts_with("Mar") || t.text.starts_with("Apr"))).map(|i| i.shape.bounds()).collect();
+            assert!(dates.len() > 2, "{date}: {dates:?}");
+            for d in dates {
+                assert!(b.2 <= d.0 || b.0 >= d.2 || b.3 <= d.1 || b.1 >= d.3, "{date}: the word meets a date {d:?}");
+                assert!(!hits((line.x1, line.y1), (line.x2, line.y2), d), "{date}: the line meets a date {d:?}");
+            }
+        }
     }
 
     #[test]

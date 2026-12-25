@@ -9160,3 +9160,32 @@ unchanged: every arrow ends where it did. The draw.io file is unchanged.
 
 Tests: `a_cylinders_lid_is_a_whole_ellipse_with_no_line_across_it` (rdg-render-svg).
 Example: `hld`.
+
+## 403. "Today" stands on its line (2026-12-25)
+
+A Gantt chart with `today:` draws a dashed line through the rows and the bold word "Today".
+The word stood above both rows of dates and the line began under them. In
+`gantt_product_launch` 51.7 units lay between the two, with the month and the day names in
+the gap, so the word read as a stray heading.
+
+The word and its line are now one mark. The word has a row of its own, directly over the
+rows of bars, and the dates stand one row higher. The word is centred on the line, and the
+line runs unbroken from the bottom of the rows to 4 units under the word's baseline.
+
+The word's row used to be the top row of the header, so the header keeps the same number
+of rows. Because the dates are all above the word, the line can never strike one. The rule
+is the same for the first day, the last day, the first of a month and a day with a date
+label. No label has to move aside.
+
+The gridlines reach up through the word's row to their dates. A gridline that would run
+through the word, or within 3 units of it, stops under it.
+
+Measured on `gantt_product_launch`: the gap goes from 51.7 to 4. The drawing is 3 units
+taller (590 to 593), because the month divider is now the topmost mark.
+
+Limits: on the last day the word is still centred, so half of it stands right of the plot.
+It stays inside the canvas, since the canvas is sized to its contents. A chart without
+`today`, or with a `today` outside its plan, keeps its header as it was.
+
+Tests: `today_stands_on_its_line_clear_of_every_date_on_any_day` (rdg-chart).
+Example: `gantt_product_launch`.
