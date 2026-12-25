@@ -132,10 +132,38 @@ pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &Seq
         }
     });
     // The rule under the header: just above the first thing drawn.
-    let content_top = seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min);
+    let content_top = sequence_content_top(layout, seq);
     let rule_y = (content_top - tokens.px(1.5)).round();
     let rule = (content_top.is_finite() && rule_y > 20.0).then_some((24.0, canvas_w - 24.0, rule_y));
     SequenceFrame { canvas_w, canvas_h, legend, rule }
+}
+
+/// Top of the first thing drawn under a sequence diagram's header.
+fn sequence_content_top(layout: &LayoutResult, seq: &SequenceLayoutInfo) -> f64 {
+    seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min)
+}
+
+/// Moves a sequence diagram down when the legend in its header would meet the rule: the
+/// layout keeps room for the title and description only, as it knows no legend.
+fn make_room_for_sequence_legend(compiled: &CompiledGraph, layout: &mut LayoutResult, theme: &Theme, tokens: &DesignTokens, margin_y: f64) {
+    let Some(seq) = &layout.sequence_info else { return };
+    let top = sequence_content_top(layout, seq);
+    let Some(l) = sequence_frame(compiled, layout, seq, &theme.for_sequence(), tokens).legend.filter(|l| l.y < top) else { return };
+    // The rule sits half way: `px(1.5)` under the legend, `px(1.5)` over the content.
+    let least = l.y + l.h + tokens.px(3.0);
+    if top >= least {
+        return;
+    }
+    // As tall as a header with a description, so the rule stands as clear of either; whole
+    // pixels, as the scene is snapped to them.
+    let described = margin_y + tokens.title_band_for(true);
+    let dy = (least - top).ceil().max((described - top).floor());
+    for nl in layout.positions.values_mut() {
+        nl.y += dy;
+    }
+    if let Some(seq) = &mut layout.sequence_info {
+        seq.shift_down(dy);
+    }
 }
 
 /// Minimum clear space between a block and anything drawn.
@@ -261,6 +289,7 @@ pub fn compute_frame(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Ha
 
 /// Place the blocks, then translate the scene so everything — blocks included — starts
 /// at `(margin_x, margin_y)`; the canvas mirrors that margin on the right and bottom.
+/// A sequence diagram has its place already; it only makes room for its legend.
 pub fn place_frame(
     compiled: &CompiledGraph,
     layout: &mut LayoutResult,
@@ -271,6 +300,7 @@ pub fn place_frame(
     margin_y: f64,
 ) -> Option<Frame> {
     if layout.sequence_info.is_some() {
+        make_room_for_sequence_legend(compiled, layout, theme, tokens, margin_y);
         return None;
     }
     let f = compute_frame(compiled, layout, plans, theme, tokens)?;
@@ -322,5 +352,43 @@ mod tests {
         if let Some(l) = &f.legend {
             assert!(l.y + l.h <= rule_y + 0.5);
         }
+    }
+
+    /// A sequence of three kinds of participant under `header`: its content top as laid
+    /// out and once framed, and the frame drawn.
+    fn framed_sequence(header: &str) -> (f64, f64, SequenceFrame) {
+        let yaml = format!(
+            "{header}\nparticipants: [{{id: web, label: Web App, type: client}}, {{id: api, label: Orders API, type: service}}, {{id: db, label: Orders DB, type: database}}]\n\
+             sequence: [{{from: web, to: api, label: place the order}}, {{from: api, to: db, label: insert the order row}}]\n"
+        );
+        let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(&yaml).unwrap()).unwrap();
+        let theme = Theme::builtin("light").unwrap();
+        crate::look::prepare_graph(&theme, &mut compiled);
+        let config = rdg_layout::LayoutConfig::default();
+        let mut layout = rdg_layout::compute_sequence_layout(&compiled, &config).unwrap();
+        let before = sequence_content_top(&layout, layout.sequence_info.as_ref().unwrap());
+        place_frame(&compiled, &mut layout, &mut HashMap::new(), &theme, &config.tokens, config.margin_x, config.margin_y);
+        let seq = layout.sequence_info.as_ref().unwrap();
+        let frame = sequence_frame(&compiled, &layout, seq, &theme.for_sequence(), &config.tokens);
+        (before, sequence_content_top(&layout, seq), frame)
+    }
+
+    #[test]
+    fn a_sequences_header_rule_clears_the_legend_beside_its_title() {
+        let gap = DesignTokens::default().px(1.5);
+        for header in ["title: Orders", ""] {
+            let (_, top, frame) = framed_sequence(header);
+            let (l, (_, _, rule_y)) = (frame.legend.unwrap(), frame.rule.expect("a rule under the header"));
+            assert!(l.y < rule_y, "the legend is in the header");
+            assert!(l.y + l.h + gap <= rule_y && rule_y < top, "`{header}`: legend to {}, rule {rule_y}, content {top}", l.y + l.h);
+        }
+    }
+
+    #[test]
+    fn a_sequence_with_a_description_stays_where_it_was_laid_out() {
+        let (before, top, frame) = framed_sequence("title: Orders\ndescription: How an order is stored");
+        let l = frame.legend.unwrap();
+        assert!(l.y < top, "the legend is in the header");
+        assert_eq!(before, top);
     }
 }

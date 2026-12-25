@@ -28,6 +28,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — fixes**:
+  - *A sequence's header rule clears its legend*: in a sequence diagram with a title and no
+    description, the legend's swatches touched the thin line under the header. The header
+    now makes room for the legend, as it does for a description, and the diagram starts a
+    little lower. It shows in eight bundled sequences, `checkout_sequence` among them, in
+    every theme, in SVG and draw.io; docs section 400.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

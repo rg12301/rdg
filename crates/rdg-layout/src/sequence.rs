@@ -166,6 +166,27 @@ pub struct SequenceLayoutInfo {
     pub max_x: f64,
 }
 
+impl SequenceLayoutInfo {
+    /// Moves everything down by `dy` (the heads in `LayoutResult::positions` are the caller's).
+    pub fn shift_down(&mut self, dy: f64) {
+        // Every field is named, so a new one cannot be left behind unnoticed.
+        let Self { lifeline_x: _, lifeline_top_y, lifeline_bottom_y, lifelines, messages, activations, notes, fragments, dividers, groups, foot, min_x: _, max_x: _ } = self;
+        let ys = [lifeline_top_y, lifeline_bottom_y]
+            .into_iter()
+            .chain(lifelines.iter_mut().flat_map(|l| [&mut l.y0, &mut l.y1]))
+            .chain(messages.iter_mut().map(|m| &mut m.y))
+            .chain(activations.iter_mut().flat_map(|a| [&mut a.y0, &mut a.y1]))
+            .chain(notes.iter_mut().map(|n| &mut n.y))
+            .chain(fragments.iter_mut().flat_map(|f| std::iter::once(&mut f.y).chain(f.separators.iter_mut().map(|s| &mut s.0))))
+            .chain(dividers.iter_mut().map(|d| &mut d.y))
+            .chain(groups.iter_mut().map(|g| &mut g.y))
+            .chain(foot.iter_mut().map(|(_, nl)| &mut nl.y));
+        for y in ys {
+            *y += dy;
+        }
+    }
+}
+
 /// Font metrics used throughout.
 struct Metrics {
     lbl_cw: f64,

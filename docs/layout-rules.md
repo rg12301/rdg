@@ -9057,3 +9057,36 @@ Tests: `a_marks_name_knows_where_its_value_starts`,
 `a_line_chart_carries_its_values_by_x_for_the_guide`,
 `the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
 `interactive_line_latency`, `interactive_area_signups`.
+
+## 400. A sequence's header rule clears its legend (2026-12-25)
+
+A sequence diagram puts its legend beside the title when one row of it fits there. The
+layout kept room above the participants for the title and the description only, because it
+knows no legend. The legend is two lines tall: its heading, then the row of swatches. Under
+a title with no description it was taller than the room, and the swatches touched the thin
+rule under the header.
+
+The rule now: the header is tall enough for everything in it. When the legend beside the
+title ends less than `px(1.5)` above the rule, the whole scene moves down. It moves to where
+a description would have put it, so the header has one height whether it holds a
+description or a legend. If the legend needs more than that, it moves further. The legend
+itself keeps its place and its size.
+
+The move happens in `place_frame`, where the graph kinds get their header too: it is the
+first step that knows both the theme's legend and the finished layout. It shifts the heads
+and every other part of the sequence by the same whole number of pixels, before either
+writer runs, so the SVG and the draw.io file agree.
+
+Measured in the bundled sequences, in all five themes:
+
+- lowest edge of a swatch: 52.2 (light theme), before and after;
+- the rule: 52 before, 75 after. The clear gap goes from none to 22.8 px;
+- a sequence with a description had its rule at 75 already, and does not move.
+
+Limits: a legend too wide for the header still goes under the lifelines, and then nothing
+moves. A sequence with no title but with a legend is covered too: its legend used to be
+drawn over the participants' row, and now has a header of its own, with a rule.
+
+Tests: `a_sequences_header_rule_clears_the_legend_beside_its_title`,
+`a_sequence_with_a_description_stays_where_it_was_laid_out` (rdg-render-core).
+Example: `checkout_sequence`.
