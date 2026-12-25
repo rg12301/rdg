@@ -9446,3 +9446,91 @@ script takes 0.08 s.
 Tests: `a_chain_of_small_relative_steps_does_not_drift`,
 `path_data_is_read_and_written_compactly`, `only_path_data_that_parses_changes`,
 `every_embedded_logo_is_its_file_with_path_data_at_two_decimals` (rdg-icons).
+
+## 507. The review tries its drawings side by side, and each takes half the work (2026-12-25)
+
+Every bundled drawing renders byte for byte as before each of the eight changes below: 200 SVG
+and draw.io files and the 100 interactive SVGs, three times on threads and once with
+`RDG_THREADS=1`. "Serial CPU" is user plus system time of the ten slowest bundled drawings with
+`RDG_THREADS=1`, best of three, all from one run on a machine other work shared; the total was
+11.20 s before. The count of instructions, which that load does not disturb, fell from 136.7 to
+81.1 thousand million.
+
+**The candidates run at the same time**. The review lays out and routes several
+whole drawings (tight and wide titles, each layout bet, the grids two px either way) and keeps
+the one that judges best. They share nothing, so they now run on scoped threads of the standard
+library, at most as many as the machine has cores, nested tries included. The results are put
+back in listed order before they are judged, so the choice, ties included, is the serial one.
+`RDG_THREADS=<n>` sets the number, 1 is serial, and any `RDG_DEBUG_*` topic makes it serial so
+the trace keeps its order. The ten slowest: 13.53 s of waiting before, 3.95 s after; peak
+memory 22 MB before, 47 MB after. Two tests hold the order and the thread limit, a third
+compares a review on eight threads with a serial one.
+
+**The open list is a heap only where it is read**. Most states a search opens cost
+more than the route it ends with, so only the lowest band of cost (8 px wide) is a heap and the
+bands above are plain lists until their turn. A later band holds only larger costs, and no two
+entries are equal (a state is opened again only at a lower cost), so the order of the pops is
+one heap's exactly; a test compares the two. Serial CPU 11.29 to 10.00 s.
+
+**Crowding and near bends are counted as routes are laid**. Pricing a move looked
+round it for arrows within a lane and bends close by, and mostly found none. The counts are now
+kept when a route is added or taken away, as whole numbers; where there is something, the same
+terms are added in the same order. Serial CPU 10.00 to 9.20 s.
+
+**The fallback planner runs only when needed**. The face-first heuristic planned
+every edge of every candidate, and the search's routes then replaced those plans. It now runs
+only when an edge between two placed nodes has no searched route, or `RDG_LEGACY_ROUTER` asks
+for it. Serial CPU 9.20 to 8.10 s.
+
+**What a grid point holds lies together**. A move read a dozen arrays at the same two
+or three places; the grid's facts and the routes' counts are one record per point each. The
+values are the same. Serial CPU 8.10 to 7.61 s.
+
+**A label seat that has lost is not priced to the end**. No term of a seat's cost is
+negative, so once the sum reaches the best seat's cost the rest cannot change the choice. A
+segment wholly to one side of the box has no length in it, which its ends alone tell. Serial
+CPU 7.61 to 6.80 s.
+
+**The grid's rows look only at nearby boxes**. Every point was tested against every
+node, group and title. Each row first keeps the boxes its height comes near, a pixel more than
+the tests reach, and its points run the same tests on those. Serial CPU 6.80 to 6.07 s.
+
+**A target's pins are looked for only where a search can end**. The estimated
+distance left is zero exactly at a pin, so only a state whose estimate equals its cost is
+compared with the pins. Serial CPU 6.07 to 5.83 s.
+
+Stopping a seat's sum and the search's own pruning rely on no weight being negative, which holds
+for every shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+All 100 bundled drawings to SVG, one after another, best of three rounds (load 25 to 35): 17.0 s
+before, 9.7 s with `RDG_THREADS=1`, 4.5 s on threads. The ten slowest, waiting time, the two
+columns of one run:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 4030 | 740 |
+| fintech_core_banking | 2300 | 270 |
+| video_conferencing_platform | 1550 | 220 |
+| marketplace_platform | 1500 | 210 |
+| multiplayer_game_backend | 1060 | 140 |
+| healthcare_records_platform | 790 | 190 |
+| iot_fleet_platform | 750 | 120 |
+| adtech_realtime_bidding | 640 | 160 |
+| lakehouse_pipeline | 550 | 100 |
+| observability_platform | 360 | 80 |
+
+Peak memory over the ten: 22 MB before; 28 MB serial and 70 MB on threads after.
+
+A second run of the same measure on the merged branch, made apart from the first (best of
+three, load 31 falling to 15): all 100 drawings 14.9 s before, 9.6 s with `RDG_THREADS=1`,
+4.2 s on threads; CPU time 13.1, 7.9 and 9.1 s, so threads cost about a seventh more work than
+the serial run for less than half its waiting. ride_hailing_platform 4.19 s to 0.64 s.
+
+**Left alone.** A band 2 or 32 px wide for the open list (no better than 8), replacing the
+heap's top in place of a pop and a push (1 %), a mask of open directions per grid point
+(0.8 %), and the titles judge reusing the settled drawing's finish (0.9 % of the profile).
+Of the review's candidates, "stacked siblings" won none of the 6 runs that tried it over the
+bundled drawings, and the grid 2 px up won 8 of 104 settlings against 38 for 2 px down.
+Both stay: 4 bundled drawings ship on the upper grid, and that no bundled drawing is better
+with its siblings stacked does not say that none is. Dropping a candidate changes drawings,
+which is not this section's business.

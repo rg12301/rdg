@@ -51,6 +51,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Lighter logos*: full-colour logos are embedded with their path data at two decimals, not
     three: over the bundled drawings 7 % fewer gzipped bytes in a plain SVG and 8 % in a
     draw.io file; no edge moves by more than 0.005 of a logo's 128 units; docs section 506.
+  - *Faster rendering, on every core*: the review's candidate drawings are laid out and routed
+    at the same time, on as many threads as the machine has cores, and the search, the grid and
+    label placement each do the same work in fewer steps. Every drawing is byte for byte the
+    same; all 100 bundled drawings take 4.2 s where they took 14.9 s (9.6 s on one thread), the
+    slowest 0.64 s where it took 4.2 s, for a peak of 70 MB of memory where it was 22.
+    `RDG_THREADS=<n>` sets the number of threads (1 is serial); docs section 507.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
@@ -1504,7 +1510,7 @@ cargo test --workspace
 # or, faster: cargo nextest run --workspace
 ```
 
-Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, `RDG_THREADS=<n>`, ...) are
 all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---
