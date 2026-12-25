@@ -50,9 +50,6 @@
             <mxPoint x="1713.0" y="1148.6" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_divider_0_label" value="asynchronously" style="rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor=#f7f8fa;strokeColor=#c3c9d3;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;align=center;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="818.5" y="1141.8" width="100.0" height="13.5" as="geometry"/>
-        </mxCell>
         <mxCell id="user_lifeline" value="" style="endArrow=none;html=1;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=6 6;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="71.0" y="174.1" as="sourcePoint"/>
@@ -142,6 +139,9 @@
         </mxCell>
         <mxCell id="seq_activation_11" value="" style="rounded=0;html=1;fillColor=#f3cbb7;strokeColor=#ea580c;strokeWidth=1.25;connectable=0;" vertex="1" parent="1">
           <mxGeometry x="1288.0" y="1228.3" width="10.0" height="39.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="seq_divider_0_label" value="asynchronously" style="rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor=#f7f8fa;strokeColor=#c3c9d3;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="818.5" y="1141.8" width="100.0" height="13.5" as="geometry"/>
         </mxCell>
         <mxCell id="seq_frag_0_guard" value="[card accepted]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#5b6474;fontStyle=0;labelBackgroundColor=#f7f8fa;" vertex="1" parent="1">
           <mxGeometry x="64.0" y="559.4" width="94.0" height="21.5" as="geometry"/>

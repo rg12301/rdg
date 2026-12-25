@@ -24,8 +24,6 @@
   <path d="M 139.0 1430.5 H 173.0 V 1446.0 L 167.0 1452.0 H 139.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="145.0" y="1444.8" font-size="10" font-weight="bold" fill="#111827">opt</text>
   <line x1="24.0" y1="1275.3" x2="1212.0" y2="1275.3" stroke="#c3c9d3" stroke-width="1.0"/>
-  <rect x="595.0" y="1268.5" width="46.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
-  <text x="618.0" y="1278.8" text-anchor="middle" font-size="10" fill="#5b6474">later</text>
   <line x1="254.0" y1="171.8" x2="254.0" y2="1701.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="436.0" y1="171.8" x2="436.0" y2="1701.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="632.0" y1="174.1" x2="632.0" y2="1701.0" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -42,6 +40,8 @@
   <rect x="773.0" y="1165.5" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
   <rect x="773.0" y="1355.0" width="10.0" height="39.5" fill="#ead9b5" stroke="#ca8a04" stroke-width="1.25"/>
   <rect x="1147.0" y="1558.5" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="595.0" y="1268.5" width="46.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
+  <text x="618.0" y="1278.8" text-anchor="middle" font-size="10" fill="#5b6474">later</text>
   <rect x="64.0" y="374.1" width="136.0" height="13.5" fill="#f7f8fa"/>
   <text x="66.0" y="384.3" font-size="10" fill="#5b6474">[approval and polling]</text>
   <rect x="117.0" y="707.5" width="148.0" height="13.5" fill="#f7f8fa"/>

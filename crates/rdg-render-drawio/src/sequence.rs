@@ -172,20 +172,12 @@ pub fn render_sequence_drawio(
         }
     }
 
-    // Dividers.
+    // Divider rules.
     for (i, d) in seq.dividers.iter().enumerate() {
         let ds = &st.divider;
         let cy = d.y + lh / 2.0;
         let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ds.color, ds.width, dash_style(ds.dash.as_deref()));
         write_line(&mut w, &format!("seq_divider_{i}"), "", &style, &[(seq.min_x, cy), (seq.max_x, cy)], None)?;
-        if !d.label.is_empty() {
-            let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
-            let style = format!(
-                "rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor={bg};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};align=center;verticalAlign=middle;",
-                ds.color, ds.width, f.family, theme.text.muted
-            );
-            write_vertex(&mut w, &format!("seq_divider_{i}_label"), &esc(&d.label), &style, ((seq.min_x + seq.max_x - tw) / 2.0, d.y, tw, lh))?;
-        }
     }
 
     // Lifelines (a destroyed one ends in an ✕); a participant's later stretches, after a
@@ -212,6 +204,18 @@ pub fn render_sequence_drawio(
         let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
         let style = format!("rounded=0;html=1;fillColor={fill};strokeColor={stroke};strokeWidth=1.25;connectable=0;");
         write_vertex(&mut w, &format!("seq_activation_{i}"), "", &style, (a.x, a.y0, a.width, a.y1 - a.y0))?;
+    }
+
+    // Divider labels, after the lifelines and bars: a lifeline through the middle would
+    // strike through the words.
+    for (i, d) in seq.dividers.iter().enumerate().filter(|(_, d)| !d.label.is_empty()) {
+        let ds = &st.divider;
+        let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
+        let style = format!(
+            "rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor={bg};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};align=center;verticalAlign=middle;",
+            ds.color, ds.width, f.family, theme.text.muted
+        );
+        write_vertex(&mut w, &format!("seq_divider_{i}_label"), &esc(&d.label), &style, ((seq.min_x + seq.max_x - tw) / 2.0, d.y, tw, lh))?;
     }
 
     // Fragment guards, after the lifelines and bars so they draw over them, on the label

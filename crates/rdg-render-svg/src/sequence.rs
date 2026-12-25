@@ -177,7 +177,7 @@ pub fn render_sequence_svg(
         }
     }
 
-    // Dividers.
+    // Divider rules; their labels follow the lifelines.
     for d in &seq.dividers {
         let ds = &st.divider;
         let lh = tokens.line_height(lbl);
@@ -185,12 +185,6 @@ pub fn render_sequence_svg(
         let mut a = vec![("x1", f1(seq.min_x)), ("y1", f1(cy)), ("x2", f1(seq.max_x)), ("y2", f1(cy)), ("stroke", ds.color.clone()), ("stroke-width", f1(ds.width))];
         a.extend(dash_attr(ds.dash.as_deref()));
         el(&mut w, "line", &a)?;
-        if !d.label.is_empty() {
-            let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
-            let cx = (seq.min_x + seq.max_x) / 2.0;
-            el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(d.y)), ("width", f1(tw)), ("height", f1(lh)), ("rx", f1(lh / 2.0)), ("fill", bg.clone()), ("stroke", ds.color.clone()), ("stroke-width", f1(ds.width))])?;
-            text_el(&mut w, &[("x", f1(cx)), ("y", f1(cy + lbl * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{lbl}")), ("fill", theme.text.muted.clone())], &d.label)?;
-        }
     }
     end_layer(&mut w)?;
 
@@ -231,7 +225,8 @@ pub fn render_sequence_svg(
 
     // Fragment guards, each on a plate like a message label's, over the lifelines, bars and
     // group borders (the layout set them clear of the bars, inside their frame). Interactive,
-    // they are a second layer of the frame, and fade with it.
+    // they are a second layer of the frame, and fade with it. Divider labels join them: a
+    // lifeline through the middle would strike through the words.
     let lh = tokens.line_height(lbl);
     let guards: Vec<(&String, f64, f64)> = seq
         .fragments
@@ -242,8 +237,16 @@ pub fn render_sequence_svg(
             tab.into_iter().chain(seps)
         })
         .collect();
-    if !guards.is_empty() {
+    let pills: Vec<_> = seq.dividers.iter().filter(|d| !d.label.is_empty()).collect();
+    if !guards.is_empty() || !pills.is_empty() {
         layer(&mut w, "rdg-frames rdg-guards")?;
+        for d in pills {
+            let ds = &st.divider;
+            let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
+            let cx = (seq.min_x + seq.max_x) / 2.0;
+            el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(d.y)), ("width", f1(tw)), ("height", f1(lh)), ("rx", f1(lh / 2.0)), ("fill", bg.clone()), ("stroke", ds.color.clone()), ("stroke-width", f1(ds.width))])?;
+            text_el(&mut w, &[("x", f1(cx)), ("y", f1(d.y + lh / 2.0 + lbl * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{lbl}")), ("fill", theme.text.muted.clone())], &d.label)?;
+        }
         for (g, x, baseline) in guards {
             let text = format!("[{g}]");
             let tw = text.chars().count() as f64 * cw;

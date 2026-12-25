@@ -37,8 +37,6 @@
       <line x1="24.0" y1="1549.3" x2="682.0" y2="1549.3" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
     </g>
     <line x1="24.0" y1="1148.6" x2="1713.0" y2="1148.6" stroke="#c3c9d3" stroke-width="1.0"/>
-    <rect x="818.5" y="1141.8" width="100.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
-    <text x="868.5" y="1152.1" text-anchor="middle" font-size="10" fill="#5b6474">asynchronously</text>
   </g>
   <g class="rdg-lifelines">
     <g class="rdg-node" data-id="user">
@@ -106,6 +104,8 @@
     </g>
   </g>
   <g class="rdg-frames rdg-guards">
+    <rect x="818.5" y="1141.8" width="100.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
+    <text x="868.5" y="1152.1" text-anchor="middle" font-size="10" fill="#5b6474">asynchronously</text>
     <rect x="64.0" y="563.4" width="94.0" height="13.5" fill="#f7f8fa"/>
     <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[card accepted]</text>
     <rect x="30.0" y="868.6" width="64.0" height="13.5" fill="#f7f8fa"/>

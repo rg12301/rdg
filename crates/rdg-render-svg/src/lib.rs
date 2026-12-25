@@ -2439,6 +2439,29 @@ edges:
     }
 
     #[test]
+    fn no_lifeline_is_drawn_over_a_dividers_label() {
+        // Three participants: the middle one's lifeline runs through the divider's middle.
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\n\
+            sequence:\n\
+            - {from: a, to: b, label: ask}\n\
+            - divider: later on\n\
+            - {from: b, to: c, label: tell}\n";
+        for interactive in ["", "interactive: true\n"] {
+            let svg = render(&DiagramPayload::from_yaml(&format!("{interactive}{yaml}")).unwrap(), "light");
+            let els = elements(&svg);
+            let num = |a: &HashMap<String, String>, k: &str| a.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(f64::NAN);
+            let words = svg.find(">later on<").unwrap();
+            let text = svg[..words].matches("<text").count();
+            let label = els.iter().enumerate().filter(|(_, (n, _))| n == "text").nth(text - 1).unwrap().0;
+            let (pill, rect) = els[..label].iter().enumerate().rfind(|(_, (n, _))| n == "rect").map(|(i, (_, a))| (i, a)).unwrap();
+            let (x, w) = (num(rect, "x"), num(rect, "width"));
+            let lifelines: Vec<(usize, f64)> = els.iter().enumerate().filter(|(_, (n, a))| n == "line" && a.get("x1") == a.get("x2")).map(|(i, (_, a))| (i, num(a, "x1"))).collect();
+            assert!(lifelines.iter().any(|&(_, lx)| x < lx && lx < x + w), "a lifeline crosses the label: {lifelines:?}, {x} + {w}");
+            assert!(lifelines.iter().all(|&(i, _)| i < pill), "the pill ({pill}) follows every lifeline: {lifelines:?}");
+        }
+    }
+
+    #[test]
     fn interactive_a_raised_copy_never_takes_the_pointer() {
         // `<use>` copies inherit `pointer-events: none` from their layer; a hit path that
         // set its own would take the pointer from the original and flicker.

@@ -23,8 +23,6 @@
   <path d="M 765.6 1099.3 H 829.6 V 1114.8 L 823.6 1120.8 H 765.6 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="771.6" y="1113.6" font-size="10" font-weight="bold" fill="#111827">critical</text>
   <line x1="24.0" y1="1355.1" x2="1286.6" y2="1355.1" stroke="#c3c9d3" stroke-width="1.0"/>
-  <rect x="617.3" y="1348.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
-  <text x="655.3" y="1358.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
   <line x1="89.0" y1="171.8" x2="89.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="291.0" y1="161.8" x2="291.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="477.0" y1="191.8" x2="477.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -37,6 +35,8 @@
   <rect x="84.0" y="663.9" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="832.6" y="1148.3" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
   <rect x="674.0" y="1401.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
+  <rect x="617.3" y="1348.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
+  <text x="655.3" y="1358.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
   <rect x="284.0" y="312.9" width="52.0" height="13.5" fill="#f7f8fa"/>
   <text x="286.0" y="323.1" font-size="10" fill="#5b6474">[notify]</text>
   <rect x="87.0" y="539.9" width="112.0" height="13.5" fill="#f7f8fa"/>

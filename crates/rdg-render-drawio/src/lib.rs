@@ -1058,6 +1058,21 @@ mod tests {
     }
 
     #[test]
+    fn no_lifeline_is_drawn_over_a_dividers_label() {
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\n\
+            sequence:\n\
+            - {from: a, to: b, label: ask}\n\
+            - divider: later on\n\
+            - {from: b, to: c, label: tell}\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let at = |id: &str| xml.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("no cell {id}"));
+        let label = at("seq_divider_0_label");
+        for id in ["seq_divider_0", "a_lifeline", "b_lifeline", "c_lifeline"] {
+            assert!(at(id) < label, "{id} is under the label");
+        }
+    }
+
+    #[test]
     fn flow_marks_exactly_the_dashed_edges_and_nothing_else_changes() {
         // No legend: its sample lines are not arrows and stay still.
         let yaml = "legend: false\ngroups: [{id: core, label: Core, nodes: [a, b]}]\n\

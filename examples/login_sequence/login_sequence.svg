@@ -25,8 +25,6 @@
   <path d="M 251.0 1378.8 H 291.0 V 1394.3 L 285.0 1400.3 H 251.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
   <text x="257.0" y="1393.1" font-size="10" font-weight="bold" fill="#111827">loop</text>
   <line x1="24.0" y1="1189.6" x2="1433.0" y2="1189.6" stroke="#c3c9d3" stroke-width="1.0"/>
-  <rect x="687.5" y="1182.8" width="82.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
-  <text x="728.5" y="1193.1" text-anchor="middle" font-size="10" fill="#5b6474">async audit</text>
   <line x1="118.0" y1="174.1" x2="118.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="320.0" y1="191.8" x2="320.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
   <line x1="486.0" y1="161.8" x2="486.0" y2="1530.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
@@ -44,6 +42,8 @@
   <rect x="856.0" y="874.4" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
   <rect x="481.0" y="1066.3" width="10.0" height="92.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
   <rect x="659.0" y="1066.3" width="10.0" height="41.0" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="687.5" y="1182.8" width="82.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
+  <text x="728.5" y="1193.1" text-anchor="middle" font-size="10" fill="#5b6474">async audit</text>
   <rect x="64.0" y="563.4" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[password valid]</text>
   <rect x="30.0" y="1067.6" width="112.0" height="13.5" fill="#f7f8fa"/>

@@ -9242,3 +9242,23 @@ colour must set `edge_label.background` as well.
 
 Tests: `a_label_on_the_open_canvas_sits_on_a_plate_of_the_canvas_colour` (rdg-render-core).
 Example: `kubernetes_cluster` with `--theme classic`.
+
+## 407. No lifeline runs through a divider's label (2026-12-25)
+
+A sequence diagram's divider is a line across the lifelines, with its words in a pill at the
+middle. The pill was drawn before the lifelines. When a participant stood near the middle, its
+dashed lifeline ran over the pill and through the letters: the "e" of "postmortem", the "r" of
+"later". The draw.io file stacked its cells the same way.
+
+Now the pill and its words are drawn after the lifelines and the activation bars, in SVG and in
+draw.io. The pill is filled with the canvas colour, so it hides what is behind it. The
+divider's own line stays under the lifelines: it is background, and a lifeline should read as
+one line across it. In an interactive SVG the pill is in the same layer as the fragment guards
+(`rdg-frames rdg-guards`), so it still fades with the frames and does nothing on a click.
+
+**Measured** in the bundled sequences: pills with a lifeline over them, 10 of 30 before (two
+examples in five themes), 0 after. No position or size changes, only the drawing order. A
+sequence with no labelled divider comes out byte for byte the same.
+
+Tests: `no_lifeline_is_drawn_over_a_dividers_label` (rdg-render-svg, rdg-render-drawio).
+Example: `incident_response_sequence`.
