@@ -11,7 +11,7 @@ use std::io::Cursor;
 
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, node_look};
+use rdg_render_core::look::{edge_look, group_look, legend_category, legend_style, node_look};
 use rdg_render_core::theme::Theme;
 
 use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, interactive, node_tip, open, text_el, tooltip};
@@ -57,6 +57,7 @@ pub fn render_sequence_svg(
     let steps = !step_order.is_empty();
     let on = fx.highlight || fx.tooltips || steps;
     let root = (on || fx.flow).then(|| interactive::root_id(compiled));
+    let legend_keys = (fx.highlight || steps) && frame.legend.is_some();
     let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
     let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
     // A participant is drawn in parts (lifeline, bars, box), each its own group with the
@@ -237,7 +238,9 @@ pub fn render_sequence_svg(
         let lines = message_label_lines(compiled, msg.edge_idx);
         let edge = format!("e{}", msg.edge_idx.index());
         if let Some(id) = root.as_deref().filter(|_| on) {
-            open(&mut w, "g", &edge_attrs(compiled, msg.edge_idx, id, Some(step)))?;
+            let mut attrs = edge_attrs(compiled, msg.edge_idx, id, Some(step));
+            attrs.extend(legend_style(theme, &compiled.graph[msg.edge_idx]).filter(|_| legend_keys).map(|k| ("data-style", k)));
+            open(&mut w, "g", &attrs)?;
             if fx.tooltips {
                 tooltip(&mut w, &edge_words(compiled, msg.edge_idx, " → "))?;
             }
@@ -293,14 +296,16 @@ pub fn render_sequence_svg(
     }
     end_layer(&mut w)?;
 
-    // Notes, each lit with the participants it is over.
+    // Notes, each lit with the message it follows or a participant it is over.
     let nfs = f.node_detail_size;
     let nlh = tokens.line_height(nfs);
     layer(&mut w, "rdg-notes")?;
     for n in &seq.notes {
         if on {
             let over: Vec<&str> = n.over.iter().map(|&p| compiled.graph[p].id.as_str()).collect();
-            open(&mut w, "g", &[("class", "rdg-note".into()), ("data-over", over.join(" "))])?;
+            let mut attrs = vec![("class", "rdg-note".into()), ("data-over", over.join(" "))];
+            attrs.extend(n.after.map(|e| ("data-after", format!("e{}", e.index()))));
+            open(&mut w, "g", &attrs)?;
         }
         let (fill, stroke, text) = st.note.colours(&n.kind);
         let fold = 8.0_f64.min(n.h / 3.0);
@@ -333,13 +338,9 @@ pub fn render_sequence_svg(
         let Some(nl) = layout.positions.get(&idx) else { continue };
         let look = node_look(theme, nd);
         if let Some(id) = root.as_deref().filter(|_| on) {
-            let attrs = [
-                ("class", "rdg-node".into()),
-                ("id", format!("{id}-n{}", idx.index())),
-                ("data-id", nd.id.clone()),
-                ("tabindex", "0".into()),
-                ("aria-label", interactive::plain(nd.heading())),
-            ];
+            let mut attrs = vec![("class", "rdg-node".into()), ("id", format!("{id}-n{}", idx.index())), ("data-id", nd.id.clone())];
+            attrs.extend(legend_category(theme, nd).filter(|_| legend_keys).map(|c| ("data-category", c)));
+            attrs.extend([("tabindex", "0".into()), ("aria-label", interactive::plain(nd.heading()))]);
             open(&mut w, "g", &attrs)?;
             if fx.tooltips {
                 tooltip(&mut w, &node_tip(nd))?;
@@ -358,7 +359,7 @@ pub fn render_sequence_svg(
 
     if let Some(l) = &frame.legend {
         layer(&mut w, "rdg-legend")?;
-        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, false)?;
+        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, legend_keys)?;
         end_layer(&mut w)?;
     }
     if let Some((x0, x1, y)) = frame.rule {

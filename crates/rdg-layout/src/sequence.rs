@@ -70,6 +70,8 @@ pub struct SeqNote {
     pub kind: String,
     /// The participants it is over (or beside), as written.
     pub over: Vec<NodeIndex>,
+    /// The message it follows in the script (the first one when none comes before it).
+    pub after: Option<EdgeIndex>,
     pub x: f64,
     pub y: f64,
     pub w: f64,
@@ -617,7 +619,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     let y = st.cursor + t.px(0.5);
                     st.cursor = y + nh + t.seq_message_gap;
                     grow(&mut ext, x0, x1);
-                    st.notes.push(SeqNote { lines, kind: kind.clone(), over: over.clone(), x: x0, y, w: x1 - x0, h: nh });
+                    let after = msgs.get(st.k.saturating_sub(1)).map(|msg| msg.edge);
+                    st.notes.push(SeqNote { lines, kind: kind.clone(), over: over.clone(), after, x: x0, y, w: x1 - x0, h: nh });
                 }
                 SeqItem::Fragment { kind, sections } => {
                     let slot = st.fragments.len();

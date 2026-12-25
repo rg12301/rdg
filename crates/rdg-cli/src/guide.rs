@@ -703,7 +703,8 @@ Interactive SVG: `interactive: true` in the YAML (or --interactive) adds hover,
 keyboard-focus and click highlighting (a node, its arrows and its neighbours stay, the
 rest fades; a bus's shared trunk lights with every member; a legend row lights its nodes
 or arrows; a group's title lights its members, their arrows and what those reach; click,
-Enter or Space pins, Esc or a background click clears) and tooltips (heading,
+Enter or Space pins; holding a node, or Shift+Enter, pins its entire flow, all that leads
+to it and all it leads to; Esc or a background click clears) and tooltips (heading,
 technology, `metadata`). Pick effects with `interactive: {highlight: true, tooltips:
 false}`. It uses the built-in renderer, draws the same picture at rest, and needs a viewer
 that runs the SVG's script (a browser opening the file, inline HTML, <object>); with

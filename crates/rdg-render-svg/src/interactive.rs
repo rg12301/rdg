@@ -134,13 +134,7 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     let style = format!("<style>{}</style>", css.replace("@@", root));
     w.write_event(Event::Text(BytesText::from_escaped(style)))?;
-    let mut js = String::new();
-    if highlight {
-        js.push_str(SCRIPT);
-    }
-    if steps {
-        js.push_str(STEPS_SCRIPT);
-    }
+    let js: String = [(highlight, SCRIPT), (steps, STEPS_SCRIPT)].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
     if !js.is_empty() {
         let script = format!("<script><![CDATA[{}]]></script>", js.replace("@@", root));
         w.write_event(Event::Text(BytesText::from_escaped(script)))?;
@@ -170,18 +164,20 @@ pub(crate) fn flow_style(dash: &str, offset: Option<f64>, forward: bool) -> Opti
 // Script tier: `.rdg-focus` on the root fades what is not `.rdg-on`; an arrow fades path
 // by path, so a shared trunk stroke lit by another member stays while the rest of its
 // arrow fades. CSS tier (scripts stripped, CSS kept): `.rdg-js` is missing, so hovering
-// a node or arrow fades the rest.
+// a node or arrow fades the rest. A held finger must not select the node's text.
 const STYLE: &str = "\
 #@@ :is(.rdg-node,.rdg-edge,.rdg-legend-item,.rdg-group-title):focus:not(:focus-visible){outline:none}\
 #@@ :is(.rdg-node,.rdg-edge,.rdg-legend-item,.rdg-group-title):focus-visible{outline:2px solid %%;outline-offset:2px}\
 #@@.rdg-js :is(.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-dot,.rdg-legend-item,.rdg-group-title){cursor:pointer}\
-#@@.rdg-focus :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note):not(.rdg-on),#@@.rdg-focus .rdg-edge:not(.rdg-on) path:not(.rdg-on){opacity:.18}\
-#@@.rdg-focus :is(.rdg-frames,.rdg-groups:not(:has(.rdg-on))),#@@.rdg-focus .rdg-groups:has(.rdg-on) .rdg-group:not(.rdg-on),#@@.rdg-focus .rdg-legend>:not(.rdg-on){opacity:.5}\
-#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,:focus)) :is(.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note):not(:hover,:focus){opacity:.18}\
+@media (any-pointer:coarse){#@@.rdg-js .rdg-node{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}\
+#@@.rdg-focus :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-legend-item):not(.rdg-on),#@@.rdg-focus .rdg-edge:not(.rdg-on) path:not(.rdg-on){opacity:.18}\
+#@@.rdg-focus :is(.rdg-groups:not(:has(.rdg-on)),.rdg-legend>text),#@@.rdg-focus .rdg-groups:has(.rdg-on) .rdg-group:not(.rdg-on){opacity:.5}\
+#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,:focus)) :is(.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames):not(:hover,:focus){opacity:.18}\
 @media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-groups,.rdg-group,.rdg-legend>*){transition:opacity .15s}}";
 
 // A lit item raised by a `<use>` copy (`.rdg-up`) paints nothing itself, so a
-// translucent fill is not laid twice; it keeps its pointer events. The rule is scoped by
+// translucent fill is not laid twice; it keeps its pointer events, and the copy never
+// takes one (nothing in it may set `pointer-events` itself). The rule is scoped by
 // the root id, which the copy (a clone in its own shadow tree) has no ancestor of, so the
 // copy is drawn as at rest. Fill and stroke opacity, not `opacity`: that one eases, and
 // the original would blink back in when the copy goes.
@@ -193,47 +189,76 @@ const FLOW: &str = "\
 @media (prefers-reduced-motion:no-preference){#@@ .rdg-flow{animation:@@-flow .8s linear infinite}}\
 @keyframes @@-flow{from{stroke-dashoffset:calc(var(--o,0)*1px)}to{stroke-dashoffset:calc((var(--o,0) - var(--p))*1px)}}";
 
+// Both scripts run inside this: the root, then helpers to select, make an element, and
+// find the legend rows that describe any of a list of lit items.
+const OPEN: &str = "\
+(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('@@');if(!R)return;\
+function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],\
+mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},\
+rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));";
+const CLOSE: &str = "}\
+document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();";
+
 // Hover or focus shows an item's neighbourhood; click, Enter or Space pins it; a click
 // on the pinned item or the background, or Esc, clears. A legend row lights its nodes or
 // arrows, a group title its members, their arrows and the nodes those reach, a stroke a
 // bus shares (`data-edges`) or its dot every member. A node drawn in parts (a sequence
-// participant's lifeline, bars and box) lights whole, with the notes over it. Arrows and
-// lifelines get wide invisible hit paths here (no bytes in the file; painted by
-// attributes, which `<use>` copies keep, not by the style), and `<use>` copies in a top
-// layer raise what is lit, in paint order, over anything dimmed that covers it.
+// participant's lifeline, bars and box) lights whole. `K` names what an item shows, so
+// moving over an arrow's stroke, label and badge, or a node's parts, rebuilds nothing.
+// A note lights with a participant it is over when that is the thing pointed at, or with
+// the message it follows; legend rows light with what they describe.
+// Holding a node (or Shift+Enter) pins its entire flow: `walk` over `L`, the arrows as
+// [key, from, to], gives the nodes and arrows that lead to `s` and that it leads to. A
+// depth-first walk marks the arrows that close a loop (`b`); up skips them, down shows
+// them but does not walk on from a node of the way up, so a retry does not pull in its
+// other branches.
+// Arrows, lifelines and legend rows get invisible hit shapes here (no bytes in the file;
+// painted by attributes, which `<use>` copies keep, not by the style), and `<use>` copies
+// in a top layer raise what is lit, in paint order, over anything dimmed that covers it.
 const SCRIPT: &str = "\
-(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('@@');if(!R)return;\
-function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),N={},E={},T=document.createElementNS(W,'g'),P=null,H=null,on=[],k=0,ids=s=>s?s.split(' '):[],G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1;\
-R.classList.add('rdg-js');T.setAttribute('class','rdg-top');T.setAttribute('pointer-events','none');R.appendChild(T);\
+var N=Object.create(null),E={},T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,\
+K=x=>{if(!x)return null;var d=x.dataset;return d.edges||d.edge||(d.id?'n '+d.id:[d.group,d.category,d.style].join('|'))},\
+walk=(s,L)=>{var b=new Set(),t={},u=new Set([s]),d=new Set(),e=new Set(),\
+dfs=n=>{t['$'+n]=1;L.forEach(a=>{if(a[1]==n){var m=t['$'+a[2]];if(m==1)b.add(a[0]);else if(!m)dfs(a[2])}});t['$'+n]=2},\
+up=n=>L.forEach(a=>{if(a[2]==n&&!b.has(a[0])){e.add(a[0]);if(!u.has(a[1])){u.add(a[1]);up(a[1])}}}),\
+down=n=>L.forEach(a=>{if(a[1]==n){e.add(a[0]);if(!u.has(a[2])&&!d.has(a[2])){d.add(a[2]);down(a[2])}}});\
+L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+a[1]])dfs(a[1])});up(s);down(s);return[[...u,...d],[...e]]};\
+R.classList.add('rdg-js');\
 A('.rdg-node').forEach(n=>{(N[n.dataset.id]=N[n.dataset.id]||[]).push(n)});\
-A('.rdg-edge').forEach(g=>{E[g.dataset.edge]=g;Array.from(g.querySelectorAll('path')).forEach(p=>{var h=document.createElementNS(W,'path'),a=['d',p.getAttribute('d'),'class','rdg-hit','fill','none','stroke','transparent','stroke-width','12','pointer-events','stroke'];for(var i=0;i<a.length;i+=2)h.setAttribute(a[i],a[i+1]);if(p.dataset.edges)h.dataset.edges=p.dataset.edges;g.appendChild(h)})});\
+A('.rdg-edge').forEach(g=>{E[g.dataset.edge]=g;Array.from(g.querySelectorAll('path')).forEach(p=>{var h=mk(g,'path',{d:p.getAttribute('d'),class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12});if(p.dataset.edges)h.dataset.edges=p.dataset.edges})});\
 A('.rdg-lifeline').forEach(l=>{var h=l.cloneNode();h.removeAttribute('class');h.removeAttribute('stroke-dasharray');h.setAttribute('stroke','transparent');h.setAttribute('stroke-width','12');l.parentNode.appendChild(h)});\
-function clear(){R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}\
-function show(el){clear();var es=[],ns=[],lit=[],up=[],c=el.classList,d=el.dataset,end=e=>{var g=E[e];if(g){es.push(e);ns.push(g.dataset.from,g.dataset.to)}},has=s=>ids(s).some(e=>es.indexOf(e)>=0),touch=x=>{ns.push(x);for(var e in E)if(E[e].dataset.from==x||E[e].dataset.to==x)end(e)};\
-if(c.contains('rdg-node'))touch(d.id);\
+A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});\
+function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}\
+function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var es=[],ns=[],said=[],over,lit=[],up=[],c=el.classList,d=el.dataset,end=e=>{var g=E[e];if(g){es.push(e);ns.push(g.dataset.from,g.dataset.to)}},has=s=>ids(s).some(e=>es.indexOf(e)>=0),touch=x=>{ns.push(x);for(var e in E)if(E[e].dataset.from==x||E[e].dataset.to==x)end(e)};\
+if(f){[ns,es]=walk(d.id,Object.keys(E).map(e=>[e,E[e].dataset.from,E[e].dataset.to]));said=es}\
+else if(c.contains('rdg-node')){touch(d.id);over=d.id}\
 else if(c.contains('rdg-group-title')){ids(d.nodes).forEach(n=>{var x=G(n);if(x)touch(x.dataset.id)});lit=ids(d.groups).map(G).concat(el)}\
-else if(c.contains('rdg-legend-item')){for(var n in N)if(d.category&&N[n][0].dataset.category==d.category)ns.push(n);for(var e in E)if(d.style&&E[e].dataset.style==d.style)es.push(e);lit=[el]}\
-else ids(d.edges||d.edge).forEach(end);\
-R.classList.add('rdg-focus');lit.forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});\
-[es.map(e=>E[e]),A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges)&&es.indexOf(p.parentNode.dataset.edge)<0),A('.rdg-dot').filter(d=>has(d.dataset.edges)),[].concat(...ns.map(n=>N[n]||[])),A('.rdg-note').filter(x=>ids(x.dataset.over).some(n=>ns.indexOf(n)>=0)),A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge))].forEach(l=>l.forEach(x=>{if(x&&on.indexOf(x)<0&&up.indexOf(x)<0)up.push(x)}));\
-up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;var u=document.createElementNS(W,'use');u.setAttribute('href','#'+x.id);T.appendChild(u)})}\
-var pick=t=>{var x=t.closest?t.closest('[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title'):null;return x&&R.contains(x)?x:null},pin=x=>{P=x;x?show(x):clear()};\
-R.addEventListener('mouseover',v=>{var x=pick(v.target);if(x!=H){H=x;if(!P)x?show(x):clear()}});\
-R.addEventListener('mouseleave',()=>{H=null;if(!P)clear()});\
-R.addEventListener('click',v=>{var x=pick(v.target);pin(x&&x!=P?x:null)});\
+else if(c.contains('rdg-legend-item')){for(var n in N)if(d.category&&N[n].some(x=>x.dataset.category==d.category))ns.push(n);for(var e in E)if(d.style&&E[e].dataset.style==d.style)es.push(e)}\
+else{ids(d.edges||d.edge).forEach(end);said=es}\
+R.classList.add('rdg-focus');\
+[es.map(e=>E[e]),A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges)&&es.indexOf(p.parentNode.dataset.edge)<0),A('.rdg-dot').filter(d=>has(d.dataset.edges)),[].concat(...ns.map(n=>N[n]||[])),A('.rdg-note').filter(x=>said.indexOf(x.dataset.after)>=0||ids(x.dataset.over).indexOf(over)>=0),A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge))].forEach(l=>l.forEach(x=>{if(x&&up.indexOf(x)<0)up.push(x)}));\
+lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});\
+up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}\
+var pick=t=>{var x=t.closest?t.closest('[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};\
+R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});\
+R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});\
+R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});\
+R.addEventListener('pointermove',v=>{if(q&&Math.hypot(v.clientX-px,v.clientY-py)>8)drop()});\
+['pointerup','pointercancel'].forEach(e=>R.addEventListener(e,drop));\
+R.addEventListener('contextmenu',v=>{if(pt!='mouse'&&(q||held))v.preventDefault();else drop()});\
+R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K(x)!=P?x:null)});\
 R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});\
 R.addEventListener('focusout',()=>{if(!P)clear()});\
-R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();pin(x!=P?x:null);if(!P)show(x)}})}\
-document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();";
+R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})";
 
 // Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)
 // and, at half strength, earlier steps' (`.rdg-past`). The control's colours come from
 // the custom properties on the root.
 const STEPS_STYLE: &str = "\
-#@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path){opacity:.18}\
+#@@.rdg-step :is(.rdg-frames,.rdg-legend-item,.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path){opacity:.18}\
 #@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path).rdg-past{opacity:.5}\
-#@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path).rdg-now{opacity:1}\
-#@@.rdg-step :is(.rdg-frames,.rdg-groups,.rdg-legend>*){opacity:.5}\
+#@@.rdg-step :is(.rdg-legend-item,.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path).rdg-now{opacity:1}\
+#@@.rdg-step :is(.rdg-groups,.rdg-legend>text){opacity:.5}\
 #@@:focus,#@@ .rdg-btn:focus:not(:focus-visible){outline:none}\
 #@@ .rdg-btn:focus-visible{outline:2px solid var(--rdg-ctxt)}\
 #@@ .rdg-ctl>rect{fill:var(--rdg-cbg);fill-opacity:.92;stroke:var(--rdg-cline)}\
@@ -247,21 +272,20 @@ const STEPS_EASE: &str = "\
 @media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-groups,.rdg-legend>*){transition:opacity .15s}}";
 
 // The steps in `data-steps` order; step k lights its arrows (strokes, labels, badges,
-// dots, and the shared strokes of a bus they ride), their ends (every part of each) and
-// the notes over those, earlier steps at half strength, and raises the step's own items
+// dots, and the shared strokes of a bus they ride), their ends (every part of each), the
+// notes that follow them and the legend rows that describe them, earlier steps (without
+// rows) at half strength, and raises the step's own items
 // with `<use>` copies, in paint order. A control (drawn here, no bytes in the file) sits
 // at the first free spot that covers no node, label, badge, title or legend: the top
 // corners, then along the top edge, then the bottom corners (a tall diagram opens at its
 // top): prev, play/pause, next and "k / n". Arrow keys, Home and End
-// step; Esc or a click on the background goes back to the resting picture; a badge
-// (or its raised copy) jumps to its step. While a step shows, capture listeners keep hover, focus, clicks and
-// pins from the highlight; entering or leaving clears the highlight's state through the
+// step; Esc or a click on the background goes back to the resting picture; a badge jumps
+// to its step. While a step shows, capture listeners keep hover, focus, presses,
+// clicks and pins from the highlight; entering or leaving clears the highlight's state through the
 // events it already answers (Esc, pointer leaving), sent untrusted so these listeners let
 // them pass.
 const STEPS_SCRIPT: &str = "\
-(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('@@');if(!R)return;\
-function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N={},I={},ids=s=>s?s.split(' '):[],\
-mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},\
+var O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N=Object.create(null),I={},\
 PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
 pill=mk(C,'rect',{height:28,rx:14}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 2)'});mk(b,'rect',{width:24,height:24,rx:12});b.P=mk(b,'path',{d:d});return b},\
 bp=btn(4,'Previous step','M16 7v10l-8-5z'),bq=btn(28,'Play',PLAY),bn=btn(52,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{x:86,y:18,'aria-live':'polite'}),w;\
@@ -274,10 +298,10 @@ var at=[[VW-cw-m,m],[m,m]],free=s=>!bx.some(b=>b.x<s[0]+cw+4&&s[0]-4<b.x+b.width
 for(var x=VW-cw-m-8;x>m;x-=8)at.push([x,m]);at.push([VW-cw-m,VH-ch-m],[m,VH-ch-m]);at=at.find(free)||at[0];C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+z+')');\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\
-X=[].concat(...ns.map(i=>N[i]||[]));Q=A('.rdg-note').filter(x=>ids(x.dataset.over).some(i=>ns.indexOf(i)>=0));\
+X=[].concat(...ns.map(i=>N[i]||[]));Q=A('.rdg-note').filter(x=>x.dataset.after in L);\
 P=A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges));D=A('.rdg-dot').filter(d=>has(d.dataset.edges));B=A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge));\
 G.forEach(g=>g.querySelectorAll('path').forEach(on));[P,D,X,Q,B].forEach(l=>l.forEach(on));\
-if(c=='rdg-now'){var got=[];[G,P.filter(p=>!(p.parentNode.dataset.edge in L)),D,X,Q,B].forEach(l=>l.forEach(x=>{if(x&&got.indexOf(x)<0)got.push(x)}));\
+if(c=='rdg-now'){var got=[];[G,P.filter(p=>!(p.parentNode.dataset.edge in L)),D,X,Q,B].forEach(l=>l.forEach(x=>{if(x&&got.indexOf(x)<0)got.push(x)}));rows(got).forEach(on);\
 got.sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1).forEach(x=>{x.classList.add('rdg-up');M.push(x);if(!x.id)x.id=R.id+'-s'+q++;mk(T,'use',{href:'#'+x.id})})}}\
 function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k){R.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));R.dispatchEvent(new MouseEvent('mouseleave'))}\
 k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past','rdg-up'));M=[];T.textContent='';R.classList.toggle('rdg-step',k>0);\
@@ -285,8 +309,8 @@ if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[
 function paint(){tx.textContent=k+' / '+n;bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
 function stop(){clearInterval(t);t=null}\
 function act(b){if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
-var up=(v,s)=>{var x=v.target;if(x.parentNode==T)x=R.querySelector(x.getAttribute('href'));return x&&x.closest?x.closest(s):null},quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()};\
-['mouseover','mouseleave','focusin','focusout'].forEach(e=>R.addEventListener(e,quiet,true));\
+var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()};\
+['mouseover','mouseleave','focusin','focusout','pointerdown'].forEach(e=>R.addEventListener(e,quiet,true));\
 R.addEventListener('click',v=>{var b=up(v,'.rdg-btn'),g=up(v,'.rdg-badge'),i;\
 if(C.contains(v.target)){v.stopImmediatePropagation();if(b)act(b)}\
 else if(g&&R.contains(g)&&(i=I[ids(g.dataset.edge)[0]])>=0){v.stopImmediatePropagation();stop();set(i+1)}\
@@ -295,5 +319,4 @@ R.addEventListener('keydown',v=>{if(!v.isTrusted)return;var K=v.key,b=up(v,'.rdg
 if(b&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation();act(b)}\
 else if(f!=null){v.preventDefault();v.stopImmediatePropagation();stop();set(f)}\
 else if(k&&K=='Escape'){v.stopImmediatePropagation();stop();set(0)}\
-else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()}\
-document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();";
+else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()";

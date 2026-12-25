@@ -230,7 +230,7 @@ pub fn render_svg(
     let steps = !step_order.is_empty();
     let on = fx.highlight || fx.tooltips || steps;
     let root = (on || fx.flow).then(|| interactive::root_id(compiled));
-    let legend_keys = fx.highlight && frame.as_ref().is_some_and(|f| f.legend.is_some());
+    let legend_keys = (fx.highlight || steps) && frame.as_ref().is_some_and(|f| f.legend.is_some());
     let layer = |w: &mut W, class: &str| if on { open(w, "g", &[("class", class.into())]) } else { Ok(()) };
     let end_layer = |w: &mut W| if on { close(w, "g") } else { Ok(()) };
 
@@ -1724,6 +1724,62 @@ edges:
         let steps: Vec<String> = with_class(&elements(&numbered), "rdg-edge").iter().map(|e| e["data-step"].clone()).collect();
         assert_eq!(steps, ["1", "2", "3", "4", "5"]);
         assert!(numbered.contains("data-steps=\"1 2 3 4 5\"") && !numbered.contains("<title>") && !numbered.contains("rdg-js"), "{numbered}");
+    }
+
+    #[test]
+    fn interactive_a_raised_copy_never_takes_the_pointer() {
+        // `<use>` copies inherit `pointer-events: none` from their layer; a hit path that
+        // set its own would take the pointer from the original and flicker.
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
+        assert!(svg.contains("rdg-hit"), "{svg}");
+        assert_eq!(svg.matches("pointer-events").count(), 2, "the two raise layers only");
+        assert_eq!(svg.matches("'pointer-events':'none'").count(), 2, "{svg}");
+    }
+
+    #[test]
+    fn interactive_scripts_key_nodes_without_inherited_names() {
+        // A node id may be `constructor` or `toString`, which a plain `{}` already has.
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
+        assert_eq!(svg.matches("N=Object.create(null)").count(), 2, "highlight and steps");
+        assert!(!svg.contains("N={}"), "{svg}");
+    }
+
+    #[test]
+    fn interactive_sequence_legend_rows_and_their_members_share_keys() {
+        let yaml = SEQUENCE_YAML.replace("label: forward", "label: forward, style: async").replace("label: Bob", "label: Bob, type: service");
+        for fx in ["true", "{steps: true}"] {
+            let els = elements(&render(&DiagramPayload::from_yaml(&format!("interactive: {fx}\nlegend: true\n{yaml}")).unwrap(), "light"));
+            let rows = with_class(&els, "rdg-legend-item");
+            for (class, key) in [("rdg-node", "data-category"), ("rdg-edge", "data-style")] {
+                let of_rows: HashSet<&String> = rows.iter().filter_map(|r| r.get(key)).collect();
+                let of_items: HashSet<&String> = with_class(&els, class).into_iter().filter_map(|i| i.get(key)).collect();
+                assert!(!of_rows.is_empty(), "{fx}: no {key} row in {rows:?}");
+                assert_eq!(of_rows, of_items, "{fx}: {key}");
+            }
+        }
+    }
+
+    #[test]
+    fn interactive_sequence_notes_name_the_message_they_follow() {
+        let yaml = SEQUENCE_YAML
+            .replace("sequence:\n", "sequence:\n- {note: before, over: [a]}\n")
+            .replace("    label: busy\n    steps:\n", "    label: busy\n    steps:\n      - {note: in a branch, over: [b]}\n");
+        let els = elements(&render(&DiagramPayload::from_yaml(&format!("interactive: true\n{yaml}")).unwrap(), "light"));
+        let after: Vec<&str> = with_class(&els, "rdg-note").iter().map(|n| n["data-after"].as_str()).collect();
+        // Before any message: the first. In the else branch: the last one written above it.
+        assert_eq!(after, ["e0", "e0", "e2"]);
+    }
+
+    #[test]
+    fn interactive_frames_and_legend_rows_fade_like_the_rest() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{SEQUENCE_YAML}")).unwrap(), "light");
+        let css = &svg[svg.find("<style>").unwrap() + "<style>".len()..svg.find("</style>").unwrap()];
+        for state in [".rdg-focus ", ".rdg-step ", ":not(.rdg-js):has("] {
+            let faded = |class: &str| css.split('}').any(|r| r.contains(state) && r.contains(class) && r.ends_with("{opacity:.18"));
+            assert!(faded(".rdg-frames"), "{state}: {css}");
+            assert!(state.starts_with(":not") || faded(".rdg-legend-item"), "{state}: {css}");
+        }
+        assert!(!css.split('}').any(|r| r.contains(".rdg-frames") && r.ends_with("{opacity:.5")), "{css}");
     }
 
     #[test]

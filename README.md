@@ -32,10 +32,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
     and its neighbours stay while the rest fades; a click or Enter pins it, Esc or a
-    background click clears; arrows get wide invisible hit areas, focused items are
+    background click clears; hold a node (a long press, or Shift+Enter) to light its
+    entire flow, everything that leads to it and everything it leads to; arrows get wide invisible hit areas, focused items are
     raised over anything covering them, and each node and arrow carries a tooltip
     (heading, technology, `metadata`) and an accessible name. A scoped style and
-    script of about 3 KB, no fetches; on, the SVG draws the same picture at rest and
+    script of about 6.5 KB, no fetches; on, the SVG draws the same picture at rest and
     the .drawio is unchanged; off, every output is byte for byte as before; docs
     section 300.
   - *A bus's shared trunk lights with every member*: in an interactive SVG, hovering any
@@ -43,7 +44,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     node too, so the arrow no longer seems to stop at the dot; hovering the shared stroke
     or the dot lights every member; docs section 300.
   - *Legend rows and group titles highlight their members*: hover, tab to or click a
-    legend row and the nodes of that category, or the arrows of that style, stay lit;
+    legend row and the nodes of that category, or the arrows of that style, stay lit
+    (sequence diagrams too), and the rows that describe what is lit stay with it;
     hover a group's title (not its box) and the group acts as one node: its members,
     their arrows and the nodes they reach stay lit; docs section 301.
   - *Flow animation*: `interactive: {flow: true}` marches the dashes of every dashed
@@ -61,8 +63,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     A diagram without steps gets nothing; docs section 303.
   - *Interactive sequence diagrams*: `interactive: true` now reaches sequence diagrams:
     hover, tab to or click a participant and its lifeline, bars, messages and the
-    participants it talks to stay lit (with the notes over them); hover a message for
-    it and its two ends; tooltips name participants and messages; the step control
+    participants it talks to stay lit (with the notes over it); hover a message for it,
+    its two ends and the notes that follow it; tooltips name participants and messages; the step control
     walks the messages in script order, one per step; with `flow`, replies and async
     messages march (in the .drawio too). A lit item now looks exactly as at rest (its
     raised copy no longer doubles a tinted fill), the step control opens at the top of
