@@ -116,7 +116,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let ramp = Ramp::new(&c.sequential);
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, shape| Item { role, series: None, name: None, shape };
+    let item = |role, shape| Item { role, series: None, name: None, datum: None, shape };
     let text = |x, y, s: &str, anchor, size, color: &str| ctx.text(x, y, s, anchor, Baseline::Middle, size, false, color);
     let row = |i: usize| i as f64 * (fun.row + bar.gap);
     let lh = ctx.line_height(vl.size);
@@ -130,14 +130,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let value = fmt.format(*v);
         if w > 0.0 {
             let rect = Rect { x, y, w, h: fun.row, fill: fill.clone(), corners: Corners::uniform(bar.radius.min(w / 2.0)), hatch: None };
-            items.push(Item { role: Role::Mark, series: Some(i), name: Some(format!("{label}: {value}")), shape: Shape::Rect(rect) });
+            items.push(Item { role: Role::Mark, series: Some(i), name: Some(format!("{label}: {value}")), datum: Some(i), shape: Shape::Rect(rect) });
         }
         let inside = ctx.text_width(&value, vl.size) + 2.0 * vl.padding <= w && lh + 2.0 * vl.padding <= fun.row;
         items.push(item(Role::Label, if inside {
             text(pw / 2.0, mid, &value, Anchor::Middle, vl.size, ctx.ink_on(&fill))
         } else {
             text(x + w + vl.gap, mid, &value, Anchor::Start, vl.size, &vl.color)
-        }));
+        }).of(i));
         items.push(item(Role::Axis, text(-ax.label_gap, mid, label, Anchor::End, ax.label_size, &ax.label_color)));
     }
 
@@ -162,7 +162,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     items.push(item(Role::Axis, ctx.text(sep - lefts[0], -ax.label_gap - (1.0 - BASELINE) * title_lh, &head, Anchor::Start, Baseline::Alphabetic, ax.title_size, false, &ax.title_color)));
     for (i, ((f, p), l)) in shares.iter().zip(&lefts[1..]).enumerate() {
         let s = p.as_ref().map_or_else(|| f.clone(), |p| format!("{f} {SEP} {p}"));
-        items.push(item(Role::Label, text(sep - l, row(i) + fun.row / 2.0, &s, Anchor::Start, vl.size, &vl.color)));
+        items.push(item(Role::Label, text(sep - l, row(i) + fun.row / 2.0, &s, Anchor::Start, vl.size, &vl.color)).of(i));
     }
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };

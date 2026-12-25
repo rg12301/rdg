@@ -492,7 +492,7 @@ fn block_size(ctx: &Ctx, lines: &[(String, f64, bool, String)]) -> (f64, f64) {
 
 /// The text items of a block centred on `(cx, cy)`, each line aligned by `anchor`
 /// within the block.
-fn block_items(ctx: &Ctx, lines: &[(String, f64, bool, String)], (cx, cy): (f64, f64), anchor: Anchor, series: Option<usize>) -> Vec<Item> {
+fn block_items(ctx: &Ctx, lines: &[(String, f64, bool, String)], (cx, cy): (f64, f64), anchor: Anchor, series: Option<usize>, datum: usize) -> Vec<Item> {
     let (w, h) = block_size(ctx, lines);
     let x = match anchor {
         Anchor::Start => cx - w / 2.0,
@@ -505,7 +505,7 @@ fn block_items(ctx: &Ctx, lines: &[(String, f64, bool, String)], (cx, cy): (f64,
         .map(|(t, size, bold, color)| {
             let shape = ctx.text(x, y, t, anchor, Baseline::Hanging, *size, *bold, color);
             y += ctx.line_height(*size);
-            Item { role: Role::Label, series, name: None, shape }
+            Item { role: Role::Label, series, name: None, datum: Some(datum), shape }
         })
         .collect()
 }
@@ -581,7 +581,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             None => s.label.clone(),
         };
         let shape = Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: Some(with_alpha(&colors[i], v.opacity)), stroke: None });
-        items.push(Item { role: Role::Mark, series: Some(i), name: Some(name), shape });
+        items.push(Item { role: Role::Mark, series: Some(i), name: Some(name), datum: Some(i), shape });
     }
     // Every outline over every fill, so no circle's rim is painted over and none looks
     // picked out: the set's colour moved toward the text ink until it clears 3:1 on the
@@ -595,7 +595,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let dash = (c.hatch && i > 0 && !v.hatch_dashes.is_empty()).then(|| v.hatch_dashes[(i - 1) % v.hatch_dashes.len()].clone());
         let color = if c.hatch { grey.clone() } else { graphic_ink(&colors[i], &[&surface], ink) };
         let stroke = Stroke { color, width: v.ring, dash };
-        items.push(Item { role: Role::Mark, series: Some(i), name: None, shape: Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: None, stroke: Some(stroke) }) });
+        items.push(Item { role: Role::Mark, series: Some(i), name: None, datum: Some(i), shape: Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: None, stroke: Some(stroke) }) });
     }
 
     // Set names outside their circles, on the side away from the others.
@@ -624,13 +624,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         } else {
             Anchor::Middle
         };
-        items.extend(block_items(ctx, &lines, centre, anchor, Some(i)));
+        items.extend(block_items(ctx, &lines, centre, anchor, Some(i), i));
     }
 
     // Region labels inside their regions, else outside on a leader.
     let leader = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     let mut missing = Vec::new();
-    for r in &m.regions {
+    for (datum, r) in (n..).zip(&m.regions) {
         let mut texts: Vec<String> = r.label.iter().cloned().collect();
         // The set names carry the units; region counts are bare, to fit.
         texts.extend(r.size.map(number));
@@ -649,7 +649,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         match inside {
             Some((at, _)) => {
                 let lines: Vec<_> = base.into_iter().map(|(t, s, b, _)| (t, s, b, ink(at))).collect();
-                items.extend(block_items(ctx, &lines, at, Anchor::Middle, None));
+                items.extend(block_items(ctx, &lines, at, Anchor::Middle, None, datum));
             }
             None => {
                 let away = (pole.0 - gx).hypot(pole.1 - gy);
@@ -662,9 +662,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 };
                 placed.push((at.0 - w / 2.0, at.1 - h / 2.0, at.0 + w / 2.0, at.1 + h / 2.0));
                 let end = (pole.0.clamp(at.0 - w / 2.0, at.0 + w / 2.0), pole.1.clamp(at.1 - h / 2.0, at.1 + h / 2.0));
-                items.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Line(Line { x1: pole.0, y1: pole.1, x2: end.0, y2: end.1, stroke: leader.clone() }) });
+                items.push(Item { role: Role::Label, series: None, name: None, datum: Some(datum), shape: Shape::Line(Line { x1: pole.0, y1: pole.1, x2: end.0, y2: end.1, stroke: leader.clone() }) });
                 let lines: Vec<_> = base.into_iter().map(|(t, s, b, _)| (t, s, b, vl.color.clone())).collect();
-                items.extend(block_items(ctx, &lines, at, Anchor::Middle, None));
+                items.extend(block_items(ctx, &lines, at, Anchor::Middle, None, datum));
             }
         }
     }

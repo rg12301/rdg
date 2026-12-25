@@ -37,6 +37,7 @@ use rdg_render_core::theme::Theme;
 use rdg_schema::chart::{AxisDef, ChartKind, ChartPayload};
 
 pub use scene::Scene;
+use scene::{Lights, Role};
 
 /// A problem with a chart payload, at a YAML path (`series[1].values`).
 #[derive(Debug, Clone, PartialEq)]
@@ -180,6 +181,13 @@ pub fn validate(payload: &ChartPayload, theme: &Theme) -> Vec<Issue> {
     if !matches!(kind, ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Scatter | ChartKind::Quadrant) {
         issues.extend(not_for(&name, &[("steps", !payload.steps.is_empty())]));
     }
+    // `interactive: true` picks neither, so either one here was asked for by name.
+    let fx = payload.interactive.unwrap_or_default();
+    for (effect, on) in [("steps", fx.steps), ("flow", fx.flow)] {
+        if on {
+            issues.push(Issue::warning(&format!("interactive.{effect}"), &format!("`{effect}` does nothing on a chart: it plays a diagram's arrows")));
+        }
+    }
     issues
 }
 
@@ -193,27 +201,133 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
         anyhow::bail!("{}: {}", i.path, i.message);
     }
     let ctx = chrome::Ctx::new(theme);
-    match payload.kind()? {
-        ChartKind::Bar => Ok(bar::layout(payload, &ctx)),
-        ChartKind::Line => Ok(line::layout(payload, &ctx, false)),
-        ChartKind::Area => Ok(line::layout(payload, &ctx, true)),
-        kind @ (ChartKind::Pie | ChartKind::Donut) => Ok(pie::layout(payload, kind, &ctx)),
-        ChartKind::Mindmap => Ok(mindmap::layout(payload, &ctx)),
-        ChartKind::Gantt => Ok(gantt::layout(payload, &ctx)),
-        ChartKind::Timeline => Ok(timeline::layout(payload, &ctx)),
-        ChartKind::Sankey => Ok(sankey::layout(payload, &ctx)),
-        ChartKind::Heatmap => Ok(heatmap::layout(payload, &ctx)),
-        ChartKind::Treemap => Ok(treemap::layout(payload, &ctx)),
-        ChartKind::Scatter => Ok(scatter::layout(payload, &ctx)),
-        ChartKind::Quadrant => Ok(quadrant::layout(payload, &ctx)),
-        ChartKind::Tree => Ok(tree::layout(payload, &ctx)),
-        ChartKind::Gitgraph => Ok(gitgraph::layout(payload, &ctx)),
-        ChartKind::Venn => Ok(venn::layout(payload, &ctx)),
-        ChartKind::Radar => Ok(radar::layout(payload, &ctx)),
-        ChartKind::Histogram => Ok(histogram::layout(payload, &ctx)),
-        ChartKind::Waterfall => Ok(waterfall::layout(payload, &ctx)),
-        ChartKind::Funnel => Ok(funnel::layout(payload, &ctx)),
-        ChartKind::Kanban => Ok(kanban::layout(payload, &ctx)),
-        ChartKind::Journey => Ok(journey::layout(payload, &ctx)),
+    let kind = payload.kind()?;
+    let mut scene = match kind {
+        ChartKind::Bar => bar::layout(payload, &ctx),
+        ChartKind::Line => line::layout(payload, &ctx, false),
+        ChartKind::Area => line::layout(payload, &ctx, true),
+        kind @ (ChartKind::Pie | ChartKind::Donut) => pie::layout(payload, kind, &ctx),
+        ChartKind::Mindmap => mindmap::layout(payload, &ctx),
+        ChartKind::Gantt => gantt::layout(payload, &ctx),
+        ChartKind::Timeline => timeline::layout(payload, &ctx),
+        ChartKind::Sankey => sankey::layout(payload, &ctx),
+        ChartKind::Heatmap => heatmap::layout(payload, &ctx),
+        ChartKind::Treemap => treemap::layout(payload, &ctx),
+        ChartKind::Scatter => scatter::layout(payload, &ctx),
+        ChartKind::Quadrant => quadrant::layout(payload, &ctx),
+        ChartKind::Tree => tree::layout(payload, &ctx),
+        ChartKind::Gitgraph => gitgraph::layout(payload, &ctx),
+        ChartKind::Venn => venn::layout(payload, &ctx),
+        ChartKind::Radar => radar::layout(payload, &ctx),
+        ChartKind::Histogram => histogram::layout(payload, &ctx),
+        ChartKind::Waterfall => waterfall::layout(payload, &ctx),
+        ChartKind::Funnel => funnel::layout(payload, &ctx),
+        ChartKind::Kanban => kanban::layout(payload, &ctx),
+        ChartKind::Journey => journey::layout(payload, &ctx),
+    };
+    scene.lights = lights(kind, &scene);
+    Ok(scene)
+}
+
+/// What pointing at a mark lights: its series where the kind draws series and this chart
+/// has at least two of them, else its own datum.
+fn lights(kind: ChartKind, scene: &Scene) -> Lights {
+    let by_series = match kind {
+        ChartKind::Bar | ChartKind::Line | ChartKind::Area | ChartKind::Pie | ChartKind::Donut | ChartKind::Radar | ChartKind::Scatter | ChartKind::Timeline | ChartKind::Treemap | ChartKind::Venn => true,
+        ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Quadrant | ChartKind::Tree | ChartKind::Gitgraph | ChartKind::Histogram | ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Kanban | ChartKind::Journey => false,
+    };
+    let mut series = scene.items.iter().filter(|it| it.role == Role::Mark).filter_map(|it| it.series);
+    let first = series.next();
+    if by_series && series.any(|s| Some(s) != first) { Lights::Series } else { Lights::Datum }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    fn scene(yaml: &str) -> Scene {
+        layout(&ChartPayload::from_yaml(yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap()
+    }
+
+    #[test]
+    fn every_mark_of_every_example_has_a_datum_and_its_labels_share_it() {
+        let mut kinds = Vec::new();
+        for dir in std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")).unwrap() {
+            let dir = dir.unwrap().path();
+            let yaml = std::fs::read_to_string(dir.join(dir.file_name().unwrap()).with_extension("yaml")).unwrap();
+            if !rdg_schema::chart::is_chart_kind(&yaml) {
+                continue;
+            }
+            // A mono theme too: hatches add chips, second strokes and dashes.
+            for theme in ["light", "mono-light"] {
+                let payload = ChartPayload::from_yaml(&yaml).unwrap();
+                let scene = layout(&payload, &Theme::builtin(theme).unwrap()).unwrap();
+                let kind = payload.kind().unwrap();
+                let marks: Vec<&scene::Item> = scene.items.iter().filter(|it| it.role == Role::Mark).collect();
+                for it in &scene.items {
+                    match it.role {
+                        Role::Mark => assert!(it.datum.is_some(), "{dir:?}: {it:?}"),
+                        Role::Label => match it.datum {
+                            // A Venn region has a label and no mark of its own.
+                            Some(_) if kind == ChartKind::Venn && it.series.is_none() => {}
+                            Some(d) => assert!(marks.iter().any(|m| m.datum == Some(d) && (m.series == it.series || kind == ChartKind::Histogram || kind == ChartKind::Funnel)), "{dir:?}: {it:?}"),
+                            // The frame's words: a donut's total, a quadrant's name, a column's count.
+                            None => assert!(matches!(kind, ChartKind::Donut | ChartKind::Quadrant | ChartKind::Kanban), "{dir:?}: {it:?}"),
+                        },
+                        Role::Title | Role::Description | Role::Rule | Role::Axis | Role::Grid | Role::Legend => assert_eq!(it.datum, None, "{dir:?}: {it:?}"),
+                    }
+                }
+                // Two named marks are two data, but for a journey's step (its dot, its card
+                // and its actors) and a line's or an area's pieces between gaps.
+                if !matches!(kind, ChartKind::Journey | ChartKind::Line | ChartKind::Area) {
+                    let mut named: Vec<usize> = marks.iter().filter(|m| m.name.is_some()).filter_map(|m| m.datum).collect();
+                    let n = named.len();
+                    named.sort_unstable();
+                    named.dedup();
+                    assert_eq!(named.len(), n, "{dir:?}");
+                }
+                kinds.push(format!("{kind:?}"));
+            }
+        }
+        kinds.sort_unstable();
+        kinds.dedup();
+        assert_eq!(kinds.len(), 22, "an example of every kind: {kinds:?}");
+    }
+
+    #[test]
+    fn a_chart_lights_series_only_where_it_draws_two() {
+        let lights = |yaml: &str| scene(yaml).lights;
+        assert_eq!(lights("diagram_type: bar\ncategories: [a, b]\nseries: [{name: x, values: [1, 2]}, {name: y, values: [2, 1]}]\n"), Lights::Series);
+        assert_eq!(lights("diagram_type: bar\ndata: {a: 1, b: 2}\n"), Lights::Datum);
+        assert_eq!(lights("diagram_type: line\ndata: {a: 1, b: 2}\n"), Lights::Datum);
+        assert_eq!(lights("diagram_type: pie\ndata: {a: 1, b: 2}\n"), Lights::Series);
+        assert_eq!(lights("diagram_type: timeline\nevents: [{date: 2026-01-01, label: a}, {date: 2026-02-01, label: b}]\n"), Lights::Datum);
+        // Its bars take three slots (up, down, total), which are not series.
+        assert_eq!(lights("diagram_type: waterfall\nsteps: [{label: a, value: 3, total: true}, {label: b, value: -1}, {label: c, value: 2}]\n"), Lights::Datum);
+    }
+
+    #[test]
+    fn a_pie_labels_and_lists_other_under_one_series() {
+        let s = scene("diagram_type: pie\ndata: {a: 50, b: 30, c: 1, d: 1}\nother: 2\nlegend: true\n");
+        let of = |role: Role| s.items.iter().filter(|it| it.role == role).filter_map(|it| it.series).max();
+        assert_eq!((of(Role::Mark), of(Role::Label)), (Some(8), Some(8)));
+        assert_eq!(of(Role::Legend), Some(8));
+    }
+
+    #[test]
+    fn steps_and_flow_written_out_on_a_chart_warn() {
+        let theme = Theme::builtin("light").unwrap();
+        let paths = |interactive: &str| {
+            let p = ChartPayload::from_yaml(&format!("diagram_type: bar\ndata: {{a: 1}}\ninteractive: {interactive}\n")).unwrap();
+            validate(&p, &theme).iter().map(|i| (i.error, i.path.clone())).collect::<Vec<_>>()
+        };
+        assert_eq!(paths("true"), []);
+        assert_eq!(paths("{highlight: true, tooltips: true}"), []);
+        assert_eq!(paths("{highlight: true, tooltips: true, steps: true}"), [(false, "interactive.steps".to_string())]);
+        assert_eq!(paths("{flow: true}"), [(false, "interactive.flow".to_string())]);
+        let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: bar\ninteractive: {highlite: true}\n").unwrap_err());
+        assert!(e.contains("highlite") && e.contains("highlight"), "{e}");
     }
 }

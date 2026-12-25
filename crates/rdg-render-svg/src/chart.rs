@@ -1,37 +1,52 @@
 //! SVG for a chart [`Scene`]: one plain element per primitive, numbers with at most two
 //! decimals, so the output is deterministic.
 
+use std::collections::HashMap;
 use std::io::Cursor;
 
 use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Lights, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
-use crate::{W, close, el, open, text_el};
+use rdg_render_core::theme::Theme;
+use rdg_schema::Interactive;
 
-/// The SVG document of `scene`.
+use crate::{W, close, el, interactive, open, text_el};
+
+/// With more marks than this, tabbing visits the legend rows and one mark per series.
+const TAB_STOPS: usize = 60;
+
+/// The SVG document of `scene`, drawn in `theme`; with `fx.highlight`, the interactive one
+/// (docs section 305). The other effects write nothing here: every named mark has its
+/// `<title>` either way.
 ///
 /// # Errors
 ///
 /// XML serialisation failing (practically infallible).
-pub fn render_chart_svg(scene: &Scene) -> Result<String> {
+pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result<String> {
+    // The plain document names the interactive one, so two charts on a page never share an id.
+    let root = if fx.highlight { Some(interactive::hashed_id(&render_chart_svg(scene, theme, Interactive::default())?)) } else { None };
     let mut buf = Vec::with_capacity(16384);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
     w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
-    open(
-        &mut w,
-        "svg",
-        &[
-            ("xmlns", "http://www.w3.org/2000/svg".into()),
-            ("version", "1.1".into()),
-            ("width", num(scene.width)),
-            ("height", num(scene.height)),
-            ("viewBox", format!("0 0 {} {}", num(scene.width), num(scene.height))),
-            ("font-family", scene.font_family.clone()),
-        ],
-    )?;
+    let mut attrs = vec![
+        ("xmlns", "http://www.w3.org/2000/svg".into()),
+        ("version", "1.1".into()),
+        ("width", num(scene.width)),
+        ("height", num(scene.height)),
+        ("viewBox", format!("0 0 {} {}", num(scene.width), num(scene.height))),
+        ("font-family", scene.font_family.clone()),
+    ];
+    if let Some(id) = &root {
+        let lights = match scene.lights {
+            Lights::Series => "series",
+            Lights::Datum => "datum",
+        };
+        attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "chart".into()), ("data-lights", lights.into())]);
+    }
+    open(&mut w, "svg", &attrs)?;
     // Each distinct hatch becomes one pattern, numbered in order of first use.
     let mut hatches: Vec<&Hatch> = Vec::new();
     for item in &scene.items {
@@ -55,10 +70,16 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
             }
         }
     }
-    if !hatches.is_empty() || !ramps.is_empty() {
+    // An SVG inlined in a page shares the page's ids, so an interactive one prefixes its own.
+    let defs = Defs { prefix: root.as_ref().map(|id| format!("{id}-")).unwrap_or_default(), hatches, ramps };
+    let Defs { prefix, hatches, ramps } = &defs;
+    if !hatches.is_empty() || !ramps.is_empty() || root.is_some() {
         open(&mut w, "defs", &[])?;
+        if let Some(id) = &root {
+            interactive::write_chart_effects(&mut w, id, theme)?;
+        }
         for (i, (from, to)) in ramps.iter().enumerate() {
-            open(&mut w, "linearGradient", &[("id", format!("ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
+            open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
             el(&mut w, "stop", &[("offset", "0".into()), ("stop-color", (*from).to_string())])?;
             el(&mut w, "stop", &[("offset", "1".into()), ("stop-color", (*to).to_string())])?;
             close(&mut w, "linearGradient")?;
@@ -66,7 +87,7 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
         for (i, h) in hatches.iter().enumerate() {
             let s = num(h.spacing);
             let angle = if h.kind == HatchKind::Back { "135" } else { "45" };
-            open(&mut w, "pattern", &[("id", format!("hatch-{i}")), ("patternUnits", "userSpaceOnUse".into()), ("width", s.clone()), ("height", s.clone()), ("patternTransform", format!("rotate({angle})"))])?;
+            open(&mut w, "pattern", &[("id", format!("{prefix}hatch-{i}")), ("patternUnits", "userSpaceOnUse".into()), ("width", s.clone()), ("height", s.clone()), ("patternTransform", format!("rotate({angle})"))])?;
             let line = |w: &mut W, x2: &str, y2: &str| el(w, "line", &[("x1", "0".into()), ("y1", "0".into()), ("x2", x2.into()), ("y2", y2.into()), ("stroke", h.color.clone()), ("stroke-width", num(h.width))]);
             line(&mut w, "0", &s)?;
             if h.kind == HatchKind::Cross {
@@ -79,29 +100,44 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", scene.background.clone())])?;
     // Plain connectors (no head, no title) leaving one mark in one stroke, such as a
     // tree parent's elbows, are one path where the first of them stands, so the
-    // stretches they share are inked once: (first item, every member).
-    let mut families: Vec<(usize, Vec<&Arrow>)> = Vec::new();
+    // stretches they share are inked once: each member with its item.
+    let mut families: Vec<Vec<(usize, &Arrow)>> = Vec::new();
     let mut later = vec![false; scene.items.len()];
     for (i, item) in scene.items.iter().enumerate() {
         let Shape::Arrow(a) = &item.shape else { continue };
         if a.head > 0.0 || a.from.is_none() || item.name.is_some() {
             continue;
         }
-        match families.iter_mut().find(|(_, f)| f[0].from == a.from && f[0].stroke == a.stroke) {
-            Some((_, f)) => {
-                f.push(a);
+        match families.iter_mut().find(|f| f[0].1.from == a.from && f[0].1.stroke == a.stroke) {
+            Some(f) => {
+                f.push((i, a));
                 later[i] = true;
             }
-            None => families.push((i, vec![a])),
+            None => families.push(vec![(i, a)]),
         }
     }
+    let parts = if root.is_some() { parts(scene) } else { vec![None; scene.items.len()] };
+    let mut stops = if root.is_some() { stops(scene) } else { HashMap::new() };
+    let mut within: Option<Part> = None;
     for (i, item) in scene.items.iter().enumerate() {
         if later[i] {
             continue;
         }
-        if let Some((_, f)) = families.iter().find(|(first, f)| *first == i && f.len() > 1) {
-            let mut attrs = vec![("d", connector_path(f)), ("fill", "none".into())];
-            attrs.extend(stroke_attrs(&f[0].stroke));
+        let family = families.iter().find(|f| f[0].0 == i && f.len() > 1);
+        if parts[i] != within {
+            if within.is_some() {
+                close(&mut w, "g")?;
+            }
+            within = parts[i];
+            if let Some(part) = within {
+                let data = family.map_or_else(|| item.datum.into_iter().collect(), |f| f.iter().filter_map(|m| scene.items[m.0].datum).collect());
+                open_part(&mut w, scene, i, part, data, &mut stops)?;
+            }
+        }
+        if let Some(f) = family {
+            let arrows: Vec<&Arrow> = f.iter().map(|m| m.1).collect();
+            let mut attrs = vec![("d", connector_path(&arrows)), ("fill", "none".into())];
+            attrs.extend(stroke_attrs(&arrows[0].stroke));
             el(&mut w, "path", &attrs)?;
             continue;
         }
@@ -112,13 +148,106 @@ pub fn render_chart_svg(scene: &Scene) -> Result<String> {
             w.write_event(Event::Text(BytesText::new(item.name.as_deref().unwrap_or_default())))?;
             close(&mut w, "title")?;
         }
-        shape(&mut w, item, &hatches, &ramps)?;
+        shape(&mut w, item, &defs)?;
         if titled {
             close(&mut w, "g")?;
         }
     }
+    if within.is_some() {
+        close(&mut w, "g")?;
+    }
     close(&mut w, "svg")?;
     Ok(String::from_utf8(buf)?)
+}
+
+/// The document's hatch patterns and gradients, numbered by place, their ids behind `prefix`.
+struct Defs<'a> {
+    prefix: String,
+    hatches: Vec<&'a Hatch>,
+    ramps: Vec<(&'a str, &'a str)>,
+}
+
+impl Defs<'_> {
+    fn hatch(&self, i: usize) -> String {
+        format!("url(#{}hatch-{i})", self.prefix)
+    }
+
+    fn ramp(&self, i: usize) -> String {
+        format!("url(#{}ramp-{i})", self.prefix)
+    }
+}
+
+/// The group an item is written in in an interactive chart; consecutive items of one part
+/// share it.
+#[derive(Clone, Copy, PartialEq)]
+enum Part {
+    /// Marks and labels of a datum, in a series.
+    Datum(usize, Option<usize>),
+    /// The legend row of a series.
+    Row(usize),
+    /// A frame item (a baseline, a today line) drawn over the marks.
+    Over,
+}
+
+/// The part of each item; `None` for one that neither lights nor covers a mark.
+fn parts(scene: &Scene) -> Vec<Option<Part>> {
+    let mut marks: Vec<(f64, f64, f64, f64)> = Vec::new();
+    let part = |item: &Item| match item.role {
+        Role::Legend => item.series.map(Part::Row),
+        Role::Mark | Role::Label if item.datum.is_some() => {
+            marks.extend((item.role == Role::Mark).then(|| item.shape.bounds()));
+            item.datum.map(|d| Part::Datum(d, item.series))
+        }
+        Role::Mark | Role::Label | Role::Axis | Role::Grid | Role::Rule | Role::Title | Role::Description => {
+            // A baseline ends where its bars do, so one pixel apart still counts.
+            let (x0, y0, x1, y1) = item.shape.bounds();
+            marks.iter().any(|m| x0 < m.2 + 1.0 && m.0 < x1 + 1.0 && y0 < m.3 + 1.0 && m.1 < y1 + 1.0).then_some(Part::Over)
+        }
+    };
+    scene.items.iter().map(part).collect()
+}
+
+/// The named data: each datum's name (its first named mark's, or that card's text) and
+/// whether tabbing stops at it.
+fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
+    let mut stops: Vec<(usize, Option<usize>, String)> = Vec::new();
+    for item in scene.items.iter().filter(|it| it.role == Role::Mark) {
+        let text = || match &item.shape {
+            Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => c.lines.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join(" "),
+            _ => String::new(),
+        };
+        let (Some(d), name) = (item.datum, item.name.clone().unwrap_or_else(text)) else { continue };
+        if !name.is_empty() && stops.iter().all(|s| s.0 != d) {
+            stops.push((d, item.series, name));
+        }
+    }
+    let every = stops.len() <= TAB_STOPS;
+    let first = |i: usize| stops[..i].iter().all(|s| s.1 != stops[i].1);
+    stops.iter().enumerate().map(|(i, (d, _, name))| (*d, (interactive::plain(name), every || first(i)))).collect()
+}
+
+/// Opens the group of `part`, whose first item is `i` and whose items draw `data`. A
+/// datum's name goes to its first group of marks, and out of `stops`.
+fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
+    let mut attrs = Vec::new();
+    match part {
+        Part::Over => attrs.push(("class", "rdg-over".to_string())),
+        Part::Row(series) => {
+            let name = scene.items[i..].iter().take_while(|it| it.role == Role::Legend && it.series == Some(series)).find_map(|it| if let Shape::Text(t) = &it.shape { Some(t.text.as_str()) } else { None });
+            attrs.extend([("class", "rdg-legend-item".into()), ("data-series", series.to_string()), ("tabindex", "0".into()), ("role", "button".into()), ("aria-label", format!("Legend: {}", interactive::plain(name.unwrap_or_default())))]);
+        }
+        Part::Datum(datum, series) => {
+            let mark = scene.items[i].role == Role::Mark;
+            attrs.push(("class", if mark { "rdg-mark" } else { "rdg-label" }.into()));
+            attrs.push(("data-datum", data.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")));
+            attrs.extend(series.map(|s| ("data-series", s.to_string())));
+            if let Some((name, tab)) = mark.then(|| stops.remove(&datum)).flatten() {
+                attrs.extend(tab.then(|| ("tabindex", "0".into())));
+                attrs.extend([("role", "graphics-symbol".into()), ("aria-label", name)]);
+            }
+        }
+    }
+    open(w, "g", &attrs)
 }
 
 /// The path data of connectors that share stretches: every axis-aligned piece merged
@@ -250,11 +379,12 @@ fn path_data(segs: &[Seg]) -> String {
     d
 }
 
-fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> Result<()> {
+fn shape(w: &mut W, item: &Item, defs: &Defs) -> Result<()> {
+    let Defs { hatches, ramps, .. } = defs;
     match &item.shape {
         Shape::Gradient(Gradient { x, y, w: gw, h, from, to }) => {
             let i = ramps.iter().position(|r| *r == (from.as_str(), to.as_str())).expect("every gradient's ends are in the defs");
-            el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", format!("url(#ramp-{i})"))])?;
+            el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", defs.ramp(i))])?;
         }
         Shape::Rect(r) => {
             let geometry = |fill: String| -> Vec<(&'static str, String)> {
@@ -274,7 +404,7 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             let name = if r.corners.is_uniform() { "rect" } else { "path" };
             el(w, name, &geometry(r.fill.clone()))?;
             if let Some(i) = r.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
-                el(w, name, &geometry(format!("url(#hatch-{i})")))?;
+                el(w, name, &geometry(defs.hatch(i)))?;
             }
         }
         Shape::Line(l) => {
@@ -314,7 +444,7 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             }
             el(w, "path", &a)?;
             let i = hatches.iter().position(|x| *x == hatch).expect("every hatch is in the defs");
-            let mut a = vec![("d", d), ("fill", format!("url(#hatch-{i})"))];
+            let mut a = vec![("d", d), ("fill", defs.hatch(i))];
             if let Some(s) = &p.stroke {
                 a.extend(stroke_attrs(s));
             }
@@ -332,7 +462,7 @@ fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> 
             };
             el(w, "path", &attrs(wg.fill.clone()))?;
             if let Some(i) = wg.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
-                el(w, "path", &attrs(format!("url(#hatch-{i})")))?;
+                el(w, "path", &attrs(defs.hatch(i)))?;
             }
         }
         Shape::Circle(c) => {
@@ -434,10 +564,16 @@ fn text(w: &mut W, t: &Text) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::{elements, with_class};
     use rdg_chart::scene::{Arrow, Baseline, Diamond, Rect, Side, Text, Wedge};
 
     fn item(shape: Shape) -> Item {
-        Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }
+        Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), datum: Some(0), shape }
+    }
+
+    /// The document with every effect off, in the light theme.
+    fn plain_svg(scene: &Scene) -> Result<String> {
+        render_chart_svg(scene, &Theme::builtin("light").unwrap(), Interactive::default())
     }
 
     #[test]
@@ -454,8 +590,9 @@ mod tests {
             ],
             notes: Vec::new(),
             tooltips: false,
+            lights: Lights::Datum,
         };
-        let svg = render_chart_svg(&scene).unwrap();
+        let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M14 20.13H30A4 4 0 0 1 34 24.13V70.13H10V24.13A4 4 0 0 1 14 20.13Z" fill="#257de0""##), "{svg}");
         assert!(svg.contains(r#"fill="url(#hatch-0)""#) && svg.contains("<pattern id=\"hatch-0\""));
         assert!(svg.contains("<title>a · Q1: 3</title>"));
@@ -467,16 +604,16 @@ mod tests {
         let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
         let diamond = Diamond { cx: 50.0, cy: 20.0, w: 10.0, h: 10.0, fill: "#111827".into(), stroke: None };
         let arrow = Arrow { points: vec![(0.0, 10.0), (20.0, 10.0), (20.0, 40.0)], stroke, head: 5.0, from: None, to: None };
-        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false };
-        let svg = render_chart_svg(&scene).unwrap();
+        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
         assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
         assert!(svg.contains(r##"<path d="M20 40L17 35L23 35Z" fill="#8792a2"/>"##), "{svg}");
         // A connector with no head (a tree's elbow) runs to its last point, with no triangle.
         let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
         let elbow = Arrow { points: vec![(10.0, 0.0), (10.0, 9.0), (30.0, 9.0), (30.0, 18.0)], stroke, head: 0.0, from: None, to: None };
-        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false };
-        let svg = render_chart_svg(&scene).unwrap();
+        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
         assert!(!svg.contains("<path"), "{svg}");
     }
@@ -520,7 +657,7 @@ mod tests {
         let examples = [include_str!("../../../examples/tree_rdg_source/tree_rdg_source.yaml"), include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml")];
         for yaml in examples {
             let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
-            let drawn = drawn_pieces(&render_chart_svg(&scene).unwrap(), &color);
+            let drawn = drawn_pieces(&plain_svg(&scene).unwrap(), &color);
             // (vertical, the fixed coordinate, from, to), straight pieces only.
             let span = |((x1, y1), (x2, y2)): ((f64, f64), (f64, f64))| if x1 == x2 { (true, x1, y1.min(y2), y1.max(y2)) } else { (false, y1, x1.min(x2), x1.max(x2)) };
             for (i, &a) in drawn.iter().enumerate() {
@@ -546,8 +683,100 @@ mod tests {
     fn a_wedge_is_an_exact_arc_path_with_its_separator() {
         let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
         let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 30.0, start: 0.0, end: 0.25, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
-        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false };
-        let svg = render_chart_svg(&scene).unwrap();
+        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M100 70L100 50A50 50 0 0 1 150 100L130 100A30 30 0 0 0 100 70Z" fill="#257de0" stroke="#ffffff" stroke-width="2""##), "{svg}");
+    }
+
+    /// The chart of `yaml` with highlight on.
+    fn interactive_svg(yaml: &str, theme: &str) -> String {
+        let theme = Theme::builtin(theme).unwrap();
+        let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+        render_chart_svg(&scene, &theme, Interactive { highlight: true, ..Interactive::default() }).unwrap()
+    }
+
+    const BARS: &str = include_str!("../../../examples/interactive_bar_revenue/interactive_bar_revenue.yaml");
+
+    #[test]
+    fn a_chart_with_highlight_off_has_no_interactive_structure() {
+        let theme = Theme::builtin("light").unwrap();
+        let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(BARS).unwrap(), &theme).unwrap();
+        let off = plain_svg(&scene).unwrap();
+        for sign in ["class=", "data-", "tabindex", "<style", "<script", "role=", " id="] {
+            assert!(!off.contains(sign), "`{sign}` in {off}");
+        }
+        // The marks' titles are there anyway, and the other effects have nothing to add.
+        assert_eq!(render_chart_svg(&scene, &theme, Interactive { tooltips: true, flow: true, steps: true, highlight: false }).unwrap(), off);
+    }
+
+    #[test]
+    fn a_legend_row_its_marks_and_their_labels_share_a_series_key() {
+        let svg = interactive_svg(BARS, "light");
+        let els = elements(&svg);
+        assert_eq!(els[0].1["data-lights"], "series");
+        let rows = with_class(&els, "rdg-legend-item");
+        let names: Vec<&str> = rows.iter().map(|r| r["aria-label"].as_str()).collect();
+        assert_eq!(names, ["Legend: North America", "Legend: Europe", "Legend: Asia Pacific"]);
+        for r in rows {
+            assert_eq!((r["tabindex"].as_str(), r["role"].as_str()), ("0", "button"));
+            let of = |class: &str| with_class(&els, class).into_iter().filter(|a| a["data-series"] == r["data-series"]).map(|a| a["data-datum"].clone()).collect::<Vec<_>>();
+            assert_eq!(of("rdg-mark").len(), 4);
+            assert_eq!(of("rdg-mark"), of("rdg-label"), "a bar and its value are one datum");
+        }
+        let mark = with_class(&els, "rdg-mark")[0];
+        assert_eq!((mark["aria-label"].as_str(), mark["role"].as_str(), mark["tabindex"].as_str()), ("North America · Q1 2026: 4.2", "graphics-symbol", "0"));
+        // The baseline is drawn over the bars, so it is raised with them.
+        assert_eq!(with_class(&els, "rdg-over").len(), 1);
+    }
+
+    #[test]
+    fn an_interactive_charts_own_ids_carry_its_root_id() {
+        for yaml in [BARS, include_str!("../../../examples/heatmap_latency_change/heatmap_latency_change.yaml"), include_str!("../../../examples/sankey_signup_funnel/sankey_signup_funnel.yaml")] {
+            let svg = interactive_svg(yaml, "mono-light");
+            let els = elements(&svg);
+            let root = &els[0].1["id"];
+            let ids: Vec<&String> = els.iter().filter_map(|(_, a)| a.get("id")).collect();
+            assert!(ids.len() > 1 && ids[1..].iter().all(|id| id.starts_with(&format!("{root}-"))), "{ids:?}");
+            for part in svg.split("url(#").skip(1) {
+                let id = part.split(')').next().unwrap();
+                assert!(ids.iter().any(|i| *i == id), "`{id}` is not in {ids:?}");
+            }
+        }
+        assert_ne!(elements(&interactive_svg(BARS, "light"))[0].1["id"], elements(&interactive_svg(&BARS.replace("6.3", "6.4"), "light"))[0].1["id"]);
+    }
+
+    #[test]
+    fn past_sixty_marks_tabbing_visits_one_mark_per_series() {
+        let chart = |n: usize| {
+            let row = |v: usize| (0..n).map(|i| (i + v).to_string()).collect::<Vec<_>>().join(", ");
+            interactive_svg(&format!("diagram_type: bar\ncategories: [{}]\nseries: [{{name: x, values: [{}]}}, {{name: constructor, values: [{}]}}]\n", row(0), row(1), row(2)), "light")
+        };
+        for (n, stops) in [(30, 60), (31, 2)] {
+            let svg = chart(n);
+            let els = elements(&svg);
+            let marks = with_class(&els, "rdg-mark");
+            assert_eq!(marks.iter().filter(|a| a.contains_key("tabindex")).count(), stops, "{n} categories");
+            assert!(marks.iter().all(|a| a.contains_key("aria-label")), "every mark keeps its name");
+            assert_eq!(with_class(&els, "rdg-legend-item").len(), 2);
+        }
+    }
+
+    #[test]
+    fn a_trees_merged_connectors_name_every_datum_they_draw() {
+        let svg = interactive_svg(include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml"), "light");
+        let els = elements(&svg);
+        assert_eq!(els[0].1["data-lights"], "datum");
+        let mut data: Vec<&str> = with_class(&els, "rdg-mark").iter().flat_map(|a| a["data-datum"].split(' ')).collect();
+        assert!(with_class(&els, "rdg-mark").iter().any(|a| a["data-datum"].contains(' ')), "a merged path");
+        let n = data.len();
+        data.sort_unstable();
+        data.dedup();
+        assert_eq!(data.len(), n, "each connector and card once");
+    }
+
+    #[test]
+    fn no_copy_or_hit_shape_of_a_chart_sets_pointer_events() {
+        // Only the layer of raised copies: a copy that took the pointer would flicker.
+        assert_eq!(interactive_svg(BARS, "light").matches("pointer-events").count(), 1);
     }
 }

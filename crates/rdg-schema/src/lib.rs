@@ -1917,7 +1917,7 @@ const JSON_SCHEMA: &str = r##"{
         }
       ],
       "default": false,
-      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips + steps), or a mapping that picks them (flow, the marching dashes, only this way). Off: the output is unchanged. Only flow reaches the .drawio. A sequence diagram lights a participant's lifeline and messages, and always has steps: its messages in script order"
+      "description": "Interactive effects in the SVG output: true for the recommended set (highlight + tooltips + steps), or a mapping that picks them (flow, the marching dashes, only this way). Off: the output is unchanged. Only flow reaches the .drawio. A sequence diagram lights a participant's lifeline and messages, and always has steps: its messages in script order. A chart lights the series (or, without two series, the datum) pointed at; steps and flow do nothing there"
     },
     "icons": {
       "type": "object",

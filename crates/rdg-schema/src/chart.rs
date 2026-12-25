@@ -8,7 +8,7 @@ use anyhow::Result;
 use serde::de::{self, Deserializer, Visitor};
 use serde::Deserialize;
 
-use crate::CanvasConfig;
+use crate::{CanvasConfig, Interactive};
 
 /// The `diagram_type` values that make a payload a chart.
 pub const CHART_KINDS: &[&str] = &["bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel", "kanban", "journey"];
@@ -102,6 +102,11 @@ pub struct ChartPayload {
     pub legend: Option<bool>,
     #[serde(default)]
     pub canvas: Option<CanvasConfig>,
+    /// Interactive effects in the SVG output (docs section 305), as for diagrams: `true`
+    /// for `highlight` and `tooltips`. `steps` and `flow` mean nothing on a chart, so
+    /// `true` leaves `steps` off and either one on was written out.
+    #[serde(default, deserialize_with = "chart_interactive")]
+    pub interactive: Option<Interactive>,
     /// Category labels along the category axis, in order.
     #[serde(default, deserialize_with = "scalar_labels")]
     pub categories: Vec<String>,
@@ -1027,6 +1032,14 @@ fn nullable<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<f64, D::Erro
 
 fn opt_scalar<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<String>, D::Error> {
     Option::<serde_yaml::Value>::deserialize(d)?.as_ref().map(scalar_text).transpose()
+}
+
+fn chart_interactive<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<Interactive>, D::Error> {
+    match serde_yaml::Value::deserialize(d)? {
+        serde_yaml::Value::Null => Ok(None),
+        serde_yaml::Value::Bool(true) => Ok(Some(Interactive { steps: false, ..Interactive::RECOMMENDED })),
+        picks => serde_yaml::from_value(picks).map(Some).map_err(de::Error::custom),
+    }
 }
 
 /// One label or a list of them (`after: spec` or `after: [api, ui]`).

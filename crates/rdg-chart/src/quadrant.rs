@@ -100,7 +100,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let sy = ys.map(split.y.unwrap_or((yr.0 + yr.1) / 2.0));
     let mut notes = Vec::new();
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, shape| Item { role, series: None, name: None, shape };
+    let item = |role, shape| Item { role, series: None, name: None, datum: None, shape };
 
     // --- Quadrants, dividers, names -----------------------------------------------------
     let names = p.quadrants.clone().unwrap_or_default();
@@ -132,10 +132,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let fmt = |def: &AxisDef, vals: Vec<f64>| Format::for_ticks(1.0, 1.0, def.format.unwrap_or(NumberFormat::Auto), false).for_values(&vals);
     let (fx, fy) = (fmt(&xdef, points.iter().map(x_of).collect()), fmt(&ydef, points.iter().map(|q| q.y).collect()));
     let dots: Vec<Dot> = points.iter().map(|q| Dot { cx: xs.map(x_of(q)), cy: ys.map(q.y), r: pt.radius }).collect();
-    for (q, &d) in points.iter().zip(&dots) {
+    for (i, (q, &d)) in points.iter().zip(&dots).enumerate() {
         let color = q.color.as_deref().filter(|_| ctx.theme.custom_colors).unwrap_or(fill);
         let name = format!("{}: ({}, {})", q.label.as_deref().unwrap_or_default(), fx.format(x_of(q)), fy.format(q.y));
-        items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), shape: dot_shape(d, with_alpha(color, pt.opacity), pt.ring, &surface) });
+        items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), datum: Some(i), shape: dot_shape(d, with_alpha(color, pt.opacity), pt.ring, &surface) });
     }
     let vl = &c.value_label;
     let ringed: Vec<Dot> = dots.iter().map(|d| Dot { r: d.r + pt.ring, ..*d }).collect();
@@ -156,9 +156,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             Placement { x, y: d.cy - w.h / 2.0, leader: false }
         });
         if at.leader {
-            items.push(Item { role: Role::Label, series: Some(0), name: None, shape: leader(d, at, w.w, w.h, leader_stroke.clone()) });
+            items.push(Item { role: Role::Label, series: Some(0), name: None, datum: Some(w.dot), shape: leader(d, at, w.w, w.h, leader_stroke.clone()) });
         }
-        items.push(Item { role: Role::Label, series: Some(0), name: None, shape: ctx.text(at.x, at.y, text, Anchor::Start, Baseline::Hanging, vl.size, false, &vl.color) });
+        items.push(Item { role: Role::Label, series: Some(0), name: None, datum: Some(w.dot), shape: ctx.text(at.x, at.y, text, Anchor::Start, Baseline::Hanging, vl.size, false, &vl.color) });
     }
     if !crowded.is_empty() {
         notes.push(format!("{} point label(s) found no clear spot and may overlap: {}", crowded.len(), crowded.join(", ")));

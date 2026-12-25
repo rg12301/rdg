@@ -307,7 +307,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     };
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, shape| Item { role, series: None, name: None, shape };
+    let item = |role, shape| Item { role, series: None, name: None, datum: None, shape };
     let text = |x, y, s: &str, anchor, baseline, size, color: &str| ctx.text(x, y, s, anchor, baseline, size, false, color);
     let lh_axis = ctx.line_height(ax.label_size);
     let row_gutter = p.rows.iter().map(|r| ctx.text_width(r, ax.label_size)).fold(0.0, f64::max) + ax.label_gap;
@@ -399,9 +399,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for (j, v) in row.iter().enumerate() {
             let (x, y) = (edge(j, w) + hm.gap / 2.0, grid_top + edge(i, h) + hm.gap / 2.0);
             let (cw, ch) = (edge(j + 1, w) - edge(j, w) - hm.gap, edge(i + 1, h) - edge(i, h) - hm.gap);
+            let datum = i * row.len() + j;
             let place = format!("{} · {}", p.rows[i], p.columns[j].name);
             let Some(v) = *v else {
-                items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: no data")), shape: outline(x, y, cw, ch) });
+                items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: no data")), datum: Some(datum), shape: outline(x, y, cw, ch) });
                 continue;
             };
             let fill = ramp.at(scale.t(v));
@@ -409,7 +410,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let hatch = hatch_above(v, &fill);
             let hatched = hatch.is_some();
             let rect = Rect { x, y, w: cw, h: ch, fill: fill.clone(), corners: Corners::uniform(hm.radius), hatch };
-            items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: {label}")), shape: Shape::Rect(rect) });
+            items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: {label}")), datum: Some(datum), shape: Shape::Rect(rect) });
             if show && fits(v) {
                 let value = text(x + cw / 2.0, y + ch / 2.0, &label, Anchor::Middle, Baseline::Middle, vl.size, ctx.ink_on(&fill));
                 match value {
@@ -419,9 +420,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                         let (chip_w, chip_h) = ((t.width + 2.0 * vl.padding).round().min(cw), (lh + vl.padding).round().min(ch));
                         let (chip_x, chip_y) = ((x + (cw - chip_w) / 2.0).round(), (y + (ch - chip_h) / 2.0).round());
                         let chip = Card { x: chip_x, y: chip_y, w: chip_w, h: chip_h, fill: Some(fill), radius: 0.0, underline: None, lines: vec![t] };
-                        items.push(item(Role::Label, Shape::Card(chip)));
+                        items.push(item(Role::Label, Shape::Card(chip)).of(datum));
                     }
-                    value => items.push(item(Role::Label, value)),
+                    value => items.push(item(Role::Label, value).of(datum)),
                 }
             }
         }

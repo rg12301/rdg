@@ -342,9 +342,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let points = vec![a, (a.0 + q, a.1), (b.0 - q, b.1), b];
         let width = m.stroke_widths[(t.depth - 1).min(m.stroke_widths.len() - 1)];
         let link = Link { from: card_index(parent), to: card_index(i), points, stroke: Stroke { color: t.color.clone(), width, dash: None } };
-        items.push(Item { role: Role::Mark, series: t.branch, name: None, shape: Shape::Link(link) });
+        items.push(Item { role: Role::Mark, series: t.branch, name: None, datum: Some(topics.len() + i), shape: Shape::Link(link) });
     }
-    for t in &topics {
+    for (i, t) in topics.iter().enumerate() {
         let s = style(t.depth);
         let (fill, underline, ink) = match t.depth {
             0 => (Some(t.color.clone()), None, ctx.ink_on(&t.color).to_string()),
@@ -372,7 +372,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             .collect();
         let radius = s.radius.min(t.h / 2.0);
         let card = Card { x: t.x, y: t.y, w: t.w, h: t.h, fill, radius, underline, lines };
-        items.push(Item { role: Role::Mark, series: t.branch, name: None, shape: Shape::Card(card) });
+        items.push(Item { role: Role::Mark, series: t.branch, name: None, datum: Some(i), shape: Shape::Card(card) });
     }
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };

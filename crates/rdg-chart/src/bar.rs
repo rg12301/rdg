@@ -285,7 +285,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, shape| Item { role, series, name: None, shape };
+    let item = |role, series, shape| Item { role, series, name: None, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     // A value position as a line across (or down) the plot, reaching `tick_length` out
@@ -304,7 +304,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let dir = if horizontal { 1.0 } else { -1.0 };
         zero + if positive { dir } else { -dir } * d
     };
-    for sg in &segs {
+    for (i, sg) in segs.iter().enumerate() {
         let length = sg.far - sg.near;
         if length <= 0.0 {
             continue;
@@ -324,7 +324,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let (series_name, cat) = (&data.series[sg.series].name, &data.categories[sg.category]);
         let value = value_fmt.format(sg.value);
         let name = if series_name.is_empty() { format!("{cat}: {value}") } else { format!("{series_name} · {cat}: {value}") };
-        items.push(Item { role: Role::Mark, series: Some(sg.series), name: Some(name), shape: Shape::Rect(Rect { x, y, w, h, fill, corners: Corners::data_end(r, side), hatch }) });
+        items.push(Item { role: Role::Mark, series: Some(sg.series), name: Some(name), datum: Some(i), shape: Shape::Rect(Rect { x, y, w, h, fill, corners: Corners::data_end(r, side), hatch }) });
     }
     items.push(item(Role::Axis, None, across(0.0, &axis_stroke)));
 
@@ -345,7 +345,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         if crowded {
             notes.push("value labels are wider than their bars, so they are left off".to_string());
         } else {
-            for sg in &segs {
+            for (i, sg) in segs.iter().enumerate() {
                 let mid = band.at(sg.category) + sg.offset + sg.thickness / 2.0;
                 let end = at(sg.far + vl.gap, sg.positive);
                 let (x, y, anchor, baseline) = match (horizontal, sg.positive) {
@@ -358,11 +358,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 if !sg.positive {
                     overhang = overhang.max(if horizontal { -(x - ctx.text_width(&value_fmt.format(sg.value), vl.size)) } else { y + lh - ph });
                 }
-                items.push(item(Role::Label, Some(sg.series), ctx.text(x, y, &value_fmt.format(sg.value), anchor, baseline, vl.size, false, &vl.color)));
+                items.push(item(Role::Label, Some(sg.series), ctx.text(x, y, &value_fmt.format(sg.value), anchor, baseline, vl.size, false, &vl.color)).of(i));
             }
         }
     } else if show {
-        for sg in &segs {
+        for (i, sg) in segs.iter().enumerate() {
             let label = value_fmt.format(sg.value);
             let (along, across_room) = (sg.far - sg.near, sg.thickness);
             let (w, h) = (ctx.text_width(&label, vl.size), ctx.line_height(vl.size));
@@ -373,7 +373,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let mid_band = band.at(sg.category) + sg.offset + sg.thickness / 2.0;
             let mid_value = at((sg.near + sg.far) / 2.0, sg.positive);
             let (x, y) = if horizontal { (mid_value, mid_band) } else { (mid_band, mid_value) };
-            items.push(item(Role::Label, Some(sg.series), ctx.text(x, y, &label, Anchor::Middle, Baseline::Middle, vl.size, false, ctx.ink_on(&fills[sg.series]))));
+            items.push(item(Role::Label, Some(sg.series), ctx.text(x, y, &label, Anchor::Middle, Baseline::Middle, vl.size, false, ctx.ink_on(&fills[sg.series]))).of(i));
         }
     }
 

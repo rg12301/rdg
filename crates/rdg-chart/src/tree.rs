@@ -553,9 +553,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
         };
         let arrow = Arrow { points, stroke: stroke.clone(), head: 0.0, from: Some(card_index(p)), to: Some(card_index(i)) };
-        items.push(Item { role: Role::Mark, series: nodes[i].branch, name: None, shape: Shape::Arrow(arrow) });
+        items.push(Item { role: Role::Mark, series: nodes[i].branch, name: None, datum: Some(nodes.len() + i), shape: Shape::Arrow(arrow) });
     }
-    for (node, &(x, y)) in nodes.iter().zip(&at) {
+    for (i, (node, &(x, y))) in nodes.iter().zip(&at).enumerate() {
         let block = node.label.len() as f64 * label_lh + node.detail.len() as f64 * detail_lh;
         let mid = x + node.w / 2.0;
         let band = if node.band.is_some() { t.band } else { 0.0 };
@@ -571,15 +571,15 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let radius = t.radius.min(node.h / 2.0);
         let card = Card { x, y, w: node.w, h: node.h, fill: Some(node.fill.clone()), radius, underline: None, lines };
         let Some((fill, hatch)) = &node.band else {
-            items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Card(card) });
+            items.push(Item { role: Role::Mark, series: node.branch, name: None, datum: Some(i), shape: Shape::Card(card) });
             continue;
         };
         // The band is a member of its card, so in draw.io it moves with it.
         let frame = Frame { card, header: 0.0, members: vec![items.len() + 1] };
-        items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Frame(frame) });
+        items.push(Item { role: Role::Mark, series: node.branch, name: None, datum: Some(i), shape: Shape::Frame(frame) });
         let corners = Corners { tl: radius, tr: radius, br: 0.0, bl: 0.0 };
         let strip = Rect { x, y, w: node.w, h: band, fill: fill.clone(), corners, hatch: hatch.clone() };
-        items.push(Item { role: Role::Mark, series: node.branch, name: None, shape: Shape::Rect(strip) });
+        items.push(Item { role: Role::Mark, series: node.branch, name: None, datum: Some(i), shape: Shape::Rect(strip) });
     }
 
     // Columns of two or more: an outline's lone children are not counted.

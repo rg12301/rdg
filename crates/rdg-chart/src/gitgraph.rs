@@ -324,10 +324,10 @@ impl Label {
     }
 
     /// The label's items with its first row's middle at `(x, mid)`, left-aligned.
-    fn items(&self, ctx: &Ctx, x: f64, mid: f64, series: usize) -> Vec<Item> {
+    fn items(&self, ctx: &Ctx, x: f64, mid: f64, series: usize, datum: usize) -> Vec<Item> {
         let g = &ctx.theme.chart.gitgraph;
         let mut items = Vec::new();
-        let mut push = |shape| items.push(Item { role: Role::Label, series: Some(series), name: None, shape });
+        let mut push = |shape| items.push(Item { role: Role::Label, series: Some(series), name: None, datum: Some(datum), shape });
         let mut left = x;
         for p in &self.row {
             let shape = match &p.pill {
@@ -496,12 +496,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 (false, _) => (elbow(a, b, false, g.corner), h.commits[q].branch),
             };
             let points = points.into_iter().map(point).collect();
-            links.push(Item { role: Role::Mark, series: Some(branch), name: None, shape: Shape::Link(Link { from: q, to: i, points, stroke: line(branch) }) });
+            links.push(Item { role: Role::Mark, series: Some(branch), name: None, datum: Some(h.commits.len() + links.len()), shape: Shape::Link(Link { from: q, to: i, points, stroke: line(branch) }) });
         }
         if let Some(s) = cm.picked {
             let points = vec![point(place(s)), point(place(i))];
             let stroke = Stroke { color: g.pick_color.clone(), width: g.pick_width, dash: Some(g.pick_dash.clone()) };
-            links.push(Item { role: Role::Mark, series: None, name: Some("cherry-pick".into()), shape: Shape::Link(Link { from: s, to: i, points, stroke }) });
+            links.push(Item { role: Role::Mark, series: None, name: Some("cherry-pick".into()), datum: Some(h.commits.len() + links.len()), shape: Shape::Link(Link { from: s, to: i, points, stroke }) });
         }
     }
     // Longer connectors under shorter ones: where two branches start at one commit, the
@@ -518,7 +518,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let (x, y) = point(place(i));
         let color = &colors[cm.branch];
         let name = cm.message.clone().or_else(|| cm.id.clone());
-        let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), shape });
+        let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), datum: Some(i), shape });
         match cm.mark {
             Mark::Dot => push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background)),
             Mark::Merge => push(Shape::Circle(Circle { cx: x, cy: y, r: g.dot - g.line_width / 2.0, fill: Some(background.clone()), stroke: Some(Stroke { dash: None, ..line(cm.branch) }) })),
@@ -527,7 +527,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background));
                 let (d, stroke) = (g.dot * 0.5, Stroke { color: background.clone(), width: g.ring * 0.75, dash: None });
                 for s in [-1.0, 1.0] {
-                    marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: None, shape: Shape::Line(Line { x1: x - d, y1: y - s * d, x2: x + d, y2: y + s * d, stroke: stroke.clone() }) });
+                    marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: None, datum: Some(i), shape: Shape::Line(Line { x1: x - d, y1: y - s * d, x2: x + d, y2: y + s * d, stroke: stroke.clone() }) });
                 }
             }
         }
@@ -543,7 +543,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     for (i, l) in labels.iter().enumerate() {
         if let Some(l) = l {
             let (x, mid) = label_at[i];
-            items.extend(l.items(ctx, x, mid, h.commits[i].branch));
+            items.extend(l.items(ctx, x, mid, h.commits[i].branch, i));
         }
     }
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };

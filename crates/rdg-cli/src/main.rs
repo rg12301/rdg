@@ -578,7 +578,8 @@ fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
         report.advisory("chart", n);
     }
     let is_svg = Path::new(&cli.output).extension().and_then(|e| e.to_str()) == Some("svg");
-    let content = if is_svg { rdg_render_svg::render_chart_svg(&scene)? } else { rdg_render_drawio::render_chart_drawio(&scene)? };
+    let fx = payload.interactive.unwrap_or_default().union(if cli.interactive { rdg_schema::Interactive::RECOMMENDED } else { rdg_schema::Interactive::default() });
+    let content = if is_svg { rdg_render_svg::render_chart_svg(&scene, &theme, fx)? } else { rdg_render_drawio::render_chart_drawio(&scene)? };
     fs::write(&cli.output, content).with_context(|| format!("failed to write output to '{}'", cli.output))?;
     report.written(&cli.output);
     Ok(0)

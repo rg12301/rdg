@@ -489,7 +489,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let fills: Vec<String> = p.series.iter().enumerate().map(|(i, s)| s.color.as_deref().filter(|_| ctx.theme.custom_colors).map_or_else(|| c.palette[i].clone(), str::to_string)).collect();
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, shape };
+    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
 
     // --- Grid: rings, then spokes -----------------------------------------------------------
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
@@ -576,7 +576,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     for &s in &order {
         let outline = Stroke { color: fills[s].clone(), width: ln.width, dash: None };
         let shape = Shape::Path(Path { segs: polygon(&shapes[s]), fill: Some(with_alpha(&fills[s], rd.fill_opacity)), stroke: Some(outline) });
-        items.push(item(Role::Mark, Some(s), Some(p.series[s].name.clone()), shape));
+        items.push(item(Role::Mark, Some(s), Some(p.series[s].name.clone()), shape).of(s));
     }
     // Dots that would hide one another stand side by side across their spoke; the outlines
     // keep the true points.
@@ -588,7 +588,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 let fmt = if own_scales { Format::for_ticks(1.0, rims[j], mode, false) } else { shared.format };
                 let value = fmt.for_values(&[v]).format(v);
                 let name = [sd.name.as_str(), &format!("{}: {value}", p.axes[j].name)].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" · ");
-                items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx, cy, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring.clone()) })));
+                items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx, cy, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring.clone()) })).of(k + s * n + j));
             }
         }
     }

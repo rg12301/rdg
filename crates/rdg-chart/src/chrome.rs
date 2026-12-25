@@ -9,7 +9,7 @@
 use rdg_layout::{DesignTokens, wrap_label};
 use rdg_render_core::theme::Theme;
 
-use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Line, Rect, Role, Scene, Shape, Stroke, Text};
+use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Lights, Line, Rect, Role, Scene, Shape, Stroke, Text};
 
 /// WCAG AA contrast for small text.
 pub(crate) const MIN_CONTRAST: f64 = 4.5;
@@ -126,7 +126,7 @@ pub(crate) struct Header<'a> {
 fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>, f64, f64) {
     let f = &ctx.theme.font;
     let mut items = Vec::new();
-    let mut push = |role, series, shape| items.push(Item { role, series, name: None, shape });
+    let mut push = |role, series, shape| items.push(Item { role, series, name: None, datum: None, shape });
     let title_lines: Vec<&str> = h.title.map(|t| t.lines().collect()).unwrap_or_default();
     let title_w = title_lines.iter().map(|l| ctx.text_width(l, f.title_size)).fold(0.0, f64::max);
     let avail = width.max(title_w);
@@ -198,7 +198,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
     } else {
         let rule_y = (header_bottom + ctx.tokens.px(1.5)).round();
         let rule = Line { x1: mx, y1: rule_y, x2: (mx + width).round(), y2: rule_y, stroke: Stroke { color: ctx.theme.title.rule_color.clone(), width: 1.0, dash: None } };
-        items.push(Item { role: Role::Rule, series: None, name: None, shape: Shape::Line(rule) });
+        items.push(Item { role: Role::Rule, series: None, name: None, datum: None, shape: Shape::Line(rule) });
         rule_y + ctx.tokens.px(3.0)
     };
     let (dx, dy) = ((mx - x0).round(), (top - y0).round());
@@ -222,6 +222,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         items,
         notes,
         tooltips: false,
+        lights: Lights::Datum,
     }
 }
 
@@ -233,7 +234,7 @@ mod tests {
     fn the_header_matches_the_graph_kinds() {
         let theme = Theme::builtin("light").unwrap();
         let ctx = Ctx::new(&theme);
-        let plot = vec![Item { role: Role::Mark, series: Some(0), name: None, shape: Shape::Rect(Rect { x: 5.0, y: 5.0, w: 100.0, h: 50.0, fill: "#000".into(), corners: Corners::default(), hatch: None }) }];
+        let plot = vec![Item { role: Role::Mark, series: Some(0), name: None, datum: None, shape: Shape::Rect(Rect { x: 5.0, y: 5.0, w: 100.0, h: 50.0, fill: "#000".into(), corners: Corners::default(), hatch: None }) }];
         let long = "A title much wider than the hundred pixel plot below it";
         let header = Header { title: Some(long), description: Some("Subtitle"), legend: Vec::new() };
         let s = assemble(&ctx, plot, &header, None, None, Vec::new());

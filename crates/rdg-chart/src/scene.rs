@@ -22,6 +22,17 @@ pub struct Scene {
     /// Each named mark carries its name as a draw.io tooltip too (the SVG titles every
     /// named mark); a kind turns it on where a cell's text cannot name it (a treemap).
     pub tooltips: bool,
+    /// What pointing at a mark lights in an interactive SVG (docs section 305).
+    pub lights: Lights,
+}
+
+/// What pointing at a mark of an interactive chart lights.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lights {
+    /// Every item of the mark's series, and its legend row.
+    Series,
+    /// The items that share the mark's datum.
+    Datum,
 }
 
 /// One drawn primitive with what it is for.
@@ -32,7 +43,18 @@ pub struct Item {
     pub series: Option<usize>,
     /// Human-readable name (a mark's "2025 · Q3", a label's text owner).
     pub name: Option<String>,
+    /// Which datum of the chart the item draws, for the interactive SVG: a mark and all
+    /// that belongs to it (value label, leader, halo, a card's parts) share one number.
+    /// `None` for the frame around the data (titles, axes, grid, legend).
+    pub datum: Option<usize>,
     pub shape: Shape,
+}
+
+impl Item {
+    /// The item as a part of datum `i`.
+    pub(crate) fn of(self, i: usize) -> Self {
+        Item { datum: Some(i), ..self }
+    }
 }
 
 /// What an item is for.

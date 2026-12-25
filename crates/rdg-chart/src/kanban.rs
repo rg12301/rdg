@@ -210,6 +210,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         height: ctx.line_height(size),
     };
     let mut overs = 0;
+    let mut datum = 0;
     for (i, (col, cards)) in p.columns.iter().zip(&plans).enumerate() {
         let x = i as f64 * (lane_w + k.gap);
         let lane = items.len();
@@ -217,7 +218,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let name_top = k.padding + ((header_h - 2.0 * k.padding) - names[i].len() as f64 * name_lh) / 2.0;
         let lines = names[i].iter().enumerate().map(|(r, l)| text(x + k.padding, name_top + r as f64 * name_lh, l, Anchor::Start, k.name_size, true, &ink.primary)).collect();
         let frame = Frame { card: Card { x, y: 0.0, w: lane_w, h: lane_h, fill: Some(k.lane.clone()), radius: k.lane_radius, underline: None, lines }, header: header_h, members: Vec::new() };
-        items.push(Item { role: Role::Grid, series: None, name: None, shape: Shape::Frame(frame) });
+        items.push(Item { role: Role::Grid, series: None, name: None, datum: None, shape: Shape::Frame(frame) });
 
         // The count, or the over-limit pill: right-aligned, centred on the header.
         let mid = header_h / 2.0;
@@ -230,9 +231,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let w = (ctx.text_width(&s, k.count_size - 1.0) + 2.0 * k.tag_padding).ceil();
             let t = text(right - w / 2.0, mid - ctx.line_height(k.count_size - 1.0) / 2.0, &s, Anchor::Middle, k.count_size - 1.0, true, ctx.ink_on(&k.over));
             let pill = Card { x: right - w, y: mid - k.tag_height / 2.0, w, h: k.tag_height, fill: Some(k.over.clone()), radius: k.tag_height / 2.0, underline: None, lines: vec![t] };
-            items.push(Item { role: Role::Label, series: None, name: Some(format!("{}: {s}", col.name.trim())), shape: Shape::Card(pill) });
+            items.push(Item { role: Role::Label, series: None, name: Some(format!("{}: {s}", col.name.trim())), datum: None, shape: Shape::Card(pill) });
         } else {
-            items.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Text(text(right, mid - count_lh / 2.0, &count, Anchor::End, k.count_size, false, &ink.muted)) });
+            items.push(Item { role: Role::Label, series: None, name: None, datum: None, shape: Shape::Text(text(right, mid - count_lh / 2.0, &count, Anchor::End, k.count_size, false, &ink.muted)) });
         }
 
         let mut y = header_h;
@@ -250,14 +251,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                     Priority::Low => &k.priority.low,
                 };
                 let bar = Rect { x: cx + k.bar_inset, y: y + k.bar_inset, w: k.bar_width, h: plan.h - 2.0 * k.bar_inset, fill: fill.clone(), corners: Corners::uniform(k.bar_width / 2.0), hatch: None };
-                parts.push(Item { role: Role::Mark, series: None, name: None, shape: Shape::Rect(bar) });
+                parts.push(Item { role: Role::Mark, series: None, name: None, datum: Some(datum), shape: Shape::Rect(bar) });
             }
             for (tag, fill, tx, row) in &plan.tags {
                 let ty = top + *row as f64 * (k.tag_height + k.tag_gap);
                 let w = (ctx.text_width(tag, k.tag_size) + 2.0 * k.tag_padding).ceil();
                 let t = text(inner + tx + w / 2.0, ty + (k.tag_height - ctx.line_height(k.tag_size)) / 2.0, tag, Anchor::Middle, k.tag_size, false, &ink.primary);
                 let pill = Card { x: inner + tx, y: ty, w, h: k.tag_height, fill: Some(fill.clone()), radius: k.tag_height / 2.0, underline: None, lines: vec![t] };
-                parts.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Card(pill) });
+                parts.push(Item { role: Role::Label, series: None, name: None, datum: Some(datum), shape: Shape::Card(pill) });
             }
             if plan.tag_rows > 0 {
                 top += plan.tag_rows as f64 * k.tag_height + (plan.tag_rows - 1) as f64 * k.tag_gap + k.row_gap;
@@ -265,16 +266,17 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let lines: Vec<Text> = plan.label.iter().enumerate().map(|(r, l)| text(inner, top + r as f64 * label_lh, l, Anchor::Start, k.label_size, false, &ink.primary)).collect();
             top += plan.label.len() as f64 * label_lh + k.row_gap;
             if let Some(a) = &plan.assignee {
-                parts.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Text(text(inner, top, a.trim(), Anchor::Start, k.meta_size, false, &ink.muted)) });
+                parts.push(Item { role: Role::Label, series: None, name: None, datum: Some(datum), shape: Shape::Text(text(inner, top, a.trim(), Anchor::Start, k.meta_size, false, &ink.muted)) });
             }
             if let Some(pr) = plan.priority {
-                parts.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Text(text(cx + card_w - k.padding_x, top, pr.word(), Anchor::End, k.meta_size, false, &ink.muted)) });
+                parts.push(Item { role: Role::Label, series: None, name: None, datum: Some(datum), shape: Shape::Text(text(cx + card_w - k.padding_x, top, pr.word(), Anchor::End, k.meta_size, false, &ink.muted)) });
             }
             let card = items.len();
             members.push(card);
             let frame = Frame { card: Card { x: cx, y, w: card_w, h: plan.h, fill: Some(k.card.clone()), radius: k.card_radius, underline: None, lines }, header: 0.0, members: (card + 1..=card + parts.len()).collect() };
-            items.push(Item { role: Role::Mark, series: None, name: Some(plan.name.clone()), shape: Shape::Frame(frame) });
+            items.push(Item { role: Role::Mark, series: None, name: Some(plan.name.clone()), datum: Some(datum), shape: Shape::Frame(frame) });
             items.extend(parts);
+            datum += 1;
             y += plan.h + k.card_gap;
         }
         if let Shape::Frame(f) = &mut items[lane].shape {

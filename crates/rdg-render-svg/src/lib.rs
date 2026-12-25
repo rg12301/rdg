@@ -1375,7 +1375,7 @@ edges:
 
     /// Every start or empty element of an SVG as (name, attributes), in document order;
     /// panics when the text is not well-formed XML.
-    fn elements(svg: &str) -> Vec<(String, HashMap<String, String>)> {
+    pub(crate) fn elements(svg: &str) -> Vec<(String, HashMap<String, String>)> {
         let mut reader = quick_xml::Reader::from_str(svg);
         reader.config_mut().trim_text(true);
         let mut out = Vec::new();
@@ -1391,7 +1391,7 @@ edges:
         }
     }
 
-    fn with_class<'a>(els: &'a [(String, HashMap<String, String>)], class: &str) -> Vec<&'a HashMap<String, String>> {
+    pub(crate) fn with_class<'a>(els: &'a [(String, HashMap<String, String>)], class: &str) -> Vec<&'a HashMap<String, String>> {
         els.iter().filter(|(_, a)| a.get("class").is_some_and(|c| c == class)).map(|(_, a)| a).collect()
     }
 

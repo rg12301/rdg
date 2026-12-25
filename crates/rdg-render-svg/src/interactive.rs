@@ -14,21 +14,17 @@ use rdg_render_core::typography::parse_inline_spans;
 
 use crate::W;
 
-/// The root id: `rdg-` and an FNV-1a hash of the title and the node ids, so it is the
-/// same on every render and two diagrams on one page do not share their rules.
+/// The root id of a diagram, from its title and node ids: the same on every render, and
+/// two diagrams on one page do not share their rules.
 pub(crate) fn root_id(compiled: &CompiledGraph) -> String {
-    let mut h: u32 = 0x811c_9dc5;
-    let mut eat = |bytes: &[u8]| {
-        for &b in bytes {
-            h ^= u32::from(b);
-            h = h.wrapping_mul(0x0100_0193);
-        }
-    };
-    eat(compiled.title.as_deref().unwrap_or("").as_bytes());
-    for n in compiled.graph.node_indices() {
-        eat(&[0]);
-        eat(compiled.graph[n].id.as_bytes());
-    }
+    let mut parts = vec![compiled.title.as_deref().unwrap_or("")];
+    parts.extend(compiled.graph.node_indices().map(|n| compiled.graph[n].id.as_str()));
+    hashed_id(&parts.join("\0"))
+}
+
+/// `rdg-` and the FNV-1a hash of `text`.
+pub(crate) fn hashed_id(text: &str) -> String {
+    let h = text.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
     format!("rdg-{h:08x}")
 }
 
@@ -134,11 +130,21 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     let style = format!("<style>{}</style>", css.replace("@@", root));
     w.write_event(Event::Text(BytesText::from_escaped(style)))?;
-    let js: String = [(highlight, SCRIPT), (steps, STEPS_SCRIPT)].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
+    let js: String = [(highlight, SCRIPT.concat()), (steps, STEPS_SCRIPT.to_string())].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
     if !js.is_empty() {
         let script = format!("<script><![CDATA[{}]]></script>", js.replace("@@", root));
         w.write_event(Event::Text(BytesText::from_escaped(script)))?;
     }
+    Ok(())
+}
+
+/// The style and script of an interactive chart's highlight (docs section 305), scoped by
+/// the root id as the graph kinds' are.
+pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme) -> Result<()> {
+    let css = format!("{}{RAISE}", CHART_STYLE.replace("%%", &theme.text.primary));
+    let js = format!("{OPEN}{}{CLOSE}", CHART_SCRIPT.concat());
+    let effects = format!("<style>{css}</style><script><![CDATA[{js}]]></script>").replace("@@", root);
+    w.write_event(Event::Text(BytesText::from_escaped(effects)))?;
     Ok(())
 }
 
@@ -215,8 +221,7 @@ document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):
 // Arrows, lifelines and legend rows get invisible hit shapes here (no bytes in the file;
 // painted by attributes, which `<use>` copies keep, not by the style), and `<use>` copies
 // in a top layer raise what is lit, in paint order, over anything dimmed that covers it.
-const SCRIPT: &str = "\
-var N=Object.create(null),E={},T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,\
+const SCRIPT: &[&str] = &["var N=Object.create(null),E={},", STATE, "\
 K=x=>{if(!x)return null;var d=x.dataset;return d.edges||d.edge||(d.id?'n '+d.id:[d.group,d.category,d.style].join('|'))},\
 walk=(s,L)=>{var b=new Set(),t={},u=new Set([s]),d=new Set(),e=new Set(),\
 dfs=n=>{t['$'+n]=1;L.forEach(a=>{if(a[1]==n){var m=t['$'+a[2]];if(m==1)b.add(a[0]);else if(!m)dfs(a[2])}});t['$'+n]=2},\
@@ -226,10 +231,7 @@ L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+
 R.classList.add('rdg-js');\
 A('.rdg-node').forEach(n=>{(N[n.dataset.id]=N[n.dataset.id]||[]).push(n)});\
 A('.rdg-edge').forEach(g=>{E[g.dataset.edge]=g;Array.from(g.querySelectorAll('path')).forEach(p=>{var h=mk(g,'path',{d:p.getAttribute('d'),class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12});if(p.dataset.edges)h.dataset.edges=p.dataset.edges})});\
-A('.rdg-lifeline').forEach(l=>{var h=l.cloneNode();h.removeAttribute('class');h.removeAttribute('stroke-dasharray');h.setAttribute('stroke','transparent');h.setAttribute('stroke-width','12');l.parentNode.appendChild(h)});\
-A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});\
-function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}\
-function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var es=[],ns=[],said=[],over,lit=[],up=[],c=el.classList,d=el.dataset,end=e=>{var g=E[e];if(g){es.push(e);ns.push(g.dataset.from,g.dataset.to)}},has=s=>ids(s).some(e=>es.indexOf(e)>=0),touch=x=>{ns.push(x);for(var e in E)if(E[e].dataset.from==x||E[e].dataset.to==x)end(e)};\
+A('.rdg-lifeline').forEach(l=>{var h=l.cloneNode();h.removeAttribute('class');h.removeAttribute('stroke-dasharray');h.setAttribute('stroke','transparent');h.setAttribute('stroke-width','12');l.parentNode.appendChild(h)});", SHOW, "var es=[],ns=[],said=[],over,lit=[],up=[],c=el.classList,d=el.dataset,end=e=>{var g=E[e];if(g){es.push(e);ns.push(g.dataset.from,g.dataset.to)}},has=s=>ids(s).some(e=>es.indexOf(e)>=0),touch=x=>{ns.push(x);for(var e in E)if(E[e].dataset.from==x||E[e].dataset.to==x)end(e)};\
 if(f){[ns,es]=walk(d.id,Object.keys(E).map(e=>[e,E[e].dataset.from,E[e].dataset.to]));said=es}\
 else if(c.contains('rdg-node')){touch(d.id);over=d.id}\
 else if(c.contains('rdg-group-title')){ids(d.nodes).forEach(n=>{var x=G(n);if(x)touch(x.dataset.id)});lit=ids(d.groups).map(G).concat(el)}\
@@ -237,9 +239,23 @@ else if(c.contains('rdg-legend-item')){for(var n in N)if(d.category&&N[n].some(x
 else{ids(d.edges||d.edge).forEach(end);said=es}\
 R.classList.add('rdg-focus');\
 [es.map(e=>E[e]),A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges)&&es.indexOf(p.parentNode.dataset.edge)<0),A('.rdg-dot').filter(d=>has(d.dataset.edges)),[].concat(...ns.map(n=>N[n]||[])),A('.rdg-note').filter(x=>said.indexOf(x.dataset.after)>=0||ids(x.dataset.over).indexOf(over)>=0),A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge))].forEach(l=>l.forEach(x=>{if(x&&up.indexOf(x)<0)up.push(x)}));\
-lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});\
+lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});", LIFT, "[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title", EVENTS];
+
+// The parts the graph and the chart highlight share: the state (`T` the layer of raised
+// copies, `C` the key shown, `P` the key pinned, `H` the key hovered, `on` what is lit);
+// legend rows' hit rectangles, clearing, and `show` up to where each kind picks what is
+// lit into `up`; the end of `show`, which raises `up`; and the pointer, focus and key
+// handling, whose first line opens in LIFT (`pick` finds the item of an event by the
+// selector each kind puts between LIFT and EVENTS). `K` (each kind's own) names what an item lights.
+const STATE: &str = "T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,";
+const SHOW: &str = "\
+A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});\
+function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}\
+function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;";
+const LIFT: &str = "\
 up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}\
-var pick=t=>{var x=t.closest?t.closest('[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};\
+var pick=t=>{var x=t.closest?t.closest('";
+const EVENTS: &str = "'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};\
 R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});\
 R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});\
 R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});\
@@ -250,6 +266,35 @@ R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K
 R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});\
 R.addEventListener('focusout',()=>{if(!P)clear()});\
 R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})";
+
+// A chart: marks, labels and legend rows fade; titles, axes, ticks and grid stay, since the
+// lit data is read against them. Without the script, hovering a mark fades the others.
+const CHART_STYLE: &str = "\
+#@@ :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}\
+#@@ :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid %%;outline-offset:2px}\
+#@@.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}\
+#@@.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-legend-item):not(.rdg-on){opacity:.18}\
+#@@:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label):not(:hover,:focus){opacity:.18}\
+@media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-mark,.rdg-label,.rdg-legend-item){transition:opacity .15s}}";
+
+// `M` is every group of marks and labels. An item's key is its series (`s2`) where the
+// chart lights series (`L`), and always for a legend row, else its data (`d7`); what
+// shares it is lit. Frame items drawn over the marks (`.rdg-over`: a baseline, the today
+// line) are raised with them, so a raised bar does not cover its axis.
+// Thin marks get invisible hit shapes in a layer of their own, under the marks, so what is
+// drawn always wins over a neighbour's margin, but over the translucent fills of an area
+// or radar chart, which would swallow them.
+const CHART_SCRIPT: &[&str] = &["var L=R.dataset.lights=='series',", STATE, "\
+M=A('.rdg-mark,.rdg-label'),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},\
+F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});\
+R.classList.add('rdg-js');\
+R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);\
+M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};\
+h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));\
+", SHOW, "var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),up=M.filter(x=>s?x.dataset.series==d.series:ids(x.dataset.datum).some(i=>ds.indexOf(i)>=0)).concat(A('.rdg-over'));\
+R.classList.add('rdg-focus');\
+if(s)A('.rdg-legend-item').forEach(x=>{if(x.dataset.series==d.series){x.classList.add('rdg-on');on.push(x)}});\
+", LIFT, ".rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit", EVENTS];
 
 // Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)
 // and, at half strength, earlier steps' (`.rdg-past`). The control's colours come from

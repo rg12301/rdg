@@ -159,14 +159,14 @@ impl Block {
     }
 
     /// The lines as text items, left-aligned at `x` from `top`.
-    fn items(&self, ctx: &Ctx, x: f64, top: f64, series: Option<usize>) -> Vec<Item> {
+    fn items(&self, ctx: &Ctx, x: f64, top: f64, series: Option<usize>, datum: usize) -> Vec<Item> {
         let mut y = top;
         self.lines
             .iter()
             .map(|(text, size, bold, color)| {
                 let shape = ctx.text(x, y, text, Anchor::Start, Baseline::Hanging, *size, *bold, color);
                 y += ctx.line_height(*size);
-                Item { role: Role::Label, series, name: None, shape }
+                Item { role: Role::Label, series, name: None, datum: Some(datum), shape }
             })
             .collect()
     }
@@ -436,7 +436,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let at = |t: i64| time_axis.at(t);
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, shape };
+    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
     let axis_stroke = Stroke { color: ax.color.clone(), width: tl.axis_width, dash: None };
     let tick_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     let stem_stroke = Stroke { color: tl.stem_color.clone(), width: tl.stem_width, dash: None };
@@ -474,9 +474,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let (x0, x1) = (at(e.start), at(e.end.map_or(e.start, |t| t.0)));
             let y = lane_top(l);
             let bar = Rect { x: x0, y, w: (x1 - x0).max(tl.period), h: tl.period, fill: color(e), corners: Corners::uniform(tl.period / 2.0), hatch: None };
-            marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Rect(bar)));
+            marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Rect(bar)).of(i));
             let top = y + tl.period + tl.flag_gap / 2.0;
-            texts.extend(b.items(ctx, x0, top, e.section));
+            texts.extend(b.items(ctx, x0, top, e.section, i));
             period_boxes.push((x0, y, x1.max(x0 + b.w), top + b.h));
         }
         let lanes_bottom = if placed.is_empty() { label_top + lh } else { lane_top(lane_h.len() - 1) + lane_h[lane_h.len() - 1] };
@@ -544,13 +544,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                     let top = origin + tl.stem + offset(l);
                     (top, tl.dot_radius, top + b.h)
                 };
-                stems.push(item(Role::Label, events[i].section, None, Shape::Line(Line { x1: x, y1: stem_from, x2: x, y2: stem_to, stroke: stem_stroke.clone() })));
-                texts.extend(b.items(ctx, x + tl.flag_gap, top, events[i].section));
+                stems.push(item(Role::Label, events[i].section, None, Shape::Line(Line { x1: x, y1: stem_from, x2: x, y2: stem_to, stroke: stem_stroke.clone() })).of(i));
+                texts.extend(b.items(ctx, x + tl.flag_gap, top, events[i].section, i));
             }
         }
         for &i in &points {
             let e = &events[i];
-            marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Circle(Circle { cx: at(e.start), cy: 0.0, r: tl.dot_radius, fill: Some(color(e)), stroke: Some(ring.clone()) })));
+            marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Circle(Circle { cx: at(e.start), cy: 0.0, r: tl.dot_radius, fill: Some(color(e)), stroke: Some(ring.clone()) })).of(i));
         }
     } else {
         // --- Down -----------------------------------------------------------------------
@@ -595,20 +595,20 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 Some(l) => {
                     let (y0, y1) = (y, at(e.end.map_or(e.start, |t| t.0)));
                     let bar = Rect { x: lane_x(l), y: y0, w: tl.period, h: (y1 - y0).max(tl.period), fill: color(e), corners: Corners::uniform(tl.period / 2.0), hatch: None };
-                    marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Rect(bar)));
+                    marks.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Rect(bar)).of(i));
                     // From the bar where the name stands beside it, else its nearer end.
                     (lane_x(l) + tl.period, aim.clamp(spans[i].0, spans[i].1))
                 }
                 None => {
-                    dots.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Circle(Circle { cx: 0.0, cy: y, r: tl.dot_radius, fill: Some(color(e)), stroke: Some(ring.clone()) })));
+                    dots.push(item(Role::Mark, e.section, Some(name_of(i)), Shape::Circle(Circle { cx: 0.0, cy: y, r: tl.dot_radius, fill: Some(color(e)), stroke: Some(ring.clone()) })).of(i));
                     (tl.dot_radius, y)
                 }
             };
             let knee = lanes_right + tl.stem;
             let end = (column - tl.flag_gap, aim);
             let points = if (aim - from.1).abs() < 0.5 { vec![(from.0, aim), end] } else { vec![from, (knee, from.1), end] };
-            leaders.push(item(Role::Label, e.section, None, Shape::Polyline(Polyline { points, stroke: stem_stroke.clone() })));
-            texts.extend(b.items(ctx, column, tops[i], e.section));
+            leaders.push(item(Role::Label, e.section, None, Shape::Polyline(Polyline { points, stroke: stem_stroke.clone() })).of(i));
+            texts.extend(b.items(ctx, column, tops[i], e.section, i));
         }
     }
 

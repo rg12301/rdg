@@ -40,7 +40,7 @@ impl ValueAxis {
     pub fn left_label(&self, ctx: &Ctx, t: f64) -> Item {
         let ax = &ctx.theme.chart.axis;
         let shape = ctx.text(-ax.tick_length - ax.label_gap, self.scale.map(t), &self.format.format(t), Anchor::End, Baseline::Middle, ax.label_size, false, &ax.label_color);
-        Item { role: Role::Axis, series: None, name: None, shape }
+        Item { role: Role::Axis, series: None, name: None, datum: None, shape }
     }
 
     /// A vertical axis's title: over the left edge of its label column, reaching right
@@ -52,6 +52,6 @@ impl ValueAxis {
         let widest = self.ticks.iter().map(|&t| ctx.text_width(&self.format.format(t), ax.label_size)).fold(0.0, f64::max);
         let bottom = top_label - gap;
         let shape = ctx.text(-ax.tick_length - gap - widest, bottom - (1.0 - BASELINE) * title_lh, title, Anchor::Start, Baseline::Alphabetic, ax.title_size, false, &ax.title_color);
-        Item { role: Role::Axis, series: None, name: None, shape }
+        Item { role: Role::Axis, series: None, name: None, datum: None, shape }
     }
 }

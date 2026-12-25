@@ -506,7 +506,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let fills: Vec<String> = all.iter().enumerate().map(|(i, s)| s.color.filter(|_| ctx.theme.custom_colors).map_or_else(|| c.palette[i].clone(), str::to_string)).collect();
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, shape| Item { role, series, name: None, shape };
+    let item = |role, series, shape| Item { role, series, name: None, datum: None, shape };
 
     // --- Gridlines and tick labels --------------------------------------------------------
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
@@ -529,6 +529,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Trend lines ----------------------------------------------------------------------
     if p.trend {
+        let points: usize = all.iter().map(|s| s.points.len()).sum();
         for (si, s) in all.iter().enumerate() {
             let pts: Vec<(f64, f64)> = s.points.iter().map(|q| (xa.t(x_of(q)), ya.t(q.y))).collect();
             let n = pts.len() as f64;
@@ -544,7 +545,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             if let Some((a, z)) = clip(end(t0), end(t1), pw, ph) {
                 let stroke = Stroke { color: fills[si].clone(), width: pt.trend_width, dash: Some(pt.trend_dash.clone()) };
                 let name = if s.name.is_empty() { "trend (least squares)".to_string() } else { format!("{} · trend (least squares)", s.name) };
-                items.push(Item { role: Role::Mark, series: Some(si), name: Some(name), shape: Shape::Line(Line { x1: a.0, y1: a.1, x2: z.0, y2: z.1, stroke }) });
+                items.push(Item { role: Role::Mark, series: Some(si), name: Some(name), datum: Some(points + si), shape: Shape::Line(Line { x1: a.0, y1: a.1, x2: z.0, y2: z.1, stroke }) });
             }
         }
     }
@@ -570,7 +571,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         marks.sort_by(|a, b| b.dot.r.total_cmp(&a.dot.r));
     }
     let opacity = if bubbles { pt.bubble_opacity } else { pt.opacity };
-    for m in &marks {
+    for (i, m) in marks.iter().enumerate() {
         let fill = m.point.color.as_deref().filter(|_| ctx.theme.custom_colors).unwrap_or(&fills[m.series]);
         let mut name = format!("({}, {})", fmt_x.format(x_of(m.point)), fmt_y.format(m.point.y));
         if let Some(v) = m.point.size {
@@ -579,7 +580,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for prefix in [m.point.label.as_deref(), Some(all[m.series].name)].into_iter().flatten().filter(|s| !s.is_empty()) {
             name = format!("{prefix}: {name}");
         }
-        items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), shape: mark_shape(slot(m.series), m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
+        items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), datum: Some(i), shape: mark_shape(slot(m.series), m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
     }
 
     // --- Point labels ---------------------------------------------------------------------
@@ -599,9 +600,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 continue;
             };
             if at.leader {
-                items.push(item(Role::Label, Some(marks[i].series), leader(dots[i], *at, w.w, w.h, leader_stroke.clone())));
+                items.push(item(Role::Label, Some(marks[i].series), leader(dots[i], *at, w.w, w.h, leader_stroke.clone())).of(i));
             }
-            items.push(item(Role::Label, Some(marks[i].series), ctx.text(at.x, at.y, l, Anchor::Start, Baseline::Hanging, vl.size, false, &vl.color)));
+            items.push(item(Role::Label, Some(marks[i].series), ctx.text(at.x, at.y, l, Anchor::Start, Baseline::Hanging, vl.size, false, &vl.color)).of(i));
         }
         if !skipped.is_empty() {
             notes.push(format!("{} point label(s) left off for want of room beside the point: {}", skipped.len(), skipped.join(", ")));

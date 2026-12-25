@@ -70,6 +70,13 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     raised copy no longer doubles a tinted fill), the step control opens at the top of
     a tall diagram, and a background click no longer outlines the whole SVG; docs
     section 304.
+  - *Interactive charts*: `interactive: true` (or `--interactive`) reaches the chart kinds:
+    hover, tab to or click a bar, line, slice, point or legend row and its whole series
+    stays lit, values, leaders and legend row included, while the rest fades and the axes
+    stay readable; kinds without series (kanban, gantt, heatmap, …) light the one datum. Lines
+    and dots get wide invisible hit areas; click pins, Esc clears. About 4.3 KB of style
+    and script plus the wrappers; off, and in the .drawio, nothing changes; docs section
+    305.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the

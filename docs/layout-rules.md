@@ -6452,3 +6452,81 @@ Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,
 `interactive_sequence_off_writes_no_structure_and_flow_marches_only_dashed_messages`
 (rdg-render-svg); `flow_marks_exactly_the_dashed_messages_of_a_sequence_diagram`
 (rdg-render-drawio). Example: `interactive_checkout_sequence`.
+
+## 305. Pointing at a chart lights the series, or the datum (2026-12-25)
+
+A chart with four lines asks the reader to follow one of them by colour alone. A chart kind
+now takes the same `interactive:` field and `--interactive` flag as a diagram. Off (the
+default) the SVG is byte for byte as before, and the .drawio is the same either way.
+
+**What means something.** `highlight` writes the structure, a style and a script.
+`tooltips` adds nothing yet: a chart's named marks have always had a `<title>`, on or off.
+`interactive: true` is both. `steps` and `flow` play a diagram's arrows, so writing either
+out on a chart is a warning (`interactive.steps`, `interactive.flow`); `true` and
+`--interactive` are not.
+
+**What lights.** Every item of the scene that draws data carries the number of its datum: a
+bar and its value, a slice with its leader and label, a kanban card with its bar, tags and
+names share one. `Scene::lights` says what pointing at one lights:
+
+- *Series*: bar, line, area, pie, donut, radar, scatter, bubble, timeline, treemap and
+  venn. Every mark, label and leader of the series stays, and its legend row. With fewer
+  than two series among the marks there is nothing to tell apart, so the chart lights data.
+- *Datum*: histogram, waterfall, funnel, quadrant, kanban, journey, gantt, heatmap, sankey,
+  mind map, tree and git graph. The mark and what belongs to it stay. A link, connector or
+  dependency arrow is a datum of its own; connectors the SVG merges into one path (a tree
+  parent's elbows) carry all their numbers.
+
+All other marks, labels and legend rows fade to 0.18, as in section 300. Titles, axes,
+ticks and grid keep full strength, since the lit data is read against them, and so do the
+words that belong to no datum: a donut's total, a quadrant's name, a kanban column's count.
+Pointing at a legend row, its gap included, lights its series, in a chart that lights data
+too (a journey's actor, a waterfall's rises). A venn region's label is no set's, so it lights
+alone. Click, Enter or Space pins; a click on what is pinned (a bar or its legend row) or on
+the background, or Esc, clears.
+
+**Structure.** The root has the id, class and `role` of section 300,
+`aria-roledescription="chart"` and `data-lights`. Consecutive items of one datum are one
+group, `rdg-mark` or `rdg-label`, with `data-datum` and `data-series`; a legend row is one
+`rdg-legend-item`. The items inside are written as with the effects off. The root id is a
+hash of the whole plain SVG, and the ids of patterns and gradients (`hatch-0`, `ramp-0`)
+start with it, since an inline SVG shares its page's ids.
+
+**Raising.** Lit groups are raised with `<use>` copies as in section 300. A baseline or a
+gantt's today line is drawn over the marks, and a raised bar would cover it, so frame items
+that come after a mark and touch one (`rdg-over`) are raised too, in paint order.
+
+**Reaching a thin mark.** The script gives each line, link, leader, dot, glyph and radar
+outline an invisible stroke 12 px wide. These lie in one layer under the marks, so what is
+drawn wins over a neighbour's margin, but over the translucent fills of an area or radar
+chart, which would swallow them. Neither they nor the copies set `pointer-events` (the
+flicker of section 300).
+
+**Keyboard and names.** Each datum's first group has `role="graphics-symbol"` and its mark's
+name, a legend row `role="button"`; both take tab focus. With more than 60 named data
+tabbing would not end, so then only the legend rows and the first mark of each series take it.
+
+**Without the script** (stripped, CSS kept) hovering a mark fades the other marks and
+labels. CSS cannot tie a series together, so only the group under the pointer stays.
+
+**Shared source.** The two highlight scripts are lists of strings: the state, the legend
+rows' hit boxes and clearing, the raising, and the pointer, focus and key handling are the
+same constants, and each kind adds its keys, its hit shapes and what it lights. The script a
+diagram gets is byte for byte the one it had.
+
+**Measured** in Chrome with the pointer resting 2 s on a mark: 2 writes of the root's
+class, one clearing and one setting `rdg-focus`, on bar, line, pie, scatter, radar, kanban,
+treemap, gantt, sankey, git graph and heatmap. Style and script are 4.3 KB; on minus off, `interactive_bar_revenue` (12 bars)
+is +7,274 bytes, `interactive_line_latency` (4 lines, 32 points) +9,760, and the other bundled
+charts +4,903 to +13,110.
+
+Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
+`a_chart_lights_series_only_where_it_draws_two`,
+`steps_and_flow_written_out_on_a_chart_warn` (rdg-chart);
+`a_chart_with_highlight_off_has_no_interactive_structure`,
+`a_legend_row_its_marks_and_their_labels_share_a_series_key`,
+`an_interactive_charts_own_ids_carry_its_root_id`,
+`past_sixty_marks_tabbing_visits_one_mark_per_series`,
+`a_trees_merged_connectors_name_every_datum_they_draw`,
+`no_copy_or_hit_shape_of_a_chart_sets_pointer_events` (rdg-render-svg). Examples:
+`interactive_bar_revenue`, `interactive_line_latency`.

@@ -171,7 +171,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let step = (last - first) / n as f64;
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, shape| Item { role, series: None, name: None, shape };
+    let item = |role, shape| Item { role, series: None, name: None, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     for &t in axis.ticks.iter().filter(|t| **t != 0.0) {
@@ -193,7 +193,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let r = bar.radius.min(width / 2.0).min(h);
         let name = format!("{}–{}: {k}", edge_fmt.format(bins.edges[i]), edge_fmt.format(bins.edges[i + 1]));
         let rect = Rect { x, y: zero - h, w: width, h, fill: fill.clone(), corners: Corners::data_end(r, Side::Top), hatch: None };
-        items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), shape: Shape::Rect(rect) });
+        items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), datum: Some(i), shape: Shape::Rect(rect) });
     }
     items.push(item(Role::Axis, axis.rule(ctx, 0.0, pw, &axis_stroke)));
 
@@ -214,7 +214,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         for (i, &k) in bins.counts.iter().enumerate().filter(|(_, k)| **k > 0) {
             let mid = xs.map(bins.edges[i]) + pw / n as f64 / 2.0;
             let bottom = axis.scale.map(k as f64) - vl.gap;
-            items.push(item(Role::Label, ctx.text(mid, bottom - (1.0 - BASELINE) * lh, &k.to_string(), Anchor::Middle, Baseline::Alphabetic, vl.size, false, &vl.color)));
+            items.push(item(Role::Label, ctx.text(mid, bottom - (1.0 - BASELINE) * lh, &k.to_string(), Anchor::Middle, Baseline::Alphabetic, vl.size, false, &vl.color)).of(i));
         }
     }
 

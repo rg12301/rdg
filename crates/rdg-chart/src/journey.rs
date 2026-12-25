@@ -155,7 +155,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let top = (band_h - lines.len() as f64 * name_lh) / 2.0;
         let lines = lines.iter().enumerate().map(|(r, l)| text((a + b) / 2.0, top + r as f64 * name_lh, l, Anchor::Middle, Baseline::Hanging, j.name_size, true, &ink.primary)).collect();
         let band = Card { x: *a, y: 0.0, w: b - a, h: band_h, fill: Some(j.band.clone()), radius: j.card_radius, underline: None, lines };
-        items.push(Item { role: Role::Axis, series: None, name: None, shape: Shape::Card(band) });
+        items.push(Item { role: Role::Axis, series: None, name: None, datum: None, shape: Shape::Card(band) });
     }
 
     // --- The score track: five levels, 5 on top, the line through every score -----------
@@ -164,23 +164,23 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     for s in 1..=5 {
         let y = level(f64::from(s));
-        items.push(Item { role: Role::Grid, series: None, name: None, shape: Shape::Line(Line { x1: 0.0, y1: y, x2: right, y2: y, stroke: grid.clone() }) });
-        items.push(Item { role: Role::Axis, series: None, name: None, shape: Shape::Text(text(-ax.label_gap, y, &s.to_string(), Anchor::End, Baseline::Middle, ax.label_size, false, &ax.label_color)) });
+        items.push(Item { role: Role::Grid, series: None, name: None, datum: None, shape: Shape::Line(Line { x1: 0.0, y1: y, x2: right, y2: y, stroke: grid.clone() }) });
+        items.push(Item { role: Role::Axis, series: None, name: None, datum: None, shape: Shape::Text(text(-ax.label_gap, y, &s.to_string(), Anchor::End, Baseline::Middle, ax.label_size, false, &ax.label_color)) });
     }
     let centre = |x: f64| x + j.step_width / 2.0;
     let score = |s: &JourneyStep| s.score.expect("validated: every step has a score");
     let points: Vec<(f64, f64)> = steps.iter().map(|&(x, s)| (centre(x), level(score(s)))).collect();
     if points.len() > 1 {
         let stroke = Stroke { color: j.line_color.clone(), width: j.line_width, dash: None };
-        items.push(Item { role: Role::Mark, series: None, name: None, shape: Shape::Polyline(Polyline { points: points.clone(), stroke }) });
+        items.push(Item { role: Role::Mark, series: None, name: None, datum: Some(steps.len()), shape: Shape::Polyline(Polyline { points: points.clone(), stroke }) });
     }
     let ring = Stroke { color: background.clone(), width: j.dot_ring, dash: None };
-    for (&(x, y), &(_, step)) in points.iter().zip(&steps) {
+    for (i, (&(x, y), &(_, step))) in points.iter().zip(&steps).enumerate() {
         let v = score(step);
         let fill = &j.ramp[v as usize - 1];
         let name = format!("{}: {v}", step.label.trim());
-        items.push(Item { role: Role::Mark, series: None, name: Some(name), shape: Shape::Circle(Circle { cx: x, cy: y, r: j.dot_radius, fill: Some(fill.clone()), stroke: Some(ring.clone()) }) });
-        items.push(Item { role: Role::Label, series: None, name: None, shape: Shape::Text(text(x, y, &v.to_string(), Anchor::Middle, Baseline::Middle, j.score_size, true, ctx.ink_on(fill))) });
+        items.push(Item { role: Role::Mark, series: None, name: Some(name), datum: Some(i), shape: Shape::Circle(Circle { cx: x, cy: y, r: j.dot_radius, fill: Some(fill.clone()), stroke: Some(ring.clone()) }) });
+        items.push(Item { role: Role::Label, series: None, name: None, datum: Some(i), shape: Shape::Text(text(x, y, &v.to_string(), Anchor::Middle, Baseline::Middle, j.score_size, true, ctx.ink_on(fill))) });
     }
 
     // --- Step cards: label over the actors' chips, one height for all -------------------
@@ -195,7 +195,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let chips_h = if rows_max > 0.0 { j.padding_y + rows_max * j.chip + (rows_max - 1.0) * j.chip_gap } else { 0.0 };
     let card_h = (2.0 * j.padding_y + lines_max * label_lh + chips_h).ceil();
     let card_top = (level(1.0) + j.dot_radius + j.track_gap).round();
-    for ((x, step), label) in steps.iter().zip(&labels) {
+    for (i, ((x, step), label)) in steps.iter().zip(&labels).enumerate() {
         let lines = label.iter().enumerate().map(|(r, l)| text(x + j.step_width / 2.0, card_top + j.padding_y + r as f64 * label_lh, l, Anchor::Middle, Baseline::Hanging, j.label_size, false, &ink.primary)).collect();
         let mut chips: Vec<Item> = Vec::new();
         let chip_top = card_top + card_h - j.padding_y - chip_rows(step) as f64 * (j.chip + j.chip_gap) + j.chip_gap;
@@ -207,11 +207,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let cx = x + (j.step_width - row_w) / 2.0 + col as f64 * (j.chip + j.chip_gap);
             let fill = c.palette[slot].clone();
             let chip = Rect { x: cx, y: chip_top + row as f64 * (j.chip + j.chip_gap), w: j.chip, h: j.chip, fill: fill.clone(), corners: Corners::uniform(c.legend.radius), hatch: ctx.hatch(slot, &fill) };
-            chips.push(Item { role: Role::Mark, series: Some(slot), name: Some(a.trim().to_string()), shape: Shape::Rect(chip) });
+            chips.push(Item { role: Role::Mark, series: Some(slot), name: Some(a.trim().to_string()), datum: Some(i), shape: Shape::Rect(chip) });
         }
-        let i = items.len();
-        let frame = Frame { card: Card { x: *x, y: card_top, w: j.step_width, h: card_h, fill: Some(j.card.clone()), radius: j.card_radius, underline: None, lines }, header: 0.0, members: (i + 1..=i + chips.len()).collect() };
-        items.push(Item { role: Role::Mark, series: None, name: Some(step.label.trim().to_string()), shape: Shape::Frame(frame) });
+        let card = items.len();
+        let frame = Frame { card: Card { x: *x, y: card_top, w: j.step_width, h: card_h, fill: Some(j.card.clone()), radius: j.card_radius, underline: None, lines }, header: 0.0, members: (card + 1..=card + chips.len()).collect() };
+        items.push(Item { role: Role::Mark, series: None, name: Some(step.label.trim().to_string()), datum: Some(i), shape: Shape::Frame(frame) });
         items.extend(chips);
     }
 

@@ -252,11 +252,13 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
         let hatch = s.slot.and_then(|k| ctx.hatch(k, &fill));
         wedges.push(Wedge { cx: 0.0, cy: 0.0, r, inner, start, end, fill, stroke: Some(separator.clone()), hatch });
     }
+    // "Other" takes the slot past the palette, as its legend row does.
+    let slot = |s: &Part| Some(s.slot.unwrap_or(c.palette.len()));
     let mut items: Vec<Item> = parts
         .iter()
         .zip(&wedges)
         .enumerate()
-        .map(|(i, (s, w))| Item { role: Role::Mark, series: s.slot, name: Some(format!("{}: {} ({})", s.label, value_fmt.format(s.value), pct_text(i))), shape: Shape::Wedge(w.clone()) })
+        .map(|(i, (s, w))| Item { role: Role::Mark, series: slot(s), name: Some(format!("{}: {} ({})", s.label, value_fmt.format(s.value), pct_text(i))), datum: Some(i), shape: Shape::Wedge(w.clone()) })
         .collect();
 
     // --- Slice labels -------------------------------------------------------------------
@@ -286,7 +288,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
                 })
                 .flatten();
             match spot {
-                Some((x, y)) => texts.push(Item { role: Role::Label, series: s.slot, name: None, shape: ctx.text(x, y, &text, Anchor::Middle, Baseline::Middle, vl.size, false, ink) }),
+                Some((x, y)) => texts.push(Item { role: Role::Label, series: slot(s), name: None, datum: Some(i), shape: ctx.text(x, y, &text, Anchor::Middle, Baseline::Middle, vl.size, false, ink) }),
                 None => outside.push(i),
             }
         }
@@ -315,10 +317,10 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
             let radial = (mid * std::f64::consts::TAU).sin().abs() * reach;
             let bend_x = dir * radial.max((reach * reach - y * y).max(0.0).sqrt());
             let points = vec![from, (bend_x, y), (column, y)];
-            items.push(Item { role: Role::Label, series: parts[i].slot, name: None, shape: Shape::Polyline(Polyline { points, stroke: leader.clone() }) });
+            items.push(Item { role: Role::Label, series: slot(&parts[i]), name: None, datum: Some(i), shape: Shape::Polyline(Polyline { points, stroke: leader.clone() }) });
             let text = format!("{} {}", parts[i].label, pct_text(i));
             let anchor = if right { Anchor::Start } else { Anchor::End };
-            texts.push(Item { role: Role::Label, series: parts[i].slot, name: None, shape: ctx.text(column + dir * pie.label_gap, y, &text, anchor, Baseline::Middle, vl.size, false, &vl.color) });
+            texts.push(Item { role: Role::Label, series: slot(&parts[i]), name: None, datum: Some(i), shape: ctx.text(column + dir * pie.label_gap, y, &text, anchor, Baseline::Middle, vl.size, false, &vl.color) });
         }
     }
     items.extend(texts);
@@ -344,11 +346,11 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
             if fit(size) {
                 let h = ctx.line_height(size) + small_h;
                 let y = -h / 2.0 + ctx.line_height(size) / 2.0;
-                items.push(Item { role: Role::Label, series: None, name: None, shape: ctx.text(0.0, y, &figure, Anchor::Middle, Baseline::Middle, size, true, &ctx.theme.title.color) });
+                items.push(Item { role: Role::Label, series: None, name: None, datum: None, shape: ctx.text(0.0, y, &figure, Anchor::Middle, Baseline::Middle, size, true, &ctx.theme.title.color) });
                 if let Some(s) = &small {
                     let fits = ctx.text_width(s, pie.center_label_size) <= room(h / 2.0);
                     if fits {
-                        items.push(Item { role: Role::Label, series: None, name: None, shape: ctx.text(0.0, h / 2.0 - small_h / 2.0, s, Anchor::Middle, Baseline::Middle, pie.center_label_size, false, &ctx.theme.title.description_color) });
+                        items.push(Item { role: Role::Label, series: None, name: None, datum: None, shape: ctx.text(0.0, h / 2.0 - small_h / 2.0, s, Anchor::Middle, Baseline::Middle, pie.center_label_size, false, &ctx.theme.title.description_color) });
                     } else {
                         notes.push(format!("the centre label \"{s}\" is wider than the hole, so it is left off"));
                     }
@@ -426,8 +428,9 @@ mod tests {
         let w = wedges(&s);
         let names: Vec<&str> = s.items.iter().filter(|i| i.role == Role::Mark).filter_map(|i| i.name.as_deref()).map(|n| n.split(':').next().unwrap()).collect();
         assert_eq!(names, ["A", "C", "B", "Other"]);
-        // Slots by author order (B, A, C), not by rank; Other is the neutral grey.
-        assert_eq!(w.iter().map(|(s, _)| *s).collect::<Vec<_>>(), [Some(1), Some(2), Some(0), None]);
+        // Slots by author order (B, A, C), not by rank; Other is the neutral grey, numbered
+        // past the palette.
+        assert_eq!(w.iter().map(|(s, _)| *s).collect::<Vec<_>>(), [Some(1), Some(2), Some(0), Some(8)]);
         let theme = Theme::builtin("light").unwrap();
         assert_eq!(w[3].1.fill, theme.chart.other);
         // `sort: none` keeps the author's order, Other still last.

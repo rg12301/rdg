@@ -564,7 +564,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let left = -g.label_gap - column;
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, shape };
+    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
 
@@ -646,10 +646,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, milestone: true });
             mark_of.push(items.len());
             let d = Diamond { cx, cy: m, w: bh, h: bh, fill: g.milestone.clone(), stroke: None };
-            items.push(item(Role::Mark, series, Some(format!("{} · {}", t.label, when(t.start))), Shape::Diamond(d)));
+            items.push(item(Role::Mark, series, Some(format!("{} · {}", t.label, when(t.start))), Shape::Diamond(d)).of(k));
             let date = ctx.text(cx + bh / 2.0 + c.value_label.gap, m, &when_short(t.start, iv.unit), Anchor::Start, Baseline::Middle, ax.label_size, false, &ax.label_color);
             date_boxes.push(date.bounds());
-            labels.push(item(Role::Label, series, None, date));
+            labels.push(item(Role::Label, series, None, date).of(k));
             continue;
         }
         let (x0, x1) = (x(t.start), x(t.end));
@@ -660,10 +660,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let hatch = ctx.hatch(t.section.unwrap_or(0), fill);
         mark_of.push(items.len());
         let bar_fill = if t.progress.is_some_and(|pc| pc < 1.0) { with_alpha(fill, g.remainder) } else { fill.clone() };
-        items.push(item(Role::Mark, series, Some(name), Shape::Rect(Rect { x: x0, y: m - bh / 2.0, w, h: bh, fill: bar_fill, corners: Corners::uniform(r), hatch: hatch.clone() })));
+        items.push(item(Role::Mark, series, Some(name), Shape::Rect(Rect { x: x0, y: m - bh / 2.0, w, h: bh, fill: bar_fill, corners: Corners::uniform(r), hatch: hatch.clone() })).of(k));
         if let Some(pc) = t.progress.filter(|&pc| pc > 0.0 && pc < 1.0) {
             let corners = Corners { tl: r, bl: r, tr: 0.0, br: 0.0 };
-            items.push(item(Role::Mark, series, None, Shape::Rect(Rect { x: x0, y: m - bh / 2.0, w: w * pc, h: bh, fill: fill.clone(), corners, hatch })));
+            items.push(item(Role::Mark, series, None, Shape::Rect(Rect { x: x0, y: m - bh / 2.0, w: w * pc, h: bh, fill: fill.clone(), corners, hatch })).of(k));
         }
     }
 
@@ -677,13 +677,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let room = Room { row_h: rh, width: pw, stub: g.arrow_stub, head: g.arrow_head, avoid: &avoid, drawn: &drawn };
             let points = route(geo[a], geo[k], &room);
             drawn.push(points.clone());
+            let datum = plan.tasks.len() + drawn.len();
             // Where no route is clear, the arrow keeps clear of what it crosses by a halo.
             for (from, to) in crossings(&points, &avoid) {
                 let halo = Stroke { color: surface.clone(), width: g.arrow_width + 2.0 * g.arrow_halo, dash: None };
-                items.push(item(Role::Mark, None, None, Shape::Line(Line { x1: from.0, y1: from.1, x2: to.0, y2: to.1, stroke: halo })));
+                items.push(item(Role::Mark, None, None, Shape::Line(Line { x1: from.0, y1: from.1, x2: to.0, y2: to.1, stroke: halo })).of(datum));
             }
             let arrow = Arrow { points, stroke: arrow_stroke.clone(), head: g.arrow_head, from: Some(mark_of[a]), to: Some(mark_of[k]) };
-            items.push(item(Role::Mark, None, None, Shape::Arrow(arrow)));
+            items.push(item(Role::Mark, None, None, Shape::Arrow(arrow)).of(datum));
         }
     }
 

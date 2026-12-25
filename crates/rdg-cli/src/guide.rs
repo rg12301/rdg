@@ -750,6 +750,10 @@ A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 `column`), `line`, `area`, `pie`, `donut`, `gantt`, `timeline`, `scatter` (alias
 `bubble`), `quadrant`, `tree` (alias `orgchart`), `gitgraph`, `venn`, `radar`, `histogram`, `waterfall`, `funnel`, `kanban` or `journey`. It has no nodes, edges or groups; title, description, theme,
 legend and canvas work as in every diagram.
+`interactive: true` (or --interactive) makes the SVG answer the pointer: hover, tab to or
+click a mark, its label or a legend row and its series stays lit while the rest fades (a
+kind or chart without two series lights the one bar, card or cell); a click, Enter or
+Space pins, Esc or a background click clears. `steps` and `flow` do nothing on a chart.
 
   diagram_type: bar
   title: Quarterly revenue

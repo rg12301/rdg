@@ -679,7 +679,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     // its end node's hatch, in lines that clear 3:1 on its tint, and an outline that
     // clears 3:1 on the surface, which a light tint does not.
     let band_hatch = |l: &Link| band_end(l).and_then(|e| hatches[e].clone());
-    for l in s.links.iter().filter(|l| l.width > 0.0) {
+    for (b, l) in s.links.iter().filter(|l| l.width > 0.0).enumerate() {
         let (end, fill) = (band_end(l), band_fill(l));
         let (sx, tx) = (x0(l.source) + dx, x0(l.target));
         let mx = (sx + tx) / 2.0;
@@ -698,13 +698,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             Some(h) => Shape::Hatched(Hatched { path, hatch: Hatch { color: graphic_ink(&under, &[&under], ctx.ink_on(&under)), ..h } }),
             None => Shape::Path(path),
         };
-        items.push(Item { role: Role::Mark, series: end.and_then(|e| slots[e]), name: Some(format!("{} → {}: {}", f.labels[l.source], f.labels[l.target], value_text(l.value))), shape });
+        items.push(Item { role: Role::Mark, series: end.and_then(|e| slots[e]), name: Some(format!("{} → {}: {}", f.labels[l.source], f.labels[l.target], value_text(l.value))), datum: Some(s.nodes.len() + b), shape });
     }
 
     // --- Nodes -----------------------------------------------------------------------------
     for (i, node) in s.nodes.iter().enumerate() {
         let rect = Rect { x: x0(i), y: node.y0, w: dx, h: node.y1 - node.y0, fill: fills[i].clone(), corners: Corners::default(), hatch: hatches[i].clone() };
-        items.push(Item { role: Role::Mark, series: slots[i], name: Some(format!("{}: {}", f.labels[i], value_text(node.value))), shape: Shape::Rect(rect) });
+        items.push(Item { role: Role::Mark, series: slots[i], name: Some(format!("{}: {}", f.labels[i], value_text(node.value))), datum: Some(i), shape: Shape::Rect(rect) });
     }
 
     // --- Labels -------------------------------------------------------------------------
@@ -734,9 +734,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let under = seen.iter().rev().max_by_key(|(_, n)| *n).map(|(c, _)| c.clone()).expect("a grid point");
             ink = ctx.ink_on(&under).to_string();
             let chip = Rect { x: left - vl.padding, y: top, w: widths[i] + 2.0 * vl.padding, h: room.line, fill: under, corners: Corners::default(), hatch: None };
-            items.push(Item { role: Role::Label, series: slots[i], name: None, shape: Shape::Rect(chip) });
+            items.push(Item { role: Role::Label, series: slots[i], name: None, datum: Some(i), shape: Shape::Rect(chip) });
         }
-        items.push(Item { role: Role::Label, series: slots[i], name: None, shape: ctx.text(x, ys[i], &texts[i], anchor, Baseline::Middle, vl.size, false, &ink) });
+        items.push(Item { role: Role::Label, series: slots[i], name: None, datum: Some(i), shape: ctx.text(x, ys[i], &texts[i], anchor, Baseline::Middle, vl.size, false, &ink) });
     }
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };

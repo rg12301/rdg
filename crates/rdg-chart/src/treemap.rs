@@ -422,7 +422,7 @@ impl Draw<'_, '_> {
         }
         let card = Card { x: b.x0, y: b.y0, w: b.w(), h: tm.header, fill: Some(fill), radius: 0.0, underline: None, lines };
         let name = format!("{}: {}", c.path, (self.value_text)(c.value));
-        self.items.push(Item { role: Role::Mark, series: Some(c.slot), name: Some(name), shape: Shape::Card(card) });
+        self.items.push(Item { role: Role::Mark, series: Some(c.slot), name: Some(name), datum: Some(self.items.len()), shape: Shape::Card(card) });
         let below = Bounds { y0: b.y0 + tm.header + tm.gap, ..b };
         self.cells(&c.children, below, depth + 1);
     }
@@ -454,7 +454,9 @@ impl Draw<'_, '_> {
             }
         }
         let name = Some(format!("{}: {value}", c.path));
-        let item = |role, shape| Item { role, series: Some(c.slot), name: name.clone(), shape };
+        // The item's place names the cell: a chip takes the number of the rectangle under it.
+        let datum = Some(self.items.len());
+        let item = |role, shape| Item { role, series: Some(c.slot), name: name.clone(), datum, shape };
         if hatch.is_none() {
             // One shape, so draw.io edits the text in place and moves it with its box.
             let card = Card { x: b.x0, y: b.y0, w: b.w(), h: b.h(), fill: Some(fill), radius: 0.0, underline: None, lines };

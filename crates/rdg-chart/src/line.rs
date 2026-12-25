@@ -376,7 +376,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     let runs = |pts: &[(f64, f64)]| -> Vec<Vec<(f64, f64)>> { pts.split(|p| p.1.is_nan()).filter(|r| !r.is_empty()).map(<[_]>::to_vec).collect() };
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, shape };
+    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     let (d0, d1) = axis.scale.domain;
@@ -411,12 +411,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
             let fill = if stacked { fills[s].clone() } else { with_alpha(&fills[s], ln.area_opacity) };
             for mut segs in shapes {
                 segs.push(Seg::Close);
-                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Path(Path { segs, fill: Some(fill.clone()), stroke: None })));
+                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Path(Path { segs, fill: Some(fill.clone()), stroke: None })).of(s));
             }
         }
         if stacked {
             for (s, top) in tops.iter().enumerate().take(k.saturating_sub(1)) {
-                items.push(item(Role::Mark, Some(s), None, Shape::Polyline(Polyline { points: top.clone(), stroke: Stroke { color: surface.clone(), width: ln.gap, dash: None } })));
+                items.push(item(Role::Mark, Some(s), None, Shape::Polyline(Polyline { points: top.clone(), stroke: Stroke { color: surface.clone(), width: ln.gap, dash: None } })).of(s));
             }
         }
     }
@@ -428,7 +428,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     if !stacked {
         for (s, sd) in data.series.iter().enumerate() {
             for run in runs(&tops[s]).into_iter().filter(|r| r.len() > 1) {
-                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Polyline(Polyline { points: run, stroke: Stroke { color: fills[s].clone(), width: ln.width, dash: None } })));
+                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Polyline(Polyline { points: run, stroke: Stroke { color: fills[s].clone(), width: ln.width, dash: None } })).of(s));
             }
         }
     }
@@ -472,17 +472,18 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
             let Some((x, y, aim)) = ends[s] else { continue };
             if (pos - aim).abs() > lh / 2.0 || x < x_end - 0.5 {
                 let from = if stacked { (x, aim) } else { (x, y) };
-                leaders.push(item(Role::Label, Some(s), None, Shape::Line(Line { x1: from.0, y1: from.1, x2: kx, y2: pos, stroke: Stroke { color: fills[s].clone(), width: ln.leader_width, dash: None } })));
+                leaders.push(item(Role::Label, Some(s), None, Shape::Line(Line { x1: from.0, y1: from.1, x2: kx, y2: pos, stroke: Stroke { color: fills[s].clone(), width: ln.leader_width, dash: None } })).of(s));
             }
             let key = Shape::Line(Line { x1: kx, y1: pos, x2: kx + ln.key_length, y2: pos, stroke: Stroke { color: fills[s].clone(), width: ln.width, dash: None } });
-            labels.push(item(Role::Label, Some(s), None, key));
+            labels.push(item(Role::Label, Some(s), None, key).of(s));
             let text = ctx.text(kx + ln.key_length + ln.key_gap, pos, &data.series[s].name, Anchor::Start, Baseline::Middle, vl.size, false, &vl.color);
-            labels.push(item(Role::Label, Some(s), None, text));
+            labels.push(item(Role::Label, Some(s), None, text).of(s));
         }
     }
     items.extend(leaders);
 
     // --- Markers ------------------------------------------------------------------------
+    let mut marks = k..;
     for (s, sd) in data.series.iter().enumerate() {
         let pts = &tops[s];
         for (i, &(x, y)) in pts.iter().enumerate() {
@@ -497,7 +498,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
             });
             let name = if sd.name.is_empty() { format!("{x_text}: {value}") } else { format!("{} · {x_text}: {value}", sd.name) };
             let ring = Stroke { color: surface.clone(), width: ln.marker_ring, dash: None };
-            items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx: x, cy: y, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring) })));
+            items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx: x, cy: y, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring) })).of(marks.next().expect("endless")));
         }
     }
     items.extend(labels);

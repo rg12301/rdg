@@ -176,7 +176,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     };
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, shape| Item { role, series, name: None, shape };
+    let item = |role, series, shape| Item { role, series, name: None, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     for &t in axis.ticks.iter().filter(|t| **t != 0.0) {
@@ -200,12 +200,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let color = fill(s.kind).clone();
             let rect = Rect { x: band.at(i), y: top, w: band.bandwidth, h, hatch: ctx.hatch(s.kind.slot(), &color), fill: color, corners };
             let name = format!("{}: {}", s.label, signed(s));
-            items.push(Item { role: Role::Mark, series: Some(s.kind.slot()), name: Some(name), shape: Shape::Rect(rect) });
+            items.push(Item { role: Role::Mark, series: Some(s.kind.slot()), name: Some(name), datum: Some(i), shape: Shape::Rect(rect) });
         }
         if i + 1 < n {
             let at = scale.map(s.end);
             let line = Line { x1: band.at(i) + band.bandwidth, y1: at, x2: band.at(i + 1), y2: at, stroke: axis_stroke.clone() };
-            items.push(item(Role::Mark, None, Shape::Line(line)));
+            items.push(item(Role::Mark, None, Shape::Line(line)).of(n + i));
         }
     }
     items.push(item(Role::Axis, None, axis.rule(ctx, 0.0, pw, &axis_stroke)));
@@ -234,7 +234,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
                 let bottom = scale.map(hi) - vl.gap;
                 ctx.text(mid, bottom - (1.0 - BASELINE) * lh, &signed(s), Anchor::Middle, Baseline::Alphabetic, vl.size, false, &vl.color)
             };
-            items.push(item(Role::Label, Some(s.kind.slot()), shape));
+            items.push(item(Role::Label, Some(s.kind.slot()), shape).of(i));
         }
     }
 
