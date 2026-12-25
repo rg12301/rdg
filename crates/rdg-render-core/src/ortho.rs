@@ -1593,10 +1593,13 @@ fn simplify_routes(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Re
             return true;
         }
         let n = ((len - skip_a - skip_b) / 6.0).ceil().clamp(2.0, 400.0) as usize;
-        (0..=n).all(|k| {
-            let t = (skip_a + (len - skip_a - skip_b) * k as f64 / n as f64) / len;
-            let p = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-            !obstacles.iter().any(|o| o.strictly_contains(p))
+        // Only the few boxes the leg's own extent meets can hold a point of it.
+        let (x0, x1, y0, y1) = (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1));
+        !obstacles.iter().filter(|o| o.x0 < x1 && o.x1 > x0 && o.y0 < y1 && o.y1 > y0).any(|o| {
+            (0..=n).any(|k| {
+                let t = (skip_a + (len - skip_a - skip_b) * k as f64 / n as f64) / len;
+                o.strictly_contains((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t))
+            })
         })
     };
     let border_crossings = |pts: &[Pt]| -> usize {
