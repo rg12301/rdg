@@ -49,7 +49,7 @@
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="746.0" y="468.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="826.0" y="486.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">subscriptions</text>
   <line x1="746.0" y1="496.0" x2="906.0" y2="496.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="758.0" y="512.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aed" font-weight="bold">id</text>
+  <text x="758.0" y="512.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aec" font-weight="bold">id</text>
   <text x="894.0" y="512.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [PK]</text>
   <text x="758.0" y="530.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">plan</text>
   <text x="894.0" y="530.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TEXT</text>
@@ -62,7 +62,7 @@
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="88.0" y="1114.0" width="160.0" height="72.0" rx="6.0"/>
   <text x="168.0" y="1132.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">catalog</text>
   <line x1="88.0" y1="1142.0" x2="248.0" y2="1142.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="100.0" y="1158.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aed" font-weight="bold">title_id</text>
+  <text x="100.0" y="1158.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aec" font-weight="bold">title_id</text>
   <text x="236.0" y="1158.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [PK]</text>
   <text x="100.0" y="1176.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">genre</text>
   <text x="236.0" y="1176.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TEXT</text>

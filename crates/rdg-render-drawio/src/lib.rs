@@ -915,6 +915,23 @@ mod tests {
         assert!(cell.contains("strokeColor=") && !cell.contains(&format!("strokeColor={};", theme.edge_look(Some("async")).color)), "{cell}");
     }
 
+    /// Docs section 434: the key's name, the rules and the outline are the SVG's colours.
+    #[test]
+    fn a_tables_key_and_rules_have_the_colours_of_the_svg() {
+        let mut payload = one_node_payload();
+        payload.nodes[0].node_type = "table".into();
+        payload.nodes[0].fields = vec!["isbn: TEXT [PK]".into()];
+        let theme = rdg_render_core::theme::Theme::builtin("classic").unwrap();
+        let mut compiled = build_graph(&payload).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nd = compiled.graph.node_weights().next().unwrap();
+        let look = node_look(&theme, nd).on_fill(&theme, nd, &DesignTokens::default(), None);
+        let xml = render(&payload, "classic");
+        for part in [format!("font-weight:bold;color:{};", look.key_color()), format!("border-bottom:1px solid {};", look.field_rule_color()), format!("strokeColor={};", look.stroke)] {
+            assert!(xml.contains(&part), "no `{part}`");
+        }
+    }
+
     #[test]
     fn a_label_in_nested_groups_has_the_colour_behind_it_as_its_background() {
         // Docs section 423: as in the SVG, two of `dark`'s 7 % tints over its canvas.

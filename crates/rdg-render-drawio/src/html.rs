@@ -101,7 +101,8 @@ pub fn format_html_label_with_details(nd: &NodeData, theme: &Theme, look: &NodeL
 /// field. Primary-key fields are set in the node's category hue.
 pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme, look: &NodeLook, tokens: &DesignTokens, node_type: &str) -> String {
     let header_bg = rgba(&look.stroke, 0.12);
-    let border = &theme.text.dim;
+    let border = look.field_rule_color();
+    let key_color = look.key_color();
     let f = &theme.font;
     // Row and header heights match the `field_*` tokens the card was sized with, so the
     // table fills its box with no blank band under the last row.
@@ -140,7 +141,7 @@ pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme,
         let upper = cleaned[i].to_ascii_uppercase();
         let is_pk = upper.contains("[PK]") || upper.contains("PRIMARY KEY");
         let name_style = if is_pk {
-            format!("font-family:{};font-size:{}px;font-weight:bold;color:{};", f.code_family, f.node_detail_size, look.stroke)
+            format!("font-family:{};font-size:{}px;font-weight:bold;color:{key_color};", f.code_family, f.node_detail_size)
         } else {
             format!("font-family:{};font-size:{}px;color:{};", f.code_family, f.node_detail_size, look.title_color)
         };

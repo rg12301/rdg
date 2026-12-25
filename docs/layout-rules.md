@@ -10254,3 +10254,45 @@ Some languages have a logo for `icon:` that `language:` does not pick, such as H
 
 Tests: `a_language_is_shown_under_its_proper_name_and_an_unknown_one_as_typed` (rdg-schema).
 Example: `multiplayer_game_backend`.
+
+## 434. A key's name and a box's outline read in every theme (2026-12-25)
+
+In `classic` the most important row of a table was the hardest to read. The name of a
+`[PK]` field took the table's outline colour as it was, `#a78bfa`, 2.72:1 on white. Class
+boxes had a `#cbd5e1` outline, 1.42:1 on the canvas, and their inner rules were 1.17:1.
+No contrast test looked at key names or outlines. With one in place, `light` and `dark`
+fail too: their class outlines were 2.41:1 and 2.36:1, and `light`'s key name 4.49:1.
+
+The rule now, for tables and class boxes (`NodeLook`, so SVG and draw.io agree):
+
+- The outline stands 3:1 off the canvas and off the box's own fill. A fainter colour is
+  mixed toward black or white, so it keeps its hue, by the least that does.
+- A key's name is the outline's hue, taken on by the least that reads 4.5:1 on the fill.
+- The rules inside a box show the outline at 40 %, so they are always quieter than it. No
+  floor existed for such a rule. `light` drew 1.41:1, a hairline like the one under the
+  title (section 227), so the test asks for 1.4:1.
+
+It works on the theme's own colours, so a custom theme gets it too. No theme file changed.
+
+| theme, box | outline on canvas | outline on fill | rule | key name |
+|---|---|---|---|---|
+| `classic` table | 2.60 → 3.04 | 2.72 → 3.18 | 1.44 → 1.52 | 2.72 → 4.50 |
+| `classic` class | 1.42 → 3.05 | 1.48 → 3.19 | 1.17 → 1.50 | - |
+| `light` table | 5.36 | 4.49 | 1.77 | 4.49 → 4.51 |
+| `light` class | 2.41 → 3.01 | 2.56 → 3.20 | 1.41 → 1.50 | - |
+| `dark` table | 7.41 | 6.29 | 2.08 | 6.29 |
+| `dark` class | 2.66 → 3.45 | 2.36 → 3.06 | 1.35 → 1.49 | - |
+
+The black-and-white themes passed (4.74:1 at worst) and their SVGs keep their colours. Names
+and types already read 4.7:1 or more everywhere. draw.io used to draw the inner rules in
+`text.dim`; it now uses the SVG's colour, so they change there in all five themes.
+
+Limits: an author's `color:` stays as written on the outline; the key name still takes a step
+of it that reads. Other cards keep their category's colour (`classic`'s green service is
+1.9:1), so a table's violet is a shade darker than a cache's beside it or the legend's. The
+outline is checked against the canvas, not a group's faint tint: 2.94:1 in a `classic` group.
+
+Tests: `a_tables_and_a_classs_outline_rules_and_names_stand_off_their_card_in_every_theme`
+(rdg-render-core), `a_key_fields_name_is_drawn_in_a_step_of_the_accent_that_reads`
+(rdg-render-svg), `a_tables_key_and_rules_have_the_colours_of_the_svg` (rdg-render-drawio).
+Examples: `ecommerce_erd`, `booking_domain_model`.

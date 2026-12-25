@@ -48,7 +48,7 @@
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="665.0" y="1008.0" width="170.0" height="108.0" rx="6.0"/>
   <text x="750.0" y="1026.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">orders</text>
   <line x1="665.0" y1="1036.0" x2="835.0" y2="1036.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="677.0" y="1052.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aed" font-weight="bold">id</text>
+  <text x="677.0" y="1052.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aec" font-weight="bold">id</text>
   <text x="823.0" y="1052.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [PK]</text>
   <text x="677.0" y="1070.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">customer_id</text>
   <text x="823.0" y="1070.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [FK]</text>

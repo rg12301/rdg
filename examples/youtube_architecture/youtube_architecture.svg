@@ -58,7 +58,7 @@
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="731.0" y="891.0" width="160.0" height="108.0" rx="6.0"/>
   <text x="811.0" y="909.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">video_metadata</text>
   <line x1="731.0" y1="919.0" x2="891.0" y2="919.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="743.0" y="935.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aed" font-weight="bold">id</text>
+  <text x="743.0" y="935.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aec" font-weight="bold">id</text>
   <text x="879.0" y="935.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [PK]</text>
   <text x="743.0" y="953.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">title</text>
   <text x="879.0" y="953.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TEXT</text>
@@ -69,7 +69,7 @@
   <rect fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" x="1012.0" y="891.0" width="170.0" height="90.0" rx="6.0"/>
   <text x="1097.0" y="909.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">users</text>
   <line x1="1012.0" y1="919.0" x2="1182.0" y2="919.0" stroke="#7c3aed" stroke-opacity="0.4"/>
-  <text x="1024.0" y="935.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aed" font-weight="bold">id</text>
+  <text x="1024.0" y="935.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#7c3aec" font-weight="bold">id</text>
   <text x="1170.0" y="935.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID [PK]</text>
   <text x="1024.0" y="953.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">email</text>
   <text x="1170.0" y="953.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">TEXT</text>

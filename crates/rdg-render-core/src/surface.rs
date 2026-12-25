@@ -9,7 +9,7 @@ use rdg_graph::{CompiledGraph, EdgeData};
 use rdg_layout::groups::Rect;
 use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, SequenceMessageLayout};
 
-use crate::look::{contrast, edge_look, group_surfaces, message_label_color, readable_on, rgb};
+use crate::look::{clear_of, contrast, edge_look, group_surfaces, message_label_color, readable_on, rgb};
 use crate::routing::EdgeRoutingPlan;
 use crate::theme::{ResolvedEdge, Theme};
 
@@ -87,25 +87,7 @@ impl Fills {
             return color.to_string();
         }
         let under: Vec<[f64; 3]> = under.into_iter().map(|s| s.and_then(rgb).unwrap_or(canvas)).collect();
-        let worst = |c: [f64; 3]| under.iter().map(|&s| contrast(c, s)).fold(f64::INFINITY, f64::min);
-        let floor = contrast(own, canvas).min(MIN_LINE_CONTRAST);
-        if worst(own) >= floor {
-            return color.to_string();
-        }
-        let mut best = (worst(own), own);
-        for step in 1..=100 {
-            for end in [0.0, 255.0] {
-                let c = own.map(|v| (v + (end - v) * f64::from(step) / 100.0).round());
-                if worst(c) > best.0 {
-                    best = (worst(c), c);
-                }
-            }
-            if best.0 >= floor {
-                break;
-            }
-        }
-        let [r, g, b] = best.1.map(|v| v as u8);
-        format!("#{r:02x}{g:02x}{b:02x}")
+        clear_of(color, &under, contrast(own, canvas).min(MIN_LINE_CONTRAST))
     }
 
     /// Every edge's look, its line recoloured for the fills it runs over. The arrows of a

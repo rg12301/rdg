@@ -228,6 +228,9 @@ const MIN_CONTRAST: f64 = 4.5;
 /// WCAG contrast for a picture beside text.
 const MIN_MARK_CONTRAST: f64 = 3.0;
 
+/// How strongly a table's or class's inner rules show its outline's colour.
+pub const FIELD_RULE_OPACITY: f64 = 0.4;
+
 /// What lies under text drawn straight on each group (its title, and the captions of
 /// nodes drawn without a card of their own): the group's paint over its parents' over
 /// the canvas. `Some` only where an author's `fill:` is in that stack; on the theme's
@@ -294,7 +297,25 @@ impl NodeLook {
                 self.fill = ink_on(theme, &self.fill, bg);
             }
         }
+        // The outline of a table or a class box is what says where the box is (docs section
+        // 434). An author's `color:` stays as written.
+        let field_card = self.shape == "card" && (!nd.fields.is_empty() || rdg_layout::is_classifier(&nd.node_type));
+        if field_card && (nd.color.is_none() || !theme.custom_colors) {
+            let around = backdrop.unwrap_or(&theme.canvas.background);
+            let under: Vec<_> = [around, self.surface.as_str()].into_iter().filter_map(rgb).collect();
+            self.stroke = clear_of(&self.stroke, &under, MIN_MARK_CONTRAST);
+        }
         self
+    }
+
+    /// A key field's name: the outline's hue, in the nearest step that reads on the card.
+    pub fn key_color(&self) -> String {
+        readable_on(&self.stroke, &self.surface)
+    }
+
+    /// The solid colour a table's or class's inner rules show on the card.
+    pub fn field_rule_color(&self) -> String {
+        tint_over(&self.stroke, FIELD_RULE_OPACITY, &self.surface)
     }
 
     /// How the icon beside a card's title is drawn, and the plate under it if it needs one
@@ -359,6 +380,31 @@ pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     };
     let (la, lb) = (lum(a), lum(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// `color` as written when it stands `floor` off every colour in `under`; otherwise mixed
+/// toward black or white, so it keeps its hue, by the least that does; where nothing does,
+/// the mix whose worst surface is best.
+pub(crate) fn clear_of(color: &str, under: &[[f64; 3]], floor: f64) -> String {
+    let Some(own) = rgb(color) else { return color.to_string() };
+    let worst = |c: [f64; 3]| under.iter().map(|&s| contrast(c, s)).fold(f64::INFINITY, f64::min);
+    if worst(own) >= floor {
+        return color.to_string();
+    }
+    let mut best = (worst(own), own);
+    for step in 1..=100 {
+        for end in [0.0, 255.0] {
+            let c = own.map(|v| (v + (end - v) * f64::from(step) / 100.0).round());
+            if worst(c) > best.0 {
+                best = (worst(c), c);
+            }
+        }
+        if best.0 >= floor {
+            break;
+        }
+    }
+    let [r, g, b] = best.1.map(|v| v as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
 }
 
 /// An edge's final look: its style from the theme, then its own overrides.
@@ -874,6 +920,48 @@ mod tests {
         assert_eq!(on_dark.card_icon(&dark, "typescript"), (IconStyle::Color, None), "its blue and white read on the card");
         let pale = look(&dark, ", fill: '#fef9c3'");
         assert_eq!(pale.card_icon(&dark, "kafka"), (IconStyle::Color, None), "near-black ink on a pale card");
+    }
+
+    /// Docs section 434.
+    #[test]
+    fn a_tables_and_a_classs_outline_rules_and_names_stand_off_their_card_in_every_theme() {
+        let faint = Theme::from_yaml("extends: light\nname: faint\ncategories: {database: {fill: '#fff7ed', stroke: '#fdba74'}, neutral: {fill: '#ffffff', stroke: '#e2e8f0'}}\n").unwrap();
+        let themes = crate::theme::BUILTIN.iter().map(|(name, _)| Theme::builtin(name).unwrap()).chain([faint]);
+        let mut misses = Vec::new();
+        for theme in themes {
+            let compiled = prepared("diagram_type: class\nnodes: [{id: t, type: table, fields: ['id: UUID [PK]']}, {id: c, type: class, fields: ['- id: UUID']}, {id: i, type: interface}]\n", &theme);
+            for nd in compiled.graph.node_weights() {
+                let l = node_look(&theme, nd).on_fill(&theme, nd, &DesignTokens::default(), None);
+                let ratio = |a: &str, b: &str| contrast(rgb(a).unwrap(), rgb(b).unwrap());
+                let outline = ratio(&l.stroke, &l.surface);
+                let rule = ratio(&l.field_rule_color(), &l.surface);
+                for (what, got, floor) in [
+                    ("key name", ratio(&l.key_color(), &l.surface), 4.5),
+                    ("name", ratio(&l.title_color, &l.surface), 4.5),
+                    ("type", ratio(&l.detail_color, &l.surface), 4.5),
+                    ("outline on its card", outline, 3.0),
+                    ("outline on the canvas", ratio(&l.stroke, &theme.canvas.background), 3.0),
+                    ("rule", rule, 1.4),
+                    ("outline over rule", outline / rule, 1.4),
+                ] {
+                    if got < floor {
+                        misses.push(format!("{} {}: {what} {got:.2}", theme.name, nd.id));
+                    }
+                }
+            }
+        }
+        assert!(misses.is_empty(), "{misses:#?}");
+        // The accent's hue stays, and so does an author's own colour.
+        let classic = Theme::builtin("classic").unwrap();
+        let look = |yaml: &str| {
+            let compiled = prepared(yaml, &classic);
+            let nd = compiled.graph.node_weights().next().unwrap();
+            node_look(&classic, nd).on_fill(&classic, nd, &DesignTokens::default(), None)
+        };
+        let key = rgb(&look("nodes: [{id: t, type: table, fields: ['id: UUID [PK]']}]\n").key_color()).unwrap();
+        assert!(key[2] > key[0] && key[0] > key[1], "{key:?} is no longer violet");
+        assert_eq!(look("nodes: [{id: t, type: table, color: '#fdba74', fields: ['id: UUID [PK]']}]\n").stroke, "#fdba74");
+        assert_eq!(look("nodes: [{id: s, type: service}]\n").stroke, "#34d399", "a plain card keeps its category's colour");
     }
 
     /// Docs section 404: a class's or table's rows are drawn in the code font, whatever

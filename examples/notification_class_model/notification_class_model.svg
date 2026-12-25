@@ -15,47 +15,47 @@
   <path d="M 612.0 183.0 L 612.0 241.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 507.0 130.0 L 369.0 130.0 Q 355.0 130.0 355.0 144.0 L 355.0 218.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <circle cx="834.0" cy="532.0" r="3.2" fill="#8b95a5"/>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="497.0" y="241.0" width="230.0" height="86.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="497.0" y="241.0" width="230.0" height="86.0" rx="6.0"/>
   <text x="612.0" y="258.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
   <text x="612.0" y="272.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Notifier</text>
-  <line x1="497.0" y1="283.0" x2="727.0" y2="283.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="497.0" y1="283.0" x2="727.0" y2="283.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="509.0" y="299.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ send(msg: Message): Result</text>
   <text x="509.0" y="317.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ supports(channel: Channel): bool</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="729.0" y="379.0" width="210.0" height="128.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="729.0" y="379.0" width="210.0" height="128.0" rx="6.0"/>
   <text x="834.0" y="396.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
   <text x="834.0" y="410.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">BaseNotifier</text>
-  <line x1="729.0" y1="421.0" x2="939.0" y2="421.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="729.0" y1="421.0" x2="939.0" y2="421.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="741.0" y="437.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># retries</text>
   <text x="927.0" y="437.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
   <text x="741.0" y="455.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># logger</text>
   <text x="927.0" y="455.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Logger</text>
-  <line x1="729.0" y1="464.0" x2="939.0" y2="464.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="729.0" y1="464.0" x2="939.0" y2="464.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="741.0" y="480.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ send(msg: Message): Result</text>
   <text x="741.0" y="498.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># deliver(msg: Message): Result</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1001.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="1001.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
   <text x="1106.0" y="574.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">EmailNotifier</text>
-  <line x1="1001.0" y1="584.0" x2="1211.0" y2="584.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="1001.0" y1="584.0" x2="1211.0" y2="584.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="1013.0" y="600.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- smtp</text>
   <text x="1199.0" y="600.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">SmtpClient</text>
-  <line x1="1001.0" y1="609.0" x2="1211.0" y2="609.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="1001.0" y1="609.0" x2="1211.0" y2="609.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="1013.0" y="625.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># deliver(msg: Message): Result</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="729.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="729.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
   <text x="834.0" y="574.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">SmsNotifier</text>
-  <line x1="729.0" y1="584.0" x2="939.0" y2="584.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="729.0" y1="584.0" x2="939.0" y2="584.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="741.0" y="600.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- gateway</text>
   <text x="927.0" y="600.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">SmsGateway</text>
-  <line x1="729.0" y1="609.0" x2="939.0" y2="609.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="729.0" y1="609.0" x2="939.0" y2="609.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="741.0" y="625.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># deliver(msg: Message): Result</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="448.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="448.0" y="556.0" width="210.0" height="78.0" rx="6.0"/>
   <text x="553.0" y="574.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">PushNotifier</text>
-  <line x1="448.0" y1="584.0" x2="658.0" y2="584.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="448.0" y1="584.0" x2="658.0" y2="584.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="460.0" y="600.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fcm</text>
   <text x="646.0" y="600.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">FcmClient</text>
-  <line x1="448.0" y1="609.0" x2="658.0" y2="609.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="448.0" y1="609.0" x2="658.0" y2="609.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="460.0" y="625.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># deliver(msg: Message): Result</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="275.0" y="218.0" width="160.0" height="132.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="275.0" y="218.0" width="160.0" height="132.0" rx="6.0"/>
   <text x="355.0" y="236.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Message</text>
-  <line x1="275.0" y1="246.0" x2="435.0" y2="246.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="275.0" y1="246.0" x2="435.0" y2="246.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="287.0" y="262.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- id</text>
   <text x="423.0" y="262.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
   <text x="287.0" y="280.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- to</text>
@@ -64,38 +64,38 @@
   <text x="423.0" y="298.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
   <text x="287.0" y="316.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- channel</text>
   <text x="423.0" y="316.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Channel</text>
-  <line x1="275.0" y1="325.0" x2="435.0" y2="325.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="275.0" y1="325.0" x2="435.0" y2="325.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="287.0" y="341.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ render(): String</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="497.0" y="398.0" width="170.0" height="90.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="497.0" y="398.0" width="170.0" height="90.0" rx="6.0"/>
   <text x="582.0" y="416.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Recipient</text>
-  <line x1="497.0" y1="426.0" x2="667.0" y2="426.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="497.0" y1="426.0" x2="667.0" y2="426.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="509.0" y="442.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- email</text>
   <text x="655.0" y="442.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
   <text x="509.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- phone</text>
   <text x="655.0" y="460.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
   <text x="509.0" y="478.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- deviceToken</text>
   <text x="655.0" y="478.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="275.0" y="398.0" width="160.0" height="90.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="275.0" y="398.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="355.0" y="416.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Channel</text>
-  <line x1="275.0" y1="426.0" x2="435.0" y2="426.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="275.0" y1="426.0" x2="435.0" y2="426.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="287.0" y="442.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">EMAIL</text>
   <text x="287.0" y="460.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">SMS</text>
   <text x="287.0" y="478.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">PUSH</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="395.0" width="180.0" height="96.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="24.0" y="395.0" width="180.0" height="96.0" rx="6.0"/>
   <text x="114.0" y="413.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Template</text>
-  <line x1="24.0" y1="423.0" x2="204.0" y2="423.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="24.0" y1="423.0" x2="204.0" y2="423.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="36.0" y="439.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
   <text x="192.0" y="439.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
   <text x="36.0" y="457.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- body</text>
   <text x="192.0" y="457.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <line x1="24.0" y1="466.0" x2="204.0" y2="466.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="24.0" y1="466.0" x2="204.0" y2="466.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="36.0" y="482.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fill(vars: Map): String</text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="507.0" y="91.0" width="210.0" height="78.0" rx="6.0"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#8491a4" stroke-width="1.5" x="507.0" y="91.0" width="210.0" height="78.0" rx="6.0"/>
   <text x="612.0" y="109.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Dispatcher</text>
-  <line x1="507.0" y1="119.0" x2="717.0" y2="119.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="507.0" y1="119.0" x2="717.0" y2="119.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="519.0" y="135.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- notifiers</text>
   <text x="705.0" y="135.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;Notifier&gt;</text>
-  <line x1="507.0" y1="144.0" x2="717.0" y2="144.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <line x1="507.0" y1="144.0" x2="717.0" y2="144.0" stroke="#8491a4" stroke-opacity="0.4"/>
   <text x="519.0" y="160.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ dispatch(msg: Message): void</text>
   <rect x="449.0" y="288.1" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="459.0" y="299.3" text-anchor="middle" font-size="10" fill="#6b7380">to</text>

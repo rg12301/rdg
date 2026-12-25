@@ -27,7 +27,7 @@ use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LEGEND_WORD_GAP, LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
+use rdg_render_core::look::{FIELD_RULE_OPACITY, LEGEND_WORD_GAP, LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -1090,7 +1090,7 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
     let cx = nl.x + nl.width / 2.0;
     let (x_left, x_right) = (nl.x + tokens.field_side_pad(), nl.x + nl.width - tokens.field_side_pad());
     let divider = |w: &mut W, y: f64| {
-        el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", "0.4".into())])
+        el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", format!("{FIELD_RULE_OPACITY}"))])
     };
     let mut header_h = tokens.field_header_height();
     let mut title_y = nl.y + header_h / 2.0 + f.node_title_size * 0.35;
@@ -1110,6 +1110,7 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
     let split = if rdg_layout::is_classifier(&lower) { rdg_layout::field_compartment_split(&rows) } else { None };
     let row_top = tokens.field_row_height() / 2.0 + tokens.field_compartment_pad(split.is_some());
+    let key_color = look.key_color();
     for (i, (row, middle)) in rows.iter().zip(rdg_layout::field_row_middles(nd, tokens)).enumerate() {
         if split == Some(i) {
             divider(w, nl.y + middle - row_top)?;
@@ -1125,7 +1126,7 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
         match row {
             rdg_layout::FieldRow::Attribute { name, ty } => {
                 let is_pk = cleaned[i].to_ascii_uppercase().contains("[PK]");
-                text(w, x_left, "start", is_pk, if is_pk { &look.stroke } else { &look.title_color }, name)?;
+                text(w, x_left, "start", is_pk, if is_pk { &key_color } else { &look.title_color }, name)?;
                 if !ty.is_empty() {
                     text(w, x_right, "end", false, &look.detail_color, ty)?;
                 }
@@ -1304,6 +1305,16 @@ mod tests {
             let d = format!("M {cx:.1} {:.1} L {:.1} {cy:.1} L {cx:.1} {:.1} L {:.1} {cy:.1} Z", nl.y, nl.x + nl.width, nl.y + nl.height, nl.x);
             assert!(svg.contains(&d), "{id}: the drawn diamond is its box `{d}`: {svg}");
         }
+    }
+
+    /// Docs section 434.
+    #[test]
+    fn a_key_fields_name_is_drawn_in_a_step_of_the_accent_that_reads() {
+        let mut payload = payload_with_types(&[("books", "table")]);
+        payload.nodes[0].fields = vec!["isbn: TEXT [PK]".into(), "title: TEXT".into()];
+        let svg = render(&payload, "classic");
+        let (_, key) = elements(&svg).into_iter().find(|(n, a)| n == "text" && a.get("font-weight").is_some_and(|w| w == "bold") && a.get("text-anchor").is_some_and(|t| t == "start")).unwrap();
+        assert!(contrast(&key["fill"], "#ffffff") >= 4.5, "{}", key["fill"]);
     }
 
     #[test]

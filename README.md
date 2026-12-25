@@ -165,6 +165,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     now reads "[Scala]" or "[Elixir]", like "[Go]" and "[TypeScript]" beside it, whatever
     case the key is typed in. Languages without a logo get their name too, and an unknown
     one is shown as typed; it shows in `multiplayer_game_backend`; docs section 433.
+  - *A key's name and a box's outline read in every theme*: in tables and class boxes the
+    outline is at least 3:1 on the canvas and on the box, and a `[PK]` name at least 4.5:1,
+    each in the nearest step of the theme's own colour. Most visible in `classic`, where
+    both were faint; `light` and `dark` class outlines are a little stronger; docs section 434.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
