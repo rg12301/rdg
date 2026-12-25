@@ -79,9 +79,9 @@
   <text x="1467.0" y="556.8" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
   <line x1="385.2" y1="348.0" x2="385.2" y2="332.0" stroke="#ea580c" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="370.2" y="316.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="385.2" y="327.8" text-anchor="middle" font-size="10" fill="#ea580c">OTLP</text>
+  <text x="385.2" y="327.8" text-anchor="middle" font-size="10" fill="#c64a0a">OTLP</text>
   <rect x="568.0" y="340.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="598.0" y="351.5" text-anchor="middle" font-size="10" fill="#8b95a5">OTLP/gRPC</text>
+  <text x="598.0" y="351.5" text-anchor="middle" font-size="10" fill="#6b7380">OTLP/gRPC</text>
   <rect x="844.5" y="358.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="883.5" y="369.5" text-anchor="middle" font-size="10" fill="#7c3aed">remote write</text>
   <rect x="728.6" y="197.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -93,18 +93,18 @@
   <rect x="1277.0" y="542.4" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1295.0" y="553.7" text-anchor="middle" font-size="10" fill="#7c3aed">query</text>
   <rect x="1090.0" y="389.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1108.0" y="400.5" text-anchor="middle" font-size="10" fill="#8b95a5">rules</text>
+  <text x="1108.0" y="400.5" text-anchor="middle" font-size="10" fill="#6b7380">rules</text>
   <rect x="980.5" y="601.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="995.5" y="612.5" text-anchor="middle" font-size="10" fill="#8b95a5">page</text>
+  <text x="995.5" y="612.5" text-anchor="middle" font-size="10" fill="#6b7380">page</text>
   <rect x="1217.8" y="704.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1247.8" y="715.5" text-anchor="middle" font-size="10" fill="#8b95a5">flip flag</text>
+  <text x="1247.8" y="715.5" text-anchor="middle" font-size="10" fill="#6b7380">flip flag</text>
   <rect x="1434.0" y="421.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1467.0" y="432.8" text-anchor="middle" font-size="10" fill="#8b95a5">poll flags</text>
+  <text x="1467.0" y="432.8" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
   <rect x="1103.2" y="495.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1136.2" y="506.5" text-anchor="middle" font-size="10" fill="#8b95a5">poll flags</text>
+  <text x="1136.2" y="506.5" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
   <line x1="1141.0" y1="609.0" x2="1141.0" y2="581.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="1105.0" y="565.5" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1141.0" y="576.8" text-anchor="middle" font-size="10" fill="#8b95a5">investigate</text>
+  <text x="1141.0" y="576.8" text-anchor="middle" font-size="10" fill="#6b7380">investigate</text>
   <text x="1483.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="765.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
   <text x="791.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>

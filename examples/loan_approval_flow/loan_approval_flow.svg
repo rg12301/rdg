@@ -1,180 +1,138 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="653" height="1644" viewBox="0 0 653 1644" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="632" height="1604" viewBox="0 0 632 1604" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Loan approval process</text>
-  <path d="M 351.0 166.0 L 351.0 208.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 258.0 L 351.0 306.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 491.0 366.0 L 545.0 366.0 Q 559.0 366.0 559.0 380.0 L 559.0 474.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 351.0 426.0 L 351.0 477.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 527.0 L 351.0 578.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 628.0 L 351.0 676.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 491.0 726.0 L 543.0 726.0 Q 557.0 726.0 557.0 740.0 L 557.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 776.0 L 351.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 211.0 726.0 L 128.0 726.0 Q 114.0 726.0 114.0 740.0 L 114.0 824.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 874.0 L 351.0 922.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 114.0 874.0 L 114.0 958.0 Q 114.0 972.0 128.0 972.0 L 211.0 972.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 557.0 874.0 L 557.0 1082.0 Q 557.0 1096.0 543.0 1096.0 L 416.0 1096.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 1022.0 L 351.0 1070.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 211.0 972.0 L 178.6 972.0 Q 166.0 972.0 166.0 984.6 L 166.0 1078.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 351.0 1142.0 L 351.0 1190.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 1310.0 L 351.0 1361.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 211.0 1250.0 L 175.7 1250.0 Q 162.0 1250.0 162.0 1263.7 L 162.0 1358.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 1411.0 L 351.0 1462.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 351.0 1512.0 L 351.0 1560.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 491.0 1250.0 L 508.3 1250.0 Q 515.0 1250.0 515.0 1243.3 L 515.0 1130.0 Q 515.0 1116.0 501.0 1116.0 L 416.0 1116.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <circle cx="351.0" cy="122.0" r="12.0" fill="#111827"/>
-  <text x="351.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Application received</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="286.0" y="208.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="237.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Run KYC checks</tspan>
-  </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 351.0 306.0 L 491.0 366.0 L 351.0 426.0 L 211.0 366.0 Z"/>
-  <text x="351.0" y="362.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Identity</tspan>
-  </text>
-  <text x="351.0" y="378.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>verified?</tspan>
-  </text>
-  <circle cx="559.0" cy="490.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="559.0" cy="490.0" r="10.0" fill="#111827"/>
-  <text x="559.0" y="522.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Reject (identity)</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="271.0" y="477.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="506.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Pull credit report</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="271.0" y="578.0" width="160.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="607.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Compute risk score</tspan>
-  </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 351.0 676.0 L 491.0 726.0 L 351.0 776.0 L 211.0 726.0 Z"/>
-  <text x="351.0" y="730.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Score band?</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="497.0" y="824.0" width="120.0" height="50.0" rx="6.0"/>
-  <text x="557.0" y="853.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Auto-approve</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="266.0" y="824.0" width="170.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="853.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Manual underwriting</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="824.0" width="180.0" height="50.0" rx="6.0"/>
-  <text x="114.0" y="853.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Senior credit review</tspan>
-  </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 351.0 922.0 L 491.0 972.0 L 351.0 1022.0 L 211.0 972.0 Z"/>
-  <text x="351.0" y="976.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Approved?</tspan>
-  </text>
-  <circle cx="166.0" cy="1094.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="166.0" cy="1094.0" r="10.0" fill="#111827"/>
-  <text x="166.0" y="1126.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Reject (credit)</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="286.0" y="1070.0" width="130.0" height="72.0" rx="6.0"/>
-  <text x="351.0" y="1110.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Generate offer</tspan>
-  </text>
-  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 351.0 1190.0 L 491.0 1250.0 L 351.0 1310.0 L 211.0 1250.0 Z"/>
-  <text x="351.0" y="1246.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Customer</tspan>
-  </text>
-  <text x="351.0" y="1262.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>accepts?</tspan>
-  </text>
-  <circle cx="161.5" cy="1374.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="161.5" cy="1374.0" r="10.0" fill="#111827"/>
-  <text x="161.5" y="1406.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Offer expired</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="276.0" y="1361.0" width="150.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="1390.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>E-sign agreement</tspan>
-  </text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="286.0" y="1462.0" width="130.0" height="50.0" rx="6.0"/>
-  <text x="351.0" y="1491.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Disburse funds</tspan>
-  </text>
-  <circle cx="351.0" cy="1576.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
-  <circle cx="351.0" cy="1576.0" r="10.0" fill="#111827"/>
-  <text x="351.0" y="1608.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">
-    <tspan>Loan active</tspan>
-  </text>
-  <rect x="505.0" y="346.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="515.0" y="357.8" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
-  <rect x="355.0" y="438.4" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="367.0" y="449.7" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
-  <rect x="500.0" y="706.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="515.0" y="717.8" text-anchor="middle" font-size="10" fill="#6b7380">high</text>
-  <rect x="355.0" y="787.9" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="376.0" y="799.1" text-anchor="middle" font-size="10" fill="#6b7380">medium</text>
-  <rect x="175.0" y="730.0" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="187.0" y="741.2" text-anchor="middle" font-size="10" fill="#6b7380">low</text>
-  <rect x="355.0" y="1033.8" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="367.0" y="1045.1" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
-  <line x1="187.0" y1="972.0" x2="187.0" y2="944.0" stroke="#dc2626" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="177.0" y="928.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="187.0" y="939.8" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
-  <rect x="355.0" y="1322.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="367.0" y="1333.7" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
-  <line x1="172.0" y1="1250.0" x2="172.0" y2="1222.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
-  <rect x="139.0" y="1193.0" width="66.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="172.0" y="1203.8" text-anchor="middle" font-size="10" fill="#6b7380">no reply</text>
-  <text x="172.0" y="1218.2" text-anchor="middle" font-size="10" fill="#6b7380">in 14 days</text>
-  <rect x="519.0" y="1232.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="561.0" y="1243.5" text-anchor="middle" font-size="10" fill="#6b7380">counter-offer</text>
-  <rect x="328.0" y="173.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="185.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">1</text>
-  <rect x="328.0" y="271.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="283.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">2</text>
-  <rect x="504.0" y="371.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="513.0" y="383.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">3</text>
-  <rect x="328.0" y="439.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="451.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">4</text>
-  <rect x="328.0" y="540.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="552.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">5</text>
-  <rect x="328.0" y="641.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="653.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">6</text>
-  <rect x="503.0" y="731.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="513.0" y="743.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7a</text>
-  <rect x="326.0" y="789.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="801.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7b</text>
-  <rect x="179.0" y="703.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="189.0" y="715.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7c</text>
-  <rect x="328.0" y="887.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="337.0" y="899.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">8</text>
-  <rect x="91.0" y="887.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="100.0" y="899.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">9</text>
-  <rect x="532.0" y="887.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="542.0" y="899.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">10</text>
-  <rect x="326.0" y="1035.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="1047.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">11</text>
-  <rect x="173.0" y="989.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="183.0" y="1001.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">12</text>
-  <rect x="326.0" y="1155.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="1167.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">13</text>
-  <rect x="326.0" y="1323.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="1335.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">14</text>
-  <rect x="179.0" y="1227.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="189.0" y="1239.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">15</text>
-  <rect x="326.0" y="1424.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="1436.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">16</text>
-  <rect x="326.0" y="1525.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="336.0" y="1537.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">17</text>
-  <rect x="503.0" y="1255.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
-  <text x="513.0" y="1267.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">18</text>
-  <text x="589.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="331.0" y="53.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
-  <text x="361.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="423.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
-  <text x="453.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
-  <line x1="503.0" y1="60.6" x2="525.0" y2="60.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
-  <text x="533.0" y="64.1" font-size="10" fill="#5b6474">Error / fallback</text>
-  <line x1="24.0" y1="84.0" x2="629.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
+  <path d="M 339.0 166.0 L 339.0 208.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 258.0 L 339.0 306.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 434.0 361.0 L 524.0 361.0 Q 538.0 361.0 538.0 375.0 L 538.0 464.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 339.0 416.0 L 339.0 467.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 517.0 L 339.0 568.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 618.0 L 339.0 666.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 429.0 711.0 L 519.0 711.0 Q 533.0 711.0 533.0 725.0 L 533.0 804.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 756.0 L 339.0 804.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 249.0 711.0 L 128.0 711.0 Q 114.0 711.0 114.0 725.0 L 114.0 804.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 854.0 L 339.0 902.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 114.0 854.0 L 114.0 871.3 Q 114.0 878.0 120.7 878.0 L 332.3 878.0 Q 339.0 878.0 339.0 884.7 L 339.0 902.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 533.0 854.0 L 533.0 1048.0 Q 533.0 1062.0 519.0 1062.0 L 404.0 1062.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 992.0 L 339.0 1040.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 947.0 L 177.0 947.0 Q 163.0 947.0 163.0 961.0 L 163.0 1048.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 339.0 1112.0 L 339.0 1160.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 1270.0 L 339.0 1321.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 249.0 1215.0 L 173.0 1215.0 Q 159.0 1215.0 159.0 1229.0 L 159.0 1318.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 1371.0 L 339.0 1422.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 339.0 1472.0 L 339.0 1520.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 429.0 1215.0 L 446.3 1215.0 Q 453.0 1215.0 453.0 1208.3 L 453.0 1103.7 Q 453.0 1090.0 439.3 1090.0 L 404.0 1090.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <circle cx="339.0" cy="122.0" r="12.0" fill="#111827"/>
+  <text x="339.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Application received</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="208.0" width="130.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="237.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Run KYC checks</tspan></text>
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 306.0 L 434.0 361.0 L 339.0 416.0 L 244.0 361.0 Z"/>
+  <text x="339.0" y="357.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Identity</tspan></text>
+  <text x="339.0" y="373.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>verified?</tspan></text>
+  <circle cx="538.0" cy="480.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="538.0" cy="480.0" r="10.0" fill="#111827"/>
+  <text x="538.0" y="512.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Reject (identity)</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="259.0" y="467.0" width="160.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="496.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pull credit report</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="259.0" y="568.0" width="160.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="597.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Compute risk score</tspan></text>
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 666.0 L 429.0 711.0 L 339.0 756.0 L 249.0 711.0 Z"/>
+  <text x="339.0" y="715.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Score band?</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="473.0" y="804.0" width="120.0" height="50.0" rx="6.0"/>
+  <text x="533.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Auto-approve</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="254.0" y="804.0" width="170.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Manual underwriting</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="804.0" width="180.0" height="50.0" rx="6.0"/>
+  <text x="114.0" y="833.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Senior credit review</tspan></text>
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 902.0 L 424.0 947.0 L 339.0 992.0 L 254.0 947.0 Z"/>
+  <text x="339.0" y="951.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Approved?</tspan></text>
+  <circle cx="163.0" cy="1064.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="163.0" cy="1064.0" r="10.0" fill="#111827"/>
+  <text x="163.0" y="1096.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Reject (credit)</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="1040.0" width="130.0" height="72.0" rx="6.0"/>
+  <text x="339.0" y="1080.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Generate offer</tspan></text>
+  <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 339.0 1160.0 L 429.0 1215.0 L 339.0 1270.0 L 249.0 1215.0 Z"/>
+  <text x="339.0" y="1211.1" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Customer</tspan></text>
+  <text x="339.0" y="1227.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>accepts?</tspan></text>
+  <circle cx="158.5" cy="1334.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="158.5" cy="1334.0" r="10.0" fill="#111827"/>
+  <text x="158.5" y="1366.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Offer expired</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="264.0" y="1321.0" width="150.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="1350.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>E-sign agreement</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="1422.0" width="130.0" height="50.0" rx="6.0"/>
+  <text x="339.0" y="1451.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Disburse funds</tspan></text>
+  <circle cx="339.0" cy="1536.0" r="15.0" fill="none" stroke="#111827" stroke-width="2"/>
+  <circle cx="339.0" cy="1536.0" r="10.0" fill="#111827"/>
+  <text x="339.0" y="1568.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Loan active</tspan></text>
+  <rect x="448.0" y="341.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="458.0" y="352.8" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
+  <rect x="343.0" y="428.4" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="355.0" y="439.7" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
+  <rect x="438.0" y="691.5" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="453.0" y="702.8" text-anchor="middle" font-size="10" fill="#6b7380">high</text>
+  <rect x="343.0" y="767.9" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="364.0" y="779.1" text-anchor="middle" font-size="10" fill="#6b7380">medium</text>
+  <rect x="213.0" y="715.0" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="225.0" y="726.2" text-anchor="middle" font-size="10" fill="#6b7380">low</text>
+  <rect x="343.0" y="1003.9" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="355.0" y="1015.1" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
+  <rect x="220.0" y="951.0" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="230.0" y="962.2" text-anchor="middle" font-size="10" fill="#dc2626">no</text>
+  <rect x="343.0" y="1282.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="355.0" y="1293.7" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
+  <rect x="173.3" y="1219.0" width="66.0" height="29.0" rx="2" fill="#f7f8fa"/>
+  <text x="206.3" y="1229.8" text-anchor="middle" font-size="10" fill="#6b7380">no reply</text>
+  <text x="206.3" y="1244.2" text-anchor="middle" font-size="10" fill="#6b7380">in 14 days</text>
+  <rect x="457.0" y="1197.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="499.0" y="1208.5" text-anchor="middle" font-size="10" fill="#6b7380">counter-offer</text>
+  <rect x="316.0" y="173.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="325.0" y="185.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">1</text>
+  <rect x="316.0" y="271.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="325.0" y="283.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">2</text>
+  <rect x="447.0" y="366.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="456.0" y="378.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">3</text>
+  <rect x="316.0" y="429.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="325.0" y="441.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">4</text>
+  <rect x="316.0" y="530.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="325.0" y="542.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">5</text>
+  <rect x="316.0" y="631.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="325.0" y="643.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">6</text>
+  <rect x="441.0" y="716.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="451.0" y="728.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7a</text>
+  <rect x="314.0" y="769.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="781.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7b</text>
+  <rect x="217.0" y="688.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="227.0" y="700.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">7c</text>
+  <rect x="356.0" y="867.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="365.0" y="879.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">8</text>
+  <rect x="91.0" y="867.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="100.0" y="879.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">9</text>
+  <rect x="508.0" y="867.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="518.0" y="879.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">10</text>
+  <rect x="314.0" y="1005.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="1017.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">11</text>
+  <rect x="222.0" y="924.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="232.0" y="936.1" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">12</text>
+  <rect x="314.0" y="1125.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="1137.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">13</text>
+  <rect x="314.0" y="1283.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="1295.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">14</text>
+  <rect x="217.0" y="1192.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="227.0" y="1204.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">15</text>
+  <rect x="314.0" y="1384.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="1396.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">16</text>
+  <rect x="314.0" y="1485.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="324.0" y="1497.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">17</text>
+  <rect x="441.0" y="1220.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
+  <text x="451.0" y="1232.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">18</text>
+  <text x="568.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
+  <rect x="310.0" y="53.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
+  <text x="340.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="402.0" y="53.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="432.0" y="64.1" font-size="10" fill="#5b6474">Other</text>
+  <line x1="482.0" y1="60.6" x2="504.0" y2="60.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
+  <text x="512.0" y="64.1" font-size="10" fill="#5b6474">Error / fallback</text>
+  <line x1="24.0" y1="84.0" x2="608.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>
