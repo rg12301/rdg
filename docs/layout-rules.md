@@ -10388,3 +10388,43 @@ lightness. They stay apart, but their order may be wrong, and `rgba()` loses its
 Tests: `a_custom_icons_figure_still_shows_on_its_ground_in_one_ink`,
 `a_line_with_no_fill_of_its_own_does_not_grey_a_custom_icons_ground`,
 `a_one_ink_logo_that_links_its_parts_parses_alone` (rdg-icons). Example: `custom_style`.
+
+## 437. A label on its line shows straight line on both sides (2026-12-25)
+
+A label that sits on its arrow often began exactly where a corner's curve ended, or a few
+px inside the curve. The reader could not see where the line turned, and the text looked
+pushed against the bend. In `ride_hailing_platform`, "ETA" and "request driver" did this
+though each had 100 px of free line below. The old rule measured 10 px from the corner
+point. Since section 430 the curve reaches up to 14 px from that point, and the pull
+towards the source put the label at the very start of its leg.
+
+A label on its line now keeps 12 px of straight line between its plate and a corner's
+curve, or the back of an arrowhead. When its first seat lacks that, it looks once more:
+
+- it takes the middle of its leg, but no more than 80 px down the leg, so it stays near its
+  source;
+- a leg that cannot give the 12 px loses to another leg of the same arrow that can;
+- the new seat is at most 160 px along the arrow from the old one. Without this limit, two
+  labels went to the far end of their arrows and read worse;
+- it cuts no other line, and every earlier rule on nodes, titles, captions, other labels
+  and a fan's shared stretch still holds. If nothing fits, the label stays where it was.
+
+This look comes last, on the drawing only. The compactor and the lineup still judge the
+first seat, so no box, route or titles bet changes.
+
+In the SVG, a dashed line leaves no dot beside a plate. Its dashes stretch or shrink by up
+to 12 % until each piece that shows beside the plate is a gap long or more.
+
+Labels with under 12 px on a side: light 114 to 10, mono-light 111 to 7, classic 112 to 11.
+Dash pieces under 3 px: light 34 to 1, mono-light 24 to 2. No label left its line, went
+onto a leader or cut another line, and all routing totals are the same.
+
+Limits: a leg too short for text and clearance, with no other leg in reach, keeps its label
+as it was. draw.io moves the labels too, but cannot shift a dash, so a dot can still show
+there. Labels on their line next to siblings beside theirs (3 fans in light, 4 in mono)
+are unchanged.
+
+Tests: `a_label_on_its_line_stands_clear_of_the_bends_curve`,
+`a_label_leaves_a_leg_it_fills_for_one_with_straight_line_on_both_sides` (rdg-render-core),
+`a_dashed_line_leaves_no_dot_beside_its_labels_plate` (rdg-render-svg). Example:
+`ride_hailing_platform`.

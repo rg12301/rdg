@@ -753,7 +753,7 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
     let (mut layout, mut plans) = (layout.clone(), plans.clone());
     crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens, false);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut plans, tokens);
-    let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::OnLine);
+    let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::Judged);
     let routes = routes_of(compiled, &layout, &plans);
     let ext = |(x, y, w, h): (f64, f64, f64, f64)| (x, y, x + w, y + h);
     let gaps = ann

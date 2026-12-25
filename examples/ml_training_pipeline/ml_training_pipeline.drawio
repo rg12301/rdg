@@ -236,7 +236,7 @@
           <mxGeometry x="-0.1045" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_trainer_experiment" value="metrics" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.35135;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=28.0;" edge="1" source="trainer" target="experiment" parent="1">
-          <mxGeometry x="0.0379" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="0.3032" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1393.0" y="205.0"/>
             </Array>
@@ -306,7 +306,7 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_drift_trainer" value="retrain trigger" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.61538;entryY=0.02381;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;arcSize=28.0;" edge="1" source="drift" target="trainer" parent="1">
-          <mxGeometry x="-0.9331" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.9333" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2975.0" y="167.0"/>
               <mxPoint x="1816.0" y="167.0"/>

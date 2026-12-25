@@ -46,7 +46,7 @@
     <g class="rdg-edge" id="rdg-159d1ebd-e7" data-edge="e7" data-from="billing" data-to="bus" data-step="4" tabindex="0" aria-label="billing-service to events: publish" data-style="Async / event">
       <title>billing-service → events: publish</title>
       <path d="M 530.0 622.0 L 530.0 690.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="8.0"/>
-      <path d="M 530.0 690.0 L 530.0 752.0 Q 530.0 766.0 516.0 766.0 L 469.8 766.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4" data-edges="e5 e6 e7"/>
+      <path d="M 530.0 690.0 L 530.0 752.0 Q 530.0 766.0 516.0 766.0 L 469.8 766.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="5.28 3.52" data-edges="e5 e6 e7"/>
       <path d="M 469.8 766.0 L 462.8 766.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" data-edges="e5 e6 e7" marker-end="url(#marker-open-2)"/>
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e8" data-edge="e8" data-from="orders" data-to="metrics" data-step="5" tabindex="0" aria-label="orders-service to metrics-collector: scrape" data-style="Data read/write">
@@ -140,8 +140,8 @@ Domain events, 7 days retention</title><svg class="node-tech-icon" x="434.0" y="
       <text x="381.0" y="453.5" text-anchor="middle" font-size="10" fill="#6b7380">gRPC</text>
     </g>
     <g class="rdg-label" data-edge="e4">
-      <rect x="74.0" y="568.8" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
-      <text x="86.0" y="580.0" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
+      <rect x="74.0" y="629.2" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
+      <text x="86.0" y="640.5" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
     </g>
     <g class="rdg-label" data-edge="e5 e6 e7">
       <rect x="506.0" y="710.9" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>

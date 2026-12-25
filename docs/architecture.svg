@@ -70,8 +70,8 @@
   <text x="413.0" y="737.5" text-anchor="middle" font-size="10" fill="#69707d">POST /v1/charge</text>
   <rect x="245.4" y="625.2" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="299.4" y="636.5" text-anchor="middle" font-size="10" fill="#c64a0a">emit OrderCreated</text>
-  <rect x="495.2" y="728.2" width="96.0" height="15.5" rx="2" fill="#f2f4f7"/>
-  <text x="543.2" y="739.5" text-anchor="middle" font-size="10" fill="#69707d">INSERT / COMMIT</text>
+  <rect x="516.0" y="728.2" width="96.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="564.0" y="739.5" text-anchor="middle" font-size="10" fill="#69707d">INSERT / COMMIT</text>
   <rect x="842.0" y="625.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="881.0" y="636.5" text-anchor="middle" font-size="10" fill="#7c3aed">GET / SET EX</text>
   <rect x="77.0" y="850.8" width="114.0" height="15.5" rx="2" fill="#f2f4f7"/>

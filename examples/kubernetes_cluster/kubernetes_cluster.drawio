@@ -147,7 +147,7 @@
           <mxGeometry x="-0.3928" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_ingress_ctrl_api_pod" value="HTTP" style="exitX=0.64865;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.32051;entryY=0.08333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=16.0;" edge="1" source="ingress_ctrl" target="api_pod" parent="1">
-          <mxGeometry x="0.1451" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="0.3568" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="319.0" y="352.0"/>
               <mxPoint x="319.0" y="519.0"/>
@@ -160,7 +160,7 @@
           <mxGeometry x="-0.2000" y="31.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_frontend_pod_api_pod" value="REST" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.31667;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=28.0;" edge="1" source="frontend_pod" target="api_pod" parent="1">
-          <mxGeometry x="-0.0861" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="0.2695" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="179.0" y="733.0"/>
             </Array>
@@ -170,7 +170,7 @@
           <mxGeometry x="-0.2000" y="40.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_api_pod_postgres_sts" value="SQL" style="exitX=0.35000;exitY=0.50000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.38125;entryY=0.13673;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=28.0;" edge="1" source="api_pod" target="postgres_sts" parent="1">
-          <mxGeometry x="-0.5718" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.2705" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="296.0" y="750.0"/>
             </Array>
@@ -184,7 +184,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_worker_pod_postgres_sts" value="SQL" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.10866;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;arcSize=28.0;" edge="1" source="worker_pod" target="postgres_sts" parent="1">
-          <mxGeometry x="-0.1287" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.0090" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="397.0" y="1007.0"/>
               <mxPoint x="315.0" y="1007.0"/>

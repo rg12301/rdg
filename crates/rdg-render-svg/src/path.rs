@@ -150,6 +150,33 @@ pub fn path_length(d: &str) -> f64 {
     len
 }
 
+/// Where a path [`build_with_radii`] wrote runs under the box `r` (x, y, width, height) on
+/// a straight run: the lengths along it at which it goes in and comes out.
+pub fn under(d: &str, r: (f64, f64, f64, f64)) -> Option<(f64, f64)> {
+    let toks: Vec<&str> = d.split_whitespace().collect();
+    let point = |k: usize| Some((toks.get(k)?.parse::<f64>().ok()?, toks.get(k + 1)?.parse::<f64>().ok()?));
+    for k in (2..toks.len()).filter(|&k| toks[k] == "L") {
+        let (a, b) = (point(k - 2)?, point(k + 1)?);
+        let len = (b.0 - a.0).hypot(b.1 - a.1);
+        // Where the run is within the box's span on one axis.
+        let span = |a: f64, b: f64, lo: f64, hi: f64| {
+            let u = (b - a) / len;
+            if u.abs() < 1e-6 {
+                return if a > lo && a < hi { (f64::MIN, f64::MAX) } else { (f64::MAX, f64::MIN) };
+            }
+            let (s, t) = ((lo - a) / u, (hi - a) / u);
+            (s.min(t), s.max(t))
+        };
+        let (x, y) = (span(a.0, b.0, r.0, r.0 + r.2), span(a.1, b.1, r.1, r.1 + r.3));
+        let (from, to) = (x.0.max(y.0), x.1.min(y.1));
+        if from < to && from > 0.0 && to < len {
+            let before = path_length(&toks[..k].join(" "));
+            return Some((before + from, before + to));
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

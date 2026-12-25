@@ -160,7 +160,7 @@
           <mxGeometry x="0.2491" y="-19.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_playback_svc_cdn_cache" value="GET manifest" style="exitX=0.64394;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33036;entryY=0.21578;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=22.0;" edge="1" source="playback_svc" target="cdn_cache" parent="1">
-          <mxGeometry x="-0.3631" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.0943" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="165.0" y="439.0"/>
               <mxPoint x="334.0" y="439.0"/>

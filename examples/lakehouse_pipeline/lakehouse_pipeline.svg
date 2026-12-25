@@ -81,17 +81,17 @@
   <text x="129.0" y="701.8" text-anchor="middle" font-size="10" fill="#69707d">nightly export</text>
   <rect x="195.7" y="460.2" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="207.7" y="471.5" text-anchor="middle" font-size="10" fill="#69707d">CSV</text>
-  <rect x="583.6" y="680.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
-  <text x="604.6" y="691.5" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
-  <rect x="390.8" y="863.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="405.8" y="874.5" text-anchor="middle" font-size="10" fill="#7c3aed">load</text>
+  <rect x="624.0" y="680.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="645.0" y="691.5" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
+  <rect x="441.0" y="863.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="456.0" y="874.5" text-anchor="middle" font-size="10" fill="#7c3aed">load</text>
   <rect x="949.0" y="668.5" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="970.0" y="679.8" text-anchor="middle" font-size="10" fill="#7c3aed">dedupe</text>
   <line x1="910.0" y1="871.0" x2="910.0" y2="843.0" stroke="#7c3aed" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="886.0" y="827.5" width="48.0" height="15.5" rx="2" fill="#edf0f4"/>
   <text x="910.0" y="838.8" text-anchor="middle" font-size="10" fill="#7c3aed">conform</text>
-  <rect x="876.8" y="1008.2" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
-  <text x="900.8" y="1019.5" text-anchor="middle" font-size="10" fill="#7c3aed">conform</text>
+  <rect x="917.0" y="1008.2" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="941.0" y="1019.5" text-anchor="middle" font-size="10" fill="#7c3aed">conform</text>
   <rect x="1097.5" y="769.5" width="60.0" height="15.5" rx="2" fill="#edf0f4"/>
   <text x="1127.5" y="780.8" text-anchor="middle" font-size="10" fill="#7c3aed">aggregate</text>
   <rect x="1372.1" y="934.2" width="30.0" height="15.5" rx="2" fill="#edf0f4"/>

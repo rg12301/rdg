@@ -282,6 +282,14 @@ const W_BRANCH_AWAY: f64 = 200.0;
 const SPAN_PAD: f64 = 8.0;
 /// A label keeps this far from a bend of its own line.
 const BEND_CLEAR: f64 = 1.25;
+/// Straight line a drawn label on its line leaves between its plate and a corner's curve
+/// or the back of an arrowhead, where the arrow has it.
+const STRAIGHT: f64 = 1.5;
+/// Such a label goes to the middle of its leg, but no further down the leg than this: it
+/// stays near its source.
+const LEG_REACH: f64 = 10.0;
+/// Per px of [`STRAIGHT`] a seat on the line lacks.
+const W_STRAIGHT: f64 = 8.0;
 /// Px a label keeps from its arrow's two ends (a fifth of the arrow when it is short).
 const END_CLEAR: f64 = 14.0;
 /// Px a label's plate keeps from another arrow's line: nearer, it cuts into the stroke.
@@ -570,6 +578,9 @@ fn segment_spans(path: &[Pt]) -> Vec<(f64, f64)> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seat {
     OnLine,
+    /// As [`Seat::OnLine`], without its last look for straight line beside the plate: what
+    /// the lineup judges a route by, so that look moves no arrow (docs section 437).
+    Judged,
     Beside,
 }
 
@@ -632,9 +643,9 @@ pub fn place_edge_annotations(
         .filter_map(|n| caption_rect(&compiled.graph[n], layout.positions.get(&n)?, tokens))
         .collect();
     let lane = tokens.channel_pitch().max(10.0);
-    let caption_air = if seat == Seat::OnLine { (lane, tokens.px(CAPTION_AIR_OVER)) } else { (0.0, 0.0) };
-    let in_line_room = if seat == Seat::OnLine { (tokens.px(IN_LINE_REACH), tokens.px(IN_LINE_AIR)) } else { (0.0, 0.0) };
-    let label_air = if seat == Seat::OnLine { tokens.stub_clearance() } else { 0.0 };
+    let caption_air = if seat != Seat::Beside { (lane, tokens.px(CAPTION_AIR_OVER)) } else { (0.0, 0.0) };
+    let in_line_room = if seat != Seat::Beside { (tokens.px(IN_LINE_REACH), tokens.px(IN_LINE_AIR)) } else { (0.0, 0.0) };
+    let label_air = if seat != Seat::Beside { tokens.stub_clearance() } else { 0.0 };
     let mut scene = Scene { nodes, titles, borders, groups, paths, placed: Vec::new(), lane, leader_from: tokens.px(LEADER_FROM), captions, caption_air, in_line_room, label_air };
 
     // --- Badges ---------------------------------------------------------------
@@ -977,9 +988,28 @@ pub fn place_edge_annotations(
             .collect()
     };
 
+    // The straight part of each leg, between its corners' curves and off the end marks.
+    let tees: Vec<Pt> = edge_plans.values().flat_map(|p| [p.start, p.junction]).flatten().collect();
+    let straights: Vec<Vec<(f64, f64)>> = scene
+        .paths
+        .iter()
+        .map(|(e, path)| {
+            let [tail, head] = compiled.graph[*e].end_marks;
+            let cuts: Vec<f64> = std::iter::once(tail).chain(crate::trunk::corner_radii(path, &tees, &[], 0.0)).chain([head]).collect();
+            segment_spans(path).into_iter().zip(cuts.windows(2)).map(|((s0, s1), c)| (s0 + c[0], s1 - c[1])).collect()
+        })
+        .collect();
+    // How much of [`STRAIGHT`] a plate reaching `half` either way of `s` lacks on its worse side.
+    let lacks = |scene: &Scene, i: usize, s: f64, half: f64| {
+        let (from, to) = straights[i][point_at(&scene.paths[i].1, s).2];
+        (px(STRAIGHT) - (s - half - from).min(to - s - half)).max(0.0)
+    };
+
     // `within`: the arc-length stretch the label must stand along, whole, if any.
     // `to_ends`: the arrow's own two ends are no bends, so the label may stand up to them.
-    let search = |scene: &Scene, i: usize, within: Option<(f64, f64)>, to_ends: bool| -> Option<LabelSpot> {
+    // `straight`: on the line only, where straight line shows on both sides of the plate,
+    // within reach of the seat it is given, so the label stays where the eye looks for it.
+    let search = |scene: &Scene, i: usize, within: Option<(f64, f64)>, to_ends: bool, straight: Option<f64>| -> Option<LabelSpot> {
         let (edge_idx, path) = &scene.paths[i];
         let data = &compiled.graph[*edge_idx];
         let text = data.label.as_deref()?.trim();
@@ -1032,7 +1062,7 @@ pub fn place_edge_annotations(
         const ON_LINE: f64 = -1.0;
         let leader_from = px(LEADER_FROM);
         let (first, second) = match seat {
-            Seat::OnLine => (ON_LINE, px(0.5)),
+            Seat::OnLine | Seat::Judged => (ON_LINE, px(0.5)),
             Seat::Beside => (px(0.5), ON_LINE),
         };
         let gaps = [(first, 0.0), (second, 45.0), (leader_from, 90.0), (leader_from + px(1.5), 110.0), (leader_from + px(3.0), 130.0)];
@@ -1055,10 +1085,22 @@ pub fn place_edge_annotations(
             if lo > hi {
                 continue;
             }
-            let seg_mid = (s0 + s1) / 2.0;
+            // The middle of what shows straight, between the curves.
+            let (from, to) = if straight.is_some() { straights[i][point_at(path, (s0 + s1) / 2.0).2] } else { (s0, s1) };
+            let seg_mid = (from + to) / 2.0;
             let n = ((hi - lo) / 10.0).ceil().max(1.0) as usize;
             let mut samples: Vec<f64> = (0..=n).map(|k| lo + (hi - lo) * k as f64 / n as f64).collect();
             samples.push(seg_mid.clamp(lo, hi));
+            if let Some(seat) = straight {
+                samples.push(s0 + px(LEG_REACH));
+                for (variant, _) in &variants {
+                    let (w, h) = edge_label_size(variant, tokens);
+                    let dir = point_at(path, seg_mid).1;
+                    let room = if dir.0.abs() >= dir.1.abs() { w } else { h } / 2.0 + px(STRAIGHT);
+                    samples.extend([from + room, to - room]);
+                }
+                samples.retain(|s| (lo..=hi).contains(s) && (s - seat).abs() <= px(2.0 * LEG_REACH));
+            }
             for s in samples {
                 let (p, dir, _) = point_at(path, s);
                 let horizontal = dir.0.abs() >= dir.1.abs();
@@ -1070,6 +1112,9 @@ pub fn place_edge_annotations(
                     for &(gap, gap_pen) in &gaps {
                         // Perpendicular distance from the line to the label centre.
                         let on_line = gap == ON_LINE;
+                        if straight.is_some() && !on_line {
+                            continue;
+                        }
                         let half_along = if horizontal { w } else { h } / 2.0;
                         if on_line && (s - half_along < lo || s + half_along > hi) {
                             continue;
@@ -1096,12 +1141,13 @@ pub fn place_edge_annotations(
                             let soft = if horizontal { 0.0 } else { 30.0 }
                                 + 0.1 * (s - seg_mid).abs()
                                 + 0.1 * (longest - len)
-                                + 0.15 * s
+                                + 0.15 * if straight.is_some() { s0 + (s - s0 - px(LEG_REACH)).max(0.0) } else { s }
                                 + branch_pen
                                 + if perimeter { W_PERIMETER } else { 0.0 }
                                 + if foreign_box { W_FOREIGN_BOX } else { 0.0 }
                                 + wrap_pen
                                 + gap_pen
+                                + if straight.is_some() { W_STRAIGHT * lacks(scene, i, s, half_along) } else { 0.0 }
                                 + k;
                             if best.as_ref().is_some_and(|(b, _)| soft >= *b) {
                                 continue;
@@ -1153,21 +1199,30 @@ pub fn place_edge_annotations(
     // can lie on that line: the drawn label then takes the room at the ends as well. On a
     // bus's stretch a spot that cuts another line is no clean spot.
     let place = |scene: &Scene, i: usize, within: Option<(f64, f64)>| -> Option<LabelSpot> {
-        let spot = search(scene, i, within, false)?;
+        let spot = search(scene, i, within, false, None)?;
         let e = scene.paths[i].0;
         // A folded arrow of the same text is named by this label, so its line is no other's.
         let named = |o: EdgeIndex| o == e || out.folded.contains(&o) && compiled.graph[o].label == compiled.graph[e].label;
         let clear = |l: &LabelSpot| scene.paths.iter().filter(|(o, _)| !named(*o)).flat_map(|(_, p)| p.windows(2)).all(|w| seg_rect_dist(w[0], w[1], l.rect()) >= LINE_CLEAR);
+        // A plate against a corner's curve hides where the line turns: on its line, a label
+        // looks again for a seat with straight line on both sides (docs section 437).
+        let off_bends = |spot: LabelSpot| {
+            let half = if spot.dir.0.abs() >= spot.dir.1.abs() { spot.w } else { spot.h } / 2.0;
+            if seat != Seat::OnLine || !spot.on_line || lacks(scene, i, spot.along, half) < 0.5 {
+                return spot;
+            }
+            search(scene, i, within, true, Some(spot.along)).filter(clear).unwrap_or(spot)
+        };
         if seat == Seat::Beside || clear(&spot) {
-            return Some(spot);
+            return Some(off_bends(spot));
         }
-        search(scene, i, within, true).filter(clear).or(within.is_none().then_some(spot))
+        search(scene, i, within, true, None).filter(clear).map(off_bends).or(within.is_none().then_some(spot))
     };
 
     // The drawn label goes on a bus's shared stretch when it has a clean spot, anywhere on
     // the line when not; the room the compactor holds stays where the whole line puts it,
     // so no box moves for it.
-    let place = |scene: &Scene, i: usize| shared.get(&scene.paths[i].0).filter(|_| seat == Seat::OnLine).and_then(|&w| place(scene, i, Some(w))).or_else(|| place(scene, i, None));
+    let place = |scene: &Scene, i: usize| shared.get(&scene.paths[i].0).filter(|_| seat != Seat::Beside).and_then(|&w| place(scene, i, Some(w))).or_else(|| place(scene, i, None));
     for &(_, i) in &order {
         if let Some(spot) = place(&scene, i) {
             let e = scene.paths[i].0;
@@ -1666,6 +1721,53 @@ mod tests {
         let through: f64 = path.windows(2).map(|w| clip_len(w[0], w[1], lr)).sum();
         assert!((through - lr.3).abs() < 1e-6, "the line runs through the label: {spot:?} {path:?}");
         assert!(spot.along > lr.3 / 2.0 + tokens.px(BEND_CLEAR) && spot.along < path_len(&path) - lr.3 / 2.0 - tokens.px(BEND_CLEAR), "{spot:?}");
+    }
+
+    /// The label "request driver" on an arrow from a box at the origin through `corners` to one at `to`.
+    fn bent_label(corners: &[Pt], to: Pt) -> (LabelSpot, Vec<Pt>) {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let node = |id: &str| NodeDef { id: id.into(), label: id.to_uppercase(), ..Default::default() };
+        let compiled = rdg_graph::build_graph(&DiagramPayload {
+            nodes: vec![node("a"), node("b")],
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), label: Some("request driver".into()), ..Default::default() }],
+            ..Default::default()
+        })
+        .unwrap();
+        let tokens = DesignTokens::default();
+        let at = |x: f64, y: f64| rdg_layout::NodeLayout { x, y, width: 20.0, height: 20.0 };
+        let positions = [(compiled.node_map["a"], at(0.0, 0.0)), (compiled.node_map["b"], at(to.0 - 10.0, to.1))].into_iter().collect();
+        let layout = LayoutResult { positions, layered: Some(rdg_layout::LayoutDirection::TopToBottom), ..Default::default() };
+        let e = compiled.graph.edge_indices().next().unwrap();
+        let plan = EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: corners.to_vec(), corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = [(e, plan)].into_iter().collect();
+        let path = edge_polyline(&compiled, &layout, e, plans.get(&e), &tokens).unwrap();
+        (place_edge_annotations(&compiled, &layout, &plans, &tokens, Seat::OnLine).labels[&e].clone(), path)
+    }
+
+    #[test]
+    fn a_label_on_its_line_stands_clear_of_the_bends_curve() {
+        // Along 60 px, then down 120: the first leg is too short for the text, so it stands on
+        // the drop, whose corner curves for 14 px. It takes the middle of the straight part.
+        let (spot, path) = bent_label(&[(80.0, 10.0)], (80.0, 130.0));
+        let (x, y, w, h) = spot.rect();
+        assert!(spot.on_line && x < 80.0 && x + w > 80.0, "{spot:?} {path:?}");
+        assert!(y - (10.0 + 14.0) >= 12.0 && 130.0 - (y + h) >= 12.0, "{spot:?}");
+        assert!((spot.cy - 77.0).abs() < 6.0, "off the middle of its leg: {spot:?}");
+        // On a long leg it stays near its source.
+        let (spot, _) = bent_label(&[(80.0, 10.0)], (80.0, 900.0));
+        assert!(spot.on_line && spot.rect().1 >= 36.0 && spot.cy < 120.0, "{spot:?}");
+    }
+
+    #[test]
+    fn a_label_leaves_a_leg_it_fills_for_one_with_straight_line_on_both_sides() {
+        // The 125 px leg holds the text with little line left between its two curves; the
+        // 200 px drop after it has room.
+        let (spot, path) = bent_label(&[(50.0, 10.0), (50.0, 40.0), (175.0, 40.0)], (175.0, 240.0));
+        assert!(spot.on_line, "{spot:?}");
+        let half = if spot.dir.0.abs() > 0.5 { spot.w } else { spot.h } / 2.0;
+        let legs = segment_spans(&path);
+        let (from, to) = legs[point_at(&path, spot.along).2];
+        assert!(spot.along - half - from >= 26.0 && to - spot.along - half >= 26.0, "{spot:?} on {from}..{to}");
     }
 
     #[test]

@@ -36,7 +36,7 @@
           <mxGeometry x="-0.2226" y="16.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_users_orders" value="places" style="exitX=0.00000;exitY=0.45556;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=ERmany;endFill=0;endSize=7;startArrow=ERmandOne;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;arcSize=25.0;" edge="1" source="users" target="orders" parent="1">
-          <mxGeometry x="-0.7524" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.4199" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="217.0" y="132.0"/>
               <mxPoint x="217.0" y="368.0"/>
@@ -48,14 +48,14 @@
           <mxGeometry x="-0.2226" y="31.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_orders_order_items" value="contains" style="exitX=0.24706;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000;entryY=0.46825;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=ERmany;endFill=0;endSize=7;startArrow=ERmandOne;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;arcSize=28.0;" edge="1" source="orders" target="order_items" parent="1">
-          <mxGeometry x="-0.6095" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.4036" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="248.0" y="636.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_products_order_items" value="appears in" style="exitX=0.50000;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=ERmany;endFill=0;endSize=7;startArrow=ERmandOne;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="products" target="order_items" parent="1">
-          <mxGeometry x="-0.7120" y="0.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.3191" y="0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_categories_products" value="classifies" style="exitX=0.50000;exitY=1.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=ERmany;endFill=0;endSize=7;startArrow=ERmandOne;startFill=0;startSize=7;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="categories" target="products" parent="1">
           <mxGeometry x="0.0000" y="0.0" relative="1" as="geometry"/>

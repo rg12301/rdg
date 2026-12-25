@@ -189,7 +189,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_order_svc_orders_db" value="INSERT / COMMIT" style="exitX=0.64394;exitY=1.06000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=ERmany;endFill=0;endSize=7;startArrow=ERmandOne;startFill=0;startSize=7;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=22.0;" edge="1" source="order_svc" target="orders_db" parent="1">
-          <mxGeometry x="-0.7100" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.6357" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="484.0" y="736.0"/>
               <mxPoint x="750.0" y="736.0"/>

@@ -63,16 +63,16 @@
   <text x="341.0" y="508.1" text-anchor="middle" font-size="10" fill="#6b7380">ACK</text>
   <rect x="329.0" y="616.9" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="365.0" y="628.1" text-anchor="middle" font-size="10" fill="#6b7380">close / FIN</text>
-  <rect x="450.0" y="581.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="480.0" y="592.5" text-anchor="middle" font-size="10" fill="#6b7380">FIN / ACK</text>
+  <rect x="450.0" y="606.8" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="480.0" y="618.0" text-anchor="middle" font-size="10" fill="#6b7380">FIN / ACK</text>
   <rect x="329.0" y="714.9" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="341.0" y="726.1" text-anchor="middle" font-size="10" fill="#6b7380">ACK</text>
-  <rect x="181.0" y="670.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="211.0" y="681.5" text-anchor="middle" font-size="10" fill="#6b7380">FIN / ACK</text>
+  <rect x="141.0" y="710.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="171.0" y="721.5" text-anchor="middle" font-size="10" fill="#6b7380">FIN / ACK</text>
   <rect x="329.0" y="812.9" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="359.0" y="824.1" text-anchor="middle" font-size="10" fill="#6b7380">FIN / ACK</text>
-  <rect x="189.0" y="866.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="201.0" y="877.5" text-anchor="middle" font-size="10" fill="#6b7380">ACK</text>
+  <rect x="209.5" y="866.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="221.5" y="877.5" text-anchor="middle" font-size="10" fill="#6b7380">ACK</text>
   <rect x="404.0" y="714.9" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="440.0" y="726.1" text-anchor="middle" font-size="10" fill="#6b7380">close / FIN</text>
   <rect x="536.0" y="728.5" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>

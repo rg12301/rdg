@@ -373,7 +373,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_browser_turn" value="relay" style="exitX=0.33333;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50635;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=24.0;" edge="1" source="browser" target="turn" parent="1">
-          <mxGeometry x="-0.8156" y="0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.7217" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="380.0" y="224.0"/>
               <mxPoint x="380.0" y="357.0"/>
@@ -529,8 +529,8 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_browser_api" value="REST" style="exitX=0.64394;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;arcSize=20.0;" edge="1" source="browser" target="api" parent="1">
-          <mxGeometry x="-0.5263" y="0.0" relative="1" as="geometry">
+        <mxCell id="e_browser_api" value="REST" style="exitX=0.64394;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;arcSize=20.0;" edge="1" source="browser" target="api" parent="1">
+          <mxGeometry x="0.6082" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="497.0" y="356.0"/>
               <mxPoint x="527.0" y="356.0"/>

@@ -177,6 +177,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     icon's colours become tones by lightness (darkest in the ink, white in the paper), so a
     white triangle on an amber disc no longer turns into a plain disc. The `argocd`, `grpc`
     and `memcached` logos now also show in mono draw.io files; docs section 436.
+  - *A label on its line shows straight line on both sides*: a label no longer starts where
+    its arrow's corner ends. It keeps 12 px of straight line on each side, in the middle of
+    its leg or on another leg nearby, and a dashed line leaves no dot beside it. It shows in
+    most large diagrams, such as "ETA" and "request driver" in `ride_hailing_platform`; docs
+    section 437.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

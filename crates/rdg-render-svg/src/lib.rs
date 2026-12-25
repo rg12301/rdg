@@ -78,21 +78,66 @@ pub(crate) fn dash_attr(dash: Option<&str>) -> Option<(&'static str, String)> {
 /// A dash pattern fitted to a path `len` long that must start on a dash (`from`) and
 /// end on one (`to`): with both, the pattern is stretched to the nearest whole number
 /// of periods plus a dash; with only the end, it is laid back from there by an offset.
-fn fit_dash(dash: &str, len: f64, from: bool, to: bool) -> (String, Option<f64>) {
+/// Where a label's plate hides the path (`plate`, lengths along it), the pattern stretches
+/// a little more, until no piece of a dash shorter than a gap shows beside the plate.
+fn fit_dash(dash: &str, len: f64, from: bool, to: bool, plate: Option<(f64, f64)>) -> (String, Option<f64>) {
     let marks: Vec<f64> = dash.split_whitespace().filter_map(|v| v.parse().ok()).collect();
     // An odd list repeats to make an even one.
-    let period = marks.iter().sum::<f64>() * if marks.len() % 2 == 1 { 2.0 } else { 1.0 };
-    let Some(&first) = marks.first().filter(|_| to && period > 0.0) else {
+    let whole = if marks.len() % 2 == 1 { marks.repeat(2) } else { marks.clone() };
+    let period = whole.iter().sum::<f64>();
+    let Some(&first) = marks.first().filter(|_| (to || plate.is_some()) && period > 0.0) else {
         return (dash.to_string(), None);
     };
-    if from {
-        let k = ((len - first) / period).round().max(0.0);
-        let scale = len / (k * period + first);
-        return (marks.iter().map(|m| format!("{:.2}", m * scale)).collect::<Vec<_>>().join(" "), None);
+    let laid = |scale: f64| {
+        let text = if scale == 1.0 { dash.to_string() } else { marks.iter().map(|m| format!("{:.2}", m * scale)).collect::<Vec<_>>().join(" ") };
+        let off = if to && !from { (first * scale - len).rem_euclid(period * scale) } else { 0.0 };
+        (text, (off > 0.05 && period * scale - off > 0.05).then_some(off))
+    };
+    let k = ((len - first) / period).round().max(0.0);
+    let periods = |k: f64| len / (k * period + first);
+    let scale = if from && to { periods(k) } else { 1.0 };
+    let Some((into, out)) = plate else { return laid(scale) };
+    // The shortest piece of a dash that shows at an edge of the plate, in gaps.
+    let shortest = |scale: f64| {
+        let off = laid(scale).1.unwrap_or(0.0);
+        let piece = |at: f64, after: bool| {
+            let mut pos = ((at + off) / scale).rem_euclid(period);
+            for d in whole.chunks(2) {
+                if pos < d[0] {
+                    return if after { d[0] - pos } else { pos } / d[1];
+                }
+                pos -= d[0] + d[1];
+                if pos < 0.0 {
+                    break;
+                }
+            }
+            1.0
+        };
+        piece(into, false).min(piece(out, true)).min(1.0)
+    };
+    let steps = (1..=DASH_STEPS).flat_map(|n| [f64::from(n), -f64::from(n)]);
+    let others: Vec<f64> = if from && to {
+        steps.map(|n| k + n).filter(|&k| k >= 0.0).map(periods).filter(|s| (s - 1.0).abs() <= DASH_STRETCH).collect()
+    } else {
+        steps.map(|n| 1.0 + n * DASH_STRETCH / f64::from(DASH_STEPS)).collect()
+    };
+    let mut best = (scale, shortest(scale));
+    for s in others {
+        if best.1 >= 1.0 {
+            break;
+        }
+        let p = shortest(s);
+        if p > best.1 + 1e-6 {
+            best = (s, p);
+        }
     }
-    let off = (first - len).rem_euclid(period);
-    (dash.to_string(), (off > 0.05 && period - off > 0.05).then_some(off))
+    laid(best.0)
 }
+
+/// How far a dash pattern stretches or shrinks to clear a label's plate, and in how many
+/// steps it tries.
+const DASH_STRETCH: f64 = 0.12;
+const DASH_STEPS: i32 = 24;
 
 // ---------------------------------------------------------------------------
 // Arrowhead markers
@@ -520,6 +565,7 @@ pub fn render_svg(
     // Where each drawn stroke starts and ends: a junction dot belongs to every arrow
     // with a stroke ending at it.
     let mut stroke_ends: Vec<(EdgeIndex, (f64, f64))> = Vec::new();
+    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     layer(&mut w, "rdg-edges")?;
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
@@ -561,7 +607,10 @@ pub fn render_svg(
             // ends on a whole dash.
             let (cut_from, cut_to) = (at_start && e.cuts.0 > 0.0, at_end && e.cuts.1 > 0.0);
             let (dash, offset) = e.look.dash.as_deref().map_or((None, None), |p| {
-                let (p, o) = fit_dash(p, len, s.dash_from || cut_from || cut_to, s.dash_to || cut_to);
+                // A label on this stroke hides a stretch of it.
+                let label = annotations.labels.get(&e_idx).filter(|l| l.on_line && !annotations.folded.contains(&e_idx));
+                let plate = label.and_then(|l| path::under(&d, l.rect()));
+                let (p, o) = fit_dash(p, len, s.dash_from || cut_from || cut_to, s.dash_to || cut_to, plate);
                 (Some(p), o)
             });
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
@@ -639,7 +688,6 @@ pub fn render_svg(
     end_layer(&mut w)?;
 
     // --- Edge labels and flow badges, on top ---------------------------------------------
-    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     layer(&mut w, "rdg-labels")?;
     for (edge_idx, e) in &edges {
         let own = annotations.labels.get(edge_idx).filter(|_| !annotations.folded.contains(edge_idx));
@@ -2006,6 +2054,29 @@ mod tests {
         for end in ["309.7 213.0\"", "308.0 232.0\""] {
             assert!(svg.contains(end), "no arrow ends at {end}\n{svg}");
         }
+    }
+
+    #[test]
+    fn a_dashed_line_leaves_no_dot_beside_its_labels_plate() {
+        // A plate 72 px long anywhere along a line dashed 6 4: what shows of a dash beside it
+        // is a gap long or more, whichever ends of the line must meet a dash.
+        for (from, to) in [(false, false), (true, false), (false, true), (true, true)] {
+            for into in (60..90).map(f64::from) {
+                let (len, out) = (300.0, into + 72.0);
+                let (dash, off) = fit_dash("6 4", len, from, to, Some((into, out)));
+                let m: Vec<f64> = dash.split(' ').map(|v| v.parse().unwrap()).collect();
+                let at = |s: f64| (s + off.unwrap_or(0.0)).rem_euclid(m[0] + m[1]);
+                let shows = [at(into), m[0] - at(out)].into_iter().filter(|p| *p > 0.0 && *p < m[0]).fold(f64::MAX, f64::min);
+                assert!(shows > 3.0, "{shows:.1} px of a dash beside a plate at {into} ({from}, {to}): {dash} {off:?}");
+                assert!((m[0] - 6.0).abs() < 0.8, "{dash}");
+            }
+        }
+        // The plate is found on the straight run it hides, past a corner's curve and a hop.
+        let d = "M 0.0 0.0 L 0.0 86.0 Q 0.0 100.0 14.0 100.0 L 40.0 100.0 A 5.0 5.0 0 0 1 50.0 100.0 L 200.0 100.0";
+        let (into, out) = path::under(d, (80.0, 92.0, 60.0, 16.0)).unwrap();
+        let before = path::path_length("M 0.0 0.0 L 0.0 86.0 Q 0.0 100.0 14.0 100.0 L 40.0 100.0 A 5.0 5.0 0 0 1 50.0 100.0");
+        assert!((into - before - 30.0).abs() < 1e-6 && (out - into - 60.0).abs() < 1e-6, "{into} {out}");
+        assert_eq!(path::under(d, (80.0, 20.0, 60.0, 16.0)), None);
     }
 
     #[test]

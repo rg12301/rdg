@@ -280,7 +280,7 @@ pub fn render_sequence_svg(
         let cut = *end_x != msg.to_x;
         let dash = look.dash.as_deref().map(|d| {
             let turn = if msg.is_self_call { 2.0 * (msg.from_x.max(msg.to_x) + msg.loop_w) - msg.from_x - end_x + msg.loop_h } else { (end_x - msg.from_x).abs() };
-            fit_dash(d, turn, cut, cut).0
+            fit_dash(d, turn, cut, cut, None).0
         });
         attrs.extend(dash_attr(dash.as_deref()));
         // Marching dashes towards the head, which a message draws at its end (docs section 302).
