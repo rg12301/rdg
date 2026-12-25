@@ -35,7 +35,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Smoother arrows*: in an interactive SVG the marching dashes and the streaks are CSS
     animations now and move on every frame of the screen, where a script moved them 30 times
     a second; dashed arrows on one line keep their dashes together after a highlight, and a
-    streak's tail fades in four steps, not eight; docs section 500.
+    streak's tail fades in a few steps, not eight; docs section 500.
   - *Smaller SVGs*: each icon's drawing is written once per file and referenced wherever
     it appears: about 21 % fewer bytes over the bundled drawings, up to 47 % on icon-heavy
     ones, with the picture unchanged pixel for pixel; docs section 501.
@@ -45,6 +45,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Still when out of view*: arrows stop while no part of the drawing is on screen and
     move again when it is back, so a page of many drawings costs only what it shows; docs
     section 503.
+  - *Lighter streaks*: a streak's tail is three layers, not four, which takes about a fifth
+    off the browser's main thread work while streaks run (62.4 to 49.5 ms a second on the core
+    banking example); docs section 505.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -9078,7 +9078,8 @@ nothing per frame. The rules that name the root stop or fade what is not lit; a 
 none of them, which is right, since a copy is always lit. Steps without `flow` carry the
 keyframes too, and the script gives each dashed stroke its `--o` and `--p` while it marches.
 
-**Streaks.** After each stroke stands one group with four see-through strokes, made the first
+**Streaks.** (Four strokes then, three since section 505.)
+After each stroke stands one group with four see-through strokes, made the first
 time streaks are chosen and taken out when they are switched off. Their dashes all end at one
 common offset, so they share one animation and one delay. Their path is cut 8 px before the
 end that carries the head. A stroke's distance along its fan is a negative delay, so streaks
@@ -9322,3 +9323,54 @@ routings of a drawing run one after another on one thread.
 Tests: `no_router_weight_is_negative` (rdg-render-core) pins what the pruning and the key
 comparison rely on. That no route changed is not a unit test: it is the byte comparison of all
 300 renders, and the crate's other tests pass unchanged.
+
+## 505. A streak's tail is three layers, not four (2026-12-25)
+
+A streak is a group of see-through strokes laid over each other (section 500), and each stroke
+is animated. What a browser does per frame grows with the number of animated strokes, so a
+streak now has three where it had four.
+
+The three are 64, 43 and 21 px long at strengths .30, .60 and .75, which add up to .30 at the
+tail's tip, .72 in the middle and .93 at the head. The four gave .30, .62, .82 and .93. So the
+tail is as long and the head as strong, but it fades in three steps of about 21 px and not in
+four of 16 px. Everything else is as in section 500: speed, colour, meeting at junctions, and
+how streaks behave when lit, stepped through, raised, out of view and under reduced motion.
+
+**Measured** in a headless Chromium at 60 Hz, core banking with steps (36 arrows), drawing
+1,300 px wide, mean of three runs of 4 s; task and style are main thread work in ms a second,
+CPU is % of one core. The rows with fewer layers are the four-layer file with layers hidden,
+so they show what the number of layers costs, not these lengths and strengths:
+
+| layers per streak | animations | task | style | page process CPU | graphics process CPU |
+|---|---|---|---|---|---|
+| 4 (before) | 144 | 62.4 | 20.3 | 9.3 | 7.7 |
+| 3 (now) | 108 | 49.5 | 15.6 | 7.7 | 6.6 |
+| 2 | 72 | 39.3 | 11.0 | 6.5 | 6.1 |
+| 1 | 36 | 25.6 | 6.0 | 4.5 | 4.8 |
+| the script before section 500, 30 updates a second | 0 | 46.2 | 11.8 | 7.4 | 6.6 |
+
+Three layers take 21 % off the main thread's work, close to what the script took for half as
+many updates. The build with these three, measured against the one before it in one run of
+four passes (two other builds were compiling, so the totals swing; style work is the steady
+figure): core banking style 20.1 to 15.1 ms a second and task 58.6 to 49.8, the checkout
+sequence (27 arrows) style 14.2 to 11.8. In stills of the four layers and these three side
+by side no difference shows at the size a drawing is read at; magnified four times the tail
+shows three tones where it showed four.
+
+**Considered and not taken.**
+- *Two layers* would save more (39.3 ms a second), but magnified the streak shows as two tones.
+  It is left as a choice.
+- *Plain numbers in the keyframes* in place of `var(--t)` measured the same, 37.4 ms a second
+  against 36.0 with the variable, within noise (four layers, in a run of its own).
+- *`steps()` timing at 30 updates a second* cut 28 % (62.4 to 44.7 ms a second, four layers),
+  but that is the update rate arrows had before section 500.
+- *The still layers under a `foreignObject`.* Part of the cost does not depend on the streaks:
+  the browser's paint pass walks the whole drawing on every frame, 9.7 of 24.9 ms a second with
+  four dashed arrows marching. Moving the still layers under a `foreignObject` at run time gave
+  them a paint layer of their own and cut that to 4.4, but it changes the document's structure
+  under the highlight script and is untested outside Chromium.
+
+Only the table in the script (`chain`) changes, so only interactive files with steps differ;
+with every effect off all outputs are byte-identical.
+
+Test: `interactive_a_streak_is_three_layers_that_stack_to_a_strong_head` (rdg-render-svg).

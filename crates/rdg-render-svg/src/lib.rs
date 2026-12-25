@@ -2423,6 +2423,18 @@ edges:
         }
     }
 
+    // A browser's cost per frame grows with a streak's layers (docs section 505).
+    #[test]
+    fn interactive_a_streak_is_three_layers_that_stack_to_a_strong_head() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        let (before, _) = svg.split_once("]].forEach(l=>").expect("the table of layers in `chain`");
+        let table = &before[before.rfind("[[").unwrap() + 2..];
+        let strengths: Vec<f64> = table.split("],[").map(|l| l.split_once(',').unwrap().1.parse().unwrap()).collect();
+        assert_eq!(strengths.len(), 3, "{table}");
+        let head = 1.0 - strengths.iter().map(|a| 1.0 - a).product::<f64>();
+        assert!(head >= 0.9, "{table}: {head}");
+    }
+
     // Only the arrows' layer is kept apart, and only while arrows move: keeping more shifts how
     // lines and edges are drawn (docs section 502).
     #[test]

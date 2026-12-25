@@ -472,7 +472,7 @@ const STEPS_EASE: &str = "\
 // which takes the click back; `put` keeps it in the picture). The arrows (ARROWS) stand, march
 // their dashes or carry streaks: the line goes pale (mixed with the canvas, not see-through, or
 // members that share a line would show darker there) and a full-strength stretch with a fading
-// tail runs along it, a group (`w`) of four see-through strokes over the drawn path, each
+// tail runs along it, a group (`w`) of three see-through strokes over the drawn path, each
 // shorter than the last (length and strength in the table in `chain`), so it follows hops and
 // bends exactly. Their dashes all end at one offset, so they share one animation and delay;
 // the path is cut 8 px before a head.
@@ -515,7 +515,7 @@ BG=rgb(getComputedStyle(pill).fill);U.forEach(u=>{u.k=getComputedStyle(u.p).stro
 U.forEach((u,i)=>{var T=200*Z,b=u.v<0,x=u.p.cloneNode(),j=1,c=x.getAttribute('d').match(/[A-Z][^A-Z]*/g),len=a=>{x.setAttribute('d',a.join(''));return x.getTotalLength()};['id','class','style','marker-start','marker-end','stroke-dashoffset','stroke-opacity','data-edges'].forEach(a=>x.removeAttribute(a));\
 if(u.E<u.L){if(b){while(j<c.length-1&&len(c.slice(0,j+1))<=8)j++;c.splice(0,j,'M'+P(u,8))}else{do c.pop();while(c.length>1&&len(c)>u.E);c.push('L'+P(u,u.E))}}x.setAttribute('d',c.join(''));x.setAttribute('stroke-width',+x.getAttribute('stroke-width')+.8*Z);\
 u.w=mk(u.g,'g',{id:R.id+'-w'+i,style:'--t:'+-T+'px;--s:'+(((u.s+(b?u.E:0))%T+T)%T-T)/.11/Z+'ms'});\
-[[64,.3],[48,.46],[32,.53],[16,.61]].forEach(l=>{var n=l[0]*Z,y=x.cloneNode();y.setAttribute('stroke-dasharray',b?n+' '+(T-n):'0 '+(T-n)+' '+n+' 0');y.setAttribute('stroke-opacity',0);y.setAttribute('style','--a:'+l[1]+(b?';animation-direction:reverse':''));u.w.append(y)})})}\
+[[64,.3],[43,.6],[21,.75]].forEach(l=>{var n=l[0]*Z,y=x.cloneNode();y.setAttribute('stroke-dasharray',b?n+' '+(T-n):'0 '+(T-n)+' '+n+' 0');y.setAttribute('stroke-opacity',0);y.setAttribute('style','--a:'+l[1]+(b?';animation-direction:reverse':''));u.w.append(y)})})}\
 function streaks(){if(!BG)chain();U.forEach(u=>{u.w.setAttribute('class','rdg-streak');u.w.style.removeProperty('--d');u.p.after(u.w)});R.getBoundingClientRect();U.forEach(u=>{u.w.classList.add('@@-s');u.p.classList.add('@@-p');u.p.style.setProperty('--c',u.c);u.p.style.setProperty('--k',u.k)})}\
 RM.addEventListener('change',()=>paint());\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
