@@ -2118,7 +2118,9 @@ edges:
         let css = &style["<style>".len()..style.find("</style>").unwrap()];
         for rule in css.split('}').filter(|r| r.contains('{')) {
             let selector = rule.rsplit_once('{').unwrap().0.rsplit('{').next().unwrap();
-            assert!(selector.starts_with(&format!("#{id}")), "{selector}");
+            // The arrows' animations (docs section 500) are named by the root id instead.
+            let named = selector.starts_with(&format!(".{id}-")) || ["from", "to"].contains(&selector);
+            assert!(selector.starts_with(&format!("#{id}")) || named, "{selector}");
         }
     }
 
@@ -2281,11 +2283,11 @@ edges:
         // Flow alone: the root id, the style and the same strokes; no layers, no script.
         let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{flow: true}}\n{yaml}")).unwrap(), "light");
         assert!(alone.contains(&format!("id=\"{id}\"")) && alone.contains("@keyframes") && !alone.contains("<script") && !alone.contains("class=\"rdg\"") && !alone.contains("rdg-edges") && !alone.contains("tabindex"), "{alone}");
-        // With highlight the script moves the dashes, those of the lit arrows only, and the
-        // style's own march stands down; without the script a faded arrow's march is paused.
+        // With highlight the script switches the march (docs section 500), of the lit arrows
+        // only, and the style's own stands down; without the script a faded arrow's march is paused.
         let still = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{yaml}")).unwrap(), "light");
-        assert!(!both.contains("function streak("), "no control, no streaks: {both}");
-        for part in ["function tick(", ".rdg-still .rdg-flow{animation:none}", ".rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}"] {
+        assert!(!both.contains("function streaks("), "no control, no streaks: {both}");
+        for part in ["function move(", &format!(".rdg-still .rdg-flow:not(.{id}-m){{animation:none}}"), ".rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}"] {
             assert_eq!([&both, &alone, &still].map(|svg| svg.matches(part).count()), [1, 0, 0], "{part}: {both}");
         }
         let d_of = |svg: &str| {
@@ -2294,9 +2296,9 @@ edges:
             v
         };
         assert_eq!(d_of(&alone), d_of(&both));
-        // Flow off: no animation.
+        // Flow off: no stroke marches by itself (the keyframes are the step control's).
         let off = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{yaml}")).unwrap(), "light");
-        assert!(!off.contains("@keyframes") && !off.contains("rdg-flow") && !off.contains("--p:"), "{off}");
+        assert!(!off.contains("class=\"rdg-flow") && !off.contains("--p:") && !off.contains(&format!("#{id} .rdg-flow{{")), "{off}");
     }
 
     // Steps declared out of reading order (`16a` before `16`) and a set whose members
@@ -2328,14 +2330,34 @@ edges:
         let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
         assert!(alone.contains("data-steps=\"1 2 16 16a 17\"") && alone.contains("class=\"rdg-edge\"") && alone.contains("rdg-ctl"), "{alone}");
         assert!(!alone.contains("rdg-js") && !alone.contains("<title>"), "{alone}");
-        // The arrows start still, and marching where the file has flow; the script then moves them.
+        // The arrows start still, and marching where the file has flow; the script switches them.
         let flow = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true, flow: true}}\n{STEPS_YAML}")).unwrap(), "light");
-        assert!(alone.contains("mode=0&&") && !alone.contains("%flow%") && flow.contains("mode=1&&") && flow.contains(".rdg-still .rdg-flow{animation:none}"), "{flow}");
-        assert_eq!((alone.matches("function tick(").count(), flow.matches("function tick(").count()), (1, 1), "one animator");
+        assert!(alone.contains("mode=0&&") && !alone.contains("%flow%") && flow.contains("mode=1&&") && flow.contains("{animation:none}"), "{flow}");
+        assert_eq!((alone.matches("function move(").count(), flow.matches("function move(").count()), (1, 1), "one switch");
         // The streaks are the script's own strokes: the file has none, and no arrow is redrawn.
-        assert!(alone.contains("function streak(") && !alone.contains("setAttribute('d',u") && elements(&alone).iter().all(|(_, a)| a.get("class").is_none_or(|c| c != "rdg-streak")), "{alone}");
+        assert!(alone.contains("function streaks(") && !alone.contains("u.p.setAttribute('d'") && elements(&alone).iter().all(|(_, a)| a.get("class").is_none_or(|c| c != "rdg-streak")), "{alone}");
         // The control's switch: highlight looks for items only while it is on.
         assert!(alone.contains("setAttribute('role','switch')") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
+    }
+
+    #[test]
+    fn interactive_arrows_move_by_css_animations_that_reach_raised_copies() {
+        for fx in ["{steps: true}", "{highlight: true, flow: true}", "{highlight: true, steps: true, flow: true}"] {
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {fx}\n{STEPS_YAML}")).unwrap(), "light");
+            let id = elements(&svg)[0].1["id"].clone();
+            assert!(!svg.contains("requestAnimationFrame"), "{fx}: nothing is written per frame");
+            // Each rule that starts an animation in a copy stands alone, named by the root id:
+            // a copy matches no rule that names an ancestor.
+            let css = &svg[svg.find("<style>").unwrap() + "<style>".len()..svg.find("</style>").unwrap()];
+            let steps = fx.contains("steps");
+            for (class, keys, on) in [("m", "flow", true), ("s>path", "run", steps)] {
+                let started = css.split('}').any(|r| r.starts_with(&format!(".{id}-{class}{{")) && r.contains(&format!("animation:{id}-{keys} ")));
+                assert_eq!((started, css.matches(&format!("@keyframes {id}-{keys}{{")).count()), (on, usize::from(on)), "{fx} {class}: {css}");
+            }
+            // An original hidden under its raised copy stands still.
+            let paused = |sel: &str| css.split('}').any(|r| r.contains(&format!("#{id} .rdg-up{sel}")) && r.ends_with("{animation-play-state:paused"));
+            assert_eq!((paused(&format!(".{id}-m")), paused(&format!("+.{id}-s>path"))), (true, steps), "{fx}: {css}");
+        }
     }
 
     #[test]

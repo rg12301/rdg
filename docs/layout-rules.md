@@ -9057,3 +9057,86 @@ Tests: `a_marks_name_knows_where_its_value_starts`,
 `a_line_chart_carries_its_values_by_x_for_the_guide`,
 `the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
 `interactive_line_latency`, `interactive_area_signups`.
+
+## 500. The arrows move by CSS animations the script only switches (2026-12-25)
+
+Dashes (section 302) look as before and streaks (section 303) nearly so; what moves them has
+changed. This section replaces what those two say about how the script moves the arrows and
+how a stroke that stood still catches up.
+
+**Why.** A script moved the arrows on `requestAnimationFrame`, 30 times a second. A streak
+travels 110 px a second, so it went in jumps of 3.7 px, and on a 120 Hz screen three frames
+in four showed no movement. Each update of the streaks wrote about 1,060 attributes on 288
+strokes (core banking, 36 arrows). The script did this because the style's own march cannot
+reach a raised `<use>` copy: a rule that names the root matches nothing inside one.
+
+**What.** A rule with no ancestor selector does apply inside a copy, animations included. So
+the march for script files is `.rdg-<hash>-m{animation:rdg-<hash>-flow ..}`, and the streaks'
+is `.rdg-<hash>-s>path`, named by the root id so that two diagrams on one page do not share them.
+The script adds and removes these classes when the reader switches the mode, and writes
+nothing per frame. The rules that name the root stop or fade what is not lit; a copy matches
+none of them, which is right, since a copy is always lit. Steps without `flow` carry the
+keyframes too, and the script gives each dashed stroke its `--o` and `--p` while it marches.
+
+**Streaks.** After each stroke stands one group with four see-through strokes, made the first
+time streaks are chosen and taken out when they are switched off. Their dashes all end at one
+common offset, so they share one animation and one delay. Their path is cut 8 px before the
+end that carries the head. A stroke's distance along its fan is a negative delay, so streaks
+still meet at a junction and go on as one. Each of the four carries the animation itself:
+with one animation on the group, inherited by its strokes, the page cost more than twice as
+much, since a browser works out an inherited value again for every stroke below it.
+
+*Four strokes, not eight.* The cost grows with the strokes, and at 60 updates a second eight
+cost too much. The four are 64, 48, 32 and 16 px long at strengths .30, .46, .53 and .61, which
+add up to .30, .62, .82 and .93 from the tail's tip to the head. Eight strokes of 8 to 64 px at
+.28 each gave .28 .48 .63 .73 .81 .86 .90 .93. So the tail is as long and the head as strong,
+but it fades in four steps of 16 px and not in eight of 8 px. The table is in the script
+(`chain`).
+
+**One clock.** All arrows run on one clock, which starts when the mode is switched on; the
+script reads it from the page's own animation time. When what is lit changes, before the next
+paint, every stroke that moves is set to it, and once more a frame later, since an animation
+that starts again takes a frame to start.
+
+**A raised copy** starts its animations at zero, so the script gives every stroke in it a
+delay, `--d`, of minus the clock. The original hidden under it stands still: with both moving,
+every lit arrow was animated twice. When the light goes out the original goes on at the clock.
+A copy starts late by the frames its first picture takes: one or two as a rule (3.7 px for
+streaks), up to seven seen on core banking (13 px). By that much a stroke moves on when its
+copy goes.
+
+**What behaves differently.**
+- A dashed stroke that stood still no longer runs half as fast again to catch up: it is set to
+  the clock. It therefore jumps by up to one dash period (10 px for most dashes) while its
+  opacity changes, and the dashes of two arrows on one line fall on each other again; six
+  bundled drawings have such a pair, up to 168 px long.
+- Streaks that faded stand still, and are put back in step the same way, while still unseen.
+- In a raised copy the pale line and the streak are there at once; they do not ease in over
+  300 ms, since a new element has nothing to ease from. On the arrows not raised the times are
+  as before: out in 150 ms, in again in 300 ms.
+
+Reduced motion, `flow` alone, a stripped script and effects off work as in section 302.
+
+**Measured** in a headless Chromium at 60 Hz, drawing 900 px wide, main thread work in ms a
+second (mean of five runs), before and after. The arrows now move on every frame, twice as
+often as before.
+
+| | core banking | checkout sequence |
+|---|---|---|
+| dashes | 12.1, 18.7 | 10.9, 15.5 |
+| dashes, one node lit | 3.0, 2.4 | 12.4, 12.3 |
+| streaks | 43.0, 47.7 | 32.2, 32.0 |
+| streaks, one node lit | 17.2, 27.5 | 16.7, 19.2 |
+
+The numbers move by a third from run to run on a busy machine. What the arrows cost more is
+paint: the browser paints a new picture 60 times a second, not 30 (with one node lit on core
+banking 15.8 ms a second, 7.7 before). The script writes nothing per frame.
+
+The head, the tail's end and the cut of the four strokes against the old script's of the same
+lengths, on four drawings (98 strokes, four of them backward): within 0.17 px. With every
+effect off all outputs are byte-identical. Highlight with flow grows by 870 bytes, steps by
+2,196.
+
+Tests: `interactive_arrows_move_by_css_animations_that_reach_raised_copies`,
+`interactive_flow_marches_every_dashed_stroke_towards_its_head`,
+`interactive_steps_play_the_badges_in_reading_order` (rdg-render-svg).

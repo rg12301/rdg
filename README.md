@@ -28,6 +28,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased**:
+  - *Smoother arrows*: in an interactive SVG the marching dashes and the streaks are CSS
+    animations now and move on every frame of the screen, where a script moved them 30 times
+    a second; dashed arrows on one line keep their dashes together after a highlight, and a
+    streak's tail fades in four steps, not eight; docs section 500.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
