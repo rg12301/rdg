@@ -236,6 +236,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     stand the same distance apart by what is drawn (they were 4 to 12 px), the pill has equal
     padding at both ends, and it sits on the margin the drawing keeps from the canvas edge
     where there is room, not 8 px from it; press areas are as large as before; docs section 451.
+  - *A value panel leaves clear what its mark is read against*: in an interactive heatmap the
+    panel stands off the lit cell's row and column (it covered two cells of them), and in the
+    other charts with panels it also avoids the nearest marks on each side; docs section 452.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

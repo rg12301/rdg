@@ -93,24 +93,31 @@ A('title').forEach(t=>t.remove());";
 // `point` answers the pointer at `p` over `e` (a mark, its label or hit shape, or nothing),
 // `focus` the keyboard on `t`; each says whether it showed something.
 //
-// `own` finds the named mark `e` belongs to. `put` tries above, right, left and below what
-// the panel stands by (the pointer, or the mark's box for keyboard focus), further out in
-// steps, for a place inside the view that covers none of the mark (`hides` samples the
-// mark's shapes); with none it stays near, over the mark.
+// `own` finds the named mark `e` belongs to. `put` tries above, right, left, below and the
+// four corners of what the panel stands by (the pointer, or the box of a heatmap's cell and of
+// the mark for keyboard focus), further out in steps, then the same round the mark's box, for a
+// place inside the view that covers none of the mark (`hides` samples the shapes) nor what it
+// is read against (`beside`: a cell's row and column, with cells of no data; else the nearest
+// mark on each side, of any series and of its own, and the data before and after it, with
+// their labels). With none it covers only the latter, and at worst it stays near, over the mark.
 const MARKS: &str = "\
-var M=A('.rdg-mark,.rdg-label'),kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),\
+var M=A('.rdg-mark,.rdg-label'),by,kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),\
 own=x=>{var d=x.dataset,l=M.filter(m=>(m.dataset.name||m.dataset.value)&&m.dataset.datum==d.datum);return l.indexOf(x)<0?l.find(m=>m.dataset.series==d.series)||l[0]:x},\
 paints=x=>{var l=kids(x).filter(s=>s.localName!='text'),of=a=>l.map(s=>s.getAttribute(a)).filter(c=>c&&c!='none'),f=of('fill');return f.length?f.slice(0,1).concat(f.slice(1).filter(c=>c.slice(0,4)=='url(').slice(0,1)):of('stroke').slice(0,1)},\
-hides=(x,y,W,H,l)=>l.some(s=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,fill=s.getAttribute('fill')!='none',i,j,q;\
+hides=(x,y,W,H,l,all)=>l.some(s=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,fill=all||s.getAttribute('fill')!='none',i,j,q;\
 if(x>b.x+b.width+r||x+W<b.x-r||y>b.y+b.height+r||y+H<b.y-r)return false;if(!s.isPointInFill)return true;\
 for(i=0;i<9;i++)for(j=0;j<5;j++){q=new DOMPoint(x+W*i/8,y+H*j/4);if(fill&&s.isPointInFill(q)||s.isPointInStroke(q))return true}return false}),\
-put=(b,l)=>{fit();var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),near,at,d;\
-for(d=12*z;d<=96*z&&!at;d+=12*z)[[x,b[1]-d-H],[b[2]+d,y],[b[0]-d-W,y],[x,b[3]+d]].forEach(p=>{if(!at&&p[0]>3.9&&p[1]>3.9&&p[0]+W<VW-3.9&&p[1]+H<VH-3.9){near=near||p;if(!hides(p[0],p[1],W,H,l))at=p}});\
-at=at||near||[x,y];move(at[0],at[1])},\
-mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;\
-(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l);return true},\
-point=(e,p)=>{var m=e&&own(e);return m&&mark(m,[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},\
-focus=t=>{var e=pick(t),m=e&&own(e),b=m&&m.getBBox();return m&&mark(m,[b.x,b.y,b.x+b.width,b.y+b.height],kids(m))};";
+frame=m=>{var b=m.getBBox();return[b.x,b.y,b.x+b.width,b.y+b.height]},\
+beside=m=>{var d=m.dataset,B=frame(m),n=[],q=[d.datum,d.datum-1+'',+d.datum+1+''];\
+M.forEach(x=>{var e=x.dataset,b=frame(x),g=[0,1].map(i=>max(B[i],b[i])-min(B[i+2],b[i+2])),i=g[0]<-1?1:0,k=i*2+(b[i]>B[i]);if(x!=m&&(e.name||e.value)&&g[i]>=-1&&g[1-i]<-1)[k,e.series==d.series?k+4:k].forEach(k=>{if(!n[k]||g[i]<n[k][0])n[k]=[g[i],e.datum]})});\
+n.forEach(v=>q.push(v[1]));return[].concat(...M.filter(x=>{var e=x.dataset;return d.row?e.row==d.row||e.col==d.col:q.indexOf(e.datum)>=0}).map(kids))},\
+put=(b,l,m)=>{fit();var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),near,own,at;\
+[b,frame(m)].forEach(b=>{for(var d=12*z,u,v,L,R;d<=96*z&&!at;d+=12*z){u=b[1]-d-H;v=b[3]+d;L=b[0]-d-W;R=b[2]+d;[[x,u],[R,y],[L,y],[x,v],[R,u],[L,u],[R,v],[L,v]].forEach(p=>{if(!at&&p[0]>3.9&&p[1]>3.9&&p[0]+W<VW-3.9&&p[1]+H<VH-3.9){near=near||p;if(!hides(p[0],p[1],W,H,l)){own=own||p;if(!hides(p[0],p[1],W,H,by,1))at=p}}})}});\
+at=at||own||near||[x,y];move(at[0],at[1])},\
+mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);by=beside(m);var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;\
+(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l,m);return true},\
+point=(e,p)=>{var m=e&&own(e);return m&&mark(m,m.dataset.row?frame(m):[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},\
+focus=t=>{var e=pick(t),m=e&&own(e);return m&&mark(m,frame(m),kids(m))};";
 
 // `D` is `data-guide` read. Anywhere in the plot, or on a mark, `guide` snaps to the nearest
 // stop `I`, puts a dot on each series there and lists them top to bottom, the row of the

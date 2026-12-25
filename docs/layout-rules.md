@@ -10936,3 +10936,47 @@ stands 14.4 px from its neighbours). `layout_hints`, `loan_approval_flow` and
 Tests: `interactive_the_step_controls_icons_stand_evenly_apart`,
 `interactive_the_step_control_keeps_the_drawings_margin` (rdg-render-svg).
 Example: `interactive_ci_pipeline`, `interactive_checkout_sequence`, `interactive_fan_services`.
+
+## 452. A value panel leaves clear what its mark is read against (2026-12-26)
+
+Pointing at a heatmap cell lights its row and its column, so the reader can compare it with
+them. The value panel (section 308) then covered one or two of those very cells. Its place only had to
+clear the cell itself.
+
+Now a place must also clear what the mark is read against:
+
+- *a heatmap cell*: every cell and label in its row and column, cells with no data included;
+- *any other mark*: the nearest mark on each of its four sides, the nearest one there of its
+  own series, and the data before and after it, each with its labels.
+
+The panel tries the same distances as before, 12 to 96 px, now at eight places: above, right,
+left, below, and the four corners. A corner clears a row and a column at once, so that is where
+a heatmap's panel goes: above right, or flipped to another corner near an edge of the picture.
+It stands by the cell, not by the pointer, so it does not move while the pointer crosses the
+cell. If the pointer's own surroundings have no such place, the same search runs round the
+mark's box. If that finds none, the old rule holds: a place that clears the mark itself.
+
+A line or area chart keeps its panel beside the guide line (section 308). There the values
+compared are on the guide, and the panel lists them all.
+
+Measured in a browser, pointing at each of the 524 named marks of the 33 bundled charts with
+such panels, at natural size:
+
+| panels that cover | before | after |
+|---|---|---|
+| a cell of the lit row or column (132 cells, three heatmaps) | 111 | 0 |
+| a neighbour as defined above | 243 | 10 |
+| the mark itself | 9 | 1 |
+| the canvas's edge | 0 | 0 |
+
+By keyboard, all 49 cells of `interactive_heatmap_library_visits` keep their row and column clear.
+
+Limits: ten marks in six charts have no clear place and cover a neighbour (`gantt_migration_plan` 1,
+`radar_database_evaluation` 2, `radar_service_maturity` 2, `timeline_incident_vertical` 2,
+`timeline_rdg_history` 2, `treemap_cloud_costs` 1), and `gitgraph_hotfix_vertical`'s cherry-pick is
+still covered by its own panel. With the chart shrunk to 400 px the panel is larger beside
+the marks, and 43 marks cover a neighbour (298 before) and 3 heatmap cells a cell of their row or column
+(111 before). On a crowded chart the panel can hide axis or category labels.
+
+Tests: `a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
+Example: `interactive_heatmap_library_visits`, `heatmap_deploys_by_hour`, `interactive_bar_revenue`.

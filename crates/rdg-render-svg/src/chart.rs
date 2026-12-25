@@ -1007,6 +1007,28 @@ mod tests {
     }
 
     #[test]
+    fn a_panel_stands_clear_of_what_its_mark_is_read_against() {
+        let svg = readout_svg("diagram_type: heatmap\nrows: [x, y]\ncolumns: [a, b]\nvalues: [[1, 2], [3, null]]\n");
+        // A cell with no data has its place in its row and column too.
+        let cells = elements(&svg);
+        assert_eq!(with_class(&cells, "rdg-mark").iter().filter(|m| m.contains_key("data-row") && m.contains_key("data-col")).count(), 4);
+        for part in [
+            // What a cell is read against: its row and its column.
+            "d.row?e.row==d.row||e.col==d.col:",
+            // A place must clear that as well as the mark; the corners are the places that
+            // clear a row and a column at once.
+            "if(!hides(p[0],p[1],W,H,by,1))at=p",
+            "[R,u],[L,u],[R,v],[L,v]]",
+            // By the cell, not by the pointer in it.
+            "m.dataset.row?frame(m):[p.x,p.y,p.x,p.y]",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
+        // Every chart with panels places them so; a chart with a guide has none.
+        assert!(readout_svg(BARS).contains("by=beside(m)") && !readout_svg(GAPS).contains("beside"));
+    }
+
+    #[test]
     fn the_readouts_layer_takes_no_pointer() {
         // The panel and the guide, and with highlight its layer of raised copies too.
         assert_eq!(readout_svg(GAPS).matches("pointer-events").count(), 1);
