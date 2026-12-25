@@ -70,6 +70,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     is no longer struck through by the grid. The line stops either side of the words, and
     bars, dots and bands stay as they were. It shows in bar, histogram, scatter, bubble,
     waterfall and Gantt charts, in SVG and draw.io; docs section 410.
+  - *An arrow meets the picture, never the gap over its name*: an arrow into a logo or a
+    tile from the side could stop under the picture, just above the name, pointing at
+    nothing. It now ends on the picture itself. It shows most at `video_blobs` in
+    `youtube_architecture`, and at `ledger` and Mimir in the mono themes of
+    `marketplace_platform` and `observability_platform`; docs section 411.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -3048,8 +3048,12 @@ lapping the page's right edge; its border hug, close pair and both zigzags gone,
 bends fewer; it flips at every weight on this basis). Totals: crossings 193 → 194,
 bends 967 → 956, foreign 8 → 6, hugs 14 → 11, zigzags 38 → 34. Cost: both variants are
 finished, about 9 % more time over the fixtures (18.4 → 20.1 s). Test:
-`test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube is the fixture
-whose choice depends on the basis alone).
+`test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube was the fixture
+whose choice depended on the basis alone, uncompacted 3876 tight against 3947 wide,
+finished 3803 against 3780). Section 411 took out the bad arrow end that had made
+youtube's wide drawing cheap, and its finished drawings now tie (3799 tight against
+3800 wide), so the test moved to custom_style: uncompacted 703 tight against 753 wide,
+finished 676 against 635.
 
 ## 66. A bus's label is drawn on its shared stretch; draw.io dashes in px (2026-12-07)
 
@@ -9379,3 +9383,39 @@ Tests: `no_gridline_runs_through_a_label_on_open_plot`,
 `a_label_inside_a_bar_or_off_the_gridlines_gets_no_pad`,
 `a_pad_carries_the_bands_under_it_and_arrows_keep_their_marks` (rdg-chart).
 Example: `scatter_bubble_markets`.
+
+## 411. An arrow meets the picture, never the gap over its name (2026-12-25)
+
+A node drawn as a picture has its name under it. In `youtube_architecture` the "PUT
+segments" arrow ran straight past the side of the `video_blobs` logo and stopped 11 px
+below it, just over the name. Marketplace's `ledger` and observability's "remote write"
+did the same in the mono themes. Many more arrows ended 1 px under a tile's bottom edge.
+
+There were two causes. `ortho::remove_jogs` turns a small jog into one straight line by
+sliding an end along its face, and it allowed any place on 80 % of the node's whole box,
+name included. And the search measures a tile with its badge's overhang (50 px), so its
+lowest side port lies 1 px under the 44 px tile that is drawn.
+
+The rule now: a jog is taken out only when the end still meets the mark. On a logo or a
+marker, and on a tile's top edge, the end may slide across the drawn square
+(`style::drawn_mark`) or as far as the search puts its own ports, and no further. If one
+leg may not move, the other is tried; if neither may, the jog stays. A tile's side end is
+lifted onto the tile on the finished drawing, by the pass that clears badges
+(`spread::slide_off_badges`): 2 px over the bottom edge, or 1 where a neighbour is close.
+That pass runs after every layout has been judged, so it changes no layout.
+
+Ends in the gap or beside the mark, over 100 graph examples: light 19 to 0, mono-light 23
+to 2. Crossings stay at 197 and 196. Bends go from 984 to 985 and from 986 to 989. Close
+parallels stay at 14 and 11. One drawing is laid out afresh in light (youtube) and two in
+mono (youtube, observability); the others move an end and its label by a few pixels.
+Youtube's titles bet flips with it, from wide to tight by one point (3799 against 3800),
+so the guard of section 65 moved to `custom_style` (tight 676 against wide 635).
+
+Limits. Two ends in `ml_training_pipeline`, mono, stay 1 to 2 px under their tiles: each
+is a straight arrow whose other end cannot follow. Bounding a tile's sides in
+`remove_jogs` as well was tried: it re-routed observability in light, from 3 crossings to
+5, to gain 1 px. Ends under a caption on the bottom face are as before (sections 57, 112).
+
+Tests: `a_jog_is_not_removed_onto_the_gap_under_a_logo` and
+`an_arrow_end_just_under_a_tile_slides_up_onto_it` (rdg-render-core). Example:
+`youtube_architecture`.

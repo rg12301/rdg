@@ -515,12 +515,13 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
 }
 
 /// The tight-titles bet is settled on the drawings the reader sees, compacted and
-/// finished (docs section 65): on youtube_architecture the uncompacted drawings rated
-/// tight better (3876 against 3947), the finished ones rate wide better (3803 against
-/// 3780), so the default render is the wide one.
+/// finished (docs section 65): on custom_style the uncompacted drawings rate tight
+/// better (703 against 753), and so do the compacted ones before finishing (702 against
+/// 753); the finished ones rate wide better (676 against 635), so the default render is
+/// the wide one.
 #[test]
 fn test_the_titles_bet_judges_the_finished_drawings() {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/youtube_architecture/youtube_architecture.yaml");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/custom_style/custom_style.yaml");
     let render = |titles: Option<&str>| {
         let mut cmd = Command::new(bin());
         if let Some(t) = titles {

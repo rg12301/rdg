@@ -2201,6 +2201,24 @@ fn face_frac(nl: &NodeLayout, side: Side, p: Pt) -> f64 {
     }
 }
 
+/// The stretch of face `side`, in page coordinates, a port may slide along to take out
+/// a jog: a logo's drawn square (smaller than its halo) or a tile's top edge, widened to
+/// the search's own pins, so the end keeps meeting the mark and not the caption under
+/// it; 80 % of any other face. A tile's side end is lifted onto the tile on the finished
+/// drawing instead (`spread::slide_off_badges`), so that no layout bet turns on it.
+fn slide_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
+    let (start, len) = if matches!(side, Side::Top | Side::Bottom) { (nl.x, nl.width) } else { (nl.y, nl.height) };
+    let nd = &compiled.graph[n];
+    match crate::style::drawn_mark(nd, nl, tokens) {
+        Some((x, y, size)) if side == Side::Top || (side != Side::Bottom && nd.shape.as_deref() != Some("tile")) => {
+            let at = if side == Side::Top { x } else { y };
+            let (lo, hi) = port_range(&crate::style::outline_of(nd, tokens), side, nl);
+            ((start + lo * len).min(at), (start + hi * len).max(at + size))
+        }
+        _ => (start + 0.1 * len, start + 0.9 * len),
+    }
+}
+
 /// Removes jogs — interior segments shorter than `min_jog`, i.e. two parallel legs a few
 /// pixels apart joined by a stub — by moving one leg onto the other's line: an interior
 /// leg only where the new line is clear of obstacles and hugs no group border the old
@@ -2258,8 +2276,8 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
                 if is_port_leg {
                     let (pin, port) = if leg_start == 0 { (&paths[pi].2, cand[0]) } else { (&paths[pi].3, cand[n - 1]) };
                     let nl = &layout.positions[&pin.node];
-                    let f = face_frac(nl, pin.side, port);
-                    if !(0.1..=0.9).contains(&f) || !crate::lineup::on_bound_place(compiled, paths[pi].0, pin.node, pin.side, nl, port.1, tokens) {
+                    let (lo, hi) = slide_range(compiled, pin.node, pin.side, nl, tokens);
+                    if target < lo - 1e-6 || target > hi + 1e-6 || !crate::lineup::on_bound_place(compiled, paths[pi].0, pin.node, pin.side, nl, port.1, tokens) {
                         continue;
                     }
                     let ends = if pin.room > 0.0 { 1 + paths.iter().enumerate().filter(|(qi, _)| *qi != pi).flat_map(|(_, (_, _, s, d))| [s, d]).filter(|pp| pp.node == pin.node && pp.side == pin.side).count() } else { 0 };
@@ -2449,6 +2467,21 @@ mod tests {
         let borders = [((70.0, 0.0), (70.0, 300.0))];
         remove_jogs(&mut paths, &[], &borders, &c, &l, &DesignTokens::default(), 16.0, 22.5);
         assert_eq!(paths[0].1, vec![(50.0, 0.0), (50.0, 60.0), (98.0, 60.0), (98.0, 200.0), (150.0, 200.0)]);
+    }
+
+    #[test]
+    fn a_jog_is_not_removed_onto_the_gap_under_a_logo() {
+        // An arrow with a 15px jog into the logo b, drawn at y 108..156 over its name:
+        // straight at y=165 it would end under the logo, so it runs straight at y=150.
+        let (mut c, mut l) = layout_of(&[("a", 0.0, 135.0), ("b", 300.0, 100.0)], &[("a", "b")]);
+        let (e, s, d) = (c.edge_order[0], c.node_map["a"], c.node_map["b"]);
+        c.graph[d].shape = Some("icon".into());
+        l.positions.insert(d, NodeLayout { x: 300.0, y: 100.0, width: 80.0, height: 100.0 });
+        let src = Pin { node: s, side: Side::Right, port: (120.0, 165.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let dst = Pin { node: d, side: Side::Left, port: (300.0, 150.0), grid: (0, 0), cost: 0.0, room: 0.0 };
+        let mut paths = vec![(e, vec![(120.0, 165.0), (210.0, 165.0), (210.0, 150.0), (300.0, 150.0)], src, dst)];
+        remove_jogs(&mut paths, &[], &[], &c, &l, &DesignTokens::default(), 16.0, 22.5);
+        assert_eq!(paths[0].1, vec![(120.0, 150.0), (300.0, 150.0)]);
     }
 
     #[test]

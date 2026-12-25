@@ -70,6 +70,19 @@ pub fn tile_badge(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens:
     })
 }
 
+/// The square a captioned node draws above its caption (top-left corner and size): a
+/// logo inside its halo, a tile without its badge's overhang, a marker whole. `None` for
+/// a node whose text sits inside its shape.
+pub fn drawn_mark(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &rdg_layout::DesignTokens) -> Option<(f64, f64, f64)> {
+    let mark = rdg_layout::caption_mark(nd, tokens)?;
+    let (size, top) = match nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) {
+        Some("icon") => (tokens.icon_node_size, (mark - tokens.icon_node_size) / 2.0),
+        Some("tile") => (tokens.tile_size, 0.0),
+        _ => (mark, 0.0),
+    };
+    Some((nl.x + (nl.width - size) / 2.0, nl.y + top, size))
+}
+
 /// Shape of a [`Outline::Captioned`] mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkShape {

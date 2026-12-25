@@ -895,8 +895,9 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
 /// mark's top (the corner, as in [`slide_corner_ends`]), within the leg's range, a pitch
 /// from the other ends on the faces it reaches, and only when the move is clear
 /// ([`clear_move`]); otherwise the end stays. A straight arrow between two side faces
-/// slides with both its ends. Runs on the chosen drawing alone, after every bet is
-/// settled, so it decides nothing (docs section 131).
+/// slides with both its ends. A side end on or under the bottom edge of the mark drawn
+/// above a caption slides up onto it the same way (docs section 411). Runs on the chosen
+/// drawing alone, after every bet is settled, so it decides nothing (docs section 131).
 pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
     // Air kept from the disc, and half an arrowhead (7 px across).
     const AIR: f64 = 2.0;
@@ -911,16 +912,19 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
         .iter()
         .filter_map(|(n, nl)| crate::style::tile_badge(&compiled.graph[*n], nl, tokens).map(|d| (*n, d, nl.x + (nl.width + tokens.tile_mark()) / 2.0)))
         .collect();
-    if badges.is_empty() {
-        return;
-    }
     badges.sort_by_key(|(n, ..)| *n);
     // The disc a port's end would stand in (`at` along its face), if any.
     let disc_at = |port: Port, at: f64| {
         badges.iter().find(|(b, ..)| *b == port.node && port.side == Side::Right).map(|&(_, d, face)| (d, face)).filter(|&((cx, cy, r), face)| (face - cx).hypot(at - cy) <= r + AIR)
     };
+    // The bottom edge of the mark drawn above a caption, when a side end at `at` stands
+    // on it or under it: the outline the search pins ports to is a tile and its badge.
+    let under = |port: Port, at: f64| {
+        let (_, y, size) = crate::style::drawn_mark(&compiled.graph[port.node], &layout.positions[&port.node], tokens).filter(|_| matches!(port.side, Side::Left | Side::Right))?;
+        Some(y + size).filter(|&bottom| at > bottom - 1.0)
+    };
     let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
-    if !ends.ports.iter().flatten().any(|p| disc_at(*p, p.at).is_some()) {
+    if !ends.ports.iter().flatten().any(|p| disc_at(*p, p.at).is_some() || under(*p, p.at).is_some()) {
         return;
     }
     let mp = min_parallel(tokens);
@@ -939,7 +943,14 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
             continue;
         }
         let port = ends.ports[l.path][which];
-        let Some(((cx, cy, r), face)) = disc_at(port, port.at) else { continue };
+        // Clear of the badge, else at least on the mark: 2 px over its bottom edge, or 1.
+        let keep = |r: f64| r + 0.5 + AIR;
+        let off_disc = disc_at(port, port.at).map(|((cx, cy, r), face)| cy - (keep(r).powi(2) - (face - cx).powi(2)).max(0.0).sqrt() - HALF_HEAD);
+        let bottom = under(port, port.at);
+        let goals = [off_disc.map(|y| (y, true)), bottom.map(|y| (y - AIR, false)), bottom.map(|y| (y - 1.0, false))];
+        if goals.iter().all(Option::is_none) {
+            continue;
+        }
         // A straight arrow between two side faces is one leg: it slides with both its
         // ends, within both faces' ranges.
         let both = n == 2 && plan.start.is_none() && plan.junction.is_none() && ends.ports[l.path].iter().all(|p| matches!(p.side, Side::Left | Side::Right));
@@ -950,10 +961,7 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
             l.range
         };
         let moved: &[usize] = if both { &[0, 1] } else { std::slice::from_ref(&which) };
-        let keep = r + 0.5 + AIR;
-        let top = cy - (keep * keep - (face - cx).powi(2)).max(0.0).sqrt() - HALF_HEAD;
         let corner = moved.iter().map(|&w| layout.positions[&ends.ports[l.path][w].node].y + ends.pitch[l.path][w]).fold(range.0, f64::max);
-        let (lo, mut want) = (corner.ceil(), top.min(range.1).floor());
         // A pitch from every other end on the faces the move reaches.
         let crowded = |want: f64, ends: &Ends| {
             moved.iter().any(|&w| {
@@ -961,11 +969,17 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
                 ends.ports.iter().enumerate().filter(|(pj, _)| *pj != l.path).flat_map(|(_, ps)| ps.iter()).any(|o| o.node == me.node && o.side == me.side && (o.at - want).abs() < pitch - 0.5)
             })
         };
-        while want >= lo {
+        // Each goal, then every pixel above it up to the corner.
+        let tries = goals.into_iter().flatten().flat_map(|(top, off_disc)| {
+            let first = top.min(range.1).floor();
+            (0..=(first - corner.ceil()).max(-1.0) as i32).map(move |k| (first - f64::from(k), off_disc))
+        });
+        for (want, off_disc) in tries {
+            // An end under its mark takes the closest lane `close_pairs` calls clear.
+            let lane = if off_disc { pitch } else { pitch - 1.0 };
             if !crowded(want, &ends)
-                && let Some(new_pts) = clear_move(&paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, pitch, mp)
-                && disc_at(ends.ports[l.path][0], new_pts[0].1).is_none()
-                && disc_at(ends.ports[l.path][1], new_pts[new_pts.len() - 1].1).is_none()
+                && let Some(new_pts) = clear_move(&paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, lane, mp)
+                && [(0, new_pts[0].1), (1, new_pts[new_pts.len() - 1].1)].iter().all(|&(w, y)| under(ends.ports[l.path][w], y).is_none() && !(off_disc && disc_at(ends.ports[l.path][w], y).is_some()))
             {
                 if debug {
                     eprintln!("badge: path {} leg {} y {:.0} -> {want:.0}", l.path, l.k, l.at);
@@ -978,7 +992,6 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
                 moved_any = true;
                 break;
             }
-            want -= 1.0;
         }
     }
     if moved_any {
@@ -1289,6 +1302,42 @@ mod tests {
         let ls = legs(&paths2, Some(&ends), true, 6.0, 12.0);
         let first = ls.iter().find(|l| l.path == 0 && l.k == 0).unwrap();
         assert_eq!(first.range, (-30.0, 8.0));
+    }
+
+    #[test]
+    fn an_arrow_end_just_under_a_tile_slides_up_onto_it() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The 44 px tile of b spans y 100..144; the arrow enters its left face at 145,
+        // the lowest port of a tile measured with its badge's overhang.
+        let payload = DiagramPayload {
+            nodes: ["a", "b"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        compiled.graph[b].shape = Some("tile".into());
+        let positions = HashMap::from_iter([(a, rdg_layout::NodeLayout { x: 0.0, y: 0.0, width: 120.0, height: 60.0 }), (b, rdg_layout::NodeLayout { x: 300.0, y: 100.0, width: 60.0, height: 70.0 })]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: Side::Right,
+            dst_side: Side::Left,
+            exit_port: 0.5,
+            entry_port: 45.0 / 70.0,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(200.0, 30.0), (200.0, 145.0)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let y = 100.0 + plans[&edge].entry_port * 70.0;
+        assert!((y - 142.0).abs() < 0.6, "the arrow enters at y {y:.1}, the tile ends at 144");
+        assert!((plans[&edge].waypoints[1].1 - y).abs() < 0.6, "{:?}", plans[&edge].waypoints);
     }
 
     #[test]
