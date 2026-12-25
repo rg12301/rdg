@@ -956,8 +956,9 @@ fn node_text(
         let mut cx = cx;
         if let (0, Some((key, n))) = (i, inline_icon) {
             let spans = parse_inline_spans(&pl.text);
-            let chars = |code_only: bool| spans.iter().filter(|s| !code_only || s.style.is_code).map(|s| s.text.chars().count()).sum();
-            let text_w = tokens.text_width(chars(false), chars(true), size);
+            let (code, prose): (Vec<_>, Vec<_>) = spans.iter().partition(|s| s.style.is_code);
+            let prose: String = prose.iter().map(|s| s.text.as_str()).collect();
+            let text_w = tokens.mixed_width(&prose, code.iter().map(|s| s.text.chars().count()).sum(), size, !pl.is_subtitle && theme.node.title_bold);
             let (s, gap) = (tokens.icon_size, tokens.icon_reserve - tokens.icon_size);
             let x0 = cx - (s + gap + text_w) / 2.0;
             if let Some(plate) = theme.icon.backdrop.as_ref().filter(|_| !rdg_icons::is_glyph(key)) {
@@ -1099,7 +1100,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
     let f = &theme.font;
     text_el(
         w,
-        &[("x", f1(align.line_x(x0, block_w, legend_heading_width(theme)))), ("y", f1(y0 + tokens.line_height(f.group_title_size) * 0.8)), ("font-size", format!("{}", f.group_title_size)), ("font-weight", "bold".into()), ("fill", theme.text.primary.clone())],
+        &[("x", f1(align.line_x(x0, block_w, legend_heading_width(theme, tokens)))), ("y", f1(y0 + tokens.line_height(f.group_title_size) * 0.8)), ("font-size", format!("{}", f.group_title_size)), ("font-weight", "bold".into()), ("fill", theme.text.primary.clone())],
         "Legend",
     )?;
     let row_h = f.edge_label_size * 1.35 + 10.0;

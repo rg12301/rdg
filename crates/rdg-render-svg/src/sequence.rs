@@ -146,14 +146,13 @@ pub fn render_sequence_svg(
     // Fragments (outer first) and dividers: the frame of the script, one layer.
     layer(&mut w, "rdg-frames")?;
     let lbl = f.edge_label_size;
-    let cw = tokens.char_width(lbl);
     for fr in &seq.fragments {
         if on {
             open(&mut w, "g", &[("class", "rdg-fragment".into())])?;
         }
         let fs = &st.fragment;
         el(&mut w, "rect", &[("x", f1(fr.x)), ("y", f1(fr.y)), ("width", f1(fr.w)), ("height", f1(fr.h)), ("fill", "none".into()), ("stroke", fs.stroke.clone()), ("stroke-width", f1(fs.width))])?;
-        let tab_w = fr.kind.chars().count() as f64 * cw + tokens.px(2.0);
+        let tab_w = tokens.text_width(&fr.kind, lbl, true) + tokens.px(2.0);
         let notch = (fr.tab_h * 0.35).min(6.0);
         el(
             &mut w,
@@ -242,14 +241,14 @@ pub fn render_sequence_svg(
         layer(&mut w, "rdg-frames rdg-guards")?;
         for d in pills {
             let ds = &st.divider;
-            let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
+            let tw = tokens.text_width(&d.label, lbl, false) + tokens.px(2.0);
             let cx = (seq.min_x + seq.max_x) / 2.0;
             el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(d.y)), ("width", f1(tw)), ("height", f1(lh)), ("rx", f1(lh / 2.0)), ("fill", bg.clone()), ("stroke", ds.color.clone()), ("stroke-width", f1(ds.width))])?;
             text_el(&mut w, &[("x", f1(cx)), ("y", f1(d.y + lh / 2.0 + lbl * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{lbl}")), ("fill", theme.text.muted.clone())], &d.label)?;
         }
         for (g, x, baseline) in guards {
             let text = format!("[{g}]");
-            let tw = text.chars().count() as f64 * cw;
+            let tw = tokens.text_width(&text, lbl, false);
             let top = baseline - lbl * 0.35 - lh / 2.0;
             el(&mut w, "rect", &[("x", f1(x - MESSAGE_LABEL_PAD / 2.0)), ("y", f1(top)), ("width", f1(tw + MESSAGE_LABEL_PAD)), ("height", f1(lh)), ("fill", theme.edge_label.background.clone())])?;
             text_el(&mut w, &[("x", f1(x)), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("fill", st.fragment.guard_color.clone())], &text)?;
@@ -306,7 +305,7 @@ pub fn render_sequence_svg(
             let cx = msg.label_x;
             let n = lines.len() as f64;
             // A backdrop so lifelines the label crosses don't strike through it.
-            let tw = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw + MESSAGE_LABEL_PAD;
+            let tw = tokens.widest(&lines, lbl, false) + MESSAGE_LABEL_PAD;
             if tw > MESSAGE_LABEL_PAD {
                 el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(msg.y - tokens.px(0.5) - n * lh)), ("width", f1(tw)), ("height", f1(n * lh)), ("fill", theme.edge_label.background.clone())])?;
             }

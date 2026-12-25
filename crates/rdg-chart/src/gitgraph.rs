@@ -298,7 +298,7 @@ impl Label {
         let g = &ctx.theme.chart.gitgraph;
         let c = &h.commits[i];
         let pill = |text: &str, fill: String, bold: bool, color: &str| {
-            let w = ctx.text_width(text, g.pill_size) + 2.0 * g.pill_pad_x;
+            let w = ctx.tokens.text_width(text, g.pill_size, bold) + 2.0 * g.pill_pad_x;
             Piece { text: text.into(), size: g.pill_size, bold, color: color.into(), pill: Some(fill), w, h: ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y }
         };
         let words = |text: &str, color: &str| Piece { text: text.into(), size: g.label_size, bold: false, color: color.into(), pill: None, w: ctx.text_width(text, g.label_size), h: ctx.line_height(g.label_size) };

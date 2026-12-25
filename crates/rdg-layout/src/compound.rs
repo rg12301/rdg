@@ -1101,15 +1101,16 @@ fn gutters_for_through(spans: &[(f64, f64)], bordered: &[bool], through: &[f64],
 /// Size of an edge label as the annotation pass will draw it: a long one-line label is
 /// wrapped onto two lines (see `edge_label_wrap_chars`).
 fn label_box(label: &str, tokens: &crate::DesignTokens) -> (f64, f64) {
+    let font = tokens.edge_label_font_size;
     let mut lines = label.lines().count().max(1);
-    let mut longest = label.lines().map(|l| l.chars().count()).max().unwrap_or(0);
+    let longest = label.lines().map(|l| l.chars().count()).max().unwrap_or(0);
+    let mut w = tokens.widest(label.lines(), font, false);
     if lines == 1 && longest > tokens.edge_label_wrap_chars {
         let longest_word = label.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0);
-        longest = longest.div_ceil(2).max(longest_word) + 2;
+        w = (longest.div_ceil(2).max(longest_word) + 2) as f64 * tokens.char_width(font);
         lines = 2;
     }
-    let font = tokens.edge_label_font_size;
-    (longest as f64 * tokens.char_width(font), lines as f64 * tokens.line_height(font) + 2.0)
+    (w, lines as f64 * tokens.line_height(font) + 2.0)
 }
 
 /// Weighted isotonic placement of boxes in a fixed left-to-right order: minimises

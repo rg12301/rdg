@@ -250,7 +250,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         };
         let s = style(depth);
         let lines = wrap(ctx, &node.label, s.size, m.wrap_width);
-        let text_w = lines.iter().map(|l| ctx.text_width(l, s.size)).fold(0.0, f64::max);
+        let text_w = ctx.tokens.widest(&lines, s.size, s.bold);
         let text_h = lines.len() as f64 * ctx.line_height(s.size);
         let h = if depth >= 2 { text_h + s.padding_y } else { text_h + 2.0 * s.padding_y };
         topics.push(Topic { lines, depth, parent, children: Vec::new(), branch, color: color.clone(), side: 1.0, w: text_w + 2.0 * s.padding_x, h, rel: 0.0, x: 0.0, y: 0.0 });

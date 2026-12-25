@@ -80,6 +80,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the labels each drawing has to set beside their arrows or on a leader. It shows in
     `youtube_architecture`, which keeps the wider layout where "PUT segments" and "PUT
     thumbnail" sit on their own lines; docs section 412.
+  - *Text in a proportional font is measured by its letters*: in the `classic` theme a label's
+    plate now fits its word, a logo stands the same distance from every title, and legend gaps
+    are even, in diagrams and charts alike. Custom themes with a proportional `font.family` get
+    the same. The monospace themes do not change; docs section 413.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -750,7 +750,7 @@ pub(crate) fn write_legend<W: std::io::Write>(
         )
     };
     let head_h = tokens.line_height(f.group_title_size);
-    let head_w = rdg_render_core::look::legend_heading_width(theme) + 4.0;
+    let head_w = rdg_render_core::look::legend_heading_width(theme, tokens) + 4.0;
     write_vertex(w, "legend_title", "Legend", &text_style(f.group_title_size, &theme.text.primary, true), (align.line_x(x0, block_w, head_w), y0, head_w, head_h))?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;

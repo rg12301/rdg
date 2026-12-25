@@ -36,9 +36,14 @@ impl<'a> Ctx<'a> {
         Ctx { theme, tokens }
     }
 
-    /// Estimated width of `s` at `size` (characters × size × the theme's width ratio).
+    /// Width of `s` at `size` in the theme's family, regular weight.
     pub fn text_width(&self, s: &str, size: f64) -> f64 {
-        s.chars().count() as f64 * self.tokens.char_width(size)
+        self.tokens.text_width(s, size, false)
+    }
+
+    /// Width of `s` at `size` in bold.
+    pub fn bold_width(&self, s: &str, size: f64) -> f64 {
+        self.tokens.text_width(s, size, true)
     }
 
     pub fn line_height(&self, size: f64) -> f64 {
@@ -57,7 +62,7 @@ impl<'a> Ctx<'a> {
             bold,
             color: color.to_string(),
             rotate: 0.0,
-            width: self.text_width(s, size),
+            width: self.tokens.text_width(s, size, bold),
             height: self.line_height(size),
         })
     }
@@ -137,11 +142,11 @@ fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>
     let mut items = Vec::new();
     let mut push = |role, series, shape| items.push(Item { role, series, name: None, datum: None, shape });
     let title_lines: Vec<&str> = h.title.map(|t| t.lines().collect()).unwrap_or_default();
-    let title_w = title_lines.iter().map(|l| ctx.text_width(l, f.title_size)).fold(0.0, f64::max);
+    let title_w = title_lines.iter().map(|l| ctx.bold_width(l, f.title_size)).fold(0.0, f64::max);
     let avail = width.max(title_w);
     let dcw = ctx.tokens.char_width(f.description_size);
     let description: Vec<String> = match h.description {
-        Some(d) if d.chars().count() as f64 * dcw > avail => wrap_label(d, ((avail / dcw) as usize).max(24)),
+        Some(d) if ctx.text_width(d, f.description_size) > avail => wrap_label(d, ((avail / dcw) as usize).max(24)),
         Some(d) => d.lines().map(str::to_string).collect(),
         None => Vec::new(),
     };

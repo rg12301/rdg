@@ -112,8 +112,8 @@ pub struct SequenceFrame {
 
 pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &SequenceLayoutInfo, theme: &Theme, tokens: &DesignTokens) -> SequenceFrame {
     let f = &theme.font;
-    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
-    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
+    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + tokens.text_width(t, f.title_size, true));
+    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + tokens.text_width(d, f.description_size, false));
     let mut canvas_w = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
     // Under the lifelines, or under the heads repeated at their feet.
     let bottom = seq.foot.iter().map(|(_, nl)| nl.y + nl.height).fold(seq.lifeline_bottom_y, f64::max);
@@ -181,9 +181,8 @@ pub fn separation(tokens: &DesignTokens) -> f64 {
 /// Title block shapes to try: the description on one line, then wrapped narrower.
 fn title_shapes(title: &str, description: Option<&str>, theme: &Theme, tokens: &DesignTokens) -> Vec<TitleBlock> {
     let f = &theme.font;
-    let (tcw, dcw) = (tokens.char_width(f.title_size), tokens.char_width(f.description_size));
     let title_lines: Vec<String> = title.lines().map(str::to_string).collect();
-    let title_w = title_lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * tcw;
+    let title_w = tokens.widest(&title_lines, f.title_size, true);
     let (title_lh, description_lh) = (tokens.line_height(f.title_size), tokens.line_height(f.description_size));
     let gap = tokens.px(0.25);
     let mut out = Vec::new();
@@ -191,7 +190,7 @@ fn title_shapes(title: &str, description: Option<&str>, theme: &Theme, tokens: &
         Some(d) => {
             let n = d.chars().count();
             // One line; as wide as the title; then progressively narrower columns.
-            let at_title = ((title_w / dcw) as usize).max(24);
+            let at_title = ((title_w / tokens.char_width(f.description_size)) as usize).max(24);
             let mut ws = vec![None, Some(at_title), Some(60), Some(44), Some(32)];
             ws.retain(|w| w.is_none_or(|w| w < n));
             ws.dedup();
@@ -205,7 +204,7 @@ fn title_shapes(title: &str, description: Option<&str>, theme: &Theme, tokens: &
             (Some(d), None) => d.lines().map(str::to_string).collect(),
             (None, _) => Vec::new(),
         };
-        let desc_w = description_lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * dcw;
+        let desc_w = tokens.widest(&description_lines, f.description_size, false);
         let h = title_lines.len() as f64 * title_lh + if description_lines.is_empty() { 0.0 } else { gap + description_lines.len() as f64 * description_lh };
         out.push(TitleBlock {
             x: 0.0,

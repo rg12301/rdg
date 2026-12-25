@@ -63,8 +63,7 @@ pub fn title_text_width(group: &GroupDef, tokens: &DesignTokens, wrapped: bool) 
     let font = tokens.group_title_font_size;
     let (icon, gap) = group_icon_size(tokens);
     let icon_w = if group.resolved_icon().is_some() { icon + gap } else { 0.0 };
-    let longest = group_title_lines(group, tokens, wrapped).iter().map(|l| l.chars().count()).max().unwrap_or(0);
-    longest as f64 * tokens.char_width(font) + icon_w
+    tokens.widest(group_title_lines(group, tokens, wrapped), font, true) + icon_w
 }
 
 /// The narrowest a group's box may be: its title, inset on both sides.

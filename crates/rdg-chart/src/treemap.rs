@@ -415,7 +415,7 @@ impl Draw<'_, '_> {
         let fill = if depth == 1 { color.clone() } else { tint(color, &self.background, tm.inner_tint) };
         let ink = self.ctx.ink_on(&fill).to_string();
         let lh = self.ctx.line_height(tm.header_size);
-        let fits = self.ctx.text_width(c.label, tm.header_size) + 2.0 * tm.padding <= b.w() && lh <= tm.header;
+        let fits = self.ctx.bold_width(c.label, tm.header_size) + 2.0 * tm.padding <= b.w() && lh <= tm.header;
         let lines = if fits { vec![self.line(b.x0 + tm.padding, b.y0 + (tm.header - lh) / 2.0, c.label, tm.header_size, true, &ink)] } else { Vec::new() };
         if !fits && depth == 1 {
             self.unnamed.push(c.slot);

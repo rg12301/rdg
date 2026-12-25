@@ -189,9 +189,7 @@ impl SequenceLayoutInfo {
 
 /// Font metrics used throughout.
 struct Metrics {
-    lbl_cw: f64,
     lbl_lh: f64,
-    note_cw: f64,
     note_lh: f64,
     bar_w: f64,
 }
@@ -199,9 +197,7 @@ struct Metrics {
 impl Metrics {
     fn new(t: &DesignTokens) -> Self {
         Self {
-            lbl_cw: t.char_width(t.edge_label_font_size),
             lbl_lh: t.line_height(t.edge_label_font_size),
-            note_cw: t.char_width(t.detail_font_size),
             note_lh: t.line_height(t.detail_font_size),
             bar_w: t.seq_activation_width,
         }
@@ -224,8 +220,19 @@ pub fn message_label_lines(compiled: &CompiledGraph, e: EdgeIndex) -> Vec<String
 /// Padding of a message label's backdrop beyond its widest line (renderers draw it).
 pub const MESSAGE_LABEL_PAD: f64 = 4.0;
 
-fn text_w(lines: &[String], cw: f64) -> f64 {
-    lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw
+/// Width of a message's label lines.
+fn label_text_w(lines: &[String], t: &DesignTokens) -> f64 {
+    t.widest(lines, t.edge_label_font_size, false)
+}
+
+/// Width of a fragment's keyword in its tab.
+fn keyword_w(kind: &str, t: &DesignTokens) -> f64 {
+    t.text_width(kind, t.edge_label_font_size, true)
+}
+
+/// Width of a fragment's guard, in the brackets it is drawn with.
+fn guard_w(guard: &str, t: &DesignTokens) -> f64 {
+    t.text_width(&format!("[{guard}]"), t.edge_label_font_size, false)
 }
 
 /// A note's wrapped lines and box size.
@@ -241,18 +248,18 @@ fn note_box(text: &str, kind: &str, t: &DesignTokens, m: &Metrics) -> (Vec<Strin
     if let Some(first) = lines.first_mut() {
         first.insert_str(0, mark);
     }
-    let w = text_w(&lines, m.note_cw) + t.px(2.0);
+    let w = t.widest(&lines, t.detail_font_size, false) + t.px(2.0);
     let h = lines.len() as f64 * m.note_lh + t.px(1.5);
     (lines, w.max(t.px(6.0)), h)
 }
 
 /// Width a fragment's header needs: the keyword tab plus the widest guard.
-fn fragment_header_w(kind: &str, sections: &[(Option<String>, Vec<SeqItem>)], t: &DesignTokens, m: &Metrics) -> f64 {
-    let tab = kind.chars().count() as f64 * m.lbl_cw + t.px(2.5);
+fn fragment_header_w(kind: &str, sections: &[(Option<String>, Vec<SeqItem>)], t: &DesignTokens) -> f64 {
+    let tab = keyword_w(kind, t) + t.px(2.5);
     let guard = sections
         .iter()
         .filter_map(|(g, _)| g.as_ref())
-        .map(|g| (g.chars().count() + 2) as f64 * m.lbl_cw)
+        .map(|g| guard_w(g, t))
         .fold(0.0, f64::max);
     tab + guard + t.px(2.0)
 }
@@ -279,7 +286,7 @@ fn participant_size(compiled: &CompiledGraph, n: NodeIndex, t: &DesignTokens) ->
     let nd = &compiled.graph[n];
     if is_actor(compiled, n) {
         let lines = node_lines(nd, t.wrap_chars_normal);
-        let w = lines.iter().map(|l| l.text.chars().count()).max().unwrap_or(0) as f64 * t.char_width(t.font_size);
+        let w = lines.iter().map(|l| t.text_width(&l.text, t.font_size, !l.is_subtitle)).fold(0.0, f64::max);
         return ((w + t.px(1.0)).max(t.px(6.0)), actor_figure_h(t) + lines.len() as f64 * t.line_height(t.font_size));
     }
     estimate_node_box(nd, nd.icon.is_some(), t.px(12.0), t.px(5.0), t)
@@ -572,7 +579,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     };
     for msg in &msgs {
         let (a, b) = (pos_of[&msg.src], pos_of[&msg.dst]);
-        let tw = text_w(&message_label_lines(compiled, msg.edge), m.lbl_cw);
+        let tw = label_text_w(&message_label_lines(compiled, msg.edge), t);
         let lw = tw + t.px(1.0);
         if a == b {
             side(&mut cons, a, true, loop_w + m.bar_w + lw + t.px(2.0));
@@ -625,7 +632,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     for (_, s) in sections {
                         walk_cons(s, pos_of, compiled, t, m, cons, side, &mut inner);
                     }
-                    let need = fragment_header_w(kind, sections, t, m);
+                    let need = fragment_header_w(kind, sections, t);
                     if let (Some(&a), Some(&b)) = (inner.iter().min(), inner.iter().max()) {
                         if a < b {
                             cons.push((a, b, need - 2.0 * t.px(1.5)));
@@ -701,7 +708,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
             let loops = msgs.iter().enumerate().filter(|(_, mm)| mm.src == mm.dst && group_of.get(&mm.src) == Some(&gi)).map(|(j, mm)| {
                 let xs = lx(mm.src);
-                attach(mm.src, j, xs + 1.0, false).max(attach(mm.dst, j, xs + 1.0, true)) + loop_w + t.px(0.75) + text_w(&message_label_lines(compiled, mm.edge), m.lbl_cw)
+                attach(mm.src, j, xs + 1.0, false).max(attach(mm.dst, j, xs + 1.0, true)) + loop_w + t.px(0.75) + label_text_w(&message_label_lines(compiled, mm.edge), t)
             });
             let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).chain(loops).fold(f64::MIN, f64::max) + group_pad;
             Some((gi, x0, x1))
@@ -803,7 +810,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     let msg = &msgs[k];
                     let lines = message_label_lines(compiled, msg.edge);
                     let label_h = lines.len() as f64 * m.lbl_lh;
-                    let label_w = text_w(&lines, m.lbl_cw);
+                    let label_w = label_text_w(&lines, t);
                     let (xs, xd) = (px_of[pos_of[&msg.src]], px_of[pos_of[&msg.dst]]);
                     if msg.src == msg.dst {
                         let loop_w = t.px(3.5);
@@ -929,9 +936,9 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     st.cursor = bottom + t.seq_message_gap;
                     // The keyword tab sits left of the outermost lifeline's activation
                     // bar, never under it.
-                    let pad = m.bar_w / 2.0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0);
+                    let pad = m.bar_w / 2.0 + keyword_w(kind, t) + t.px(3.0);
                     let (mut x0, mut x1) = inner.map_or((px_of[0] - sizes[0].0 / 2.0, px_of[px_of.len() - 1] + sizes[sizes.len() - 1].0 / 2.0), |(a, b)| (a - pad, b + pad));
-                    let mut need = fragment_header_w(kind, sections, t, m);
+                    let mut need = fragment_header_w(kind, sections, t);
                     if x1 - x0 < need {
                         let c = (x0 + x1) / 2.0;
                         (x0, x1) = (c - need / 2.0, c + need / 2.0);
@@ -950,12 +957,12 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     // in its row (a separator's row is as tall as the tab), and the header
                     // grows to hold it where it lands.
                     let mut place = |g: &str, x: f64, y: f64| {
-                        let w = (g.chars().count() + 2) as f64 * m.lbl_cw;
+                        let w = guard_w(g, t);
                         let gx = guard_x(x, w, &bars_in(st, lifeline_y0, y, y + tab_h), t.px(0.25));
                         need = need.max(gx - x0 + w + t.px(1.5));
                         gx
                     };
-                    let label_x = sections[0].0.as_deref().map_or(0.0, |g| place(g, x0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0), top));
+                    let label_x = sections[0].0.as_deref().map_or(0.0, |g| place(g, x0 + keyword_w(kind, t) + t.px(3.0), top));
                     let seps: Vec<_> = seps
                         .into_iter()
                         .map(|(sy, g)| {
@@ -1041,7 +1048,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             let bottom = msg.y - t.px(0.5);
             let top = bottom - lines.len() as f64 * m.lbl_lh;
             let near: Vec<(f64, f64, bool)> = uprights.iter().filter(|u| u.2 < bottom && u.3 > top).map(|u| (u.0, u.1, u.4)).collect();
-            label_stretch(msg.from_x, msg.to_x, text_w(&lines, m.lbl_cw) + MESSAGE_LABEL_PAD, label_clear, &near)
+            label_stretch(msg.from_x, msg.to_x, label_text_w(&lines, t) + MESSAGE_LABEL_PAD, label_clear, &near)
         })
         .collect();
 
@@ -1057,7 +1064,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     st.notes.iter().for_each(|n| see(n.x, n.x + n.w));
     st.fragments.iter().for_each(|f| see(f.x, f.x + f.w));
     for (msg, at) in st.messages.iter().zip(&label_at) {
-        let lw = text_w(&message_label_lines(compiled, msg.edge_idx), m.lbl_cw);
+        let lw = label_text_w(&message_label_lines(compiled, msg.edge_idx), t);
         if msg.is_self_call {
             see(msg.from_x, msg.from_x.max(msg.to_x) + msg.loop_w + t.px(0.75) + lw);
         } else {
@@ -1409,7 +1416,7 @@ mod tests {
         );
         let s = l.sequence_info.unwrap();
         let msg = &s.messages[1];
-        let half = (text_w(&message_label_lines(&c, msg.edge_idx), Metrics::new(&LayoutConfig::default().tokens).lbl_cw) + MESSAGE_LABEL_PAD) / 2.0;
+        let half = (label_text_w(&message_label_lines(&c, msg.edge_idx), &LayoutConfig::default().tokens) + MESSAGE_LABEL_PAD) / 2.0;
         let (x0, x1) = (msg.label_x - half, msg.label_x + half);
         assert!(x0 >= msg.from_x.min(msg.to_x) && x1 <= msg.from_x.max(msg.to_x), "inside the arrow: {x0}..{x1} {msg:?}");
         let bar = s.activations.iter().find(|a| a.node == c.node_map["b"]).expect("b's bar");
@@ -1428,8 +1435,7 @@ mod tests {
         );
         let s = l.sequence_info.unwrap();
         let f = &s.fragments[0];
-        let m = Metrics::new(&LayoutConfig::default().tokens);
-        let w = (f.label.as_deref().expect("a guard").chars().count() + 2) as f64 * m.lbl_cw;
+        let w = guard_w(f.label.as_deref().expect("a guard"), &LayoutConfig::default().tokens);
         let (x0, x1) = (f.label_x - MESSAGE_LABEL_PAD / 2.0, f.label_x + w + MESSAGE_LABEL_PAD / 2.0);
         let bar = s.activations.iter().find(|a| a.node == c.node_map["b"] && a.y0 < f.y + f.tab_h && a.y1 > f.y).expect("b's bar in the tab row");
         assert!(x0 >= bar.x + bar.width, "the guard's plate {x0}..{x1} starts past b's bar {bar:?}");

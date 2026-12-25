@@ -49,12 +49,13 @@ pub struct DesignTokens {
     /// (subtitle, group title, table field, badge) is a ratio of this one, not an
     /// independent literal — see [`DesignTokens::font_size_for`].
     pub font_size: f64,
-    /// Average glyph advance width as a fraction of font size, for a proportionally
-    /// spaced UI sans font at normal weight (Inter/Helvetica). Used to *estimate*
-    /// box width from character count before any text is actually shaped — this is
-    /// necessarily an approximation (real glyph widths vary), tuned against this
-    /// font family rather than derived from first principles.
+    /// Average glyph advance width as a fraction of font size: every glyph's in a
+    /// monospace family, and what turns a width into a character limit in any family.
+    /// A string's own width is [`DesignTokens::text_width`].
     pub char_width_ratio: f64,
+    /// The theme's family is proportional: a string is as wide as its own glyphs (docs
+    /// section 413). Set from the theme's font stack.
+    pub proportional: bool,
     /// Line height as a multiple of font size.
     pub line_height_ratio: f64,
     /// Max characters per wrapped line for diamond/rhombus shapes (narrower than
@@ -300,6 +301,7 @@ impl Default for DesignTokens {
         Self {
             font_size: 12.0,
             char_width_ratio: 0.6,
+            proportional: false,
             line_height_ratio: 1.35,
             wrap_chars_diamond: 14,
             wrap_chars_normal: 22,
@@ -380,10 +382,8 @@ impl Default for DesignTokens {
 }
 
 impl DesignTokens {
-    /// Estimated advance width of one character at `font_size`, in pixels — the
-    /// single proportional replacement for what used to be five unrelated
-    /// "pixels-per-character" literals (6.2, 6.5, 7.0, 7.5, 8.5) scattered across the
-    /// sizing and rendering code, one per call site that happened to need it.
+    /// Average advance of one character at `font_size`, in pixels: for character limits,
+    /// not for the width of a string (see [`Self::text_width`]).
     pub fn char_width(&self, font_size: f64) -> f64 {
         font_size * self.char_width_ratio
     }
@@ -394,9 +394,31 @@ impl DesignTokens {
         font_size * CODE_ADVANCE_RATIO
     }
 
-    /// Width of a line of `chars` characters, `code_chars` of them in the code font.
-    pub fn text_width(&self, chars: usize, code_chars: usize, font_size: f64) -> f64 {
-        chars as f64 * self.char_width(font_size) + code_chars as f64 * (self.code_char_width(font_size) - self.char_width(font_size))
+    /// Width of `text` drawn at `font_size` in the theme's family: its glyphs' own advances
+    /// in a proportional family, characters times one advance in a monospace one.
+    pub fn text_width(&self, text: &str, font_size: f64, bold: bool) -> f64 {
+        if self.proportional {
+            // A theme that states a wider average than Helvetica's keeps its extra room.
+            crate::advances::em_width(text, bold) * font_size * (self.char_width_ratio / crate::advances::AVERAGE)
+        } else {
+            text.chars().count() as f64 * self.char_width(font_size)
+        }
+    }
+
+    /// The widest of `lines`; see [`Self::text_width`].
+    pub fn widest<S: AsRef<str>>(&self, lines: impl IntoIterator<Item = S>, font_size: f64, bold: bool) -> f64 {
+        lines.into_iter().map(|l| self.text_width(l.as_ref(), font_size, bold)).fold(0.0, f64::max)
+    }
+
+    /// Width of a line of `prose` in the theme's family and `code_chars` characters in the
+    /// code font.
+    pub fn mixed_width(&self, prose: &str, code_chars: usize, font_size: f64, bold: bool) -> f64 {
+        if self.proportional {
+            self.text_width(prose, font_size, bold) + code_chars as f64 * self.code_char_width(font_size)
+        } else {
+            let chars = prose.chars().count() + code_chars;
+            chars as f64 * self.char_width(font_size) + code_chars as f64 * (self.code_char_width(font_size) - self.char_width(font_size))
+        }
     }
 
     /// Line height at `font_size`, in pixels.

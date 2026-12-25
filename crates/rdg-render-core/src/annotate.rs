@@ -150,7 +150,7 @@ fn wrapped_in_three(text: &str) -> Option<String> {
 /// the text beyond that (`16a`, `3.1`).
 pub fn badge_size(step: &str, tokens: &DesignTokens) -> (f64, f64) {
     let d = 2.0 * tokens.badge_radius;
-    let text_w = step.chars().count() as f64 * tokens.char_width(tokens.badge_font_size) + tokens.badge_radius;
+    let text_w = tokens.text_width(step, tokens.badge_font_size, true) + tokens.badge_radius;
     (d.max(text_w.ceil()), d)
 }
 
@@ -1206,10 +1206,10 @@ fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &
     let lines = rdg_layout::node_lines(nd, t.wrap_chars_normal);
     let lines = lines.iter().filter(|l| !l.text.trim().is_empty());
     let font = |l: &rdg_layout::LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
-    let mut w = lines.clone().map(|l| rdg_layout::line_width(&l.text, font(l), &t)).fold(0.0, f64::max);
+    let mut w = lines.clone().map(|l| rdg_layout::line_width(&l.text, font(l), !l.is_subtitle, &t)).fold(0.0, f64::max);
     let mut h: f64 = lines.map(|l| t.line_height(font(l))).sum();
     if let Some(tech) = nd.technology.as_deref().filter(|tech| !nd.label.contains(tech)) {
-        w = w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
+        w = w.max(t.text_width(&format!("[{tech}]"), t.detail_font_size, false));
         h += t.line_height(t.detail_font_size);
     }
     (h > 0.0).then(|| (nl.x + (nl.width - w) / 2.0, nl.y + mark + rdg_layout::caption_gap(&t), w, h))

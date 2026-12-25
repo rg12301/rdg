@@ -3,6 +3,7 @@
 //! A deterministic, pure-Rust layered layout: topological ranking, barycentric
 //! crossing minimisation, and a compound 2D grid placement for visual groups.
 
+mod advances;
 mod compound;
 mod fold;
 mod fcose;
@@ -461,10 +462,10 @@ pub fn caption_gap(tokens: &DesignTokens) -> f64 {
 fn caption_text_size(data: &rdg_graph::NodeData, t: &DesignTokens) -> (f64, f64) {
     let lines: Vec<LabelLine> = node_lines(data, t.wrap_chars_normal).into_iter().filter(|l| !l.text.trim().is_empty()).collect();
     let font = |l: &LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
-    let mut text_w = lines.iter().map(|l| wrap::line_width(&l.text, font(l), t)).fold(0.0, f64::max);
+    let mut text_w = lines.iter().map(|l| wrap::line_width(&l.text, font(l), !l.is_subtitle, t)).fold(0.0, f64::max);
     let mut text_h: f64 = lines.iter().map(|l| t.line_height(font(l))).sum();
     if let Some(tech) = data.technology.as_deref().filter(|tech| !data.label.contains(tech)) {
-        text_w = text_w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
+        text_w = text_w.max(t.text_width(&format!("[{tech}]"), t.detail_font_size, false));
         text_h += t.line_height(t.detail_font_size);
     }
     (text_w, text_h)
@@ -523,10 +524,9 @@ pub(crate) fn grow_for_degree(
 /// Size of an edge label's box (text plus the thin background pad both backends draw).
 pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
     let lines: Vec<&str> = text.lines().collect();
-    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
     // Text width at the theme's edge-label size and glyph width, plus the background pad.
     let font = tokens.edge_label_font_size;
-    let w = longest * tokens.char_width(font) + 6.0;
+    let w = tokens.widest(&lines, font, false) + 6.0;
     let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
     (w.max(tokens.px(2.5)), h)
 }

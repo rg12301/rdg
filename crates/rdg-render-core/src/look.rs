@@ -670,7 +670,7 @@ pub fn legend_style(theme: &Theme, ed: &EdgeData, items: &[LegendItem]) -> Optio
 pub fn legend_size(items: &[LegendItem], theme: &Theme, tokens: &DesignTokens, max_width: f64) -> (f64, f64) {
     let rows = legend_rows(items, theme, tokens, max_width);
     let row_h = theme.font.edge_label_size * 1.35 + 10.0;
-    let w = rows.iter().map(|r| legend_row_width(r, tokens)).fold(legend_heading_width(theme), f64::max);
+    let w = rows.iter().map(|r| legend_row_width(r, tokens)).fold(legend_heading_width(theme, tokens), f64::max);
     let heading = theme.font.group_title_size * 1.35 + 6.0;
     (w, heading + rows.len() as f64 * row_h)
 }
@@ -684,20 +684,19 @@ pub fn legend_row_width(row: &[(&LegendItem, f64)], tokens: &DesignTokens) -> f6
 }
 
 /// Drawn width of the legend's "Legend" heading.
-pub fn legend_heading_width(theme: &Theme) -> f64 {
-    "Legend".len() as f64 * theme.font.group_title_size * theme.font.char_width_ratio
+pub fn legend_heading_width(theme: &Theme, tokens: &DesignTokens) -> f64 {
+    tokens.text_width("Legend", theme.font.group_title_size, true)
 }
 
 /// Legend items grouped into rows, each with its drawn width.
 pub fn legend_rows<'a>(items: &'a [LegendItem], theme: &Theme, tokens: &DesignTokens, max_width: f64) -> Vec<Vec<(&'a LegendItem, f64)>> {
-    let cw = theme.font.edge_label_size * theme.font.char_width_ratio;
     let mut rows: Vec<Vec<(&LegendItem, f64)>> = vec![Vec::new()];
     let mut x = 0.0;
     for it in items {
         let label = match it {
             LegendItem::Category { label, .. } | LegendItem::Edge { label, .. } => label,
         };
-        let w = 30.0 + label.chars().count() as f64 * cw + tokens.px(LEGEND_ITEM_GAP);
+        let w = 30.0 + tokens.text_width(label, theme.font.edge_label_size, false) + tokens.px(LEGEND_ITEM_GAP);
         if x + w > max_width && !rows.last().unwrap().is_empty() {
             rows.push(Vec::new());
             x = 0.0;
@@ -792,8 +791,8 @@ mod tests {
     fn code_in_a_label_is_measured_in_the_code_font() {
         let mut tokens = DesignTokens::default();
         Theme::builtin("classic").unwrap().apply_to_tokens(&mut tokens);
-        let em = |text: &str| rdg_layout::line_width(text, 100.0, &tokens);
-        for (text, want) in [("abcd", 220.0), ("`abcd`", 240.0), ("(`abcd`)", 350.0), ("a `b", 165.0), ("`ab` c `d`", 345.0)] {
+        let em = |text: &str| rdg_layout::line_width(text, 100.0, false, &tokens);
+        for (text, want) in [("abcd", 216.8), ("`abcd`", 240.0), ("(`abcd`)", 306.6), ("a `b", 139.0), ("`ab` c `d`", 285.6)] {
             assert!((em(text) - want).abs() < 1e-6, "`{text}` is {} wide, not {want}", em(text));
         }
     }

@@ -120,7 +120,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         bold,
         color: color.to_string(),
         rotate: 0.0,
-        width: ctx.text_width(s, size),
+        width: ctx.tokens.text_width(s, size, bold),
         height: ctx.line_height(size),
     };
 

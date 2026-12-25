@@ -337,7 +337,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
             // The largest size up to `center_size` at which the figure fits the hole.
             let fit = |size: f64| {
                 let h = ctx.line_height(size) + small_h;
-                ctx.text_width(&figure, size) <= room(h / 2.0)
+                ctx.bold_width(&figure, size) <= room(h / 2.0)
             };
             let mut size = pie.center_size;
             while size > pie.center_label_size && !fit(size) {

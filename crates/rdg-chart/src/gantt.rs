@@ -562,7 +562,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Label column -----------------------------------------------------------------
     let task_w = plan.tasks.iter().map(|t| ctx.text_width(&t.label, g.label_size)).fold(0.0, f64::max);
-    let section_w = plan.sections.iter().map(|s| ctx.text_width(s, g.label_size)).fold(0.0, f64::max);
+    let section_w = plan.sections.iter().map(|s| ctx.bold_width(s, g.label_size)).fold(0.0, f64::max);
     let column = if plan.sections.is_empty() { task_w } else { section_w.max(g.indent + task_w) };
     let left = -g.label_gap - column;
 

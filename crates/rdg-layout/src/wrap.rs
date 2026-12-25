@@ -252,15 +252,22 @@ pub fn field_row_middles(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Vec
 
 /// Drawn width of one label line: its `` `code` `` spans in the code font, the rest in
 /// the theme's family.
-pub fn line_width(text: &str, font_size: f64, tokens: &DesignTokens) -> f64 {
+pub fn line_width(text: &str, font_size: f64, bold: bool, tokens: &DesignTokens) -> f64 {
     let mut parts = text.split('`');
-    parts.next();
+    let mut prose = strip_markdown_tokens(parts.next().unwrap_or_default());
     let mut code_chars = 0;
     // Backticks pair up from the left; one left over is plain text.
-    while let (Some(code), Some(_)) = (parts.next(), parts.next()) {
-        code_chars += strip_markdown_tokens(code).chars().count();
+    while let Some(part) = parts.next() {
+        let plain = match parts.next() {
+            Some(after) => {
+                code_chars += strip_markdown_tokens(part).chars().count();
+                after
+            }
+            None => part,
+        };
+        prose.push_str(&strip_markdown_tokens(plain));
     }
-    tokens.text_width(strip_markdown_tokens(text).chars().count(), code_chars, font_size)
+    tokens.mixed_width(&prose, code_chars, font_size, bold)
 }
 
 pub fn strip_markdown_tokens(text: &str) -> String {
@@ -464,7 +471,7 @@ fn estimate_from_lines(
                 FieldRow::Operation(text) => text.chars().count() as f64 * cw,
             })
             .fold(0.0, f64::max);
-        let title_w = strip_markdown_tokens(label).chars().count() as f64 * tokens.char_width(tokens.font_size);
+        let title_w = tokens.text_width(&strip_markdown_tokens(label), tokens.font_size, true);
         let width = (row_w.max(title_w) + 2.0 * tokens.field_side_pad()).max(min_width.max(tokens.px(20.0))).min(tokens.px(45.0));
         // Height: exactly what the renderers draw (see the `field_*` tokens).
         let stereotype = field_stereotype(&lower_type).is_some();
@@ -487,7 +494,7 @@ fn estimate_from_lines(
     // Title lines at the body font, detail lines at the smaller subtitle font.
     let sub_font = tokens.detail_font_size;
     let line_w = |text: &str, sub: bool| {
-        line_width(text, if sub { sub_font } else { tokens.font_size }, tokens)
+        line_width(text, if sub { sub_font } else { tokens.font_size }, !sub, tokens)
     };
     // An icon sits inline before the first line (the title), widening only that line.
     let reserve = if has_icon { tokens.icon_reserve } else { 0.0 };

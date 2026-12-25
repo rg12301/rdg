@@ -9456,3 +9456,40 @@ the other layout bets (section 108).
 
 Tests: `test_the_titles_bet_counts_labels_with_no_seat_on_their_line` (rdg-cli; fails
 without the term). Example: `youtube_architecture`.
+
+## 413. Text in a proportional font is measured by its letters (2026-12-25)
+
+In the `classic` theme a label's plate was too narrow for its word ("MMR" stuck out of it) or up
+to 12.5 px too wide, a logo touched its title or stood 15 px away from it, and the gaps in a
+legend varied. Every width was the number of characters times one average (0.55 em). That is
+exact in the monospace themes. `classic` asks for Inter or Helvetica, where an "M" is almost four
+times as wide as an "i".
+
+The rule: when a theme's UI font is proportional, a string is as wide as its letters. The widths
+come from one table, `crates/rdg-layout/src/advances.rs`: Helvetica's own, which Arial shares,
+regular and bold, for ASCII and Latin-1. Other alphabets count 0.65 em, and symbols, CJK and
+emoji a full em. Plates, titles, logos, legends, node sizes, sequence diagrams and charts all
+measure through it, and text drawn bold is measured bold. `char_width_ratio` still scales the
+result (0.55 is the table as it is). Code spans keep the code font's width (section 404).
+
+No theme key was added: a family stack that names a monospace font (`mono`, `courier`,
+`consolas`, `menlo` or a name like `Fira Code`) is monospace, and any other is proportional.
+The four monospace themes keep their arithmetic and their output.
+
+Measured at 100 px against `rsvg-convert`, which draws `classic` in Helvetica here:
+
+| text | drawn | before | now |
+|---|---|---|---|
+| MMR | 239 | 165 | 238.8 |
+| win notice | 445 | 550 | 444.6 |
+| GeoDNS (bold) | 406 | 330 | 405.6 |
+| AVAILABILITY ZONE A (bold) | 1075 | 1045 | 1094.5 |
+
+Limits. Kerning is not modelled, so a kerned word is measured up to 2 % wide. The
+number of characters at which text wraps still comes from the average, so a line of wide
+capitals can pass its limit. A `font:` set on one node is measured as the theme's family. Inter
+is not installed here, so its widths were not compared.
+
+Tests: `a_label_in_a_proportional_family_is_as_wide_as_its_letters` (rdg-layout),
+`text_is_measured_by_its_letters_only_in_a_proportional_family` (rdg-render-core).
+Example: `multi_region_aws` in `classic`.

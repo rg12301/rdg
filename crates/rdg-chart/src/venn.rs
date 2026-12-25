@@ -487,7 +487,7 @@ fn best_spot(d: &[Disc], mask: u8, w: f64, h: f64) -> Option<((f64, f64), f64)> 
 
 /// A block of text lines `(text, size, bold, colour)`: its size.
 fn block_size(ctx: &Ctx, lines: &[(String, f64, bool, String)]) -> (f64, f64) {
-    lines.iter().fold((0.0, 0.0), |(w, h), (t, size, ..)| (w.max(ctx.text_width(t, *size)), h + ctx.line_height(*size)))
+    lines.iter().fold((0.0, 0.0), |(w, h), (t, size, bold, _)| (w.max(ctx.tokens.text_width(t, *size, *bold)), h + ctx.line_height(*size)))
 }
 
 /// The text items of a block centred on `(cx, cy)`, each line aligned by `anchor`

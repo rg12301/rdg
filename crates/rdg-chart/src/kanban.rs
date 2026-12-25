@@ -125,11 +125,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         tint(slot, &k.card, k.tag_tint)
     };
     let (name_lh, count_lh, label_lh, meta_lh) = (ctx.line_height(k.name_size), ctx.line_height(k.count_size), ctx.line_height(k.label_size), ctx.line_height(k.meta_size));
-    let longest_word = |s: &str, size: f64| s.split_whitespace().map(|w| ctx.text_width(w, size)).fold(0.0, f64::max);
+    let longest_word = |s: &str, size: f64, bold: bool| ctx.tokens.widest(s.split_whitespace(), size, bold);
     // The count's width in a column's header: plain text, or the over-limit pill.
     let over_text = |col: &ColumnDef| format!("{} over limit", count_text(col).0);
     let count_w = |col: &ColumnDef| match count_text(col) {
-        (_, true) => ctx.text_width(&over_text(col), k.count_size - 1.0) + 2.0 * k.tag_padding,
+        (_, true) => ctx.bold_width(&over_text(col), k.count_size - 1.0) + 2.0 * k.tag_padding,
         (t, false) => ctx.text_width(&t, k.count_size),
     };
 
@@ -139,10 +139,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         .columns
         .iter()
         .flat_map(|col| {
-            let header = 2.0 * k.padding + longest_word(&col.name, k.name_size) + header_gap + count_w(col);
+            let header = 2.0 * k.padding + longest_word(&col.name, k.name_size, true) + header_gap + count_w(col);
             let cards = col.cards.iter().map(|card| {
                 let tag = card.tag.iter().map(|t| ctx.text_width(t, k.tag_size) + 2.0 * k.tag_padding).fold(0.0, f64::max);
-                2.0 * (k.padding + k.padding_x) + longest_word(&card.label, k.label_size).max(tag)
+                2.0 * (k.padding + k.padding_x) + longest_word(&card.label, k.label_size, false).max(tag)
             });
             std::iter::once(header).chain(cards)
         })
@@ -206,7 +206,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         bold,
         color: color.to_string(),
         rotate: 0.0,
-        width: ctx.text_width(s, size),
+        width: ctx.tokens.text_width(s, size, bold),
         height: ctx.line_height(size),
     };
     let mut overs = 0;
@@ -228,7 +228,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         if over {
             overs += 1;
             let s = over_text(col);
-            let w = (ctx.text_width(&s, k.count_size - 1.0) + 2.0 * k.tag_padding).ceil();
+            let w = (ctx.bold_width(&s, k.count_size - 1.0) + 2.0 * k.tag_padding).ceil();
             let t = text(right - w / 2.0, mid - ctx.line_height(k.count_size - 1.0) / 2.0, &s, Anchor::Middle, k.count_size - 1.0, true, ctx.ink_on(&k.over));
             let pill = Card { x: right - w, y: mid - k.tag_height / 2.0, w, h: k.tag_height, fill: Some(k.over.clone()), radius: k.tag_height / 2.0, underline: None, lines: vec![t] };
             items.push(Item { role: Role::Label, series: None, name: Some(Name::new(col.name.trim(), ": ", &s)), datum: None, shape: Shape::Card(pill) });

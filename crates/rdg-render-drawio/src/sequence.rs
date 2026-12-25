@@ -106,7 +106,7 @@ pub fn render_sequence_drawio(
         let mut t_geo = BytesStart::new("mxGeometry");
         t_geo.push_attribute(("x", "24"));
         t_geo.push_attribute(("y", "12"));
-        t_geo.push_attribute(("width", format!("{:.0}", title.chars().count() as f64 * tokens.char_width(f.title_size)).as_str()));
+        t_geo.push_attribute(("width", format!("{:.0}", tokens.text_width(title, f.title_size, true)).as_str()));
         t_geo.push_attribute(("height", format!("{:.0}", tokens.title_band_for(compiled.description.is_some())).as_str()));
         t_geo.push_attribute(("as", "geometry"));
         w.write_event(Event::Empty(t_geo))?;
@@ -123,7 +123,6 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, "diagram_header_rule", "", &style, (x0, y - 1.0, x1 - x0, 2.0))?;
     }
     let lbl = f.edge_label_size;
-    let cw = tokens.char_width(lbl);
     let lh = tokens.line_height(lbl);
     let bg = bg_color.to_string();
     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
@@ -160,7 +159,7 @@ pub fn render_sequence_drawio(
     // Fragments: a frame with the keyword in its tab, the guard beside it.
     let fs = &st.fragment;
     for (i, fr) in seq.fragments.iter().enumerate() {
-        let tab_w = fr.kind.chars().count() as f64 * cw + tokens.px(2.0);
+        let tab_w = tokens.text_width(&fr.kind, lbl, true) + tokens.px(2.0);
         let style = format!(
             "shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width={tab_w:.0};height={:.0};fillColor={};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};fontStyle=1;align=left;verticalAlign=top;spacingLeft={};spacingTop=-1;connectable=0;",
             fr.tab_h, fs.tab_fill, fs.stroke, fs.width, f.family, fs.tab_text, tokens.px(0.5)
@@ -210,7 +209,7 @@ pub fn render_sequence_drawio(
     // strike through the words.
     for (i, d) in seq.dividers.iter().enumerate().filter(|(_, d)| !d.label.is_empty()) {
         let ds = &st.divider;
-        let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
+        let tw = tokens.text_width(&d.label, lbl, false) + tokens.px(2.0);
         let style = format!(
             "rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor={bg};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};align=center;verticalAlign=middle;",
             ds.color, ds.width, f.family, theme.text.muted
@@ -227,7 +226,7 @@ pub fn render_sequence_drawio(
         let seps = fr.separators.iter().enumerate().filter_map(|(j, (sy, g, x))| g.as_ref().map(|g| (format!("seq_frag_{i}_sep_{j}_guard"), g, (*x, *sy + 1.0, lh))));
         for (id, g, (x, y, h)) in tab.into_iter().chain(seps) {
             let text = format!("[{g}]");
-            let tw = text.chars().count() as f64 * cw + 4.0;
+            let tw = tokens.text_width(&text, lbl, false) + 4.0;
             write_vertex(&mut w, &id, &esc(&text), &guard_style, (x, y, tw, h))?;
         }
     }
@@ -239,7 +238,7 @@ pub fn render_sequence_drawio(
         look.label_color = Some(message_label_color(theme, &look));
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
-        let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;
+        let label_w = tokens.widest(&lines, lbl, false);
         let label_h = lines.len() as f64 * lh;
         let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
         // Flow (docs sections 302 and 304): a dashed message marches from sender to receiver.
