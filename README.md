@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — features**:
+- **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
     and its neighbours stay while the rest fades; a click or Enter pins it, Esc or a
@@ -91,7 +91,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     colours and at a readable size however small the chart is shown. On a line or area chart a
     vertical guide snaps to the nearest x anywhere in the plot and lists every series there,
     with a stack's total; the arrow keys, Home and End move it. Docs section 308.
-- **Unreleased — fixes**:
+- **v1.9.0 — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the
     stretch they share instead of once beside it for each (lld's "pass: clean");
@@ -340,7 +340,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     (kanban priorities, waterfall rises, "Other", journey scores): each clears 3:1 on
     what it stands on, and mono's priorities step through its four greys in order;
     light and classic keep theirs under the relief rule, as decided; docs section 236.
-- **Unreleased — new diagram kinds**:
+- **v1.9.0 — new diagram kinds**:
   - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
     100 % stacked bars from `categories` + `series` (or a `data:` map), every bar
     from a zero baseline, filling its band less 0.2 padding (Vega-Lite and Plot's
