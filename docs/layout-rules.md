@@ -9271,3 +9271,54 @@ streaks' "before" runs spread widely on a busy machine (20 to 148 for the checko
 It adds 155 bytes to a file whose script moves arrows; no other file changes.
 
 Test: `interactive_arrows_stand_still_out_of_view` (rdg-render-svg).
+
+## 504. The search router does the same search in less time (2026-12-25)
+
+A profile of the release build on the slowest bundled drawing (`ride_hailing_platform`, 6.2 s)
+put all of the time under `review::compute_reviewed_layout`, on one thread: `Router::step_cost`
+37 %, `Router::search` 28 %, hashing 15 % (the occupancy counters were hash maps keyed by a
+dense grid id, read several times per move), `simplify_routes` 6 %. Twenty-six of the 100
+bundled drawings took over 100 ms and the ten slowest 0.8 to 6.2 s.
+
+Six changes, none of which alters a route, a cost or a tie-break:
+
+- The counters of what routed edges occupy (`Occupancy`: passes, moves and bends per grid
+  point) are dense arrays indexed by the grid id.
+- Every tuning weight is read once per routing (`W_EXCURSION` was looked up in the
+  environment inside `step_cost`).
+- One visit table serves all searches of a routing; each search resets only the states the
+  last one reached, where every search allocated three tables of `nx * ny * 4`.
+- A move is priced in full only if its length and bend alone could still improve the state it
+  leads to. The other terms are never negative, so a move dropped there could not have won.
+- When a route is simplified, a leg is sampled only against the boxes its own extent meets.
+- The open list compares its keys (cost, depth, state) in one step, in the same total order,
+  so states leave it in the same order.
+
+The pruning and the key comparison rely on no weight being negative, which holds for every
+shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+Measured: every bundled drawing renders byte for byte as before (200 SVG and draw.io files and
+the 100 interactive SVGs, compared with renders of the previous release).
+All 100 to SVG, one after another, best of three runs each on a machine other work shared:
+27.4 s before, 12.9 s after. The ten slowest:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 6252 | 2557 |
+| fintech_core_banking | 3393 | 1858 |
+| video_conferencing_platform | 2551 | 1046 |
+| marketplace_platform | 2474 | 1047 |
+| multiplayer_game_backend | 1708 | 768 |
+| healthcare_records_platform | 1476 | 650 |
+| iot_fleet_platform | 1394 | 630 |
+| adtech_realtime_bidding | 957 | 496 |
+| lakehouse_pipeline | 925 | 440 |
+| observability_platform | 666 | 311 |
+
+Peak memory is as before (17.3 MB at most before, 17.5 MB after). What is left is the search
+itself (`Router::search` half of the time, `step_cost` a sixth) and that the dozen candidate
+routings of a drawing run one after another on one thread.
+
+Tests: `no_router_weight_is_negative` (rdg-render-core) pins what the pruning and the key
+comparison rely on. That no route changed is not a unit test: it is the byte comparison of all
+300 renders, and the crate's other tests pass unchanged.

@@ -29,6 +29,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 ### What's new
 
 - **Unreleased**:
+  - *Faster rendering*: the search router does the same search in less time, so every
+    drawing comes out byte for byte as before in less than half the time (all 100 bundled
+    drawings: 27.4 s to 12.9 s; the slowest, 6.3 s to 2.6 s); docs section 504.
   - *Smoother arrows*: in an interactive SVG the marching dashes and the streaks are CSS
     animations now and move on every frame of the screen, where a script moved them 30 times
     a second; dashed arrows on one line keep their dashes together after a highlight, and a

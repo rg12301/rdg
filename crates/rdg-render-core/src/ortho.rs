@@ -2615,4 +2615,14 @@ mod tests {
             assert!((hs[0] - hs[1]).abs() > 1.0, "{plans:?}");
         }
     }
+
+    // The search drops a move that its length and bends alone already lose with, and the heap
+    // orders costs by their bits: both are right only while no weight is negative (docs
+    // section 504).
+    #[test]
+    fn no_router_weight_is_negative() {
+        let w = Weights::load();
+        let all = [w.bend, w.cross, w.share, w.foreign, w.crowd, w.along_border, w.tight_border, w.along_node, w.off_centre, w.off_lane, w.excursion];
+        assert!(all.iter().all(|v| *v >= 0.0), "{all:?}");
+    }
 }
