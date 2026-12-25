@@ -68,12 +68,12 @@
   <path d="M311 271L306 274L306 268Z" fill="#8792a2"/>
   <polyline points="503,278.8 503,297 506,297" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M511 297L506 300L506 294Z" fill="#8792a2"/>
-  <polyline points="591,304.8 591,336.2" fill="none" stroke="#8792a2" stroke-width="1"/>
-  <path d="M591 341.2L588 336.2L594 336.2Z" fill="#8792a2"/>
+  <polyline points="575.2,304.8 575.2,349 578.2,349" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M583.2 349L578.2 352L578.2 346Z" fill="#8792a2"/>
   <polyline points="591,356.8 591,362 583,362 583,375 586,375" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M591 375L586 378L586 372Z" fill="#8792a2"/>
-  <polyline points="631,382.8 631,388.2" fill="none" stroke="#8792a2" stroke-width="1"/>
-  <path d="M631 393.2L628 388.2L634 388.2Z" fill="#8792a2"/>
+  <polyline points="615.2,382.8 615.2,401 618.2,401" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M623.2 401L618.2 404L618.2 398Z" fill="#8792a2"/>
   <polyline points="631,408.8 631,414 623,414 623,427 626,427" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M631 427L626 430L626 424Z" fill="#8792a2"/>
   <text x="30.2" y="171.54" text-anchor="start" font-size="12" font-weight="bold" fill="#111827">Prepare</text>

@@ -341,6 +341,8 @@ struct Geo {
     mid: f64,
     /// Half the mark's height.
     half: f64,
+    /// The corner radius: an arrow meets the top or bottom edge at least this far in.
+    r: f64,
     milestone: bool,
 }
 
@@ -453,15 +455,22 @@ fn route(p: Geo, s: Geo, room: &Room) -> Vec<(f64, f64)> {
     // The gap past the predecessor's row, and the gap before the successor's.
     let (p_gap, s_gap) = (p.mid + dir * row_h / 2.0, s.mid - dir * row_h / 2.0);
     let entry_x = if s.milestone { s.x0 - s.half } else { s.x0 };
-    let exit_x = if p.milestone { p.x0 } else { p.x1 - stub.min(p.half_w()) };
+    let exit_x = if p.milestone { p.x0 } else { p.x1 - stub.max(p.r).min(p.half_w()) };
+    let flat = |x: f64| x >= p.x0 + p.r - 1e-6 && x <= p.x1 - p.r + 1e-6;
     let mut routes = Vec::new();
-    // A milestone within the predecessor's span: straight down onto its top corner.
-    if s.milestone && s.x0 >= p.x0 - 1e-6 && s.x0 <= p.x1 + 1e-6 {
+    // A milestone within the predecessor's span: straight down onto its top corner, where
+    // that leaves the flat of the edge and is long enough to read as an arrow…
+    if s.milestone && flat(s.x0) && (s_in - p_out).abs() >= head + stub {
         routes.push(vec![(s.x0, p_out), (s.x0, s_in)]);
+    }
+    // …else down a stub before its left corner, and right into that.
+    if s.milestone && s.x0 <= p.x1 + 1e-6 && flat(entry_x - stub.max(head)) {
+        let x = entry_x - stub.max(head);
+        routes.push(vec![(x, p_out), (x, s.mid), (entry_x, s.mid)]);
     }
     // Starting later: right along the predecessor's row, then down onto the successor.
     if !p.milestone && s.x0 > p.x1 + 1e-6 {
-        let x = if s.milestone { s.x0 } else { s.x0 + stub.min(s.half_w()) };
+        let x = if s.milestone { s.x0 } else { s.x0 + stub.max(s.r).min(s.half_w()) };
         routes.push(vec![(p.x1, p.mid), (x, p.mid), (x, s_in)]);
     }
     // Starting at its end: down, then right into the successor's start.
@@ -658,7 +667,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let series = t.section;
         if t.milestone {
             let cx = x(t.start);
-            geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, milestone: true });
+            geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, r: 0.0, milestone: true });
             mark_of.push(items.len());
             let d = Diamond { cx, cy: m, w: bh, h: bh, fill: g.milestone.clone(), stroke: None };
             items.push(item(Role::Mark, series, Some(Name::new(&t.label, " · ", &when(t.start))), Shape::Diamond(d)).of(k));
@@ -670,7 +679,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let (x0, x1) = (x(t.start), x(t.end));
         let w = x1 - x0;
         let r = radius.min(bh / 2.0).min(w / 2.0);
-        geo.push(Geo { x0, x1, mid: m, half: bh / 2.0, milestone: false });
+        geo.push(Geo { x0, x1, mid: m, half: bh / 2.0, r, milestone: false });
         let span = format!("{}, {}{}", when(t.start), duration_text(t.end - t.start), t.progress.map(|pc| format!(", {}% done", num(pc * 100.0))).unwrap_or_default());
         let name = Name::new(&t.label, " · ", &span);
         let hatch = ctx.hatch(t.section.unwrap_or(0), fill);
@@ -857,9 +866,15 @@ sections:
         assert_eq!(spec_review.points.len(), 3);
         assert_eq!(spec_review.points[1].0, spec_review.points[0].0, "the first leg drops");
         // The UI starts after the review ends?  No: at its end too, so it also drops.
-        // The beta starts after the UI ends: right along the UI's row, then down.
+        // The beta starts after the UI ends, but the API's arrow comes down across the UI's
+        // row: the UI's drops too and joins it at the diamond's left corner.
         let ui_beta = arrows.iter().find(|a| a.from.is_some_and(|f| s.items[f].name.as_deref().is_some_and(|n| n.starts_with("Build UI")))).unwrap();
-        assert_eq!(ui_beta.points[0].1, ui_beta.points[1].1, "the first leg runs right");
+        assert_eq!(ui_beta.points[0].0, ui_beta.points[1].0, "the first leg drops");
+        assert_eq!(ui_beta.points.last(), arrows[3].points.last(), "one way in");
+        // With nothing in the way, right along the predecessor's row, then down.
+        let s = scene("diagram_type: gantt\ntasks:\n  - {id: a, label: A, start: 2026-03-02, duration: 4d}\n  - {id: b, label: B, start: 2026-03-10, after: a, duration: 4d}\n");
+        let a = s.items.iter().find_map(|i| if let Shape::Arrow(a) = &i.shape { Some(a) } else { None }).unwrap();
+        assert_eq!(a.points[0].1, a.points[1].1, "the first leg runs right");
     }
 
     #[test]
@@ -890,7 +905,7 @@ sections:
     #[test]
     fn with_no_clear_route_an_arrow_takes_the_fewest_crossings() {
         // A box across the whole plot between the two rows: no column gets round it.
-        let (p, s) = (Geo { x0: 100.0, x1: 200.0, mid: 13.0, half: 8.0, milestone: false }, Geo { x0: 200.0, x1: 260.0, mid: 65.0, half: 8.0, milestone: false });
+        let (p, s) = (Geo { x0: 100.0, x1: 200.0, mid: 13.0, half: 8.0, r: 4.0, milestone: false }, Geo { x0: 200.0, x1: 260.0, mid: 65.0, half: 8.0, r: 4.0, milestone: false });
         let wall = [(-10.0, 31.0, 650.0, 47.0)];
         let r = route(p, s, &Room { row_h: 26.0, width: 640.0, stub: 8.0, head: 5.0, avoid: &wall, drawn: &[] });
         // Down then right crosses it once; the detours are all blocked.
@@ -924,6 +939,34 @@ sections:
                         assert!(!hits(seg.0, seg.1, bar.shape.bounds()) && !hugs(seg, bar.shape.bounds(), stub), "{:?} meets or hugs {:?}", a.points, bar.name);
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn an_arrow_meets_the_flat_of_a_bars_edge_or_a_corner_of_a_diamond() {
+        let g = Theme::builtin("light").unwrap().chart.gantt;
+        // A milestone at the end of the bar above, of one two rows up, of a bar too short to
+        // leave a stub before the diamond, and of another milestone.
+        let ends = "diagram_type: gantt\ntasks:\n  - {id: a, label: A, start: 2026-03-02, duration: 20d}\n  - {id: m, label: M, after: a, milestone: true}\n  - {id: n, label: N, after: a, milestone: true}\n  - {id: b, label: B, after: n, duration: 1d}\n  - {id: o, label: O, after: b, milestone: true}\n  - {id: q, label: Q, after: o, milestone: true}\n  - {id: z, label: Z, after: q, duration: 60d}\n";
+        for yaml in [ends, include_str!("../../../examples/gantt_product_launch/gantt_product_launch.yaml"), include_str!("../../../examples/gantt_migration_plan/gantt_migration_plan.yaml"), include_str!("../../../examples/interactive_gantt_store_opening/interactive_gantt_store_opening.yaml")] {
+            let s = scene(yaml);
+            let joined = |k: usize, (x, y): (f64, f64)| {
+                let (x0, y0, x1, y1) = s.items[k].shape.bounds();
+                let (near, on) = (|a: f64, b: f64| (a - b).abs() < 1e-6, |v: f64, lo: f64, hi: f64| v >= lo - 1e-6 && v <= hi + 1e-6);
+                let r = match &s.items[k].shape {
+                    Shape::Rect(b) => b.corners.tl,
+                    _ => return (near(x, (x0 + x1) / 2.0) && (near(y, y0) || near(y, y1))) || (near(y, (y0 + y1) / 2.0) && (near(x, x0) || near(x, x1))),
+                };
+                ((near(y, y0) || near(y, y1)) && on(x, x0 + r, x1 - r)) || ((near(x, x0) || near(x, x1)) && on(y, y0 + r, y1 - r))
+            };
+            for a in s.items.iter().filter_map(|i| if let Shape::Arrow(a) = &i.shape { Some(a) } else { None }) {
+                let name = |k: usize| s.items[k].name.as_deref().unwrap_or_default();
+                let (from, to) = (a.from.unwrap(), a.to.unwrap());
+                assert!(joined(from, a.points[0]), "{:?} starts off {}", a.points, name(from));
+                assert!(joined(to, *a.points.last().unwrap()), "{:?} ends off {}", a.points, name(to));
+                let length: f64 = a.points.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
+                assert!(length >= g.arrow_head + g.arrow_stub, "{:?} is all head", a.points);
             }
         }
     }

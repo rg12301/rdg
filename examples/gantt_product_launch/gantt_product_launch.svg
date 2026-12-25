@@ -103,16 +103,16 @@
   <path d="M720.29 362.2L717.29 357.2L723.29 357.2Z" fill="#8792a2"/>
   <polyline points="704.29,351.8 704.29,370 707.29,370" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M712.29 370L707.29 373L707.29 367Z" fill="#8792a2"/>
-  <polyline points="792.29,377.8 792.29,383.2" fill="none" stroke="#8792a2" stroke-width="1"/>
-  <path d="M792.29 388.2L789.29 383.2L795.29 383.2Z" fill="#8792a2"/>
+  <polyline points="776.49,377.8 776.49,396 779.49,396" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M784.49 396L779.49 399L779.49 393Z" fill="#8792a2"/>
   <polyline points="510,455.8 510,474 513,474" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M518 474L513 477L513 471Z" fill="#8792a2"/>
   <polyline points="670,481.8 670,500 673,500" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M678 500L673 503L673 497Z" fill="#8792a2"/>
   <polyline points="792.29,403.8 792.29,409 784.29,409 784.29,526 787.29,526" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M792.29 526L787.29 529L787.29 523Z" fill="#8792a2"/>
-  <polyline points="838,533.8 838,539.2" fill="none" stroke="#8792a2" stroke-width="1"/>
-  <path d="M838 544.2L835 539.2L841 539.2Z" fill="#8792a2"/>
+  <polyline points="822.2,533.8 822.2,552 825.2,552" fill="none" stroke="#8792a2" stroke-width="1"/>
+  <path d="M830.2 552L825.2 555L825.2 549Z" fill="#8792a2"/>
   <polyline points="750,507.8 750,552 825.2,552" fill="none" stroke="#8792a2" stroke-width="1"/>
   <path d="M830.2 552L825.2 555L825.2 549Z" fill="#8792a2"/>
   <line x1="620.86" y1="169" x2="620.86" y2="565" stroke="#5b6474" stroke-width="1.5" stroke-dasharray="4 3" shape-rendering="crispEdges"/>

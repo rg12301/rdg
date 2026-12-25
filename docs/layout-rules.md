@@ -6399,7 +6399,9 @@ date (`Apr 24`, or `03:30` on an hour axis) right of it; its name is in the colu
 every task's. A dependency is an orthogonal elbow in the muted arrow colour, 1 px, with
 a 5 px head, tried in this order and taking the first route that touches no other
 bar, diamond or milestone date: onto a milestone that falls within the predecessor's
-span, straight down to its top corner; to a successor that starts later, right along
+span, straight down to its top corner (since section 440 only where that drop leaves the
+flat of the bar's edge and is 13 px or longer; else down and right into the diamond's left
+corner); to a successor that starts later, right along
 the predecessor's row and down onto the successor 8 px in from its start (`arrow_stub`);
 to one that starts at the end, down from 8 px inside the predecessor's end and right
 into the successor's start; otherwise down into the gap under the predecessor's row,
@@ -10509,3 +10511,39 @@ Tests: `the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour`,
 `the_colour_scale_and_its_first_label_start_under_the_legend_title` (rdg-chart),
 `a_colour_scale_is_a_cell_per_pair_of_stops_each_reaching_under_the_next`
 (rdg-render-drawio). Example: `heatmap_deploys_by_hour`.
+
+## 440. A gantt arrow starts on the bar, not in the air at its corner (2026-12-25)
+
+A milestone usually falls exactly where the task before it ends. Section 204 sent that
+arrow straight down from the bar's end onto the diamond's top corner. But a bar has round
+corners (radius 4): at its very end the edge stops 4 px above its bottom line, so the
+arrow began in the air beside the corner, joined to nothing. When the diamond was on the
+next row the whole arrow was 10.4 px long, 5.4 of line and 5 of head, and read as a blob.
+
+Now an arrow leaves or enters a bar's top or bottom edge only on its flat part, at least
+the corner radius in from either end. At the sides it still meets the middle of the end
+face, and at a diamond it meets a corner. The drop straight onto a milestone stays, but
+only where the milestone lies over the flat part of the bar and the drop is at least a
+head and a stub long (5 + 8 = 13 px). Otherwise the arrow goes down from the bar a stub
+(8 px) before the diamond's left corner, then right into that corner: the same "down, then
+right" as between two bars. This changes the first of section 204's plain routes; the
+others, their order and the clearances of section 231 are as they were.
+
+A bar too short for that keeps the old way out: 8 px before its end, or its middle when it
+is under 16 px wide, then back left through the gap, down, and right into the diamond. Two
+milestones on one date in neighbouring rows are joined the same way, since the straight
+drop between them is 10.4 px. No bar, diamond, label or date moves.
+
+Measured over the three gantt examples in five themes (155 arrows): starts off the flat of
+the edge 25 before (5 in each theme), 0 now; ends 0 and 0; arrows under 13 px long 20
+before, 0 now. In the migration plan "Verify row counts" ends at x 591: its arrow left at
+591 and now leaves at 575.2 and enters the diamond at 583.2. The other 26 arrows of each
+theme are unchanged. The draw.io edges carry the same points.
+
+Limits: such an arrow leaves 15.8 px before the bar's end, where one to a following bar
+leaves 8 before it. When a second task runs into the same milestone, its arrow may now
+join the first at the left corner instead of coming down onto the top one.
+
+Tests: `an_arrow_meets_the_flat_of_a_bars_edge_or_a_corner_of_a_diamond`,
+`an_arrow_runs_from_the_predecessors_end_to_the_successors_start` (rdg-chart). Example:
+`gantt_migration_plan`.

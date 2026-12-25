@@ -190,6 +190,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     shape with one gradient, so no thin lines cross it at 150 % zoom, and it starts at the
     title's left edge where its tick labels leave room (it stood 4 px in on some); docs
     section 439.
+  - *A gantt arrow starts on the bar, not in the air at its corner*: the arrow from a task
+    to the milestone at its end used to begin beside the bar's rounded corner, touching
+    nothing. It now leaves from the flat of the bar's bottom edge and goes right into the
+    diamond's left corner, and no arrow is shorter than 13 px. It shows in all three gantt
+    examples; docs section 440.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
