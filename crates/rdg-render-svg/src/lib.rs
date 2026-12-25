@@ -264,14 +264,14 @@ pub fn render_svg(
         // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
         let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
         let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
-        // An end on a logo with no plate, or on a tile, runs on to the drawing itself (docs
-        // sections 133 and 414).
+        // An end on a logo with no plate, a tile or a marker runs on to the drawing itself
+        // (docs sections 133, 414 and 418).
         if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
             if plan.start.is_none() {
-                pts[0] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[s_idx], snl, plan.src_side, (pts[1], pts[0]), tail.is_some(), theme, tokens);
+                pts[0] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[s_idx], snl, plan.src_side, (pts[1], pts[0], tail.is_some()), true, theme, tokens);
             }
             if plan.junction.is_none() {
-                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[d_idx], dnl, plan.dst_side, (pts[n - 2], pts[n - 1]), head.is_some(), theme, tokens);
+                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[d_idx], dnl, plan.dst_side, (pts[n - 2], pts[n - 1], head.is_some()), true, theme, tokens);
             }
         }
         edges.push((edge_idx, EdgeDraw { pts, look, head, tail }));
@@ -1821,6 +1821,29 @@ mod tests {
             let ring = (x - 340.7).hypot(y - 237.7) - 11.0;
             assert!(tile.min(ring).abs() < 0.2, "the tip ({x}, {y}) stands {:.1} px off the tile", tile.min(ring));
         }
+    }
+
+    #[test]
+    fn an_arrow_leaves_the_start_dot_and_the_choice_diamond_themselves() {
+        // Docs section 418: an unnamed marker has no caption to keep clear of, so the arrow
+        // out of its bottom starts on the dot (its drawn radius, 2 px inside its box) and on
+        // the diamond's corner. A named choice's arrow still starts under the name.
+        let yaml = "diagram_type: state\nnodes: [{id: s, type: start}, {id: c, type: choice}, {id: b, label: Paid, type: state}, {id: n, label: Named, type: choice}, {id: d, label: Done, type: state}]\n\
+                    edges: [{from: s, to: c}, {from: c, to: b}, {from: n, to: d}]\n";
+        let svg = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let after = |s: &str, key: &str| s.split(key).nth(1).unwrap_or_else(|| panic!("no {key}: {svg}")).to_string();
+        let dot = after(&svg, "r=\"12.0\"");
+        let circle = &svg[svg[..svg.len() - dot.len()].rfind("<circle").unwrap()..];
+        let num = |k: &str| attr(circle, k).unwrap().parse::<f64>().unwrap();
+        assert!(svg.contains(&format!("<path d=\"M {:.1} {:.1} L", num("cx"), num("cy") + 12.0)), "no line starts on the dot\n{svg}");
+        let corners: Vec<String> = svg
+            .split("<path fill=")
+            .skip(1)
+            .filter_map(|p| attr(p, "d"))
+            .map(|d| d.split(" L ").nth(2).unwrap().to_string())
+            .collect();
+        let leaves: Vec<bool> = corners.iter().map(|c| svg.contains(&format!("<path d=\"M {c} L"))).collect();
+        assert_eq!(leaves, [true, false], "an arrow leaves the bottom corner of the unnamed diamond only\n{svg}");
     }
 
     #[test]

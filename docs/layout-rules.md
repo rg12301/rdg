@@ -9661,3 +9661,44 @@ Tests: `what_is_drawn_on_an_authors_fill_takes_its_colours_for_that_fill` (rdg-r
 `a_line_over_an_authors_fill_reads_on_every_surface_it_crosses` and
 `the_arrows_of_a_bundle_keep_one_colour_when_one_of_them_meets_a_fill` (rdg-render-core).
 Example: `custom_style` with `--theme dark`.
+
+## 418. An arrow meets a marker on its own shape (2026-12-25)
+
+In a state diagram the arrow out of the start dot began 8 px below it, and the arrow out
+of the bottom of a choice diamond began 6 px below its corner. Both lines hung in the air,
+while the diamond's side exits and top arrival did touch.
+
+There were two causes. An arrow on the bottom face of a node drawn over its name stops
+6 px short, so that it does not grow out of the text (sections 57 and 112). A marker with
+no name has no text there (section 106), and the gap was kept all the same. The start dot
+is also drawn 2 px inside its box, so it missed by 2 px on every side.
+
+The rule now: an arrow end on a marker runs on, straight, to the shape that is drawn. That
+is a circle for the start dot, the end's ring, a junction and a history ring, the slanted
+sides for a choice, and the square around its ink for a terminate cross. On the bottom
+face this holds only for a marker with no name. A named one keeps its gap, since its arrow
+starts under the words. This extends the run-on of sections 133 and 414, in the same
+function (`routing::run_on_to_logo`), and it is drawing only: the layout, its labels and
+its bets see the same ends as before. The SVG and the draw.io file both use it. A draw.io
+dot fills its cell where the SVG's is 2 px smaller, so each file meets its own dot.
+
+Measured over the 100 bundled examples, from each arrow's first and last point along its
+end leg to the drawn outline (off means more than 0.8 px), the same in light and
+mono-light:
+
+- start dot: 3 of 3 off, by 8 px, to 0;
+- choice diamond: 2 of 6 off, by 6 px, to 0;
+- end ring (19 ends), decision diamond (50), state pill (97), card (474) and cylinder,
+  lid and bottom included (13 and 9): none off, before or after.
+
+No example has a junction, a history ring or a terminate cross. On two probes, junctions
+went from 8 px (bottom) and 2 px (elsewhere) to 0, the cross from 3.6 to 0, and an arrow
+out of an end's bottom from 6 to 0. Crossings, bends and arrow length do not change.
+
+Limits. Two arrows out of the bottom of one junction stand 11 px apart, and its dot is
+12 px wide, so the second passes beside the dot and still starts in the air. That needs
+another port, which is the layout's to choose.
+
+Tests: `an_arrow_leaves_the_start_dot_and_the_choice_diamond_themselves` (rdg-render-svg)
+and `an_arrow_leaves_an_unnamed_marker_from_its_cells_edge` (rdg-render-drawio).
+Example: `document_approval_states`.

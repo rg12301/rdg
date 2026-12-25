@@ -102,6 +102,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     wrote in every theme. A label on it has no box of the canvas colour, lines over it keep
     their hue but darken or lighten until they are clear, and card text and start, end and
     fork marks no longer vanish. `custom_style` in `dark` shows it; docs section 417.
+  - *An arrow meets a marker on its own shape*: in a state diagram, the arrow out of the
+    start dot or out of the bottom of an unnamed choice diamond starts on the shape. It
+    began 6 to 8 px away before. The same holds for end, junction, history and terminate
+    marks, in SVG and draw.io (`document_approval_states`); docs section 418.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

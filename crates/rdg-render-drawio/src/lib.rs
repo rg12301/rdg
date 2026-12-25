@@ -431,10 +431,10 @@ pub fn render_drawio(
         let marked = |kind: &str| !kind.is_empty() && !kind.eq_ignore_ascii_case("none");
         let exit_attr = match (exit_nl, exit_pt) {
             (Some(nl), Some(p)) => {
-                // An end on a logo with no plate, or on a tile, runs on to the drawing
-                // itself, as in the SVG (docs sections 133 and 414).
+                // An end on a logo with no plate, a tile or a marker runs on to the drawing
+                // itself, as in the SVG (docs sections 133, 414 and 418).
                 let next = waypoints.first().copied().or(entry_pt).unwrap_or(p);
-                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[exit_s_idx], nl, src_side, (next, p), look.tail.as_deref().is_some_and(marked), theme, tokens));
+                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[exit_s_idx], nl, src_side, (next, p, look.tail.as_deref().is_some_and(marked)), false, theme, tokens));
                 format!("exitX={ex:.5};exitY={ey:.5};exitDx=0;exitDy=0;exitPerimeter=0;")
             }
             _ => format!("exitX={port_frac:.5};exitY=1.0;exitDx=0;exitDy=0;"),
@@ -442,7 +442,7 @@ pub fn render_drawio(
         let entry_attr = match (entry_nl, entry_pt) {
             (Some(nl), Some(p)) => {
                 let prev = waypoints.last().copied().or(exit_pt).unwrap_or(p);
-                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[entry_s_idx], nl, dst_side, (prev, p), marked(&look.head), theme, tokens));
+                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[entry_s_idx], nl, dst_side, (prev, p, marked(&look.head)), false, theme, tokens));
                 format!("entryX={ex:.5};entryY={ey:.5};entryDx=0;entryDy=0;entryPerimeter=0;")
             }
             _ => format!("entryX={entry_port_frac:.5};entryY=0.0;entryDx=0;entryDy=0;"),
@@ -1310,6 +1310,21 @@ mod tests {
         assert!(style("gate").starts_with("rhombus;"), "{}", style("gate"));
         assert!(style("s_mark").starts_with("ellipse;") && style("e_mark").starts_with("shape=endState;"), "{xml}");
         assert!(xml.contains("<mxCell id=\"api_tile\""), "the components are tiles: {xml}");
+    }
+
+    #[test]
+    fn an_arrow_leaves_an_unnamed_marker_from_its_cells_edge() {
+        // Docs section 418: the bottom of an unnamed start dot or choice (their cells are as
+        // high as the marks) is where its arrow starts; a named choice's starts under the name.
+        let yaml = "diagram_type: state\nnodes: [{id: s, type: start}, {id: c, type: choice}, {id: b, label: Paid, type: state}, {id: n, label: Named, type: choice}, {id: d, label: Done, type: state}]\n\
+                    edges: [{from: s, to: c}, {from: c, to: b}, {from: n, to: d}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let exit = |id: &str| -> f64 {
+            let cell = xml.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}: {xml}"));
+            cell.split("exitY=").nth(1).and_then(|s| s.split(';').next()).unwrap().parse().unwrap()
+        };
+        assert_eq!((exit("e_s_c"), exit("e_c_b")), (1.0, 1.0));
+        assert!(exit("e_n_d") > 1.0, "{xml}");
     }
 
     #[test]

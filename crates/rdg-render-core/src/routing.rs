@@ -191,27 +191,41 @@ pub fn node_attach_point(
 /// halo, and a tile in a box as wide as its badge's overhang: the outline the layout
 /// routes to. The end leg runs on, straight, to what is drawn there: the logo's square
 /// (docs section 133), or the tile's, its rounded corners and its badge's disc included
-/// (docs section 414). `end` is the end on the outline ([`node_attach_point`]) and `from`
+/// (docs section 414). A marker is met on its own shape too: a dot or a diamond with no
+/// caption has nothing under it, so an arrow on its bottom face reaches it (docs section
+/// 418). `inset_marks`: the SVG draws a dot 2 px, and a cross 30 %, inside its box; a
+/// draw.io cell fills it. `end` is the end on the outline ([`node_attach_point`]) and `from`
 /// the leg's other end; `marked`, whether the end carries a head of any kind. An end under
-/// the caption (the bottom face) stays put, as does an end on any other node. Drawing only: the layout and its bets keep the outline.
-pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (from, end): ((f64, f64), (f64, f64)), marked: bool, theme: &crate::theme::Theme, tokens: &DesignTokens) -> (f64, f64) {
-    let radius = match nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) {
-        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => 0.0,
-        Some("tile") => theme.icon.tile.radius.min(tokens.tile_size / 2.0),
+/// a caption (the bottom face) stays put, as does an end on any other node. Drawing only: the layout and its bets keep the outline.
+pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (from, end, marked): ((f64, f64), (f64, f64), bool), inset_marks: bool, theme: &crate::theme::Theme, tokens: &DesignTokens) -> (f64, f64) {
+    let shape = nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type));
+    let captioned = nd.technology.is_some() || rdg_layout::node_lines(nd, tokens.wrap_chars_normal).iter().any(|l| !l.text.trim().is_empty());
+    let Some((left, top, s)) = crate::style::drawn_mark(nd, nl, tokens).filter(|_| side != Side::Bottom || !captioned) else { return end };
+    let mid = (left + s / 2.0, top + s / 2.0);
+    // Half the drawn square's side, and its corners' radius: a disc is all corner.
+    let (half, radius) = match shape {
+        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => (s / 2.0, 0.0),
+        Some("tile") => (s / 2.0, theme.icon.tile.radius.min(s / 2.0)),
+        Some("choice") => (s / 2.0, 0.0),
+        Some("start" | "junction") if inset_marks => (s / 2.0 - 2.0, s / 2.0 - 2.0),
+        Some("terminate") => (if inset_marks { 0.35 * s } else { s / 2.0 }, 0.0),
+        Some("start" | "junction" | "end" | "history" | "deep_history") => (s / 2.0, s / 2.0),
         _ => return end,
     };
-    let Some((left, top, s)) = crate::style::drawn_mark(nd, nl, tokens).filter(|_| side != Side::Bottom) else { return end };
     let u = (end.0 - from.0, end.1 - from.1);
+    let w = (end.0 - mid.0, end.1 - mid.1);
+    // A diamond is a square on the diagonal axes.
+    let axes = if shape == Some("choice") { [(w.0 + w.1, u.0 + u.1), (w.0 - w.1, u.0 - u.1)] } else { [(w.0, u.0), (w.1, u.1)] };
     // Where the ray `end + t u` (t >= 0) enters the square, slab by slab.
     let (mut t_in, mut t_out) = (0.0_f64, f64::INFINITY);
-    for (p, u, lo) in [(end.0, u.0, left), (end.1, u.1, top)] {
+    for (p, u) in axes {
         if u.abs() < 1e-9 {
-            if p < lo || p > lo + s {
+            if p.abs() > half {
                 return end;
             }
             continue;
         }
-        let (a, b) = ((lo - p) / u, (lo + s - p) / u);
+        let (a, b) = ((-half - p) / u, (half - p) / u);
         t_in = t_in.max(a.min(b));
         t_out = t_out.min(a.max(b));
     }
@@ -228,8 +242,7 @@ pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (fr
     // In a corner's square the outline is the corner's arc, where it faces the arrow
     // (within 45 degrees); past that a head would lie along the side, half behind it, so
     // it stops level with the face. A bare end has nothing to hide and runs on.
-    let (half, mid) = (s / 2.0, (left + s / 2.0, top + s / 2.0));
-    let off = (end.0 + t_in * u.0 - mid.0, end.1 + t_in * u.1 - mid.1);
+    let off = (w.0 + t_in * u.0, w.1 + t_in * u.1);
     if off.0.abs() > half - radius && off.1.abs() > half - radius {
         let c = (mid.0 + (half - radius).copysign(off.0), mid.1 + (half - radius).copysign(off.1));
         let facing = |t: &f64| {
