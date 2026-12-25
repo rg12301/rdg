@@ -224,7 +224,7 @@ pub struct ChartLine {
 }
 
 /// Pie and donut charts. Slice labels use the value-label tokens; leaders the axis
-/// colour; the donut's centre the title and description colours.
+/// colour, made to read 3:1; the donut's centre the title and description colours.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChartPie {

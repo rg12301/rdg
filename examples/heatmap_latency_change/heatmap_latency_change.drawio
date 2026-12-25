@@ -77,7 +77,7 @@
         <mxCell id="chart-16" value="40" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="197.4" y="156.85" width="13.2" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-17" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-17" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="240.5" y="141.5" width="9" height="9" as="geometry"/>
         </mxCell>
         <mxCell id="chart-18" value="No data" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
@@ -227,7 +227,7 @@
         <mxCell id="chart-66" value="0.8" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="332.1" y="381.58" width="19.8" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-67" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-67" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="386.5" y="364.5" width="82" height="49" as="geometry"/>
         </mxCell>
         <mxCell id="chart-68" value="" style="rounded=0;fillColor=#f0e8e7;strokeColor=none;html=1;" vertex="1" parent="1">
@@ -272,7 +272,7 @@
         <mxCell id="chart-81" value="−2.2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="158.3" y="484.58" width="26.4" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-82" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-82" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="215.5" y="467.5" width="82" height="49" as="geometry"/>
         </mxCell>
         <mxCell id="chart-83" value="" style="rounded=0;fillColor=#e3e7ee;strokeColor=none;html=1;" vertex="1" parent="1">
@@ -287,7 +287,7 @@
         <mxCell id="chart-86" value="−1.8" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="414.3" y="484.58" width="26.4" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-87" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-87" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="471.5" y="467.5" width="82" height="49" as="geometry"/>
         </mxCell>
         <mxCell id="chart-88" value="" style="rounded=0;fillColor=#f1bfba;strokeColor=none;html=1;" vertex="1" parent="1">

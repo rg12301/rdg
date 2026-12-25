@@ -35,7 +35,7 @@
         <mxCell id="chart-8" value="" style="shape=mxgraph.basic.partConcEllipse;startAngle=0.9573;endAngle=1;arcWidth=0.4;html=1;fillColor=#ee7fac;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="129" y="127" width="240" height="240" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-9" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-9" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="368.56" y="257.3" as="sourcePoint"/>
             <mxPoint x="397" y="258.33" as="targetPoint"/>
@@ -44,7 +44,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-10" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-10" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="232.96" y="128.08" as="sourcePoint"/>
             <mxPoint x="101" y="115" as="targetPoint"/>
@@ -53,7 +53,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-11" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-11" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="194.93" y="139.87" as="sourcePoint"/>
             <mxPoint x="101" y="131.85" as="targetPoint"/>
@@ -62,7 +62,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-12" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-12" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="143.01" y="190.73" as="sourcePoint"/>
             <mxPoint x="101" y="185.85" as="targetPoint"/>
@@ -71,7 +71,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-13" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-13" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="154.45" y="320.89" as="sourcePoint"/>
             <mxPoint x="101" y="329.04" as="targetPoint"/>

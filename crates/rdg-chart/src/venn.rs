@@ -628,7 +628,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     // Region labels inside their regions, else outside on a leader.
-    let leader = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+    // It leaves a region and may cross any other, so it reads on every overlap of the fills.
+    let fills: Vec<String> = (1..1u32 << n).map(|mask| colors.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).fold(surface.clone(), |under, (_, col)| tint(col, &under, v.opacity))).collect();
+    let leader = ctx.telling_stroke(&surface, &fills);
     let mut missing = Vec::new();
     for (datum, r) in (n..).zip(&m.regions) {
         let mut texts: Vec<String> = r.label.iter().cloned().collect();

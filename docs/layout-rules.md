@@ -10658,3 +10658,46 @@ counts as one more close pair.
 Tests: `two_arrows_never_run_side_by_side_as_one_smudged_line`,
 `two_arrows_with_no_room_to_slide_trade_the_lines_they_turn_on` (rdg-render-core). Example:
 `netflix_architecture`.
+
+## 444. A thin chart line that carries meaning reads in every theme (2026-12-25)
+
+A pie's leader lines, the rings of a bubble chart's size legend and the dashed outline of a
+heatmap cell with no data almost vanished. They were drawn in the axis colour, which is
+quiet on purpose (section 227): 1.9:1 on mono-dark's canvas, 2.1:1 in mono-light, 2.4:1 in
+light and classic. But an axis line only frames the plot. These lines say something no other
+mark says: which slice a label names, how big a bubble is, which cell is missing.
+
+Now such a line takes the axis colour moved toward the text ink by the least step that
+reaches 3:1 (WCAG 1.4.11) on everything it crosses: the canvas (the author's
+`canvas.background` when set), a quadrant's four tints, and a venn's fills and their
+overlaps. It is worked out at draw time (`Ctx::telling_stroke`, with the `graphic_ink` step
+of section 228), so a custom theme gets it too and there is no new theme key. A colour that
+already passes is kept. The width stays the axis width.
+
+On the canvas, before and after (pie and donut leaders, legend rings, no-data outlines, and
+a scatter's leaders):
+
+| theme | before | after |
+|---|---|---|
+| light | `#9aa3b2` 2.39:1 | `#868e9b` 3.11:1 |
+| dark | `#64748b` 4.24:1 | the same |
+| mono-light | `#b3b3b3` 2.10:1 | `#919191` 3.15:1 |
+| mono-dark | `#404040` 1.91:1 | `#5f5f5f` 3.10:1 |
+| classic | `#94a3b8` 2.45:1 | `#8491a3` 3.06:1 |
+
+A quadrant's leader goes from 1.75 to 2.31:1 on its worst tint to at least 3:1 (dark already
+passed). A venn's leader starts on an overlap, where it was 1.08 to 1.80:1, and is now at
+least 3:1 there, so it stands well off the canvas (`#646973` in light, `#c6c6c6` in
+mono-dark). Draw.io draws the same colours.
+
+What stays quiet: axis lines, ticks, gridlines, a quadrant's dividers, and the two that
+section 236 calls furniture, a timeline's stems and a waterfall's connectors. Light's and
+classic's gantt arrows, cherry-pick arrows and tree and journey lines also stay as they
+are (2.4 to 3:1): the user chose that in section 236.
+
+Limits: in the mono themes the new grey is the palette's faintest grey or next to it
+(`#919191`, `#606060`); a 1 px line is not mistaken for a hatched wedge or a bubble.
+
+Tests: `a_line_that_carries_meaning_reads_and_an_axis_line_stays_quiet` (rdg-chart).
+Example: `pie_incident_causes`, `donut_cloud_spend`, `scatter_bubble_markets`,
+`heatmap_latency_change`, `interactive_heatmap_library_visits`.

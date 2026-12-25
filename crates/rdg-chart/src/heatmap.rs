@@ -311,7 +311,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let text = |x, y, s: &str, anchor, baseline, size, color: &str| ctx.text(x, y, s, anchor, baseline, size, false, color);
     let lh_axis = ctx.line_height(ax.label_size);
     let row_gutter = p.rows.iter().map(|r| ctx.text_width(r, ax.label_size)).fold(0.0, f64::max) + ax.label_gap;
-    let empty_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: Some(hm.empty_dash.clone()) };
+    let surface = p.canvas.as_ref().and_then(|c| c.background.as_deref()).unwrap_or(&ctx.theme.canvas.background);
+    let empty_stroke = Stroke { dash: Some(hm.empty_dash.clone()), ..ctx.telling_stroke(surface, &[]) };
     // An outlined, unfilled box, its stroke inside `(x, y, w, h)`.
     let outline = |x: f64, y: f64, w: f64, h: f64| {
         let i = empty_stroke.width / 2.0;

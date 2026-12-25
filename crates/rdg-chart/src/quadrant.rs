@@ -13,6 +13,7 @@ use rdg_schema::chart::{AxisDef, ChartPayload, Labels, NumberFormat, Orientation
 use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
+use crate::mindmap::tint;
 use crate::scale::{Linear, tick_step, ticks};
 use crate::scatter::{Bounds, Dot, Placement, Wanted, dot_shape, leader, place_labels, x_of};
 use crate::scene::{Anchor, Baseline, Corners, Item, Line, Name, Rect, Role, Scene, Shape, Stroke, with_alpha};
@@ -142,7 +143,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let lh = ctx.line_height(vl.size);
     let wanted: Vec<Wanted> = points.iter().enumerate().map(|(i, q)| Wanted { dot: i, w: ctx.text_width(q.label.as_deref().unwrap_or_default(), vl.size), h: lh }).collect();
     let placed = place_labels(&ringed, &wanted, (0.0, 0.0, s, s), &blocked, pt.label_gap, true);
-    let leader_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+    let tints: Vec<String> = c.palette.iter().take(quads.len()).map(|col| tint(col, &surface, qt.tint)).collect();
+    let leader_stroke = ctx.telling_stroke(&surface, &tints);
     let mut crowded = Vec::new();
     for ((q, w), spot) in points.iter().zip(&wanted).zip(&placed) {
         let d = ringed[w.dot];

@@ -101,13 +101,13 @@
   <text x="374" y="538.43" text-anchor="middle" font-size="11" fill="#5b6474">Annual growth (%)</text>
   <text x="24.2" y="119.31" text-anchor="start" font-size="11" fill="#5b6474">Operating margin (%)</text>
   <text x="710" y="147.58" text-anchor="start" font-size="11" fill="#5b6474">Revenue ($M)</text>
-  <circle cx="730.59" cy="184.86" r="20.59" fill="none" stroke="#9aa3b2" stroke-width="1"/>
-  <polyline points="730.59,164.28 751.17,164.28 757.17,164.28" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="730.59" cy="184.86" r="20.59" fill="none" stroke="#868e9b" stroke-width="1"/>
+  <polyline points="730.59,164.28 751.17,164.28 757.17,164.28" fill="none" stroke="#868e9b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
   <text x="760.17" y="168.43" text-anchor="start" font-size="11" fill="#5b6474">1,000</text>
-  <circle cx="730.59" cy="196.24" r="9.21" fill="none" stroke="#9aa3b2" stroke-width="1"/>
-  <polyline points="730.59,187.03 751.17,187.03 757.17,185.13" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="730.59" cy="196.24" r="9.21" fill="none" stroke="#868e9b" stroke-width="1"/>
+  <polyline points="730.59,187.03 751.17,187.03 757.17,185.13" fill="none" stroke="#868e9b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
   <text x="760.17" y="189.28" text-anchor="start" font-size="11" fill="#5b6474">200</text>
-  <circle cx="730.59" cy="200.84" r="4.6" fill="none" stroke="#9aa3b2" stroke-width="1"/>
-  <polyline points="730.59,196.24 751.17,196.24 757.17,205.98" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="730.59" cy="200.84" r="4.6" fill="none" stroke="#868e9b" stroke-width="1"/>
+  <polyline points="730.59,196.24 751.17,196.24 757.17,205.98" fill="none" stroke="#868e9b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
   <text x="760.17" y="210.13" text-anchor="start" font-size="11" fill="#5b6474">50</text>
 </svg>

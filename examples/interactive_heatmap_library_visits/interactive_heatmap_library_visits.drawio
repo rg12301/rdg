@@ -71,7 +71,7 @@
         <mxCell id="chart-12" value="100" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="214.1" y="156.85" width="19.8" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-13" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-13" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="250.5" y="141.5" width="9" height="9" as="geometry"/>
         </mxCell>
         <mxCell id="chart-14" value="No data" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#5b6474;fontStyle=0;" vertex="1" parent="1">
@@ -323,10 +323,10 @@
         <mxCell id="chart-96" value="22" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="326.4" y="433.08" width="13.2" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-97" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-97" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="360.5" y="416.5" width="48" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-98" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-98" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="51.5" y="467.5" width="48" height="49" as="geometry"/>
         </mxCell>
         <mxCell id="chart-99" value="" style="rounded=0;fillColor=#99c6f7;strokeColor=none;html=1;" vertex="1" parent="1">
@@ -359,13 +359,13 @@
         <mxCell id="chart-108" value="21" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="326.4" y="484.58" width="13.2" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-109" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-109" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="360.5" y="467.5" width="48" height="49" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-110" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-110" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="51.5" y="519.5" width="48" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-111" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#9aa3b2;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
+        <mxCell id="chart-111" value="" style="rounded=0;fillColor=none;html=1;strokeColor=#868e9b;strokeWidth=1;dashed=1;dashPattern=3 2;" vertex="1" parent="1">
           <mxGeometry x="102.5" y="519.5" width="49" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="chart-112" value="" style="rounded=0;fillColor=#78b3f3;strokeColor=none;html=1;" vertex="1" parent="1">

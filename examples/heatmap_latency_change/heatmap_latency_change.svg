@@ -24,7 +24,7 @@
   <text x="164" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
   <line x1="204" y1="150.85" x2="204" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="204" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">40</text>
-  <path d="M240.5 141.5L249.5 141.5L249.5 150.5L240.5 150.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+  <path d="M240.5 141.5L249.5 141.5L249.5 150.5L240.5 150.5Z" fill="none" stroke="#868e9b" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="256" y="150.01" text-anchor="start" font-size="11" fill="#5b6474">No data</text>
   <text x="171.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">us-east-1</text>
   <text x="256.5" y="199.58" text-anchor="middle" font-size="11" fill="#5b6474">us-west-2</text>
@@ -130,7 +130,7 @@
   <text x="342" y="393.16" text-anchor="middle" font-size="11" fill="#0b0b0b">0.8</text>
   <g>
     <title>catalog · eu-central-1: no data</title>
-    <path d="M386.5 364.5L468.5 364.5L468.5 413.5L386.5 413.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    <path d="M386.5 364.5L468.5 364.5L468.5 413.5L386.5 413.5Z" fill="none" stroke="#868e9b" stroke-width="1" stroke-dasharray="3 2"/>
   </g>
   <g>
     <title>catalog · ap-south-1: 2.1</title>
@@ -169,7 +169,7 @@
   <text x="171.5" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">−2.2</text>
   <g>
     <title>notifications · us-west-2: no data</title>
-    <path d="M215.5 467.5L297.5 467.5L297.5 516.5L215.5 516.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    <path d="M215.5 467.5L297.5 467.5L297.5 516.5L215.5 516.5Z" fill="none" stroke="#868e9b" stroke-width="1" stroke-dasharray="3 2"/>
   </g>
   <g>
     <title>notifications · eu-west-1: −3.1</title>
@@ -183,7 +183,7 @@
   <text x="427.5" y="496.16" text-anchor="middle" font-size="11" fill="#0b0b0b">−1.8</text>
   <g>
     <title>notifications · ap-south-1: no data</title>
-    <path d="M471.5 467.5L553.5 467.5L553.5 516.5L471.5 516.5Z" fill="none" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="3 2"/>
+    <path d="M471.5 467.5L553.5 467.5L553.5 516.5L471.5 516.5Z" fill="none" stroke="#868e9b" stroke-width="1" stroke-dasharray="3 2"/>
   </g>
   <g>
     <title>recommendations · us-east-1: 14.8</title>

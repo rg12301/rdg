@@ -9,6 +9,7 @@
 use rdg_layout::{DesignTokens, fill_lines};
 use rdg_render_core::theme::Theme;
 
+use crate::mindmap::graphic_ink;
 use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Lights, Line, Rect, Role, Scene, Shape, Stroke, Text, split_alpha};
 
 /// WCAG AA contrast for small text.
@@ -96,6 +97,16 @@ impl<'a> Ctx<'a> {
             best if best >= MIN_CONTRAST => if dark >= light { &v.on_dark } else { &v.on_light },
             _ => if ratio(f, 1.0) >= ratio(f, 0.0) { "#ffffff" } else { "#000000" },
         }
+    }
+
+    /// The stroke of a neutral line that carries meaning by itself (a leader from a label to
+    /// its mark, a size legend's ring, the outline of a cell with no data): the axis stroke,
+    /// its colour moved toward the text ink until it stands 3:1 off `surface` and every one of
+    /// `tints` it crosses. Axis lines, gridlines and ticks keep the theme's quiet colours.
+    pub fn telling_stroke(&self, surface: &str, tints: &[String]) -> Stroke {
+        let ax = &self.theme.chart.axis;
+        let under: Vec<&str> = std::iter::once(surface).chain(tints.iter().map(String::as_str)).collect();
+        Stroke { color: graphic_ink(&ax.color, &under, self.ink_on(surface)), width: ax.width, dash: None }
     }
 }
 
@@ -579,6 +590,64 @@ mod tests {
                 misses.push(format!("{name}: priorities out of order, {p:.2?}"));
             }
         }
+        assert!(misses.is_empty(), "{misses:#?}");
+    }
+
+    #[test]
+    fn a_line_that_carries_meaning_reads_and_an_axis_line_stays_quiet() {
+        // (chart, picks its telling lines): pie leaders, bubble legend rings and their
+        // leaders, no-data outlines (cell and key), and the leaders of the kinds that share them.
+        type Pick = fn(&Item) -> Option<&Stroke>;
+        let leaders: Pick = |i| match &i.shape {
+            Shape::Line(l) if i.role == Role::Label => Some(&l.stroke),
+            Shape::Polyline(l) if i.role == Role::Label => Some(&l.stroke),
+            _ => None,
+        };
+        let rings: Pick = |i| match &i.shape {
+            Shape::Circle(c) if i.role == Role::Legend => c.stroke.as_ref(),
+            Shape::Polyline(l) if i.role == Role::Legend => Some(&l.stroke),
+            _ => None,
+        };
+        let outlines: Pick = |i| if let Shape::Path(p) = &i.shape { p.stroke.as_ref() } else { None };
+        let crowd = |n: usize| (0..n).map(|k| format!("{{x: {}, y: 0.5, label: A long point name {k}}}", 0.5 + k as f64 * 0.012)).collect::<Vec<_>>().join(", ");
+        let charts: [(String, Pick, usize); 6] = [
+            ("diagram_type: pie\ndata: {a: 90, b: 3, c: 3, d: 4}\n".into(), leaders, 3),
+            ("diagram_type: scatter\npoints: [{x: 1, y: 1, size: 100}, {x: 2, y: 2, size: 10}]\n".into(), rings, 6),
+            ("diagram_type: heatmap\nrows: [a, b]\ncolumns: [x, y]\nvalues: [[1, null], [3, 4]]\n".into(), outlines, 2),
+            (format!("diagram_type: scatter\nlabels: on\nx: {{min: 0, max: 1}}\npoints: [{}]\n", crowd(6)), leaders, 1),
+            (format!("diagram_type: quadrant\npoints: [{}]\n", crowd(6)), leaders, 1),
+            ("diagram_type: venn\nsets: [{id: a, label: Readers, size: 400}, {id: b, label: Writers, size: 300}]\noverlaps: [{sets: [a, b], size: 2, label: Both reviewers and authors}]\n".into(), leaders, 1),
+        ];
+        let mut misses = Vec::new();
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            // A canvas the author sets counts, not only the theme's.
+            for canvas in ["", "canvas: {background: \"#334155\"}\n", "canvas: {background: \"#dbeafe\"}\n"] {
+                for (yaml, pick, least) in &charts {
+                    let s = chart(name, &format!("{yaml}{canvas}"));
+                    // What the lines may cross: the canvas, each translucent fill on it, and all the circles at once.
+                    let over = |under: &str, fill: &str| { let (c, a) = split_alpha(fill); crate::mindmap::tint(c, under, a.unwrap_or(1.0)) };
+                    let fills: Vec<(&str, bool)> = s.items.iter().filter_map(|i| match &i.shape {
+                        Shape::Rect(r) if i.role == Role::Grid => Some((r.fill.as_str(), false)),
+                        Shape::Circle(c) if i.role == Role::Mark && yaml.contains("venn") => c.fill.as_deref().map(|f| (f, true)),
+                        _ => None,
+                    }).collect();
+                    let mut under: Vec<String> = fills.iter().map(|(f, _)| over(&s.background, f)).collect();
+                    under.push(fills.iter().filter(|f| f.1).fold(s.background.clone(), |u, (f, _)| over(&u, f)));
+                    let lines: Vec<&Stroke> = s.items.iter().filter_map(pick).collect();
+                    assert!(lines.len() >= *least, "{name}: {} lines in {yaml}", lines.len());
+                    for l in lines {
+                        // A hair under 3: a fill's alpha is rounded to 8 bits.
+                        if let Some(u) = under.iter().find(|u| contrast(&l.color, u) < 2.99) {
+                            misses.push(format!("{name}: {} is {:.2}:1 on {u} in {yaml}", l.color, contrast(&l.color, u)));
+                        }
+                    }
+                }
+            }
+            let bars = chart(name, "diagram_type: bar\ndata: {a: 1, b: 2}\n");
+            let axis = &Theme::builtin(name).unwrap().chart.axis.color;
+            assert!(bars.items.iter().any(|i| i.role == Role::Axis && matches!(&i.shape, Shape::Line(l) if &l.stroke.color == axis)), "{name}: the axis line keeps its quiet colour");
+        }
+        misses.dedup();
         assert!(misses.is_empty(), "{misses:#?}");
     }
 

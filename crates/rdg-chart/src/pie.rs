@@ -236,7 +236,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
     let r = pie.radius;
     let inner = if kind == ChartKind::Donut { pie.inner * r } else { 0.0 };
     let background = p.canvas.as_ref().and_then(|c| c.background.clone()).unwrap_or_else(|| ctx.theme.canvas.background.clone());
-    let separator = Stroke { color: background, width: pie.separator, dash: None };
+    let separator = Stroke { color: background.clone(), width: pie.separator, dash: None };
 
     // --- Wedges -------------------------------------------------------------------------
     let mut wedges = Vec::new();
@@ -296,7 +296,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
 
     // Outside labels: a column on each side, stacked apart, each with a leader.
     let reach = r + pie.elbow;
-    let leader = Stroke { color: c.axis.color.clone(), width: c.axis.width, dash: None };
+    let leader = ctx.telling_stroke(&background, &[]);
     for right in [true, false] {
         let mut side: Vec<(usize, f64)> = outside
             .iter()
