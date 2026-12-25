@@ -9262,3 +9262,36 @@ sequence with no labelled divider comes out byte for byte the same.
 
 Tests: `no_lifeline_is_drawn_over_a_dividers_label` (rdg-render-svg, rdg-render-drawio).
 Example: `incident_response_sequence`.
+
+## 408. The participants of a sequence stand in one row of equal boxes (2026-12-25)
+
+Each participant's box was as tall as its own content: 40 px for a name alone, 50 with a
+logo, 70 with a logo and a technology line. All hung from one top line, so the row's
+bottom edge was ragged, the names sat at different heights, and the lifelines started at
+different places. The foot row of a long diagram repeated the same unevenness.
+
+The rule now: every participant's box has the height of the tallest participant. The
+content stays centred in its box. All heads stand on one line, and every lifeline in the
+head row starts from that line. The feet have the same height and hang from the line
+where the lifelines end.
+
+- **An actor** drawn as a stick figure keeps its own size. In the head row it stands on
+  the common line, so its lifeline starts right under its name. In the foot row it hangs
+  from the line above it, like the boxes.
+- **A participant created by a message** still sits lower, at that message, and the arrow
+  still meets the middle of its side. Its box has the row's height too. What follows
+  moves down by the height the box gained.
+- **A group box** keeps its padding: the row it holds is no taller than before.
+
+In `login_sequence` the boxes were 40, 50 and 70 px and the lifelines started at 161.8,
+171.8, 174.1 (the actor) and 191.8. Now every box is 70 px and they all start at 191.8.
+Widths do not change. Nothing else moves in the seven bundled sequences without a
+`create` message. In `login_sequence` and `blue_green_rollout_sequence` the created box
+grows from 40 to 70 px, so its message moves down 15 px, what follows moves down 30 px,
+and the canvas is 30 px taller.
+
+Limits: the tallest participant sets the row, so one very tall label makes every box
+tall. If a created participant or an actor is the tallest, it sets the row too.
+
+Tests: `participant_boxes_are_of_one_height_and_their_lifelines_start_on_one_line`
+(rdg-layout). Example: `login_sequence`.

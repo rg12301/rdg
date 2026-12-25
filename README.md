@@ -58,6 +58,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     divider ("later", "postmortem") is drawn over the lifelines and activation bars, so no
     dashed line crosses its words. It shows in `incident_response_sequence` and
     `oauth_device_flow`, in SVG and draw.io; docs section 407.
+  - *The participants of a sequence stand in one row of equal boxes*: every participant's
+    box, at the head, at the foot or created on the way, is as tall as the tallest one,
+    with its name centred. The lifelines all start from one line, and an actor's figure
+    stands on it too. It shows in every sequence diagram; docs section 408.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -28,19 +28,19 @@
         </mxCell>
         <mxCell id="app_lifeline" value="" style="endArrow=none;html=1;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=6 6;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="413.0" y="127.0" as="sourcePoint"/>
+            <mxPoint x="413.0" y="137.0" as="sourcePoint"/>
             <mxPoint x="413.0" y="682.5" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="authz_lifeline" value="" style="endArrow=none;html=1;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=6 6;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="657.0" y="127.0" as="sourcePoint"/>
+            <mxPoint x="657.0" y="137.0" as="sourcePoint"/>
             <mxPoint x="657.0" y="682.5" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="resource_lifeline" value="" style="endArrow=none;html=1;strokeColor=#9aa3b2;strokeWidth=1.25;dashed=1;dashPattern=6 6;fixDash=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="849.0" y="127.0" as="sourcePoint"/>
+            <mxPoint x="849.0" y="137.0" as="sourcePoint"/>
             <mxPoint x="849.0" y="682.5" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
@@ -160,13 +160,13 @@
           <mxGeometry x="156.0" y="87.0" width="110.0" height="50.0" as="geometry"/>
         </mxCell>
         <mxCell id="app" value="&lt;b&gt;Client App&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#059669;fillOpacity=12;strokeColor=#059669;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
-          <mxGeometry x="363.0" y="87.0" width="100.0" height="40.0" as="geometry"/>
+          <mxGeometry x="363.0" y="87.0" width="100.0" height="50.0" as="geometry"/>
         </mxCell>
         <mxCell id="authz" value="&lt;b&gt;Authorization Server&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#059669;fillOpacity=12;strokeColor=#059669;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
-          <mxGeometry x="567.0" y="87.0" width="180.0" height="40.0" as="geometry"/>
+          <mxGeometry x="567.0" y="87.0" width="180.0" height="50.0" as="geometry"/>
         </mxCell>
         <mxCell id="resource" value="&lt;b&gt;Resource Server&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#059669;fillOpacity=12;strokeColor=#059669;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
-          <mxGeometry x="779.0" y="87.0" width="140.0" height="40.0" as="geometry"/>
+          <mxGeometry x="779.0" y="87.0" width="140.0" height="50.0" as="geometry"/>
         </mxCell>
         <mxCell id="legend_title" value="Legend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="875.4" y="12.0" width="43.6" height="14.9" as="geometry"/>

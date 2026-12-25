@@ -268,11 +268,16 @@ fn guard_x(mut x: f64, w: f64, bars: &[(f64, f64)], clear: f64) -> f64 {
     x
 }
 
+/// Drawn as a stick figure, not a box.
+fn is_actor(compiled: &CompiledGraph, n: NodeIndex) -> bool {
+    compiled.graph[n].shape.as_deref() == Some("actor")
+}
+
 /// Participant box size: a card sized to its label, or an actor figure with the label
 /// underneath.
 fn participant_size(compiled: &CompiledGraph, n: NodeIndex, t: &DesignTokens) -> (f64, f64) {
     let nd = &compiled.graph[n];
-    if nd.shape.as_deref() == Some("actor") {
+    if is_actor(compiled, n) {
         let lines = node_lines(nd, t.wrap_chars_normal);
         let w = lines.iter().map(|l| l.text.chars().count()).max().unwrap_or(0) as f64 * t.char_width(t.font_size);
         return ((w + t.px(1.0)).max(t.px(6.0)), actor_figure_h(t) + lines.len() as f64 * t.line_height(t.font_size));
@@ -531,7 +536,15 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     }
     let k = order.len();
     let pos_of: HashMap<NodeIndex, usize> = order.iter().enumerate().map(|(i, &n)| (n, i)).collect();
-    let sizes: Vec<(f64, f64)> = order.iter().map(|&n| participant_size(compiled, n, t)).collect();
+    let mut sizes: Vec<(f64, f64)> = order.iter().map(|&n| participant_size(compiled, n, t)).collect();
+    // One height for every participant's box (head, created or foot), so they read as one
+    // row; an actor's figure keeps its own.
+    let header_h = sizes.iter().map(|s| s.1).fold(0.0, f64::max);
+    for (&n, s) in order.iter().zip(&mut sizes) {
+        if !is_actor(compiled, n) {
+            s.1 = header_h;
+        }
+    }
 
     let mut msgs = Vec::new();
     flatten(&compiled.sequence, compiled, &mut msgs, &mut Vec::new());
@@ -647,15 +660,15 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     let group_band = if group_of.is_empty() { 0.0 } else { t.px(1.5) + t.line_height(t.group_title_font_size) + t.px(1.0) };
     let top = config.margin_y + title_h + group_band;
     let created: HashSet<NodeIndex> = msgs.iter().filter(|mm| mm.create).map(|mm| mm.dst).collect();
-    let header_h = order.iter().zip(&sizes).filter(|(n, _)| !created.contains(n)).map(|(_, s)| s.1).fold(0.0, f64::max);
 
     let mut positions: HashMap<NodeIndex, NodeLayout> = HashMap::new();
     let mut lifeline_y0: HashMap<NodeIndex, f64> = HashMap::new();
     for (i, &n) in order.iter().enumerate() {
         if !created.contains(&n) {
             let (w, h) = sizes[i];
-            positions.insert(n, NodeLayout { x: px_of[i] - w / 2.0, y: top, width: w, height: h });
-            lifeline_y0.insert(n, top + h);
+            // Every head stands on the line the lifelines start from: an actor's name too.
+            positions.insert(n, NodeLayout { x: px_of[i] - w / 2.0, y: top + header_h - h, width: w, height: h });
+            lifeline_y0.insert(n, top + header_h);
         }
     }
 
@@ -1213,6 +1226,40 @@ mod tests {
         let bar = &s.activations[0];
         assert_eq!(bar.node, c.node_map["c"]);
         assert!((bar.y0 - s.messages[0].y).abs() < 1e-6 && (bar.y1 - sep).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn participant_boxes_are_of_one_height_and_their_lifelines_start_on_one_line() {
+        let yaml =
+            "participants:\n  - {id: u, label: User, type: actor}\n  - {id: a, label: Gateway}\n  - {id: b, label: Web App, technology: TypeScript, icon: typescript}\n  - {id: d, label: Orders, type: database}\n  - {id: n, label: Job}\n\
+             sequence:\n  - {from: u, to: a, label: open}\n  - {from: a, to: b, label: get}\n  - {from: b, to: d, label: read}\n  - {from: b, to: n, label: new, create: true}\n";
+        let mut c = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        // The theme names the shapes before layout.
+        let user = c.node_map["u"];
+        c.graph[user].shape = Some("actor".into());
+        let mut config = LayoutConfig::default();
+        config.tokens.seq_foot_heads = Some(true);
+        let l = compute_sequence_layout(&c, &config).unwrap();
+        let s = l.sequence_info.unwrap();
+        let head = |id: &str| &l.positions[&c.node_map[id]];
+        let foot = |id: &str| &s.foot.iter().find(|(n, _)| *n == c.node_map[id]).unwrap().1;
+        let start = |id: &str| s.lifelines.iter().find(|l| l.node == c.node_map[id]).unwrap().y0;
+        let row = head("b");
+        for id in ["a", "b", "d"] {
+            assert!(head(id).y == row.y && head(id).height == row.height, "{id}: {:?}, the row {row:?}", head(id));
+        }
+        for id in ["u", "a", "b", "d"] {
+            assert_eq!(start(id), row.y + row.height, "{id}'s lifeline starts under the row");
+        }
+        for id in ["a", "b", "d", "n"] {
+            assert!(foot(id).y == s.lifeline_bottom_y && foot(id).height == row.height, "{id}'s foot: {:?}", foot(id));
+        }
+        // Created mid-diagram: lower, but of the family's height, its arrow at its middle.
+        let made = s.messages.last().unwrap();
+        assert!(head("n").height == row.height && (head("n").y + row.height / 2.0 - made.y).abs() < 1e-9, "{:?}", head("n"));
+        // The figure keeps its own height and stands on the common line.
+        let u = head("u");
+        assert!(u.height < row.height && (u.y + u.height - start("u")).abs() < 1e-9, "{u:?}");
     }
 
     #[test]
