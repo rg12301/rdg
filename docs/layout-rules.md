@@ -6043,7 +6043,9 @@ showed sce… over its value, now show their whole names alone; render-svg's oth
 12, 2, 1, 0 to 14, 1, 0, 2 (NAT gateways shows its whole name over 16, where it was cut
 to "gatewa…"; Backups shows its name where it showed 9; Load balance… stays level).
 A tile that now shows its name without its value still names it, with the value, on
-hover. Test: `a_tall_narrow_tile_turns_its_label_when_that_shows_more` (a 44 × 120 px
+hover. That order, a full name alone over a cut name with its value, was put to the
+user and decided (2026-12-25): the full name wins, so this is settled, not an open
+question. Test: `a_tall_narrow_tile_turns_its_label_when_that_shows_more` (a 44 × 120 px
 leaf named "sugiyama" shows its whole name over its value, turned, where section 237
 showed "sugi…"; the same tile lying down and a square one stay level; in a chart the
 turned lines start at the tile's bottom-left), `labels_never_exceed_their_cell`, now
