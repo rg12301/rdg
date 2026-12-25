@@ -9902,3 +9902,43 @@ written. The hollow step badge near an arrowhead keeps the canvas colour inside.
 Tests: `a_labels_plate_is_the_colour_of_the_groups_behind_it` (rdg-render-svg),
 `a_label_in_nested_groups_has_the_colour_behind_it_as_its_background` (rdg-render-drawio).
 Example: `hybrid_cloud_deployment`.
+
+## 424. Two nodes nearly in one column meet part way (2026-12-25)
+
+In `ride_hailing_platform` the API Gateway stood 12 px right of the WAF above it. The
+arrow between them was straight, but it left the WAF 13 px off its middle, so the pair read
+as a mistake: neither one column nor two.
+
+The pass that lines arrows up already tried to close such a gap. It moved one of the two
+nodes the whole way and left the other alone. Here both moves were refused. The gateway
+could not go 12 px left without one more line hugging a border, and the WAF could not go
+12 px right without pushing the CDN too close to its own arrow's turn.
+
+The rule now: when neither node can go the whole way, both may move part of the way and
+meet on one middle (`lineup::shared_moves`). The parts are tried a pixel at a time. It
+applies to a straight arrow that runs along the flow, when each node holds that side for
+this arrow alone and the middles are less than half a tile (22 px) apart. The result must
+pass the same test as any other move of the pass: no count of the review may rise.
+
+In ride the WAF moves 1 px and the gateway 11, and Identity below follows, so the three
+stand in one column. The CDN moves 1 px and the group grows by a few pixels.
+
+**The rule gains one bundled drawing today**: ride, in light and mono-light. No other
+drawing's geometry changes. Straight vertical arrows more than 2 px off a side's middle,
+between nodes less than 22 px apart: 13 to 12 in light, 10 to 9 in mono-light, 13 and 13 in
+classic. Crossings, bends, close pairs, border hugs and `off_centre` do not change in any
+of the three; arrow length grows by 10 px in light and in mono-light. In 1,200 random
+diagrams of 5 to 8 nodes, 6 use the rule, and all 6 look better.
+
+**Limits.** The other light drawings keep their offset, for these reasons:
+
+- *a spacing rule refuses every move*: `marketplace_platform`, `multiplayer_game_backend`,
+  `kubernetes_cluster`, `booking_domain_model`. In marketplace the gateway's move brings a
+  cart line within 8.7 px of Identity. Leaving the review's `near_straight` count out of
+  the test was tried: it frees none of them;
+- *the middles are equal already* and the line keeps off a group's title: `hld`, `lld`,
+  `hybrid_cloud_deployment`; or off another arrow on that side: `hospital_schema`;
+- *not looked into*: `learning_platform_schema` and the links of two gantt charts.
+
+Test: `test_two_nodes_nearly_in_one_column_meet_part_way` (cli). Example:
+`ride_hailing_platform`.

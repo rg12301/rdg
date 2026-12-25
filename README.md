@@ -127,6 +127,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     group no longer sits in a pale box (`light`, `classic`) or a black one (`dark`). The plate
     takes the tint of every group around it, and the text still reads at 4.5:1 there. Arrow
     labels, sequence messages and guards, SVG and draw.io; docs section 423.
+  - *Two nodes nearly in one column meet part way*: when a straight arrow joins two nodes
+    whose middles are a few pixels apart and neither has room to move the whole way, both
+    now move a little and share one middle. It shows in the ride-hailing platform, where
+    the WAF, API Gateway and Identity stand in one column; docs section 424.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -421,6 +421,20 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
                     continue 'search;
                 }
             }
+            let shared = shared_moves(compiled, &start, layout, plans, &routes, i, &ports, node_spacing, tokens)
+                .map(|(l2, p2)| (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens), l2, p2))
+                .find(|(after, off2, ..)| better(after, *off2, &score, off));
+            if let Some((after, off2, l2, p2)) = shared {
+                if switches::debug(Topic::Spread) {
+                    let r = &routes[i];
+                    eprintln!("lineup: {} -> {} share the move", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id);
+                }
+                *layout = l2;
+                *plans = p2;
+                score = after;
+                off = off2;
+                continue 'search;
+            }
         }
         break;
     }
@@ -1027,6 +1041,40 @@ fn options(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Route], i:
     // alone when the face at its other end, which holds other ports too, reaches there.
     let slide = (0..2).find(|&j| alone[j] && !alone[1 - j]).map(|j| (j, 0.0, centre[j]));
     out.into_iter().map(|(m, d, to, _)| (m, d, to)).chain(slide).collect()
+}
+
+/// The drawings in which the two nodes of straight route `i`, each holding its face alone
+/// and their middles under half a tile apart, each move part of the way, a pixel at a
+/// time, onto one middle: tried when neither can go the whole way (docs section 424).
+#[allow(clippy::too_many_arguments)]
+fn shared_moves<'a>(
+    compiled: &'a CompiledGraph,
+    start: &'a LayoutResult,
+    layout: &'a LayoutResult,
+    plans: &'a Plans,
+    routes: &'a [Route],
+    i: usize,
+    ports: &'a HashMap<(NodeIndex, Side), usize>,
+    node_spacing: f64,
+    tokens: &'a DesignTokens,
+) -> impl Iterator<Item = (LayoutResult, Plans)> + 'a {
+    let r = &routes[i];
+    let c = centres(compiled, layout, r, tokens);
+    let d = c[1] - c[0];
+    let whole = [0, 1].iter().all(|&j| r.port[j] && ports.get(&(r.ends[j], r.sides[j])) == Some(&1));
+    let across = match (straight_axis(&r.pts), &layout.layered) {
+        (Some(ax), Some(dir)) => (ax == 0) == (*dir == LayoutDirection::TopToBottom),
+        (ax, None) => ax.is_some(),
+        _ => false,
+    };
+    let steps = if whole && across && d.abs() < tokens.tile_size / 2.0 { d.abs().ceil() as usize } else { 0 };
+    (1..steps).filter_map(move |k| {
+        let part = k as f64 * d.signum();
+        let (l, p) = moved(compiled, start, layout, plans, routes, ports, i, 0, part, c[0] + part, node_spacing, tokens)?;
+        let then = routes_of(compiled, &l, &p);
+        let i = then.iter().position(|q| q.edge == r.edge)?;
+        moved(compiled, start, &l, &p, &then, &face_ports(&then), i, 1, part - d, c[0] + part, node_spacing, tokens)
+    })
 }
 
 /// Moves end `j` of `pts` by `d` along axis `ax`, the rest of the route keeping its

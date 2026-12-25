@@ -624,6 +624,45 @@ fn test_a_straight_arrow_meets_a_lone_face_at_its_middle() {
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the arrow meets lint's top at {} against its middle {}", ends[0], x0 + w / 2.0);
 }
 
+/// Two nodes a straight arrow joins stand on one middle when each can give way a little
+/// (docs section 424): the CDN stood 22 px right of the API Gateway above it, since
+/// neither had room to go the whole way.
+#[test]
+fn test_two_nodes_nearly_in_one_column_meet_part_way() {
+    let yaml = r#"
+direction: tb
+groups:
+  - {id: edge, label: Edge, nodes: [db, app, orders]}
+nodes:
+  - {id: partner, label: Partner integrations, type: client}
+  - {id: gateway, label: API Gateway, type: gateway}
+  - {id: cdn, label: CDN, type: proxy}
+  - {id: db, label: DB, type: client}
+  - {id: app, label: Rider app, type: gateway}
+  - {id: orders, label: order-service, type: proxy}
+edges:
+  - {from: partner, to: gateway}
+  - {from: partner, to: db}
+  - {from: gateway, to: cdn}
+  - {from: gateway, to: db}
+  - {from: gateway, to: app}
+  - {from: cdn, to: db}
+  - {from: db, to: orders}
+"#;
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_near_column_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "-t", "light", "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    // A name is centred under its tile.
+    let middle = |name: &str| -> f64 {
+        let head = &svg[..svg.find(&format!("<tspan>{name}<")).expect("the node's name")];
+        head.rsplit("<text x=\"").next().and_then(|t| t.split('"').next()).and_then(|v| v.parse().ok()).expect("a number")
+    };
+    let (gateway, cdn) = (middle("API Gateway"), middle("CDN"));
+    assert!((gateway - cdn).abs() <= 1.0, "the API Gateway's middle is at {gateway}, the CDN's at {cdn}");
+}
+
 /// A bent arrow meets the face it holds alone at the face's middle: on
 /// cicd_environments build's bus branch turned left at its joint and dropped into unit
 /// tests 11 px right of the tile's middle, where the search router had put its port at
