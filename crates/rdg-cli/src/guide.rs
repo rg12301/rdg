@@ -713,8 +713,8 @@ that runs the SVG's script (a browser opening the file, inline HTML, <object>); 
 scripts stripped, hovering still fades the rest; in <img> (a README) nothing moves.
 On a numbered diagram (`numbered: true` or per-edge `step`) it also adds step playback
 (`steps`): a small control in a free corner of the canvas (previous, play/pause, next,
-\"2/7\", an icon that sets the arrows moving, as marching dashes or as pulses, and a power
-icon that turns all interactivity off, leaving only itself; drag it anywhere) and ←/→,
+\"2/7\", an icon that sets the arrows moving, as marching dashes or as fading streaks, and a
+power icon that turns all interactivity off, leaving only itself; drag it anywhere) and ←/→,
 Home and End light one step at a time, its arrows and their ends at full strength, earlier
 steps at half; play advances every 1.6 s and stops at the last step; Esc or a background
 click goes back; clicking a badge jumps to its step.

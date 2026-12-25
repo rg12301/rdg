@@ -1629,7 +1629,7 @@ edges:
         // With highlight the script moves the dashes, those of the lit arrows only, and the
         // style's own march stands down; without the script a faded arrow's march is paused.
         let still = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{yaml}")).unwrap(), "light");
-        assert!(!both.contains("function pulse("), "no control, no pulses: {both}");
+        assert!(!both.contains("function streak("), "no control, no streaks: {both}");
         for part in ["function tick(", ".rdg-still .rdg-flow{animation:none}", ".rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}"] {
             assert_eq!([&both, &alone, &still].map(|svg| svg.matches(part).count()), [1, 0, 0], "{part}: {both}");
         }
@@ -1677,8 +1677,8 @@ edges:
         let flow = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true, flow: true}}\n{STEPS_YAML}")).unwrap(), "light");
         assert!(alone.contains("mode=0&&") && !alone.contains("%flow%") && flow.contains("mode=1&&") && flow.contains(".rdg-still .rdg-flow{animation:none}"), "{flow}");
         assert_eq!((alone.matches("function tick(").count(), flow.matches("function tick(").count()), (1, 1), "one animator");
-        // The pulses are the script's own strokes: the file has none, and no arrow is redrawn.
-        assert!(alone.contains("function pulse(") && !alone.contains("setAttribute('d',u") && elements(&alone).iter().all(|(_, a)| !a.contains_key("stroke-linecap") || !a.contains_key("data-edges")), "{alone}");
+        // The streaks are the script's own strokes: the file has none, and no arrow is redrawn.
+        assert!(alone.contains("function streak(") && !alone.contains("setAttribute('d',u") && elements(&alone).iter().all(|(_, a)| a.get("class").is_none_or(|c| c != "rdg-streak")), "{alone}");
         // The control's switch: highlight looks for items only while it is on.
         assert!(alone.contains("setAttribute('role','switch')") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
     }

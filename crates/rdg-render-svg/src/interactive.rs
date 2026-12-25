@@ -224,19 +224,19 @@ const FLOW_LIT: &str = "#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,
 // The arrows' animation wherever there is a script (docs section 303): the style's march
 // cannot reach a raised copy, and cannot tell a lit arrow from a faded one. `U` is every
 // stroke: its path, group and drawn dash offset, direction (`v`, -1 when only its start has a
-// head), dash period (`q`), own clock (`t`) and the size of its pulses (`a`). While anything is lit
+// head), dash period (`q`), own clock (`t`) and the strength of its streaks (`a`). While anything is lit
 // (`rdg-focus`, `rdg-step`) only the lit strokes move. A faded stroke's dashes stop where
 // they are, and later run half as fast again until they are back in step with the common
-// clock `clk`, so nothing jumps; its pulses shrink away and grow again.
+// clock `clk`, so nothing jumps; its streaks fade out to the plain line and in again.
 const ARROWS: &str = "\
 var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',raf=0,last=0,clk=0,\
 U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,o=p.getAttribute('stroke-dashoffset');return{p:p,g:g,o:o,t:0,a:0,v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
 q:(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/).reduce((a,b)=>a+(+b||0),0)}});\
 function tick(t){raf=requestAnimationFrame(tick);t=Math.round(t);var D=Math.min(100,t-last),has=c=>R.classList.contains('rdg-'+c),s=has('step'),f=has('focus');if(D<30)return;last=t;\
 U.forEach(u=>{var k=u.p.classList,l=s?k.contains('rdg-now'):!f||k.contains('rdg-on')||u.g.classList.contains('rdg-on'),a;\
-if(now=='pulses'){a=Math.max(0,Math.min(1,u.a+(l?D/300:-D/150)));if(a||u.a)pulse(u,a);u.a=a}\
+if(now=='streaks'){a=Math.max(0,Math.min(1,u.a+(l?D/300:-D/150)));if(a||u.a)streak(u,a);u.a=a}\
 else if(u.q&&l){u.t+=D+Math.min(D>>1,(clk-u.t)%800);u.p.setAttribute('stroke-dashoffset',((u.o||0)-u.v*u.q*(u.t%800/800)).toFixed(2))}});clk+=D}\
-function move(m){if(m==now)return;now=m;cancelAnimationFrame(raf);clk=0;U.forEach(u=>{u.t=u.a=0;(u.w||[]).forEach(x=>x.setAttribute('display','none'));if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off'){last=0;raf=requestAnimationFrame(tick)}}\
+function move(m){if(m==now)return;now=m;cancelAnimationFrame(raf);clk=0;U.forEach(u=>{u.t=u.a=0;if(u.w)streak(u,0);if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off'){last=0;raf=requestAnimationFrame(tick)}}\
 R.classList.add('rdg-still');";
 // With highlight and flow but no step control, the dashes march unless motion is unwanted.
 const MARCH: &str = "var run=()=>move(RM.matches?'off':'dashes');RM.addEventListener('change',run);run()";
@@ -426,10 +426,12 @@ const STEPS_EASE: &str = "\
 // animation and a power icon. It is 20 px high on the screen however the diagram is scaled,
 // 28 for a finger, and is dragged by any part of it (`g` the press, `gone` once it moved 4 px,
 // which takes the click back; `put` keeps it in the picture). The arrows (ARROWS) stand, march
-// their dashes or carry pulses: teardrops, blunt in front with a long thin tail, that slide
-// along the drawn path, each six round strokes over it (`w`), shorter as they get wider, so
-// they follow hops and bends exactly. `chain` gives every stroke its distance along its fan
-// (`s`), by which pulses meet at a junction and go on as one. Switched off, the picture is as
+// their dashes or carry streaks: the line goes pale (mixed with the canvas, not see-through, or
+// members that share a line would show darker there) and a full-strength stretch with a fading
+// tail runs along it, eight see-through strokes over the drawn path (`w`), each longer
+// than the last, so it follows hops and bends exactly. `chain` gives every stroke its distance
+// along its fan (`s`), by which streaks meet at a junction and go on as one; each fan starts
+// at a phase of its own, or the whole picture would blink. Switched off, the picture is as
 // drawn without effects: the root is `rdg-off`, by which the highlight picks nothing; tab
 // stops and tooltips are taken out until it is on again; and the control is only its power
 // icon, which stays where it was. Arrow keys, Home and End
@@ -457,15 +459,15 @@ at=fit(1,8)||fit(1,4)||fit(.8,4)||fit(.65,4)||fit(1,8,1)||[VW-cw-m,m,z];\
 function put(x,y){var s=at[2],c=(v,a,b)=>Math.max(a,Math.min(b,v));at[0]=c(x,2-(off?w-20:0)*s,VW-w*s-2);at[1]=c(y,2,VH-20*s-2);C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+s+')')}\
 put(at[0],at[1]);\
 ", ARROWS, "\
-var modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'pulses'),mode=%flow%&&modes[2]?'dashes':'off';\
-var Z=Math.sqrt(Math.max(1,z));\
-U.forEach(u=>{u.w=[0,1,2,3,4,5].map(i=>{var x=u.p.cloneNode();['id','class','style','marker-start','marker-end','stroke-dasharray'].forEach(a=>x.removeAttribute(a));for(var a in i={display:'none','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':0})x.setAttribute(a,i[a]);u.g.insertBefore(x,u.p.nextSibling);return x})});\
-function chain(){var at={},P=(u,l)=>{var q=u.p.getPointAtLength(l);return q.x.toFixed(1)+' '+q.y.toFixed(1)},\
-join=u=>{u.s=u.b in at?at[u.b]:u.e in at?at[u.e]-u.L:0;if(!(u.b in at))at[u.b]=u.s;if(!(u.e in at))at[u.e]=u.s+u.L;U.forEach(w=>{if(w.s==null&&[w.b,w.e].some(x=>x==u.b||x==u.e))join(w)})};\
-U.forEach(u=>{u.L=u.p.getTotalLength();u.b=P(u,u.v>0?0:u.L);u.e=P(u,u.v>0?u.L:0);u.E=u.L-(u.p.hasAttribute(u.v>0?'marker-end':'marker-start')?8:0)});U.forEach(u=>{if(u.s==null)join(u)})}\
-function pulse(u,a){if(u.s==null)chain();var T=80*Z,h0=((clk*.045*Z-u.s)%T+T)%T;u.w.forEach((x,i)=>{var n=5*Z*a*(6-i),l=[],h,r=[];for(h=h0;h-n<u.E;h+=T){var b=Math.max(0,h-n),e=Math.min(u.E,h);if(e>b)l.push(u.v>0?[b,e]:[u.L-e,u.L-b])}\
+var modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'streaks'),mode=%flow%&&modes[2]?'dashes':'off';\
+var Z=Math.sqrt(Math.max(1,z)),BG;\
+U.forEach(u=>{u.w=[1,2,3,4,5,6,7,8].map(i=>{var x=u.p.cloneNode();['id','style','marker-start','marker-end','stroke-dasharray'].forEach(a=>x.removeAttribute(a));x.setAttribute('class','rdg-streak');x.setAttribute('stroke-width',+x.getAttribute('stroke-width')+.8*Z);x.setAttribute('display','none');u.g.insertBefore(x,u.p.nextSibling);return x})});\
+function chain(){var at={},c=0,rgb=v=>v.match(/[\\d.]+/g).slice(0,3).map(Number),P=(u,l)=>{var q=u.p.getPointAtLength(l);return q.x.toFixed(1)+' '+q.y.toFixed(1)},\
+join=u=>{u.s=u.b in at?at[u.b]:u.e in at?at[u.e]-u.L:c++*124*Z;if(!(u.b in at))at[u.b]=u.s;if(!(u.e in at))at[u.e]=u.s+u.L;U.forEach(w=>{if(w.s==null&&[w.b,w.e].some(x=>x==u.b||x==u.e))join(w)})};\
+BG=rgb(getComputedStyle(pill).fill);U.forEach(u=>{u.k=u.p.getAttribute('stroke');u.c=rgb(getComputedStyle(u.p).stroke);u.L=u.p.getTotalLength();u.b=P(u,u.v>0?0:u.L);u.e=P(u,u.v>0?u.L:0);u.E=u.L-(u.p.hasAttribute(u.v>0?'marker-end':'marker-start')?8:0)});U.forEach(u=>{if(u.s==null)join(u)})}\
+function streak(u,a){if(a&&u.s==null)chain();if(u.c&&(!a||a!=u.a))u.p.setAttribute('stroke',a?'rgb('+u.c.map((v,i)=>Math.round(v+(BG[i]-v)*.55*a))+')':u.k);var T=200*Z,h0=((clk*.11*Z-u.s)%T+T)%T;u.w.forEach((x,i)=>{var n=8*Z*(i+1),l=[],h,r=[];if(a)for(h=h0;h-n<u.E;h+=T){var b=Math.max(0,h-n),e=Math.min(u.E,h);if(e>b)l.push(u.v>0?[b,e]:[u.L-e,u.L-b])}\
 if(u.v<0)l.reverse();x.setAttribute('display',l.length?'inline':'none');if(!l.length)return;l.forEach((g,j)=>r.push((g[1]-g[0]).toFixed(1),(l[j+1]?l[j+1][0]-g[1]:u.L+99).toFixed(1)));\
-x.setAttribute('stroke-dasharray',r.join(' '));x.setAttribute('stroke-dashoffset',(-l[0][0]).toFixed(1));x.setAttribute('stroke-width',(+u.p.getAttribute('stroke-width')+.47*Z*a*(i+1)).toFixed(2))})}\
+x.setAttribute('stroke-dasharray',r.join(' '));x.setAttribute('stroke-dashoffset',(-l[0][0]).toFixed(1));x.setAttribute('stroke-opacity',.28*a)})}\
 RM.addEventListener('change',()=>paint());\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\
@@ -481,7 +483,7 @@ k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past','rdg-up'));M=[];T.textC
 if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[e]=R.querySelector('.rdg-edge[data-edge=\"'+e+'\"]');light(past,'rdg-past');light(now,'rdg-now')}paint()}\
 function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');pill.setAttribute('x',off?w-20:0);pill.setAttribute('width',off?20:w);var an=RM.matches?'off':mode;move(off?'off':an);\
 tap.textContent='Arrow animation: '+an+(RM.matches?' (reduced motion)':'');ba.setAttribute('aria-label',tap.textContent);ba.setAttribute('aria-pressed',an!='off');ba.setAttribute('aria-disabled',RM.matches);\
-ba.P.setAttribute('d',{off:'M4 12h15',dashes:'M3 12h2.5M9 12h2.5M15 12h4',pulses:'M2.5 12h16.5M4.5 12l5.5-2.4a2.4 2.4 0 0 1 0 4.8z'}[an]+'M15.5 8l4 4-4 4');bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
+ba.P.setAttribute('d',{off:'M4 12h15',dashes:'M3 12h2.5M9 12h2.5M15 12h4',streaks:'M9 12h10M3 8.5h6M3 15.5h6'}[an]+'M15.5 8l4 4-4 4');bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
 function stop(){clearInterval(t);t=null}\
 function act(b){if(b==bs)return turn();if(b.getAttribute('aria-disabled')=='true')return;if(b==ba){mode=modes[(modes.indexOf(mode)+1)%modes.length];return paint()}if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
 var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()},g=null,gone=false;\
