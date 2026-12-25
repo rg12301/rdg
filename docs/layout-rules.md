@@ -6289,8 +6289,8 @@ copy, so the arrow pointed at stood still while the faded ones went on. While an
 (a hover, a pin, a held node, a legend row, a group, the current step) only the lit strokes
 move; faded ones, and in step playback the half-faded earlier steps, stand. Dashes stop where
 they are. When the light goes out they start from there and run half as fast again until
-they are in step with the others, at most 1.6 s, so no pattern jumps. A wave (section 303)
-dies down to the drawn line in 150 ms, as the arrow fades, and grows back in 300 ms. With
+they are in step with the others, at most 1.6 s, so no pattern jumps. Pulses (section 303)
+shrink away in 150 ms, as the arrow fades, and grow back in 300 ms. With
 highlight on but the script stripped, hovering pauses the march of the arrows it fades.
 
 **draw.io.** With flow on, every dashed edge cell of the .drawio gets `flowAnimation=1;`,
@@ -6301,7 +6301,7 @@ written in the arrow's own direction instead, so it flows the right way. With fl
 
 Measured: with every effect off all 108 bundled outputs are byte-identical. Flow adds 218
 bytes of style and about 25 bytes per dashed stroke (fan services: +469 alone). On top of
-highlight and tooltips it also brings the script that moves only the lit arrows (+2,568).
+highlight and tooltips it also brings the script that moves only the lit arrows (+2,535).
 
 Tests: `interactive_flow_marches_every_dashed_stroke_towards_its_head` (rdg-render-svg),
 `flow_marks_exactly_the_dashed_edges_and_nothing_else_changes` (rdg-render-drawio),
@@ -6362,18 +6362,28 @@ its one icon. A reload puts it back.
 
 **The arrow icon** steps through the ways the arrows can move, and is drawn as the current
 one: a plain grey arrow (off), a dashed one (`dashes`, section 302's march, only where some
-arrow is dashed) and a wavy one (`waves`). It starts at `dashes` where the file has `flow`
+arrow is dashed) and one with a drop on it (`pulses`). It starts at `dashes` where the file has `flow`
 on and the reader has not asked for reduced motion, else at off; a click is the reader's own
 wish. Under `prefers-reduced-motion: reduce` nothing moves: the icon is dimmed and does
 nothing.
 
-*Waves* run along every arrow, solid ones too, from source to head, so they show direction
-where dashes cannot: the drawn path is sampled every 3 px and moved sideways by a sine 2.2 px
-high and 30 px long that travels one length in 0.9 s, redrawn 30 times a second. The sine dies
-out over 14 px at both ends, so the arrow still meets its box, its head and its bus, and at
-bends, where it made kinks. In a picture shown small both measures grow by the square root of
-the scale. Only the reader turns waves on: they need the script, and a page of them is
-too restless to open with. Off puts every path back as drawn.
+*Pulses* run along every arrow, solid ones too, from source to head: teardrops 30 px long
+and 80 px apart at 45 px a second, blunt in front, with a tail that thins out to the line. At
+the front they add 1.4 px either side of the line, about a stroke width. The shape, not a
+colour, says which way they go, so they read the same on light, dark and mono, and in a still.
+Each is six round strokes laid over the drawn path by `stroke-dasharray`, so it follows a
+hop's arc and a rounded bend exactly, stays under the labels and leaves the arrow itself as
+drawn. It stops 8 px before a head and runs into it. Pulses meet at a junction: every stroke
+of a fan starts from its distance along the fan, so those of a bus's members arrive together
+and go on as one, and those of a fan-out leave together. In a picture shown small they grow by
+the square root of the scale. Only the reader turns them on: they need the script, and a
+page of them is too restless to open with.
+
+They replace *waves*, a sine that bent the line itself: it kinked at hops and bends, tangled
+where members share a bus line, and a sine looks the same both ways. Tried side by side with
+the pulse on a path with a hop and two bends: a small lopsided wave (reads as a shaky line, no
+direction), chevrons (turn askew on a hop, pass for arrowheads) and a bright segment with a
+fading tail (muddy on dashed lines, faint on light).
 
 **The power icon** (`role="switch"`, "Interactivity") turns every effect off and on again.
 Off, the control is only that icon, which stays where it was, so a second click undoes the
@@ -6414,8 +6424,8 @@ Sequence diagrams always have steps: their messages (section 304).
 `interactive`. Measured: with every effect off all 108 bundled outputs are byte-identical,
 and of the existing interactive examples only `interactive_fan_services` (numbered)
 changes, by the steps style and script and its `data-steps`. On top of highlight and
-tooltips, steps add 1,717 bytes of style, 9,540 bytes of script and the `data-steps`
-attribute (CI pipeline: 17 steps, +11,312 bytes; fan services: +11,280).
+tooltips, steps add 1,717 bytes of style, 10,332 bytes of script and the `data-steps`
+attribute (CI pipeline: 17 steps, +12,104 bytes; fan services: +12,072).
 
 Tests: `interactive_steps_play_the_badges_in_reading_order`,
 `interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
@@ -6488,8 +6498,8 @@ receiver like other dashed arrows (`class="rdg-flow"`, `--p`; a message has no a
 phase, so no `--o`); lifelines stay still. In the .drawio every dashed message cell gets
 `flowAnimation=1;` and nothing else changes.
 
-**Bytes.** On minus off, `interactive: true`: checkout +30,633 (27 messages, 9
-participants), login +28,576, OAuth +24,208 (style about 3.0 KB and scripts about 14.8 KB
+**Bytes.** On minus off, `interactive: true`: checkout +31,425 (27 messages, 9
+participants), login +29,368, OAuth +25,000 (style about 3.0 KB and scripts about 15.5 KB
 of that, the rest the wrappers); flow alone adds 781, 531 and 467.
 
 Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,
