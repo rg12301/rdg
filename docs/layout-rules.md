@@ -9359,7 +9359,7 @@ shows three tones where it showed four.
 
 **Considered and not taken.**
 - *Two layers* would save more (39.3 ms a second), but magnified the streak shows as two tones.
-  It is left as a choice.
+  Decided by the user on 2026-12-25: the tail stays at three layers.
 - *Plain numbers in the keyframes* in place of `var(--t)` measured the same, 37.4 ms a second
   against 36.0 with the variable, within noise (four layers, in a run of its own).
 - *`steps()` timing at 30 updates a second* cut 28 % (62.4 to 44.7 ms a second, four layers),
