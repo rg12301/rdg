@@ -292,6 +292,9 @@ pub struct DesignTokens {
     pub excessive_bend_slack: usize,
 }
 
+/// A monospace glyph's advance as a fraction of the font size (JetBrains Mono, Menlo).
+const CODE_ADVANCE_RATIO: f64 = 0.6;
+
 impl Default for DesignTokens {
     fn default() -> Self {
         Self {
@@ -383,6 +386,17 @@ impl DesignTokens {
     /// sizing and rendering code, one per call site that happened to need it.
     pub fn char_width(&self, font_size: f64) -> f64 {
         font_size * self.char_width_ratio
+    }
+
+    /// Advance of one character in the theme's code font at `font_size`. That font is
+    /// monospace in every theme, so the theme's own ratio says nothing about it.
+    pub fn code_char_width(&self, font_size: f64) -> f64 {
+        font_size * CODE_ADVANCE_RATIO
+    }
+
+    /// Width of a line of `chars` characters, `code_chars` of them in the code font.
+    pub fn text_width(&self, chars: usize, code_chars: usize, font_size: f64) -> f64 {
+        chars as f64 * self.char_width(font_size) + code_chars as f64 * (self.code_char_width(font_size) - self.char_width(font_size))
     }
 
     /// Line height at `font_size`, in pixels.

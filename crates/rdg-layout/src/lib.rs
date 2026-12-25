@@ -28,7 +28,7 @@ pub use tokens::DesignTokens;
 pub use wrap::{
     estimate_node_box, estimate_node_size, estimate_node_size_with_details, estimate_node_size_with_fields,
     explicit_lines, field_compartment_split, field_row, field_row_middles, field_stereotype, is_classifier, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
-    strip_markdown_tokens, wrap_label,
+    line_width, strip_markdown_tokens, wrap_label,
 };
 
 use anyhow::Result;
@@ -461,7 +461,7 @@ pub fn caption_gap(tokens: &DesignTokens) -> f64 {
 fn caption_text_size(data: &rdg_graph::NodeData, t: &DesignTokens) -> (f64, f64) {
     let lines: Vec<LabelLine> = node_lines(data, t.wrap_chars_normal).into_iter().filter(|l| !l.text.trim().is_empty()).collect();
     let font = |l: &LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
-    let mut text_w = lines.iter().map(|l| strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
+    let mut text_w = lines.iter().map(|l| wrap::line_width(&l.text, font(l), t)).fold(0.0, f64::max);
     let mut text_h: f64 = lines.iter().map(|l| t.line_height(font(l))).sum();
     if let Some(tech) = data.technology.as_deref().filter(|tech| !data.label.contains(tech)) {
         text_w = text_w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));

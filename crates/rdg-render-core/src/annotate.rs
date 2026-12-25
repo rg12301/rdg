@@ -1206,7 +1206,7 @@ fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &
     let lines = rdg_layout::node_lines(nd, t.wrap_chars_normal);
     let lines = lines.iter().filter(|l| !l.text.trim().is_empty());
     let font = |l: &rdg_layout::LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
-    let mut w = lines.clone().map(|l| rdg_layout::strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
+    let mut w = lines.clone().map(|l| rdg_layout::line_width(&l.text, font(l), &t)).fold(0.0, f64::max);
     let mut h: f64 = lines.map(|l| t.line_height(font(l))).sum();
     if let Some(tech) = nd.technology.as_deref().filter(|tech| !nd.label.contains(tech)) {
         w = w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));

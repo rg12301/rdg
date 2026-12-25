@@ -9189,3 +9189,40 @@ It stays inside the canvas, since the canvas is sized to its contents. A chart w
 
 Tests: `today_stands_on_its_line_clear_of_every_date_on_any_day` (rdg-chart).
 Example: `gantt_product_launch`.
+
+## 404. Text in the code font is measured in the code font (2026-12-25)
+
+**What the reader saw.** In `classic`, a class box was narrower than its methods.
+`+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money` in `booking_domain_model` ended
+11.1 px past the right border. Of the 599 rows in the six bundled class diagrams and four
+ERDs, 17 passed the border, all of them in class boxes.
+
+**Why.** Every width was characters x size x the theme's `font.char_width_ratio`. Classic
+sets 0.55 for its proportional family. Member rows and table columns are drawn in the
+code font, which is monospace and takes 0.6 em a character in every theme.
+
+**The rule.** Text drawn in the code font is measured at 0.6 em a character
+(`DesignTokens::code_char_width`). Text drawn in the theme's family keeps the theme's
+ratio. The code font draws two things, and both follow the rule:
+
+- the rows of a class, table or other field card (`estimate_from_lines`);
+- a `` `code` `` span in a node's label (`line_width`), for the card's width, for a caption
+  under a logo or tile, and for the place of an icon beside the first line.
+
+The header of a field card is in the theme's family and is measured as before. Both
+writers draw the box the layout sized, so draw.io has the same boxes as the SVG.
+
+**Measured** at 6.02 px a character (Menlo at 10 px), in `classic`: rows past the border
+17 before, 0 after; the least room right of a row -11.1 px before, 11.2 px after, the same
+as in `light`. The `PricingService` box went from 320 to 350 px. Wider boxes move their
+neighbours, so nine of these ten classic drawings were laid out again (all but
+`learning_platform_schema`, whose rows are short). In the four
+monospace themes, whose ratio is already 0.6, the ten come out byte for byte the same.
+
+**Limits.** A field card is still at most 360 px wide (45 units), in every theme. A row of
+more than 57 characters passes its border there. No bundled example has one. Classic's
+flat width per character for its own proportional family is unchanged.
+
+Tests: `a_class_or_table_row_ends_inside_its_box_in_every_theme`,
+`code_in_a_label_is_measured_in_the_code_font` (rdg-render-core). Example:
+`booking_domain_model`.

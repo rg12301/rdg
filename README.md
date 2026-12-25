@@ -46,6 +46,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     directly on top of its dashed line, under the dates, instead of floating above the
     month names. It holds for any day of the plan, and the line never crosses a date.
     See `gantt_product_launch`; docs section 403.
+  - *Class and table rows stay inside their box in every theme*: rows and `code` in labels
+    are measured in the code font they are drawn in, not in the theme's own family. In
+    `classic`, 17 method rows of the bundled class diagrams ran past the right border and
+    none does now; the monospace themes are unchanged; docs section 404.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

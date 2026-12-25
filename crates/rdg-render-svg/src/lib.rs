@@ -955,8 +955,9 @@ fn node_text(
         let baseline = y + lh / 2.0 + size * 0.35;
         let mut cx = cx;
         if let (0, Some((key, n))) = (i, inline_icon) {
-            let plain: String = parse_inline_spans(&pl.text).into_iter().map(|s| s.text).collect();
-            let text_w = plain.chars().count() as f64 * tokens.char_width(size);
+            let spans = parse_inline_spans(&pl.text);
+            let chars = |code_only: bool| spans.iter().filter(|s| !code_only || s.style.is_code).map(|s| s.text.chars().count()).sum();
+            let text_w = tokens.text_width(chars(false), chars(true), size);
             let (s, gap) = (tokens.icon_size, tokens.icon_reserve - tokens.icon_size);
             let x0 = cx - (s + gap + text_w) / 2.0;
             if let Some(plate) = theme.icon.backdrop.as_ref().filter(|_| !rdg_icons::is_glyph(key)) {

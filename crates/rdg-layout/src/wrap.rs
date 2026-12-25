@@ -248,6 +248,19 @@ pub fn field_row_middles(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Vec
         .collect()
 }
 
+/// Drawn width of one label line: its `` `code` `` spans in the code font, the rest in
+/// the theme's family.
+pub fn line_width(text: &str, font_size: f64, tokens: &DesignTokens) -> f64 {
+    let mut parts = text.split('`');
+    parts.next();
+    let mut code_chars = 0;
+    // Backticks pair up from the left; one left over is plain text.
+    while let (Some(code), Some(_)) = (parts.next(), parts.next()) {
+        code_chars += strip_markdown_tokens(code).chars().count();
+    }
+    tokens.text_width(strip_markdown_tokens(text).chars().count(), code_chars, font_size)
+}
+
 pub fn strip_markdown_tokens(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let chars: Vec<char> = text.chars().collect();
@@ -440,7 +453,7 @@ fn estimate_from_lines(
         let rows: Vec<FieldRow> = fields.iter().map(|f| field_row(f)).collect();
         // Width: the title at the body font, or the widest row — an attribute's name and
         // type columns plus the gap between them, an operation as one line.
-        let cw = tokens.char_width(tokens.detail_font_size);
+        let cw = tokens.code_char_width(tokens.detail_font_size);
         let row_w = rows
             .iter()
             .map(|r| match r {
@@ -472,7 +485,7 @@ fn estimate_from_lines(
     // Title lines at the body font, detail lines at the smaller subtitle font.
     let sub_font = tokens.detail_font_size;
     let line_w = |text: &str, sub: bool| {
-        strip_markdown_tokens(text).chars().count() as f64 * tokens.char_width(if sub { sub_font } else { tokens.font_size })
+        line_width(text, if sub { sub_font } else { tokens.font_size }, tokens)
     };
     // An icon sits inline before the first line (the title), widening only that line.
     let reserve = if has_icon { tokens.icon_reserve } else { 0.0 };

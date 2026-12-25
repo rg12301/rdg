@@ -754,6 +754,50 @@ mod tests {
         }
     }
 
+    /// Docs section 404: a class's or table's rows are drawn in the code font, whatever
+    /// the theme's own family, and end inside the box.
+    #[test]
+    fn a_class_or_table_row_ends_inside_its_box_in_every_theme() {
+        let yaml = r#"nodes:
+  - {id: pricing, label: PricingService, type: interface, fields: ["+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money"]}
+  - {id: hotel, label: Hotel, type: class, fields: ["- policies: List<CancellationPolicy>", "+ availability(p: StayPeriod): List<Room>"]}
+  - {id: admissions, label: admissions, type: table, fields: ["id: UUID [PK]", "expected_discharge_date: TIMESTAMP WITH TIME ZONE"]}
+"#;
+        for name in ["classic", "light"] {
+            let theme = Theme::builtin(name).unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let compiled = prepared(yaml, &theme);
+            let layout = rdg_layout::compute_layout(&compiled, &rdg_layout::LayoutConfig { tokens, ..Default::default() }).unwrap();
+            let advance = 0.6 * theme.font.node_detail_size;
+            for (n, nl) in &layout.positions {
+                let inner = nl.width - 2.0 * tokens.field_side_pad();
+                for field in &compiled.graph[*n].fields {
+                    // The name from the left edge, the type to the right edge, a gap between.
+                    let (chars, gap) = match rdg_layout::field_row(field) {
+                        rdg_layout::FieldRow::Operation(sig) => (sig.chars().count(), 0.0),
+                        rdg_layout::FieldRow::Attribute { name, ty } => (name.chars().count() + ty.chars().count(), tokens.px(3.0)),
+                    };
+                    let row = chars as f64 * advance + gap;
+                    assert!(row <= inner + 1e-6, "{name}: `{field}` is {row:.1} wide in {inner:.1}");
+                }
+            }
+            assert_eq!(layout.positions[&compiled.node_map["pricing"]].width, 350.0, "{name}: the box fits its one row");
+        }
+    }
+
+    /// Docs section 404: a label's `code` is measured in the code font, its prose in the
+    /// theme's family.
+    #[test]
+    fn code_in_a_label_is_measured_in_the_code_font() {
+        let mut tokens = DesignTokens::default();
+        Theme::builtin("classic").unwrap().apply_to_tokens(&mut tokens);
+        let em = |text: &str| rdg_layout::line_width(text, 100.0, &tokens);
+        for (text, want) in [("abcd", 220.0), ("`abcd`", 240.0), ("(`abcd`)", 350.0), ("a `b", 165.0), ("`ab` c `d`", 345.0)] {
+            assert!((em(text) - want).abs() < 1e-6, "`{text}` is {} wide, not {want}", em(text));
+        }
+    }
+
     fn prepared(yaml: &str, theme: &Theme) -> CompiledGraph {
         let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
         prepare_graph(theme, &mut compiled);
