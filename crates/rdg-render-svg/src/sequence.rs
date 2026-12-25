@@ -116,7 +116,11 @@ pub fn render_sequence_svg(
     layer(&mut w, "rdg-groups")?;
     for g in &seq.groups {
         if on {
-            open(&mut w, "g", &[("class", "rdg-group".into()), ("data-group", compiled.groups[g.group].id.clone())])?;
+            let mut attrs = vec![("class", "rdg-group".into()), ("data-group", compiled.groups[g.group].id.clone())];
+            if fx.highlight || steps {
+                attrs.push(("data-nodes", interactive::keys('n', compiled.nodes_within(g.group).iter().map(|n| n.index()))));
+            }
+            open(&mut w, "g", &attrs)?;
         }
         let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let mut a = vec![

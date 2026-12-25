@@ -10980,3 +10980,32 @@ the marks, and 43 marks cover a neighbour (298 before) and 3 heatmap cells a cel
 
 Tests: `a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
 Example: `interactive_heatmap_library_visits`, `heatmap_deploys_by_hour`, `interactive_bar_revenue`.
+
+## 453. A focus ring follows the node, and a lit node's groups stay strong (2026-12-26)
+
+**The ring.** A click on a node and then Esc left a square ring round it. A click alone
+does not draw the ring (`:focus-visible`), but the browser takes any key pressed later, Esc
+too, as a sign that the keyboard is in use, and draws it then. The ring was also a plain rectangle
+round tile and caption together, whatever the node's shape.
+
+Now the script marks the root (`rdg-ptr`) while the focus came from a pointer, and no ring shows
+then. Esc keeps the mark; any other key removes it, so someone who goes on with Tab sees where they are.
+For the keyboard the ring is a copy of the node's own first shape, 4 px out: rounded round a
+tile, a circle round a start dot, a diamond round a decision. A bare logo has no box and a person's first shape is only
+the head, so those get a rounded ring round logo or figure and caption. It is 2 px at any zoom, in
+the theme's text colour as before (section 300), which is at least 3:1 on the canvas in all five
+themes. Arrows, legend rows, group titles and chart marks keep the outline they had, and lose it
+after a click in the same way. Without the script a node keeps the plain outline.
+
+**The groups.** While a node was lit, every group faded to half, the one round the node too.
+Now each group fades alone, and a group with anything lit in it does not, nor does any group
+round that one. This holds for highlighting and for step playback, in graphs and in sequence
+diagrams. A group with nothing lit in it fades to half as before.
+
+Measured in a browser over every bundled diagram with groups that the check covered, with a
+small nested one added: pointing at 395 nodes, a group round a lit node was faded 387 times,
+now 0; over 201 steps, 164 times, now 0. A group with nothing lit is at 0.5 in every case, before and after.
+
+Tests: `interactive_a_lit_nodes_groups_keep_their_strength`,
+`interactive_only_a_keyboards_focus_is_ringed_and_in_the_nodes_shape` (rdg-render-svg).
+Example: `interactive_event_flow`, `interactive_fan_services`, `interactive_checkout_sequence`.

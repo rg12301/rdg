@@ -239,6 +239,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *A value panel leaves clear what its mark is read against*: in an interactive heatmap the
     panel stands off the lit cell's row and column (it covered two cells of them), and in the
     other charts with panels it also avoids the nearest marks on each side; docs section 452.
+  - *Focus rings follow the node, and a lit node's groups stay strong*: tabbing to a node of an
+    interactive diagram rings it in its own shape, not a rectangle, and a click followed by
+    Esc leaves no ring; the groups round anything lit, outer ones too, keep their title and
+    border at full strength, also during step playback; docs section 453.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

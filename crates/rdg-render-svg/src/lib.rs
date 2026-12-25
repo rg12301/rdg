@@ -457,10 +457,21 @@ pub fn render_svg(
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let look = group_look(theme, group).on_fill(theme, group, backdrops[gi].as_deref());
+        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
+            .into_iter()
+            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
+            .collect();
+        // The title (and its icon) is the group's hit target, so a pointer crossing the
+        // box between its nodes does not flip to the group (docs section 301).
+        let titled = fx.highlight && !title_lines.is_empty();
         if let Some(id) = root.as_deref().filter(|_| on) {
             let mut attrs = vec![("class", "rdg-group".into()), ("data-group", group.id.clone())];
             if fx.highlight {
                 attrs.push(("id", format!("{id}-g{gi}")));
+            }
+            // Else the title names them.
+            if !titled && (fx.highlight || steps) {
+                attrs.push(("data-nodes", interactive::keys('n', compiled.nodes_within(gi).iter().map(|n| n.index()))));
             }
             open(&mut w, "g", &attrs)?;
         }
@@ -479,27 +490,16 @@ pub fn render_svg(
         el(&mut w, "rect", &attrs)?;
         let mut tx = gx + inset_x;
         let ty = gy + inset_y + tokens.line_height(f.group_title_size) * 0.8;
-        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
-            .into_iter()
-            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
-            .collect();
-        // The title (and its icon) is the group's hit target, so a pointer crossing the
-        // box between its nodes does not flip to the group (docs section 301).
-        let titled = fx.highlight && !title_lines.is_empty();
         if titled {
-            let key = |prefix: char, mut ks: Vec<usize>| {
-                ks.sort_unstable();
-                ks.iter().map(|k| format!("{prefix}{k}")).collect::<Vec<_>>().join(" ")
-            };
-            let inner: Vec<usize> = (0..compiled.groups.len()).filter(|&d| compiled.group_tree.contains(gi, d)).collect();
+            let inner = (0..compiled.groups.len()).filter(|&d| compiled.group_tree.contains(gi, d));
             open(
                 &mut w,
                 "g",
                 &[
                     ("class", "rdg-group-title".into()),
                     ("data-group", group.id.clone()),
-                    ("data-nodes", key('n', compiled.nodes_within(gi).iter().map(|n| n.index()).collect())),
-                    ("data-groups", key('g', inner)),
+                    ("data-nodes", interactive::keys('n', compiled.nodes_within(gi).iter().map(|n| n.index()))),
+                    ("data-groups", interactive::keys('g', inner)),
                     ("tabindex", "0".into()),
                     ("aria-label", format!("Group {}", interactive::plain(&group.label))),
                 ],
@@ -3046,8 +3046,48 @@ edges:
         // set its own would take the pointer from the original and flicker.
         let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
         assert!(svg.contains("rdg-hit"), "{svg}");
-        assert_eq!(svg.matches("pointer-events").count(), 2, "the two raise layers only");
-        assert_eq!(svg.matches("'pointer-events':'none'").count(), 2, "{svg}");
+        assert_eq!(svg.matches("pointer-events").count(), 3, "the two raise layers and the focus ring's only");
+        assert_eq!(svg.matches("'pointer-events':'none'").count(), 3, "{svg}");
+    }
+
+    #[test]
+    fn interactive_a_lit_nodes_groups_keep_their_strength() {
+        // A group dims alone, unless it is marked with what is lit; no rule dims them all.
+        let nested = INTERACTIVE_YAML.replace("groups: [{id: core, label: Core, nodes: [orders, users, billing]}]", "groups: [{id: core, label: Core, nodes: [orders, users]}, {id: pay, label: Pay, parent: core, nodes: [billing]}]");
+        let people = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\ngroups: [{id: core, label: Core, nodes: [b, c]}]\nsequence:\n- {from: a, to: b, label: ask}\n- {from: b, to: c, label: tell}\n";
+        for (yaml, want) in [
+            (format!("interactive: true\n{nested}"), vec![("core", 3), ("pay", 1)]),
+            (format!("interactive: {{steps: true}}\n{nested}"), vec![("core", 3), ("pay", 1)]),
+            (format!("interactive: true\n{people}"), vec![("core", 2)]),
+        ] {
+            let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "light");
+            let els = elements(&svg);
+            let root = els[0].1["id"].clone();
+            assert!(!svg.contains(".rdg-groups{opacity") && !svg.contains(".rdg-groups:"), "{svg}");
+            assert!(svg.contains(".rdg-group:not(.rdg-on){opacity:.5}") || svg.contains(".rdg-group:not(.rdg-now){opacity:.5}"), "{svg}");
+            assert!(svg.contains("A('.rdg-groups [data-nodes]')"), "{svg}");
+            // Each group names every node in it, nested ones too, by the ids the nodes have.
+            let named: Vec<(&str, usize)> = els.iter().filter_map(|(_, a)| Some((a.get("data-group")?.as_str(), a.get("data-nodes")?.split(' ').count()))).collect();
+            assert_eq!(named, want, "{yaml}");
+            for key in els.iter().filter_map(|(_, a)| a.get("data-nodes")).flat_map(|n| n.split(' ')) {
+                assert!(with_class(&els, "rdg-node").iter().any(|n| n.get("id").is_some_and(|i| *i == format!("{root}-{key}"))), "{key} in {yaml}");
+            }
+        }
+    }
+
+    #[test]
+    fn interactive_only_a_keyboards_focus_is_ringed_and_in_the_nodes_shape() {
+        for name in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            let theme = Theme::builtin(name).unwrap();
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{INTERACTIVE_YAML}")).unwrap(), name);
+            let root = elements(&svg)[0].1["id"].clone();
+            // The ring is a copy of the node's shape in the text colour, not the browser's rectangle.
+            assert!(svg.contains(&format!("#{root} .rdg-ring>*{{fill:none;stroke:{};", theme.text.primary)), "{name}: {svg}");
+            assert!(svg.contains(&format!("#{root}.rdg-js .rdg-node:focus-visible{{outline:none}}")) && svg.contains("class:'rdg-ring'"), "{name}: {svg}");
+            assert!(contrast(&theme.text.primary, &theme.canvas.background) >= 3.0, "{name}");
+            // Esc after a click makes the browser call the focus a keyboard's; the root's mark says it is not.
+            assert!(svg.contains(&format!("#{root}.rdg.rdg-ptr :focus,")) && svg.contains("if(v.key!='Escape')R.classList.toggle('rdg-ptr'"), "{name}: {svg}");
+        }
     }
 
     #[test]
