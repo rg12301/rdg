@@ -10218,3 +10218,39 @@ Tests: `a_description_fills_its_header_and_not_the_width_of_its_title`,
 `a_long_description_stops_short_of_the_legend_or_has_the_header_to_itself`
 (rdg-render-core), `a_filled_paragraph_leaves_no_stray_word_and_breaks_no_long_one`
 (rdg-layout). Example: `interactive_event_flow`.
+
+## 433. A language is shown under its proper name (2026-12-25)
+
+Some languages stood in lower case under a node: "[scala]" and "[elixir]" beside "[Go]",
+"[TypeScript]" and "[Kotlin]". The table that turns a key into a name had only twelve
+entries. Scala, Elixir, PHP, Dart, R, Perl and Lua have a logo, but they were not in it, so
+the raw key was printed. A language `language:` has no logo for, such as Haskell, printed
+nothing at all.
+
+The rule now: `language:` is looked up in one table, whatever case it is typed in.
+
+- A known key or a common spelling shows the proper name: `scala`, `SCALA` and `Scala` give
+  "[Scala]", `golang` gives "[Go]", `cpp` gives "[C++]", `fsharp` gives "[F#]".
+- The table's name wins over the author's own capitals when the key matches.
+- A runtime keeps its own name: `node` and `nodejs` give "[Node.js]", where they gave
+  "[JavaScript]". The logo is still JavaScript's.
+- A word the table does not know is shown exactly as typed: `myLang` gives "[myLang]".
+- `technology:` is the author's own text. It is never changed, and it still wins over
+  `language:`.
+
+The same text goes to the SVG, to draw.io and to the tooltip of an interactive drawing.
+`rdg` still warns when a language gets no logo. The warning now says that no icon is drawn,
+not that the language is left out.
+
+Measured over all 100 bundled diagrams, SVG in five themes and draw.io in two:
+
+- lower-case captions: 11 nodes in 8 diagrams before (8 Scala, 3 Elixir), 0 now;
+- no other bracketed caption changes;
+- no layout moves: in those 8 diagrams only the name itself differs, in `classic` too.
+
+Limits: a caption is left out when the node's label already contains it, letter for letter.
+A one-letter name is easily found there, so "Cache" with `language: c` shows no "[C]".
+Some languages have a logo for `icon:` that `language:` does not pick, such as Haskell.
+
+Tests: `a_language_is_shown_under_its_proper_name_and_an_unknown_one_as_typed` (rdg-schema).
+Example: `multiplayer_game_backend`.

@@ -161,6 +161,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     margin, or to the legend beside it, where it used to wrap at the title's width. If a
     legend would leave it under 40 characters, the legend goes below. Charts follow the same
     rule. Seen in `interactive_event_flow`; docs section 432.
+  - *A language is shown under its proper name*: a node with `language: scala` or `elixir`
+    now reads "[Scala]" or "[Elixir]", like "[Go]" and "[TypeScript]" beside it, whatever
+    case the key is typed in. Languages without a logo get their name too, and an unknown
+    one is shown as typed; it shows in `multiplayer_game_backend`; docs section 433.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
