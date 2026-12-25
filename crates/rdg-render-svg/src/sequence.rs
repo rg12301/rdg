@@ -14,7 +14,7 @@ use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutIn
 use rdg_render_core::look::{LegendItem, group_look, legend_category, legend_style, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
-use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, interactive, node_tip, open, text_el, tooltip};
+use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, fit_dash, hollow_len, interactive, node_tip, open, path, text_el, tooltip};
 
 pub fn render_sequence_svg(
     compiled: &CompiledGraph,
@@ -40,8 +40,12 @@ pub fn render_sequence_svg(
         .iter()
         .map(|msg| {
             let (look, plate, ink) = fills.message(theme, &compiled.graph[msg.edge_idx], msg, tokens);
-            let head = markers.id(&look.head, &look.color, look.head_fill);
-            (look, head, plate, ink)
+            // A hollow head's line ends at the head's back (docs section 425).
+            let before = if msg.is_self_call { msg.from_x.max(msg.to_x) + msg.loop_w } else { msg.from_x };
+            let mut end = [(before, msg.y), (msg.to_x, msg.y)];
+            let cut = path::cut_end(&mut end, 1, 0, hollow_len(&look.head, look.head_fill, theme.edge.head_size));
+            let head = markers.id(&look.head, &look.color, look.head_fill, cut);
+            (look, head, plate, ink, end[1].0)
         })
         .collect();
 
@@ -261,7 +265,7 @@ pub fn render_sequence_svg(
 
     // Messages, each followed by its label (in its own group, pointing at it).
     layer(&mut w, "rdg-edges")?;
-    for ((msg, (look, head, plate, color)), step) in seq.messages.iter().zip(&looks).zip(msg_steps) {
+    for ((msg, (look, head, plate, color, end_x)), step) in seq.messages.iter().zip(&looks).zip(msg_steps) {
         let lines = message_label_lines(compiled, msg.edge_idx);
         let edge = format!("e{}", msg.edge_idx.index());
         if let Some(id) = root.as_deref().filter(|_| on) {
@@ -273,14 +277,22 @@ pub fn render_sequence_svg(
             }
         }
         let mut attrs = vec![("fill", "none".to_string()), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
-        attrs.extend(dash_attr(look.dash.as_deref()));
+        let cut = *end_x != msg.to_x;
+        let dash = look.dash.as_deref().map(|d| {
+            let turn = if msg.is_self_call { 2.0 * (msg.from_x.max(msg.to_x) + msg.loop_w) - msg.from_x - end_x + msg.loop_h } else { (end_x - msg.from_x).abs() };
+            fit_dash(d, turn, cut, cut).0
+        });
+        attrs.extend(dash_attr(dash.as_deref()));
         // Marching dashes towards the head, which a message draws at its end (docs section 302).
-        if let Some(style) = look.dash.as_deref().filter(|_| fx.flow).and_then(|d| interactive::flow_style(d, None, true)) {
+        if let Some(style) = dash.as_deref().filter(|_| fx.flow).and_then(|d| interactive::flow_style(d, None, true)) {
             attrs.extend([("class", "rdg-flow".into()), ("style", style)]);
         }
         if let Some(m) = head {
             attrs.push(("marker-end", format!("url(#{m})")));
         }
+        // The pointer meets a path, never its marker: this one stands in for the line under
+        // a hollow head.
+        let unseen = |w: &mut W, y: f64| if on && cut { el(w, "path", &[("d", format!("M {end_x:.1} {y:.1} H {:.1}", msg.to_x)), ("fill", "transparent".into())]) } else { Ok(()) };
         // The path closes the arrow's group; the label follows in its own.
         let label_open = |w: &mut W| -> Result<()> {
             if on {
@@ -293,16 +305,18 @@ pub fn render_sequence_svg(
         };
         if msg.is_self_call {
             let right = msg.from_x.max(msg.to_x) + msg.loop_w;
-            attrs.push(("d", format!("M {:.1} {:.1} H {right:.1} V {:.1} H {:.1}", msg.from_x, msg.y, msg.y + msg.loop_h, msg.to_x)));
+            attrs.push(("d", format!("M {:.1} {:.1} H {right:.1} V {:.1} H {:.1}", msg.from_x, msg.y, msg.y + msg.loop_h, end_x)));
             el(&mut w, "path", &attrs)?;
+            unseen(&mut w, msg.y + msg.loop_h)?;
             label_open(&mut w)?;
             let top = msg.y + (msg.loop_h - lines.len() as f64 * lh) / 2.0;
             for (i, line) in lines.iter().enumerate() {
                 text_el(&mut w, &[("x", f1(right + tokens.px(0.75))), ("y", f1(top + lh * (i as f64 + 0.75))), ("font-size", format!("{lbl}")), ("fill", color.clone())], line)?;
             }
         } else {
-            attrs.push(("d", format!("M {:.1} {:.1} H {:.1}", msg.from_x, msg.y, msg.to_x)));
+            attrs.push(("d", format!("M {:.1} {:.1} H {:.1}", msg.from_x, msg.y, end_x)));
             el(&mut w, "path", &attrs)?;
+            unseen(&mut w, msg.y)?;
             label_open(&mut w)?;
             let cx = msg.label_x;
             let n = lines.len() as f64;

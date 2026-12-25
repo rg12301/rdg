@@ -131,6 +131,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     whose middles are a few pixels apart and neither has room to move the whole way, both
     now move a little and share one middle. It shows in the ride-hailing platform, where
     the WAF, API Gateway and Identity stand in one column; docs section 424.
+  - *No line runs inside a hollow arrowhead*: the arrow's line now stops at the back of a
+    hollow triangle, a hollow diamond or the "zero" circle of a crow's foot, so an
+    aggregation no longer looks like a composition. It shows in the class diagrams, the
+    learning platform schema and every dashed error arrow, in all themes; docs section 425.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

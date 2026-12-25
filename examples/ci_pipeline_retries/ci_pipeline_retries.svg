@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="561" height="1374" viewBox="0 0 561 1374" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker></defs>
+  <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="0" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">CI pipeline with retries</text>
   <path d="M 114.0 209.0 L 114.0 251.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 301.0 L 114.0 349.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 439.0 L 114.0 487.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 199.0 394.0 L 523.0 394.0 Q 537.0 394.0 537.0 408.0 L 537.0 1205.0 Q 537.0 1219.0 523.0 1219.0 L 391.0 1219.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 199.0 394.0 L 523.0 394.0 Q 537.0 394.0 537.0 408.0 L 537.0 1205.0 Q 537.0 1219.0 523.0 1219.0 L 398.0 1219.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.99 3.00" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 537.0 L 114.0 585.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 675.0 L 114.0 730.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 204.0 630.0 L 347.0 630.0 Q 361.0 630.0 361.0 644.0 L 361.0 695.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 476.0 755.0 L 493.3 755.0 Q 500.0 755.0 500.0 748.3 L 500.0 526.0 Q 500.0 512.0 486.0 512.0 L 174.0 512.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 361.0 815.0 L 361.0 857.0 Q 361.0 871.0 375.0 871.0 L 403.8 871.0 Q 415.0 871.0 415.0 882.2 L 415.0 1185.3 Q 415.0 1192.0 408.3 1192.0 L 391.0 1192.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 476.0 755.0 L 493.3 755.0 Q 500.0 755.0 500.0 748.3 L 500.0 526.0 Q 500.0 512.0 486.0 512.0 L 181.0 512.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.96 2.98" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 361.0 815.0 L 361.0 857.0 Q 361.0 871.0 375.0 871.0 L 403.8 871.0 Q 415.0 871.0 415.0 882.2 L 415.0 1187.2 Q 415.0 1192.0 410.2 1192.0 L 398.0 1192.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.98 2.99" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 780.0 L 114.0 836.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 886.0 L 114.0 934.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 1024.0 L 114.0 1072.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 199.0 979.0 L 297.0 979.0 Q 311.0 979.0 311.0 993.0 L 311.0 1072.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 311.0 1122.0 L 311.0 1170.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 199.0 979.0 L 297.0 979.0 Q 311.0 979.0 311.0 993.0 L 311.0 1065.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.93 2.96" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 311.0 1122.0 L 311.0 1163.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.86 2.93" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 1122.0 L 114.0 1181.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 1231.0 L 114.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 311.0 1242.0 L 311.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

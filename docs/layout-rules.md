@@ -9942,3 +9942,43 @@ diagrams of 5 to 8 nodes, 6 use the rule, and all 6 look better.
 
 Test: `test_two_nodes_nearly_in_one_column_meet_part_way` (cli). Example:
 `ride_hailing_platform`.
+
+## 425. No line runs inside a hollow arrowhead (2026-12-25)
+
+A hollow head has a meaning of its own: a hollow diamond is an aggregation and a filled one
+a composition, a circle at a crow's foot says "zero". The SVG drew each hollow head with
+nothing inside and ran the arrow's line on to its tip, so the line cut the triangle, the
+diamond and the circle in two. A split hollow diamond read close to a filled one, and a
+dashed error arrow left a loose red dash in its triangle.
+
+The rule: the line of an arrow ends at the back of its hollow head. That is the base of a
+triangle, the back point of a diamond, the far edge of a circle. It holds at either end of
+an arrow, for solid and dashed lines, in flow, class, ER and sequence diagrams and in every
+theme. The tip stays where it was, on the outline of the box (sections 133, 414, 418, 419).
+
+- The line gives up the length of the head: 7 px for a triangle, 14 for a diamond, 18.55
+  for zero-or-many and 12.95 for zero-or-one. The marker is anchored that much further back.
+- At a crow's foot or a bar with a circle, the marker itself draws the short line from the
+  circle to the table.
+- A dashed line ends at the head's back on a whole dash. Its pattern stretches or shrinks a
+  little to fit, as it does between two bus points (section 62): 6 3 became 5.96 2.98.
+- A shared trunk keeps its heavier line up to the head's back.
+- A last leg shorter than its head keeps 1 px of line, so the head still points along the
+  leg. The line may then show beside or inside the head; no bundled example has this.
+- In an interactive drawing an unseen path covers the stretch under the head, so the
+  pointer still finds the arrow there. The moving streaks still stop 8 px before the end of
+  the line, so they now stop 8 px before the head's back.
+
+Filled heads, open heads, bars and crow's feet without a circle are drawn as before. Filling
+the head with the colour behind it was not used: that colour is not one colour over a tinted
+group, a grid dot or another line. The draw.io file is unchanged; it names the same heads
+with `endFill=0` and `startFill=0`, and draw.io draws them itself.
+
+Over the bundled examples, in each of the five themes, 73 of 73 hollow heads had a line
+inside (46 triangles, 24 diamonds, 3 circles); now 0 do. Fifteen drawings change, and the
+other 85 are byte for byte the same. No tip moved, and crossings (198) and bends (981) are
+unchanged in light.
+
+Tests: `no_line_runs_inside_a_hollow_head`, `interactive_a_hollow_head_can_be_pointed_at`,
+`a_leg_shorter_than_its_hollow_head_keeps_a_px_of_line` (rdg-render-svg). Example:
+`booking_domain_model`.

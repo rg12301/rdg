@@ -2848,7 +2848,8 @@ fn test_a_stray_node_keeps_the_hierarchy_layered() {
         .collect();
     assert_eq!(heads.len(), 2, "two inheritance arrows");
     for (x, y) in heads {
-        assert_eq!(y, bottom, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
+        // The line ends at the hollow head's back, a head's 7 px from its tip (docs section 425).
+        assert_eq!(y, bottom + 7.0, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
     }
 }
 

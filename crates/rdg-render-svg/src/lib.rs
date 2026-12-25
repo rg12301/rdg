@@ -122,13 +122,20 @@ fn er_end(kind: &str) -> Option<(ErMark, Option<ErMark>, &'static str)> {
     })
 }
 
+/// Where an ER end's max mark ends and its min mark sits, in head sizes from the entity.
+fn er_reach(max: ErMark, min: Option<ErMark>) -> (f64, f64) {
+    let outer = if max == ErMark::Crow { 1.3 } else { 0.5 };
+    (outer, outer + if min == Some(ErMark::Ring) { 0.9 } else { 0.4 })
+}
+
+/// The radius of an ER end's ring, in head sizes.
+const ER_RING: f64 = 0.45;
+
 /// An ER end's marker `(width, height, body)` for head size `s`, drawn pointing right
 /// with the entity at the right edge.
 fn er_marker(max: ErMark, min: Option<ErMark>, s: f64, color: &str) -> (f64, f64, String) {
-    // In head sizes from the entity: where the max mark ends, where the min mark sits,
-    // and how far the marker reaches.
-    let outer: f64 = if max == ErMark::Crow { 1.3 } else { 0.5 };
-    let min_at = outer + if min == Some(ErMark::Ring) { 0.9 } else { 0.4 };
+    let (outer, min_at) = er_reach(max, min);
+    // How far the marker reaches.
     let far = match min {
         Some(ErMark::Ring) => min_at + 0.6,
         Some(_) => min_at + 0.15,
@@ -137,35 +144,55 @@ fn er_marker(max: ErMark, min: Option<ErMark>, s: f64, color: &str) -> (f64, f64
     .max(1.6);
     let px = |v: f64| (v * s * 100.0).round() / 100.0;
     let (w, h, b) = (px(far), px(0.8), px(1.6));
+    // The line ends at a ring's back (`hollow_len`), so the marker carries it on from the
+    // ring's front to the entity.
+    let front = if min == Some(ErMark::Ring) { px(far - min_at + ER_RING) } else { 0.0 };
     let mark = |m: ErMark, d: f64| match m {
         // Three prongs fanning out *onto* the entity from a point one head back.
         ErMark::Crow => format!(
-            r#"<path d="M{r} {h} L{w} 0 M{r} {h} L{w} {b} M0 {h} L{w} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
+            r#"<path d="M{r} {h} L{w} 0 M{r} {h} L{w} {b} M{front} {h} L{w} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
             r = px(far - outer)
         ),
+        ErMark::Bar if front > 0.0 => format!(r#"<path d="M{x} 0 V{b} M{front} {h} H{w}" fill="none" stroke="{color}" stroke-width="1.2"/>"#, x = px(far - d)),
         ErMark::Bar => format!(r#"<path d="M{x} 0 V{b}" fill="none" stroke="{color}" stroke-width="1.2"/>"#, x = px(far - d)),
         ErMark::Ring => format!(
             r#"<circle cx="{x}" cy="{h}" r="{r}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
             x = px(far - d),
-            r = px(0.45)
+            r = px(ER_RING)
         ),
     };
     let body = mark(max, 0.5) + &min.map_or_else(String::new, |m| mark(m, min_at));
     (w, b, body)
 }
 
-/// Arrowheads used, keyed by `(draw.io marker name, colour, filled)` → marker id. Ids are
+/// How far a hollow head reaches back from its tip for head size `s`: the line ends there,
+/// at the head's back, not inside it (docs section 425). 0 for a head with no inside.
+pub(crate) fn hollow_len(kind: &str, filled: bool, s: f64) -> f64 {
+    let k = kind.to_ascii_lowercase();
+    match (er_end(&k), k.as_str()) {
+        (Some((max, min @ Some(ErMark::Ring), _)), _) => (er_reach(max, min).1 + ER_RING) * s,
+        (Some(_), _) | (_, "" | "none" | "open" | "openthin") => 0.0,
+        _ if filled => 0.0,
+        (_, "diamond" | "diamondthin") => s * 2.0,
+        (_, "oval" | "circle") => s - 0.5,
+        _ => s,
+    }
+}
+
+/// Arrowheads used, keyed by `(draw.io marker name, colour, filled, how much of the line
+/// the head stands in for, in 1/100 px)` → marker id. Ids are
 /// stable per kind (`marker-er-many-…`, `marker-uml-triangle-…`) so they're greppable.
 #[derive(Default)]
-pub(crate) struct Markers(BTreeMap<(String, String, bool), String>);
+pub(crate) struct Markers(BTreeMap<(String, String, bool, u32), String>);
 
 impl Markers {
-    pub(crate) fn id(&mut self, kind: &str, color: &str, filled: bool) -> Option<String> {
+    /// The marker of a head whose line ends `cut` short of its tip ([`path::cut_end`]).
+    pub(crate) fn id(&mut self, kind: &str, color: &str, filled: bool, cut: f64) -> Option<String> {
         let k = kind.to_ascii_lowercase();
         if k == "none" || k.is_empty() {
             return None;
         }
-        let key = (k.clone(), color.to_string(), filled);
+        let key = (k.clone(), color.to_string(), filled, (cut * 100.0).round() as u32);
         let n = self.0.len();
         let family = er_end(&k).map(|(.., family)| family).unwrap_or_else(|| match k.as_str() {
             "block" | "blockthin" | "classic" | "classicthin" if !filled => "uml-triangle",
@@ -178,7 +205,7 @@ impl Markers {
     }
 
     pub(crate) fn write_defs(&self, w: &mut W, size: f64) -> Result<()> {
-        for ((kind, color, filled), id) in &self.0 {
+        for ((kind, color, filled, cut), id) in &self.0 {
             let s = size;
             let fill = if *filled { color.as_str() } else { "none" };
             // Drawn pointing right, tip at (s, s/2); `auto-start-reverse` flips tails.
@@ -199,9 +226,10 @@ impl Markers {
                 )),
             });
             let markup = format!(
-                r#"<marker id="{id}" viewBox="-1 -1 {a} {b}" refX="{vw}" refY="{ry}" markerWidth="{a}" markerHeight="{b}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">{body}</marker>"#,
+                r#"<marker id="{id}" viewBox="-1 -1 {a} {b}" refX="{rx}" refY="{ry}" markerWidth="{a}" markerHeight="{b}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">{body}</marker>"#,
                 a = vw + 2.0,
                 b = vh + 2.0,
+                rx = ((vw * 100.0).round() - f64::from(*cut)) / 100.0,
                 ry = vh / 2.0,
             );
             w.write_event(Event::Text(BytesText::from_escaped(markup)))?;
@@ -250,6 +278,9 @@ pub fn render_svg(
     let mut markers = Markers::default();
     struct EdgeDraw {
         pts: Vec<(f64, f64)>,
+        /// `pts` with each end that has a hollow head cut back to the head's base, and by how much.
+        drawn: Vec<(f64, f64)>,
+        cuts: (f64, f64),
         look: ResolvedEdge,
         head: Option<String>,
         tail: Option<String>,
@@ -262,8 +293,8 @@ pub fn render_svg(
         };
         let Some(look) = looks.remove(&edge_idx) else { continue };
         // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
-        let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
-        let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
+        let head = Some(look.head.as_str()).filter(|k| plan.junction.is_none() && !k.is_empty() && !k.eq_ignore_ascii_case("none"));
+        let tail = look.tail.as_deref().filter(|k| plan.start.is_none() && !k.is_empty() && !k.eq_ignore_ascii_case("none"));
         // An end on a logo with no plate, a tile or a marker runs on to the drawing itself
         // (docs sections 133, 414, 418 and 419).
         if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
@@ -274,7 +305,16 @@ pub fn render_svg(
                 pts[n - 1] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[d_idx], dnl, plan.dst_side, (pts[n - 2], pts[n - 1], head.is_some()), true, theme, tokens);
             }
         }
-        edges.push((edge_idx, EdgeDraw { pts, look, head, tail }));
+        let mut drawn = pts.clone();
+        let mut cuts = (0.0, 0.0);
+        if let n @ 2.. = drawn.len() {
+            let len = |kind: Option<&str>, filled| kind.map_or(0.0, |k| hollow_len(k, filled, theme.edge.head_size));
+            cuts.1 = path::cut_end(&mut drawn, n - 1, n - 2, len(head, look.head_fill));
+            cuts.0 = path::cut_end(&mut drawn, 0, 1, len(tail, look.tail_fill));
+        }
+        let head = head.and_then(|k| markers.id(k, &look.color, look.head_fill, cuts.1));
+        let tail = tail.and_then(|k| markers.id(k, &look.color, look.tail_fill, cuts.0));
+        edges.push((edge_idx, EdgeDraw { pts, drawn, cuts, look, head, tail }));
     }
 
     // The interactive structure (docs section 300): ids, layers and item groups, only
@@ -472,8 +512,10 @@ pub fn render_svg(
         }
     }
     let tees: Vec<(f64, f64)> = dots.iter().map(|d| d.0).collect();
-    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.pts.as_slice())).collect();
-    let head_len = |e: &EdgeDraw| (if e.tail.is_some() { theme.edge.head_size } else { 0.0 }, if e.head.is_some() { theme.edge.head_size } else { 0.0 });
+    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.drawn.as_slice())).collect();
+    // A hollow head has no line under it to be thin.
+    let under = |m: &Option<String>, cut: f64| if m.is_some() && cut <= 0.0 { theme.edge.head_size } else { 0.0 };
+    let head_len = |e: &EdgeDraw| (under(&e.tail, e.cuts.0), under(&e.head, e.cuts.1));
     let strokes = trunk::strokes(&paths, edge_plans, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
     // Where each drawn stroke starts and ends: a junction dot belongs to every arrow
     // with a stroke ending at it.
@@ -503,18 +545,18 @@ pub fn render_svg(
         // The line is drawn once, stroke by stroke: heavier where its bundle shares it
         // (docs section 58), each stroke's dashes anchored where members meet it
         // (section 62).
-        let total: f64 = e.pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let total: f64 = e.drawn.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
         let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
         let own = strokes.get(&e_idx).map_or(&whole[..], Vec::as_slice);
         // Corners as the whole line takes them, so a stroke cut near one keeps its curve.
-        let line = &e.pts;
+        let line = &e.drawn;
         let last = line.len() - 1;
         let crossings: Vec<(f64, f64)> = jumps.iter().map(|j| j.0).collect();
         let radii = path::fillet_radii(line, &tees, &crossings, jump_radius + 1.0);
         let radius_at = |p: (f64, f64)| line[1..last].iter().position(|q| (q.0 - p.0).abs() < 1e-6 && (q.1 - p.1).abs() < 1e-6).map_or(0.0, |i| radii[i]);
         for s in own {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
-            let pts = if own.len() == 1 { e.pts.clone() } else { trunk::sub_path(&e.pts, s.from, s.to) };
+            let pts = if own.len() == 1 { line.clone() } else { trunk::sub_path(line, s.from, s.to) };
             if pts.len() < 2 {
                 continue;
             }
@@ -525,9 +567,11 @@ pub fn render_svg(
             let weight = if s.heavy { theme.edge.trunk_width } else { 1.0 };
             let len = path::path_length(&d);
             // One pattern at every weight, so lines that end at one bus point and overlap
-            // there keep one dash phase (docs section 64).
+            // there keep one dash phase (docs section 64). At a hollow head's back the line
+            // ends on a whole dash.
+            let (cut_from, cut_to) = (at_start && e.cuts.0 > 0.0, at_end && e.cuts.1 > 0.0);
             let (dash, offset) = e.look.dash.as_deref().map_or((None, None), |p| {
-                let (p, o) = fit_dash(p, len, s.dash_from, s.dash_to);
+                let (p, o) = fit_dash(p, len, s.dash_from || cut_from || cut_to, s.dash_to || cut_to);
                 (Some(p), o)
             });
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
@@ -535,7 +579,7 @@ pub fn render_svg(
             attrs.extend(offset.map(|o| ("stroke-dashoffset", f1(o))));
             // A stroke its bus shares lights with every member (docs sections 300, 303).
             if fx.highlight || steps {
-                let riders = trunk::riders(e_idx, &e.pts, edge_plans, s);
+                let riders = trunk::riders(e_idx, line, edge_plans, s);
                 if !riders.is_empty() {
                     let mut all: Vec<usize> = riders.iter().chain([&e_idx]).map(|i| i.index()).collect();
                     all.sort_unstable();
@@ -554,6 +598,13 @@ pub fn render_svg(
                 attrs.push(("marker-start", format!("url(#{m})")));
             }
             el(&mut w, "path", &attrs)?;
+            // The pointer meets a path, never its marker: an unseen one stands in for the
+            // line under a hollow head.
+            for (_, tip, base) in [(cut_from, e.pts[0], pts[0]), (cut_to, e.pts[e.pts.len() - 1], pts[n - 1])].into_iter().filter(|c| on && c.0) {
+                let mut unseen = vec![("d", format!("M {:.1} {:.1} L {:.1} {:.1}", base.0, base.1, tip.0, tip.1)), ("fill", "transparent".into())];
+                unseen.extend(attrs.iter().filter(|a| a.0 == "data-edges").cloned());
+                el(&mut w, "path", &unseen)?;
+            }
         }
         if on {
             close(&mut w, "g")?;
@@ -2173,7 +2224,7 @@ mod tests {
         ];
         for (kind, family, bars, rings, crows) in cases {
             let mut markers = Markers::default();
-            let id = markers.id(kind, "#000", false).unwrap();
+            let id = markers.id(kind, "#000", false, 0.0).unwrap();
             assert!(id.starts_with(&format!("marker-{family}-")), "{kind}: {id}");
             let mut buf = Vec::new();
             markers.write_defs(&mut Writer::new(Cursor::new(&mut buf)), 7.0).unwrap();
@@ -2191,6 +2242,64 @@ mod tests {
                 assert!(min_x < paths[0], "{kind}: min mark at {min_x}, max at {}: {defs}", paths[0]);
             }
         }
+    }
+
+    /// The line of an arrow with a hollow head ends at the head's back, on a whole dash, and
+    /// the head's tip stays on the box (docs section 425).
+    #[test]
+    fn no_line_runs_inside_a_hollow_head() {
+        // (style, the end with the hollow head, the head's length, the first dash)
+        let cases = [
+            ("inheritance", "marker-end", 7.0, None),
+            ("realization", "marker-end", 7.0, Some(6.0)),
+            ("error", "marker-end", 7.0, Some(6.0)),
+            ("aggregation", "marker-start", 14.0, None),
+            ("zero_to_many", "marker-end", 18.55, None),
+            ("one_to_zero_or_one", "marker-end", 12.95, None),
+        ];
+        let flow = "direction: TB\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        let messages = "diagram_type: sequence\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        for (yaml, (style, end, back, dash)) in [flow, messages].into_iter().flat_map(|y| cases.map(|c| (y, c))) {
+            // A message has no head at its start.
+            if yaml == messages && end == "marker-start" {
+                continue;
+            }
+            let ends = |style: &str| {
+                let els = elements(&render(&DiagramPayload::from_yaml(&yaml.replace("STYLE", style)).unwrap(), "light"));
+                let line = els.iter().find(|(n, a)| n == "path" && a.contains_key(end)).unwrap_or_else(|| panic!("{style}: no head")).1.clone();
+                let id = line[end].trim_start_matches("url(#").trim_end_matches(')').to_string();
+                let marker = els.iter().find(|(n, a)| n == "marker" && a["id"] == id).unwrap().1.clone();
+                let n: Vec<f64> = line["d"].split(' ').filter_map(|v| v.parse().ok()).collect();
+                (line, marker["markerWidth"].parse::<f64>().unwrap() - 2.0 - marker["refX"].parse::<f64>().unwrap(), n)
+            };
+            let (line, under, n) = ends(style);
+            assert!((under - back).abs() < 0.01, "{style}: the head stands on {under} px of line, not {back}");
+            // A plain arrow between the same boxes runs from outline to outline.
+            let (_, none, whole) = ends("bidirectional");
+            assert_eq!(none, 0.0);
+            let len = (n[n.len() - 1] - n[if yaml == messages { 0 } else { 1 }]).abs();
+            let full = (whole[whole.len() - 1] - whole[if yaml == messages { 0 } else { 1 }]).abs();
+            assert!((full - len - back).abs() < 0.11, "{style}: a line of {len} and a head of {back} do not make {full}");
+            if let Some(first) = dash {
+                let marks: Vec<f64> = line["stroke-dasharray"].split(' ').map(|v| v.parse().unwrap()).collect();
+                assert!((marks[0] / first - 1.0).abs() < 0.2, "{marks:?}");
+                let over = (len - marks[0]).rem_euclid(marks[0] + marks[1]);
+                assert!(over.min(marks[0] + marks[1] - over) < 0.3, "{style}: the dash at the head's back is cut: {over} of {marks:?}");
+            }
+        }
+    }
+
+    /// The pointer meets paths only, so the stretch under a hollow head keeps an unseen one.
+    #[test]
+    fn interactive_a_hollow_head_can_be_pointed_at() {
+        let yaml = "interactive: {highlight: true}\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        let unseen = |style: &str| {
+            let paths = arrow_paths(&render(&DiagramPayload::from_yaml(&yaml.replace("STYLE", style)).unwrap(), "light"));
+            paths.into_iter().filter(|(_, a)| a["fill"] == "transparent").map(|(_, a)| path::path_length(&a["d"])).collect::<Vec<_>>()
+        };
+        assert_eq!(unseen("inheritance"), [7.0]);
+        assert_eq!(unseen("aggregation"), [14.0]);
+        assert!(unseen("sync").is_empty());
     }
 
     #[test]

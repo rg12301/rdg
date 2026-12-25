@@ -155,6 +155,19 @@ pub fn build_with_radii(points: &[(f64, f64)], radii: &[f64], jumps: &[Hop], jum
     d
 }
 
+/// Move `pts[end]` up to `by` towards its neighbour `pts[next]`, keeping 1 px of their
+/// leg so a marker there still points along it; returns how far it moved.
+pub fn cut_end(pts: &mut [(f64, f64)], end: usize, next: usize, by: f64) -> f64 {
+    let (a, b) = (pts[end], pts[next]);
+    let len = (b.0 - a.0).hypot(b.1 - a.1);
+    let cut = by.min(len - 1.0);
+    if cut <= 0.0 {
+        return 0.0;
+    }
+    pts[end] = (a.0 + (b.0 - a.0) / len * cut, a.1 + (b.1 - a.1) / len * cut);
+    cut
+}
+
 /// The length of a path [`build_orthogonal_svg_path_with_jumps`] wrote (`M`, `L`, `Q`
 /// and the jumps' `A`), which a dash pattern laid back from its end needs; each
 /// quadratic is measured as 16 chords.
@@ -205,6 +218,16 @@ mod tests {
         // A quarter bend of 14: |B'| = 28·√((1−t)² + t²), whose integral is 22.716.
         let bend = path_length("M 0.0 0.0 Q 14.0 0.0 14.0 14.0");
         assert!((bend - 22.716).abs() < 0.01, "{bend}");
+    }
+
+    #[test]
+    fn a_leg_shorter_than_its_hollow_head_keeps_a_px_of_line() {
+        let mut long = [(0.0, 0.0), (0.0, 40.0)];
+        assert_eq!((cut_end(&mut long, 1, 0, 14.0), long[1]), (14.0, (0.0, 26.0)));
+        let mut short = [(0.0, 0.0), (30.0, 0.0), (30.0, 9.0)];
+        assert_eq!((cut_end(&mut short, 2, 1, 14.0), short[2]), (8.0, (30.0, 1.0)));
+        // The corner before it tightens to what is left, so the line still ends along the leg.
+        assert_eq!(build_with_radii(&short, &[4.0], &[], 0.0), "M 0.0 0.0 L 29.0 0.0 Q 30.0 0.0 30.0 1.0");
     }
 
     #[test]
