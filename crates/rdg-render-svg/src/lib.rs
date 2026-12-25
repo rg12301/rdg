@@ -27,7 +27,7 @@ use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LegendItem, NodeLook, edge_label_color, edge_look, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
+use rdg_render_core::look::{LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -243,6 +243,9 @@ pub fn render_svg(
     let canvas_w = canvas_w.max(tokens.px(15.0));
     let canvas_h = canvas_h.max(tokens.px(12.5));
 
+    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    let fills = rdg_render_core::surface::Fills::new(theme, compiled, &rects);
+    let mut looks = fills.edge_looks(theme, compiled, layout, edge_plans, tokens);
     // --- Resolve edges first: their looks decide which markers exist -------------
     let mut markers = Markers::default();
     struct EdgeDraw {
@@ -253,12 +256,11 @@ pub fn render_svg(
     }
     let mut edges: Vec<(EdgeIndex, EdgeDraw)> = Vec::new();
     for edge_idx in compiled.graph.edge_indices() {
-        let edge_data = &compiled.graph[edge_idx];
         let Some(plan) = edge_plans.get(&edge_idx) else { continue };
         let Some(mut pts) = rdg_render_core::annotate::edge_polyline(compiled, layout, edge_idx, Some(plan), tokens) else {
             continue;
         };
-        let look = edge_look(theme, edge_data);
+        let Some(look) = looks.remove(&edge_idx) else { continue };
         // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
         let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
         let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
@@ -363,7 +365,6 @@ pub fn render_svg(
     }
 
     // --- Groups: outer boxes first, so inner ones are drawn over them ---------------------
-    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     let (inset_x, inset_y) = rdg_layout::groups::group_title_inset(tokens);
     let (icon_size, icon_gap) = rdg_layout::groups::group_icon_size(tokens);
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
@@ -610,8 +611,9 @@ pub fn render_svg(
             open(&mut w, "g", &[("class", "rdg-label".into()), ("data-edge", interactive::owners(compiled, *edge_idx, &drawn, Some(&annotations.folded)))])?;
         }
         let leader = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
-        let color = edge_label_color(theme, &e.look);
         for spot in spots {
+            let plate = fills.plate(theme, (spot.cx, spot.cy));
+            let color = edge_label_color(theme, &e.look, plate);
             let (x, y, pw, ph) = spot.rect();
             // A label standing off its line is tied to it by a thin leader, from the point
             // on the line to the nearest point of the box.
@@ -623,7 +625,7 @@ pub fn render_svg(
             el(
                 &mut w,
                 "rect",
-                &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", theme.edge_label.background.clone())],
+                &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", plate.to_string())],
             )?;
             let lines: Vec<&str> = spot.text.lines().collect();
             let line_h = ph / lines.len().max(1) as f64;
@@ -1635,6 +1637,48 @@ mod tests {
             }
             let own = yaml.replace("color: '#4338ca'", "color: '#4338ca', text_color: '#4338ca'");
             assert_eq!(text_fill(&render(&DiagramPayload::from_yaml(&own).unwrap(), theme), "Core"), "#4338ca", "{theme}: the author's text_color");
+        }
+    }
+
+    #[test]
+    fn what_is_drawn_on_an_authors_fill_takes_its_colours_for_that_fill() {
+        // Docs section 417: a pale `fill:` in `dark`, a dark one in `light`, on a group and
+        // on a card of its own. A label on the group's has it for a plate, the lines over it
+        // read on it, and so do a start mark and the text of both cards.
+        for (theme, fill) in [("dark", "#eef2ff"), ("light", "#1e293b")] {
+            let yaml = format!(
+                "nodes: [{{id: s, label: Begin, type: start}}, {{id: a, label: Alpha, type: service, display: card}}, {{id: b, label: Beta, type: service}}, {{id: own, label: Own, type: service, display: card, fill: '{fill}'}}]\n\
+                 edges: [{{from: s, to: a, label: opens}}, {{from: a, to: b, label: emits, edge_style: async}}, {{from: b, to: own, edge_style: data}}]\n\
+                 groups: [{{id: core, label: Core, nodes: [s, a, b], fill: '{fill}'}}]\n"
+            );
+            let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), theme);
+            let before = |content: &str, tag: &str| {
+                let at = svg.find(&format!(">{content}<")).unwrap_or_else(|| panic!("`{content}` drawn: {svg}"));
+                let start = svg[..at].rfind(tag).unwrap();
+                attr(&svg[start..at], "fill").unwrap().to_string()
+            };
+            for label in ["opens", "emits"] {
+                assert_eq!(before(label, "<rect "), fill, "{theme}: the plate of `{label}`");
+                let ink = before(label, "<text ");
+                assert!(contrast(&ink, fill) >= 4.5, "{theme}: `{label}` in {ink}: {:.2}:1", contrast(&ink, fill));
+            }
+            let own = before("Own", "<text ");
+            assert!(contrast(&own, fill) >= 4.5, "{theme}: a card's own fill under {own}");
+            let t = rdg_render_core::theme::Theme::builtin(theme).unwrap();
+            let tint = &t.category("backend").fill;
+            let (tint, alpha) = rdg_render_core::theme::split_alpha(tint);
+            let card = rdg_render_core::theme::tint_over(&tint, alpha, fill);
+            let ink = before("Alpha", "<text ");
+            assert!(contrast(&ink, &card) >= 4.5, "{theme}: `Alpha` in {ink} on the card's {card}: {:.2}:1", contrast(&ink, &card));
+            let mark = before("Begin", "<circle ");
+            assert!(contrast(&mark, fill) >= 4.5, "{theme}: the start mark in {mark}");
+            let lines: Vec<&str> = svg.split("<path d=\"").skip(1).filter(|p| p.contains("fill=\"none\"") && p.contains("marker-end")).collect();
+            assert_eq!(lines.len(), 3, "{svg}");
+            for l in lines {
+                let c = attr(&l[..l.find("/>").unwrap()], "stroke").unwrap();
+                // No line is fainter on the fill than the theme's faintest of these on its canvas.
+                assert!(contrast(c, fill) >= contrast(&t.edge.color, &t.canvas.background).min(3.0), "{theme}: a line in {c} on {fill}: {:.2}:1", contrast(c, fill));
+            }
         }
     }
 

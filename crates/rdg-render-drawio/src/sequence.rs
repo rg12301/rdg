@@ -16,7 +16,7 @@ use crate::html::format_html_label_with_details;
 use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, message_label_color, node_look};
+use rdg_render_core::look::{group_look, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
 pub fn render_sequence_drawio(
@@ -136,6 +136,7 @@ pub fn render_sequence_drawio(
 
     // Participant groups.
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
+    let fills = rdg_render_core::surface::Fills::for_sequence(theme, compiled, seq);
     for g in &seq.groups {
         let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let style = format!(
@@ -220,13 +221,14 @@ pub fn render_sequence_drawio(
     // Fragment guards, after the lifelines and bars so they draw over them, on the label
     // background as message labels are (the layout set them clear of the bars). The cells
     // keep their old offsets from the text x: the tab guard's a quarter unit left of it.
-    let guard_style = format!("{}labelBackgroundColor={};", text_style(&fs.guard_color, lbl, false, "left"), theme.edge_label.background);
     for (i, fr) in seq.fragments.iter().enumerate() {
         let tab = fr.label.as_ref().map(|g| (format!("seq_frag_{i}_guard"), g, (fr.label_x - tokens.px(0.25), fr.y, fr.tab_h)));
         let seps = fr.separators.iter().enumerate().filter_map(|(j, (sy, g, x))| g.as_ref().map(|g| (format!("seq_frag_{i}_sep_{j}_guard"), g, (*x, *sy + 1.0, lh))));
         for (id, g, (x, y, h)) in tab.into_iter().chain(seps) {
             let text = format!("[{g}]");
             let tw = tokens.text_width(&text, lbl, false) + 4.0;
+            let (plate, ink) = fills.guard(theme, (x + tw / 2.0, y + h / 2.0));
+            let guard_style = format!("{}labelBackgroundColor={plate};", text_style(&ink, lbl, false, "left"));
             write_vertex(&mut w, &id, &esc(&text), &guard_style, (x, y, tw, h))?;
         }
     }
@@ -234,13 +236,13 @@ pub fn render_sequence_drawio(
     // Messages, their labels above the arrow (right of a self-call's loop).
     for msg in &seq.messages {
         let ed = &compiled.graph[msg.edge_idx];
-        let mut look = edge_look(theme, ed);
-        look.label_color = Some(message_label_color(theme, &look));
+        let (mut look, plate, ink) = fills.message(theme, ed, msg, tokens);
+        look.label_color = Some(ink);
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         let label_w = tokens.widest(&lines, lbl, false);
         let label_h = lines.len() as f64 * lh;
-        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look, theme.edge.line_jumps, &plate));
         // Flow (docs sections 302 and 304): a dashed message marches from sender to receiver.
         if compiled.interactive.flow && look.dash.is_some() {
             style.push_str("flowAnimation=1;");
@@ -280,7 +282,7 @@ pub fn render_sequence_drawio(
     let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, format!("{}_foot", compiled.graph[*idx].id)));
     for (node_idx, nl, id) in heads.chain(feet) {
         let nd = &compiled.graph[node_idx];
-        let look = node_look(theme, nd);
+        let look = node_look(theme, nd).on_fill(theme, nd, tokens, fills.at((nl.x + nl.width / 2.0, nl.y + nl.height / 2.0)));
         if look.shape == "actor" {
             let fig = actor_figure_h(tokens) - tokens.px(0.5);
             let fw = fig * 0.62;

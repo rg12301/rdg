@@ -9617,3 +9617,47 @@ layout), "feature_flags" in `observability_platform` (48 px to the side, light a
 
 Tests: `a_node_keeps_the_group_gap_from_a_group_nested_beside_it` (rdg-render-core).
 Example: `multi_region_aws`.
+
+## 417. What is drawn on an author's fill takes its colours for that fill (2026-12-25)
+
+A `fill:` of the author's own is drawn as written in every theme (section 127). Titles and
+captions on it already took an ink that reads there. The rest kept colours chosen for the
+theme's canvas. In `custom_style` with `--theme dark`, on the group's pale `#eef2ff`, the label
+"SOAP" sat in a black box, and the orange and purple lines were faint. On other diagrams the
+text of a card inside such a group, or of a card with a pale `fill:`, vanished, and so did a
+start, end or fork mark.
+
+The fill still never changes. The rule now, for groups and nodes, light and dark themes, SVG
+and draw.io, sequence diagrams too:
+
+- A label whose centre is on the fill has the fill as its plate, and ink that reads 4.5:1.
+- A line that runs over the fill is as clear there as on the canvas, or 3:1 where the canvas
+  gives more. It is darkened or lightened by the least that does, so it keeps its hue. It has
+  one colour from end to end, clear on every surface it crosses. A bundle's arrows share one.
+- A card's text reads on its own `fill:`, or on its tint laid over the group's fill.
+- A start, end, junction, terminate or bar mark takes an ink that reads on the fill.
+
+An author's `color:`, `label_color:` or `text_color:` stays as written. Section 405 still holds:
+on the canvas and on the theme's own tints a plate is the canvas colour. The black-and-white
+themes ignore `fill:`, so nothing changes there.
+
+| `custom_style`, against `#eef2ff` | dark before | dark after | after, on the canvas |
+|---|---|---|---|
+| "SOAP" | 3.97:1 (in a `#020617` box) | 4.50:1, no box | - |
+| orange line | 2.02:1 (`#fb923c`) | 3.04:1 (`#cb7631`) | 5.93:1 |
+| purple line | 2.43:1 (`#a78bfa`) | 3.02:1 (`#957cdf`) | 5.98:1 |
+| grey line | 4.26:1 (`#64748b`) | unchanged | 4.24:1 |
+
+In `light` and `classic` the same drawing loses its label box, and three lines darken slightly
+(`light` grey 2.71 to 2.85:1; `classic` orange 2.02 to 2.20:1, purple 2.43 to 2.64:1).
+
+Limits: the legend shows the theme's colour, so a recoloured line is a little darker than its
+row. A label across a fill's edge has one plate, so a corner of it shows on the other side. When
+a line crosses surfaces that no one colour can clear, it takes the best for the worst of them.
+A key's name in a table card, a tile's colour and the canvas `background:` are not covered.
+
+Tests: `what_is_drawn_on_an_authors_fill_takes_its_colours_for_that_fill` (rdg-render-svg),
+`a_label_and_a_line_on_an_authors_fill_take_their_colours_for_it` (rdg-render-drawio),
+`a_line_over_an_authors_fill_reads_on_every_surface_it_crosses` and
+`the_arrows_of_a_bundle_keep_one_colour_when_one_of_them_meets_a_fill` (rdg-render-core).
+Example: `custom_style` with `--theme dark`.

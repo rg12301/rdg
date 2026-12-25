@@ -6,7 +6,7 @@ use rdg_graph::{CompiledGraph, EdgeData, NodeData};
 use rdg_layout::DesignTokens;
 use rdg_schema::GroupDef;
 
-use crate::theme::{ResolvedEdge, Theme, hex_rgb, split_alpha};
+use crate::theme::{ResolvedEdge, Theme, hex_rgb, split_alpha, tint_over};
 
 pub use rdg_layout::marker_shape;
 
@@ -255,12 +255,29 @@ impl NodeLook {
     /// A node drawn without a card of its own (a tile, a logo, a flowchart marker, a
     /// bar) sets its caption on the canvas, which inside a group is the group's paint:
     /// on an author's `fill:` (`backdrop`) its caption and detail lines take an ink that
-    /// reads there (docs section 127). An author's `text_color` stays as written.
+    /// reads there (docs section 127), and so does a mark drawn in ink. A card's text
+    /// stands on the card: on its own `fill:`, or its tint over the group's (section 417).
+    /// An author's `text_color` stays as written.
     pub fn on_fill(mut self, theme: &Theme, nd: &NodeData, tokens: &DesignTokens, backdrop: Option<&str>) -> Self {
-        let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || self.shape == "bar";
-        if let Some(bg) = backdrop.filter(|_| on_canvas && (nd.text_color.is_none() || !theme.custom_colors)) {
-            self.title_color = ink_on(theme, &self.title_color, bg);
-            self.detail_color = ink_on(theme, &self.detail_color, bg);
+        let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || matches!(self.shape.as_str(), "bar" | "actor");
+        let own_fill = nd.fill.is_some() && theme.custom_colors;
+        let under = if on_canvas {
+            backdrop.map(str::to_string)
+        } else if own_fill || backdrop.is_some() {
+            Some(tint_over(&self.fill, self.fill_opacity, backdrop.unwrap_or(&theme.canvas.background)))
+        } else {
+            None
+        };
+        if let Some(bg) = under.filter(|_| nd.text_color.is_none() || !theme.custom_colors) {
+            self.title_color = ink_on(theme, &self.title_color, &bg);
+            self.detail_color = ink_on(theme, &self.detail_color, &bg);
+        }
+        // A history mark keeps its ink: it stands on a disc of the canvas colour.
+        if let Some(bg) = backdrop.filter(|_| matches!(self.shape.as_str(), "start" | "end" | "bar" | "junction" | "terminate")) {
+            self.stroke = ink_on(theme, &self.stroke, bg);
+            if !own_fill {
+                self.fill = ink_on(theme, &self.fill, bg);
+            }
         }
         self
     }
@@ -288,7 +305,7 @@ fn ink_on(theme: &Theme, default: &str, backdrop: &str) -> String {
 }
 
 /// `#rrggbb` or `#rgb` as 0–255 channels.
-fn rgb(c: &str) -> Option<[f64; 3]> {
+pub(crate) fn rgb(c: &str) -> Option<[f64; 3]> {
     let h = c.trim().strip_prefix('#')?;
     let ch = |s: &str| u8::from_str_radix(s, 16).ok().map(f64::from);
     match h.len() {
@@ -299,7 +316,7 @@ fn rgb(c: &str) -> Option<[f64; 3]> {
 }
 
 /// WCAG 2 contrast ratio of two 0–255 sRGB colours.
-fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     let lum = |c: [f64; 3]| {
         let lin = |v: f64| {
             let s = v / 255.0;
@@ -347,33 +364,35 @@ pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
 /// labelled in `edge_label.color`: the label is what the diagram says, and the thin
 /// line's grey is too faint for 10 px text. A message with a colour of its own (a
 /// style's or a category's) keeps its hue on its label when `use_edge_color` is on,
-/// darkened or lightened just enough to read against the label background (section 94).
-pub fn message_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
+/// darkened or lightened just enough to read against the label's `plate` (section 94).
+pub fn message_label_color(theme: &Theme, look: &ResolvedEdge, plate: &str) -> String {
     let plain = look.color == theme.edge.color || look.color == theme.edge_look(Some("reply")).color;
     if theme.edge_label.use_edge_color && !plain {
-        readable_on(&look.color, &theme.edge_label.background)
-    } else {
+        readable_on(&look.color, plate)
+    } else if plate == theme.edge_label.background {
         theme.edge_label.color.clone()
+    } else {
+        readable_on(&theme.edge_label.color, plate)
     }
 }
 
 /// The colour of a non-sequence edge's label text (docs section 99). An explicit
 /// `label_color` is the author's own and is returned as written; otherwise the edge
 /// colour (when `use_edge_color`) or `edge_label.color`, darkened or lightened just
-/// enough to read against the label background. The line and its leader keep the
+/// enough to read against the label's `plate`. The line and its leader keep the
 /// unadjusted colour.
-pub fn edge_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
+pub fn edge_label_color(theme: &Theme, look: &ResolvedEdge, plate: &str) -> String {
     if let Some(c) = &look.label_color {
         return c.clone();
     }
     let base = if theme.edge_label.use_edge_color { &look.color } else { &theme.edge_label.color };
-    readable_on(base, &theme.edge_label.background)
+    readable_on(base, plate)
 }
 
 /// `fg` as written when it reaches [`MIN_CONTRAST`] against `bg`; otherwise `fg` mixed
 /// toward black (on a light `bg`) or white (on a dark one) by the least amount that
 /// does. A colour that is not `#rrggbb` is returned as written.
-fn readable_on(fg: &str, bg: &str) -> String {
+pub(crate) fn readable_on(fg: &str, bg: &str) -> String {
     let (Some(f), Some(b)) = (hex_rgb(fg), hex_rgb(bg)) else { return fg.to_string() };
     let lb = luminance(b);
     let contrast = |c: [f64; 3]| {
@@ -727,13 +746,13 @@ mod tests {
     fn an_edge_label_reaches_aa_unless_the_author_chose_its_colour() {
         let light = Theme::builtin("light").unwrap();
         let plain = light.edge_look(None);
-        let out = edge_label_color(&light, &plain);
+        let out = edge_label_color(&light, &plain, &light.edge_label.background);
         let (lc, lb) = (luminance(hex_rgb(&out).unwrap()), luminance(hex_rgb(&light.edge_label.background).unwrap()));
         assert!((lb + 0.05) / (lc + 0.05) >= MIN_CONTRAST, "{} became {out}", plain.color);
         let own = ResolvedEdge { label_color: Some("#9aa3b2".into()), ..plain.clone() };
-        assert_eq!(edge_label_color(&light, &own), "#9aa3b2", "an explicit label_color is the author's");
+        assert_eq!(edge_label_color(&light, &own, &light.edge_label.background), "#9aa3b2", "an explicit label_color is the author's");
         let dark_text = ResolvedEdge { color: "#1e293b".into(), ..plain };
-        assert_eq!(edge_label_color(&light, &dark_text), "#1e293b", "a colour that passes is unchanged");
+        assert_eq!(edge_label_color(&light, &dark_text, &light.edge_label.background), "#1e293b", "a colour that passes is unchanged");
     }
 
     #[test]

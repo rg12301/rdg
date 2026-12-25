@@ -20,5 +20,6 @@ pub mod spread;
 pub mod tracks;
 pub mod trunk;
 pub mod style;
+pub mod surface;
 pub mod theme;
 pub mod typography;

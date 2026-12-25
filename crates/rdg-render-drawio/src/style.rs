@@ -109,22 +109,18 @@ pub fn group_style(theme: &Theme, g: &GroupLook) -> String {
 }
 
 /// An edge's line and arrowhead style (without its geometry anchors).
-pub fn edge_style(theme: &Theme, e: &ResolvedEdge) -> String {
-    edge_style_with(theme, e, theme.edge.line_jumps)
-}
-
-/// [`edge_style`] with line jumps on or off (see `routing::JUMPS_FROM_CROSSINGS`).
-pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
+/// Line jumps are on or off (see `routing::JUMPS_FROM_CROSSINGS`); the label is on `plate`.
+pub fn edge_style(theme: &Theme, e: &ResolvedEdge, jumps: bool, plate: &str) -> String {
     let dash = dash_style(e.dash.as_deref());
     let tail = match &e.tail {
         Some(t) => format!("startArrow={t};startFill={};startSize={};", u8::from(e.tail_fill), theme.edge.head_size),
         None => "startArrow=none;".to_string(),
     };
-    let label_color = edge_label_color(theme, e);
+    let label_color = edge_label_color(theme, e, plate);
     format!(
         "edgeStyle=none;html=1;rounded={};jumpStyle={};jumpSize=6;\
          strokeColor={};strokeWidth={};{dash}endArrow={};endFill={};endSize={};{tail}\
-         labelBackgroundColor={};labelBorderColor=none;\
+         labelBackgroundColor={plate};labelBorderColor=none;\
          fontFamily={};fontSize={};fontColor={label_color};",
         u8::from(theme.edge.rounded),
         if jumps { "arc" } else { "none" },
@@ -133,7 +129,6 @@ pub fn edge_style_with(theme: &Theme, e: &ResolvedEdge, jumps: bool) -> String {
         e.head,
         u8::from(e.head_fill),
         theme.edge.head_size,
-        theme.edge_label.background,
         e.font.as_deref().unwrap_or(&theme.font.family),
         e.label_size,
     )
@@ -190,7 +185,7 @@ mod tests {
     #[test]
     fn async_edges_are_dashed_in_the_messaging_hue() {
         let t = Theme::builtin("light").unwrap();
-        let s = edge_style(&t, &t.edge_look(Some("async")));
+        let s = edge_style(&t, &t.edge_look(Some("async")), true, &t.edge_label.background);
         assert!(s.contains("dashed=1") && s.contains(&t.category("messagebus").stroke));
     }
 }

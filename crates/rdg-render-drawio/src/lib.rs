@@ -32,7 +32,7 @@ use rdg_render_core::trunk;
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult};
 use rdg_render_core::routing::{EdgeRoutingPlan, Side};
-use rdg_render_core::look::{edge_look, group_look, node_look};
+use rdg_render_core::look::{edge_label_color, edge_look, group_look, node_look};
 use rdg_render_core::theme::Theme;
 
 use html::{format_html_label_with_details, format_html_table_or_class};
@@ -158,6 +158,8 @@ pub fn render_drawio(
     let cell_of = |g: usize| rects[g].map(|(x, y, _, _)| (compiled.groups[g].id.as_str(), (x.round(), y.round())));
     let parent_of = |g: Option<usize>| g.and_then(cell_of).unwrap_or(("1", (0.0, 0.0)));
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
+    let fills = rdg_render_core::surface::Fills::new(theme, compiled, &rects);
+    let mut looks = fills.edge_looks(theme, compiled, layout, edge_plans, tokens);
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let (parent_id, (px, py)) = parent_of(compiled.group_tree.parent[gi]);
@@ -425,7 +427,7 @@ pub fn render_drawio(
         let entry_pt = entry_nl.map(|nl| rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
         // Line, arrowheads and label type from the theme's look for this edge style,
         // with the edge's own overrides; `style_extra` is appended verbatim.
-        let look = edge_look(theme, edge_data);
+        let look = looks.remove(&edge_idx).unwrap_or_else(|| edge_look(theme, edge_data));
         let marked = |kind: &str| !kind.is_empty() && !kind.eq_ignore_ascii_case("none");
         let exit_attr = match (exit_nl, exit_pt) {
             (Some(nl), Some(p)) => {
@@ -458,6 +460,7 @@ pub fn render_drawio(
 
         let flow = compiled.interactive.flow && look.dash.is_some();
         let spot = if label.is_empty() { None } else { annotations.labels.get(&edge_idx) };
+        let plate = spot.map_or(theme.edge_label.background.as_str(), |s| fills.plate(theme, (s.cx, s.cy)));
         // The placer may have wrapped the label onto two lines to fit a gap (html=1 label);
         // a folded label (one of a fan saying the same thing) is not drawn at all.
         let label_value = if annotations.folded.contains(&edge_idx) { String::new() } else { spot.map_or_else(|| label.to_string(), |s| s.text.replace('\n', "<br>")) };
@@ -486,7 +489,7 @@ pub fn render_drawio(
             if at_end {
                 edge_style.push_str(&entry_attr);
             }
-            edge_style.push_str(&style::edge_style_with(theme, &look, jumps_on));
+            edge_style.push_str(&style::edge_style(theme, &look, jumps_on, plate));
             edge_style.push_str(edge_data.style_extra.as_deref().unwrap_or(""));
             // Flow (docs section 302): draw.io's viewer and its SVG export march the
             // dashes of a dashed edge from the cell's source to its target.
@@ -591,9 +594,11 @@ pub fn render_drawio(
             let (Some(k), Some(&at)) = (stroke, if end == End::Tail { path.first() } else { path.last() }) else { continue };
             let parent = if k == main { edge_id.clone() } else { format!("{edge_id}_trunk{k}") };
             let label_color = look.label_color.as_deref().unwrap_or(if theme.edge_label.use_edge_color { look.color.as_str() } else { theme.edge_label.color.as_str() });
+            let plate = fills.plate(theme, (spot.cx, spot.cy));
+            let on_fill = edge_label_color(theme, &look, plate);
+            let label_color = if plate == theme.edge_label.background { label_color } else { &on_fill };
             let style = format!(
-                "edgeLabel;html=1;resizable=0;points=[];align=center;verticalAlign=middle;labelBackgroundColor={};fontFamily={};fontSize={};fontColor={label_color};",
-                theme.edge_label.background,
+                "edgeLabel;html=1;resizable=0;points=[];align=center;verticalAlign=middle;labelBackgroundColor={plate};fontFamily={};fontSize={};fontColor={label_color};",
                 look.font.as_deref().unwrap_or(&theme.font.family),
                 look.label_size,
             );
@@ -876,6 +881,25 @@ fn write_step_badge<W: std::io::Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_label_and_a_line_on_an_authors_fill_take_their_colours_for_it() {
+        // Docs section 417: as in the SVG, the label's plate is the fill and the async
+        // line's orange (2.02:1 on it in `dark`) is darkened until it reads 3:1.
+        let yaml = "nodes: [{id: a, label: A, type: service}, {id: b, label: B, type: service}]\nedges: [{from: a, to: b, label: emits, edge_style: async}]\n\
+                    groups: [{id: g, label: G, nodes: [a, b], fill: '#eef2ff'}]\n";
+        let theme = Theme::builtin("dark").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+        let plans = rdg_render_core::routing::plan_all_edge_routes(&compiled, &layout, rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic, &tokens, 0.0);
+        let xml = render_drawio(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        let cell = xml.lines().find(|l| l.contains("id=\"e_a_b\"")).expect("the arrow's cell");
+        assert!(cell.contains("labelBackgroundColor=#eef2ff;"), "{cell}");
+        assert!(cell.contains("strokeColor=") && !cell.contains(&format!("strokeColor={};", theme.edge_look(Some("async")).color)), "{cell}");
+    }
     use rdg_graph::build_graph;
     use rdg_layout::{LayoutConfig, compute_layout};
     use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};

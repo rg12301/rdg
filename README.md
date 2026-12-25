@@ -98,6 +98,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     longer pulls a group's border against a node that stands outside it in the same parent
     group. In `multi_region_aws`, "latency routing" stood on the top border of `us-east-1`
     and now has 65 px of clear air under it, in every theme; docs section 416.
+  - *What is drawn on your own fill reads on it*: a group or node `fill:` keeps the colour you
+    wrote in every theme. A label on it has no box of the canvas colour, lines over it keep
+    their hue but darken or lighten until they are clear, and card text and start, end and
+    fork marks no longer vanish. `custom_style` in `dark` shows it; docs section 417.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
