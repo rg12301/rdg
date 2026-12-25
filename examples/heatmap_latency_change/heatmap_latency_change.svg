@@ -2,12 +2,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="578" height="596" viewBox="0 0 578 596" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs>
     <linearGradient id="ramp-0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2370cd"/>
-      <stop offset="1" stop-color="#efefef"/>
-    </linearGradient>
-    <linearGradient id="ramp-1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#efefef"/>
-      <stop offset="1" stop-color="#dd3f40"/>
+      <stop offset="0%" stop-color="#2370cd"/>
+      <stop offset="50%" stop-color="#efefef"/>
+      <stop offset="100%" stop-color="#dd3f40"/>
     </linearGradient>
   </defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
@@ -16,8 +13,7 @@
   <text x="24" y="83.43" text-anchor="start" font-size="11" fill="#5b6474">and region.</text>
   <line x1="24" y1="99" x2="554" y2="99" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="24" y="134.58" text-anchor="start" font-size="11" fill="#5b6474">Change in p95 latency (%)</text>
-  <rect x="24" y="140.85" width="100" height="10" fill="url(#ramp-0)"/>
-  <rect x="124" y="140.85" width="100" height="10" fill="url(#ramp-1)"/>
+  <rect x="24" y="140.85" width="200" height="10" fill="url(#ramp-0)"/>
   <line x1="44" y1="150.85" x2="44" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="44" y="168.43" text-anchor="middle" font-size="11" fill="#5b6474">−40</text>
   <line x1="84" y1="150.85" x2="84" y2="154.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>

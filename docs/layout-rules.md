@@ -6720,7 +6720,8 @@ The legend sits over the matrix, under the header: its title (`legend_title`), a
 (the most that d3's `ticks` gives without exceeding five). The first tick label starts
 at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
 gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
-cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
+cells; the SVG uses one `linearGradient` per piece (since section 439 the SVG draws one bar
+with a stop per ramp colour, and each draw.io cell reaches 1 px under the next). In draw.io every cell is a rect
 vertex, the empty ones too (no fill, dashed outline).
 
 Mono themes hatch the upper arm of a diverging scale, so the sign does not rest on
@@ -6743,7 +6744,8 @@ for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (tick
 `a_matrix_of_the_wrong_shape_names_the_row`,
 `cells_are_square_and_parted_by_the_surface_gap`,
 `column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
-`the_legend_is_one_gradient_piece_per_ramp_interval`,
+`the_legend_is_one_gradient_piece_per_ramp_interval` (now
+`the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour`, section 439),
 `values_are_left_off_cells_too_small_to_hold_them`,
 `column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
 (rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
@@ -10465,3 +10467,45 @@ made the video one 31 % longer. Nodes in different groups side by side can still
 Tests: `a_rows_tiles_and_logos_stand_on_one_line_and_so_do_their_titles` (rdg-render-svg),
 `a_rows_tile_and_logo_cells_start_their_titles_on_one_line` (rdg-render-drawio). Example:
 `marketplace_platform`.
+
+## 439. A heatmap's colour scale is one bar, flush with its title (2026-12-25)
+
+The colour scale over a heatmap showed thin lines across it, light on a light canvas and
+dark on a dark one. They were not in the data. The bar was drawn as one rect per pair of
+ramp colours, set edge to edge. At a zoom such as 150 % some of those edges fall on half a
+pixel, both neighbours are drawn half clear there, and the canvas shows through. On the
+deploys heatmap four of the five joins (x = 61, 95, 161 and 195) showed at 1.5x.
+
+Now the scale is one shape. In the SVG it is one rect filled by one `linearGradient` with a
+stop per ramp colour, each stop where its value lies, so a midpoint off the middle takes
+its neutral stop with it. There is no join left to show, at any zoom. The gradient keeps
+its id, `ramp-0`, with the chart's own prefix when the chart is interactive (section 300).
+
+draw.io's gradients have two colours, so there the bar is still one cell per pair of stops.
+Each cell now reaches 1 px under the next one, so no two of them only touch.
+
+The scale also starts on one line in every bundled heatmap: the left edge of its title and
+of the header. A scale whose first tick stands at its very start (0 on the deploys and
+library heatmaps) used to move in by half of that tick's label, to x = 28 under a title at
+24, while the diverging scale stood at 24. The reason still holds: the first label must not
+stick out left of the title (section 209). So now the label gives way, not the bar: it is
+drawn off its tick's centre and starts at the title's edge. Every other label stays
+centred on its tick.
+
+| | Before | After |
+|---|---|---|
+| Shapes in the bar, sequential / diverging (SVG) | 6 / 2 | 1 / 1 |
+| Seams seen at 1.5x, deploys and library | 4 each | 0 |
+| Bar's left edge, sequential / diverging | 28 / 24 | 24 / 24 |
+
+Limits: the first label gives way only as far as it stays a label gap (6 px) clear of the
+second. Where wide labels stand close (1,000 to 3,000 in steps of 500), the bar still moves
+in by what is left over (6 px there). In the mono themes the stripes over a diverging bar's
+upper arm (section 233) are still pieces side by side; no line was seen between them at
+1.5x. The draw.io overlap is checked in the file, not in a draw.io window. This replaces
+section 209's "one piece per ramp interval" for the SVG.
+
+Tests: `the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour`,
+`the_colour_scale_and_its_first_label_start_under_the_legend_title` (rdg-chart),
+`a_colour_scale_is_a_cell_per_pair_of_stops_each_reaching_under_the_next`
+(rdg-render-drawio). Example: `heatmap_deploys_by_hour`.

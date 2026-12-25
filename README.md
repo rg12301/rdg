@@ -186,6 +186,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     logo, side by side in a top-to-bottom row, now have their marks centred on one line and
     their titles level, however many lines hang below (they were 7 px apart in
     `marketplace_platform`, up to 20 in `fan_arrows`); docs section 438.
+  - *A heatmap's colour scale is one bar, flush with its title*: the scale is drawn as one
+    shape with one gradient, so no thin lines cross it at 150 % zoom, and it starts at the
+    title's left edge where its tick labels leave room (it stood 4 px in on some); docs
+    section 439.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

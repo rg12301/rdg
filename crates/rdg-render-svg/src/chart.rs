@@ -66,13 +66,12 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             hatches.push(h);
         }
     }
-    // Each distinct pair of gradient ends becomes one linear gradient.
-    let mut ramps: Vec<(&str, &str)> = Vec::new();
+    // Each distinct run of colour stops becomes one linear gradient.
+    let mut ramps: Vec<&[(f64, String)]> = Vec::new();
     for item in &scene.items {
         if let Shape::Gradient(g) = &item.shape {
-            let ends = (g.from.as_str(), g.to.as_str());
-            if !ramps.contains(&ends) {
-                ramps.push(ends);
+            if !ramps.contains(&g.stops.as_slice()) {
+                ramps.push(&g.stops);
             }
         }
     }
@@ -84,10 +83,12 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
         if let Some(id) = &root {
             interactive::write_chart_effects(&mut w, id, theme, &scene.lights, fx, guide.is_some())?;
         }
-        for (i, (from, to)) in ramps.iter().enumerate() {
+        for (i, stops) in ramps.iter().enumerate() {
             open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
-            el(&mut w, "stop", &[("offset", "0".into()), ("stop-color", (*from).to_string())])?;
-            el(&mut w, "stop", &[("offset", "1".into()), ("stop-color", (*to).to_string())])?;
+            for (at, color) in *stops {
+                // Two decimals of a percent: two of the plain offset would be a px off on the bar.
+                el(&mut w, "stop", &[("offset", format!("{}%", num(at * 100.0))), ("stop-color", color.clone())])?;
+            }
             close(&mut w, "linearGradient")?;
         }
         for (i, h) in hatches.iter().enumerate() {
@@ -175,7 +176,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
 struct Defs<'a> {
     prefix: String,
     hatches: Vec<&'a Hatch>,
-    ramps: Vec<(&'a str, &'a str)>,
+    ramps: Vec<&'a [(f64, String)]>,
 }
 
 impl Defs<'_> {
@@ -447,8 +448,8 @@ fn path_data(segs: &[Seg]) -> String {
 fn shape(w: &mut W, item: &Item, defs: &Defs) -> Result<()> {
     let Defs { hatches, ramps, .. } = defs;
     match &item.shape {
-        Shape::Gradient(Gradient { x, y, w: gw, h, from, to }) => {
-            let i = ramps.iter().position(|r| *r == (from.as_str(), to.as_str())).expect("every gradient's ends are in the defs");
+        Shape::Gradient(Gradient { x, y, w: gw, h, stops }) => {
+            let i = ramps.iter().position(|r| r == stops).expect("every gradient's stops are in the defs");
             el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", defs.ramp(i))])?;
         }
         Shape::Rect(r) => {

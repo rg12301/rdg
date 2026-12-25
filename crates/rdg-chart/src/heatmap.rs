@@ -333,24 +333,29 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let width = hm.legend_width;
         let (d0, d1) = scale.domain;
         let along = |v: f64| (v - d0) / (d1 - d0) * width;
-        // Half a tick label reaches past its tick: the bar moves in until the first
-        // label starts at the title's left edge, and the no-data key clears the last.
+        // Half a tick label reaches past its tick: the no-data key clears the last one.
         let reach = |t: Option<&f64>, from_end: bool| {
             t.map_or(0.0, |&t| {
                 let inset = if from_end { width - along(t) } else { along(t) };
                 (ctx.text_width(&scale.format.format(t), ax.label_size) / 2.0 - inset).max(0.0)
             })
         };
-        let x0 = (left + reach(scale.ticks.first(), false)).round();
-        let at = |v: f64| x0 + along(v);
-        // One piece per ramp interval, each a two-stop gradient (draw.io's own kind).
-        for k in 0..ramp.stops.len() - 1 {
-            let (ta, tb) = (ramp.stop_t(k), ramp.stop_t(k + 1));
-            let (xa, xb) = (at(scale.value(ta)).round(), at(scale.value(tb)).round());
-            if xb > xa {
-                items.push(item(Role::Legend, Shape::Gradient(Gradient { x: xa, y, w: xb - xa, h: hm.legend_height, from: ramp.at(ta), to: ramp.at(tb) })));
+        // The bar and the first label both start at the title's left edge: that label is
+        // drawn off its tick's centre by the half that would reach out, as far as the
+        // second label leaves room; only what is left over moves the bar in.
+        let over = reach(scale.ticks.first(), false);
+        let nudge = match scale.ticks[..] {
+            [a, b, ..] => {
+                let labels = [a, b].map(|t| ctx.text_width(&scale.format.format(t), ax.label_size));
+                over.min((along(b) - along(a) - (labels[0] + labels[1]) / 2.0 - ax.label_gap).max(0.0))
             }
-        }
+            _ => over,
+        };
+        let x0 = (left + over - nudge).round();
+        let at = |v: f64| x0 + along(v);
+        // One shape: pieces would show the canvas at their joins at a fractional zoom.
+        let stops = (0..ramp.stops.len()).map(|k| ramp.stop_t(k)).map(|t| (along(scale.value(t)) / width, ramp.at(t))).collect();
+        items.push(item(Role::Legend, Shape::Gradient(Gradient { x: x0, y, w: width, h: hm.legend_height, stops })));
         // The hatched arm's hatch over the bar, as on the cells: its ink follows the
         // fill, so the bar's arm is cut into pieces a hatch spacing wide, each taking the
         // hatch of the value at its middle.
@@ -366,11 +371,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
         let bar_bottom = y + hm.legend_height;
         let tick_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
-        for &t in &scale.ticks {
+        for (k, &t) in scale.ticks.iter().enumerate() {
             let x = at(t).round();
             items.push(item(Role::Legend, Shape::Line(Line { x1: x, y1: bar_bottom, x2: x, y2: bar_bottom + ax.tick_length, stroke: tick_stroke.clone() })));
             let label_top = bar_bottom + ax.tick_length + hm.legend_label_gap;
-            items.push(item(Role::Legend, text(x, label_top, &scale.format.format(t), Anchor::Middle, Baseline::Hanging, ax.label_size, &ax.label_color)));
+            let label_x = if k == 0 { x + nudge } else { x };
+            items.push(item(Role::Legend, text(label_x, label_top, &scale.format.format(t), Anchor::Middle, Baseline::Hanging, ax.label_size, &ax.label_color)));
         }
         if has_empty {
             let mid = y + hm.legend_height / 2.0;
@@ -595,15 +601,36 @@ mod tests {
     }
 
     #[test]
-    fn the_legend_is_one_gradient_piece_per_ramp_interval() {
+    fn the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour() {
         let theme = Theme::builtin("light").unwrap();
-        let s = scene(SEQ);
-        let pieces: Vec<&Gradient> = s.items.iter().filter_map(|i| if let Shape::Gradient(g) = &i.shape { Some(g) } else { None }).collect();
-        assert_eq!(pieces.len(), theme.chart.sequential.len() - 1);
-        assert!(pieces.windows(2).all(|p| p[0].x + p[0].w == p[1].x && p[0].to == p[1].from), "contiguous");
-        let total: f64 = pieces.iter().map(|g| g.w).sum();
-        assert!((total - theme.chart.heatmap.legend_width).abs() <= 1.0);
+        for (yaml, ramp) in [(SEQ, &theme.chart.sequential), (DIV, &theme.chart.diverging)] {
+            let s = scene(yaml);
+            let bars: Vec<&Gradient> = s.items.iter().filter_map(|i| if let Shape::Gradient(g) = &i.shape { Some(g) } else { None }).collect();
+            assert_eq!(bars.len(), 1, "one shape has no join to show a seam");
+            assert_eq!(bars[0].w, theme.chart.heatmap.legend_width);
+            assert_eq!(bars[0].stops.iter().map(|(_, c)| c).collect::<Vec<_>>(), ramp.iter().collect::<Vec<_>>());
+            let last = (ramp.len() - 1) as f64;
+            assert!(bars[0].stops.iter().enumerate().all(|(k, (at, _))| (at - k as f64 / last).abs() < 1e-9), "{:?}", bars[0].stops);
+        }
+        // A midpoint off the middle of the domain takes its neutral stop with it.
+        let s = scene(&format!("{DIV}min: -50\nmax: 150\n"));
+        assert!(s.items.iter().any(|i| matches!(&i.shape, Shape::Gradient(g) if (g.stops[1].0 - 0.25).abs() < 1e-9)));
         assert!(scene(&format!("{SEQ}legend: false\n")).items.iter().all(|i| i.role != Role::Legend));
+    }
+
+    #[test]
+    fn the_colour_scale_and_its_first_label_start_under_the_legend_title() {
+        // The last: tick labels so wide that the first has room to give way only in part.
+        let close = "diagram_type: heatmap\nrows: [x]\ncolumns: [a, b]\n";
+        for (yaml, flush) in [(SEQ.to_string(), true), (DIV.to_string(), true), (format!("{close}values: [[100, 300]]\n"), true), (format!("{close}values: [[1000, 3000]]\n"), false)] {
+            let s = scene(&format!("{yaml}legend_title: Deploys\n"));
+            let texts: Vec<&Text> = s.items.iter().filter(|i| i.role == Role::Legend).filter_map(|i| if let Shape::Text(t) = &i.shape { Some(t) } else { None }).collect();
+            let bar = s.items.iter().find_map(|i| if let Shape::Gradient(g) = &i.shape { Some(g) } else { None }).unwrap();
+            assert!((bar.x - texts[0].left()).abs() <= 0.5 || !flush, "the bar at {} under a title at {}: {yaml}", bar.x, texts[0].left());
+            assert!(texts[1].left() >= texts[0].left() - 0.5, "the first label stays right of the title's edge: {yaml}");
+            let gap = |a: &Text, b: &Text| b.left() - a.left() - a.width;
+            assert!(gap(texts[1], texts[2]) >= gap(texts[2], texts[3]).min(5.0), "the first label keeps clear of the second: {yaml}");
+        }
     }
 
     #[test]

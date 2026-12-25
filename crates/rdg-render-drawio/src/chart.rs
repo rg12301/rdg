@@ -142,8 +142,19 @@ pub fn render_chart_drawio(scene: &Scene) -> Result<String> {
                 vertex_in(&mut w, &id, &parent, &card_value(c), tip, &style, (c.x, c.y, c.w, c.h))?;
             }
             Shape::Gradient(g) => {
-                let style = format!("rounded=0;fillColor={};gradientColor={};gradientDirection=east;strokeColor=none;html=1;", g.from, g.to);
-                vertex_in(&mut w, &id, &parent, "", tip, &style, (g.x, g.y, g.w, g.h))?;
+                // draw.io's gradients have two colours: one cell per pair of stops, each a px
+                // under the next, so the canvas never shows at a join.
+                let last = g.stops.len().saturating_sub(2);
+                for (k, pair) in g.stops.windows(2).enumerate() {
+                    let [(a, from), (b, to)] = pair else { continue };
+                    let (xa, xb) = ((g.x + a * g.w).round(), (g.x + b * g.w).round());
+                    if xb <= xa {
+                        continue;
+                    }
+                    let style = format!("rounded=0;fillColor={from};gradientColor={to};gradientDirection=east;strokeColor=none;html=1;");
+                    let id = if k == 0 { id.clone() } else { format!("{id}-{}", k + 1) };
+                    vertex_in(&mut w, &id, &parent, "", tip, &style, (xa, g.y, xb - xa + if k < last { 1.0 } else { 0.0 }, g.h))?;
+                }
             }
             Shape::Link(l) => {
                 let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else { continue };
@@ -480,7 +491,7 @@ fn stored_deflate(data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rdg_chart::scene::{Baseline, Corners, Diamond, Frame, Hatch, Item, Lights, Line, Rect, Role, Text, Wedge};
+    use rdg_chart::scene::{Baseline, Corners, Diamond, Frame, Gradient, Hatch, Item, Lights, Line, Rect, Role, Text, Wedge};
 
     /// Inflates stored blocks (the only kind [`stored_deflate`] writes), checking NLEN.
     fn inflate_stored(mut d: &[u8]) -> Vec<u8> {
@@ -557,6 +568,16 @@ mod tests {
         assert!(x.contains(r#"id="chart-2-hatch""#) && x.contains("fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=45;"), "135° turns the other way");
         assert!(x.contains(r#"id="chart-3-hatch""#) && x.contains("fillStyle=cross-hatch;"));
         assert!(!x.contains(r#"id="chart-4-hatch""#), "a plain rect is one cell");
+    }
+
+    #[test]
+    fn a_colour_scale_is_a_cell_per_pair_of_stops_each_reaching_under_the_next() {
+        let stops = vec![(0.0, "#111111".to_string()), (0.25, "#555555".to_string()), (1.0, "#999999".to_string())];
+        let items = vec![Item { role: Role::Legend, series: None, name: None, datum: None, shape: Shape::Gradient(Gradient { x: 10.0, y: 0.0, w: 100.0, h: 10.0, stops }) }];
+        let x = render_chart_drawio(&Scene { width: 120.0, height: 20.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
+        let (a, b) = (cell(&x, "chart-1").unwrap(), cell(&x, "chart-1-2").unwrap());
+        assert!(a.0.contains("fillColor=#111111;gradientColor=#555555;") && a.1.contains(r#"x="10""#) && a.1.contains(r#"width="26""#), "{a:?}");
+        assert!(b.0.contains("fillColor=#555555;gradientColor=#999999;") && b.1.contains(r#"x="35""#) && b.1.contains(r#"width="75""#), "{b:?}");
     }
 
     /// The style and the geometry of the cell `id` (inside its `UserObject`, if any).
