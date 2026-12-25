@@ -9339,3 +9339,43 @@ Tests: `a_cards_rows_and_its_stereotype_stand_centred_between_their_rules` (rdg-
 `test_a_table_side_port_sits_on_a_row` and
 `test_a_relationship_meets_the_rows_its_keys_name` (rdg-cli). Example:
 `booking_domain_model`.
+
+## 410. A gridline breaks for a label (2026-12-25)
+
+A value over a bar, or a point's name beside its dot, is drawn straight on the plot. A
+gridline ran through its letters. A point on a gridline's own value always got it: "Hardware
+resale" in `scatter_bubble_markets` has its baseline at y 380.16, and the line at y 376 struck
+it through from end to end.
+
+Rule: where a gridline would run through a label's letters, a pad in the canvas colour lies
+under the label and the line breaks there. The label does not move and the grid keeps every
+line.
+
+- The pad is painted right after the grid and before everything else, so it can never cover a
+  mark, an axis or another label. A translucent bubble or area tints it as it tints the canvas.
+- The pad is the label's line box plus 2 px at each end. It reaches the label's own mark when
+  at most 8 px of the line would be left between them, so no crumb of line stands there.
+- A gridline that clears the letters by a pixel stays whole. The pad stops short of it.
+- A label that lies on an opaque bar or dot gets no pad: the mark already hides the grid.
+- Over a Gantt chart's section bands and weekends, the pad carries the bands on, so only the
+  line is gone.
+
+It is one rule for all kinds, in `assemble` (`rdg-chart/src/chrome.rs`). It acts in bar,
+histogram, scatter, bubble, waterfall and Gantt charts. Line and area charts name their
+series right of the plot, and a quadrant chart has no gridlines, so theirs do not change.
+
+A pad is a plain rectangle, so the SVG and draw.io draw the same thing. A halo would need an
+outline on the letters, which draw.io text does not have. In an interactive chart the pad is
+part of the grid and has no class of its own. It does not dim, and it is not raised with a lit
+label, where it would cover the marks beside it.
+
+Measured: in the eight charts that change, the SVG grows by 64 to 926 bytes and the draw.io
+file by 218 to 3082.
+
+Limit: a pad is as wide as the label's estimated width. In classic, whose font is
+proportional, the estimate is wide, so a break can run up to about 25 px past the last letter.
+
+Tests: `no_gridline_runs_through_a_label_on_open_plot`,
+`a_label_inside_a_bar_or_off_the_gridlines_gets_no_pad`,
+`a_pad_carries_the_bands_under_it_and_arrows_keep_their_marks` (rdg-chart).
+Example: `scatter_bubble_markets`.

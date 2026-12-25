@@ -15,6 +15,8 @@
   <line x1="671" y1="150" x2="671" y2="440" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="751" y1="150" x2="751" y2="440" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="831" y1="150" x2="831" y2="440" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="640" y="393" width="38" height="16" fill="#f7f8fa"/>
+  <rect x="640" y="393" width="38" height="16" fill="#eef1f5"/>
   <line x1="191" y1="154" x2="831" y2="154" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="191" y="144" text-anchor="middle" font-size="11" fill="#5b6474">22:00</text>
   <text x="271" y="144" text-anchor="middle" font-size="11" fill="#5b6474">23:00</text>

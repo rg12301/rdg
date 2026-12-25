@@ -66,6 +66,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     table or class box have the same air above the first and under the last, in each
     compartment, and `«interface»` sits close over its name with the pair centred in the
     header. It shows in every ERD and class diagram; no box changes size; docs section 409.
+  - *A gridline breaks for a label*: a value over a bar, a point's name or a milestone's date
+    is no longer struck through by the grid. The line stops either side of the words, and
+    bars, dots and bands stay as they were. It shows in bar, histogram, scatter, bubble,
+    waterfall and Gantt charts, in SVG and draw.io; docs section 410.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
