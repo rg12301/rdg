@@ -1106,7 +1106,8 @@ fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
         .map(|t| format!(" {}", t.split('>').next().unwrap()))
         .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
         .expect("Search Index's logo");
-    // The one arrow into it, from Recommendation Service, ends on its top.
+    // The one arrow into it, from Recommendation Service, ends on its top: on the ink, which may
+    // lie anywhere down to the logo's middle (docs section 419).
     let path = svg
         .split("<path d=\"")
         .skip(1)
@@ -1114,7 +1115,7 @@ fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
         .find(|d| {
             let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
             let (ex, ey) = (n[n.len() - 2], n[n.len() - 1]);
-            (x..=x + w).contains(&ex) && (y - 8.0..=y + 1.0).contains(&ey) && n[1] < y
+            (x..=x + w).contains(&ex) && (y - 8.0..=y + w / 2.0).contains(&ey) && n[1] < y
         })
         .expect("the query arrow ends on Search Index's top");
     let bends = path.matches(" Q ").count();

@@ -189,8 +189,8 @@ pub fn node_attach_point(
 
 /// Where a drawn arrow end meets the ink. A logo drawn with no plate stands in an empty
 /// halo, and a tile in a box as wide as its badge's overhang: the outline the layout
-/// routes to. The end leg runs on, straight, to what is drawn there: the logo's square
-/// (docs section 133), or the tile's, its rounded corners and its badge's disc included
+/// routes to. The end leg runs on, straight, to what is drawn there: the logo's ink
+/// (docs sections 133 and 419), or the tile's, its rounded corners and its badge's disc included
 /// (docs section 414). A marker is met on its own shape too: a dot or a diamond with no
 /// caption has nothing under it, so an arrow on its bottom face reaches it (docs section
 /// 418). `inset_marks`: the SVG draws a dot 2 px, and a cross 30 %, inside its box; a
@@ -231,6 +231,41 @@ pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (fr
     }
     if t_in > t_out {
         return end;
+    }
+    // A logo is met on its ink, not on its square, and no deeper than its middle (docs section
+    // 419). A side of the head may meet it before the tip does, so a head never drives in
+    // between two parts of the drawing.
+    if let (Some("icon"), Some(key)) = (shape, nd.icon.as_deref()) {
+        let len = u.0.hypot(u.1);
+        let half_head = if marked { theme.edge.head_size / 2.0 } else { 0.0 };
+        // A point of the outline as (how far ahead of the end, how far off the arrow's line).
+        let ahead = |p: (f64, f64)| {
+            let p = (left + p.0 * s - end.0, top + p.1 * s - end.1);
+            ((p.0 * u.0 + p.1 * u.1) / len, (p.0 * u.1 - p.1 * u.0) / len)
+        };
+        // How far the tip can go until the arrow's line meets the ink, until the head does,
+        // until it is level with ink beside the head, and until it is level with any ink.
+        let [mut line, mut head, mut beside, mut level] = [f64::INFINITY; 4];
+        for (a, b) in rdg_icons::icon_outline(key, theme.icon_style()) {
+            let (a, b) = (ahead(a), ahead(b));
+            level = level.min(a.0).min(b.0);
+            let (lo, hi) = (a.1.min(b.1).max(-half_head), a.1.max(b.1).min(half_head));
+            if lo > hi {
+                continue;
+            }
+            for off in [lo, hi, 0.0_f64.clamp(lo, hi)] {
+                let along = if a.1 == b.1 { a.0.min(b.0) } else { a.0 + (off - a.1) / (b.1 - a.1) * (b.0 - a.0) };
+                beside = beside.min(along);
+                // A head is as long as it is wide, so its side falls back two for one.
+                head = head.min(along + 2.0 * off.abs());
+                if off == 0.0 {
+                    line = line.min(along);
+                }
+            }
+        }
+        let middle = -(w.0 * u.0 + w.1 * u.1) / len;
+        let stop = if line <= middle { head } else { [beside, level].into_iter().find(|t| *t <= middle).unwrap_or(0.0) };
+        t_in = t_in.max(stop / len);
     }
     // Where the ray enters a circle.
     let enters = |c: (f64, f64), r: f64| {

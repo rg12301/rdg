@@ -10,10 +10,10 @@
   <path d="M 259.0 418.0 L 259.0 473.0" fill="none" stroke="#8b95a5" stroke-width="2.0"/>
   <path d="M 259.0 473.0 L 259.0 498.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 259.0 473.0 L 93.0 473.0 Q 86.0 473.0 86.0 480.0 L 86.0 498.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 465.0 588.0 L 465.0 712.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 465.0 588.0 L 465.0 714.3" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
   <path d="M 408.0 588.0 L 408.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <path d="M 408.0 624.0 L 408.0 725.4 Q 408.0 736.0 397.4 736.0 L 377.0 736.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4"/>
-  <path d="M 377.0 736.0 L 370.0 736.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" marker-end="url(#marker-open-2)"/>
+  <path d="M 408.0 624.0 L 408.0 722.0 Q 408.0 736.0 394.0 736.0 L 357.8 736.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4"/>
+  <path d="M 357.8 736.0 L 350.8 736.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" marker-end="url(#marker-open-2)"/>
   <path d="M 267.0 588.0 L 267.0 613.9 Q 267.0 624.0 277.1 624.0 L 408.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="2.8"/>
   <path d="M 96.0 588.0 L 96.0 613.9 Q 96.0 624.0 106.1 624.0 L 408.0 624.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="1.8"/>
   <path d="M 428.0 523.0 L 358.0 523.0 Q 344.0 523.0 344.0 537.0 L 344.0 592.0 Q 344.0 606.0 330.0 606.0 L 272.0 606.0 A 5.0 5.0 0 0 0 262.0 606.0 L 101.0 606.0 A 5.0 5.0 0 0 0 91.0 606.0 L 77.0 606.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>

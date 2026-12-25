@@ -416,7 +416,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_patient_svc_ehr_db" value="" style="exitX=0.66129;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.55030;entryY=0.09091;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="patient_svc" parent="1">
+        <mxCell id="e_patient_svc_ehr_db" value="" style="exitX=0.66129;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.56008;entryY=0.10859;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;endArrow=oval;endFill=1;endSize=4;" edge="1" source="patient_svc" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="250.0" y="1024.0" as="targetPoint"/>
             <Array as="points">
@@ -449,7 +449,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_results_svc_ehr_db" value="" style="entryX=0.50000;entryY=0.09091;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;strokeWidth=2.8000000000000003;startArrow=none;" edge="1" target="ehr_db" parent="1">
+        <mxCell id="e_results_svc_ehr_db" value="" style="entryX=0.50000;entryY=0.10866;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;strokeWidth=2.8000000000000003;startArrow=none;" edge="1" target="ehr_db" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="250.0" y="1024.0" as="sourcePoint"/>
             <Array as="points">
@@ -485,14 +485,14 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_patient_svc_fhir_cache" value="" style="exitX=0.32258;exitY=0.29583;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30356;entryY=0.09091;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="patient_svc" target="fhir_cache" parent="1">
+        <mxCell id="e_patient_svc_fhir_cache" value="" style="exitX=0.32258;exitY=0.29583;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30356;entryY=0.20813;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="patient_svc" target="fhir_cache" parent="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="82.7" y="777.9"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_orders_svc_events" value="OrderPlaced" style="exitX=0.31667;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.09091;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="orders_svc" target="events" parent="1">
+        <mxCell id="e_orders_svc_events" value="OrderPlaced" style="exitX=0.31667;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.15582;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="orders_svc" target="events" parent="1">
           <mxGeometry x="0.2528" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="264.0" y="778.0"/>
@@ -503,7 +503,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_results_svc_events" value="ResultReady" style="exitX=0.66935;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.69355;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="results_svc" target="events" parent="1">
+        <mxCell id="e_results_svc_events" value="ResultReady" style="exitX=0.66935;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.61852;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="results_svc" target="events" parent="1">
           <mxGeometry x="-0.5451" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="330.0" y="1284.0"/>
@@ -544,7 +544,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_events_deid" value="" style="exitX=0.69355;exitY=0.46591;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.34286;entryY=0.15476;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="events" target="deid" parent="1">
+        <mxCell id="e_events_deid" value="" style="exitX=0.61920;exitY=0.46591;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.34286;entryY=0.15476;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="events" target="deid" parent="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="350.0" y="1303.0"/>

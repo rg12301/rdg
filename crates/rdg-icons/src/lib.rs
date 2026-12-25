@@ -16,6 +16,9 @@ use base64::Engine as _;
 use std::collections::HashMap;
 use std::sync::{LazyLock, RwLock};
 
+mod ink;
+pub use ink::icon_outline;
+
 /// Definition of a single flat vector icon.
 #[derive(Debug, Clone)]
 pub struct IconDef {

@@ -33,7 +33,7 @@
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e4" data-edge="e4" data-from="orders" data-to="db" data-step="3" tabindex="0" aria-label="orders-service to orders: SQL" data-style="Data read/write">
       <title>orders-service → orders: SQL</title>
-      <path d="M 157.0 557.0 L 100.0 557.0 Q 86.0 557.0 86.0 571.0 L 86.0 742.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+      <path d="M 157.0 557.0 L 100.0 557.0 Q 86.0 557.0 86.0 571.0 L 86.0 743.6" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e5" data-edge="e5" data-from="orders" data-to="bus" data-step="4" tabindex="0" aria-label="orders-service to events: publish" data-style="Async / event">
       <title>orders-service → events: publish</title>
@@ -46,8 +46,8 @@
     <g class="rdg-edge" id="rdg-159d1ebd-e7" data-edge="e7" data-from="billing" data-to="bus" data-step="4" tabindex="0" aria-label="billing-service to events: publish" data-style="Async / event">
       <title>billing-service → events: publish</title>
       <path d="M 530.0 622.0 L 530.0 690.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="8.0"/>
-      <path d="M 530.0 690.0 L 530.0 752.6 Q 530.0 766.0 516.6 766.0 L 489.0 766.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4" data-edges="e5 e6 e7"/>
-      <path d="M 489.0 766.0 L 482.0 766.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" data-edges="e5 e6 e7" marker-end="url(#marker-open-2)"/>
+      <path d="M 530.0 690.0 L 530.0 752.0 Q 530.0 766.0 516.0 766.0 L 469.8 766.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4" data-edges="e5 e6 e7"/>
+      <path d="M 469.8 766.0 L 462.8 766.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" data-edges="e5 e6 e7" marker-end="url(#marker-open-2)"/>
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e8" data-edge="e8" data-from="orders" data-to="metrics" data-step="5" tabindex="0" aria-label="orders-service to metrics-collector: scrape" data-style="Data read/write">
       <title>orders-service → metrics-collector: scrape</title>

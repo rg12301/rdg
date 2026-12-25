@@ -432,7 +432,7 @@ pub fn render_drawio(
         let exit_attr = match (exit_nl, exit_pt) {
             (Some(nl), Some(p)) => {
                 // An end on a logo with no plate, a tile or a marker runs on to the drawing
-                // itself, as in the SVG (docs sections 133, 414 and 418).
+                // itself, as in the SVG (docs sections 133, 414, 418 and 419).
                 let next = waypoints.first().copied().or(entry_pt).unwrap_or(p);
                 let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[exit_s_idx], nl, src_side, (next, p, look.tail.as_deref().is_some_and(marked)), false, theme, tokens));
                 format!("exitX={ex:.5};exitY={ey:.5};exitDx=0;exitDy=0;exitPerimeter=0;")
@@ -1325,6 +1325,21 @@ mod tests {
         };
         assert_eq!((exit("e_s_c"), exit("e_c_b")), (1.0, 1.0));
         assert!(exit("e_n_d") > 1.0, "{xml}");
+    }
+
+    #[test]
+    fn an_arrow_ends_on_a_logos_ink_and_not_on_its_square() {
+        // Docs section 419: the logo is a disc of radius 12 in the middle of its 48 px square,
+        // which starts 8 px down the cell. An arrow from above ends 20 px down, on the disc.
+        rdg_icons::register_icon("disc", r#"<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12"/></svg>"#).unwrap();
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: disc, display: icon}]\nedges: [{from: a, to: b}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let number = |cell: &str, key: &str| -> f64 {
+            let after = xml.split(&format!("<mxCell id=\"{cell}\"")).nth(1).and_then(|s| s.split(key).nth(1)).unwrap_or_else(|| panic!("no {key} in {cell}: {xml}"));
+            after.split([';', '"']).next().unwrap().parse().unwrap()
+        };
+        let down = number("e_a_b", "entryY=") * number("b", " height=\"");
+        assert!((down - 20.0).abs() < 0.1 && number("e_a_b", "entryX=") == 0.5, "the arrow ends {down:.1} px down the cell\n{xml}");
     }
 
     #[test]

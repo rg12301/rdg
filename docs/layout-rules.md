@@ -9702,3 +9702,46 @@ another port, which is the layout's to choose.
 Tests: `an_arrow_leaves_the_start_dot_and_the_choice_diamond_themselves` (rdg-render-svg)
 and `an_arrow_leaves_an_unnamed_marker_from_its_cells_edge` (rdg-render-drawio).
 Example: `document_approval_states`.
+
+## 419. An arrow meets the ink of a logo, not its square (2026-12-25)
+
+A bare logo is drawn in a 48 px square that nobody sees. Section 133 ran arrows on to that
+square. MongoDB's leaf is 20 px wide, so two arrowheads in `iot_fleet_platform` stopped in
+the air, 14 and 21 px short of it, while Redis below was touched. The side arrow into the
+Postgres replica of `hybrid_cloud_deployment` stopped 23 px short of the trunk.
+
+The rule now: an arrow on a bare logo runs on, straight, until it meets the drawing.
+`rdg_icons::icon_outline` reads the logo's own SVG into short lines, custom icons included,
+and `routing::run_on_to_logo` finds the first one ahead. The gap is 0, as on a tile, a
+card or a marker (sections 414 and 418). There are three details:
+
+- A head is 7 px wide, so its side can meet the ink before its tip does. The head stops
+  there. Without this, heads drove in between Kafka's rings.
+- No arrow goes deeper than the logo's middle.
+- A line that meets nothing before the middle stops level with the nearest ink under the
+  head's width. If there is none, it stops level with the nearest edge of the drawing.
+
+This is drawing only. The SVG and the draw.io file share the function. Where a plate is
+drawn (dark), the arrow still ends on the plate.
+
+Measured over the 100 bundled examples: each end on a bare logo, from the end to the first
+ink pixel, for the whole head (its tip or its side) or for a bare line:
+
+- light, 118 ends: within 1 px 19 to 112; more than 6 px off 46 to 5; mean 7.2 to 0.7 px;
+- mono-light, 160 ends: within 1 px 19 to 146; more than 6 px off 87 to 9; mean 7.8 to
+  0.7 px, with 2 ends that meet no ink at all, before and after.
+
+In light 24 drawings change and in mono-light 28, only in arrow ends. Dark is identical.
+Crossings, bends and arrow length are the same, and so is the run time.
+
+Limits. Four ends per theme pass beside Kafka's right rings and would first meet ink just
+past the middle. They stop level with the rings, 9 px nearer than before but still beside
+them. A few more pass a corner of a logo in the same way. Those need another port. The
+outline leaves out `<use>` copies and does not apply clip paths, and it counts white ink
+as ink.
+
+Tests: `an_arrow_meets_the_ink_of_a_logo` (rdg-render-svg),
+`an_arrow_ends_on_a_logos_ink_and_not_on_its_square` (rdg-render-drawio),
+`an_outline_follows_groups_strokes_and_every_path_command` and
+`every_icon_has_an_outline_that_fills_most_of_its_box` (rdg-icons).
+Example: `iot_fleet_platform`.

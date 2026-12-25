@@ -17,9 +17,9 @@
   <path d="M 179.0 277.0 L 179.0 327.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 179.0 634.0 L 179.0 719.0 Q 179.0 733.0 193.0 733.0 L 365.0 733.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 387.0 798.0 L 387.0 848.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 369.0 750.0 L 310.0 750.0 Q 296.0 750.0 296.0 764.0 L 296.0 1086.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 412.0 743.0 L 486.0 743.0 A 5.0 5.0 0 0 1 496.0 743.0 L 518.0 743.0 Q 532.0 743.0 532.0 757.0 L 532.0 1086.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 397.0 938.0 L 397.0 993.0 Q 397.0 1007.0 383.0 1007.0 L 329.0 1007.0 Q 315.0 1007.0 315.0 1021.0 L 315.0 1086.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 369.0 750.0 L 310.0 750.0 Q 296.0 750.0 296.0 764.0 L 296.0 1090.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 412.0 743.0 L 486.0 743.0 A 5.0 5.0 0 0 1 496.0 743.0 L 518.0 743.0 Q 532.0 743.0 532.0 757.0 L 532.0 1089.9" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 397.0 938.0 L 397.0 993.0 Q 397.0 1007.0 383.0 1007.0 L 329.0 1007.0 Q 315.0 1007.0 315.0 1021.0 L 315.0 1087.6" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 315.0 1172.0 L 315.0 1222.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 472.0 622.0 L 472.0 709.0 Q 472.0 723.0 458.0 723.0 L 409.0 723.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 491.0 622.0 L 491.0 859.0 Q 491.0 873.0 477.0 873.0 L 419.0 873.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

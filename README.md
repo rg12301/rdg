@@ -106,6 +106,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     start dot or out of the bottom of an unnamed choice diamond starts on the shape. It
     began 6 to 8 px away before. The same holds for end, junction, history and terminate
     marks, in SVG and draw.io (`document_approval_states`); docs section 418.
+  - *An arrow meets the ink of a logo, not its square*: arrows into a logo with no plate
+    behind it, such as MongoDB's narrow leaf or the Postgres elephant's trunk, now touch the
+    drawing. They used to stop at an invisible 48 px square, up to 24 px away. It holds for
+    custom icons too, in SVG and draw.io, in the light and mono-light themes; docs section
+    419.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -265,7 +265,7 @@ pub fn render_svg(
         let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
         let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
         // An end on a logo with no plate, a tile or a marker runs on to the drawing itself
-        // (docs sections 133, 414 and 418).
+        // (docs sections 133, 414, 418 and 419).
         if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
             if plan.start.is_none() {
                 pts[0] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[s_idx], snl, plan.src_side, (pts[1], pts[0], tail.is_some()), true, theme, tokens);
@@ -1727,7 +1727,7 @@ mod tests {
         // Docs section 133: a store drawn as its logo with no plate (a `postgres` icon node in
         // `light`, a database in `mono-light`). Through the review, as the command line draws
         // it: every arrow end on the logo, head and tail, lies within 1 px of the logo's
-        // drawn square. On HEAD both ended on the empty halo, 8 px short.
+        // drawn square, or in it (docs section 419). They ended on the empty halo, 8 px short.
         for (name, display) in [("light", ", display: icon"), ("mono-light", "")] {
             let yaml = format!(
                 "direction: lr\nnodes: [{{id: api, label: api, type: service}}, {{id: db, label: orders, type: database, db_type: postgres{display}}}, {{id: report, label: report, type: service}}]\n\
@@ -1765,6 +1765,55 @@ mod tests {
                 }
             }
             assert_eq!(met, 2, "{name}: an arrow in and an arrow out meet the logo\n{svg}");
+        }
+    }
+
+    #[test]
+    fn an_arrow_meets_the_ink_of_a_logo() {
+        // Docs section 419: b is a logo in a 48 px square at (308, 208): a disc of radius 12 in
+        // the middle, and two bars 4 px apart by the right edge. From the left, one arrow at the
+        // disc's middle and one 9 px above it end on the disc; one 15 px above passes over it and
+        // stops level with its nearest part under the head. From the right, a head too wide for
+        // the gap stops between the bars instead of driving through to the disc. With a plate
+        // behind the logo (dark), every arrow still ends on the plate, a disc of radius 32.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        rdg_icons::register_icon(
+            "disc-and-bars",
+            r##"<svg viewBox="0 0 24 24"><g transform="scale(.5)" fill="#000"><circle cx="24" cy="24" r="12"/><path d="M40 14h8v8h-8zM40 26h8v8h-8z"/></g></svg>"##,
+        )
+        .unwrap();
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: disc-and-bars, display: icon}]\nedges: [{from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: a, to: b}]\n";
+        let ends = [(Side::Left, 232.0), (Side::Left, 223.0), (Side::Left, 217.0), (Side::Right, 232.0)];
+        for (name, tips) in [("light", [320.0, 324.1, 328.7, 352.0]), ("dark", [300.0, 301.3, 303.7, 364.0])] {
+            let theme = rdg_render_core::theme::Theme::builtin(name).unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+            let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0, 50.0, 80.0)), (compiled.node_map["b"], nl(300.0, 200.0, 64.0, 100.0))].into_iter().collect(), ..Default::default() };
+            let plan = |(dst_side, y): (Side, f64)| EdgeRoutingPlan {
+                src_side: Side::Bottom,
+                dst_side,
+                exit_port: 0.5,
+                entry_port: (y - 200.0) / 100.0,
+                channel_y: 0.0,
+                corridor_x: 0.0,
+                waypoints: if dst_side == Side::Left { vec![(25.0, y)] } else { vec![(25.0, 400.0), (450.0, 400.0), (450.0, y)] },
+                corridor_bucket_size: 1,
+                searched: true,
+                junction: None,
+                start: None,
+            };
+            let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip(ends.map(plan)).collect();
+            let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+            for ((_, y), tip) in ends.into_iter().zip(tips) {
+                let met = svg.split("<path d=\"").skip(1).filter_map(|p| p.split_once('"')).filter(|(_, rest)| rest.starts_with(" fill=\"none\"")).any(|(d, _)| {
+                    let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+                    (n[n.len() - 2] - tip).abs() < 0.15 && n[n.len() - 1] == y
+                });
+                assert!(met, "{name}: no arrow ends at ({tip}, {y})\n{svg}");
+            }
         }
     }
 
