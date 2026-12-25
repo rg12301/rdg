@@ -10100,3 +10100,41 @@ their own and are not touched.
 Tests: `a_legends_marks_start_on_its_left_line_and_stand_one_gap_from_their_words`
 (rdg-render-svg), `a_legends_heading_marks_and_words_stand_on_the_same_lines_as_in_the_svg`
 (rdg-render-drawio). Example: `custom_style`.
+
+## 429. Two arrows on a badged face both clear the badge (2026-12-25)
+
+A tile's language badge covers the lower part of its right face and sticks out 4 px beyond
+it. In `healthcare_records_platform` an arrowhead stopped on the Java badge, and in
+`adtech_realtime_bidding` a purple line grew out of the Kotlin badge. The arrow seemed to
+belong to the logo, not to the service. Section 131 slides such an end up the face, but it
+gave up when another arrow stood above. That is the usual case: a face with two arrows holds
+them 15 and 35 px down a 44 px tile, and the lower one needs the place of the upper one.
+
+The rule now: when the next end up the face is in the way, it goes up first, just as far as
+the two need. The pair then stands 12 and 26 px down the tile, 14 px apart. Each move must be
+clear in the way section 131 asks: no new crossing, no box touched, no bend added. If either
+move is not clear, both ends stay. The two lines keep the pitch of their face between them,
+not a full lane, as the count of close pairs already allows. A straight arrow never gives
+way. Moved off its middle, `clickstream_pipeline`'s "lookup" lost its label's place and had
+to hang it on a leader.
+
+The clear place is now measured from the tile that is drawn (section 414), not from the
+wider box round it: the line stands 2 px off the badge's ring, 26 px down instead of 25.
+The pass still runs on the chosen drawing alone (`spread::slide_off_badges`), so no layout or
+titles bet turns on it. The SVG and the draw.io file share it.
+
+Measured over the 100 bundled examples, 221 badges per theme, ends on the ring or less than
+2 px from it: light 25 to 11, mono-light 19 to 6. No line of another node comes within 2 px
+of a badge, before or after. Crossings (198 and 196), bends (981 and 988) and close pairs
+(14 and 11) are the same. Arrow length grows by 60 and 44 px in all. No label loses its place
+on its line. One label beside its line, marketplace's "OrderCreated" in mono, gains a leader.
+
+Limits. Of the 11 ends left in light, five are the lowest of three on one face: 44 px does
+not hold three ends above the badge. Two share the face with a straight arrow. The other four
+are held by another line, a caption or a junction. Barring the badge's stretch to the router
+frees all of them, but it was measured and dropped: crossings go from 198 to 223 in light and
+from 196 to 220 in mono-light, bends rise by 10 and 8, and more lines cross foreign groups.
+
+Tests: `two_arrows_on_a_badged_face_both_stand_clear_of_the_badge`,
+`a_straight_arrow_does_not_give_way_to_one_under_the_badge` (rdg-render-core).
+Example: `healthcare_records_platform`.

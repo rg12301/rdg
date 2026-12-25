@@ -147,6 +147,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     "Legend" heading and stood further from their words than the line samples did. Every
     mark now starts on the heading's line, every word is 8 px from its mark, and an outlined
     swatch is as wide as a filled one, in the SVG and in draw.io; docs section 428.
+  - *Two arrows on a badged face both clear the badge*: the lower of two arrows on a tile's
+    right side often ended on the language badge, as if it belonged to the logo. The upper
+    arrow now makes room, and both meet the tile's clean side. It shows in ad tech, healthcare,
+    ride hailing and seven more, with no new crossing or bend. A side with three arrows still
+    has one at the badge; docs section 429.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

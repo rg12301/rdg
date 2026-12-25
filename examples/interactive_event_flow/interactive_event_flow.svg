@@ -28,11 +28,11 @@
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e1" data-edge="e1" data-from="api" data-to="orders" tabindex="0" aria-label="api-gateway to orders-service: place order" data-style="Call / request">
       <title>api-gateway → orders-service: place order</title>
-      <path d="M 370.0 374.0 L 480.0 374.0 Q 494.0 374.0 494.0 388.0 L 494.0 686.0 Q 494.0 700.0 480.0 700.0 L 364.0 700.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 370.0 374.0 L 480.0 374.0 Q 494.0 374.0 494.0 388.0 L 494.0 683.0 Q 494.0 697.0 480.0 697.0 L 364.0 697.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e2" data-edge="e2" data-from="orders" data-to="db" tabindex="0" aria-label="orders-service to orders: SQL" data-style="Data read/write">
       <title>orders-service → orders: SQL</title>
-      <path d="M 367.0 720.0 L 421.0 720.0 Q 435.0 720.0 435.0 734.0 L 435.0 878.9" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+      <path d="M 364.0 711.0 L 421.0 711.0 Q 435.0 711.0 435.0 725.0 L 435.0 878.9" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e3" data-edge="e3" data-from="orders" data-to="bus" tabindex="0" aria-label="orders-service to order-events: emit" data-style="Async / event">
       <title>orders-service → order-events: emit</title>
@@ -148,8 +148,8 @@ Rust</title>
       <text x="435.7" y="377.5" text-anchor="middle" font-size="10" fill="#6b7380">place order</text>
     </g>
     <g class="rdg-label" data-edge="e2">
-      <rect x="423.0" y="732.2" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
-      <text x="435.0" y="743.4" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
+      <rect x="423.0" y="723.1" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
+      <text x="435.0" y="734.3" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
     </g>
     <g class="rdg-label" data-edge="e3 e4 e5">
       <line x1="258.0" y1="842.0" x2="274.0" y2="842.0" stroke="#ea580c" stroke-width="0.8" stroke-opacity="0.8"/>

@@ -33,7 +33,7 @@
   <path d="M 984.0 628.0 L 1114.0 628.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1154.0 645.0 L 1239.0 645.0 Q 1253.0 645.0 1253.0 659.0 L 1253.0 735.0 Q 1253.0 749.0 1267.0 749.0 L 1417.0 749.0 Q 1431.0 749.0 1431.0 735.0 L 1431.0 309.0 Q 1431.0 295.0 1445.0 295.0 L 1489.0 295.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1511.0 270.0 L 1511.0 122.0 Q 1511.0 108.0 1497.0 108.0 L 38.0 108.0 Q 24.0 108.0 24.0 122.0 L 24.0 468.0 Q 24.0 482.0 38.0 482.0 L 137.0 482.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
-  <path d="M 1511.0 376.0 L 1511.0 508.0 Q 1511.0 522.0 1497.0 522.0 L 1436.0 522.0 A 5.0 5.0 0 0 0 1426.0 522.0 L 1364.0 522.0 A 5.0 5.0 0 0 0 1354.0 522.0 L 1338.0 522.0 A 5.0 5.0 0 0 0 1328.0 522.0 L 967.0 522.0 A 5.0 5.0 0 0 0 957.0 522.0 L 312.0 522.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
+  <path d="M 1511.0 376.0 L 1511.0 499.0 Q 1511.0 513.0 1497.0 513.0 L 1436.0 513.0 A 5.0 5.0 0 0 0 1426.0 513.0 L 1364.0 513.0 A 5.0 5.0 0 0 0 1354.0 513.0 L 1338.0 513.0 A 5.0 5.0 0 0 0 1328.0 513.0 L 967.0 513.0 A 5.0 5.0 0 0 0 957.0 513.0 L 309.0 513.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <path d="M 1158.0 628.0 L 1317.0 628.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#marker-arrow-1)"/>
   <circle cx="385.0" cy="347.0" r="3.2" fill="#ea580c"/>
   <circle cx="1333.0" cy="315.0" r="3.8" fill="#7c3aed"/>
@@ -99,8 +99,8 @@
   <text x="1253.0" y="667.8" text-anchor="middle" font-size="10" fill="#69707d">flip flag</text>
   <rect x="1478.0" y="228.4" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1511.0" y="239.7" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
-  <rect x="1248.9" y="514.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1281.9" y="525.5" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
+  <rect x="1248.9" y="505.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1281.9" y="516.5" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
   <rect x="1225.4" y="608.5" width="72.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="1261.4" y="619.8" text-anchor="middle" font-size="10" fill="#69707d">investigate</text>
   <text x="1527.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>

@@ -68,6 +68,7 @@ struct Port {
 }
 
 /// What the pass knows about every path besides its points.
+#[derive(Clone)]
 pub(crate) struct Ends {
     /// Start and end port of each path.
     ports: Vec<[Port; 2]>,
@@ -896,33 +897,36 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
     }
 }
 
-/// An arrow end on a tile's right face within its badge's disc, or 2 px of it, slides up
-/// the face with its end leg, straight, to the nearest place where the disc's ring, 2 px
-/// of air and half an arrowhead stay clear of the line: no higher than a pitch under the
-/// mark's top (the corner, as in [`slide_corner_ends`]), within the leg's range, a pitch
-/// from the other ends on the faces it reaches, and only when the move is clear
-/// ([`clear_move`]); otherwise the end stays. A straight arrow between two side faces
+/// An arrow end on a tile's right face within 2 px of its badge's ring slides up the face
+/// with its end leg, straight, to the nearest place that is clear of the ring by 2 px: no
+/// higher than a pitch under the mark's top (the corner, as in [`slide_corner_ends`]),
+/// within the leg's range, a pitch from the other ends on the faces it reaches, and only
+/// when the move is clear ([`clear_move`]). When the next end up the face is all that is in
+/// the way, that end goes up first, as far as the two need and clear in the same way (docs
+/// section 429). Otherwise the end stays. A straight arrow between two side faces
 /// slides with both its ends. A side end on or under the bottom edge of the mark drawn
 /// above a caption slides up onto it the same way (docs section 411). Runs on the chosen
 /// drawing alone, after every bet is settled, so it decides nothing (docs section 131).
 pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
-    // Air kept from the disc, and half an arrowhead (7 px across).
+    // Air kept from the badge's ring.
     const AIR: f64 = 2.0;
-    const HALF_HEAD: f64 = 3.5;
     if switches::no_spread() {
         return;
     }
-    // Each badge with the x of its tile's right face, where an arrow on it is drawn
-    // (`routing::attach_point`; a path ends on the box, as wide as the caption).
+    // Each badge with the x of its tile's right edge, where an arrow on it is drawn
+    // (docs section 414; a path ends on the box, as wide as the caption).
     let mut badges: Vec<(NodeIndex, (f64, f64, f64), f64)> = layout
         .positions
         .iter()
-        .filter_map(|(n, nl)| crate::style::tile_badge(&compiled.graph[*n], nl, tokens).map(|d| (*n, d, nl.x + (nl.width + tokens.tile_mark()) / 2.0)))
+        .filter_map(|(n, nl)| crate::style::tile_badge(&compiled.graph[*n], nl, tokens).map(|d| (*n, d, nl.x + (nl.width + tokens.tile_size) / 2.0)))
         .collect();
     badges.sort_by_key(|(n, ..)| *n);
-    // The disc a port's end would stand in (`at` along its face), if any.
-    let disc_at = |port: Port, at: f64| {
-        badges.iter().find(|(b, ..)| *b == port.node && port.side == Side::Right).map(|&(_, d, face)| (d, face)).filter(|&((cx, cy, r), face)| (face - cx).hypot(at - cy) <= r + AIR)
+    // The lowest place clear of the badge on a port's face, when `at` is below it. An
+    // arrowhead there widens away from the ring, so the line's own distance is enough.
+    let off_disc = |port: Port, at: f64| {
+        let &(_, (cx, cy, r), face) = badges.iter().find(|(b, ..)| *b == port.node && port.side == Side::Right)?;
+        let reach = ((r + 0.5 + AIR).powi(2) - (face - cx).powi(2)).max(0.0).sqrt();
+        Some(cy - reach).filter(|&y| at > y && at < cy + reach)
     };
     // The bottom edge of the mark drawn above a caption, when a side end at `at` stands
     // on it or under it: the outline the search pins ports to is a tile and its badge.
@@ -931,73 +935,101 @@ pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: 
         Some(y + size).filter(|&bottom| at > bottom - 1.0)
     };
     let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
-    if !ends.ports.iter().flatten().any(|p| disc_at(*p, p.at).is_some() || under(*p, p.at).is_some()) {
+    if !ends.ports.iter().flatten().any(|p| off_disc(*p, p.at).is_some() || under(*p, p.at).is_some()) {
         return;
     }
     let mp = min_parallel(tokens);
     let pitch = tokens.channel_pitch().max(10.0) + 1.0;
     let (boxes, borders) = obstacles(compiled, layout, tokens, pitch);
-    let ls = legs(&paths, Some(&ends), false, tokens.polish_min_jog(), tokens.stub_clearance());
-    let mut cur: Vec<f64> = ls.iter().map(|l| l.at).collect();
     let debug = switches::debug(Topic::Spread);
-    let mut moved_any = false;
-    for i in 0..ls.len() {
+    let on_junction = |pi: usize, which: usize| {
+        let plan = &plans[&path_edge[pi]];
+        if which == 0 { plan.start.is_some() } else { plan.junction.is_some() }
+    };
+    // The drawing with end `which` of path `pi` moved up to the first of `tries` (each
+    // with the lane it keeps) that is clear. `in_from_corner` is what it keeps from the top
+    // of each face it reaches, or a pitch.
+    let slide = |paths: &[Vec<Pt>], ends: &Ends, pi: usize, which: usize, tries: &[(f64, f64)], in_from_corner: Option<f64>| -> Option<(Vec<Vec<Pt>>, Ends)> {
+        let ls = legs(paths, Some(ends), false, tokens.polish_min_jog(), tokens.stub_clearance());
+        let n = paths[pi].len();
+        let i = ls.iter().position(|l| l.path == pi && if which == 0 { l.k == 0 } else { l.k2 + 2 == n })?;
         let l = ls[i];
-        let n = paths[l.path].len();
-        let which = if l.k == 0 { 0 } else if l.k2 + 2 == n { 1 } else { continue };
-        let plan = &plans[&path_edge[l.path]];
-        if (which == 0 && plan.start.is_some()) || (which == 1 && plan.junction.is_some()) {
-            continue;
-        }
-        let port = ends.ports[l.path][which];
-        // Clear of the badge, else at least on the mark: 2 px over its bottom edge, or 1.
-        let keep = |r: f64| r + 0.5 + AIR;
-        let off_disc = disc_at(port, port.at).map(|((cx, cy, r), face)| cy - (keep(r).powi(2) - (face - cx).powi(2)).max(0.0).sqrt() - HALF_HEAD);
-        let bottom = under(port, port.at);
-        let goals = [off_disc.map(|y| (y, true)), bottom.map(|y| (y - AIR, false)), bottom.map(|y| (y - 1.0, false))];
-        if goals.iter().all(Option::is_none) {
-            continue;
-        }
         // A straight arrow between two side faces is one leg: it slides with both its
         // ends, within both faces' ranges.
-        let both = n == 2 && plan.start.is_none() && plan.junction.is_none() && ends.ports[l.path].iter().all(|p| matches!(p.side, Side::Left | Side::Right));
+        let both = n == 2 && !on_junction(pi, 0) && !on_junction(pi, 1) && ends.ports[pi].iter().all(|p| matches!(p.side, Side::Left | Side::Right));
         let range = if both {
-            let (a, b) = (ends.port_range(l.path, true), ends.port_range(l.path, false));
+            let (a, b) = (ends.port_range(pi, true), ends.port_range(pi, false));
             (a.0.max(b.0), a.1.min(b.1))
         } else {
             l.range
         };
         let moved: &[usize] = if both { &[0, 1] } else { std::slice::from_ref(&which) };
-        let corner = moved.iter().map(|&w| layout.positions[&ends.ports[l.path][w].node].y + ends.pitch[l.path][w]).fold(range.0, f64::max);
-        // A pitch from every other end on the faces the move reaches.
-        let crowded = |want: f64, ends: &Ends| {
+        // An end leg off a face the move reaches keeps that face's pitch (`crowded`), not a lane.
+        let on_face = |j: usize, w: usize| moved.iter().any(|&m| (ends.ports[j][w].node, ends.ports[j][w].side) == (ends.ports[pi][m].node, ends.ports[pi][m].side));
+        let cur: Vec<f64> = ls.iter().map(|l| if (l.k == 0 && on_face(l.path, 0)) || (l.k2 + 2 == paths[l.path].len() && on_face(l.path, 1)) { f64::INFINITY } else { l.at }).collect();
+        let corner = moved.iter().map(|&w| layout.positions[&ends.ports[pi][w].node].y + in_from_corner.unwrap_or(ends.pitch[pi][w])).fold(range.0 - 0.5, f64::max);
+        // A pitch, to the pixel, from every other end on the faces the move reaches.
+        let crowded = |want: f64| {
             moved.iter().any(|&w| {
-                let (me, pitch) = (ends.ports[l.path][w], ends.pitch[l.path][w]);
-                ends.ports.iter().enumerate().filter(|(pj, _)| *pj != l.path).flat_map(|(_, ps)| ps.iter()).any(|o| o.node == me.node && o.side == me.side && (o.at - want).abs() < pitch - 0.5)
+                let (me, pitch) = (ends.ports[pi][w], ends.pitch[pi][w]);
+                ends.ports.iter().enumerate().filter(|(pj, _)| *pj != pi).flat_map(|(_, ps)| ps.iter()).any(|o| o.node == me.node && o.side == me.side && (o.at - want).abs() < pitch - 0.5)
             })
         };
         // Each goal, then every pixel above it up to the corner.
-        let tries = goals.into_iter().flatten().flat_map(|(top, off_disc)| {
+        for &(top, lane) in tries {
             let first = top.min(range.1).floor();
-            (0..=(first - corner.ceil()).max(-1.0) as i32).map(move |k| (first - f64::from(k), off_disc))
-        });
-        for (want, off_disc) in tries {
+            for want in (0..=(first - corner.ceil()).max(-1.0) as i32).map(|k| first - f64::from(k)) {
+                if !crowded(want)
+                    && let Some(new_pts) = clear_move(paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, lane, mp)
+                    && moved.iter().all(|&w| under(ends.ports[pi][w], want).is_none() && !(lane == pitch && off_disc(ends.ports[pi][w], want).is_some()))
+                {
+                    if debug {
+                        eprintln!("badge: path {pi} leg {} y {:.0} -> {want:.0}", l.k, l.at);
+                    }
+                    let (mut paths, mut ends) = (paths.to_vec(), ends.clone());
+                    for &w in moved {
+                        ends.ports[pi][w].at = want;
+                    }
+                    paths[pi] = new_pts;
+                    return Some((paths, ends));
+                }
+            }
+        }
+        None
+    };
+    let mut moved_any = false;
+    for pi in 0..paths.len() {
+        for which in [0, 1] {
+            let port = ends.ports[pi][which];
+            if on_junction(pi, which) {
+                continue;
+            }
+            // Clear of the badge, else at least on the mark: 2 px over its bottom edge, or 1.
             // An end under its mark takes the closest lane `close_pairs` calls clear.
-            let lane = if off_disc { pitch } else { pitch - 1.0 };
-            if !crowded(want, &ends)
-                && let Some(new_pts) = clear_move(&paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, lane, mp)
-                && [(0, new_pts[0].1), (1, new_pts[new_pts.len() - 1].1)].iter().all(|&(w, y)| under(ends.ports[l.path][w], y).is_none() && !(off_disc && disc_at(ends.ports[l.path][w], y).is_some()))
-            {
-                if debug {
-                    eprintln!("badge: path {} leg {} y {:.0} -> {want:.0}", l.path, l.k, l.at);
-                }
-                for &w in moved {
-                    ends.ports[l.path][w].at = want;
-                }
-                cur[i] = want;
-                paths[l.path] = new_pts;
+            let clear = off_disc(port, port.at);
+            let bottom = under(port, port.at);
+            let clear_try = clear.map(|y| (y, pitch));
+            let onto_mark: Vec<(f64, f64)> = bottom.iter().flat_map(|y| [(y - AIR, pitch - 1.0), (y - 1.0, pitch - 1.0)]).collect();
+            // The next end up the face, moved up as far as this one needs. A straight arrow
+            // stays: off its middle it cost its label the place on the line.
+            let after_neighbour = |y: f64| {
+                let (pj, w) = (0..paths.len()).flat_map(|pj| [(pj, 0), (pj, 1)]).filter(|&(pj, w)| {
+                    let o = ends.ports[pj][w];
+                    pj != pi && o.node == port.node && o.side == port.side && o.at < port.at && !on_junction(pj, w)
+                }).max_by(|a, b| ends.ports[a.0][a.1].at.total_cmp(&ends.ports[b.0][b.1].at)).filter(|&(pj, _)| paths[pj].len() > 2)?;
+                let up = (y.floor() - ends.pitch[pj][w] + 0.5).floor().min(ends.ports[pj][w].at);
+                let (paths, ends) = slide(&paths, &ends, pj, w, &[(up, pitch)], Some(up - layout.positions[&port.node].y))?;
+                slide(&paths, &ends, pi, which, &[(y, pitch)], None)
+            };
+            let moved = clear_try
+                .and_then(|t| slide(&paths, &ends, pi, which, &[t], None))
+                .or_else(|| clear.and_then(after_neighbour))
+                .or_else(|| slide(&paths, &ends, pi, which, &onto_mark, None));
+            if let Some(m) = moved {
+                (paths, ends) = m;
                 moved_any = true;
-                break;
+            } else if debug && clear.is_some() {
+                eprintln!("badge: path {pi} end {which} stays at y {:.0}, under a badge", port.at);
             }
         }
     }
@@ -1345,6 +1377,45 @@ mod tests {
         let y = 100.0 + plans[&edge].entry_port * 70.0;
         assert!((y - 142.0).abs() < 0.6, "the arrow enters at y {y:.1}, the tile ends at 144");
         assert!((plans[&edge].waypoints[1].1 - y).abs() < 0.6, "{:?}", plans[&edge].waypoints);
+    }
+
+    /// Where two arrows leave the right face of a badged tile (y 0..44) after the pass: from
+    /// 15 and 35 down it, the first to a box at `c_y` and by `bends`, the second bent.
+    fn ends_on_a_badged_face(c_y: f64, bends: Vec<Pt>) -> [f64; 2] {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let to = |id: &str| EdgeDef { from: "a".into(), to: id.into(), ..Default::default() };
+        let payload = DiagramPayload {
+            nodes: ["a", "c", "d"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![to("c"), to("d")],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, c, d) = (compiled.node_map["a"], compiled.node_map["c"], compiled.node_map["d"]);
+        compiled.graph[a].shape = Some("tile".into());
+        compiled.graph[a].icon = Some("java".into());
+        let at = |x: f64, y: f64, height: f64| rdg_layout::NodeLayout { x, y, width: 60.0, height };
+        let positions = HashMap::from_iter([(a, at(0.0, 0.0, 70.0)), (c, at(300.0, c_y, 60.0)), (d, at(300.0, 200.0, 60.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let plan = |exit: f64, waypoints: Vec<Pt>| EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Left, exit_port: exit / 70.0, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let (first, second) = (compiled.edge_order[0], compiled.edge_order[1]);
+        let mut plans: HashMap<_, _> = [(first, plan(15.0, bends)), (second, plan(35.0, vec![(150.0, 35.0), (150.0, 230.0)]))].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        [first, second].map(|e| plans[&e].exit_port * 70.0)
+    }
+
+    #[test]
+    fn two_arrows_on_a_badged_face_both_stand_clear_of_the_badge() {
+        // Docs section 429: the badge's disc (r 10.5) is centred 37.7 down the tile and 6.3
+        // in from its edge, so 26 is the lowest clear place. The upper arrow makes room.
+        let [upper, lower] = ends_on_a_badged_face(-200.0, vec![(200.0, 15.0), (200.0, -170.0)]);
+        assert!((lower - 37.7).hypot(6.3) >= 13.0, "the lower arrow leaves {lower:.1} down the tile, on the badge");
+        assert!(lower - upper >= 13.5 && upper >= 10.0, "the arrows leave {upper:.1} and {lower:.1} down the tile");
+    }
+
+    #[test]
+    fn a_straight_arrow_does_not_give_way_to_one_under_the_badge() {
+        let [upper, lower] = ends_on_a_badged_face(-15.0, Vec::new());
+        assert!((upper - 15.0).abs() < 0.1 && (lower - 35.0).abs() < 0.1, "the arrows leave {upper:.1} and {lower:.1} down the tile");
     }
 
     #[test]
