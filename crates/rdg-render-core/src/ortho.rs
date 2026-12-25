@@ -743,6 +743,12 @@ impl Router<'_> {
                     }
                 }
                 let ns = state(ni, nj, nd);
+                // The other cost terms only add (no weight is negative), so a move whose
+                // length and bend alone do not improve the state needs no full pricing.
+                let len = (g.xs[ni] - g.xs[i]).abs() + (g.ys[nj] - g.ys[j]).abs();
+                if gc + (len + if nd != d { self.w.bend } else { 0.0 }) >= visits.states[ns].best - 1e-9 {
+                    continue;
+                }
                 let ng = gc + self.step_cost((i, j), (ni, nj), d, nd, c).total();
                 if ng < visits.states[ns].best - 1e-9 {
                     visits.set(ns, Visit { best: ng, parent: s as u32, origin });
