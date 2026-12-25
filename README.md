@@ -53,14 +53,16 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `<img>` and GitHub READMEs too, and stops under reduced motion; the .drawio gets
     `flowAnimation=1` on the same edges. Motion is opt-in: `interactive: true` leaves it
     off; docs section 302.
-  - *Step playback*: on a numbered diagram, `interactive: true` (or `{steps: true}`)
-    lets a reader play the arrows as a story: a small control the script draws in a
-    free corner of the canvas (previous, play/pause, next, "2/7", and a switch that turns
-    all interactivity off and leaves only itself) and ←/→, Home and End light one step
-    at a time, its arrows and their ends at full strength and the steps before it at
-    half; play moves every 1.6 s and stops at the last step; Esc or a background click
-    goes back to the resting picture; a badge click jumps to its step. Steps read in badge order (`16a` after `16`), a set's members as one step.
-    A diagram without steps gets nothing; docs section 303.
+  - *Step playback*: on a numbered diagram, `interactive: true` (or `{steps: true}`) lets
+    a reader play the arrows as a story: a small control the script draws in a free corner
+    of the canvas (previous, play/pause, next, "2/7", an icon that sets the arrows moving,
+    as marching dashes or as waves, and a power icon that turns all interactivity off and
+    leaves only itself; drag it anywhere) and ←/→, Home and End light one step at a time,
+    its arrows and their ends at full strength and the steps before it at half; play moves
+    every 1.6 s and stops at the last step; Esc or a background click goes back to the
+    resting picture; a badge click jumps to its step. Steps read in badge order (`16a`
+    after `16`), a set's members as one step. A diagram without steps gets nothing; docs
+    section 303.
   - *Interactive sequence diagrams*: `interactive: true` now reaches sequence diagrams:
     hover, tab to or click a participant and its lifeline, bars, messages and the
     participants it talks to stay lit (with the notes over it); hover a message for it,

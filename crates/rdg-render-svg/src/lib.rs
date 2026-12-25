@@ -1666,8 +1666,11 @@ edges:
         let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
         assert!(alone.contains("data-steps=\"1 2 16 16a 17\"") && alone.contains("class=\"rdg-edge\"") && alone.contains("rdg-ctl"), "{alone}");
         assert!(!alone.contains("rdg-js") && !alone.contains("<title>"), "{alone}");
+        // The arrows start still, and marching where the file has flow; the script then moves them.
+        let flow = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true, flow: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        assert!(alone.contains("mode=0&&") && !alone.contains("%flow%") && flow.contains("mode=1&&") && flow.contains(".rdg-still .rdg-flow{animation:none}"), "{flow}");
         // The control's switch: highlight looks for items only while it is on.
-        assert!(alone.contains("role:'switch'") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
+        assert!(alone.contains("setAttribute('role','switch')") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
     }
 
     #[test]

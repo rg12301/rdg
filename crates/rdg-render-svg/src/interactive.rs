@@ -126,7 +126,7 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
         css.push_str(&format!("#@@{{--rdg-cbg:{bg};--rdg-cline:{};--rdg-cbtn:{};--rdg-ctxt:{}}}", theme.text.muted, theme.badge.fill, theme.text.primary));
         css.push_str(STEPS_STYLE);
         if flow {
-            css.push_str("#@@.rdg-off .rdg-flow{animation:none}");
+            css.push_str("#@@.rdg-still .rdg-flow{animation:none}");
         }
         // Highlight's style already eases the same opacities.
         if !highlight {
@@ -135,7 +135,7 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     let style = format!("<style>{}</style>", css.replace("@@", root));
     w.write_event(Event::Text(BytesText::from_escaped(style)))?;
-    let js: String = [(highlight, SCRIPT.concat()), (steps, STEPS_SCRIPT.to_string())].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
+    let js: String = [(highlight, SCRIPT.concat()), (steps, STEPS_SCRIPT.replace("%flow%", if flow { "1" } else { "0" }))].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
     if !js.is_empty() {
         let script = format!("<script><![CDATA[{}]]></script>", js.replace("@@", root));
         w.write_event(Event::Text(BytesText::from_escaped(script)))?;
@@ -375,13 +375,15 @@ const STEPS_STYLE: &str = "\
 #@@ .rdg-ctl>rect{fill:var(--rdg-cbg);fill-opacity:.92;stroke:var(--rdg-cline)}\
 #@@.rdg.rdg-off :not(.rdg-ctl *){cursor:auto;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}\
 #@@.rdg-off .rdg-ctl>:is(text,.rdg-btn:not([role=switch])){display:none}\
+#@@ .rdg-ctl{cursor:grab;-webkit-user-select:none;user-select:none;touch-action:none}\
 #@@ .rdg-btn{cursor:pointer}\
+#@@ .rdg-ctl.rdg-drag,#@@ .rdg-drag .rdg-btn{cursor:grabbing}\
 #@@ .rdg-btn rect{fill:transparent}\
 #@@ .rdg-btn path{fill:var(--rdg-cbtn)}\
+#@@ .rdg-btn .rdg-ico{fill:none;stroke:var(--rdg-cbtn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\
+#@@ .rdg-btn:is([aria-pressed=false],[aria-checked=false]) .rdg-ico{stroke:var(--rdg-cline);opacity:.6}\
 #@@ .rdg-btn[aria-disabled=true]{opacity:.35;cursor:default}\
-#@@ .rdg-btn .rdg-knob{fill:var(--rdg-cbg)}\
-#@@.rdg-off .rdg-btn .rdg-track{fill:var(--rdg-cline)}\
-#@@ .rdg-ctl text{fill:var(--rdg-ctxt);font-size:10px;font-variant-numeric:tabular-nums}";
+#@@ .rdg-ctl text{fill:var(--rdg-ctxt);font-size:10px;letter-spacing:-.8px;text-anchor:middle;font-variant-numeric:tabular-nums}";
 
 const STEPS_EASE: &str = "\
 @media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-groups,.rdg-legend>*){transition:opacity .15s}}";
@@ -393,11 +395,15 @@ const STEPS_EASE: &str = "\
 // with `<use>` copies, in paint order. A control (drawn here, no bytes in the file) sits
 // at the first free spot that covers no node, label, badge, title or legend: the top
 // corners, then along the top edge, the same closer to it and at 0.8 and 0.65 of its size,
-// then the bottom edge (a tall diagram opens at its top): prev, play/pause, next, "k/n" and a switch. It is
-// 20 px high on the screen however the diagram is scaled, 28 for a finger. Switched off, the picture is as drawn without
-// effects: the root is `rdg-off`, by which the highlight picks nothing and the dashes stand;
-// tab stops and tooltips are taken out until it is on again; and the control is only its
-// switch, which stays where it was. Arrow keys, Home and End
+// then the bottom edge (a tall diagram opens at its top): prev, play/pause, next, "k/n", the arrows'
+// animation and a power icon. It is 20 px high on the screen however the diagram is scaled,
+// 28 for a finger, and is dragged by any part of it (`g` the press, `gone` once it moved 4 px,
+// which takes the click back; `put` keeps it in the picture). The arrows (`U`) stand, march
+// their dashes or wave (`bend`: the drawn path sampled every 3 px, `s`, and moved sideways by a
+// travelling sine that dies out at the ends and at bends). Switched off, the picture is as
+// drawn without effects: the root is `rdg-off`, by which the highlight picks nothing; tab
+// stops and tooltips are taken out until it is on again; and the control is only its power
+// icon, which stays where it was. Arrow keys, Home and End
 // step; Esc or a click on the background goes back to the resting picture; a badge jumps
 // to its step. While a step shows, capture listeners keep hover, focus, presses,
 // clicks and pins from the highlight; entering or leaving clears the highlight's state through the
@@ -407,18 +413,29 @@ const STEPS_SCRIPT: &str = "\
 var O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N=Object.create(null),I={},\
 PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),tips=A('title').filter(x=>x.parentNode!=R).map(x=>[x,x.parentNode]),tabs=A('[tabindex]'),off=false,\
 C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
-pill=mk(C,'rect',{height:20,rx:10}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 1)'});mk(b,'rect',{width:18,height:18,rx:9});b.P=mk(b,'path',{d:d,transform:'scale(.75)'});return b},\
-bp=btn(3,'Previous step','M16 7v10l-8-5z'),bq=btn(21,'Play',PLAY),bn=btn(39,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{x:60,y:13.5,'aria-live':'polite'}),\
-bs=mk(C,'g',{class:'rdg-btn',role:'switch',tabindex:0,'aria-label':'Interactivity'}),tip=mk(bs,'title',{}),knob,w;\
-mk(bs,'rect',{width:28,height:20,rx:10});mk(bs,'path',{class:'rdg-track',d:'M9 5h10a5 5 0 0 1 0 10h-10a5 5 0 0 1 0-10z'});knob=mk(bs,'circle',{class:'rdg-knob',cy:10,r:3.5});\
+pill=mk(C,'rect',{height:20,rx:10}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 1)'});mk(b,'rect',{width:17,height:18,rx:8});b.P=mk(b,'path',{d:d,transform:'translate(0 .6) scale(.7)'});return b},\
+bp=btn(2,'Previous step','M16 7v10l-8-5z'),bq=btn(19,'Play',PLAY),bn=btn(36,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{y:13.5,'aria-live':'polite'}),\
+ba=btn(0,'',''),bs=btn(0,'Interactivity','M12 4v8M7.6 6.6a7 7 0 1 0 8.8 0'),tip=mk(bs,'title',{}),tap=mk(ba,'title',{}),w;\
+bs.setAttribute('role','switch');[ba,bs].forEach(b=>b.P.setAttribute('class','rdg-ico'));\
 A('.rdg-node').forEach(x=>{(N[x.dataset.id]=N[x.dataset.id]||[]).push(x)});A('.rdg-edge').forEach(g=>{I[g.dataset.edge]=O.indexOf(g.dataset.step)});\
 if(!R.hasAttribute('tabindex'))R.setAttribute('tabindex','-1');\
-tx.textContent=n+'/'+n;try{w=tx.getComputedTextLength()}catch(e){w=0}w=90+Math.ceil(w||(String(n).length*2+1)*6);bs.setAttribute('transform','translate('+(w-28)+' 0)');\
+tx.textContent=n+'/'+n;try{w=tx.getComputedTextLength()}catch(e){w=0}w=Math.ceil(w||(String(n).length*2+1)*5.2);tx.setAttribute('x',54+w/2);w+=93;ba.setAttribute('transform','translate('+(w-37)+' 1)');bs.setAttribute('transform','translate('+(w-18.4)+' 1)');\
 var vb=R.viewBox.baseVal,VW=vb.width,VH=vb.height,r=R.getBoundingClientRect(),z=Math.min(4,Math.max(.25,r.width?VW/r.width:1))*(matchMedia('(pointer:coarse)').matches?1.4:1),cw,ch,m,bx=[],at;\
 A('.rdg-node,.rdg-label,.rdg-badge,.rdg-legend,.rdg-groups text').concat(Array.from(R.children).filter(x=>x.localName=='text')).forEach(x=>{try{var b=x.getBBox();if(b.width||b.height)bx.push(b)}catch(e){}});\
 var free=s=>!bx.some(b=>b.x<s[0]+cw+4&&s[0]-4<b.x+b.width&&b.y<s[1]+ch+4&&s[1]-4<b.y+b.height);\
 function fit(f,e,low){var s=z*f;cw=w*s;ch=20*s;m=e*z;var y=low?VH-ch-m:m,l=[[VW-cw-m,y],[m,y]];for(var x=VW-cw-m-8;x>m;x-=8)l.push([x,y]);var p=l.find(free);return p&&p.concat(s)}\
-at=fit(1,8)||fit(1,4)||fit(.8,4)||fit(.65,4)||fit(1,8,1)||[VW-cw-m,m,z];C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+at[2]+')');\
+at=fit(1,8)||fit(1,4)||fit(.8,4)||fit(.65,4)||fit(1,8,1)||[VW-cw-m,m,z];\
+function put(x,y){var s=at[2],c=(v,a,b)=>Math.max(a,Math.min(b,v));at[0]=c(x,2-(off?w-20:0)*s,VW-w*s-2);at[1]=c(y,2,VH-20*s-2);C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+s+')')}\
+put(at[0],at[1]);\
+var U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,o=p.getAttribute('stroke-dashoffset');return{p:p,d:p.getAttribute('d'),o:o,v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
+q:(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/).reduce((a,b)=>a+(+b||0),0)}}),modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'waves'),mode=%flow%&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'dashes':'off',now='off',raf=0,last=0;\
+function bend(u,f){if(!u.s){var p=u.p,L=p.getTotalLength(),c=Math.max(2,Math.ceil(L/3)),h=L/c,i,l=[],Z=Math.sqrt(Math.max(1,z)),at=i=>l[Math.max(0,Math.min(c,i))],\
+dir=(i,j)=>{var a=at(i),b=at(j),x=b.x-a.x,y=b.y-a.y,n=Math.hypot(x,y)||1;return[x/n,y/n]},e=i=>Math.max(0,Math.min(1,(h*i-6)/14,(L-h*i-9)/14));for(i=0;i<=c;i++)l.push(p.getPointAtLength(h*i));\
+u.s=l.map((t,i)=>{var n=dir(i-1,i+1),a=dir(i-6,i),b=dir(i,i+6),k=i&&i<c?Math.max(0,a[0]*b[0]+a[1]*b[1]):0,w=2.2*Z*k*e(i);return[t.x,t.y,-n[1]*w,n[0]*w,h*i*u.v/(30*Z)]})}\
+return'M'+u.s.map(t=>{var a=Math.sin((t[4]-f)*2*Math.PI);return(t[0]+t[2]*a).toFixed(1)+' '+(t[1]+t[3]*a).toFixed(1)}).join('L')}\
+function tick(t){raf=requestAnimationFrame(tick);if(t-last<30)return;last=t;U.forEach(u=>{if(now=='waves')u.p.setAttribute('d',bend(u,t/900%1));else if(u.q)u.p.setAttribute('stroke-dashoffset',(u.o||0)-u.v*u.q*(t/800%1))})}\
+function move(){var m=off?'off':mode;if(m==now)return;now=m;cancelAnimationFrame(raf);U.forEach(u=>{u.p.setAttribute('d',u.d);if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off')raf=requestAnimationFrame(tick)}\
+R.classList.add('rdg-still');\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\
 X=[].concat(...ns.map(i=>N[i]||[]));Q=A('.rdg-note').filter(x=>x.dataset.after in L);\
@@ -427,17 +444,23 @@ G.forEach(g=>g.querySelectorAll('path').forEach(on));[P,D,X,Q,B].forEach(l=>l.fo
 if(c=='rdg-now'){var got=[];[G,P.filter(p=>!(p.parentNode.dataset.edge in L)),D,X,Q,B].forEach(l=>l.forEach(x=>{if(x&&got.indexOf(x)<0)got.push(x)}));rows(got).forEach(on);\
 got.sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1).forEach(x=>{x.classList.add('rdg-up');M.push(x);if(!x.id)x.id=R.id+'-s'+q++;mk(T,'use',{href:'#'+x.id})})}}\
 function calm(){R.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));R.dispatchEvent(new MouseEvent('mouseleave'))}\
-function turn(){off=!off;stop();set(0);calm();R.classList.toggle('rdg-off',off);tips.forEach(x=>off?x[0].remove():x[1].prepend(x[0]));tabs.forEach(x=>off?x.removeAttribute('tabindex'):x.setAttribute('tabindex',0));paint()}\
+function turn(){off=!off;stop();set(0);calm();R.classList.toggle('rdg-off',off);tips.forEach(x=>off?x[0].remove():x[1].prepend(x[0]));tabs.forEach(x=>off?x.removeAttribute('tabindex'):x.setAttribute('tabindex',0));put(at[0],at[1]);paint()}\
 function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k)calm();\
 k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past','rdg-up'));M=[];T.textContent='';R.classList.toggle('rdg-step',k>0);\
 if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[e]=R.querySelector('.rdg-edge[data-edge=\"'+e+'\"]');light(past,'rdg-past');light(now,'rdg-now')}paint()}\
-function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');knob.setAttribute('cx',off?9:19);pill.setAttribute('x',off?w-28:0);pill.setAttribute('width',off?28:w);bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
+function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');pill.setAttribute('x',off?w-20:0);pill.setAttribute('width',off?20:w);move();\
+ba.setAttribute('aria-label','Arrow animation: '+mode);ba.setAttribute('aria-pressed',mode!='off');tap.textContent='Arrow animation: '+mode;\
+ba.P.setAttribute('d',{off:'M4 12h15',dashes:'M3 12h2.5M9 12h2.5M15 12h4',waves:'M2.5 12q2.2-7 4.4 0t4.4 0t4.4 0h3.5'}[mode]+'M15.5 8l4 4-4 4');bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
 function stop(){clearInterval(t);t=null}\
-function act(b){if(b==bs)return turn();if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
-var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()};\
+function act(b){if(b==bs)return turn();if(b==ba){mode=modes[(modes.indexOf(mode)+1)%modes.length];return paint()}if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
+var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()},g=null,gone=false;\
+R.addEventListener('pointerdown',v=>{gone=false;g=C.contains(v.target)&&!v.button?[v.clientX,v.clientY,at[0],at[1]]:null},true);\
+document.addEventListener('pointermove',v=>{if(!g)return;var x=v.clientX-g[0],y=v.clientY-g[1],c=R.getScreenCTM();if(!gone){if(Math.hypot(x,y)<4)return;gone=true;C.classList.add('rdg-drag');try{C.setPointerCapture(v.pointerId)}catch(e){}}put(g[2]+x/c.a,g[3]+y/c.d)});\
+['pointerup','pointercancel'].forEach(e=>document.addEventListener(e,()=>{g=null;C.classList.remove('rdg-drag')}));\
 ['mouseover','mouseleave','focusin','focusout','pointerdown'].forEach(e=>R.addEventListener(e,quiet,true));\
 R.addEventListener('click',v=>{var b=up(v,'.rdg-btn'),g=up(v,'.rdg-badge'),i;\
-if(C.contains(v.target)){v.stopImmediatePropagation();if(b)act(b)}\
+if(gone){gone=false;v.stopImmediatePropagation()}\
+else if(C.contains(v.target)){v.stopImmediatePropagation();if(b)act(b)}\
 else if(off)return;\
 else if(g&&R.contains(g)&&(i=I[ids(g.dataset.edge)[0]])>=0){v.stopImmediatePropagation();stop();set(i+1)}\
 else if(k){v.stopImmediatePropagation();if(!up(v,'[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-legend-item,.rdg-group-title')){stop();set(0)}}},true);\

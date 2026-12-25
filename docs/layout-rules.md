@@ -6325,8 +6325,10 @@ groups to 0.5, the same fade as highlight's. Opacity changes take
 
 **The control.** The script draws it (the file carries no bytes for it beyond the script
 and style): a pill, 20 px high, with ◀ (previous), ▶ / ❚❚ (play, pause), ▶| (next), the
-count `2/7`, its width fixed to the widest count, and a switch. With 17 steps it is 121 px
-wide; it was 28 px high and about 150 wide, which weighed too much over a small diagram. Its colours come from custom properties the
+count `2/7` (0.8 px tighter than the font sets it, in a slot as wide as the widest count),
+an arrow for the arrows' animation and a power icon for all interactivity. With 17 steps it
+is 120 px wide; it was 28 px high and about 150 wide, which weighed too much over a small
+diagram. Its colours come from custom properties the
 style sets on the root: the canvas background at 0.92 opacity for the pill, a border in
 the theme's muted text colour, the step badge colour for the buttons, the text colour for
 the count; a button that cannot act (previous at step 0, next at the last) dims to 0.35.
@@ -6344,14 +6346,33 @@ shown smaller than its own size (an inline SVG scaled to its column) the control
 by the same factor, up to 4, and on one shown larger it shrinks, down to a quarter, so it
 keeps its size on screen. Where the main pointer is a finger it is 1.4 times as large.
 
-**The switch** (`role="switch"`, "Interactivity") turns every effect off and on again. Off,
-the control is only the switch, which stays where it was, so a second click undoes the
+**Moving it.** The control can be dragged by any part of it, buttons too: a press that moves
+4 px is a drag and does not click. It stays inside the picture, whole or, switched off, by
+its one icon. A reload puts it back.
+
+**The arrow icon** steps through the ways the arrows can move, and is drawn as the current
+one: a plain grey arrow (off), a dashed one (`dashes`, section 302's march, only where some
+arrow is dashed) and a wavy one (`waves`). It starts at `dashes` where the file has `flow`
+on and the reader has not asked for reduced motion, else at off; a click is the reader's own
+wish and plays under reduced motion too. While the control is there the script moves the
+dashes, not the style (`rdg-still`).
+
+*Waves* run along every arrow, solid ones too, from source to head, so they show direction
+where dashes cannot: the drawn path is sampled every 3 px and moved sideways by a sine 2.2 px
+high and 30 px long that travels one length in 0.9 s, redrawn 30 times a second. The sine dies
+out over 14 px at both ends, so the arrow still meets its box, its head and its bus, and at
+bends, where it made kinks. In a picture shown small both measures grow by the square root of
+the scale. Only the reader turns waves on: they need the script, and a page of them is
+too restless to open with. Off puts every path back as drawn.
+
+**The power icon** (`role="switch"`, "Interactivity") turns every effect off and on again.
+Off, the control is only that icon, which stays where it was, so a second click undoes the
 first; the picture is the resting one and answers nothing: no hover, click, long press,
-badge or arrow key, no tooltip, no tab stop but the switch, no pointer cursor, and the
-dashes of `flow` stand still. Turning it off stops the playback and drops a pin. The root
-carries `rdg-off`, under which highlight's selector finds no item; the `<title>`s and
-`tabindex`es are taken out and put back. It is on whenever the file is opened. Only a
-diagram with steps has the control, so only it has the switch.
+badge or arrow key, no tooltip, no tab stop but the icon, no pointer cursor, and the arrows
+stand still. Turning it off stops the playback and drops a pin. The root carries `rdg-off`,
+under which highlight's selector finds no item; the `<title>`s and `tabindex`es are taken
+out and put back. It is on whenever the file is opened. Only a diagram with steps has the
+control.
 
 **Keys and clicks.** The buttons are focusable (`tabindex="0"`, `role="button"`,
 `aria-label` "Previous step", "Play" / "Pause", "Next step"; the count is `aria-live`) and
@@ -6383,8 +6404,8 @@ Sequence diagrams always have steps: their messages (section 304).
 `interactive`. Measured: with every effect off all 108 bundled outputs are byte-identical,
 and of the existing interactive examples only `interactive_fan_services` (numbered)
 changes, by the steps style and script and its `data-steps`. On top of highlight and
-tooltips, steps add 1,382 bytes of style, 6,232 bytes of script and the `data-steps`
-attribute (CI pipeline: 17 steps, +7,669 bytes; fan services: +7,637).
+tooltips, steps add 1,717 bytes of style, 9,003 bytes of script and the `data-steps`
+attribute (CI pipeline: 17 steps, +10,775 bytes; fan services: +10,743).
 
 Tests: `interactive_steps_play_the_badges_in_reading_order`,
 `interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
@@ -6457,8 +6478,8 @@ receiver like other dashed arrows (`class="rdg-flow"`, `--p`; a message has no a
 phase, so no `--o`); lifelines stay still. In the .drawio every dashed message cell gets
 `flowAnimation=1;` and nothing else changes.
 
-**Bytes.** On minus off, `interactive: true`: checkout +26,990 (27 messages, 9
-participants), login +24,933, OAuth +20,565 (style about 2.7 KB and scripts about 11.4 KB
+**Bytes.** On minus off, `interactive: true`: checkout +30,096 (27 messages, 9
+participants), login +28,039, OAuth +23,671 (style about 3.0 KB and scripts about 14.2 KB
 of that, the rest the wrappers); flow alone adds 781, 531 and 467.
 
 Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,
