@@ -7319,7 +7319,8 @@ The grid is concentric polygons, not circles, at the nice ticks of one scale fro
 `radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
 line as the series' own edges do. Every ring's value is written once, on its ring,
 in the gap between two neighbouring spokes that the outlines, dots and names leave
-clear (sections 224 and 225), each on a small chip of the surface colour drawn over
+clear (sections 224 and 225), each on a small chip of the surface colour (since section
+449: the colour seen behind it, and one chip size per chart) drawn over
 the series so the fills never hide a number. A spoke
 may carry its own scale (`{name: Cost, max: 9000}`): then the rings mark shares of
 each rim, no ring carries a value, every spoke names its rim value in a muted line
@@ -7603,7 +7604,7 @@ A chip must keep a dot's reach (`line.marker_radius` plus half the surface ring)
 touch it, whatever the data. Near the centre the wedge narrows, and a chip that does
 not fit is left out rather than pushed onto a spoke: the rings are evenly spaced, so
 the next value out still reads the scale. The chips keep the axis ink on a chip of the
-surface colour, drawn over the series, so the numbers read where the translucent
+surface colour (since section 449 the colour seen behind it, fills included), drawn over the series, so the numbers read where the translucent
 fills cover them, in the dark theme as in the light; an outline crossing the wedge
 passes under a chip for a few pixels, as it passed under the old chips at the spoke.
 
@@ -10818,3 +10819,41 @@ Tests: `a_groups_member_stands_centred_when_nothing_uses_the_wider_side`,
 `a_groups_border_brings_its_title_onto_no_arrow_from_above`,
 `a_nested_group_alone_in_its_row_stands_in_the_middle_of_the_group_round_it`
 (rdg-render-core). Example: `lld`, `deep_nesting`.
+
+## 449. A radar's ring values share one pad, in the colour behind it (2026-12-25)
+
+*Replaces one part of sections 218, 224 and 225: the backing of a ring value is no longer
+always the surface colour. Where the values stand is unchanged.*
+
+Each ring value stands on a small pad that hides its ring's line. The pads were painted in
+the canvas colour over the series, so inside a tinted shape they showed as bright boxes
+(dark ones in the dark themes). They also differed in one column: a value that had no room
+near the centre kept 1 px of padding and a 1 px corner (section 225), the others 2 px and
+2 px, so "1" and "20" looked like another kind of label.
+
+Now, once section 225 has placed the column:
+
+- **One pad per chart.** Every pad takes the least padding any value of the column had to
+  shrink to, and the same corner radius and height. A pad only ever gets smaller, about
+  its own centre, so nothing section 225 cleared can touch it again.
+- **The colour behind it.** A pad is the canvas with the fill of every series that covers
+  its centre laid over it, in drawing order. It hides the ring's line and nothing else shows.
+- **One ink that reads.** The values keep the axis ink. When it falls under 4.5:1 on any
+  pad of the column, the ink of all of them moves toward the text ink just until it passes.
+
+Measured on both radar examples in the five themes. Pad against what lies behind it: up to
+53 levels of 255 apart before, at most 1 now (rounding, classic only). Padding either side
+of the text: 1 or 2 px before, 1 px everywhere now. Lowest contrast: 4.55:1. The ink moved
+in the database chart only, in light (`#5b6474` to `#555d6c`) and mono-dark (`#a3a3a3` to
+`#a5a5a5`). draw.io gets the same pads and inks, as one cell per value.
+
+Kept on purpose from section 225: "1" stands 1.5 px and "20" 6 px outside their rings
+(5.5 px in classic), to keep a dot's reach from the spokes, and "60" is slid along its ring
+to clear an outline. Every other value is centred on its ring's line to 0.01 px.
+
+Limits. When a profile crosses the column in every gap, a pad still covers a few pixels of
+an outline, as before, and takes the colour at its centre, so part of it can differ from
+the fill on the far side of that outline. In an interactive radar a faded series fades
+away from under its pads, which keep their colour while the other series is lit.
+Tests: `ring_values_share_one_pad_in_the_colour_behind_it_and_read_on_it` (rdg-chart).
+Examples: `radar_database_evaluation`, `radar_service_maturity`.

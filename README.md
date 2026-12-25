@@ -224,6 +224,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     one side of a group is taken away, and a nested group alone in its row stands in the
     middle, so mirrored halves match. Room an arrow, a label or the title needs stays. It
     shows in `docs/lld`, `deep_nesting` and most large drawings; docs section 448.
+  - *A radar's ring values share one pad, in the colour behind it*: the numbers on a
+    radar's rings no longer sit in bright boxes cut into the tinted shapes. Every pad in a
+    chart has the same padding and corners, takes the colour of the fills under it, and its
+    number reads at 4.5:1 or better, in the SVG and in draw.io; docs section 449.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
