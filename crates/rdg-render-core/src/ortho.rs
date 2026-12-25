@@ -1256,35 +1256,43 @@ pub fn route_orthogonal_with(
 
     let node_zone = grid_clearance + tokens.channel_pitch() * switches::tune("NODE_ZONE", 0.5);
     let node_rects: Vec<Rect> = node_ids.iter().map(|n| Rect::of(&layout.positions[n])).collect();
+    // Each row looks only at the boxes it comes near (a pixel more than any test below
+    // reaches), not at every box of the drawing.
+    let level = |rects: &[Rect], y: f64, reach: f64| -> Vec<Rect> { rects.iter().filter(|r| y >= r.y0 - reach && y <= r.y1 + reach).copied().collect() };
     for j in 0..ny {
+        let y = ys[j];
+        let row_obstacles = level(&obstacles, y, 1.0);
+        let below = if j + 1 < ny { level(&obstacles, (y + ys[j + 1]) / 2.0, 1.0) } else { Vec::new() };
+        let row_nodes = level(&node_rects, y, node_zone + 1.0);
+        let row_titles = level(&title_strips, y, 1.0);
+        let row_groups: Vec<(usize, u64, Rect)> =
+            groups.iter().enumerate().filter(|(_, g)| y >= g.y0 - border_lane - 1.0 && y <= g.y1 + border_lane + 1.0).map(|(k, g)| (k, group_bit(group_ids[k]), *g)).collect();
         for i in 0..nx {
             let cell = &mut cells[j * nx + i];
             let p = (xs[i], ys[j]);
-            cell.blocked = obstacles.iter().any(|o| o.strictly_contains(p));
+            cell.blocked = row_obstacles.iter().any(|o| o.strictly_contains(p));
             if i + 1 < nx {
                 let m = ((xs[i] + xs[i + 1]) / 2.0, ys[j]);
-                cell.hblock = obstacles.iter().any(|o| o.strictly_contains(m));
+                cell.hblock = row_obstacles.iter().any(|o| o.strictly_contains(m));
             }
             if j + 1 < ny {
                 let m = (xs[i], (ys[j] + ys[j + 1]) / 2.0);
-                cell.vblock = obstacles.iter().any(|o| o.strictly_contains(m));
+                cell.vblock = below.iter().any(|o| o.strictly_contains(m));
             }
-            for (&gi, g) in group_ids.iter().zip(&groups) {
+            for &(k, bit, g) in &row_groups {
                 if ((p.0 - g.x0).abs() < 0.5 || (p.0 - g.x1).abs() < 0.5) && p.1 >= g.y0 && p.1 <= g.y1 {
-                    cell.vborder_groups |= group_bit(gi);
+                    cell.vborder_groups |= bit;
                 }
                 if ((p.1 - g.y0).abs() < 0.5 || (p.1 - g.y1).abs() < 0.5) && p.0 >= g.x0 && p.0 <= g.x1 {
-                    cell.hborder_groups |= group_bit(gi);
+                    cell.hborder_groups |= bit;
                 }
-            }
-            for (k, (&gi, g)) in group_ids.iter().zip(&groups).enumerate() {
                 if p.0 > g.x0 + 0.5 && p.0 < g.x1 - 0.5 && p.1 > g.y0 + 0.5 && p.1 < g.y1 - 0.5 {
-                    cell.inside_groups |= group_bit(gi);
+                    cell.inside_groups |= bit;
                     if !v_corridor[k][i] {
-                        cell.foreign_v |= group_bit(gi);
+                        cell.foreign_v |= bit;
                     }
                     if !h_corridor[k][j] {
-                        cell.foreign_h |= group_bit(gi);
+                        cell.foreign_h |= bit;
                     }
                 }
             }
@@ -1297,17 +1305,17 @@ pub fn route_orthogonal_with(
                     cell.reserved_h = true;
                 }
             }
-            cell.near_vnode = node_rects.iter().any(|r| {
+            cell.near_vnode = row_nodes.iter().any(|r| {
                 ((p.0 < r.x0 && p.0 >= r.x0 - node_zone) || (p.0 > r.x1 && p.0 <= r.x1 + node_zone)) && p.1 >= r.y0 && p.1 <= r.y1
             });
-            cell.near_hnode = node_rects.iter().any(|r| {
+            cell.near_hnode = row_nodes.iter().any(|r| {
                 ((p.1 < r.y0 && p.1 >= r.y0 - node_zone) || (p.1 > r.y1 && p.1 <= r.y1 + node_zone)) && p.0 >= r.x0 && p.0 <= r.x1
             });
             let gap = |d: f64| if d < border_lane { d } else { f64::INFINITY };
-            cell.vborder_gap = groups.iter().filter(|g| p.1 >= g.y0 && p.1 <= g.y1).map(|g| gap((p.0 - g.x0).abs().min((p.0 - g.x1).abs()))).fold(f64::INFINITY, f64::min);
-            cell.hborder_gap = groups.iter().filter(|g| p.0 >= g.x0 && p.0 <= g.x1).map(|g| gap((p.1 - g.y0).abs().min((p.1 - g.y1).abs()))).fold(f64::INFINITY, f64::min);
+            cell.vborder_gap = row_groups.iter().filter(|(_, _, g)| p.1 >= g.y0 && p.1 <= g.y1).map(|(_, _, g)| gap((p.0 - g.x0).abs().min((p.0 - g.x1).abs()))).fold(f64::INFINITY, f64::min);
+            cell.hborder_gap = row_groups.iter().filter(|(_, _, g)| p.0 >= g.x0 && p.0 <= g.x1).map(|(_, _, g)| gap((p.1 - g.y0).abs().min((p.1 - g.y1).abs()))).fold(f64::INFINITY, f64::min);
             // Under a title the line runs through text: as bad as on the border.
-            if title_strips.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1) {
+            if row_titles.iter().any(|t| p.0 >= t.x0 && p.0 <= t.x1 && p.1 >= t.y0 && p.1 <= t.y1) {
                 cell.hborder_gap = 0.0;
             }
         }
