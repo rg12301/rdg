@@ -2875,7 +2875,7 @@ The SVG path starts (`M from Q tee to`) or ends (`Q tee to`) with the curve and
 the circle is left out when a merge exists; the draw.io edge gets `sourcePoint` /
 `targetPoint` at the curve's far end, the tee as a waypoint, and `endArrow=none`
 instead of the oval. The fillet rule (section 7) moved into render-core
-(`trunk::fillet`) so the merge room and the path builder agree. The trunk overlay
+(`trunk::fillet`; `trunk::corner_radii` since section 430) so the merge room and the path builder agree. The trunk overlay
 (section 58) scales the dash with its weight (`6 4` × 1.6) so the heavier line
 keeps the same rhythm. Nothing in the routes changes: dots over the fixtures 61 →
 0, every count identical.
@@ -2924,7 +2924,7 @@ stretch before the first join ends on a whole dash, and the thin piece left unde
 arrowhead ends on a dash at the tip. A stroke that must both start and end on a dash
 has its pattern stretched to a whole number of periods plus one dash (a small change
 on a long stroke; a short curve becomes one solid stroke). Corners keep the radius
-the whole line gives them (`path::fillet_radii`), so a cut beside a corner does not
+the whole line gives them (`path::fillet_radii`; `trunk::corner_radii` since section 430), so a cut beside a corner does not
 tighten its curve. The SVG writes `stroke-dashoffset` for the anchoring
 (`fit_dash`, with `path::path_length` measuring the curves and jumps); draw.io
 cannot offset a dash, so each piece's pattern starts at its beginning, which is the
@@ -5889,6 +5889,10 @@ on HEAD it draws no hop under a 14 px fillet) and
 `path::tests::a_crossing_too_near_a_bend_takes_a_smaller_hop` (rdg-render-svg: crossed
 4 px before the bend, the corner is square and the hop's radius 3, and a crossing line
 that turns 4 px above leaves the same room; on HEAD no hop).
+
+Changed by section 430: a hop is always 5 px, and a crossing less than 10 px from a bend is
+drawn plain where this section gave it a smaller hop on a square corner (2 crossings in
+`light`, 5 in `mono-light`). The second test went with that rule; the first still holds.
 
 ## 131. An arrow keeps off a tile's badge (2026-12-24)
 
@@ -10138,3 +10142,43 @@ from 196 to 220 in mono-light, bends rise by 10 and 8, and more lines cross fore
 Tests: `two_arrows_on_a_badged_face_both_stand_clear_of_the_badge`,
 `a_straight_arrow_does_not_give_way_to_one_under_the_badge` (rdg-render-core).
 Example: `healthcare_records_platform`.
+
+## 430. An arrow has one corner radius, and no hop sits on a bend (2026-12-25)
+
+One arrow could turn with a round corner, then with two tight ones: adtech's path to its
+events had radii of 14, 6.7 and 4.8. Each corner took 28 % of its own shorter leg, up to 14
+px, and shrank again beside a crossing. In mono healthcare_records_platform one call line
+had corners of 2 and 0. Hops were squeezed too: one of radius 1 stood on that line's square
+corner, and others of 4 and 3 on corners of netflix_architecture and social_graph_dense.
+
+The rule:
+
+- Every corner of an arrow has the same radius: the largest that all of them can take, at
+  most 14 px. A corner takes at most half of each leg beside it, so the two corners of a
+  jog share the jog. It ends 1 px short of a hop, and never reaches a junction dot.
+- A round corner is never tighter than 4 px. A leg under 8 px has square
+  corners, both ends of a jog alike, and the arrow's other corners keep their radius.
+- A hop is always 5 px. It is drawn only where it clears a corner of 4 px at every bend
+  beside it (10 px from the bend). That holds for the line that hops, the line it hops
+  over, and a line it runs along. Any other crossing is drawn plain. This replaces the
+  smaller hops and the square corners beside them of section 130.
+- draw.io gets the same radius as `arcSize`; its own default is 10 px. It measures a leg
+  between two corners from the end of the first curve, so there the radius is also at most
+  a third of such a leg, which keeps both of its corners alike.
+
+One radius for the whole arrow was chosen over a smaller one for the jog alone. Half a leg
+is far more than 28 % of it, so the common radius stays large: 423 of the 563 arrows with a
+bend have the full 14 px in `light`, and the smallest radius is 5.2.
+
+Over the bundled examples in `light`, arrows with more than one radius go from 145 to 0,
+square corners without a dot from 2 to 0, small hops from 2 to 0 and hops by a bend from 2
+to 0. In `mono-light` they go from 144, 3, 3 and 5 to 0. 47 drawings change in each theme.
+No arrow moves: the points of all 943 arrows are the same, and so are crossings and bends.
+
+Limits: a few crossings beside a bend have no hop (netflix_architecture,
+social_graph_dense, mono healthcare_records_platform). Lines 2 to 5 px apart cause them,
+which only the routing can part. draw.io places and sizes its own hops.
+
+Tests: `every_corner_of_an_arrow_has_one_radius`, `no_hop_sits_on_a_bend`
+(rdg-render-svg), `an_arrows_corners_have_the_radius_of_the_svg` (rdg-render-drawio).
+Example: `adtech_realtime_bidding`.

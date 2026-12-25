@@ -531,17 +531,8 @@ pub fn render_svg(
                 tooltip(&mut w, &edge_words(compiled, e_idx, " → "))?;
             }
         }
-        let jumps: Vec<path::Hop> = if jumps_on {
-            edges
-                .iter()
-                .enumerate()
-                .filter(|(o, _)| *o != k)
-                .flat_map(|(_, (_, other))| rdg_render_core::polish::crossing_points(&e.pts, &other.pts).into_iter().map(|c| (c, path::hop_room(c, &other.pts))))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let jump_radius = tokens.px(path::JUMP_RADIUS);
+        let jump_radius = tokens.px(trunk::JUMP_RADIUS);
+        let jumps = if jumps_on { trunk::hop_points(k, &listed, jump_radius) } else { Vec::new() };
         // The line is drawn once, stroke by stroke: heavier where its bundle shares it
         // (docs section 58), each stroke's dashes anchored where members meet it
         // (section 62).
@@ -551,8 +542,7 @@ pub fn render_svg(
         // Corners as the whole line takes them, so a stroke cut near one keeps its curve.
         let line = &e.drawn;
         let last = line.len() - 1;
-        let crossings: Vec<(f64, f64)> = jumps.iter().map(|j| j.0).collect();
-        let radii = path::fillet_radii(line, &tees, &crossings, jump_radius + 1.0);
+        let radii = trunk::corner_radii(line, &tees, &jumps, jump_radius);
         let radius_at = |p: (f64, f64)| line[1..last].iter().position(|q| (q.0 - p.0).abs() < 1e-6 && (q.1 - p.1).abs() < 1e-6).map_or(0.0, |i| radii[i]);
         for s in own {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);

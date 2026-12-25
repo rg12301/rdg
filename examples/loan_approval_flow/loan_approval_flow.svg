@@ -14,7 +14,7 @@
   <path d="M 339.0 756.0 L 339.0 804.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 249.0 711.0 L 128.0 711.0 Q 114.0 711.0 114.0 725.0 L 114.0 804.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 339.0 854.0 L 339.0 902.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 114.0 854.0 L 114.0 871.3 Q 114.0 878.0 120.7 878.0 L 332.3 878.0 Q 339.0 878.0 339.0 884.7 L 339.0 902.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 114.0 854.0 L 114.0 866.0 Q 114.0 878.0 126.0 878.0 L 327.0 878.0 Q 339.0 878.0 339.0 890.0 L 339.0 902.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 533.0 854.0 L 533.0 1048.0 Q 533.0 1062.0 519.0 1062.0 L 404.0 1062.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 339.0 992.0 L 339.0 1040.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 947.0 L 177.0 947.0 Q 163.0 947.0 163.0 961.0 L 163.0 1041.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6.09 3.05" marker-end="url(#marker-uml-triangle-1)"/>
@@ -23,7 +23,7 @@
   <path d="M 249.0 1215.0 L 173.0 1215.0 Q 159.0 1215.0 159.0 1229.0 L 159.0 1318.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 339.0 1371.0 L 339.0 1422.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 339.0 1472.0 L 339.0 1520.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 429.0 1215.0 L 446.3 1215.0 Q 453.0 1215.0 453.0 1208.3 L 453.0 1103.7 Q 453.0 1090.0 439.3 1090.0 L 404.0 1090.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 429.0 1215.0 L 441.0 1215.0 Q 453.0 1215.0 453.0 1203.0 L 453.0 1102.0 Q 453.0 1090.0 441.0 1090.0 L 404.0 1090.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="339.0" cy="122.0" r="12.0" fill="#111827"/>
   <text x="339.0" y="152.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Application received</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="274.0" y="208.0" width="130.0" height="50.0" rx="6.0"/>

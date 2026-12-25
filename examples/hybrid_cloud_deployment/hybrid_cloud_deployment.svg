@@ -34,12 +34,12 @@
   <path d="M 353.0 261.0 L 433.0 261.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 455.0 314.0 L 455.0 354.0 Q 455.0 368.0 441.0 368.0 L 395.0 368.0 Q 381.0 368.0 381.0 382.0 L 381.0 555.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 477.0 261.0 L 931.8 261.0 Q 945.8 261.0 945.8 275.0 L 945.8 583.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.97 2.99" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 370.0 633.0 L 370.0 668.3 Q 370.0 682.0 356.3 682.0 L 329.0 682.0 A 5.0 5.0 0 0 0 319.0 682.0 L 318.0 682.0 Q 306.0 682.0 306.0 694.0 L 306.0 761.6 Q 306.0 775.0 292.6 775.0 L 258.0 775.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 370.0 633.0 L 370.0 670.0 Q 370.0 682.0 358.0 682.0 L 329.0 682.0 A 5.0 5.0 0 0 0 319.0 682.0 L 318.0 682.0 Q 306.0 682.0 306.0 694.0 L 306.0 763.0 Q 306.0 775.0 294.0 775.0 L 258.0 775.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 385.0 633.0 L 385.0 763.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 245.0 853.0 L 245.0 888.3 Q 245.0 902.0 258.7 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-  <path d="M 385.0 853.0 L 385.0 888.3 Q 385.0 902.0 398.7 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 245.0 853.0 L 245.0 888.0 Q 245.0 902.0 259.0 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 385.0 853.0 L 385.0 888.0 Q 385.0 902.0 399.0 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 226.0 853.0 L 226.0 1055.0 Q 226.0 1069.0 240.0 1069.0 L 316.5 1069.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
-  <path d="M 535.0 853.0 L 535.0 888.3 Q 535.0 902.0 521.3 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+  <path d="M 535.0 853.0 L 535.0 888.0 Q 535.0 902.0 521.0 902.0 L 481.0 902.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
   <path d="M 481.0 902.0 L 481.0 1039.6" fill="none" stroke="#7c3aed" stroke-width="2.8"/>
   <path d="M 481.0 1039.6 L 481.0 1046.6" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 535.0 763.0 L 535.0 633.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -51,7 +51,7 @@
   <path d="M 331.0 1496.0 L 331.0 1538.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 331.0 1616.0 L 331.0 1658.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 331.0 1736.0 L 331.0 1786.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 214.0 788.0 L 183.8 788.0 Q 172.0 788.0 172.0 799.8 L 172.0 1419.3" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 214.0 788.0 L 186.0 788.0 Q 172.0 788.0 172.0 802.0 L 172.0 1419.3" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="481.0" cy="902.0" r="3.8" fill="#7c3aed"/>
   <rect x="309.0" y="1538.0" width="44.0" height="44.0" rx="10.0" fill="#0891b2"/><svg class="node-tech-icon" x="318.7" y="1547.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1 .25 8.5H7z"/></g></svg><text x="331.0" y="1604.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Hardware LB</tspan></text>
   <rect x="309.0" y="1658.0" width="44.0" height="44.0" rx="10.0" fill="#059669"/><svg class="node-tech-icon" x="318.7" y="1667.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></g></svg><text x="331.0" y="1724.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>ERP system</tspan></text>

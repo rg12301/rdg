@@ -10,7 +10,7 @@
   <path d="M 211.0 401.0 L 113.0 401.0 Q 99.0 401.0 99.0 415.0 L 99.0 467.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.85 2.93" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 99.0 536.0 L 99.0 576.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.71 2.86" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 281.0 527.0 L 281.0 578.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 346.0 608.0 L 403.0 608.0 Q 417.0 608.0 417.0 594.0 L 417.0 151.7 Q 417.0 138.0 430.7 138.0 L 466.0 138.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 346.0 608.0 L 403.0 608.0 Q 417.0 608.0 417.0 594.0 L 417.0 152.0 Q 417.0 138.0 431.0 138.0 L 466.0 138.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 536.0 168.0 L 536.0 216.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 536.0 266.0 L 536.0 314.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 536.0 364.0 L 536.0 412.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>

@@ -476,6 +476,13 @@ pub fn render_drawio(
         let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
         let own = strokes.get(&edge_idx).map_or(&whole[..], Vec::as_slice);
         let main = spot.and_then(|sp| own.iter().position(|s| sp.along <= s.to + 0.5)).unwrap_or(own.len() - 1);
+        // One corner radius for the whole arrow, as in the SVG (docs section 430). draw.io
+        // measures a leg between two corners from the end of the first curve, so both take
+        // the same radius only up to a third of it.
+        let hop = tokens.px(trunk::JUMP_RADIUS);
+        let hops = listed.iter().position(|(e, _)| jumps_on && *e == edge_idx).map_or(Vec::new(), |k| trunk::hop_points(k, &listed, hop));
+        let between = path.get(1..path.len().max(2) - 1).unwrap_or_default().windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1) / 3.0);
+        let corner = between.fold(trunk::corner_radii(path, &tees, &hops, hop).into_iter().fold(0.0, f64::max), f64::min);
         for (i, s) in own.iter().enumerate() {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
             let cut = if own.len() == 1 { Vec::new() } else { trunk::sub_path(path, s.from, s.to) };
@@ -490,6 +497,9 @@ pub fn render_drawio(
                 edge_style.push_str(&entry_attr);
             }
             edge_style.push_str(&style::edge_style(theme, &look, jumps_on, plate));
+            if path.len() > 2 {
+                edge_style.push_str(&format!("arcSize={:.1};", 2.0 * corner));
+            }
             edge_style.push_str(edge_data.style_extra.as_deref().unwrap_or(""));
             // Flow (docs section 302): draw.io's viewer and its SVG export march the
             // dashes of a dashed edge from the cell's source to its target.
@@ -1499,6 +1509,15 @@ edges:
         let xml = render(&payload, "light");
         let at = |s: &str| xml.find(&format!("value=\"{s}\"")).unwrap_or_else(|| panic!("no legend entry `{s}`: {xml}"));
         assert!(at("Messaging") < at("Call / request") && at("Call / request") < at("Async / event"), "categories, then the plain arrow, then the styles");
+    }
+
+    #[test]
+    fn an_arrows_corners_have_the_radius_of_the_svg() {
+        // Docs section 430: an L between two nodes far apart takes the full 14 px, which
+        // draw.io's `arcSize` states as a diameter; its own default is 20.
+        let payload = DiagramPayload::from_yaml("direction: LR\nnodes: [{id: a, title: A}, {id: b, title: B}, {id: c, title: C}, {id: d, title: D}]\nedges: [{from: a, to: b}, {from: a, to: c}, {from: a, to: d}]\n").unwrap();
+        let xml = render(&payload, "light");
+        assert!(xml.contains("arcSize=28.0;"), "{xml}");
     }
 
     #[test]

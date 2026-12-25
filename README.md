@@ -152,6 +152,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     arrow now makes room, and both meet the tile's clean side. It shows in ad tech, healthcare,
     ride hailing and seven more, with no new crossing or bend. A side with three arrows still
     has one at the badge; docs section 429.
+  - *An arrow has one corner radius, and no hop sits on a bend*: every corner of an arrow
+    turns alike, with the largest radius its shortest leg allows, up to 14 px, where a small
+    jog used to have tight corners under a round one. A hop is always full size, and a
+    crossing right beside a bend is drawn plain. draw.io files carry the same radius; docs
+    section 430.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -1182,15 +1182,59 @@ pub fn riders(e: EdgeIndex, path: &[Pt], plans: &HashMap<EdgeIndex, EdgeRoutingP
     out
 }
 
-/// The largest fillet a corner takes.
-const MAX_FILLET: f64 = 14.0;
+/// Radius of a line jump, in design units: the horizontal leg hops over a crossing
+/// vertical one in a half circle this big (width twice this).
+pub const JUMP_RADIUS: f64 = 0.625;
 
-/// The fillet a corner between legs of `len1` and `len2` takes: it scales with the
-/// shorter leg — a flat 8 px reads as wiry on a large, sweeping diagram, so long runs
-/// curve with up to [`MAX_FILLET`], short legs get a proportionally tighter one
-/// (down to 4 px) rather than one that swallows the whole leg.
-pub fn fillet(len1: f64, len2: f64) -> f64 {
-    (len1.min(len2) * 0.28).clamp(4.0, MAX_FILLET).min(len1 / 2.0).min(len2 / 2.0)
+/// The largest radius a corner takes.
+const MAX_CORNER: f64 = 14.0;
+/// The smallest that still reads as round; a leg with no room for it has square corners.
+const MIN_CORNER: f64 = 4.0;
+
+fn dist(a: Pt, b: Pt) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+/// Whether `p` lies on the axis-aligned leg `a`-`b`.
+fn on_leg(p: Pt, a: Pt, b: Pt) -> bool {
+    let (x0, x1, y0, y1) = (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1));
+    x0 - 0.75 < p.0 && p.0 < x1 + 0.75 && y0 - 0.75 < p.1 && p.1 < y1 + 0.75
+}
+
+/// The radius of each inner corner of `points`: one for the whole line, the largest that
+/// every corner can take, and 0 where a corner is square (docs section 430). A corner
+/// takes at most half of each leg beside it, ends 1 px short of the hop of radius `hop`
+/// at any of `crossings` on them, and does not reach a tee of `tees`: a curve there
+/// would leave the junction dot beside the line.
+pub fn corner_radii(points: &[Pt], tees: &[Pt], crossings: &[Pt], hop: f64) -> Vec<f64> {
+    let rooms: Vec<f64> = points
+        .windows(3)
+        .map(|w| {
+            let near = |p: &&Pt| on_leg(**p, w[0], w[1]) || on_leg(**p, w[1], w[2]);
+            let hops = crossings.iter().filter(near).map(|&c| dist(c, w[1]) - hop - 1.0);
+            let dots = tees.iter().filter(near).map(|&t| dist(t, w[1]));
+            hops.chain(dots).fold((dist(w[0], w[1]).min(dist(w[1], w[2])) / 2.0).min(MAX_CORNER), f64::min)
+        })
+        .collect();
+    let round = |r: f64| r > MIN_CORNER - 1e-6;
+    let common = rooms.iter().copied().filter(|&r| round(r)).fold(MAX_CORNER, f64::min);
+    rooms.into_iter().map(|r| if round(r) { common } else { 0.0 }).collect()
+}
+
+/// The crossings of line `k` of `paths` with the others that have room for a hop of radius
+/// `hop`: clear of the ends, and of the smallest corner at each bend, of every line through
+/// the point, so no hop sits on a bend, its own or that of a line it runs along (docs
+/// section 430).
+pub fn hop_points(k: usize, paths: &[(EdgeIndex, &[Pt])], hop: f64) -> Vec<Pt> {
+    let clear = |c: Pt, line: &[Pt]| {
+        !line.windows(2).any(|w| on_leg(c, w[0], w[1]))
+            || line.iter().enumerate().all(|(i, &p)| {
+                let bend = if i == 0 || i == line.len() - 1 { 0.0 } else { MIN_CORNER };
+                dist(c, p) > hop + 1.0 + bend - 1e-6
+            })
+    };
+    let others = paths.iter().enumerate().filter(|(o, _)| *o != k);
+    others.flat_map(|(_, (_, other))| crate::polish::crossing_points(paths[k].1, other)).filter(|&c| paths.iter().all(|(_, l)| clear(c, l))).collect()
 }
 
 #[cfg(test)]

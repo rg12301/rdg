@@ -42,7 +42,7 @@
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e4" data-edge="e4" data-from="payments" data-to="bus" tabindex="0" aria-label="payments-service to order-events: emit" data-style="Async / event">
       <title>payments-service → order-events: emit</title>
-      <path d="M 320.0 570.0 L 254.0 570.0 Q 240.0 570.0 240.0 584.0 L 240.0 820.0 Q 240.0 825.0 245.0 825.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="0.2" class="rdg-flow" style="--o:0.2;--p:10"/>
+      <path d="M 320.0 570.0 L 249.0 570.0 Q 240.0 570.0 240.0 579.0 L 240.0 816.0 Q 240.0 825.0 249.0 825.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.8" class="rdg-flow" style="--o:9.8;--p:10"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e5" data-edge="e5" data-from="inventory" data-to="bus" tabindex="0" aria-label="inventory-service to order-events: emit" data-style="Async / event">
       <title>inventory-service → order-events: emit</title>

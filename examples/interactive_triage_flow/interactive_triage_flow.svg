@@ -25,7 +25,7 @@
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e4" data-edge="e4" data-from="attach" data-to="close" tabindex="0" aria-label="Attach to open incident to Close incident">
       <title>Attach to open incident → Close incident</title>
-      <path d="M 718.0 494.0 L 740.3 494.0 Q 749.0 494.0 749.0 502.7 L 749.0 1307.0 Q 749.0 1321.0 735.0 1321.0 L 671.0 1321.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 718.0 494.0 L 735.0 494.0 Q 749.0 494.0 749.0 508.0 L 749.0 1307.0 Q 749.0 1321.0 735.0 1321.0 L 671.0 1321.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e5" data-edge="e5" data-from="classify" data-to="sev" tabindex="0" aria-label="Classify severity to Severity?">
       <title>Classify severity → Severity?</title>
@@ -58,11 +58,11 @@
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e12" data-edge="e12" data-from="escalate" data-to="ack" tabindex="0" aria-label="Escalate to secondary to Acknowledged in 5 min?: repage">
       <title>Escalate to secondary → Acknowledged in 5 min?: repage</title>
-      <path d="M 94.0 996.0 L 58.7 996.0 Q 45.0 996.0 45.0 982.3 L 45.0 869.7 Q 45.0 863.0 51.7 863.0 L 69.0 863.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 94.0 996.0 L 57.0 996.0 Q 45.0 996.0 45.0 984.0 L 45.0 875.0 Q 45.0 863.0 57.0 863.0 L 69.0 863.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e13" data-edge="e13" data-from="ack" data-to="mitigate" tabindex="0" aria-label="Acknowledged in 5 min? to Mitigate: yes">
       <title>Acknowledged in 5 min? → Mitigate: yes</title>
-      <path d="M 299.0 863.0 L 317.0 863.0 Q 324.0 863.0 324.0 870.0 L 324.0 1082.0 Q 324.0 1094.0 336.0 1094.0 L 337.0 1094.0 A 5.0 5.0 0 0 1 347.0 1094.0 L 392.0 1094.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 299.0 863.0 L 312.0 863.0 Q 324.0 863.0 324.0 875.0 L 324.0 1082.0 Q 324.0 1094.0 336.0 1094.0 L 337.0 1094.0 A 5.0 5.0 0 0 1 347.0 1094.0 L 392.0 1094.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e14" data-edge="e14" data-from="bridge" data-to="status" tabindex="0" aria-label="Open incident bridge to Post status update">
       <title>Open incident bridge → Post status update</title>
@@ -78,7 +78,7 @@
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e17" data-edge="e17" data-from="resolved" data-to="status" tabindex="0" aria-label="Resolved? to Post status update: no, every 30 min">
       <title>Resolved? → Post status update: no, every 30 min</title>
-      <path d="M 367.0 1212.0 L 349.0 1212.0 Q 342.0 1212.0 342.0 1205.0 L 342.0 1004.4 Q 342.0 996.0 350.4 996.0 L 372.0 996.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 367.0 1212.0 L 354.5 1212.0 Q 342.0 1212.0 342.0 1199.5 L 342.0 1008.5 Q 342.0 996.0 354.5 996.0 L 372.0 996.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-eb8f0bb2-e18" data-edge="e18" data-from="resolved" data-to="postmortem" tabindex="0" aria-label="Resolved? to Schedule postmortem: yes, SEV-1/2">
       <title>Resolved? → Schedule postmortem: yes, SEV-1/2</title>

@@ -5,7 +5,7 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">E-Commerce Order Schema</text>
   <path d="M 327.0 181.0 L 327.0 234.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
-  <path d="M 242.0 132.0 L 224.0 132.0 Q 217.0 132.0 217.0 139.0 L 217.0 354.0 Q 217.0 368.0 231.0 368.0 L 283.4 368.0 Q 291.0 368.0 291.0 375.6 L 291.0 395.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
+  <path d="M 242.0 132.0 L 229.5 132.0 Q 217.0 132.0 217.0 144.5 L 217.0 355.5 Q 217.0 368.0 229.5 368.0 L 278.5 368.0 Q 291.0 368.0 291.0 380.5 L 291.0 395.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
   <path d="M 327.0 342.0 L 327.0 395.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
   <path d="M 248.0 521.0 L 248.0 622.0 Q 248.0 636.0 234.0 636.0 L 194.0 636.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
   <path d="M 109.0 342.0 L 109.0 577.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-er-many-0)" marker-start="url(#marker-er-mand-one-1)"/>
