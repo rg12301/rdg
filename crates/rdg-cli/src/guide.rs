@@ -720,7 +720,8 @@ steps at half; play advances every 1.6 s and stops at the last step; Esc or a ba
 click goes back; clicking a badge jumps to its step.
 Flow is motion, so `true` leaves it off: `interactive: {flow: true}` (with or without the
 others) marches the dashes of every dashed arrow towards its head, by CSS alone (so also
-in <img>), still under reduced motion, and adds flowAnimation=1 to those edges in the
+in <img>), still under reduced motion; with highlight or steps only the lit arrows move
+while something is lit. It adds flowAnimation=1 to those edges in the
 .drawio. Off, the output is unchanged. Otherwise the .drawio and sequence diagrams stay
 static.
 

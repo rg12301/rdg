@@ -52,7 +52,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     arrow (async, error, …) from its source to its head, by CSS alone, so it plays in
     `<img>` and GitHub READMEs too, and stops under reduced motion; the .drawio gets
     `flowAnimation=1` on the same edges. Motion is opt-in: `interactive: true` leaves it
-    off; docs section 302.
+    off. While something is highlighted only the lit arrows move, dashes and waves alike;
+    docs section 302.
   - *Step playback*: on a numbered diagram, `interactive: true` (or `{steps: true}`) lets
     a reader play the arrows as a story: a small control the script draws in a free corner
     of the canvas (previous, play/pause, next, "2/7", an icon that sets the arrows moving,

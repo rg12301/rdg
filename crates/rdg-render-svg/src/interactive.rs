@@ -121,13 +121,16 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     if flow {
         css.push_str(FLOW);
+        if highlight {
+            css.push_str(FLOW_LIT);
+        }
+        if highlight || steps {
+            css.push_str("#@@.rdg-still .rdg-flow{animation:none}");
+        }
     }
     if steps {
         css.push_str(&format!("#@@{{--rdg-cbg:{bg};--rdg-cline:{};--rdg-cbtn:{};--rdg-ctxt:{}}}", theme.text.muted, theme.badge.fill, theme.text.primary));
         css.push_str(STEPS_STYLE);
-        if flow {
-            css.push_str("#@@.rdg-still .rdg-flow{animation:none}");
-        }
         // Highlight's style already eases the same opacities.
         if !highlight {
             css.push_str(STEPS_EASE);
@@ -135,7 +138,8 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     let style = format!("<style>{}</style>", css.replace("@@", root));
     w.write_event(Event::Text(BytesText::from_escaped(style)))?;
-    let js: String = [(highlight, SCRIPT.concat()), (steps, STEPS_SCRIPT.replace("%flow%", if flow { "1" } else { "0" }))].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
+    let steps_js = STEPS_SCRIPT.concat().replace("%flow%", if flow { "1" } else { "0" });
+    let js: String = [(highlight, SCRIPT.concat()), (highlight && flow && !steps, format!("{ARROWS}{MARCH}")), (steps, steps_js)].iter().filter(|(on, _)| *on).map(|(_, body)| format!("{OPEN}{body}{CLOSE}")).collect();
     if !js.is_empty() {
         let script = format!("<script><![CDATA[{}]]></script>", js.replace("@@", root));
         w.write_event(Event::Text(BytesText::from_escaped(script)))?;
@@ -214,7 +218,30 @@ const FLOW: &str = "\
 @media (prefers-reduced-motion:no-preference){#@@ .rdg-flow{animation:@@-flow .8s linear infinite}}\
 @keyframes @@-flow{from{stroke-dashoffset:calc(var(--o,0)*1px)}to{stroke-dashoffset:calc((var(--o,0) - var(--p))*1px)}}";
 
-// Both scripts run inside this: the root, then helpers to select, make an element, and
+// Without the script an arrow that hovering fades stops where it is.
+const FLOW_LIT: &str = "#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,:focus)) .rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}";
+
+// The arrows' animation wherever there is a script (docs section 303): the style's march
+// cannot reach a raised copy, and cannot tell a lit arrow from a faded one. `U` is every
+// stroke: its path, group, drawn `d` and dash offset, direction (`v`, -1 when only its start
+// has a head), dash period (`q`), own clock (`t`) and wave height (`a`). While anything is lit
+// (`rdg-focus`, `rdg-step`) only the lit strokes move. A faded stroke's dashes stop where
+// they are, and later run half as fast again until they are back in step with the common
+// clock `clk`, so nothing jumps; its wave dies down to the drawn line and grows again.
+const ARROWS: &str = "\
+var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',raf=0,last=0,clk=0,\
+U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,o=p.getAttribute('stroke-dashoffset');return{p:p,g:g,d:p.getAttribute('d'),o:o,t:0,a:0,v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
+q:(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/).reduce((a,b)=>a+(+b||0),0)}});\
+function tick(t){raf=requestAnimationFrame(tick);t=Math.round(t);var D=Math.min(100,t-last),has=c=>R.classList.contains('rdg-'+c),s=has('step'),f=has('focus');if(D<30)return;last=t;\
+U.forEach(u=>{var k=u.p.classList,l=s?k.contains('rdg-now'):!f||k.contains('rdg-on')||u.g.classList.contains('rdg-on'),a;\
+if(now=='waves'){a=Math.max(0,Math.min(1,u.a+(l?D/300:-D/150)));if(a||u.a)u.p.setAttribute('d',a?bend(u,(clk+D)/900%1,a):u.d);u.a=a}\
+else if(u.q&&l){u.t+=D+Math.min(D>>1,(clk-u.t)%800);u.p.setAttribute('stroke-dashoffset',((u.o||0)-u.v*u.q*(u.t%800/800)).toFixed(2))}});clk+=D}\
+function move(m){if(m==now)return;now=m;cancelAnimationFrame(raf);clk=0;U.forEach(u=>{u.t=u.a=0;u.p.setAttribute('d',u.d);if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off'){last=0;raf=requestAnimationFrame(tick)}}\
+R.classList.add('rdg-still');";
+// With highlight and flow but no step control, the dashes march unless motion is unwanted.
+const MARCH: &str = "var run=()=>move(RM.matches?'off':'dashes');RM.addEventListener('change',run);run()";
+
+// Each script runs inside this: the root, then helpers to select, make an element, and
 // find the legend rows that describe any of a list of lit items.
 const OPEN: &str = "\
 (function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('@@');if(!R)return;\
@@ -398,7 +425,7 @@ const STEPS_EASE: &str = "\
 // then the bottom edge (a tall diagram opens at its top): prev, play/pause, next, "k/n", the arrows'
 // animation and a power icon. It is 20 px high on the screen however the diagram is scaled,
 // 28 for a finger, and is dragged by any part of it (`g` the press, `gone` once it moved 4 px,
-// which takes the click back; `put` keeps it in the picture). The arrows (`U`) stand, march
+// which takes the click back; `put` keeps it in the picture). The arrows (ARROWS) stand, march
 // their dashes or wave (`bend`: the drawn path sampled every 3 px, `s`, and moved sideways by a
 // travelling sine that dies out at the ends and at bends). Switched off, the picture is as
 // drawn without effects: the root is `rdg-off`, by which the highlight picks nothing; tab
@@ -409,7 +436,7 @@ const STEPS_EASE: &str = "\
 // clicks and pins from the highlight; entering or leaving clears the highlight's state through the
 // events it already answers (Esc, pointer leaving), sent untrusted so these listeners let
 // them pass.
-const STEPS_SCRIPT: &str = "\
+const STEPS_SCRIPT: &[&str] = &["\
 var O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N=Object.create(null),I={},\
 PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),tips=A('title').filter(x=>x.parentNode!=R).map(x=>[x,x.parentNode]),tabs=A('[tabindex]'),off=false,\
 C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
@@ -427,15 +454,13 @@ function fit(f,e,low){var s=z*f;cw=w*s;ch=20*s;m=e*z;var y=low?VH-ch-m:m,l=[[VW-
 at=fit(1,8)||fit(1,4)||fit(.8,4)||fit(.65,4)||fit(1,8,1)||[VW-cw-m,m,z];\
 function put(x,y){var s=at[2],c=(v,a,b)=>Math.max(a,Math.min(b,v));at[0]=c(x,2-(off?w-20:0)*s,VW-w*s-2);at[1]=c(y,2,VH-20*s-2);C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+s+')')}\
 put(at[0],at[1]);\
-var U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,o=p.getAttribute('stroke-dashoffset');return{p:p,d:p.getAttribute('d'),o:o,v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
-q:(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/).reduce((a,b)=>a+(+b||0),0)}}),modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'waves'),mode=%flow%&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'dashes':'off',now='off',raf=0,last=0;\
-function bend(u,f){if(!u.s){var p=u.p,L=p.getTotalLength(),c=Math.max(2,Math.ceil(L/3)),h=L/c,i,l=[],Z=Math.sqrt(Math.max(1,z)),at=i=>l[Math.max(0,Math.min(c,i))],\
+", ARROWS, "\
+var modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'waves'),mode=%flow%&&modes[2]?'dashes':'off';\
+function bend(u,f,m){if(!u.s){var p=u.p,L=p.getTotalLength(),c=Math.max(2,Math.ceil(L/3)),h=L/c,i,l=[],Z=Math.sqrt(Math.max(1,z)),at=i=>l[Math.max(0,Math.min(c,i))],\
 dir=(i,j)=>{var a=at(i),b=at(j),x=b.x-a.x,y=b.y-a.y,n=Math.hypot(x,y)||1;return[x/n,y/n]},e=i=>Math.max(0,Math.min(1,(h*i-6)/14,(L-h*i-9)/14));for(i=0;i<=c;i++)l.push(p.getPointAtLength(h*i));\
 u.s=l.map((t,i)=>{var n=dir(i-1,i+1),a=dir(i-6,i),b=dir(i,i+6),k=i&&i<c?Math.max(0,a[0]*b[0]+a[1]*b[1]):0,w=2.2*Z*k*e(i);return[t.x,t.y,-n[1]*w,n[0]*w,h*i*u.v/(30*Z)]})}\
-return'M'+u.s.map(t=>{var a=Math.sin((t[4]-f)*2*Math.PI);return(t[0]+t[2]*a).toFixed(1)+' '+(t[1]+t[3]*a).toFixed(1)}).join('L')}\
-function tick(t){raf=requestAnimationFrame(tick);if(t-last<30)return;last=t;U.forEach(u=>{if(now=='waves')u.p.setAttribute('d',bend(u,t/900%1));else if(u.q)u.p.setAttribute('stroke-dashoffset',(u.o||0)-u.v*u.q*(t/800%1))})}\
-function move(){var m=off?'off':mode;if(m==now)return;now=m;cancelAnimationFrame(raf);U.forEach(u=>{u.p.setAttribute('d',u.d);if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off')raf=requestAnimationFrame(tick)}\
-R.classList.add('rdg-still');\
+return'M'+u.s.map(t=>{var a=m*Math.sin((t[4]-f)*2*Math.PI);return(t[0]+t[2]*a).toFixed(1)+' '+(t[1]+t[3]*a).toFixed(1)}).join('L')}\
+RM.addEventListener('change',()=>paint());\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\
 X=[].concat(...ns.map(i=>N[i]||[]));Q=A('.rdg-note').filter(x=>x.dataset.after in L);\
@@ -448,11 +473,11 @@ function turn(){off=!off;stop();set(0);calm();R.classList.toggle('rdg-off',off);
 function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k)calm();\
 k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past','rdg-up'));M=[];T.textContent='';R.classList.toggle('rdg-step',k>0);\
 if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[e]=R.querySelector('.rdg-edge[data-edge=\"'+e+'\"]');light(past,'rdg-past');light(now,'rdg-now')}paint()}\
-function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');pill.setAttribute('x',off?w-20:0);pill.setAttribute('width',off?20:w);move();\
-ba.setAttribute('aria-label','Arrow animation: '+mode);ba.setAttribute('aria-pressed',mode!='off');tap.textContent='Arrow animation: '+mode;\
-ba.P.setAttribute('d',{off:'M4 12h15',dashes:'M3 12h2.5M9 12h2.5M15 12h4',waves:'M2.5 12q2.2-7 4.4 0t4.4 0t4.4 0h3.5'}[mode]+'M15.5 8l4 4-4 4');bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
+function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');pill.setAttribute('x',off?w-20:0);pill.setAttribute('width',off?20:w);var an=RM.matches?'off':mode;move(off?'off':an);\
+tap.textContent='Arrow animation: '+an+(RM.matches?' (reduced motion)':'');ba.setAttribute('aria-label',tap.textContent);ba.setAttribute('aria-pressed',an!='off');ba.setAttribute('aria-disabled',RM.matches);\
+ba.P.setAttribute('d',{off:'M4 12h15',dashes:'M3 12h2.5M9 12h2.5M15 12h4',waves:'M2.5 12q2.2-7 4.4 0t4.4 0t4.4 0h3.5'}[an]+'M15.5 8l4 4-4 4');bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
 function stop(){clearInterval(t);t=null}\
-function act(b){if(b==bs)return turn();if(b==ba){mode=modes[(modes.indexOf(mode)+1)%modes.length];return paint()}if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
+function act(b){if(b==bs)return turn();if(b.getAttribute('aria-disabled')=='true')return;if(b==ba){mode=modes[(modes.indexOf(mode)+1)%modes.length];return paint()}if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
 var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()},g=null,gone=false;\
 R.addEventListener('pointerdown',v=>{gone=false;g=C.contains(v.target)&&!v.button?[v.clientX,v.clientY,at[0],at[1]]:null},true);\
 document.addEventListener('pointermove',v=>{if(!g)return;var x=v.clientX-g[0],y=v.clientY-g[1],c=R.getScreenCTM();if(!gone){if(Math.hypot(x,y)<4)return;gone=true;C.classList.add('rdg-drag');try{C.setPointerCapture(v.pointerId)}catch(e){}}put(g[2]+x/c.a,g[3]+y/c.d)});\
@@ -469,4 +494,4 @@ if(b&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation();act(
 else if(off)return;\
 else if(f!=null){v.preventDefault();v.stopImmediatePropagation();stop();set(f)}\
 else if(k&&K=='Escape'){v.stopImmediatePropagation();stop();set(0)}\
-else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()";
+else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()"];

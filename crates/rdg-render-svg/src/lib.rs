@@ -1626,6 +1626,12 @@ edges:
         // Flow alone: the root id, the style and the same strokes; no layers, no script.
         let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{flow: true}}\n{yaml}")).unwrap(), "light");
         assert!(alone.contains(&format!("id=\"{id}\"")) && alone.contains("@keyframes") && !alone.contains("<script") && !alone.contains("class=\"rdg\"") && !alone.contains("rdg-edges") && !alone.contains("tabindex"), "{alone}");
+        // With highlight the script moves the dashes, those of the lit arrows only, and the
+        // style's own march stands down; without the script a faded arrow's march is paused.
+        let still = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true}}\n{yaml}")).unwrap(), "light");
+        for part in ["function tick(", ".rdg-still .rdg-flow{animation:none}", ".rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}"] {
+            assert_eq!([&both, &alone, &still].map(|svg| svg.matches(part).count()), [1, 0, 0], "{part}: {both}");
+        }
         let d_of = |svg: &str| {
             let mut v: Vec<String> = elements(svg).into_iter().filter(|(_, a)| a.get("class").is_some_and(|c| c == "rdg-flow")).map(|(_, a)| a["d"].clone()).collect();
             v.sort();
@@ -1669,6 +1675,7 @@ edges:
         // The arrows start still, and marching where the file has flow; the script then moves them.
         let flow = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true, flow: true}}\n{STEPS_YAML}")).unwrap(), "light");
         assert!(alone.contains("mode=0&&") && !alone.contains("%flow%") && flow.contains("mode=1&&") && flow.contains(".rdg-still .rdg-flow{animation:none}"), "{flow}");
+        assert_eq!((alone.matches("function tick(").count(), flow.matches("function tick(").count()), (1, 1), "one animator");
         // The control's switch: highlight looks for items only while it is on.
         assert!(alone.contains("setAttribute('role','switch')") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
     }

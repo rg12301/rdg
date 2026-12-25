@@ -6283,6 +6283,16 @@ and highlight off, the file carries only what flow needs: the root `id`, the sty
 per-stroke properties; no layers, no `class="rdg"`, no script. A legend's sample line stays
 still.
 
+**Only lit arrows move.** With `highlight` or the step control in the file, its script moves
+the dashes and the style's march stands down (`rdg-still`): the style cannot reach a raised
+copy, so the arrow pointed at stood still while the faded ones went on. While anything is lit
+(a hover, a pin, a held node, a legend row, a group, the current step) only the lit strokes
+move; faded ones, and in step playback the half-faded earlier steps, stand. Dashes stop where
+they are. When the light goes out they start from there and run half as fast again until
+they are in step with the others, at most 1.6 s, so no pattern jumps. A wave (section 303)
+dies down to the drawn line in 150 ms, as the arrow fades, and grows back in 300 ms. With
+highlight on but the script stripped, hovering pauses the march of the arrows it fades.
+
 **draw.io.** With flow on, every dashed edge cell of the .drawio gets `flowAnimation=1;`,
 which the draw.io viewer, lightbox and its SVG export animate (from the cell's source to its
 target). A dashed stroke cell that section 62 writes from its far end to land its dashes is
@@ -6290,8 +6300,8 @@ written in the arrow's own direction instead, so it flows the right way. With fl
 .drawio is byte-identical to before.
 
 Measured: with every effect off all 108 bundled outputs are byte-identical. Flow adds 218
-bytes of style and about 25 bytes per dashed stroke (fan services: +436 bytes on top of
-highlight and tooltips; +469 alone).
+bytes of style and about 25 bytes per dashed stroke (fan services: +469 alone). On top of
+highlight and tooltips it also brings the script that moves only the lit arrows (+2,568).
 
 Tests: `interactive_flow_marches_every_dashed_stroke_towards_its_head` (rdg-render-svg),
 `flow_marks_exactly_the_dashed_edges_and_nothing_else_changes` (rdg-render-drawio),
@@ -6354,8 +6364,8 @@ its one icon. A reload puts it back.
 one: a plain grey arrow (off), a dashed one (`dashes`, section 302's march, only where some
 arrow is dashed) and a wavy one (`waves`). It starts at `dashes` where the file has `flow`
 on and the reader has not asked for reduced motion, else at off; a click is the reader's own
-wish and plays under reduced motion too. While the control is there the script moves the
-dashes, not the style (`rdg-still`).
+wish. Under `prefers-reduced-motion: reduce` nothing moves: the icon is dimmed and does
+nothing.
 
 *Waves* run along every arrow, solid ones too, from source to head, so they show direction
 where dashes cannot: the drawn path is sampled every 3 px and moved sideways by a sine 2.2 px
@@ -6404,8 +6414,8 @@ Sequence diagrams always have steps: their messages (section 304).
 `interactive`. Measured: with every effect off all 108 bundled outputs are byte-identical,
 and of the existing interactive examples only `interactive_fan_services` (numbered)
 changes, by the steps style and script and its `data-steps`. On top of highlight and
-tooltips, steps add 1,717 bytes of style, 9,003 bytes of script and the `data-steps`
-attribute (CI pipeline: 17 steps, +10,775 bytes; fan services: +10,743).
+tooltips, steps add 1,717 bytes of style, 9,540 bytes of script and the `data-steps`
+attribute (CI pipeline: 17 steps, +11,312 bytes; fan services: +11,280).
 
 Tests: `interactive_steps_play_the_badges_in_reading_order`,
 `interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
@@ -6478,8 +6488,8 @@ receiver like other dashed arrows (`class="rdg-flow"`, `--p`; a message has no a
 phase, so no `--o`); lifelines stay still. In the .drawio every dashed message cell gets
 `flowAnimation=1;` and nothing else changes.
 
-**Bytes.** On minus off, `interactive: true`: checkout +30,096 (27 messages, 9
-participants), login +28,039, OAuth +23,671 (style about 3.0 KB and scripts about 14.2 KB
+**Bytes.** On minus off, `interactive: true`: checkout +30,633 (27 messages, 9
+participants), login +28,576, OAuth +24,208 (style about 3.0 KB and scripts about 14.8 KB
 of that, the rest the wrappers); flow alone adds 781, 531 and 467.
 
 Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,
