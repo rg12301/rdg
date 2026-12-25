@@ -9374,3 +9374,75 @@ Only the table in the script (`chain`) changes, so only interactive files with s
 with every effect off all outputs are byte-identical.
 
 Test: `interactive_a_streak_is_three_layers_that_stack_to_a_strong_head` (rdg-render-svg).
+
+## 506. Colour logos carry their path data at two decimals (2026-12-25)
+
+Since section 501 the icon drawings are the largest part of an SVG: 36 % of the bytes of the
+100 bundled drawings and over half of the gzipped ones. Nearly all of that is the 134
+full-colour logos, whose path data the devicon files write to three decimals: 1/128,000 of
+the logo's width, on a logo drawn 28 to 40 px wide.
+
+The build script of `rdg-icons` now embeds a copy of each file with its path data at two
+decimals. The files in `assets/color` stay as they came, and adding a logo is still adding
+the file. SVG and draw.io both get the copy.
+
+**How.** Every position is rounded as an absolute position, and each command is written
+absolute or relative, whichever is shorter. The relative form starts from the rounded current
+point, so rounding never adds up along a path: no number is more than half a hundredth of a
+unit (1/25,600 of the width) from where it was. Commands keep their kind and number. A letter
+or space that is not needed is left out, except the spaces round an arc's flags, which some
+readers need. Path data that does not parse would stay as it is; no logo has any.
+
+**The picture.** No position moves by more than 0.005 of a unit, about 0.0015 px on a logo
+drawn 40 px wide, so what can change is how a rasteriser rounds the cover of a pixel on an
+edge. Three measures, each of the drawings before against after, light theme:
+- *rsvg-convert at twice the size*, all 100 plain drawings: 32 have pixels more than 5 of 255
+  levels apart, 479 pixels in all (of about a thousand million), at most 49 in one drawing,
+  none more than 15 levels apart, every one on an edge inside a logo and 332 of them in
+  python's. The interactive files give the same numbers. The old logos moved whole by 0.004
+  of a unit, their path data untouched, differ by as much (11 to 72 pixels a drawing, up to
+  13 levels, on three drawings).
+- *Chromium, software rasteriser*, four logo-heavy drawings 1,300 px wide: 0, 3, 6 and 11
+  pixels more than 5 levels apart, every one inside an icon's box, the largest 41 levels on
+  one pixel.
+- *Chromium, GPU rasteriser* (what a screen shows), eight drawings: 0 to 74 pixels more than
+  5 levels apart per drawing, up to 64 levels, and most of them not in a logo at all (109 of
+  143 on the four drawings counted): runs of 9 to 13 pixels along the straight edges of node
+  tiles that carry a logo, drawn by a `<rect>` that did not change. A quarter of full cover is
+  one sample of four, which fits a rasteriser that antialiases a pass with four samples a
+  pixel or analytically depending on the paths in it; that reading is not proven, but the same
+  file rendered twice gives no difference and the software rasteriser shows none of these
+  runs, so it is the GPU path's choice and not the logos' shapes. An edge row a quarter step
+  lighter or darker does not show at reading size (magnified crop kept with the measurements).
+
+**Measured** over the 100 bundled drawings, bytes:
+
+| | before | now | |
+|---|---|---|---|
+| plain SVG | 2,478,617 | 2,402,593 | -3.1 % |
+| plain SVG, gzip -9 | 648,597 | 601,752 | -7.2 % |
+| interactive SVG | 4,068,644 | 3,992,620 | -1.9 % |
+| interactive SVG, gzip -9 | 1,085,922 | 1,038,276 | -4.4 % |
+| .drawio | 5,671,816 | 5,506,788 | -2.9 % |
+| .drawio, gzip -9 | 896,795 | 825,679 | -7.9 % |
+| the 134 logos | 406,295 | 356,552 | -12.2 % |
+| the `rdg` binary | 5,679,248 | 5,629,712 | -0.9 % |
+
+The 37 drawings with a colour logo change, in their symbols and the symbols' ids only (an id
+is a hash of the drawing); the other 63 are byte-identical in all three outputs. The build
+script takes 0.08 s.
+
+**Left alone.**
+- One decimal would save 26 % of the logos' bytes (37 % gzipped), but it moves edges by up to
+  0.05 of a unit, ten times as far: in a prototype 112 of the 134 logos then showed differing
+  pixels when drawn 512 px wide, against 53 at two decimals.
+- Keeping coordinates that sit on an eighth of a unit at three decimals (in case logo edges
+  drawn on a grid caused the differences) cost 0.2 % and changed no pixel count: not the cause.
+- The single-colour glyphs are drawn in 24 units, not 128, where a hundredth is five times as
+  much, and they are only 27 KB of the bundled output.
+- Icons a user registers are embedded as given: their viewBox may be one unit wide.
+- Attributes other than `d` (transforms, gradients, circles) are not touched.
+
+Tests: `a_chain_of_small_relative_steps_does_not_drift`,
+`path_data_is_read_and_written_compactly`, `only_path_data_that_parses_changes`,
+`every_embedded_logo_is_its_file_with_path_data_at_two_decimals` (rdg-icons).

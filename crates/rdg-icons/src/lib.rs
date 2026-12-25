@@ -16,6 +16,10 @@ use base64::Engine as _;
 use std::collections::HashMap;
 use std::sync::{LazyLock, RwLock};
 
+/// Used by the build script; here only for its tests.
+#[cfg(test)]
+mod path_data;
+
 /// Definition of a single flat vector icon.
 #[derive(Debug, Clone)]
 pub struct IconDef {

@@ -48,6 +48,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Lighter streaks*: a streak's tail is three layers, not four, which takes about a fifth
     off the browser's main thread work while streaks run (62.4 to 49.5 ms a second on the core
     banking example); docs section 505.
+  - *Lighter logos*: full-colour logos are embedded with their path data at two decimals, not
+    three: over the bundled drawings 7 % fewer gzipped bytes in a plain SVG and 8 % in a
+    draw.io file; no edge moves by more than 0.005 of a logo's 128 units; docs section 506.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
