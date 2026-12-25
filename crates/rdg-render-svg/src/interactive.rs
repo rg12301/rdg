@@ -236,11 +236,14 @@ const FLOW_LIT: &str = "#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,
 // selector, so they also run in a raised copy, which is always lit; the root-scoped ones,
 // which a copy does not match, stop or fade what is not lit and stop what stands hidden under
 // its copy, or a raised arrow would be animated twice. `--d` is a copy's start (minus the time
-// since the mode was switched on), which the originals ignore.
+// since the mode was switched on), which the originals ignore. While arrows move (`rdg-move`)
+// their layer is kept apart from the rest (docs section 502), or a browser paints the nodes and
+// text they cross again on every frame.
 const MOVE_STYLE: &str = "\
 .@@-m{animation:@@-flow .8s linear var(--d,0s) infinite}\
 #@@ .@@-m{animation-delay:0s}\
-#@@.rdg-focus .rdg-edge:not(.rdg-on) .@@-m:not(.rdg-on),#@@.rdg-step .@@-m:not(.rdg-now),#@@ .rdg-up.@@-m,#@@ .rdg-up .@@-m{animation-play-state:paused}";
+#@@.rdg-focus .rdg-edge:not(.rdg-on) .@@-m:not(.rdg-on),#@@.rdg-step .@@-m:not(.rdg-now),#@@ .rdg-up.@@-m,#@@ .rdg-up .@@-m{animation-play-state:paused}\
+#@@.rdg-move>.rdg-edges{will-change:opacity}";
 // The layers of a streak carry the animation, not their group: a browser recalculates a value
 // it animates cheaply, and one that is inherited from an animated parent dearly. Streaks of
 // faded arrows fade out and stop. Under a raised copy the group is hidden and its layers keep
@@ -274,7 +277,7 @@ clk=()=>document.timeline.currentTime-t0,\
 sync=()=>[].concat(...U.map(u=>now=='dashes'?u.p:now=='off'?[]:Array.from(u.w.children))).map(an).filter(a=>a&&a.playState=='running').map(a=>{a.currentTime=clk();return a.ready});\
 function ride(){XS.forEach(x=>x.remove());XS=[];if(now!='off')A('.rdg-top>use,.rdg-raise>use').forEach(x=>{var e=document.getElementById(x.getAttribute('href').slice(1));if(e)U.forEach(u=>{var y=now=='dashes'?u.p:u.w,a;if(e!=u.p&&!e.contains(y)||now=='dashes'&&!u.q)return;\
 if(e==u.p&&y!=e){a=mk(x.parentNode,'use',{href:'#'+y.id});x.after(a);XS.push(a)}y.style.setProperty('--d',-clk()+'ms')})});Promise.all(sync()).then(sync,()=>{});MO.takeRecords()}\
-function move(m){if(m==now)return;now=m;if(m!='off')t0=document.timeline.currentTime;U.forEach(u=>{var p=u.p,c=p.classList;c.remove('@@-m','@@-p');if(u.y==null)p.removeAttribute('style');else p.setAttribute('style',u.y);if(u.w)u.w.remove();\
+function move(m){if(m==now)return;now=m;if(m!='off')t0=document.timeline.currentTime;R.classList.toggle('rdg-move',m!='off');U.forEach(u=>{var p=u.p,c=p.classList;c.remove('@@-m','@@-p');if(u.y==null)p.removeAttribute('style');else p.setAttribute('style',u.y);if(u.w)u.w.remove();\
 if(m=='dashes'&&u.q){if(!c.contains('rdg-flow')){p.style.setProperty('--o',p.getAttribute('stroke-dashoffset')||0);p.style.setProperty('--p',u.v*u.q)}c.add('@@-m')}});if(m=='streaks')streaks();ride()}\
 A('.rdg-top,.rdg-raise').forEach(l=>MO.observe(l,{childList:true}));R.classList.add('rdg-still');";
 // With highlight and flow but no step control, the dashes march unless motion is unwanted.

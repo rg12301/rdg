@@ -2423,6 +2423,20 @@ edges:
         }
     }
 
+    // Only the arrows' layer is kept apart, and only while arrows move: keeping more shifts how
+    // lines and edges are drawn (docs section 502).
+    #[test]
+    fn interactive_only_the_arrows_layer_is_kept_apart_while_arrows_move() {
+        let (march, lit, flow) = ("{highlight: true, flow: true}", "{highlight: true}", "{flow: true}");
+        for (fx, yaml, moves) in [("{steps: true}", STEPS_YAML, 1), (march, STEPS_YAML, 1), (march, SEQUENCE_YAML, 1), (lit, STEPS_YAML, 0), (flow, STEPS_YAML, 0)] {
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {fx}\n{yaml}")).unwrap(), "light");
+            let rule = format!("}}#{}.rdg-move>.rdg-edges{{will-change:opacity}}", elements(&svg)[0].1.get("id").map_or("", String::as_str));
+            let parts = [rule.as_str(), "will-change", "R.classList.toggle('rdg-move',m!='off')"].map(|p| svg.matches(p).count());
+            assert_eq!(parts, [moves; 3], "{fx}");
+            assert!(moves == 0 || svg.matches("<g class=\"rdg-edges\"").count() == 1, "{fx}");
+        }
+    }
+
     #[test]
     fn interactive_steps_write_nothing_when_off_or_without_steps() {
         let off = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true, tooltips: true}}\n{STEPS_YAML}")).unwrap(), "light");

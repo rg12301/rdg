@@ -9178,3 +9178,62 @@ no pixel different. Every .drawio is byte-identical.
 
 Tests: `an_icon_is_drawn_once_and_shown_by_reference`, `no_two_icon_drawings_share_an_id`,
 `a_symbols_inner_ids_take_its_id`.
+
+## 502. The arrows' layer is kept apart while arrows move (2026-12-25)
+
+The arrows cross the whole drawing, so at 60 pictures a second (section 500) a browser drew
+nodes, icons and text again under and over them each time. The page's own thread shows little of
+this; the work is in the browser's graphics process.
+
+While arrows move the root has the class `rdg-move`, and the arrows' layer, `.rdg-edges`, gets
+`will-change:opacity`. The browser then keeps that layer apart, and what lies under and over it
+as pictures that stay, and draws only the arrows again. With the arrows off, by the control or
+by reduced motion, the class is gone and the file is drawn as before.
+
+With something lit, the moving arrows are the raised copies, which are not named in the rule.
+A trace shows that only the layer of the copies is drawn again: the lit arrows with their own
+nodes, labels and badges, 4 to 9 texts where it was 76 to 153. The rest of the drawing stands.
+
+**Measured** in a headless Chromium, drawing 1,300 px wide, CPU as % of one core, page process
++ graphics process, median of five runs of 4 s: the script before section 500, section 500
+alone, and now. Another program was busy on the machine throughout, so a point is noise.
+
+| | before 500 | 500 | now |
+|---|---|---|---|
+| core banking, dashes | 2.5 + 3.0 | 4.0 + 5.7 | 4.7 + 3.2 |
+| core banking, streaks | 6.5 + 6.0 | 10.0 + 10.3 | 7.5 + 5.5 |
+| core banking, streaks, one node lit | 2.7 + 7.0 | 4.7 + 12.8 | 3.5 + 3.5 |
+| checkout sequence, dashes | 2.2 + 2.7 | 3.5 + 5.7 | 3.0 + 3.7 |
+| checkout sequence, streaks | 5.5 + 5.2 | 6.0 + 9.7 | 5.5 + 4.5 |
+| checkout sequence, streaks, one node lit | 2.5 + 5.2 | 6.5 + 11.2 | 2.7 + 3.0 |
+
+**What still differs in the picture.** What is kept apart is set on the screen's grid by itself,
+so a thin line or edge can be drawn a fraction of a pixel off while arrows move. Pixels that
+differ by more than 6 of 255 levels from the same frame without the rule, streaks stopped at
+one moment, drawing 1,300 px wide; the same page taken twice differs in none:
+
+| | every still layer kept | only the arrows' layer (now) |
+|---|---|---|
+| core banking | 2,699 | 2,404 |
+| checkout sequence | 24,012 | 1,463 |
+| data mesh | 10,285 | 9,744 |
+| ad bidding | 20,248 | 19,498 |
+
+**Why only this layer.** The first form kept every layer but the arrows' (groups, lifelines,
+nodes, labels and so on) with `will-change:transform`. It saved as much, but a sequence
+diagram's lifelines and activation bars went from crisp to soft while arrows moved. With
+the present form the pixels that differ at all are 38,000 to 74,000, where the first form had
+467,000 to 771,000. The first form also needed every new layer to be named. `will-change:transform` on the arrows' layer and the raised copies
+is worse than either: core banking's streaks took 11.6 + 9.3, against 8.1 + 6.0 for `opacity`
+on the same layers in the same run.
+
+**Memory.** The browser holds 5 to 20 layers of 6 to 11 million pixels together, the page's own
+2 million included, so roughly 25 to 45 MB while arrows move, and more on a sharper screen. The
+first form held 13.1 million for the checkout sequence, now 6.2, and 12.2 for core banking, now
+11.1; for the data mesh it held less, 6.0 against 7.4.
+
+Text smoothing on Windows, where a layer kept apart may lose the coloured kind, is untested.
+
+The rule and the class add 94 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_only_the_arrows_layer_is_kept_apart_while_arrows_move` (rdg-render-svg).

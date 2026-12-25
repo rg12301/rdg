@@ -36,6 +36,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Smaller SVGs*: each icon's drawing is written once per file and referenced wherever
     it appears: about 21 % fewer bytes over the bundled drawings, up to 47 % on icon-heavy
     ones, with the picture unchanged pixel for pixel; docs section 501.
+  - *Lighter moving arrows*: while arrows move, the browser keeps their layer apart and
+    draws only it again, not the nodes and text it crosses, which takes a third to three
+    quarters off the graphics process's work; docs section 502.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
