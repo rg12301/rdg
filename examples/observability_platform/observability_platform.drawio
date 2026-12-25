@@ -15,13 +15,13 @@
           <mxGeometry x="66" y="150" width="295" height="453" as="geometry"/>
         </mxCell>
         <mxCell id="collect" value="Collection" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="451" y="294" width="426" height="164" as="geometry"/>
+          <mxGeometry x="451" y="294" width="410" height="164" as="geometry"/>
         </mxCell>
         <mxCell id="store" value="Storage" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="1173" y="150" width="136" height="335" as="geometry"/>
         </mxCell>
         <mxCell id="consume" value="Consumption" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="833" y="555" width="574" height="152" as="geometry"/>
+          <mxGeometry x="870" y="555" width="537" height="152" as="geometry"/>
         </mxCell>
         <mxCell id="checkout" value="&lt;b&gt;checkout&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Go]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="producers">
           <mxGeometry x="55" y="307" width="76" height="84" as="geometry"/>
@@ -171,7 +171,7 @@
           <mxGeometry x="22" y="10" width="25" height="25" as="geometry"/>
         </mxCell>
         <mxCell id="grafana" value="&lt;b&gt;grafana&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="consume">
-          <mxGeometry x="470" y="48" width="72" height="72" as="geometry"/>
+          <mxGeometry x="433" y="48" width="72" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="grafana_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#2563eb;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="grafana">
           <mxGeometry x="14" y="0" width="44" height="44" as="geometry"/>
@@ -186,7 +186,7 @@
           <mxGeometry x="45" y="31" width="13" height="13" as="geometry"/>
         </mxCell>
         <mxCell id="alerting" value="&lt;b&gt;alertmanager&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="consume">
-          <mxGeometry x="77" y="48" width="104" height="72" as="geometry"/>
+          <mxGeometry x="40" y="48" width="104" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="alerting_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#059669;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="alerting">
           <mxGeometry x="30" y="0" width="44" height="44" as="geometry"/>
@@ -201,7 +201,7 @@
           <mxGeometry x="61" y="31" width="13" height="13" as="geometry"/>
         </mxCell>
         <mxCell id="oncall" value="&lt;b&gt;On-call engineer&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="consume">
-          <mxGeometry x="237" y="48" width="132" height="72" as="geometry"/>
+          <mxGeometry x="200" y="48" width="132" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="oncall_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#2563eb;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="oncall">
           <mxGeometry x="44" y="0" width="44" height="44" as="geometry"/>
@@ -284,7 +284,7 @@
           <mxGeometry x="-0.1656" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_otel_gw_metrics_db" value="remote write" style="exitX=0.68382;exitY=0.51190;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.22222;entryY=0.05556;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="otel_gw" target="metrics_db" parent="1">
-          <mxGeometry x="0.0683" y="-0.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.0228" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_otel_gw_traces_db" value="spans" style="exitX=0.50000;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.17647;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;arcSize=28.0;" edge="1" source="otel_gw" target="traces_db" parent="1">
           <mxGeometry x="-0.3089" y="-0.0" relative="1" as="geometry">
@@ -294,7 +294,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e_otel_gw_logs_db" value="log lines" style="exitX=0.66176;exitY=0.16667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.17647;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;arcSize=27.3;" edge="1" source="otel_gw" target="logs_db" parent="1">
-          <mxGeometry x="-0.4357" y="-0.0" relative="1" as="geometry">
+          <mxGeometry x="-0.5197" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1018.0" y="356.0"/>
               <mxPoint x="1018.0" y="315.0"/>

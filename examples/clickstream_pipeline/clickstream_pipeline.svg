@@ -4,7 +4,7 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Clickstream analytics pipeline</text>
-  <rect x="24.0" y="125.0" width="634.0" height="187.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24.0" y="125.0" width="601.0" height="187.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="36.0" y="144.9" font-size="11" font-weight="bold" fill="#525f73">Ingest</text>
   <rect x="723.0" y="125.0" width="392.0" height="394.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="735.0" y="144.9" font-size="11" font-weight="bold" fill="#525f73">Processing</text>
@@ -14,7 +14,7 @@
   <text x="1452.0" y="266.9" font-size="11" font-weight="bold" fill="#525f73">Serving</text>
   <path d="M 149.0 205.0 L 337.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 381.0 205.0 L 529.2 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
-  <path d="M 545.4 205.0 L 799.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5.94 3.96" marker-end="url(#marker-open-1)"/>
+  <path d="M 545.4 205.0 L 799.0 205.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5.97 3.98" marker-end="url(#marker-open-1)"/>
   <path d="M 843.0 205.0 L 1009.0 205.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 846.0 222.0 L 917.0 222.0 Q 931.0 222.0 931.0 236.0 L 931.0 363.0 Q 931.0 377.0 945.0 377.0 L 1245.0 377.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
   <path d="M 821.0 180.0 L 821.0 171.0 Q 821.0 162.0 830.0 162.0 L 1245.8 162.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-2)"/>
@@ -48,8 +48,8 @@
   <text x="243.0" y="196.8" text-anchor="middle" font-size="10" fill="#69707d">POST /events</text>
   <rect x="424.0" y="185.5" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="448.0" y="196.8" text-anchor="middle" font-size="10" fill="#c1490a">produce</text>
-  <rect x="662.0" y="197.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="686.0" y="208.5" text-anchor="middle" font-size="10" fill="#c64a0a">consume</text>
+  <rect x="633.3" y="197.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="657.3" y="208.5" text-anchor="middle" font-size="10" fill="#c64a0a">consume</text>
   <rect x="933.0" y="185.5" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="954.0" y="196.8" text-anchor="middle" font-size="10" fill="#69707d">lookup</text>
   <rect x="910.0" y="253.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>

@@ -17,7 +17,7 @@ use rdg_layout::groups::{self, Rect};
 use rdg_layout::switches::{self, Topic};
 use rdg_layout::{DesignTokens, LayoutConfig, LayoutDirection, LayoutResult};
 
-use crate::lineup::{Plans, TOL, border_gap, box_fits, crosses, defects, grow_groups, label_air, labels_keep, on_route, rect_gap, routes_of, title_texts};
+use crate::lineup::{NEAR_STRAIGHT, Plans, TOL, border_gap, box_fits, crosses, defects, grow_groups, label_air, labels_keep, on_route, rect_gap, routes_of, title_texts};
 
 /// Two lines further apart than this are two lines, not one missed.
 fn reach(tokens: &DesignTokens) -> f64 {
@@ -104,7 +104,7 @@ fn level_rows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &mut P
                 let after = neighbours(compiled, &l2, tokens);
                 // A pair pushed past the reach is not a pair levelled.
                 let parted = after.iter().any(|q| q.2.abs() > reach(tokens) && pairs.iter().any(|p| (p.0, p.1) == (q.0, q.1) && p.2.abs() <= reach(tokens)));
-                let ok = count(&after) < count(&pairs) && !parted && box_fits(compiled, layout, &l2, &row, 1, d, tokens.min_rank_gap(), tokens).is_ok() && keeps(compiled, (layout, plans), (&l2, &p2), config) && borders(&l2, &p2) <= stand;
+                let ok = count(&after) < count(&pairs) && !parted && box_fits(compiled, layout, &l2, &row, 1, d, tokens.min_rank_gap(), tokens).is_ok() && keeps(compiled, (layout, plans), (&l2, &p2), true, config) && borders(&l2, &p2) <= stand;
                 if switches::debug(Topic::Groups) {
                     eprintln!("tiers: the row of {} by {d:.0} onto a line with {}: {}", compiled.graph[n].id, compiled.graph[if n == a { b } else { a }].id, if ok { "kept" } else { "worse" });
                 }
@@ -173,8 +173,8 @@ fn row_moved(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, row
 /// Whether the drawing `after` a step takes nothing below what the one `before` had or
 /// needs: a grown group's gaps to what is not in it, the air between its moved borders and
 /// the arrows along them, its title clear of arrows, the edge labels' seats, and the
-/// review's counts.
-fn keeps(compiled: &CompiledGraph, before: (&LayoutResult, &Plans), after: (&LayoutResult, &Plans), config: &LayoutConfig) -> bool {
+/// review's counts (`slips`: the arrows a slide would make straight among them).
+pub(crate) fn keeps(compiled: &CompiledGraph, before: (&LayoutResult, &Plans), after: (&LayoutResult, &Plans), slips: bool, config: &LayoutConfig) -> bool {
     let tokens = &config.tokens;
     let tree = &compiled.group_tree;
     let (r1, r2) = (groups::group_rects(compiled, before.0, tokens), groups::group_rects(compiled, after.0, tokens));
@@ -207,7 +207,13 @@ fn keeps(compiled: &CompiledGraph, before: (&LayoutResult, &Plans), after: (&Lay
         let lane = routes1.iter().zip(&routes2).any(|(p, q)| {
             let swept = |y: f64| (a2.1 - TOL..a1.1).contains(&y) || (a1.1 + a1.3..a2.1 + a2.3 + TOL).contains(&y);
             let caught = q.pts.windows(2).any(|w| (w[0].1 - w[1].1).abs() < TOL && swept(w[0].1) && w[0].0.max(w[1].0).min(a2.0 + a2.2) - w[0].0.min(w[1].0).max(a2.0) > TOL);
-            caught || border_gap(&q.pts, a2) < border_gap(&p.pts, a1).min(crate::review::hug_band(tokens)) - TOL
+            // Nor does a side border move over one that ran beside it, inside or outside.
+            let side = |r: Rect, k: f64| r.0 + k * r.2;
+            let passed = p.pts.windows(2).zip(q.pts.windows(2)).any(|(v, w)| {
+                let upright = (w[0].0 - w[1].0).abs() < TOL && (v[0].0 - v[1].0).abs() < TOL && w[0].1.max(w[1].1).min(a2.1 + a2.3) - w[0].1.min(w[1].1).max(a2.1) > TOL;
+                upright && [0.0, 1.0].iter().any(|&k| (v[0].0 - side(a1, k)) * (w[0].0 - side(a2, k)) < 0.0)
+            });
+            caught || passed || border_gap(&q.pts, a2) < border_gap(&p.pts, a1).min(crate::review::hug_band(tokens)) - TOL
         });
         let titled = t1[g].zip(t2[g]).is_some_and(|(z1, z2)| routes1.iter().zip(&routes2).any(|(p, q)| crosses(&q.pts, z2) && !crosses(&p.pts, z1)));
         if beside_group || beside_node || lane || titled {
@@ -218,7 +224,7 @@ fn keeps(compiled: &CompiledGraph, before: (&LayoutResult, &Plans), after: (&Lay
         }
     }
     let (was, now) = (defects(compiled, before.0, before.1, tokens), defects(compiled, after.0, after.1, tokens));
-    now.0.iter().zip(&was.0).all(|(a, b)| a <= b)
+    now.0.iter().zip(&was.0).enumerate().all(|(k, (a, b))| a <= b || (!slips && k == NEAR_STRAIGHT))
         && now.1 <= was.1 + 1e-6
         && labels_keep(&label_air(compiled, before.0, before.1, tokens), &label_air(compiled, after.0, after.1, tokens), tokens)
 }
@@ -258,7 +264,7 @@ fn level_borders(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &Pl
                     let mut fixed = rects.clone();
                     fixed[g] = Some(grown);
                     let l2 = LayoutResult { fixed_group_rects: Some(fixed), ..layout.clone() };
-                    let ok = keeps(compiled, (layout, plans), (&l2, plans), config);
+                    let ok = keeps(compiled, (layout, plans), (&l2, plans), true, config);
                     if switches::debug(Topic::Groups) {
                         eprintln!("tiers: the {side} of {} grows {d:.0} to the line of {}: {}", compiled.groups[g].id, compiled.groups[h].id, if ok { "kept" } else { "worse" });
                     }

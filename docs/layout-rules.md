@@ -10782,3 +10782,39 @@ it. The bundled donut's labels all stay outside.
 
 Tests: `a_label_inside_its_slice_stands_in_the_middle_of_the_width_there` (rdg-chart).
 Example: `pie_incident_causes`.
+
+## 448. A group's members stand centred between its sides (2026-12-25)
+
+In `docs/lld` the cards of `rdg-layout` stood 84 px from the group's left border and 32 px
+from its right one, with nothing on the left but an arrow passing through. In `deep_nesting`
+the two regions hold the same things, yet AZ eu-1b stood 12 px and AZ us-1b 26 px off the
+middle of its region. The layout sets room aside left of a group's content before the arrows
+are final, for a lane or for an arrow that comes in past the end of the title. Later passes
+move the arrow and leave the room.
+
+A last pass on the chosen drawing (`sides.rs`, after section 442's), inner groups first:
+
+- **Borders.** Where the sides differ by more than 8 px, the border on the wider side moves
+  in, all the way if it can, else as far as it can. No node or arrow moves.
+- **A nested group alone in its row** slides, with all in it, to the middle of the group
+  round it, when its arrows leave by a side face and only get longer or shorter. A straight
+  arrow is never bent for it.
+
+An arrow, a self-loop, a label or the title that uses the wider side keeps its room. A border
+in one line with a sibling's stays, and so do section 442's shared lines. No count of the
+review may rise, except that a slide does not count "nearly straight" arrows.
+
+Groups uneven by more than 8 px, of 172: light 73 to 40, mono-light 74 to 40, classic 54 to
+4; summed, 2,607 to 1,215 px, 2,899 to 1,216 and 1,633 to 97. Crossings, bends and close
+pairs are the same; arrows are 24 px longer in all in light and mono-light. Seven canvases
+get narrower in light (`edge_cdn_delivery` 1204 to 1098) and none grows. No titles bet flips.
+
+Limits: most groups left have an arrow, a label or the title in the way. In `custom_style`
+the SQL arrow runs down the wide side. A nested group fed straight from above stays off the
+middle (`k8s_deployment`'s data namespace, 92 px).
+
+Tests: `a_groups_member_stands_centred_when_nothing_uses_the_wider_side`,
+`a_groups_border_keeps_off_an_arrow_that_runs_down_its_wider_side`,
+`a_groups_border_brings_its_title_onto_no_arrow_from_above`,
+`a_nested_group_alone_in_its_row_stands_in_the_middle_of_the_group_round_it`
+(rdg-render-core). Example: `lld`, `deep_nesting`.

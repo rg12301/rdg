@@ -220,6 +220,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     on its right and 28 px on its left; it now has 16 and 18. An inside label is centred
     in the room its slice has at that height, and a label that fits there no longer needs
     a leader ("Capacity 12%" in the classic theme); docs section 446.
+  - *A group's members stand centred between its sides*: empty room that nothing uses on
+    one side of a group is taken away, and a nested group alone in its row stands in the
+    middle, so mirrored halves match. Room an arrow, a label or the title needs stays. It
+    shows in `docs/lld`, `deep_nesting` and most large drawings; docs section 448.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

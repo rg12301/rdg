@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1969" height="1417" viewBox="0 0 1969 1417" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1944" height="1417" viewBox="0 0 1944 1417" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#7c3aed" stroke="#7c3aed" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-arrow-2" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-open-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#ea580c" stroke-width="1.3" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Lakehouse data platform</text>
   <rect x="35.0" y="108.0" width="188.0" height="728.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="47.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Sources</text>
-  <rect x="288.0" y="296.0" width="394.0" height="438.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="288.0" y="296.0" width="351.0" height="438.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="300.0" y="315.9" font-size="11" font-weight="bold" fill="#525f73">Ingestion</text>
-  <rect x="746.0" y="560.0" width="770.0" height="574.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="746.0" y="560.0" width="754.0" height="574.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="758.0" y="579.9" font-size="11" font-weight="bold" fill="#525f73">Lakehouse</text>
   <rect x="785.0" y="615.0" width="152.0" height="335.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="797.0" y="634.9" font-size="11" font-weight="bold" fill="#525f73">Bronze (raw)</text>
@@ -18,7 +18,7 @@
   <text x="1239.0" y="745.9" font-size="11" font-weight="bold" fill="#525f73">Gold (marts)</text>
   <rect x="47.0" y="900.0" width="176.0" height="489.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="59.0" y="919.9" font-size="11" font-weight="bold" fill="#525f73">Compute &amp; orchestration</text>
-  <rect x="1581.0" y="655.0" width="364.0" height="285.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="1581.0" y="655.0" width="339.0" height="285.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1593.0" y="674.9" font-size="11" font-weight="bold" fill="#525f73">Serving</text>
   <path d="M 147.4 188.0 L 362.0 188.0 Q 376.0 188.0 376.0 202.0 L 376.0 344.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-0)"/>
   <path d="M 398.0 369.0 L 485.0 369.0 Q 499.0 369.0 499.0 383.0 L 499.0 407.0 Q 499.0 421.0 513.0 421.0 L 550.2 421.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-1)"/>
@@ -81,8 +81,8 @@
   <text x="129.0" y="701.8" text-anchor="middle" font-size="10" fill="#69707d">nightly export</text>
   <rect x="195.7" y="460.2" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="207.7" y="471.5" text-anchor="middle" font-size="10" fill="#69707d">CSV</text>
-  <rect x="624.0" y="680.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
-  <text x="645.0" y="691.5" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
+  <rect x="642.9" y="680.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="663.9" y="691.5" text-anchor="middle" font-size="10" fill="#7c3aed">stream</text>
   <rect x="441.0" y="863.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="456.0" y="874.5" text-anchor="middle" font-size="10" fill="#7c3aed">load</text>
   <rect x="949.0" y="668.5" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
@@ -112,20 +112,20 @@
   <text x="263.7" y="976.5" text-anchor="middle" font-size="10" fill="#6b7380">transforms</text>
   <rect x="232.8" y="1150.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="253.8" y="1161.5" text-anchor="middle" font-size="10" fill="#6b7380">models</text>
-  <text x="1905.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="1233.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
-  <text x="1255.0" y="64.1" font-size="10" fill="#5b6474">External</text>
-  <rect x="1323.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
-  <text x="1345.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
-  <rect x="1413.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
-  <text x="1435.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
-  <rect x="1479.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
-  <text x="1501.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
-  <line x1="1563.0" y1="60.6" x2="1585.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="1593.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
-  <line x1="1697.0" y1="60.6" x2="1719.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>
-  <text x="1727.0" y="64.1" font-size="10" fill="#5b6474">Data read/write</text>
-  <line x1="1837.0" y1="60.6" x2="1859.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1867.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
-  <line x1="24.0" y1="84.0" x2="1945.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
+  <text x="1880.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
+  <rect x="1208.0" y="53.6" width="14" height="14" rx="4" fill="#64748b"/>
+  <text x="1230.0" y="64.1" font-size="10" fill="#5b6474">External</text>
+  <rect x="1298.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
+  <text x="1320.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>
+  <rect x="1388.0" y="53.6" width="14" height="14" rx="4" fill="#7c3aed"/>
+  <text x="1410.0" y="64.1" font-size="10" fill="#5b6474">Data</text>
+  <rect x="1454.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
+  <text x="1476.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>
+  <line x1="1538.0" y1="60.6" x2="1560.0" y2="60.6" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="1568.0" y="64.1" font-size="10" fill="#5b6474">Call / request</text>
+  <line x1="1672.0" y1="60.6" x2="1694.0" y2="60.6" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="1702.0" y="64.1" font-size="10" fill="#5b6474">Data read/write</text>
+  <line x1="1812.0" y1="60.6" x2="1834.0" y2="60.6" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="1842.0" y="64.1" font-size="10" fill="#5b6474">Async / event</text>
+  <line x1="24.0" y1="84.0" x2="1920.0" y2="84.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

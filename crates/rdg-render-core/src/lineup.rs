@@ -332,6 +332,9 @@ fn misalignment(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, 
     sum
 }
 
+/// The place of the nearly straight arrows among the counts of [`defects`].
+pub(crate) const NEAR_STRAIGHT: usize = 15;
+
 /// What the review counts against a drawing, for the no-worse test of a move.
 pub(crate) fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> (Vec<usize>, f64) {
     let m = crate::review::spacing_metrics(compiled, layout, plans, tokens);

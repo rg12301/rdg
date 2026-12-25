@@ -12,7 +12,7 @@
           <mxGeometry x="24.0" y="28.0" width="364.0" height="27.0" as="geometry"/>
         </mxCell>
         <mxCell id="ingest" value="Ingest" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="24" y="125" width="634" height="187" as="geometry"/>
+          <mxGeometry x="24" y="125" width="601" height="187" as="geometry"/>
         </mxCell>
         <mxCell id="process" value="Processing" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="723" y="125" width="392" height="394" as="geometry"/>
@@ -183,7 +183,7 @@
           <mxGeometry x="601" y="210" width="18" height="18" as="geometry"/>
         </mxCell>
         <mxCell id="e_raw_stream" value="consume" style="exitX=0.51550;exitY=0.36364;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33333;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="raw" target="stream" parent="1">
-          <mxGeometry x="0.0000" y="-0.0" relative="1" as="geometry"/>
+          <mxGeometry x="-0.2606" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="step_e_stream_enrich" value="4" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#111827;strokeColor=none;strokeWidth=1.5;fontColor=#ffffff;fontSize=9;fontStyle=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="895" y="182" width="18" height="18" as="geometry"/>

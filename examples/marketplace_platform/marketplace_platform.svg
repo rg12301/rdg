@@ -5,24 +5,24 @@
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Marketplace platform — full system</text>
   <text x="24.0" y="68.6" text-anchor="start" font-size="11" fill="#5b6474">Web + mobile, edge, 12 services, async pipelines, 3 data stores, observability</text>
-  <rect x="407.0" y="108.0" width="682.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="407.0" y="108.0" width="671.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="419.0" y="127.9" font-size="11" font-weight="bold" fill="#525f73">Clients</text>
   <rect x="627.0" y="337.0" width="333.0" height="424.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="639.0" y="356.9" font-size="11" font-weight="bold" fill="#525f73">Edge &amp; security</text>
   <rect x="252.0" y="826.0" width="423.0" height="576.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="264.0" y="845.9" font-size="11" font-weight="bold" fill="#525f73">Commerce domain</text>
-  <rect x="910.0" y="826.0" width="456.0" height="436.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="922.0" y="845.9" font-size="11" font-weight="bold" fill="#525f73">Fulfilment domain</text>
+  <rect x="937.0" y="826.0" width="429.0" height="436.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="949.0" y="845.9" font-size="11" font-weight="bold" fill="#525f73">Fulfilment domain</text>
   <rect x="1209.0" y="1486.0" width="400.0" height="304.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="1221.0" y="1505.9" font-size="11" font-weight="bold" fill="#525f73">Payments domain</text>
-  <rect x="404.0" y="1860.0" width="579.0" height="300.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="404.0" y="1860.0" width="559.0" height="300.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="416.0" y="1879.9" font-size="11" font-weight="bold" fill="#525f73">Async</text>
-  <rect x="432.0" y="1486.0" width="692.0" height="309.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="432.0" y="1486.0" width="680.0" height="309.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="444.0" y="1505.9" font-size="11" font-weight="bold" fill="#525f73">Data stores</text>
   <rect x="24.0" y="1486.0" width="315.0" height="408.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="36.0" y="1505.9" font-size="11" font-weight="bold" fill="#525f73">Observability</text>
-  <rect x="1047.0" y="1996.0" width="502.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="1059.0" y="2015.9" font-size="11" font-weight="bold" fill="#525f73">Third parties</text>
+  <rect x="1079.0" y="1996.0" width="470.0" height="164.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="1091.0" y="2015.9" font-size="11" font-weight="bold" fill="#525f73">Third parties</text>
   <path d="M 980.0 181.0 L 908.0 181.0 Q 894.0 181.0 894.0 195.0 L 894.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 1002.0 246.0 L 1002.0 282.0 Q 1002.0 296.0 988.0 296.0 L 899.0 296.0 A 5.0 5.0 0 0 0 889.0 296.0 L 745.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
   <path d="M 473.0 246.0 L 473.0 282.0 Q 473.0 296.0 487.0 296.0 L 745.0 296.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
@@ -191,8 +191,8 @@
   <text x="1120.8" y="1174.5" text-anchor="middle" font-size="10" fill="#69707d">book</text>
   <rect x="1260.5" y="1049.6" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="1281.5" y="1060.9" text-anchor="middle" font-size="10" fill="#69707d">refund</text>
-  <rect x="942.2" y="2061.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
-  <text x="957.2" y="2072.5" text-anchor="middle" font-size="10" fill="#69707d">send</text>
+  <rect x="971.3" y="2061.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="986.3" y="2072.5" text-anchor="middle" font-size="10" fill="#6b7380">send</text>
   <rect x="481.0" y="971.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="502.0" y="982.5" text-anchor="middle" font-size="10" fill="#c1490a">traces</text>
   <rect x="137.0" y="1551.2" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
