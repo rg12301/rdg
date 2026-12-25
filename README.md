@@ -139,6 +139,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     run right up to the fold, with 8 px of padding on the left and none on the right. A
     note is now wider by the fold, so the text has the same padding on both sides, in SVG
     and draw.io alike; docs section 426.
+  - *A tall state has the corners of a short one*: every state in a diagram now has the same
+    20 px corners, where a taller box used to get rounder ones and turn into a lozenge. It
+    shows in the TCP, order and document approval state diagrams, and on any node with
+    `shape: rounded`, in SVG and draw.io alike; docs section 427.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

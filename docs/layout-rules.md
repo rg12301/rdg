@@ -10020,3 +10020,45 @@ wider than one letter can take a pixel of the gap. Notes do not look at group bo
 Tests: `a_notes_text_keeps_its_left_padding_from_the_fold` (rdg-layout),
 `a_notes_text_box_stops_before_its_fold` (rdg-render-drawio).
 Example: `webhook_retry_sequence`.
+
+## 427. A tall state has the corners of a short one (2026-12-25)
+
+A state's corner radius was 0.4 of its box's height. A box grows with the number of
+arrows on it, so in one diagram the states had several shapes. In `tcp_connection_states`
+all boxes are 120 px wide, and LISTEN (50 px tall) had a radius of 20, SYN_SENT (72 px)
+28.8 and CLOSED (92 px) 36.8. The tall ones read as lozenges, as if they were another
+kind of thing.
+
+The rule now: one kind of shape has one radius. A `rounded` box, which is what a state is
+drawn as, has corners of 20 px at any height (`style::PILL_RADIUS`). That is what a
+one-line state had already, so the common case looks the same. Only a box under 40 px in
+height or width gets less: half its shorter side. The SVG file and the draw.io file both
+read this number; draw.io's `arcSize` is now absolute.
+
+The line between a rounded box and a full pill has not moved. Fork and join bars, step
+badges, sequence dividers and chart tags still have fully round ends, each with its own
+radius. `shape: rounded` on any node (the "Mainframe bridge" in `custom_style`) is the same
+box as a state, so it follows the new rule. There is no fully round node shape.
+
+Everything that asks where the curve is reads the same function (`style::pill_radius`):
+where an arrow end meets the outline, the corner slide of section 76 and the shared faces
+of section 80. A tall box now has a longer straight side, so its arrows spread out more.
+CLOSED's left side is straight for 52 px, where it was 18.
+
+Measured in light and in mono-light, on the three state examples:
+
+- radii in use: 20, 28.8 and 36.8 px, to 20 px alone;
+- arrow ends more than 1 px off the outline: 0 of 96 before and after;
+- arrow ends on a curve: 5 to 1. The one left is "close / timeout" on SYN_SENT's top,
+  5 px on to the curve and about 14 degrees off square, inside section 80's limit of 20;
+- crossings and bends do not change. Arrow length: tcp +3 px, order +5, document -8.
+
+One layout moves. In tcp everything below CLOSED stands 3 px lower. SYN_SENT's outline
+under the "close / timeout" arrow is now 3 px higher, because the corner is smaller, and
+the compaction keeps the arrow the same room. That label also breaks into two lines, and
+CLOSED's two right-hand arrows stand 35 px apart instead of 18.
+
+Tests: `test_a_tall_state_has_the_corners_of_a_short_one`,
+`test_an_arrow_end_meets_a_pill_outline`,
+`test_an_arrow_meets_a_crowded_pill_face_near_square` (cli). Example:
+`tcp_connection_states`.

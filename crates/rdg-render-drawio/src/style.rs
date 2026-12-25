@@ -33,7 +33,11 @@ pub fn node_style(theme: &Theme, look: &NodeLook, label_top: f64) -> String {
             cap = theme.node.cylinder_cap
         ),
         "ellipse" => format!("ellipse;{}align=center;verticalAlign=middle;{pad}", common(&look.fill, look.fill_opacity, &look.stroke)),
-        "rounded" => format!("rounded=1;arcSize=40;{}align=center;verticalAlign=middle;{pad}", common(&look.fill, look.fill_opacity, &look.stroke)),
+        "rounded" => format!(
+            "rounded=1;absoluteArcSize=1;arcSize={};{}align=center;verticalAlign=middle;{pad}",
+            2.0 * rdg_render_core::style::PILL_RADIUS,
+            common(&look.fill, look.fill_opacity, &look.stroke)
+        ),
         "diamond" => format!(
             "rhombus;{}align=center;verticalAlign=middle;spacingLeft=12;spacingRight=12;",
             common(&look.fill, look.fill_opacity, &look.stroke),

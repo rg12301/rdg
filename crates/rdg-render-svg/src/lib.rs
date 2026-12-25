@@ -925,7 +925,7 @@ pub(crate) fn draw_node(
             el(
                 w,
                 "rect",
-                &paint(&[("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1((nl.height * 0.4).min(nl.width / 2.0)))]),
+                &paint(&[("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1(rdg_render_core::style::pill_radius(nl)))]),
             )?;
         }
         "icon" => {

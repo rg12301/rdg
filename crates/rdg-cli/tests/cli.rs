@@ -1170,7 +1170,7 @@ fn test_an_arrow_end_meets_a_pill_outline() {
         let ends = path_ends(&svg);
         for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
             let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
-            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+            if (r - 20.0).abs() > 0.1 {
                 continue;
             }
             for &(ex, ey) in &ends {
@@ -1181,6 +1181,35 @@ fn test_an_arrow_end_meets_a_pill_outline() {
             }
         }
     }
+}
+
+/// Every state is one shape: a taller box keeps the corners of a one-line one, in SVG and
+/// draw.io (docs section 427). On tcp CLOSED (92 px) and SYN_SENT (72 px) were lozenges
+/// beside LISTEN (50 px).
+#[test]
+fn test_a_tall_state_has_the_corners_of_a_short_one() {
+    let svg = render_example("tcp_connection_states");
+    let mut heights = Vec::new();
+    for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
+        let (Some(w), Some(h), Some(r)) = (attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
+        // The states are the drawing's 120 px wide boxes.
+        if w == 120.0 {
+            assert_eq!(r, 20.0, "a state {h} px tall has another corner radius");
+            heights.push(h);
+        }
+    }
+    heights.sort_by(f64::total_cmp);
+    heights.dedup();
+    assert!(heights.len() >= 2, "states of one height prove nothing: {heights:?}");
+
+    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_state_corners_{}.drawio", std::process::id()));
+    let yaml = "diagram_type: state\nnodes: [{id: a, title: Idle, type: state}, {id: b, title: Busy, type: state, height: 120}]\nedges: [{from: a, to: b}]\n";
+    let output = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&out_path).expect("drawio written");
+    let _ = std::fs::remove_file(&out_path);
+    // An absolute `arcSize` is a diameter.
+    assert_eq!(xml.matches("rounded=1;absoluteArcSize=1;arcSize=40;").count(), 2, "{xml}");
 }
 
 /// The arrows on a crowded state face meet its outline near square (docs section 80):
@@ -1204,7 +1233,7 @@ fn test_an_arrow_meets_a_crowded_pill_face_near_square() {
             .collect();
         for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
             let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
-            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+            if (r - 20.0).abs() > 0.1 {
                 continue;
             }
             for &((ex, ey), (px, py)) in &ends {

@@ -47,9 +47,13 @@ pub enum Outline {
     Bar { thick: f64, label: Option<(f64, f64)> },
 }
 
-/// Corner radius of the pill both renderers draw for a state (draw.io's `arcSize=40`).
+/// Corner radius of a state's box, px: one for every height, so a taller state is the
+/// same shape (docs section 427).
+pub const PILL_RADIUS: f64 = 20.0;
+
+/// [`PILL_RADIUS`] as drawn on a box: a smaller box caps it, as SVG and draw.io do.
 pub fn pill_radius(nl: &rdg_layout::NodeLayout) -> f64 {
-    (nl.height * 0.4).min(nl.width / 2.0)
+    PILL_RADIUS.min(nl.height / 2.0).min(nl.width / 2.0)
 }
 
 /// How far apart the ports on a [`Outline::Captioned`] mark's face sit: three across
