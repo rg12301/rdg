@@ -216,6 +216,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     data starts just after a month begins no longer has an empty strip on its left. The
     month is still named at the plot's left edge, without a tick mark. Shows in
     `interactive_area_signups` and `line_api_latency`; docs section 445.
+  - *A label inside a pie slice stands in the middle of its width*: "Other 17%" had 5 px
+    on its right and 28 px on its left; it now has 16 and 18. An inside label is centred
+    in the room its slice has at that height, and a label that fits there no longer needs
+    a leader ("Capacity 12%" in the classic theme); docs section 446.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

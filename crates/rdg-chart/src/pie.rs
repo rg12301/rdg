@@ -4,8 +4,8 @@
 //! is asked for, with "Other" always last in the theme's neutral grey. Colours follow the
 //! slice, never its rank: the kept slices take palette slots in author order. A surface
 //! coloured separator parts the slices. Every slice is labelled with its name and percent
-//! (largest-remainder percentages, so they add up to 100): inside the wedge when the
-//! text fits there and reads on the fill, else outside with a leader that leaves the arc,
+//! (largest-remainder percentages, so they add up to 100): inside the wedge, mid-width, when
+//! the text fits there and reads on the fill, else outside with a leader that leaves the arc,
 //! bends once and runs level to a label column; the outside labels of each side are
 //! stacked apart by [`spread`]. A donut's hole holds the total.
 
@@ -220,6 +220,33 @@ fn fits_in(w: &Wedge, (x0, y0, x1, y1): (f64, f64, f64, f64), pad: f64, step: f6
     })
 }
 
+/// Where a `tw` by `lh` label stands inside its slice: at each radius from the middle of
+/// the band outward it takes the middle of the run it can slide along at that height, and
+/// the radius with the longest run wins, the first on a tie. `None`: it fits nowhere.
+fn inside_spot(w: &Wedge, tw: f64, lh: f64, pad: f64, step: f64) -> Option<(f64, f64)> {
+    let slide = step / 8.0;
+    let mut best: Option<(f64, (f64, f64))> = None;
+    let mut rm = (w.inner + w.r) / 2.0;
+    while rm <= w.r - pad {
+        let (bx, y) = w.point(rm, (w.start + w.end) / 2.0);
+        // `k` slides from the bisector.
+        let x = |k: i32| bx + f64::from(k) * slide;
+        let fits = |k: i32| fits_in(w, (x(k) - tw / 2.0, y - lh / 2.0, x(k) + tw / 2.0, y + lh / 2.0), pad, step / 2.0);
+        let most = (2.0 * w.r / slide) as i32;
+        // The fit nearest the bisector: a donut's hole can part the height into two runs.
+        if let Some(near) = (0..=most).flat_map(|k| [k, -k]).find(|&k| fits(k)) {
+            let last = (near..).take_while(|&k| fits(k)).last().unwrap_or(near);
+            let first = (0..).map(|d| near - d).take_while(|&k| fits(k)).last().unwrap_or(near);
+            let run = f64::from(last - first) * slide;
+            if best.is_none_or(|(b, _)| run > b) {
+                best = Some((run, ((x(first) + x(last)) / 2.0, y)));
+            }
+        }
+        rm += step;
+    }
+    best.map(|(_, at)| at)
+}
+
 pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
     // `crate::layout` refused any payload with errors.
     let (slices, _) = read(p);
@@ -272,21 +299,8 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
             let tw = ctx.text_width(&text, vl.size);
             let ink = ctx.ink_on(&w.fill);
             let legible = w.hatch.is_none() && contrast(ink, &w.fill) >= MIN_CONTRAST;
-            let mid = (w.start + w.end) / 2.0;
-            // From the middle of the band outward, the first radius where the text fits.
             let pad = vl.padding + pie.separator / 2.0;
-            let spot = legible
-                .then(|| {
-                    let mut rm = (w.inner + w.r) / 2.0;
-                    std::iter::from_fn(move || {
-                        let here = rm;
-                        rm += vl.padding;
-                        (here <= w.r - pad).then_some(here)
-                    })
-                    .map(|rm| w.point(rm, mid))
-                    .find(|&(x, y)| fits_in(w, (x - tw / 2.0, y - lh / 2.0, x + tw / 2.0, y + lh / 2.0), pad, vl.padding / 2.0))
-                })
-                .flatten();
+            let spot = legible.then(|| inside_spot(w, tw, lh, pad, vl.padding.max(1.0))).flatten(); // a theme may set no padding
             match spot {
                 Some((x, y)) => texts.push(Item { role: Role::Label, series: slot(s), name: None, datum: Some(i), shape: ctx.text(x, y, &text, Anchor::Middle, Baseline::Middle, vl.size, false, ink) }),
                 None => outside.push(i),
@@ -508,6 +522,21 @@ mod tests {
         let pts = leader.unwrap().points;
         assert_eq!(pts.len(), 3);
         assert!((pts[1].1 - pts[2].1).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_label_inside_its_slice_stands_in_the_middle_of_the_width_there() {
+        // "Other" runs from 10 to 12 o'clock: slanted on one side, upright on the other.
+        let s = scene("diagram_type: pie\ndata: {Bad deploy: 38, Config change: 21, Capacity: 12, Dependency outage: 9, Other: 16}\n");
+        let (_, w) = wedges(&s).pop().unwrap();
+        let t = label_texts(&s).into_iter().find(|t| t.text == "Other 17%").unwrap();
+        assert_eq!(t.anchor, Anchor::Middle, "inside its slice");
+        let (y0, y1) = (t.y - t.height / 2.0 - w.cy, t.y + t.height / 2.0 - w.cy);
+        // Left: the rim at the box's top or the slanted divider at its foot; right: 12 o'clock.
+        let slant = (w.start * std::f64::consts::TAU).tan();
+        let left = (-(w.r * w.r - y0 * y0).sqrt()).max(-y1 * slant);
+        let (before, after) = (t.x - t.width / 2.0 - w.cx - left, w.cx - t.x - t.width / 2.0);
+        assert!((before - after).abs() < 3.0, "{before:.1} px on its left, {after:.1} px on its right");
     }
 
     #[test]

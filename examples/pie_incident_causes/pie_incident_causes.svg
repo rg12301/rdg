@@ -26,9 +26,9 @@
   </g>
   <polyline points="191.13,200.75 179.45,198.03 160,198.03" fill="none" stroke="#868e9b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
   <polyline points="200.38,281.07 189.61,286.38 160,286.38" fill="none" stroke="#868e9b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <text x="364.82" y="212.87" text-anchor="middle" font-size="11" fill="#0b0b0b">Bad deploy 40%</text>
-  <text x="305.12" y="320.11" text-anchor="middle" font-size="11" fill="#0b0b0b">Config change 22%</text>
-  <text x="272" y="169.8" text-anchor="middle" font-size="11" fill="#0b0b0b">Other 17%</text>
+  <text x="366.32" y="212.87" text-anchor="middle" font-size="11" fill="#0b0b0b">Bad deploy 40%</text>
+  <text x="303.87" y="320.11" text-anchor="middle" font-size="11" fill="#0b0b0b">Config change 22%</text>
+  <text x="261.25" y="166.34" text-anchor="middle" font-size="11" fill="#0b0b0b">Other 17%</text>
   <text x="156" y="202.18" text-anchor="end" font-size="11" fill="#111827">Dependency outage 9%</text>
   <text x="156" y="290.54" text-anchor="end" font-size="11" fill="#111827">Capacity 12%</text>
 </svg>

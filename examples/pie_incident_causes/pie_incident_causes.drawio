@@ -54,13 +54,13 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="chart-11" value="Bad deploy 40%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="318.62" y="201.29" width="92.4" height="14.85" as="geometry"/>
+          <mxGeometry x="320.12" y="201.29" width="92.4" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-12" value="Config change 22%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="249.02" y="308.53" width="112.2" height="14.85" as="geometry"/>
+          <mxGeometry x="247.77" y="308.53" width="112.2" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-13" value="Other 17%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="242.3" y="158.22" width="59.4" height="14.85" as="geometry"/>
+          <mxGeometry x="231.55" y="154.76" width="59.4" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-14" value="Dependency outage 9%" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="24" y="190.6" width="132" height="14.85" as="geometry"/>

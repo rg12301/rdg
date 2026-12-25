@@ -10740,3 +10740,45 @@ Tests: `a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_mo
 `a_first_period_with_no_room_for_its_name_leaves_the_year_to_the_first_tick`,
 `a_start_is_just_past_a_tick_up_to_half_a_step` (rdg-chart).
 Example: `interactive_area_signups`, `line_api_latency`.
+
+## 446. A label inside a pie slice stands in the middle of its width (2026-12-25)
+
+"Other 17%" in the incident pie stood 5 px from the divider on its right and 28 px from
+the edge on its left. An inside label was centred on the slice's bisector (section 203),
+at the first radius where its padded box fitted. The bisector halves the angle, not the
+width: in a slice with one upright and one slanted edge, a level line of text on it is
+pushed against the upright one.
+
+Now the label takes the middle of the room it has. At each radius from the middle of the
+band outward (4 px steps, as before) the box slides left and right at that height for as
+long as it keeps the same clearance (the 4 px padding and half the separator) from both
+dividers, the rim and a donut's inner edge. It stands in the middle of that run. Of the
+radii, the one with the longest run wins, and the first one on a tie. So the labels of
+one pie stay near the middle of the band, and one moves outward only when that gives it
+more room.
+
+The rules of section 203 are kept: the same clearance, the same 4.5:1 ink on an
+unhatched fill, and a leader for a label that fits nowhere. "Fits" now means anywhere
+across the slice at that height, not only on the bisector, so a few labels come inside
+that had a leader before. None can go the other way.
+
+Measured on `pie_incident_causes`, free px left / right of the label at its height:
+
+| label             | light, before | light, now  | classic, before | classic, now |
+|-------------------|---------------|-------------|-----------------|--------------|
+| Other 17%         | 28.0 / 5.4    | 17.9 / 16.1 | 23.4 / 4.8      | 21.3 / 19.5  |
+| Bad deploy 40%    | 9.7 / 13.1    | 11.2 / 11.6 | 15.8 / 19.2     | 17.3 / 17.7  |
+| Config change 22% | 11.0 / 7.9    | 9.7 / 9.1   | 8.9 / 6.4       | 17.6 / 17.5  |
+| Capacity 12%      | leader        | leader      | leader          | 6.8 / 8.4    |
+
+Dark reads as light; the mono themes do too, but hatch Config change, which keeps its
+leader. Over 60 generated pies and donuts the mean difference between the two sides went
+from 19.5 to 0.9 px, and 15 of 114 leaders became inside labels.
+
+Limits: the clearance is measured square to each edge, so beside a slanted or curved edge
+the two level gaps can differ by a few px (11 px at most, in a donut's ring). In a donut a
+label can stand away from the ring's bisector, where the ring runs level enough to hold
+it. The bundled donut's labels all stay outside.
+
+Tests: `a_label_inside_its_slice_stands_in_the_middle_of_the_width_there` (rdg-chart).
+Example: `pie_incident_causes`.
