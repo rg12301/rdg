@@ -307,23 +307,28 @@ impl Grid {
     }
 }
 
-/// Usage left behind by routed edges, consulted by later searches.
-#[derive(Default, Clone)]
+/// Usage left behind by routed edges, consulted by later searches. The counters are
+/// dense, indexed by [`Grid::id`]: `Router::step_cost` reads several per move.
 struct Occupancy {
     /// Per grid point: routes passing straight through horizontally / vertically (a bend
     /// counts as both).
-    h_pass: HashMap<usize, u32>,
-    v_pass: HashMap<usize, u32>,
+    h_pass: Vec<u32>,
+    v_pass: Vec<u32>,
     /// Per grid move (from the lower-index end): routes using it.
-    h_move: HashMap<usize, u32>,
-    v_move: HashMap<usize, u32>,
+    h_move: Vec<u32>,
+    v_move: Vec<u32>,
     /// Per grid point: routes bending there, or starting/ending there (pins).
-    bends: HashMap<usize, u32>,
+    bends: Vec<u32>,
     /// Ports in use, per node face: their position along the face and their end's room.
     ports: HashMap<(NodeIndex, Side), Vec<(f64, f64)>>,
 }
 
 impl Occupancy {
+    fn new(grid: &Grid) -> Self {
+        let n = grid.xs.len() * grid.ys.len();
+        Occupancy { h_pass: vec![0; n], v_pass: vec![0; n], h_move: vec![0; n], v_move: vec![0; n], bends: vec![0; n], ports: HashMap::new() }
+    }
+
     /// Ports on `pin`'s face closer than `pitch` to it (the same port counts too), or
     /// than the room two ends with text keep ([`rdg_layout::end_pitch`]).
     fn ports_near(&self, pin: &Pin, pitch: f64) -> usize {
@@ -349,10 +354,7 @@ struct Route {
 }
 
 fn apply(occ: &mut Occupancy, grid: &Grid, r: &Route, delta: i32) {
-    let bump = |m: &mut HashMap<usize, u32>, k: usize| {
-        let e = m.entry(k).or_insert(0);
-        *e = (*e as i32 + delta).max(0) as u32;
-    };
+    let bump = |m: &mut [u32], k: usize| m[k] = (m[k] as i32 + delta).max(0) as u32;
     for (k, &(i, j)) in r.cells.iter().enumerate() {
         let id = grid.id(i, j);
         let prev = k.checked_sub(1).map(|p| r.cells[p]);
@@ -458,7 +460,7 @@ impl Router<'_> {
             for dir in [-1isize, 1] {
                 let mut jj = j as isize + dir;
                 while jj >= 0 && (jj as usize) < g.ys.len() && (g.ys[jj as usize] - y).abs() < lane {
-                    c += rate((g.ys[jj as usize] - y).abs(), occ.h_move.get(&g.id(a, jj as usize)).copied().unwrap_or(0));
+                    c += rate((g.ys[jj as usize] - y).abs(), occ.h_move[g.id(a, jj as usize)]);
                     jj += dir;
                 }
             }
@@ -467,7 +469,7 @@ impl Router<'_> {
             for dir in [-1isize, 1] {
                 let mut ii = i as isize + dir;
                 while ii >= 0 && (ii as usize) < g.xs.len() && (g.xs[ii as usize] - x).abs() < lane {
-                    c += rate((g.xs[ii as usize] - x).abs(), occ.v_move.get(&g.id(ii as usize, b)).copied().unwrap_or(0));
+                    c += rate((g.xs[ii as usize] - x).abs(), occ.v_move[g.id(ii as usize, b)]);
                     ii += dir;
                 }
             }
@@ -485,7 +487,7 @@ impl Router<'_> {
         let reach = self.near_bend();
         let g = &self.grid;
         let (x, y) = g.pt(i, j);
-        let hit = |ii: usize, jj: usize| occ.bends.get(&g.id(ii, jj)).is_some_and(|&k| k > 0);
+        let hit = |ii: usize, jj: usize| occ.bends[g.id(ii, jj)] > 0;
         if hit(i, j) {
             return true;
         }
@@ -529,27 +531,22 @@ impl Router<'_> {
         if nd != d {
             c.bend = self.w.bend;
         }
-        let shared = if nd.horizontal() { occ.h_move.get(&g.id(i.min(ni), j)) } else { occ.v_move.get(&g.id(i, j.min(nj))) };
-        if let Some(&k) = shared {
-            c.share = self.w.share * len * k as f64;
-        }
+        let shared = if nd.horizontal() { occ.h_move[g.id(i.min(ni), j)] } else { occ.v_move[g.id(i, j.min(nj))] };
+        c.share = self.w.share * len * shared as f64;
         // Crowding: parallel routes on nearby grid lines within one lane width.
         c.crowd = len * self.crowding(i, j, ni, nj, nd.horizontal(), occ);
         // Crossing: another route passes perpendicular through the point we reach.
-        let perp = if nd.horizontal() { occ.v_pass.get(&nid) } else { occ.h_pass.get(&nid) };
-        if let Some(&k) = perp.filter(|&&k| k > 0) {
-            c.cross = self.w.cross * k as f64;
+        let perp = if nd.horizontal() { occ.v_pass[nid] } else { occ.h_pass[nid] };
+        if perp > 0 {
+            c.cross = self.w.cross * perp as f64;
             // …worse when it lands right at a bend or port (theirs), or just after our own bend.
             if self.bend_near(ni, nj, occ) || (nd != d && len < self.near_bend()) {
                 c.cross += W_CROSS_NEAR_BEND;
             }
         }
         // Turning on top of another route that passes straight through here.
-        if nd != d {
-            let through = occ.h_pass.get(&here).copied().unwrap_or(0) + occ.v_pass.get(&here).copied().unwrap_or(0);
-            if through > 0 {
-                c.cross += W_CROSS_NEAR_BEND;
-            }
+        if nd != d && occ.h_pass[here] + occ.v_pass[here] > 0 {
+            c.cross += W_CROSS_NEAR_BEND;
         }
         let (on_border, border_groups, border_gap, near_node) = if nd.horizontal() {
             (g.on_vborder[nid], g.vborder_groups[nid], g.hborder_gap[nid].max(g.hborder_gap[here]), g.near_hnode[nid] && g.near_hnode[here])
@@ -708,13 +705,7 @@ impl Router<'_> {
                 if g.blocked[nid] {
                     continue;
                 }
-                let (blocked, _shared) = if nd.horizontal() {
-                    let m = g.id(i.min(ni), j);
-                    (g.hblock[m], occ.h_move.get(&m))
-                } else {
-                    let m = g.id(i, j.min(nj));
-                    (g.vblock[m], occ.v_move.get(&m))
-                };
+                let blocked = if nd.horizontal() { g.hblock[g.id(i.min(ni), j)] } else { g.vblock[g.id(i, j.min(nj))] };
                 if blocked {
                     continue;
                 }
@@ -1295,7 +1286,7 @@ pub fn route_orthogonal_with(
         let db = { let (p, q) = (centre(b.1), centre(b.2)); (p.0 - q.0).abs() + (p.1 - q.1).abs() };
         da.total_cmp(&db).then(a.0.cmp(&b.0))
     });
-    let mut occ = Occupancy::default();
+    let mut occ = Occupancy::new(&router.grid);
     // Seed the occupancy with the plans that stand: every cell their lines pass, their
     // bends, and the ports they hold.
     let nearest = |v: &[f64], x: f64| -> Option<usize> {
