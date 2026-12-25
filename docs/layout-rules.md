@@ -6479,7 +6479,8 @@ every placed label it would cover (its own box and the label spacing), so no two
 on a level overlap and no stem, rising to its own level, crosses a lower label; it goes
 to the side where that level is lower, alternating on a tie, and above wherever a stem
 below would cross a period's bar or label. A tick label a stem below would meet
-steps aside instead (section 229). Down (`direction: vertical`), the axis runs
+steps aside instead (section 229; since section 450 the label stays on its tick and the
+event's flag goes above the axis). Down (`direction: vertical`), the axis runs
 down the left with its tick labels left of it, periods on lanes right of it, and every
 label stands in one column right of the lanes, as near its date as the others allow:
 isotonic regression on the targets less the heights above them (`labels::spread` with
@@ -7909,7 +7910,9 @@ those stems' flags go above, and the flags are placed again. The knock-out is go
 "2026" moves 11.4 px left, its box ending 3 px short of the stem and 2 px past its
 tick, so it still reads as that tick's; nothing else in the picture moves.
 Sending the flag above instead (the first cut) re-stacked the chart, from 722 to
-778 px with the below side four levels deep, and was dropped. Test:
+778 px with the below side four levels deep, and was dropped. (Section 450 takes that
+cut after all, with a second placement that keeps the height: the label never leaves its
+tick.) Test:
 `a_dense_vertical_timeline_keeps_each_name_near_its_dot_on_a_page_and_a_half` (every
 name within three lines of its dot, the page under 1.5 plot heights plus 200 px, a tick
 either side of the break and none inside; the old layout fails at 100 px) and
@@ -10857,3 +10860,40 @@ the fill on the far side of that outline. In an interactive radar a faded series
 away from under its pads, which keep their colour while the other series is lit.
 Tests: `ring_values_share_one_pad_in_the_colour_behind_it_and_read_on_it` (rdg-chart).
 Examples: `radar_database_evaluation`, `radar_service_maturity`.
+
+## 450. A timeline's tick labels stand on their ticks, and ticks show past the dots (2026-12-25)
+
+On the project history, "2026" stood 11 px left of its tick, 3 px from v2.0's stem, and
+all but 0.4 px of the tick was hidden under v2.0's dot. The reader could not tell what
+the label marked. The shift was section 229's: a tick label that a stem below would cross
+stepped aside. Its purpose stays (no stem crosses a tick label); its means change.
+
+A tick label is always centred on its tick. Across, a stem below that would come within
+half a flag gap of a tick label is not drawn: that event's flag goes above the axis, as
+it already did over a period. The tick labels are all below, so above is always free.
+
+Section 229 had tried this and dropped it, since the flags left of the turned one stacked
+again and the history grew from 722 to 778 px. So after a flag is kept above for a tick
+label, each flag still free to stand below is tried above too, from the left, and stays
+there where that makes the chart shorter. In the history "SVG output" goes above with
+v2.0: six levels above and two below, where it was five and three, on the same height.
+A timeline where no dot is near a tick label is stacked as before.
+
+A tick is as long as a dot's radius, half its ring and the theme's `tick_length` together
+(10 px in the bundled themes, from 4), across and down. So a tick under a dot still shows
+its 4 px beyond the dot's ring, and one just beside a dot is no longer a sliver.
+
+Measured in all five themes, SVG and draw.io alike: the worst label offset is 0 (from
+11.4 px, 10.4 in classic); the shortest visible tick is 4 px (from none: "2025", "02:05"
+and "03:20" were wholly hidden). The history is 728 px tall (from 722) and the incident
+437 px wide (from 431), both from the longer ticks. On 60 random timelines of 10 events
+the mean height is within 11 px of the old one for years, months and days alike.
+
+Limits: single timelines can come out taller or shorter (-106 to +118 px on the random
+sets), and where dates crowd the tick labels most flags stand above. This replaces the
+last paragraph of section 229 and "steps aside instead" in section 205.
+
+Tests: `a_tick_label_stands_centred_on_its_tick_and_the_tick_shows_past_every_dot`,
+`a_flag_kept_off_a_tick_label_leaves_the_history_as_short_as_before` and, unchanged,
+`no_stem_or_leader_crosses_a_tick_label` (rdg-chart). Examples: `timeline_rdg_history`,
+`timeline_incident_vertical`.

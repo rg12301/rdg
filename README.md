@@ -228,6 +228,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     radar's rings no longer sit in bright boxes cut into the tinted shapes. Every pad in a
     chart has the same padding and corners, takes the colour of the fills under it, and its
     number reads at 4.5:1 or better, in the SVG and in draw.io; docs section 449.
+  - *A timeline's tick labels stand on their ticks*: a year or time label is always
+    centred on its tick, and an event whose stem would cross it goes above the axis
+    instead. Ticks are long enough to show past an event's dot. It shows on "2026" in
+    `timeline_rdg_history`; docs section 450.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
