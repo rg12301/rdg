@@ -140,15 +140,16 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
 }
 
 /// The style and scripts of an interactive chart's highlight (docs section 305) and
-/// readout (section 308), scoped by the root id as the graph kinds' are.
-pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, fx: Interactive) -> Result<()> {
+/// readout (section 308; `guide`: a line or area chart's), scoped by the root id as the graph
+/// kinds' are.
+pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, fx: Interactive, guide: bool) -> Result<()> {
     let (mut css, mut js) = (String::new(), String::new());
     if fx.highlight {
         css = format!("{}{RAISE}", CHART_STYLE.replace("%%", &theme.text.primary));
         js = format!("{OPEN}{}{CLOSE}", CHART_SCRIPT.concat());
     }
     if fx.tooltips {
-        let (style, script) = readout::effects(theme, !fx.highlight);
+        let (style, script) = readout::effects(theme, guide, !fx.highlight);
         css.push_str(&style);
         js.push_str(&format!("{OPEN}{script}{CLOSE}"));
     }

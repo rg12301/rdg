@@ -79,7 +79,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     305.
   - *Chart values where you point*: with `tooltips` (part of `interactive: true`) a panel by
     the pointer, the focused mark or a tap gives the value, then the name, in the theme's
-    colours and at a readable size however small the chart is shown. Docs section 308.
+    colours and at a readable size however small the chart is shown. On a line or area chart a
+    vertical guide snaps to the nearest x anywhere in the plot and lists every series there,
+    with a stack's total; the arrow keys, Home and End move it. Docs section 308.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the

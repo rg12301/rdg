@@ -754,7 +754,8 @@ legend and canvas work as in every diagram.
 click a mark, its label or a legend row and its series stays lit while the rest fades (a
 kind or chart without two series lights the one bar, card or cell); a click, Enter or
 Space pins, Esc or a background click clears. A panel gives the value and name pointed at
-(`tooltips`). `steps` and `flow` do nothing on a chart.
+(`tooltips`); on a line or area chart a guide lists every series at the nearest x, and the
+arrow keys move it. `steps` and `flow` do nothing on a chart.
 
   diagram_type: bar
   title: Quarterly revenue

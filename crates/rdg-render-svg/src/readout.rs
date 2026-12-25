@@ -1,16 +1,17 @@
-//! The value readout of an interactive chart (docs section 308): what it reads, written as
-//! attributes, and the style and script that draw it.
+//! The value readout of an interactive chart and the guide of a line or area chart (docs
+//! section 308): what they read, written as attributes, and the style and script that draw
+//! them.
 
-use rdg_chart::scene::{Item, Role, Scene};
+use rdg_chart::scene::{Guide, Item, Role, Scene, num};
 use rdg_render_core::theme::Theme;
 
 /// `data-name` and `data-value` of the group of marks whose first item is `i`, from its
 /// first named mark. A name said again without its value (a journey step's card, after its
-/// dot) takes the value too.
+/// dot) takes the value too. A chart with a guide reads that instead.
 pub(crate) fn mark_attrs(scene: &Scene, i: usize) -> Vec<(&'static str, String)> {
     let named = |it: &&Item| it.role == Role::Mark && it.name.is_some();
     let group = |it: &&Item| (it.datum, it.series) == (scene.items[i].datum, scene.items[i].series);
-    let Some(name) = scene.items[i..].iter().take_while(group).find(named).and_then(|it| it.name.as_ref()) else { return Vec::new() };
+    let Some(name) = scene.items[i..].iter().take_while(group).find(named).and_then(|it| it.name.as_ref()).filter(|_| scene.guide.is_none()) else { return Vec::new() };
     let (who, mut value) = name.parts();
     if value.is_empty() {
         let same = scene.items.iter().filter(|it| it.datum == scene.items[i].datum).filter(named).filter_map(|it| it.name.as_ref()).map(|n| n.parts());
@@ -19,12 +20,35 @@ pub(crate) fn mark_attrs(scene: &Scene, i: usize) -> Vec<(&'static str, String)>
     [("data-name", who), ("data-value", value)].into_iter().filter(|a| !a.1.is_empty()).map(|(k, v)| (k, v.to_string())).collect()
 }
 
-/// The style and script of the readout, in the theme's own canvas and text colours. `ring`:
-/// with the marks' focus ring, which highlight's style has already.
-pub(crate) fn effects(theme: &Theme, ring: bool) -> (String, String) {
-    let css = format!("{STYLE}{}", if ring { RING } else { "" });
+/// `data-guide`, its fields separated by `|`: the plot's left, top, width and height; the
+/// x px of the stops; the stops' labels, a field each; for each series its name, its
+/// colour, its y px and its values (`-` where it has none); a stack's totals. Numbers and
+/// formatted values hold no space, so a list of them is one field. In the texts `%` and
+/// `|` are percent-encoded.
+pub(crate) fn guide_attr(g: &Guide) -> String {
+    fn text(s: &str) -> String {
+        s.replace('%', "%25").replace('|', "%7C")
+    }
+    let list = |values: Vec<String>| values.join(" ");
+    let (x, y, w, h) = g.plot;
+    let mut fields = vec![list([x, y, w, h].map(num).to_vec()), list(g.stops.iter().map(|s| num(s.0)).collect())];
+    fields.extend(g.stops.iter().map(|s| text(&s.1)));
+    for s in &g.series {
+        let each = |f: fn(&(f64, String)) -> String| list(s.values.iter().map(|v| v.as_ref().map_or("-".into(), f)).collect());
+        fields.extend([text(&s.name), s.color.clone(), each(|v| num(v.0)), each(|v| text(&v.1))]);
+    }
+    fields.extend(g.totals.clone().map(list));
+    fields.join("|")
+}
+
+/// The style and script of the readout, in the theme's own canvas and text colours; with a
+/// `guide`, of that instead of the marks' panels. `ring`: with the marks' focus ring, which
+/// highlight's style has already.
+pub(crate) fn effects(theme: &Theme, guide: bool, ring: bool) -> (String, String) {
+    let (style, script) = if guide { (GUIDE_STYLE, GUIDE) } else { ("", MARKS) };
+    let css = format!("{STYLE}{style}{}", if ring { RING } else { "" });
     let css = css.replace("%b", &theme.canvas.background).replace("%m", &theme.text.muted).replace("%t", &theme.text.primary);
-    (css, format!("{PANEL}{MARKS}{POINTING}"))
+    (css, format!("{PANEL}{script}{POINTING}"))
 }
 
 const STYLE: &str = "\
@@ -33,18 +57,28 @@ const STYLE: &str = "\
 #@@ .rdg-tip .rdg-value{font-size:13px;font-weight:bold;font-variant-numeric:tabular-nums}\
 #@@ .rdg-tip .rdg-muted{fill:%m}";
 
+const GUIDE_STYLE: &str = "\
+#@@ .rdg-plot:focus:not(:focus-visible){outline:none}\
+#@@ .rdg-plot:focus-visible{outline:2px solid %t}\
+#@@ .rdg-tip .rdg-own{font-weight:bold}\
+#@@ .rdg-row{fill:%t;fill-opacity:.1}\
+#@@ .rdg-tip line{stroke:%m;shape-rendering:crispEdges}\
+#@@ .rdg-tip .rdg-halo{stroke:%b;stroke-width:3}\
+#@@ .rdg-tip circle{stroke:%b;stroke-width:2}\
+#@@.rdg-focus .rdg-dim{opacity:.35}";
+
 const RING: &str = "\
 #@@ .rdg-mark:focus:not(:focus-visible){outline:none}\
 #@@ .rdg-mark:focus-visible{outline:2px solid %t;outline-offset:2px}";
 
 // Drawn here, no bytes in the file: `T`, the last layer, takes no pointer and holds the
-// panel (`P`, `w` by `h`, drawn at scale `z` so it keeps its size on screen). `key` names
-// what it shows, so moving over it only moves the panel.
+// guide's line and dots (`Q`) and the panel (`P`, `w` by `h`, drawn at scale `z` so it keeps
+// its size on screen). `key` names what they show, so moving over it only moves the panel.
 // The `<title>`s go, or the browser would show its own tooltip too.
 const PANEL: &str = "\
-var T=mk(R,'g',{class:'rdg-tip','pointer-events':'none','aria-hidden':'true'}),P=mk(T,'g',{}),\
+var T=mk(R,'g',{class:'rdg-tip','pointer-events':'none','aria-hidden':'true'}),Q=mk(T,'g',{}),P=mk(T,'g',{}),\
 VW=R.viewBox.baseVal.width,VH=R.viewBox.baseVal.height,key='',w,h,z,touch=false,box,max=Math.max,min=Math.min,\
-hide=()=>{key=P.textContent=''},\
+hide=()=>{key=P.textContent=Q.textContent=''},\
 open=k=>{hide();key=k;box=mk(P,'rect',{class:'rdg-box',rx:6})},\
 size=(a,b)=>{w=a;h=b;box.setAttribute('width',w);box.setAttribute('height',h)},\
 text=(s,x,y,c)=>{var t=mk(P,'text',{x:x,y:y,class:c});t.textContent=s;return t},wide=t=>t.getComputedTextLength(),\
@@ -77,6 +111,31 @@ mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);var f=R.dat
 (d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l);return true},\
 point=(e,p)=>{var m=e&&own(e);return m&&mark(m,[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},\
 focus=t=>{var e=pick(t),m=e&&own(e),b=m&&m.getBBox();return m&&mark(m,[b.x,b.y,b.x+b.width,b.y+b.height],kids(m))};";
+
+// `D` is `data-guide` read. Anywhere in the plot, or on a mark, `guide` snaps to the nearest
+// stop `I`, puts a dot on each series there and lists them top to bottom, the row of the
+// pointed series `s` marked; the panel stands beside the line and the pointer. The plot's
+// rectangle `F`, under every mark, is the plot's one tab stop, a slider for screen readers.
+const GUIDE: &str = "\
+var f=R.getAttribute('data-guide').split('|'),n=f[1].split(' ').length,u=decodeURIComponent,I=0,D={b:f[0].split(' ').map(Number),x:f[1].split(' '),l:f.slice(2,2+n).map(u),s:[]};\
+for(f=f.slice(2+n);f.length>1;f=f.slice(4))D.s.push({n:u(f[0]),c:f[1],y:f[2].split(' '),v:f[3].split(' ').map(u)});if(f.length)D.t=f[0].split(' ');\
+var F=mk(R,'rect',{class:'rdg-plot',x:D.b[0],y:D.b[1],width:D.b[2],height:D.b[3],fill:'transparent',tabindex:0,role:'slider','aria-label':'Values along the x axis','aria-valuemin':1,'aria-valuemax':n}),\
+rows=i=>D.s.map((s,j)=>({j:j,n:s.n,c:s.c,y:s.y[i],v:s.v[i]})).filter(r=>r.y!='-').sort((a,b)=>a.y-b.y||b.j-a.j).concat(D.t?{n:'Total',v:D.t[i]}:[]),\
+say=(i,l)=>{F.setAttribute('aria-valuenow',i+1);F.setAttribute('aria-valuetext',D.l[i]+': '+l.map(r=>r.n?r.n+' '+r.v:r.v).join(', '))},\
+guide=(i,s,px,py)=>{var X=+D.x[i],k='g'+i+'|'+s,W=0,H,V=0,y=20,x=D.s.length>1?26:10,l,r,b=D.b;I=i;\
+if(key!=k){open(k);l=rows(i);say(i,l);['rdg-halo',''].forEach(c=>mk(Q,'line',{x1:X,y1:b[1],x2:X,y2:b[1]+b[3],class:c}));\
+wrap(D.l[i]).forEach(t=>{W=max(W,wide(text(t,10,y,'rdg-muted'))+10-x);y+=17});y+=2;\
+l.forEach(r=>{if(r.c)mk(Q,'circle',{cx:X,cy:r.y,r:4.5,fill:r.c,class:s!=null&&r.j!=s?'rdg-dim':''});else{r.r=mk(P,'line',{x1:10,x2:10,y1:y-11,y2:y-11});y+=5}\
+if(r.me=s!=null&&r.j==s)r.b=mk(P,'rect',{class:'rdg-row',x:4,y:y-13.5,height:18,rx:3});if(r.c&&x>10)swatch([r.c],y);r.a=y;r.t=text(r.v,x,y,'rdg-value');V=max(V,wide(r.t));y+=18});\
+l.forEach(r=>{r.t.setAttribute('x',x+V);r.t.setAttribute('text-anchor','end');W=max(W,V+(r.n?8+wide(text(r.n,x+V+8,r.a,r.me?'rdg-own':'rdg-muted')):0))});\
+size(x+W+10,y-8);l.forEach(r=>{if(r.r)r.r.setAttribute('x2',w-10);if(r.b)r.b.setAttribute('width',w-8)})}\
+fit();W=w*z;H=h*z;if(px==null)px=X;r=max(X,px)+12*z;l=min(X,px)-12*z-W;move(keep(r+W>b[0]+b[2]&&l>=4?l:r,W,VW),keep(py==null?b[1]+8*z:py-H/2,H,VH));return true},\
+series=e=>e?e.dataset.series:null,\
+point=(e,p)=>{var b=D.b,i=0;if(!e&&(p.x<b[0]||p.x>b[0]+b[2]||p.y<b[1]||p.y>b[1]+b[3]))return false;D.x.forEach((x,j)=>{if(Math.abs(x-p.x)<Math.abs(D.x[i]-p.x))i=j});return guide(i,series(e),p.x,p.y)},\
+focus=t=>{var e=pick(t);return(e||t==F)&&guide(I,series(e))};\
+R.insertBefore(F,Array.from(R.children).find(x=>x.localName=='rect').nextSibling);say(0,rows(0));\
+R.addEventListener('keydown',v=>{var e=pick(v.target),i={ArrowLeft:I-1,ArrowRight:I+1,Home:0,End:n-1}[v.key];\
+if(i==null||v.altKey||v.ctrlKey||v.metaKey||v.shiftKey||!e&&v.target!=F)return;v.preventDefault();guide(max(0,min(n-1,i)),series(e))});";
 
 // A finger's tap answers as a click; its scrolling does not.
 const POINTING: &str = "\

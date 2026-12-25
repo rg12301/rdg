@@ -24,6 +24,38 @@ pub struct Scene {
     pub tooltips: bool,
     /// What pointing at a mark lights in an interactive SVG (docs section 305).
     pub lights: Lights,
+    /// What the vertical guide of an interactive line or area chart reads (docs section 308).
+    pub guide: Option<Guide>,
+}
+
+/// The data of a line or area chart by x, for a guide that snaps from one x to the next.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Guide {
+    /// The plot area: left, top, width, height.
+    pub plot: (f64, f64, f64, f64),
+    /// Each x some series has a value at, ascending: its px and its label.
+    pub stops: Vec<(f64, String)>,
+    pub series: Vec<GuideSeries>,
+    /// A stacked chart's total at each stop.
+    pub totals: Option<Vec<String>>,
+}
+
+impl Guide {
+    pub(crate) fn translate(&mut self, dx: f64, dy: f64) {
+        (self.plot.0, self.plot.1) = (self.plot.0 + dx, self.plot.1 + dy);
+        self.stops.iter_mut().for_each(|(x, _)| *x += dx);
+        self.series.iter_mut().flat_map(|s| &mut s.values).flatten().for_each(|(y, _)| *y += dy);
+    }
+}
+
+/// One series of a [`Guide`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GuideSeries {
+    pub name: String,
+    pub color: String,
+    /// At each stop, the y px of its line (or band top) and its value as written; `None`
+    /// where it has none.
+    pub values: Vec<Option<(f64, String)>>,
 }
 
 /// What pointing at a mark of an interactive chart lights.

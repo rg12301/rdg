@@ -223,6 +223,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         notes,
         tooltips: false,
         lights: Lights::Datum,
+        guide: None,
     }
 }
 

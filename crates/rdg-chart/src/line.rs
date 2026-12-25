@@ -17,7 +17,7 @@ use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::scale::{Band, Linear, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Circle, Item, Line, Name, Path, Polyline, Role, Scene, Seg, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Guide, GuideSeries, Item, Line, Name, Path, Polyline, Role, Scene, Seg, Shape, Stroke, with_alpha};
 use crate::time;
 
 /// How the x values read.
@@ -39,6 +39,8 @@ struct SeriesData {
     ys: Vec<f64>,
     /// The x as written, for names.
     texts: Vec<String>,
+    /// No value was given here (a stack draws it as 0).
+    gaps: Vec<bool>,
 }
 
 struct Data {
@@ -167,6 +169,7 @@ impl Data {
             for w in pts.windows(2).filter(|w| uses_points && w[0].0 == w[1].0) {
                 issues.push(Issue::error(&w[1].1.x_path, &format!("two points at x = {}", w[1].1.x)));
             }
+            let gaps = pts.iter().map(|(_, q)| q.y.is_nan()).collect();
             for (_, q) in &mut pts {
                 if q.y.is_infinite() {
                     issues.push(Issue::error(&q.y_path, &format!("`{}` is not a finite number", q.y)));
@@ -180,7 +183,7 @@ impl Data {
             if !pts.is_empty() && pts.iter().all(|(_, q)| q.y.is_nan()) {
                 issues.push(Issue::warning(&format!("series[{i}]"), "every value is a gap: the series draws nothing"));
             }
-            series.push(SeriesData { name, color, xs: pts.iter().map(|(x, _)| *x).collect(), ys: pts.iter().map(|(_, q)| q.y).collect(), texts: pts.into_iter().map(|(_, q)| q.x).collect() });
+            series.push(SeriesData { name, color, xs: pts.iter().map(|(x, _)| *x).collect(), ys: pts.iter().map(|(_, q)| q.y).collect(), texts: pts.into_iter().map(|(_, q)| q.x).collect(), gaps });
         }
         if stacked {
             if let Some(i) = series.iter().position(|s| s.xs != series[0].xs) {
@@ -484,6 +487,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
 
     // --- Markers ------------------------------------------------------------------------
     let mut marks = k..;
+    // A point's value as shown: a percent stack's is its share.
+    let shown = |s: usize, i: usize| {
+        value_fmt.format(match (&bands, p.stack) {
+            (Some(b), Stack::Percent) => b[s].1[i] - b[s].0[i],
+            _ => data.series[s].ys[i],
+        })
+    };
     for (s, sd) in data.series.iter().enumerate() {
         let pts = &tops[s];
         for (i, &(x, y)) in pts.iter().enumerate() {
@@ -492,12 +502,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
                 continue;
             }
             let x_text = if data.kind == XKind::Category { &data.categories[sd.xs[i] as usize] } else { &sd.texts[i] };
-            let value = value_fmt.format(match (&bands, p.stack) {
-                (Some(b), Stack::Percent) => b[s].1[i] - b[s].0[i],
-                _ => sd.ys[i],
-            });
             let who = if sd.name.is_empty() { x_text.clone() } else { format!("{} · {x_text}", sd.name) };
-            let name = Name::new(&who, ": ", &value);
+            let name = Name::new(&who, ": ", &shown(s, i));
             let ring = Stroke { color: surface.clone(), width: ln.marker_ring, dash: None };
             items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx: x, cy: y, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring) })).of(marks.next().expect("endless")));
         }
@@ -532,7 +538,46 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     };
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend };
     let canvas = p.canvas.as_ref();
-    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes)
+    let total = |i: usize| value_fmt.format(data.series.iter().map(|s| s.ys[i]).sum());
+    let mut guide = guide(&data, &tops, &fills, (pw, ph), xpx, shown, (stacked && p.stack != Stack::Percent).then_some(&total));
+    // `assemble` moves the plot under the header, and its last item stays the last.
+    let corner = |items: &[Item]| items.last().map_or((0.0, 0.0), |it| (it.shape.bounds().0, it.shape.bounds().1));
+    let (x, y) = corner(&items);
+    let mut scene = assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), notes);
+    let (moved_x, moved_y) = corner(&scene.items);
+    guide.translate(moved_x - x, moved_y - y);
+    scene.guide = Some(guide).filter(|g| !g.stops.is_empty());
+    scene
+}
+
+/// What the guide reads at each x some series has a value at, in the plot's own px (its
+/// width and height are `plot`).
+/// `xpx` places an x; `shown` and `total` write a series' value and a stack's total at a
+/// point (a stack's series share their x values).
+fn guide(data: &Data, tops: &[Vec<(f64, f64)>], fills: &[String], plot: (f64, f64), xpx: impl Fn(f64) -> f64, shown: impl Fn(usize, usize) -> String, total: Option<&dyn Fn(usize) -> String>) -> Guide {
+    let mut points: Vec<(f64, &str)> = data.series.iter().flat_map(|s| s.xs.iter().copied().zip(&s.texts).zip(&s.gaps).filter(|(_, gap)| !**gap).map(|((x, text), _)| (x, text.as_str()))).collect();
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    points.dedup_by_key(|p| p.0);
+    let unit = time::precision(&points.iter().map(|p| p.0 as i64).collect::<Vec<_>>());
+    let label = |x: f64, text: &str| match data.kind {
+        XKind::Time => {
+            let (own, context) = time::label_parts(x as i64, unit);
+            time::join_label(&own, &context, unit)
+        }
+        XKind::Number => text.trim().to_string(),
+        XKind::Category => text.to_string(),
+    };
+    let at = |sd: &SeriesData, x: f64| Some(sd.xs.partition_point(|&v| v < x)).filter(|&i| sd.xs.get(i) == Some(&x));
+    let series = data.series.iter().enumerate().map(|(s, sd)| {
+        let value = |x: f64| at(sd, x).filter(|&i| !sd.gaps[i]).map(|i| (tops[s][i].1, shown(s, i)));
+        GuideSeries { name: sd.name.clone(), color: fills[s].clone(), values: points.iter().map(|p| value(p.0)).collect() }
+    });
+    Guide {
+        plot: (0.0, 0.0, plot.0, plot.1),
+        stops: points.iter().map(|&(x, text)| (xpx(x), label(x, text))).collect(),
+        series: series.collect(),
+        totals: total.map(|t| points.iter().filter_map(|p| at(&data.series[0], p.0)).map(t).collect()),
+    }
 }
 
 #[cfg(test)]
@@ -556,6 +601,41 @@ mod tests {
             Shape::Polyline(p) if i.name.is_some() => Some((i.series.unwrap(), p.points.clone())),
             _ => None,
         }).collect()
+    }
+
+    #[test]
+    fn the_guide_reads_each_series_at_every_x_where_it_is_drawn() {
+        let s = scene("diagram_type: line\ntitle: T\nseries:\n  - {name: a, points: [[2026-01-01, 1500], [2026-02-01, null], [2026-03-01, 4], [2026-04-01, null]]}\n  - {name: b, points: [[2026-01-01, 7], [2026-02-01, 8]]}\n");
+        let g = s.guide.as_ref().unwrap();
+        assert_eq!(g.stops.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(), ["Jan 2026", "Feb 2026", "Mar 2026"], "no stop where nothing has a value");
+        let values = |s: usize| g.series[s].values.iter().map(|v| v.as_ref().map(|v| v.1.as_str())).collect::<Vec<_>>();
+        assert_eq!(values(0), [Some("1,500"), None, Some("4")]);
+        assert_eq!(values(1), [Some("7"), Some("8"), None]);
+        assert_eq!(g.totals, None);
+        // Its dots lie on the drawn markers, moved with the plot under the title.
+        for (i, series) in g.series.iter().enumerate() {
+            let dots: Vec<(f64, f64)> = s.items.iter().filter(|it| it.role == Role::Mark && it.series == Some(i)).filter_map(|it| match &it.shape { Shape::Circle(c) => Some((c.cx, c.cy)), _ => None }).collect();
+            let read: Vec<(f64, f64)> = g.stops.iter().zip(&series.values).filter_map(|(stop, v)| Some((stop.0, v.as_ref()?.0))).collect();
+            assert_eq!(dots.len(), 2);
+            assert!(dots.iter().zip(&read).all(|(d, r)| (d.0 - r.0).abs() < 1e-6 && (d.1 - r.1).abs() < 1e-6), "{dots:?} {read:?}");
+        }
+        let (x, y, w, h) = g.plot;
+        assert!(y > 40.0 && g.stops[0].0 >= x && g.stops[2].0 <= x + w && g.series[0].values[2].as_ref().unwrap().0 <= y + h, "{:?}", g.plot);
+    }
+
+    #[test]
+    fn the_guide_of_a_stack_totals_values_and_of_a_percent_stack_shows_shares() {
+        let chart = |stack: &str| scene(&format!("diagram_type: area\nstack: {stack}\ncategories: [q, r]\nseries: [{{name: a, values: [1, null]}}, {{name: b, values: [3, 4]}}]\n")).guide.unwrap();
+        let values = |g: &Guide| g.series.iter().map(|s| s.values.iter().map(|v| v.as_ref().map(|v| v.1.clone())).collect::<Vec<_>>()).collect::<Vec<_>>();
+        let text = |s: &str| Some(s.to_string());
+        let stacked = chart("stacked");
+        assert_eq!(values(&stacked), [[text("1"), None], [text("3"), text("4")]], "a gap is not a 0");
+        assert_eq!(stacked.totals, Some(vec!["4".to_string(), "4".to_string()]));
+        assert!(stacked.series[1].values[0].as_ref().unwrap().0 < stacked.series[0].values[0].as_ref().unwrap().0, "a band's top, not its value");
+        let percent = chart("percent");
+        assert_eq!(values(&percent), [[text("25%"), None], [text("75%"), text("100%")]]);
+        assert_eq!(percent.totals, None);
+        assert_eq!(chart("none").totals, None);
     }
 
     fn areas(s: &Scene) -> Vec<(usize, Path)> {

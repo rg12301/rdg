@@ -6558,14 +6558,33 @@ place where the value starts, so `data-name` and `data-value` are written apart 
 with ": " in it is not cut. A journey step's card has its name only; it takes the value of
 the step's dot.
 
-**Measured** in Chrome with the pointer resting 2 s on a mark: 2 writes of the root's class,
+**The guide of a line or area chart.** Aiming at a 3 px dot to read a line is work, and the
+question is mostly "what were they all that month?". So there, anywhere in the plot, a
+vertical hairline snaps to the nearest x, with a dot on each series, and the panel lists the
+x and every series' value, top to bottom as drawn at that x. A stacked area adds the total;
+a percent stack shows the shares. A gap is left out, also in a stack, which draws it as 0
+(the total counts it as 0). Values are written as the marks' names write them, and a date in
+full as the axis names it (`Feb 9, 2026`). Over empty plot nothing fades; pointing at a line
+lights its series as before and marks its row.
+
+`Scene::guide` holds this, set by line.rs in the scene's px, and one attribute, `data-guide`,
+writes it. The script's transparent plot rectangle lies under every mark, so pointing at the
+marks works as before. It is one tab stop, a slider: Left and Right move, Home and End jump,
+Esc hides, and `aria-valuetext` reads the whole list. The dots then need no tab stops of
+their own: tabbing stops at the plot and once per series, where the arrows work too.
+
+**Measured** in Chrome with the pointer resting 2 s on a line: 2 writes of the root's class,
 as in section 305. Over every mark of the 34 bundled charts with a readout, in light and
 mono-dark, and with tooltips alone, no panel left the picture, covered its mark or took
 over 2 ms. On top of highlight a readout costs 4.4 to 7.7 KB: `interactive_bar_revenue`
-+4,956 bytes. Alone, 5.4 to 16.7 KB.
++4,956 bytes, `interactive_line_latency` +5,647 (the guide's script is longer),
+`interactive_area_signups` +6,319. Alone, 5.4 to 16.7 KB.
 
-Tests: `a_marks_name_knows_where_its_value_starts` (rdg-chart);
+Tests: `a_marks_name_knows_where_its_value_starts`,
+`the_guide_reads_each_series_at_every_x_where_it_is_drawn`,
+`the_guide_of_a_stack_totals_values_and_of_a_percent_stack_shows_shares` (rdg-chart);
 `tooltips_alone_write_each_marks_name_and_value_and_no_highlight`,
 `a_journey_steps_card_reads_the_score_of_its_dot`,
+`a_line_chart_carries_its_values_by_x_for_the_guide`,
 `the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
-`interactive_line_latency`.
+`interactive_line_latency`, `interactive_area_signups`.

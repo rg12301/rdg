@@ -33,6 +33,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
     let mut buf = Vec::with_capacity(16384);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
     w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
+    let guide = scene.guide.as_ref().filter(|_| fx.tooltips);
     let mut attrs = vec![
         ("xmlns", "http://www.w3.org/2000/svg".into()),
         ("version", "1.1".into()),
@@ -47,6 +48,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             Lights::Datum => "datum",
         };
         attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "chart".into()), ("data-lights", lights.into())]);
+        attrs.extend(guide.map(|g| ("data-guide", readout::guide_attr(g))));
     }
     open(&mut w, "svg", &attrs)?;
     // Each distinct hatch becomes one pattern, numbered in order of first use.
@@ -78,7 +80,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
     if !hatches.is_empty() || !ramps.is_empty() || root.is_some() {
         open(&mut w, "defs", &[])?;
         if let Some(id) = &root {
-            interactive::write_chart_effects(&mut w, id, theme, fx)?;
+            interactive::write_chart_effects(&mut w, id, theme, fx, guide.is_some())?;
         }
         for (i, (from, to)) in ramps.iter().enumerate() {
             open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
@@ -123,7 +125,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
         // Only the data have a readout.
         parts.iter_mut().for_each(|p| *p = p.filter(|p| matches!(p, Part::Datum(..))));
     }
-    let mut stops = if root.is_some() { stops(scene) } else { HashMap::new() };
+    let mut stops = if root.is_some() { stops(scene, guide.is_none()) } else { HashMap::new() };
     let mut within: Option<Part> = None;
     for (i, item) in scene.items.iter().enumerate() {
         if later[i] {
@@ -215,8 +217,9 @@ fn parts(scene: &Scene) -> Vec<Option<Part>> {
 }
 
 /// The named data: each datum's name (its first named mark's, or that card's text) and
-/// whether tabbing stops at it: at each where there are few, else at one per series.
-fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
+/// whether tabbing stops at it: at each where there are few, else (and where a guide reads
+/// every point, `each` false) at one per series.
+fn stops(scene: &Scene, each: bool) -> HashMap<usize, (String, bool)> {
     let mut stops: Vec<(usize, Option<usize>, String)> = Vec::new();
     for item in scene.items.iter().filter(|it| it.role == Role::Mark) {
         let text = || match &item.shape {
@@ -228,7 +231,7 @@ fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
             stops.push((d, item.series, name));
         }
     }
-    let every = stops.len() <= TAB_STOPS;
+    let every = each && stops.len() <= TAB_STOPS;
     let first = |i: usize| stops[..i].iter().all(|s| s.1 != stops[i].1);
     stops.iter().enumerate().map(|(i, (d, _, name))| (*d, (interactive::plain(name), every || first(i)))).collect()
 }
@@ -600,6 +603,7 @@ mod tests {
             notes: Vec::new(),
             tooltips: false,
             lights: Lights::Datum,
+            guide: None,
         };
         let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M14 20.13H30A4 4 0 0 1 34 24.13V70.13H10V24.13A4 4 0 0 1 14 20.13Z" fill="#257de0""##), "{svg}");
@@ -613,7 +617,7 @@ mod tests {
         let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
         let diamond = Diamond { cx: 50.0, cy: 20.0, w: 10.0, h: 10.0, fill: "#111827".into(), stroke: None };
         let arrow = Arrow { points: vec![(0.0, 10.0), (20.0, 10.0), (20.0, 40.0)], stroke, head: 5.0, from: None, to: None };
-        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None };
         let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
         assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
@@ -621,7 +625,7 @@ mod tests {
         // A connector with no head (a tree's elbow) runs to its last point, with no triangle.
         let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
         let elbow = Arrow { points: vec![(10.0, 0.0), (10.0, 9.0), (30.0, 9.0), (30.0, 18.0)], stroke, head: 0.0, from: None, to: None };
-        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None };
         let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
         assert!(!svg.contains("<path"), "{svg}");
@@ -692,7 +696,7 @@ mod tests {
     fn a_wedge_is_an_exact_arc_path_with_its_separator() {
         let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
         let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 30.0, start: 0.0, end: 0.25, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
-        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false, lights: Lights::Datum };
+        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None };
         let svg = plain_svg(&scene).unwrap();
         assert!(svg.contains(r##"d="M100 70L100 50A50 50 0 0 1 150 100L130 100A30 30 0 0 0 100 70Z" fill="#257de0" stroke="#ffffff" stroke-width="2""##), "{svg}");
     }
@@ -827,10 +831,32 @@ mod tests {
         assert!(values.iter().all(|&(name, value)| value == match name { "Sign up" => Some("2"), "constructor" => Some("5"), _ => None }), "{values:?}");
     }
 
+    const GAPS: &str = "diagram_type: line\nseries:\n  - {name: constructor, points: [[2026-01-01, 3], [2026-01-02, null], [2026-01-03, 4]]}\n  - {name: \"a|b 5% <i>\", points: [[2026-01-01, 1], [2026-01-02, 5]]}\n";
+
+    #[test]
+    fn a_line_chart_carries_its_values_by_x_for_the_guide() {
+        let svg = readout_svg(GAPS);
+        let els = elements(&svg);
+        let fields: Vec<&str> = els[0].1["data-guide"].split('|').collect();
+        assert_eq!(fields[0].split(' ').count(), 4, "{fields:?}");
+        assert_eq!(fields[1].split(' ').count(), 3);
+        assert_eq!(fields[2..5], ["Jan 1, 2026", "Jan 2, 2026", "Jan 3, 2026"]);
+        assert_eq!((fields[5], fields[8]), ("constructor", "3 - 4"), "a gap has no value");
+        assert_eq!(fields[7].split(' ').nth(1), Some("-"));
+        assert_eq!((fields[9], fields[12]), ("a%7Cb 5%25 <i>", "1 5 -"));
+        assert_eq!(fields.len(), 13, "a line chart has no totals");
+        assert!(!svg.contains("5% <i>"), "a name is escaped wherever it is written");
+        // The guide reads every point, so tabbing stops once per series, and no mark repeats it.
+        let marks = with_class(&els, "rdg-mark");
+        assert_eq!(marks.iter().filter(|m| m.contains_key("tabindex")).count(), 2);
+        assert!(marks.iter().all(|m| !m.contains_key("data-name")));
+        assert!(!interactive_svg(GAPS, "light").contains("data-guide"));
+    }
+
     #[test]
     fn the_readouts_layer_takes_no_pointer() {
-        // The panel, and with highlight its layer of raised copies too.
-        assert_eq!(readout_svg(BARS).matches("pointer-events").count(), 1);
-        assert_eq!(svg_with(BARS, "light", Interactive { highlight: true, tooltips: true, ..Interactive::default() }).matches("pointer-events").count(), 2);
+        // The panel and the guide, and with highlight its layer of raised copies too.
+        assert_eq!(readout_svg(GAPS).matches("pointer-events").count(), 1);
+        assert_eq!(svg_with(GAPS, "light", Interactive { highlight: true, tooltips: true, ..Interactive::default() }).matches("pointer-events").count(), 2);
     }
 }
