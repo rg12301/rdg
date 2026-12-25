@@ -9419,3 +9419,40 @@ is a straight arrow whose other end cannot follow. Bounding a tile's sides in
 Tests: `a_jog_is_not_removed_onto_the_gap_under_a_logo` and
 `an_arrow_end_just_under_a_tile_slides_up_onto_it` (rdg-render-core). Example:
 `youtube_architecture`.
+
+## 412. The titles bet counts the labels with no seat on their own line (2026-12-25)
+
+Symptom: after section 411 `youtube_architecture` came out in its tight-titles layout,
+and it read worse than the wide one it replaced. "PUT segments" stood on a leader
+between two parallel lines, and "PUT thumbnail" and "consume" beside their lines.
+
+Cause: the bet between tight and wide titles (section 65) judged arrows, page and the
+room under titles, and no label. Tight titles let a group's content climb beside its
+title, so the groups come out smaller (the processing group 228 wide for 292) and the
+straight runs a label can sit on shorter. On youtube the two finished drawings stood a point apart (tight 3799,
+wide 3800): wide better on arrows by 149 (a bend, 277 px of line, two off-centre
+faces), worse by 128 for room under titles and by 21 for the page. The tight drawing
+set seven labels off their lines, the wide one five, and the judge did not see it. The
+one point had been 23 the other way before section 411 took a bad arrow end out of
+the wide drawing.
+
+Rule: the bet's judge places each finished drawing's labels and charges 20 per label
+with no seat on its own line, and 20 more when it stands off on a leader
+(`W_LABEL_OFF_LINE` in `review.rs`; 20 is what an off-centre face costs). The term is
+in this bet alone: it is the one whose two drawings differ by the room inside groups.
+No drawing is named in the code.
+
+Measured on the 28 bundled bets: one turns, `youtube_architecture`, back to wide
+(3959 tight against 3920 wide), and it turns at 10 as at 20. `custom_style` keeps its
+choice and its margin (696 against 655), so section 65's test stands as it is. From 27
+`multiplayer_game_backend` would turn too (tight by 25 at 20); its wide drawing sends
+a line round the whole page and reads worse, so the weight stays under that. Run time
+over all 100 examples is unchanged (27 to 28 s before and after): the labels are
+placed once more per variant.
+
+Limits: the judge's drawings are finished without the lining-up pass (section 69), so
+it counts labels a few px from where the winner's will stand. Labels are not yet in
+the other layout bets (section 108).
+
+Tests: `test_the_titles_bet_counts_labels_with_no_seat_on_their_line` (rdg-cli; fails
+without the term). Example: `youtube_architecture`.

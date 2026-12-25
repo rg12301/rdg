@@ -534,6 +534,27 @@ fn test_the_titles_bet_judges_the_finished_drawings() {
     assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
 }
 
+/// The titles bet counts the labels each drawing leaves without a seat on their own line
+/// (docs section 412): on youtube_architecture the two finished drawings stand a point
+/// apart on arrows, page and title room (tight 3799, wide 3800), and the tight one sets
+/// seven labels off their lines where the wide one sets five, "PUT segments" on a leader
+/// between two parallel lines among them, so the default render is the wide one.
+#[test]
+fn test_the_titles_bet_counts_labels_with_no_seat_on_their_line() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/youtube_architecture/youtube_architecture.yaml");
+    let render = |titles: Option<&str>| {
+        let mut cmd = Command::new(bin());
+        if let Some(t) = titles {
+            cmd.env("RDG_TITLES", t);
+        }
+        let out = cmd.args(["-i", file.to_str().unwrap(), "-o", "/dev/stdout", "--svg-engine", "native"]).output().expect("run rdg");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        out.stdout
+    };
+    assert!(render(Some("tight")) != render(Some("wide")), "the two drawings are one: the bet is not put to the test");
+    assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
+}
+
 /// Two groups side by side keep at least a group's padding through the compaction: on
 /// cicd_environments the pass along the flow slides CI up beside Source (0.02 px apart
 /// across, so the two are not ordered), and the pass across used to keep the gap they

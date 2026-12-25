@@ -75,6 +75,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     nothing. It now ends on the picture itself. It shows most at `video_blobs` in
     `youtube_architecture`, and at `ledger` and Mimir in the mono themes of
     `marketplace_platform` and `observability_platform`; docs section 411.
+  - *The titles bet counts the labels with no seat on their own line*: when rdg chooses
+    between a layout with tight group titles and one with wide titles, it now also counts
+    the labels each drawing has to set beside their arrows or on a leader. It shows in
+    `youtube_architecture`, which keeps the wider layout where "PUT segments" and "PUT
+    thumbnail" sit on their own lines; docs section 412.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
