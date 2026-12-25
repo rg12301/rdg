@@ -9745,3 +9745,42 @@ Tests: `an_arrow_meets_the_ink_of_a_logo` (rdg-render-svg),
 `an_outline_follows_groups_strokes_and_every_path_command` and
 `every_icon_has_an_outline_that_fills_most_of_its_box` (rdg-icons).
 Example: `iot_fleet_platform`.
+
+## 420. A one-colour icon in a card has no plate (2026-12-25)
+
+In `dark`, every icon beside a card's title stood on a pale square, 22 px, `#e2e8f0`. The
+plate is there for brand logos with dark ink (section 124). But a plain grey person or a
+database shape had it too, and the square was the brightest thing in its card
+(`social_graph_dense`: eight people on eight white squares).
+
+The rule for the icon beside a card's title, in every theme:
+
+- A one-colour mark takes the ink of the card's title and has no plate. A mark is one-colour
+  when `rdg-icons` holds a drawing of it to tint and no full-colour logo: the glyphs, the
+  person, the database, and three brands it has only as a flat shape.
+- Where the theme has no plate colour (`light`, `classic`), the mark keeps its own colour as
+  long as that reads 3:1 on the card. On an author's `fill:` where it does not, it takes the
+  title's ink.
+- A logo keeps its colours. It has a plate only when one of its colours (a fill, a stroke, a
+  gradient stop, or black where a shape sets no fill) is under 3:1 on the card.
+- That plate has the shape of a bare logo's halo: a disc in `dark`, 24 px, with the logo at
+  16 px in the middle of it. No text moves.
+
+draw.io draws the same: both writers ask `NodeLook::card_icon` and `style::card_plate`.
+
+Measured over the bundled drawings in `dark`: 87 card icons, 87 plates before, 46 after. The 25
+one-colour marks (21 people, 4 databases) go from 3.9:1 or less on their plate to 15.8:1 or more
+on the card. 16 logos (TypeScript, Kotlin, Prometheus) lose the plate; their weakest colour is
+3.59:1. Go, Kafka, Postgres, Python, Redis and Rust keep it, as a disc. `mono-dark` had no
+plates: its 196 card icons read 17:1 or more. `light`, `mono-light`, `mono-dark` and `classic`
+are byte-identical over the 100 drawings.
+
+Limits: logos with and without a disc can stand in one row (`checkout_sequence`). A colour not
+written as `#rgb` or `#rrggbb` counts as failing, so the logo keeps its plate. The logo before a
+group's caption, a tile's badge and a bare logo's halo are as they were (section 124).
+
+Tests: `a_one_colour_icon_takes_an_ink_that_reads_on_its_card_and_only_a_failing_logo_a_plate`
+(rdg-render-core), `a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc`
+(rdg-render-svg and rdg-render-drawio),
+`a_logos_colours_are_read_from_its_drawing_and_a_glyph_has_one` (rdg-icons).
+Example: `social_graph_dense` with `--theme dark`.

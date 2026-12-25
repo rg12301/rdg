@@ -1249,6 +1249,17 @@ mod tests {
     }
 
     #[test]
+    fn a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc() {
+        // Docs section 420, as in the SVG.
+        let payload = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, title: Ann, type: user}, {id: k, title: events, type: service, icon: kafka}, {id: t, title: web, type: service, icon: typescript}]\n").unwrap();
+        let xml = render(&payload, "dark");
+        assert_eq!(xml.matches("background-color:#e2e8f0;border-radius:12px;padding:4px;").count(), 1, "{xml}");
+        assert_eq!(xml.matches("background-color:").count(), 1, "one plate, under kafka's near-black mark: {xml}");
+        let person = rdg_icons::icon_as_data_uri("user", rdg_icons::IconStyle::Mono("#f8fafc")).unwrap();
+        assert!(xml.contains(&person), "the person in the title's ink: {xml}");
+    }
+
+    #[test]
     fn test_architecture_components_are_tile_cells() {
         let payload = DiagramPayload::from_yaml("nodes: [{id: api, title: orders-api, type: service, language: go}]\n").unwrap();
         let xml = render(&payload, "standard");

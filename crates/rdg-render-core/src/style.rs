@@ -127,6 +127,14 @@ pub fn outline_for(node_type: &str, cylinder_cap: f64) -> Outline {
     }
 }
 
+/// A card icon's plate and the logo on it, both square and centred on the icon's own
+/// `size` box: `(plate, logo, plate's corner radius)`. The plate has the shape of a logo
+/// node's halo, and is as high as the title line beside it, so nothing moves for it.
+pub fn card_plate(size: f64, circle: bool) -> (f64, f64, f64) {
+    let (plate, logo) = (size + 4.0, size * 0.8);
+    (plate, logo, if circle { plate / 2.0 } else { (plate - logo) / 2.0 })
+}
+
 /// Top-left of a logo node's logo, relative to the node's own top-left: centred in its
 /// halo at the top of the box. (Cards carry their icon inline before the title.)
 /// Markers use the same placement with `size == halo`.

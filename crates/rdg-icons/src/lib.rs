@@ -293,6 +293,50 @@ pub fn is_glyph(key: &str) -> bool {
     key.starts_with("glyph-")
 }
 
+/// The colour of a mark rdg draws in one ink and may recolour (a glyph, a hand-drawn
+/// shape); `None` for a logo with colours of its own, a custom icon or an unknown key.
+pub fn one_colour(key: &str) -> Option<&'static str> {
+    get_icon(key).filter(|_| !has_color_logo(key)).map(|i| i.default_color)
+}
+
+/// Every colour the full-colour icon paints with, as written: its fills, strokes and
+/// gradient stops, and black for a shape that sets no fill (SVG's default).
+pub fn icon_colours(key: &str) -> Vec<String> {
+    let doc = icon_document(key, IconStyle::Color).unwrap_or_default();
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |c: &str| {
+        let c = c.trim().to_ascii_lowercase();
+        if !c.is_empty() && c != "none" && !c.starts_with("url(") && !out.contains(&c) {
+            out.push(c);
+        }
+    };
+    for prop in ["fill", "stroke", "stop-color"] {
+        for (i, _) in doc.match_indices(prop).filter(|(i, _)| !doc[..*i].ends_with(|c: char| c.is_alphanumeric() || c == '-')) {
+            if let Some(v) = doc[i + prop.len()..].strip_prefix("=\"").or_else(|| doc[i + prop.len()..].strip_prefix(':')) {
+                add(v.split(['"', ';', '}']).next().unwrap_or(""));
+            }
+        }
+    }
+    // Whether each open element settles the fill of the shapes in it (a clip path paints nothing).
+    let mut settled = vec![false];
+    for tag in doc.split('<').skip(1).filter_map(|t| t.split('>').next()) {
+        let name = tag.split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
+        if tag.starts_with('/') {
+            settled.pop();
+        } else if !tag.starts_with(['?', '!']) {
+            let own = tag.contains(" fill=") || tag.contains("fill:") || tag.contains(" class=") || matches!(name, "defs" | "clipPath" | "mask");
+            let here = own || settled.last() == Some(&true);
+            if !here && matches!(name, "path" | "circle" | "ellipse" | "rect" | "polygon" | "polyline") {
+                add("#000000");
+            }
+            if !tag.ends_with('/') {
+                settled.push(here);
+            }
+        }
+    }
+    out
+}
+
 /// Replaces every fill/stroke colour (and `currentColor`) in a glyph body with `ink`.
 fn recolor(body: &str, ink: &str) -> String {
     let mut out = body.replace("currentColor", ink);
@@ -695,6 +739,18 @@ mod tests {
         assert!(icon_document("zig", IconStyle::Mono("#000")).unwrap().contains("saturate"));
         // In a light ink (a dark canvas) as its negative, so a dark mark comes out light.
         assert!(icon_document("sentry", IconStyle::Mono("#fafafa")).unwrap().contains("values=\"-0.2126 "));
+    }
+
+    #[test]
+    fn a_logos_colours_are_read_from_its_drawing_and_a_glyph_has_one() {
+        assert_eq!(icon_colours("typescript"), ["#fff", "#007acc"]);
+        assert_eq!(icon_colours("kotlin"), ["#e44857", "#c711e1", "#7f52ff"], "a gradient's stops");
+        assert_eq!(icon_colours("rust"), ["#000000"], "a shape with no fill is black");
+        register_icon("styled", r##"<svg viewBox="0 0 9 9"><g fill="#ABCDEF"><path d="M0 0h9"/></g><path style="fill:none;stroke:#123456" d="M0 0h9"/></svg>"##).unwrap();
+        assert_eq!(icon_colours("styled"), ["#abcdef", "#123456"]);
+        assert_eq!(one_colour("user"), Some("#64748b"));
+        assert!(one_colour("glyph-queue").is_some());
+        assert!(["rust", "kafka", "styled", "nope"].iter().all(|k| one_colour(k).is_none()));
     }
 
     #[test]

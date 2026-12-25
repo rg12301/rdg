@@ -62,21 +62,22 @@ pub fn format_html_label(nd: &NodeData, theme: &Theme, look: &NodeLook, tokens: 
             html_lines.push(line_html);
         }
     }
-    let icon = inline_icon.and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style()).map(|uri| (k, uri)));
-    if let (Some((key, uri)), Some(first)) = (icon, html_lines.first_mut()) {
-        let s = theme.icon.size;
-        // On a dark canvas a brand logo sits on the theme's light plate, so dark marks
-        // show (category glyphs are drawn in the category's own colour).
-        let plate = theme
-            .icon
-            .backdrop
-            .as_deref()
-            .filter(|_| !rdg_icons::is_glyph(key))
-            .map_or(String::new(), |c| format!("background-color:{c};border-radius:3px;padding:1px;"));
-        *first = format!(
-            "<img src=\"{uri}\" width=\"{s}\" height=\"{s}\" style=\"vertical-align:middle;margin-right:{}px;{plate}\">{first}",
-            theme.icon.gap
-        );
+    let icon = inline_icon.and_then(|k| {
+        let (style, plate) = look.card_icon(theme, k);
+        rdg_icons::icon_as_data_uri(k, style).map(|uri| (uri, plate))
+    });
+    if let (Some((uri, plate)), Some(first)) = (icon, html_lines.first_mut()) {
+        let (s, gap) = (theme.icon.size, theme.icon.gap);
+        // The plate reaches past the icon's box, so its margins give that back.
+        let (s, css) = match plate {
+            Some(c) => {
+                let (side, logo, r) = rdg_render_core::style::card_plate(s, tokens.icon_halo_circle);
+                let out = (side - s) / 2.0;
+                (logo, format!("margin-left:{}px;margin-right:{}px;background-color:{c};border-radius:{r}px;padding:{}px;", -out, gap - out, (side - logo) / 2.0))
+            }
+            None => (s, format!("margin-right:{gap}px;")),
+        };
+        *first = format!("<img src=\"{uri}\" width=\"{s}\" height=\"{s}\" style=\"vertical-align:middle;{css}\">{first}");
     }
     html_lines.join("<br/>")
 }

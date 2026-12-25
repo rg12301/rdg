@@ -964,10 +964,14 @@ fn node_text(
             let text_w = tokens.mixed_width(&prose, code.iter().map(|s| s.text.chars().count()).sum(), size, !pl.is_subtitle && theme.node.title_bold);
             let (s, gap) = (tokens.icon_size, tokens.icon_reserve - tokens.icon_size);
             let x0 = cx - (s + gap + text_w) / 2.0;
-            if let Some(plate) = theme.icon.backdrop.as_ref().filter(|_| !rdg_icons::is_glyph(key)) {
-                el(w, "rect", &[("x", f1(x0 - 1.0)), ("y", f1(y + (lh - s) / 2.0 - 1.0)), ("width", f1(s + 2.0)), ("height", f1(s + 2.0)), ("rx", "3".into()), ("fill", plate.clone())])?;
+            let (style, plate) = look.card_icon(theme, key);
+            let mut logo = s;
+            if let Some(plate) = plate {
+                let (side, on_plate, r) = rdg_render_core::style::card_plate(s, tokens.icon_halo_circle);
+                el(w, "rect", &[("x", f1(x0 + (s - side) / 2.0)), ("y", f1(y + (lh - side) / 2.0)), ("width", f1(side)), ("height", f1(side)), ("rx", f1(r)), ("fill", plate.to_string())])?;
+                logo = on_plate;
             }
-            if let Some(m) = rdg_icons::render_icon_svg(key, theme.icon_style(), x0, y + (lh - s) / 2.0, s, &format!("n{n}-")) {
+            if let Some(m) = rdg_icons::render_icon_svg(key, style, x0 + (s - logo) / 2.0, y + (lh - logo) / 2.0, logo, &format!("n{n}-")) {
                 w.write_event(Event::Text(BytesText::from_escaped(m)))?;
             }
             cx = x0 + s + gap + text_w / 2.0;
@@ -1893,6 +1897,23 @@ mod tests {
             .collect();
         let leaves: Vec<bool> = corners.iter().map(|c| svg.contains(&format!("<path d=\"M {c} L"))).collect();
         assert_eq!(leaves, [true, false], "an arrow leaves the bottom corner of the unnamed diamond only\n{svg}");
+    }
+
+    #[test]
+    fn a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc() {
+        // Docs section 420: the person took a pale square, the brightest thing in its card.
+        let payload = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, title: Ann, type: user}, {id: k, title: events, type: service, icon: kafka}, {id: t, title: web, type: service, icon: typescript}]\n").unwrap();
+        let xml = render(&payload, "dark");
+        assert_eq!(xml.matches("fill=\"#e2e8f0\"").count(), 1, "one plate, under kafka's near-black mark: {xml}");
+        let plate = xml.split('<').find(|t| t.contains("fill=\"#e2e8f0\"")).unwrap();
+        let logo = &xml[xml.find(plate).unwrap()..].split('<').nth(1).unwrap();
+        let num = |tag: &str, k: &str| attr(tag, k).unwrap().parse::<f64>().unwrap();
+        assert!((num(plate, "rx") * 2.0 - num(plate, "width")).abs() < 0.11, "a disc, as behind a bare logo: {plate}");
+        for (at, side) in [("x", "width"), ("y", "height")] {
+            let (before, after) = (num(logo, at) - num(plate, at), num(plate, at) + num(plate, side) - num(logo, at) - num(logo, side));
+            assert!((before - after).abs() < 0.21 && before > 2.0, "even padding along {at}: {before} and {after}");
+        }
+        assert!(xml.contains("<circle cx=\"12\" cy=\"7\" r=\"4\" fill=\"#f8fafc\"/>"), "the person in the title's ink: {xml}");
     }
 
     #[test]

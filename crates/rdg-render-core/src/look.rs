@@ -123,6 +123,9 @@ pub struct NodeLook {
     pub shadow: bool,
     pub title_color: String,
     pub detail_color: String,
+    /// What the node's own box shows as: its fill over the canvas, or over the author's
+    /// fill it stands on.
+    pub surface: String,
     pub category: String,
 }
 
@@ -159,6 +162,7 @@ pub fn node_look(theme: &Theme, nd: &NodeData) -> NodeLook {
         font: nd.font.clone(),
         title_size,
         detail_size,
+        surface: tint_over(&fill, fill_opacity, &theme.canvas.background),
         fill,
         fill_opacity,
         stroke,
@@ -221,6 +225,9 @@ pub fn group_look(theme: &Theme, g: &GroupDef) -> GroupLook {
 /// WCAG AA contrast for small text.
 const MIN_CONTRAST: f64 = 4.5;
 
+/// WCAG contrast for a picture beside text.
+const MIN_MARK_CONTRAST: f64 = 3.0;
+
 /// What lies under text drawn straight on each group (its title, and the captions of
 /// nodes drawn without a card of their own): the group's paint over its parents' over
 /// the canvas. `Some` only where an author's `fill:` is in that stack; on the theme's
@@ -261,10 +268,13 @@ impl NodeLook {
     pub fn on_fill(mut self, theme: &Theme, nd: &NodeData, tokens: &DesignTokens, backdrop: Option<&str>) -> Self {
         let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || matches!(self.shape.as_str(), "bar" | "actor");
         let own_fill = nd.fill.is_some() && theme.custom_colors;
+        if let Some(bg) = backdrop {
+            self.surface = tint_over(&self.fill, self.fill_opacity, bg);
+        }
         let under = if on_canvas {
             backdrop.map(str::to_string)
         } else if own_fill || backdrop.is_some() {
-            Some(tint_over(&self.fill, self.fill_opacity, backdrop.unwrap_or(&theme.canvas.background)))
+            Some(self.surface.clone())
         } else {
             None
         };
@@ -280,6 +290,24 @@ impl NodeLook {
             }
         }
         self
+    }
+
+    /// How the icon beside a card's title is drawn, and the plate under it if it needs one
+    /// (docs section 420). A one-colour mark takes the title's ink where the theme's logos
+    /// need a plate, or where its own colour fails on the card, and never has a plate. A
+    /// logo keeps its colours, on the theme's plate when one of them fails on the card.
+    pub fn card_icon<'a>(&'a self, theme: &'a Theme, key: &str) -> (rdg_icons::IconStyle<'a>, Option<&'a str>) {
+        use rdg_icons::IconStyle;
+        let plate = theme.icon.backdrop.as_deref();
+        let reads = |c: &str| rgb(c).zip(rgb(&self.surface)).is_some_and(|(a, b)| contrast(a, b) >= MIN_MARK_CONTRAST);
+        match theme.icon_style() {
+            IconStyle::Mono(ink) => (IconStyle::Mono(ink), None),
+            IconStyle::Color => match rdg_icons::one_colour(key) {
+                Some(own) if plate.is_none() && reads(own) => (IconStyle::Color, None),
+                Some(_) => (IconStyle::Mono(&self.title_color), None),
+                None => (IconStyle::Color, plate.filter(|_| !rdg_icons::icon_colours(key).iter().all(|c| reads(c)))),
+            },
+        }
     }
 }
 
@@ -770,6 +798,31 @@ mod tests {
                 assert!(glyphs[..i].iter().all(|o| o != g), "{name}: {} draws the same glyph as another type: {glyphs:?}", types[i]);
             }
         }
+    }
+
+    /// Docs section 420.
+    #[test]
+    fn a_one_colour_icon_takes_an_ink_that_reads_on_its_card_and_only_a_failing_logo_a_plate() {
+        use rdg_icons::IconStyle;
+        let look = |theme: &Theme, extra: &str| {
+            let compiled = prepared(&format!("diagram_type: flowchart\nnodes: [{{id: a, type: user{extra}}}]\n"), theme);
+            let nd = compiled.graph.node_weights().next().unwrap().clone();
+            node_look(theme, &nd).on_fill(theme, &nd, &DesignTokens::default(), None)
+        };
+        let ratio = |ink: &str, look: &NodeLook| contrast(rgb(ink).unwrap(), rgb(&look.surface).unwrap());
+        let [light, dark, mono] = ["light", "dark", "mono-dark"].map(|n| Theme::builtin(n).unwrap());
+        for (theme, extra) in [(&dark, ""), (&dark, ", fill: '#fef9c3'"), (&light, ", fill: '#475569'"), (&mono, "")] {
+            let l = look(theme, extra);
+            let (IconStyle::Mono(ink), None) = l.card_icon(theme, "user") else { panic!("{extra}: {:?}", l.card_icon(theme, "user")) };
+            assert!(ratio(ink, &l) >= 4.5, "{extra}: {ink} on {}", l.surface);
+        }
+        // In light the glyph's own grey reads on the card, and stays.
+        assert_eq!(look(&light, "").card_icon(&light, "user"), (IconStyle::Color, None));
+        let on_dark = look(&dark, "");
+        assert_eq!(on_dark.card_icon(&dark, "kafka"), (IconStyle::Color, dark.icon.backdrop.as_deref()), "near-black ink");
+        assert_eq!(on_dark.card_icon(&dark, "typescript"), (IconStyle::Color, None), "its blue and white read on the card");
+        let pale = look(&dark, ", fill: '#fef9c3'");
+        assert_eq!(pale.card_icon(&dark, "kafka"), (IconStyle::Color, None), "near-black ink on a pale card");
     }
 
     /// Docs section 404: a class's or table's rows are drawn in the code font, whatever

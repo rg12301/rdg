@@ -111,6 +111,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     drawing. They used to stop at an invisible 48 px square, up to 24 px away. It holds for
     custom icons too, in SVG and draw.io, in the light and mono-light themes; docs section
     419.
+  - *A one-colour icon in a card has no plate*: in the dark theme a person or a database shape
+    beside a card's title takes the title's ink, where it was grey or blue on a pale square. A
+    brand logo stands on a light disc only when one of its colours would fail on the card.
+    Shows in `social_graph_dense` and the sequence diagrams; docs section 420.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
