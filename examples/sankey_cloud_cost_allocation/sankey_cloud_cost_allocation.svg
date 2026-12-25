@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="688" height="497" viewBox="0 0 688 497" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="840" height="497" viewBox="0 0 840 497" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Cloud cost allocation, November</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Compute is the largest line for three of the four teams; ML research is mostly GPUs.</text>
-  <line x1="24" y1="84" x2="664" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="24" y1="84" x2="815" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>Cloud budget → Platform: 148K USD</title>
     <path d="M48 117.05C190 117.05 190 108 332 108L332 220.08C190 220.08 190 229.13 48 229.13Z" fill="#257de0" fill-opacity="0.35"/>
@@ -117,15 +117,15 @@
     <rect x="640" y="434.68" width="24" height="33.32" fill="#9ca3af"/>
   </g>
   <text x="54" y="277.21" text-anchor="start" font-size="11" fill="#111827">Cloud budget 412K USD</text>
-  <text x="362" y="168.2" text-anchor="start" font-size="11" fill="#111827">Platform 148K USD</text>
-  <text x="362" y="353.83" text-anchor="start" font-size="11" fill="#111827">Data 116K USD</text>
-  <text x="362" y="267.07" text-anchor="start" font-size="11" fill="#111827">Product 92K USD</text>
-  <text x="362" y="426.95" text-anchor="start" font-size="11" fill="#111827">ML research 56K USD</text>
-  <text x="634" y="161" text-anchor="end" font-size="11" fill="#111827">Compute 129K USD</text>
-  <text x="634" y="237.54" text-anchor="end" font-size="11" fill="#111827">Networking 52K USD</text>
-  <text x="634" y="275.07" text-anchor="end" font-size="11" fill="#111827">Observability 26K USD</text>
-  <text x="634" y="353.92" text-anchor="end" font-size="11" fill="#111827">Storage 66K USD</text>
-  <text x="634" y="408.88" text-anchor="end" font-size="11" fill="#111827">Data warehouse 58K USD</text>
-  <text x="634" y="306.92" text-anchor="end" font-size="11" fill="#111827">Databases 37K USD</text>
-  <text x="634" y="455.5" text-anchor="end" font-size="11" fill="#111827">GPUs 44K USD</text>
+  <text x="326" y="169.73" text-anchor="end" font-size="11" fill="#0b0b0b">Platform 148K USD</text>
+  <text x="326" y="353.17" text-anchor="end" font-size="11" fill="#0b0b0b">Data 116K USD</text>
+  <text x="326" y="267.21" text-anchor="end" font-size="11" fill="#0b0b0b">Product 92K USD</text>
+  <text x="326" y="423.77" text-anchor="end" font-size="11" fill="#0b0b0b">ML research 56K USD</text>
+  <text x="670" y="161" text-anchor="start" font-size="11" fill="#111827">Compute 129K USD</text>
+  <text x="670" y="237.54" text-anchor="start" font-size="11" fill="#111827">Networking 52K USD</text>
+  <text x="670" y="275.07" text-anchor="start" font-size="11" fill="#111827">Observability 26K USD</text>
+  <text x="670" y="353.92" text-anchor="start" font-size="11" fill="#111827">Storage 66K USD</text>
+  <text x="670" y="408.88" text-anchor="start" font-size="11" fill="#111827">Data warehouse 58K USD</text>
+  <text x="670" y="306.92" text-anchor="start" font-size="11" fill="#111827">Databases 37K USD</text>
+  <text x="670" y="455.5" text-anchor="start" font-size="11" fill="#111827">GPUs 44K USD</text>
 </svg>

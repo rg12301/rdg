@@ -119,6 +119,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     title or closer than 6 px to its letters, in every theme. A title with its own `font:`
     or `font_size:` is measured in them. It shows in `custom_style`, `multi_region_aws`,
     `ml_training_pipeline` and `observability_platform`; docs section 421.
+  - *A sankey's label has one colour behind it*: a name no longer lies across the edge
+    between two ribbons. It stands inside its node's thickest ribbon that holds it, or
+    outside the flow when none does, so the chart may be wider. See
+    `sankey_cloud_cost_allocation` and `sankey_signup_funnel`; docs section 422.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

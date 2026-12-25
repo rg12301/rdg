@@ -9823,3 +9823,42 @@ Tests: `test_no_arrow_runs_through_or_along_a_groups_title` (rdg-cli),
 `a_track_never_runs_along_a_groups_title`,
 `an_arrow_end_never_slides_into_a_box_it_passes_under` (rdg-render-core). Example:
 `custom_style`.
+
+## 422. A sankey's label has one colour behind it (2026-12-25)
+
+A sankey's name stood beside the middle of its node, whatever ran there. Where a node's
+ribbons split near its middle, the split ran through the words. In
+`sankey_cloud_cost_allocation` 9 of 12 labels had more than one colour behind them. In
+`sankey_signup_funnel` "Paid 1.1K users" was taller than its 7.7 px ribbon, whose edges
+ran through the letters.
+
+A label now keeps its place only when every ribbon there runs behind all of its line of
+text, or behind none of it. One that does not is moved, in this order:
+
+- *Inside a ribbon of its own node*, on either side, the thickest that holds the line of
+  text over the label's whole width with no other ribbon crossing it. It stands in the
+  middle of that ribbon. When a label changes side, the rest of its column follows where
+  it can, so a column reads as one.
+- *Outside the flow.* When a label of the first or last column has no such ribbon, the
+  whole column goes to the outer side of its bars, over the bare canvas.
+- *Just above or below its node*, for a middle column, where the canvas there is clear and
+  no other node of the column stands beside it.
+- *On a chip*, when there is none of these: one line of text tall, in the colour most of
+  the label sits on (section 401).
+
+No move may widen a gap between columns. The usual ink stays where it reads at 4.5:1; a
+moved label takes the ink that contrasts with its ribbon.
+
+Labels on more than one colour, before and after (the same in light, dark and classic):
+cloud costs 9 and 0 of 12; signup funnel 2 and 0 of 7; campus water 1 and 0 of 11. The
+lowest contrast is 10.8:1. On 300 random sankeys, 1,895 of 3,733 labels were cut before;
+none is now, and 392 of them stand on a chip.
+
+The cost is width, as in mono: in light, cloud costs go from 688 to 840 px and the signup
+funnel from 695 to 866. Campus water keeps its 688. In a dense chart a chip can hide a
+short piece of a thin ribbon. In mono, "Started trial" now stands above its ribbon, so
+the last chip of section 401 is gone; the other two mono charts draw as before.
+
+Tests: `a_sankeys_label_never_lies_across_a_bands_edge`,
+`a_middle_node_thinner_than_its_name_is_named_off_its_bands` (rdg-chart). Example:
+`sankey_cloud_cost_allocation`.

@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="695" height="500" viewBox="0 0 695 500" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="866" height="500" viewBox="0 0 866 500" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Signup funnel, November</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">One visitor in eight signs up; under a fifth of those who sign up pay.</text>
-  <line x1="24" y1="84" x2="671" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="24" y1="84" x2="842" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <g>
     <title>Site visits → Signed up: 6.2K users</title>
-    <path d="M48 136C139.8 136 139.8 131.81 231.6 131.81L231.6 175.21C139.8 175.21 139.8 179.4 48 179.4Z" fill="#257de0" fill-opacity="0.35"/>
+    <path d="M48 136C138.67 136 138.67 131.81 229.33 131.81L229.33 175.21C138.67 175.21 138.67 179.4 48 179.4Z" fill="#257de0" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Site visits → Bounced: 41.8K users</title>
-    <path d="M48 179.4C347.4 179.4 347.4 179.4 646.8 179.4L646.8 472C347.4 472 347.4 472 48 472Z" fill="#257de0" fill-opacity="0.35"/>
+    <path d="M48 179.4C344 179.4 344 179.4 640 179.4L640 472C344 472 344 472 48 472Z" fill="#257de0" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Signed up → Started trial: 3.9K users</title>
-    <path d="M255.6 131.81C347.4 131.81 347.4 127.56 439.2 127.56L439.2 154.86C347.4 154.86 347.4 159.11 255.6 159.11Z" fill="#f47230" fill-opacity="0.35"/>
+    <path d="M253.33 131.81C344 131.81 344 127.56 434.67 127.56L434.67 154.86C344 154.86 344 159.11 253.33 159.11Z" fill="#f47230" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Signed up → Never activated: 2.3K users</title>
-    <path d="M255.6 159.11C451.2 159.11 451.2 155.3 646.8 155.3L646.8 171.4C451.2 171.4 451.2 175.21 255.6 175.21Z" fill="#f47230" fill-opacity="0.35"/>
+    <path d="M253.33 159.11C446.67 159.11 446.67 155.3 640 155.3L640 171.4C446.67 171.4 446.67 175.21 253.33 175.21Z" fill="#f47230" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Started trial → Paid: 1.1K users</title>
-    <path d="M463.2 127.56C555 127.56 555 112 646.8 112L646.8 119.7C555 119.7 555 135.26 463.2 135.26Z" fill="#00b894" fill-opacity="0.35"/>
+    <path d="M458.67 127.56C549.33 127.56 549.33 112 640 112L640 119.7C549.33 119.7 549.33 135.26 458.67 135.26Z" fill="#00b894" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Started trial → Churned: 2.8K users</title>
-    <path d="M463.2 135.26C555 135.26 555 127.7 646.8 127.7L646.8 147.3C555 147.3 555 154.86 463.2 154.86Z" fill="#00b894" fill-opacity="0.35"/>
+    <path d="M458.67 135.26C549.33 135.26 549.33 127.7 640 127.7L640 147.3C549.33 147.3 549.33 154.86 458.67 154.86Z" fill="#00b894" fill-opacity="0.35"/>
   </g>
   <g>
     <title>Site visits: 48K users</title>
@@ -34,33 +34,33 @@
   </g>
   <g>
     <title>Signed up: 6.2K users</title>
-    <rect x="231.6" y="131.81" width="24" height="43.4" fill="#f47230"/>
+    <rect x="229.33" y="131.81" width="24" height="43.4" fill="#f47230"/>
   </g>
   <g>
     <title>Started trial: 3.9K users</title>
-    <rect x="439.2" y="127.56" width="24" height="27.3" fill="#00b894"/>
+    <rect x="434.67" y="127.56" width="24" height="27.3" fill="#00b894"/>
   </g>
   <g>
     <title>Paid: 1.1K users</title>
-    <rect x="646.8" y="112" width="24" height="7.7" fill="#f2a600"/>
+    <rect x="640" y="112" width="24" height="7.7" fill="#f2a600"/>
   </g>
   <g>
     <title>Churned: 2.8K users</title>
-    <rect x="646.8" y="127.7" width="24" height="19.6" fill="#ee7fac"/>
+    <rect x="640" y="127.7" width="24" height="19.6" fill="#ee7fac"/>
   </g>
   <g>
     <title>Never activated: 2.3K users</title>
-    <rect x="646.8" y="155.3" width="24" height="16.1" fill="#008a17"/>
+    <rect x="640" y="155.3" width="24" height="16.1" fill="#008a17"/>
   </g>
   <g>
     <title>Bounced: 41.8K users</title>
-    <rect x="646.8" y="179.4" width="24" height="292.6" fill="#6a4ce2"/>
+    <rect x="640" y="179.4" width="24" height="292.6" fill="#6a4ce2"/>
   </g>
   <text x="54" y="308.16" text-anchor="start" font-size="11" fill="#111827">Site visits 48K users</text>
-  <text x="225.6" y="159.57" text-anchor="end" font-size="11" fill="#0b0b0b">Signed up 6.2K users</text>
-  <text x="433.2" y="145.37" text-anchor="end" font-size="11" fill="#111827">Started trial 3.9K users</text>
-  <text x="640.8" y="120.01" text-anchor="end" font-size="11" fill="#111827">Paid 1.1K users</text>
-  <text x="640.8" y="141.66" text-anchor="end" font-size="11" fill="#111827">Churned 2.8K users</text>
-  <text x="640.8" y="167.51" text-anchor="end" font-size="11" fill="#111827">Never activated 2.3K users</text>
-  <text x="640.8" y="329.86" text-anchor="end" font-size="11" fill="#111827">Bounced 41.8K users</text>
+  <text x="223.33" y="159.57" text-anchor="end" font-size="11" fill="#0b0b0b">Signed up 6.2K users</text>
+  <text x="428.67" y="145.37" text-anchor="end" font-size="11" fill="#111827">Started trial 3.9K users</text>
+  <text x="670" y="120.01" text-anchor="start" font-size="11" fill="#111827">Paid 1.1K users</text>
+  <text x="670" y="141.66" text-anchor="start" font-size="11" fill="#111827">Churned 2.8K users</text>
+  <text x="670" y="167.51" text-anchor="start" font-size="11" fill="#111827">Never activated 2.3K users</text>
+  <text x="670" y="329.86" text-anchor="start" font-size="11" fill="#111827">Bounced 41.8K users</text>
 </svg>
