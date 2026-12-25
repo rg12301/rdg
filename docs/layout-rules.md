@@ -5487,6 +5487,10 @@ request", "Async / event", then "Dotted line", with a dotted sample in draw.io; 
 arrow given `line_style: dashed` and a plain one given `line_style: solid` add nothing;
 on HEAD there is no "Dotted line").
 
+Kept on review (2026-12-25): a pixel audit flagged these entries as naming a look, not a
+meaning, and proposed dropping them. The user chose to keep the legend as it is: the entry
+is what stops a dotted arrow passing for "Async / event". Do not remove them as noise.
+
 ## 123. Separate parts keep the order they were written in (2026-12-24)
 
 A diagram of several parts with no arrow between them (two class hierarchies, a flow
@@ -5684,6 +5688,10 @@ polygon, no box between them; on HEAD both are plain rects) and
 (rdg-render-drawio: the Backend swatch is a glyph cell and Other a `rhombus`; on HEAD
 neither).
 
+Kept on review (2026-12-25): the same audit flagged rule 3's entries (a category drawn only
+as logos, listed with its glyph in one ink) as explaining tiles that are not in the
+picture. The user chose to keep them (see the note in section 122).
+
 ## 127. Text on an author's fill reads on that fill (2026-12-24)
 
 A group's `fill:` is drawn as the author wrote it, opaque and in any theme, but the text
@@ -5839,6 +5847,9 @@ the flowchart lists no arrow but "Async / event") and
 `tests::stream_and_data_draw_apart_and_are_both_keyed` (rdg-render-svg: a `data` and a
 `stream` arrow draw different strokes and list "Data read/write" and "Stream", in
 `light` and `mono-light`; on HEAD both draw `stroke="#7c3aed" stroke-width="1.8"`).
+
+Kept on review (2026-12-25): see the note in section 122; the user chose to keep every
+line in the key.
 
 ## 130. Every crossing hops (2026-12-24)
 
