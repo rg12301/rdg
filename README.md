@@ -39,6 +39,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *Lighter moving arrows*: while arrows move, the browser keeps their layer apart and
     draws only it again, not the nodes and text it crosses, which takes a third to three
     quarters off the graphics process's work; docs section 502.
+  - *Still when out of view*: arrows stop while no part of the drawing is on screen and
+    move again when it is back, so a page of many drawings costs only what it shows; docs
+    section 503.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

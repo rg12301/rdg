@@ -9237,3 +9237,37 @@ Text smoothing on Windows, where a layer kept apart may lose the coloured kind, 
 The rule and the class add 94 bytes to a file whose script moves arrows; no other file changes.
 
 Test: `interactive_only_the_arrows_layer_is_kept_apart_while_arrows_move` (rdg-render-svg).
+
+## 503. Arrows stand still while the drawing is out of view (2026-12-25)
+
+A page with several drawings moved the arrows of all of them, seen or not: a browser skips
+drawing what is scrolled away, but still works out every moving stroke's style on each frame.
+
+The script now watches the drawing with an `IntersectionObserver`. When no part of it is in
+view the arrows are switched off as the control's `off` does it: no animations, no streak
+strokes, no layer kept apart (section 502). When any part is back the mode the reader chose runs
+again, from its start, and streaks fade in over 300 ms as when they are switched on. The
+control shows the chosen mode all along and is not redrawn; a mode chosen, the switch turned or
+reduced motion set in between counts when the drawing is back; what is pinned stays pinned.
+
+It works for a drawing inlined in a page, in an `<object>` and opened by itself, with the step
+control and with highlight and flow alone. A browser without `IntersectionObserver` moves the
+arrows all the time, as before. An SVG with `flow` alone has no script and is not watched.
+
+**Measured** in a headless Chromium with the drawing scrolled away, main thread work in ms a
+second, median of five runs, before and after:
+
+| | arrows moving, before | arrows moving, now | arrows off |
+|---|---|---|---|
+| core banking, dashes | 8.5 | 1.6 | 1.4 |
+| core banking, streaks | 107 | 1.7 | 1.4 |
+| checkout sequence, dashes | 9.7 | 1.4 | 1.3 |
+| checkout sequence, streaks | 53 | 1.7 | 1.3 |
+| core banking, highlight and flow alone | 7.8 | 1.5 | - |
+
+The drawing was inlined in the page; in an `<object>` the numbers now are 1.5 to 2.1. The
+streaks' "before" runs spread widely on a busy machine (20 to 148 for the checkout sequence).
+
+It adds 155 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_arrows_stand_still_out_of_view` (rdg-render-svg).

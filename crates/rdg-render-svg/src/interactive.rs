@@ -267,9 +267,10 @@ const STREAK_STYLE: &str = "\
 // strokes that were raised, raises a lone shared stroke's streaks with it (`XS`), and sets
 // every original that moves to the clock (`sync`, once more when those that start again have
 // started, which takes a frame), so that streaks meet at junctions and the dashes of arrows
-// on one line coincide.
+// on one line coincide. With no part of the drawing in view (`seen`) the mode is `off`, and
+// the one asked for (`want`) runs when it is back (docs section 503).
 const ARROWS: &str = "\
-var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',t0=0,XS=[],\
+var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',want=now,seen=true,t0=0,XS=[],\
 U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,l=(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/);return{p:p,g:g,y:p.getAttribute('style'),v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
 q:l.reduce((a,b)=>a+(+b||0),0)*(1+l.length%2)}}),MO=new MutationObserver(ride);\
 var an=y=>y.getAnimations&&y.getAnimations().find(a=>a.animationName),\
@@ -277,9 +278,10 @@ clk=()=>document.timeline.currentTime-t0,\
 sync=()=>[].concat(...U.map(u=>now=='dashes'?u.p:now=='off'?[]:Array.from(u.w.children))).map(an).filter(a=>a&&a.playState=='running').map(a=>{a.currentTime=clk();return a.ready});\
 function ride(){XS.forEach(x=>x.remove());XS=[];if(now!='off')A('.rdg-top>use,.rdg-raise>use').forEach(x=>{var e=document.getElementById(x.getAttribute('href').slice(1));if(e)U.forEach(u=>{var y=now=='dashes'?u.p:u.w,a;if(e!=u.p&&!e.contains(y)||now=='dashes'&&!u.q)return;\
 if(e==u.p&&y!=e){a=mk(x.parentNode,'use',{href:'#'+y.id});x.after(a);XS.push(a)}y.style.setProperty('--d',-clk()+'ms')})});Promise.all(sync()).then(sync,()=>{});MO.takeRecords()}\
-function move(m){if(m==now)return;now=m;if(m!='off')t0=document.timeline.currentTime;R.classList.toggle('rdg-move',m!='off');U.forEach(u=>{var p=u.p,c=p.classList;c.remove('@@-m','@@-p');if(u.y==null)p.removeAttribute('style');else p.setAttribute('style',u.y);if(u.w)u.w.remove();\
+function move(m){want=m;if(!seen)m='off';if(m==now)return;now=m;if(m!='off')t0=document.timeline.currentTime;R.classList.toggle('rdg-move',m!='off');U.forEach(u=>{var p=u.p,c=p.classList;c.remove('@@-m','@@-p');if(u.y==null)p.removeAttribute('style');else p.setAttribute('style',u.y);if(u.w)u.w.remove();\
 if(m=='dashes'&&u.q){if(!c.contains('rdg-flow')){p.style.setProperty('--o',p.getAttribute('stroke-dashoffset')||0);p.style.setProperty('--p',u.v*u.q)}c.add('@@-m')}});if(m=='streaks')streaks();ride()}\
-A('.rdg-top,.rdg-raise').forEach(l=>MO.observe(l,{childList:true}));R.classList.add('rdg-still');";
+A('.rdg-top,.rdg-raise').forEach(l=>MO.observe(l,{childList:true}));R.classList.add('rdg-still');\
+if(window.IntersectionObserver)new IntersectionObserver(l=>{seen=l.pop().isIntersecting;move(want)}).observe(R);";
 // With highlight and flow but no step control, the dashes march unless motion is unwanted.
 const MARCH: &str = "var run=()=>move(RM.matches?'off':'dashes');RM.addEventListener('change',run);run()";
 

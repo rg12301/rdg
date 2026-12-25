@@ -2437,6 +2437,16 @@ edges:
         }
     }
 
+    // Both scripts that move arrows watch for the drawing leaving the view; no other file does.
+    #[test]
+    fn interactive_arrows_stand_still_out_of_view() {
+        for (fx, watches) in [("{steps: true}", true), ("{highlight: true, flow: true}", true), ("{highlight: true}", false), ("{flow: true}", false)] {
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {fx}\n{STEPS_YAML}")).unwrap(), "light");
+            let parts = ["if(window.IntersectionObserver)new IntersectionObserver(l=>{seen=l.pop().isIntersecting;move(want)}).observe(R)", "function move(m){want=m;if(!seen)m='off';"];
+            assert_eq!(parts.map(|p| svg.matches(p).count()), [usize::from(watches); 2], "{fx}");
+        }
+    }
+
     #[test]
     fn interactive_steps_write_nothing_when_off_or_without_steps() {
         let off = render(&DiagramPayload::from_yaml(&format!("interactive: {{highlight: true, tooltips: true}}\n{STEPS_YAML}")).unwrap(), "light");
