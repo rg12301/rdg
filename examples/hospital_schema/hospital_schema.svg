@@ -132,14 +132,14 @@
   <text x="188.0" y="525.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">ward_id UUID FK</text>
   <text x="188.0" y="543.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">quantity INT</text>
   <rect x="534.0" y="215.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="555.0" y="227.1" text-anchor="middle" font-size="10" fill="#8b95a5">covers</text>
+  <text x="555.0" y="227.1" text-anchor="middle" font-size="10" fill="#6b7380">covers</text>
   <rect x="792.7" y="466.5" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="816.7" y="477.8" text-anchor="middle" font-size="10" fill="#8b95a5">attends</text>
+  <text x="816.7" y="477.8" text-anchor="middle" font-size="10" fill="#6b7380">attends</text>
   <rect x="839.0" y="524.4" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="866.0" y="535.6" text-anchor="middle" font-size="10" fill="#8b95a5">performs</text>
+  <text x="866.0" y="535.6" text-anchor="middle" font-size="10" fill="#6b7380">performs</text>
   <rect x="966.0" y="311.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="990.0" y="322.5" text-anchor="middle" font-size="10" fill="#8b95a5">records</text>
+  <text x="990.0" y="322.5" text-anchor="middle" font-size="10" fill="#6b7380">records</text>
   <rect x="764.0" y="753.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="794.0" y="764.3" text-anchor="middle" font-size="10" fill="#8b95a5">billed as</text>
+  <text x="794.0" y="764.3" text-anchor="middle" font-size="10" fill="#6b7380">billed as</text>
   <line x1="24.0" y1="67.0" x2="1120.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

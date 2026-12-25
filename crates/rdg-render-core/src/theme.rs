@@ -773,6 +773,11 @@ pub struct SequenceTheme {
     pub participant_gap: f64,
     /// Vertical room between consecutive messages, beyond their labels, px.
     pub message_gap: f64,
+    /// Repeat each participant's head under the end of its lifeline (not under a
+    /// destroyed one's ✕), so the bottom of a long diagram still says whose lines they are:
+    /// absent, only when the lifelines are long; `true` always; `false` never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foot_heads: Option<bool>,
     /// Participant types drawn as a stick figure.
     pub actor_types: Vec<String>,
     pub lifeline: SeqLine,
@@ -780,6 +785,12 @@ pub struct SequenceTheme {
     pub note: SeqNoteStyle,
     pub fragment: SeqFragmentStyle,
     pub divider: SeqLine,
+    /// Message styles: in sequence diagrams each overrides the fields it sets of the
+    /// `edge_styles` entry of the same name (UML: an async message is a solid line with
+    /// an open head, a dashed line is a reply). Kept as written, so `dash: null` (solid)
+    /// differs from no `dash` (the edge style's).
+    #[serde(default)]
+    pub message_styles: BTreeMap<String, Mapping>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -810,7 +821,8 @@ pub struct SeqNoteStyle {
     /// Note text wraps at this many characters.
     pub wrap_chars: usize,
     /// Colours per note kind (`info`, `warning`, `error`, `success`); a kind not listed
-    /// here takes a built-in palette, and `note` takes the colours above.
+    /// here takes a built-in light pastel palette (so every built-in theme that is not
+    /// light lists all four), and `note` takes the colours above.
     #[serde(default)]
     pub kinds: std::collections::HashMap<String, NoteKindStyle>,
 }
@@ -1098,6 +1110,24 @@ pub fn split_alpha(c: &str) -> (String, f64) {
     }
 }
 
+/// The channels 0–255 of a `#rrggbb` colour; `None` for any other form.
+pub(crate) fn hex_rgb(c: &str) -> Option<[f64; 3]> {
+    let h = c.strip_prefix('#').filter(|h| h.len() == 6)?;
+    let ch = |i: usize| h.get(i..i + 2).and_then(|s| u8::from_str_radix(s, 16).ok()).map(f64::from);
+    Some([ch(0)?, ch(2)?, ch(4)?])
+}
+
+/// `fg` laid at opacity `alpha` over `bg`, as the solid `#rrggbb` it shows, so what lies
+/// behind (a lifeline) cannot show through. A colour that is not `#rrggbb[aa]` cannot be
+/// mixed: `fg` is then returned as written, solid.
+pub fn tint_over(fg: &str, alpha: f64, bg: &str) -> String {
+    let (fg_hex, fg_alpha) = split_alpha(fg);
+    let (Some(f), Some(b)) = (hex_rgb(&fg_hex), hex_rgb(&split_alpha(bg).0)) else { return fg.to_string() };
+    let a = alpha * fg_alpha;
+    let c = |i: usize| (f[i] * a + b[i] * (1.0 - a)).round() as u8;
+    format!("#{:02x}{:02x}{:02x}", c(0), c(1), c(2))
+}
+
 /// Recursively merges `over` into `base` (maps merge key by key; anything else replaces).
 fn merge(base: &mut Value, over: Value) {
     match (base, over) {
@@ -1188,10 +1218,12 @@ impl Theme {
                 bail!("shapes.{t}: unknown shape `{sh}` (card, rounded, cylinder, ellipse, diamond)");
             }
         }
-        for (s, l) in &self.edge_styles {
+        let messages = self.sequence.message_styles.iter().map(|(s, over)| self.message_look(s, over).map(|l| (s, l))).collect::<Result<Vec<_>>>()?;
+        let styles = self.edge_styles.iter().map(|(s, l)| ("edge_styles", s, l)).chain(messages.iter().map(|(s, l)| ("sequence.message_styles", *s, l)));
+        for (section, s, l) in styles {
             if let Some(cat) = l.color.as_deref().and_then(|c| c.strip_prefix('@')) {
                 if !known(cat) {
-                    bail!("edge_styles.{s}.color: unknown category `@{cat}`");
+                    bail!("{section}.{s}.color: unknown category `@{cat}`");
                 }
             }
         }
@@ -1223,6 +1255,23 @@ impl Theme {
             Some(cat) => self.category(cat).stroke.clone(),
             None => c.to_string(),
         }
+    }
+
+    /// The `edge_styles` entry `name` with the fields `over` sets laid over it.
+    fn message_look(&self, name: &str, over: &Mapping) -> Result<EdgeLook> {
+        let mut look = serde_yaml::to_value(self.edge_styles.get(name).cloned().unwrap_or_default())?;
+        merge(&mut look, Value::Mapping(over.clone()));
+        serde_yaml::from_value(look).with_context(|| format!("sequence.message_styles.{name}"))
+    }
+
+    /// This theme as sequence diagrams draw it: each `sequence.message_styles` entry
+    /// overrides the fields it sets of the `edge_styles` entry of the same name.
+    pub fn for_sequence(&self) -> Theme {
+        let mut t = self.clone();
+        for (name, over) in &self.sequence.message_styles {
+            t.edge_styles.insert(name.clone(), self.message_look(name, over).expect("message styles are checked when a theme loads"));
+        }
+        t
     }
 
     /// The fully resolved look of an edge style (theme base + that style's overrides).
@@ -1270,6 +1319,7 @@ impl Theme {
         t.edge_label_wrap_chars = self.edge_label.wrap_chars;
         t.seq_participant_gap = self.sequence.participant_gap;
         t.seq_message_gap = self.sequence.message_gap;
+        t.seq_foot_heads = self.sequence.foot_heads;
         t.seq_activation_width = self.sequence.activation.width;
         t.seq_note_wrap_chars = self.sequence.note.wrap_chars;
         t.badge_radius = self.badge.radius;
@@ -1328,6 +1378,7 @@ mod tests {
     fn unknown_keys_and_categories_are_errors() {
         assert!(format!("{:#}", Theme::from_yaml("extends: light\nfont: {famliy: x}\n").unwrap_err()).contains("famliy"));
         assert!(Theme::from_yaml("extends: light\ntype_categories: {service: nope}\n").is_err());
+        assert!(format!("{:#}", Theme::from_yaml("extends: light\nsequence: {message_styles: {async: {colr: red}}}\n").unwrap_err()).contains("colr"));
         assert!(Theme::builtin("nope").is_err());
     }
 
@@ -1341,8 +1392,53 @@ mod tests {
     }
 
     #[test]
+    fn every_theme_draws_an_async_message_solid_and_a_reply_dashed() {
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            let seq = t.for_sequence();
+            assert!(seq.edge_look(Some("async")).dash.is_none(), "{name}: async message dashed");
+            assert!(seq.edge_look(Some("reply")).dash.is_some(), "{name}: reply solid");
+            assert!(t.edge_look(Some("async")).dash.is_some(), "{name}: async edge outside sequences solid");
+        }
+        assert!(Theme::from_yaml("extends: light\nsequence: {message_styles: {async: {color: \"@nope\"}}}\n").is_err());
+    }
+
+    /// Docs section 136: every built-in theme gives each note kind colours of its own
+    /// mode: text readable on the fill, the fill on the canvas's side of mid-grey, and
+    /// greys only in a theme that turns colour off.
+    #[test]
+    fn every_theme_gives_note_kinds_colours_of_its_own_mode() {
+        use crate::look::luminance;
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            for kind in ["info", "warning", "error", "success"] {
+                let (fill, stroke, text) = t.sequence.note.colours(kind);
+                let rgb = |c: &str| hex_rgb(c).unwrap_or_else(|| panic!("{name} {kind}: {c} is not #rrggbb"));
+                let (lf, lt) = (luminance(rgb(&fill)), luminance(rgb(&text)));
+                let contrast = (lf.max(lt) + 0.05) / (lf.min(lt) + 0.05);
+                assert!(contrast >= 4.5, "{name} {kind}: text {text} on {fill} is {contrast:.2}:1");
+                // Black and white tie at luminance 0.179: a dark theme's fill is below it.
+                assert_eq!(lf < 0.179, t.mode == Mode::Dark, "{name} {kind}: fill {fill} (luminance {lf:.3}) is off the {:?} canvas's side", t.mode);
+                if !t.custom_colors {
+                    for c in [&fill, &stroke, &text] {
+                        let [r, g, b] = rgb(c);
+                        assert!(r == g && g == b, "{name} {kind}: {c} is not a grey");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn alpha_colours_split() {
         assert_eq!(split_alpha("#ff000080"), ("#ff0000".into(), 128.0 / 255.0));
         assert_eq!(split_alpha("#123456"), ("#123456".into(), 1.0));
+    }
+
+    #[test]
+    fn a_tint_over_a_background_is_solid() {
+        assert_eq!(tint_over("#ff0000", 0.25, "#ffffff"), "#ffbfbf");
+        assert_eq!(tint_over("#ff000080", 0.5, "#000000"), "#400000");
+        assert_eq!(tint_over("red", 0.25, "#ffffff"), "red");
     }
 }

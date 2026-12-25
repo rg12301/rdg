@@ -10,9 +10,9 @@ use quick_xml::{
 use std::io::Cursor;
 
 use rdg_graph::CompiledGraph;
-use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, legend_category, legend_style, node_look};
-use rdg_render_core::theme::Theme;
+use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutInfo, actor_figure_h, message_label_lines};
+use rdg_render_core::look::{edge_look, group_look, legend_category, legend_style, message_label_color, node_look};
+use rdg_render_core::theme::{Theme, tint_over};
 
 use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, interactive, node_tip, open, text_el, tooltip};
 
@@ -24,6 +24,7 @@ pub fn render_sequence_svg(
     background: Option<&str>,
     tokens: &DesignTokens,
 ) -> Result<String> {
+    let theme = &theme.for_sequence();
     let f = &theme.font;
     let st = &theme.sequence;
     let bg = background.unwrap_or(&theme.canvas.background).to_string();
@@ -164,16 +165,10 @@ pub fn render_sequence_svg(
         )?;
         let baseline = fr.y + fr.tab_h / 2.0 + lbl * 0.35;
         text_el(&mut w, &[("x", f1(fr.x + tokens.px(0.75))), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("font-weight", "bold".into()), ("fill", fs.tab_text.clone())], &fr.kind)?;
-        if let Some(g) = &fr.label {
-            text_el(&mut w, &[("x", f1(fr.x + tab_w + tokens.px(1.0))), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("fill", fs.guard_color.clone())], &format!("[{g}]"))?;
-        }
-        for (sy, guard) in &fr.separators {
+        for (sy, _, _) in &fr.separators {
             let mut a = vec![("x1", f1(fr.x)), ("y1", f1(*sy)), ("x2", f1(fr.x + fr.w)), ("y2", f1(*sy)), ("stroke", fs.stroke.clone()), ("stroke-width", f1(fs.width))];
             a.extend(dash_attr(Some(&fs.separator_dash)));
             el(&mut w, "line", &a)?;
-            if let Some(g) = guard {
-                text_el(&mut w, &[("x", f1(fr.x + tokens.px(1.0))), ("y", f1(sy + tokens.line_height(lbl) * 0.85)), ("font-size", format!("{lbl}")), ("fill", fs.guard_color.clone())], &format!("[{g}]"))?;
-            }
         }
         if on {
             close(&mut w, "g")?;
@@ -222,17 +217,42 @@ pub fn render_sequence_svg(
         part(&mut w, a.node)?;
         let cat = node_look(theme, &compiled.graph[a.node]).stroke;
         let stroke = if st.activation.category_stroke { cat.clone() } else { st.activation.stroke.clone() };
-        // `@category`: a solid tint of the participant's colour, not a hollow bar.
-        let (fill, opacity) = if st.activation.fill == "@category" { (cat, "0.28") } else { (st.activation.fill.clone(), "1") };
-        el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("fill-opacity", opacity.into()), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
+        // `@category`: a tint of the participant's colour, mixed over the canvas so the bar
+        // is opaque and hides the lifeline under it (UML draws the bar over the lifeline).
+        let fill = if st.activation.fill == "@category" { tint_over(&cat, 0.28, &bg) } else { st.activation.fill.clone() };
+        el(&mut w, "rect", &[("x", f1(a.x)), ("y", f1(a.y0)), ("width", f1(a.width)), ("height", f1(a.y1 - a.y0)), ("fill", fill), ("stroke", stroke), ("stroke-width", "1.25".into())])?;
         if on {
             close(&mut w, "g")?;
         }
     }
     end_layer(&mut w)?;
 
-    // Messages, each followed by its label (in its own group, pointing at it).
+    // Fragment guards, each on a plate like a message label's, over the lifelines, bars and
+    // group borders (the layout set them clear of the bars, inside their frame). Interactive,
+    // they are a second layer of the frame, and fade with it.
     let lh = tokens.line_height(lbl);
+    let guards: Vec<(&String, f64, f64)> = seq
+        .fragments
+        .iter()
+        .flat_map(|fr| {
+            let tab = fr.label.as_ref().map(|g| (g, fr.label_x, fr.y + fr.tab_h / 2.0 + lbl * 0.35));
+            let seps = fr.separators.iter().filter_map(|(sy, g, x)| g.as_ref().map(|g| (g, *x, sy + lh * 0.85)));
+            tab.into_iter().chain(seps)
+        })
+        .collect();
+    if !guards.is_empty() {
+        layer(&mut w, "rdg-frames rdg-guards")?;
+        for (g, x, baseline) in guards {
+            let text = format!("[{g}]");
+            let tw = text.chars().count() as f64 * cw;
+            let top = baseline - lbl * 0.35 - lh / 2.0;
+            el(&mut w, "rect", &[("x", f1(x - MESSAGE_LABEL_PAD / 2.0)), ("y", f1(top)), ("width", f1(tw + MESSAGE_LABEL_PAD)), ("height", f1(lh)), ("fill", theme.edge_label.background.clone())])?;
+            text_el(&mut w, &[("x", f1(x)), ("y", f1(baseline)), ("font-size", format!("{lbl}")), ("fill", st.fragment.guard_color.clone())], &text)?;
+        }
+        end_layer(&mut w)?;
+    }
+
+    // Messages, each followed by its label (in its own group, pointing at it).
     layer(&mut w, "rdg-edges")?;
     for ((msg, (look, head)), step) in seq.messages.iter().zip(&looks).zip(msg_steps) {
         let lines = message_label_lines(compiled, msg.edge_idx);
@@ -245,7 +265,7 @@ pub fn render_sequence_svg(
                 tooltip(&mut w, &edge_words(compiled, msg.edge_idx, " → "))?;
             }
         }
-        let color = if theme.edge_label.use_edge_color { look.color.clone() } else { theme.edge_label.color.clone() };
+        let color = message_label_color(theme, look);
         let mut attrs = vec![("fill", "none".to_string()), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
         attrs.extend(dash_attr(look.dash.as_deref()));
         // Marching dashes towards the head, which a message draws at its end (docs section 302).
@@ -278,11 +298,11 @@ pub fn render_sequence_svg(
             attrs.push(("d", format!("M {:.1} {:.1} H {:.1}", msg.from_x, msg.y, msg.to_x)));
             el(&mut w, "path", &attrs)?;
             label_open(&mut w)?;
-            let cx = (msg.from_x + msg.to_x) / 2.0;
+            let cx = msg.label_x;
             let n = lines.len() as f64;
             // A backdrop so lifelines the label crosses don't strike through it.
-            let tw = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw + 4.0;
-            if tw > 4.0 {
+            let tw = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw + MESSAGE_LABEL_PAD;
+            if tw > MESSAGE_LABEL_PAD {
                 el(&mut w, "rect", &[("x", f1(cx - tw / 2.0)), ("y", f1(msg.y - tokens.px(0.5) - n * lh)), ("width", f1(tw)), ("height", f1(n * lh)), ("fill", theme.edge_label.background.clone())])?;
             }
             for (i, line) in lines.iter().enumerate() {
@@ -332,15 +352,24 @@ pub fn render_sequence_svg(
 
     // Participants, on top: the box (or figure) is the part that takes focus.
     let shadow_attr = || theme.node.shadow.then(|| ("filter", "url(#card-shadow)".to_string()));
+    // The heads at the top, then the ones repeated at the lifelines' feet (their icon ids
+    // numbered past the top row's, so no id is used twice). A foot head is a part of its
+    // participant like its lifeline: the same `data-id`, lit with the top head, but only
+    // the top head takes focus and carries the participant's element id.
     layer(&mut w, "rdg-nodes")?;
-    for idx in compiled.graph.node_indices() {
+    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, idx.index(), true)));
+    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, compiled.graph.node_count() + idx.index(), false));
+    for (idx, nl, n, top) in heads.chain(feet) {
         let nd = &compiled.graph[idx];
-        let Some(nl) = layout.positions.get(&idx) else { continue };
         let look = node_look(theme, nd);
         if let Some(id) = root.as_deref().filter(|_| on) {
-            let mut attrs = vec![("class", "rdg-node".into()), ("id", format!("{id}-n{}", idx.index())), ("data-id", nd.id.clone())];
+            let mut attrs = vec![("class", "rdg-node".into())];
+            attrs.extend(top.then(|| ("id", format!("{id}-n{}", idx.index()))));
+            attrs.push(("data-id", nd.id.clone()));
             attrs.extend(legend_category(theme, nd).filter(|_| legend_keys).map(|c| ("data-category", c)));
-            attrs.extend([("tabindex", "0".into()), ("aria-label", interactive::plain(nd.heading()))]);
+            if top {
+                attrs.extend([("tabindex", "0".into()), ("aria-label", interactive::plain(nd.heading()))]);
+            }
             open(&mut w, "g", &attrs)?;
             if fx.tooltips {
                 tooltip(&mut w, &node_tip(nd))?;
@@ -349,7 +378,7 @@ pub fn render_sequence_svg(
         if look.shape == "actor" {
             draw_actor(&mut w, theme, tokens, nd, nl.x + nl.width / 2.0, nl.y, &look.stroke, &look.title_color)?;
         } else {
-            draw_node(&mut w, theme, tokens, nd, nl, &look, idx.index(), &shadow_attr)?;
+            draw_node(&mut w, theme, tokens, nd, nl, &look, n, &shadow_attr)?;
         }
         if on {
             close(&mut w, "g")?;

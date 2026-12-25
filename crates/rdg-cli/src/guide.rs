@@ -344,21 +344,29 @@ Step kinds (exactly one per step)
   divider    divider: \"label\"   (a full-width separator)
 
 Messages
-  style: reply (or return) is a dashed return arrow; async an open-headed one.
+  style: reply (or return) is a dashed return arrow; async a solid open-headed one.
   A self-message (from == to) draws a loop with its label on the right.
   create: true — the receiver's box appears at this message instead of the top row.
-  destroy: true — the receiver's lifeline ends here with an ✕.
+  destroy: true — the receiver's lifeline ends here with an ✕ (in an alt/opt/loop/break
+    branch, only until that branch ends); --check warns on a message to or from it, or a
+    note by it, while it is gone.
 
 Activations (the bars on lifelines, filled in the participant's colour)
-  Automatic: a call opens a bar on the receiver when a reply to it comes later, and
-  that reply closes it; bars nest. Arrows meet the bar's edge.
+  Automatic: a call opens a bar on the receiver when a reply answers it, and that
+  reply closes it; bars nest. A reply answers one call: the latest unanswered one from
+  its receiver to its sender. Each else / and branch starts from the state before the
+  fragment: a bar open then is drawn again from the branch's separator, a bar still
+  open at a branch's end stops at the next separator, and a reply never answers a call
+  made in another branch. Arrows meet the bar's edge.
   activate: true / false on a message forces or suppresses the receiver's bar (on a
   self-message: a short nested bar); deactivate: true ends the sender's bar.
 
 Layout
   Lifelines are spaced to fit each message label, note and fragment header between
   them — no widths needed. Keep message labels on one line (they run along the
-  arrow); split notes with \\n or let them wrap (theme sequence.note.wrap_chars).
+  arrow, moved off the middle to a clear stretch when a lifeline, bar or group
+  border is in the way); split notes with \\n or let them wrap (theme
+  sequence.note.wrap_chars).
   Colours, spacing, note/fragment styles: the theme's `sequence:` section.
 
 Plain `edges:` (in order) still work as a message list without fragments or notes.
@@ -495,7 +503,7 @@ EDGES
 
 Styles (edge_style)
   flow (default)        solid line, filled arrow
-  async                 dashed amber line, open arrow (events, queues)
+  async                 dashed amber line, open arrow (events, queues; solid in sequences)
   sync | call           synchronous call
   reply | return        dashed return arrow
   data | stream         thicker indigo line (reads/writes, replication)
@@ -530,6 +538,7 @@ Overrides
   source_port / target_port: top | bottom | left | right — pin an end to one face.
   color, width, line_style, head, tail, style_extra — the line; label_color, font,
   font_size — the label. An `edge_styles` preset (`class:`) sets any of these once.
+  Without label_color the label takes the line's colour, shaded to read at 4.5:1.
 ";
 
 const GROUPS: &str = "\
@@ -607,8 +616,12 @@ fonts and sizes, node corner radius / stroke / shadow, group border, edge colour
 width / arrowheads / label colours, badge colours and size, icon style (colour logos
 or mono glyphs) and sizes, which node types are drawn as their logo, the category
 list with each hue and glyph, type → category and type → shape maps, and each edge
-style's colour (a hex value or @category), dash and ends. A theme file may itself
-`extends:` a built-in. Unknown keys are errors.
+style's colour (a hex value or @category), dash and ends; sequence.message_styles
+override, in sequence diagrams, the fields they set of the edge style of the same name
+(async: {dash: null}: solid, colour from edge_styles.async); each participant's
+head repeats under its lifeline when the lifelines are over 800 px long
+(sequence.foot_heads: true always, false never). A theme file may itself `extends:` a
+built-in. Unknown keys are errors.
 ";
 
 const TYPOGRAPHY: &str = "\

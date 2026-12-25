@@ -1962,3 +1962,671 @@ fn test_journey_renders_its_score_track_and_names_a_bad_score() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("sections[1].steps[0].score") && stderr.contains("Connect SSO"), "stderr: {stderr}");
 }
+
+/// Each operand of an `alt` starts from the state the fragment started in (docs section
+/// 86): a call made before the fragment and answered in both operands keeps its
+/// receiver's activation bar in the `else` operand too, restored at the separator. The
+/// bar used to stop at the first operand's reply, and the else operand showed none.
+#[test]
+fn test_an_activation_bar_is_restored_in_each_alt_operand() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_alt_activation.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - alt: ok
+    steps:
+      - {from: b, to: a, label: yes, style: reply}
+    else:
+      label: busy
+      steps:
+        - {from: b, to: a, label: no, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    // Activation bars are the rects one bar wide; the separator is the frame's one
+    // horizontal dashed line.
+    let bars: Vec<(f64, f64)> = svg
+        .split("<rect")
+        .skip(1)
+        .filter(|tag| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05))
+        .map(|tag| (attr(tag, "y").unwrap(), attr(tag, "y").unwrap() + attr(tag, "height").unwrap()))
+        .collect();
+    let sep = svg
+        .split("<line")
+        .skip(1)
+        .find(|tag| tag.contains("stroke-dasharray") && attr(tag, "y1") == attr(tag, "y2"))
+        .and_then(|tag| attr(tag, "y1"))
+        .expect("the else separator");
+    assert_eq!(bars.len(), 2, "one bar per operand: {bars:?}");
+    assert!(bars.iter().any(|&(_, y1)| y1 < sep), "a bar in the first operand: {bars:?}, separator at {sep}");
+    assert!(bars.iter().any(|&(y0, y1)| (y0 - sep).abs() < 0.05 && y1 > sep), "a bar from the separator down the else operand: {bars:?}, separator at {sep}");
+}
+
+/// In a sequence diagram an async message is a solid line with an open head and a reply
+/// is dashed (UML; docs section 87), in every theme. Both used to be dashed, so in the
+/// black-and-white themes a fire-and-forget event read as a return value. The legend's
+/// async sample is solid too.
+#[test]
+fn test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence() {
+    let yaml = "legend: true
+participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: event, style: async}
+  - {from: b, to: a, label: done, style: reply}
+";
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_async_solid_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // Messages are the paths with an arrowhead, top to bottom: the async one, then
+        // the reply.
+        let mut msgs: Vec<(f64, bool)> = svg
+            .split("<path")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| tag.contains("marker-end"))
+            .map(|tag| {
+                let d = tag.split(" d=\"M ").nth(1).unwrap();
+                (d.split(' ').nth(1).unwrap().parse().unwrap(), tag.contains("stroke-dasharray"))
+            })
+            .collect();
+        msgs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(msgs.iter().map(|m| m.1).collect::<Vec<_>>(), [false, true], "{theme}: (async, reply) dashed: {msgs:?}");
+        // The legend's line samples are 22 px long; the only labelled message style is async.
+        let samples: Vec<&str> = svg
+            .split("<line")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| attr(tag, "x2").zip(attr(tag, "x1")).is_some_and(|(x2, x1)| (x2 - x1 - 22.0).abs() < 0.05))
+            .collect();
+        assert_eq!(samples.len(), 1, "{theme}: one legend sample: {samples:?}");
+        assert!(!samples[0].contains("stroke-dasharray"), "{theme}: the async legend sample is solid: {}", samples[0]);
+    }
+}
+
+/// A theme's `sequence.message_styles` entry overrides only the fields it sets of the edge
+/// style of the same name (docs section 98): a diagram's `edge_styles.async.color` reaches
+/// its async messages, which stay solid, and its own `message_styles.async.color` wins
+/// over both. The light theme's entry used to replace the edge style whole, so the colour
+/// override showed in flow drawings and not in sequences.
+#[test]
+fn test_an_edge_style_override_reaches_a_sequence_message() {
+    let message = |theme: &str| {
+        let yaml = format!(
+            "theme: {theme}
+participants:
+  - {{id: a, label: Client}}
+  - {{id: b, label: Server}}
+sequence:
+  - {{from: a, to: b, label: event, style: async}}
+"
+        );
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_message_override_{}.svg", theme.len()));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], &yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let tags: Vec<String> = svg.split("<path").skip(1).map(|t| t.split('>').next().unwrap().to_string()).filter(|t| t.contains("marker-end")).collect();
+        assert_eq!(tags.len(), 1, "one message: {tags:?}");
+        tags[0].clone()
+    };
+    let edge = message("{edge_styles: {async: {color: \"#d00000\"}}}");
+    assert!(edge.contains("stroke=\"#d00000\""), "the edge style's colour reaches the message: {edge}");
+    assert!(!edge.contains("stroke-dasharray"), "the message stays solid: {edge}");
+    let own = message("{edge_styles: {async: {color: \"#d00000\"}}, sequence: {message_styles: {async: {color: \"#00a000\"}}}}");
+    assert!(own.contains("stroke=\"#00a000\""), "the message style's own colour wins: {own}");
+    assert!(!own.contains("stroke-dasharray"), "the message stays solid: {own}");
+}
+
+/// A message label sits in a clear stretch of its arrow (docs section 88): centred over
+/// an arrow that passes a participant mid-call, its backdrop used to cut that
+/// participant's lifeline and activation bar, so the bar read as interrupted.
+#[test]
+fn test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_label_clear_stretch.svg");
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: lookup}
+  - {from: c, to: b, label: found, style: reply}
+  - {from: a, to: c, label: notify}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let rects: Vec<&str> = svg.split("<rect").skip(1).map(|tag| tag.split('>').next().unwrap()).collect();
+    // Label backdrops are the plain rects (no stroke, no corner radius); bars are one bar wide.
+    let labels: Vec<_> = rects.iter().filter(|t| !t.contains("stroke") && !t.contains("rx") && attr(t, "x").is_some()).map(|t| rect(t)).collect();
+    let bars: Vec<_> = rects.iter().filter(|t| attr(t, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|t| rect(t)).collect();
+    let lifelines: Vec<(f64, f64, f64)> = svg
+        .split("<line")
+        .skip(1)
+        .filter(|tag| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|tag| (attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    assert_eq!(labels.len(), 5, "{labels:?}");
+    assert!(!bars.is_empty() && lifelines.len() == 3, "{bars:?} {lifelines:?}");
+    for &(x, y, w, h) in &labels {
+        for &(lx, y0, y1) in &lifelines {
+            assert!(!(x < lx && lx < x + w && y0 < y + h && y1 > y), "label {:?} on the lifeline at {lx}", (x, y, w, h));
+        }
+        for &(bx, by, bw, bh) in &bars {
+            assert!(!(bx < x + w && bx + bw > x && by < y + h && by + bh > y), "label {:?} on the bar {:?}", (x, y, w, h), (bx, by, bw, bh));
+        }
+    }
+}
+
+/// An activation bar hides the lifeline under it (docs section 89): it is drawn after the
+/// lifeline with an opaque fill, in SVG and draw.io. Its tint used to be the category
+/// colour at 0.28 opacity, so the dashed lifeline showed through every bar.
+#[test]
+fn test_an_activation_bar_hides_the_lifeline_under_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: answer, style: reply}
+";
+    let bar_w = rdg_layout::DesignTokens::default().seq_activation_width;
+    for theme in ["light", "mono-light"] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_opaque_bar_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // The bar is the rect one bar wide; Server's lifeline the vertical line through it.
+        let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+        let (at, bar) = tags("<rect").into_iter().find(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).expect("an activation bar");
+        let bx = attr(bar, "x").unwrap();
+        let (line_at, _) = tags("<line")
+            .into_iter()
+            .find(|(_, tag)| attr(tag, "x1") == attr(tag, "x2") && attr(tag, "x1").is_some_and(|x| x > bx && x < bx + bar_w))
+            .expect("the lifeline under the bar");
+        assert!(line_at < at, "{theme}: the bar is drawn over the lifeline");
+        assert!(!bar.contains("opacity"), "{theme}: the bar is opaque: {bar}");
+        assert!(!bar.contains("fill=\"none\""), "{theme}: the bar is filled: {bar}");
+    }
+    let out_path = std::env::temp_dir().join("rdg_cli_test_opaque_bar.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let bar = xml.split("id=\"seq_activation_0\"").nth(1).expect("an activation bar cell").split('>').next().unwrap();
+    assert!(!bar.contains("Opacity") && !bar.contains("fillColor=none"), "draw.io: the bar is opaque: {bar}");
+    assert!(xml.find("_lifeline\"").is_some_and(|l| l < xml.find("seq_activation_0").unwrap()), "draw.io: the bar is drawn over the lifeline");
+}
+
+/// Each participant's head is repeated under its lifeline (docs section 90), as Mermaid
+/// and PlantUML draw them, so the bottom of a long diagram says whose lines they are;
+/// a destroyed participant ends in its ✕ and gets none. Heads used to be at the top only.
+/// The diagram is short, so its theme turns the foot row on (section 92).
+#[test]
+fn test_participant_heads_repeat_at_the_foot_of_the_lifelines() {
+    let yaml = "theme: {sequence: {foot_heads: true}}
+participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Worker}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: c, label: start, create: true}
+  - {from: b, to: c, label: stop, destroy: true}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_foot_heads.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The y of each message arrow (the paths with an arrowhead) and of each label text.
+    let last_msg = svg
+        .split("<path")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("marker-end"))
+        .map(|tag| tag.split(" d=\"M ").nth(1).unwrap().split(' ').nth(1).unwrap().parse::<f64>().unwrap())
+        .fold(f64::MIN, f64::max);
+    let text_ys = |label: &str| -> Vec<f64> { svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).map(|t| attr(t, "y").unwrap()).collect() };
+    for label in ["Client", "Server"] {
+        let ys = text_ys(label);
+        assert_eq!(ys.len(), 2, "{label}: a head at the top and one at the foot: {ys:?}");
+        assert!(ys.iter().any(|&y| y > last_msg), "{label}: a head below the last message at {last_msg}: {ys:?}");
+    }
+    assert_eq!(text_ys("Worker").len(), 1, "the destroyed participant's head is not repeated");
+}
+
+/// A short sequence diagram draws each participant's head once, at the top (docs section
+/// 92): its heads are a glance away from its last message, so a foot row only adds weight.
+/// The foot row used to be drawn on every sequence diagram.
+#[test]
+fn test_a_short_sequence_diagram_has_no_foot_row() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_no_foot_row.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    for label in ["Client", "Server"] {
+        let heads = svg.split("<text").skip(1).filter(|t| t.contains(&format!("<tspan>{label}</tspan>"))).count();
+        assert_eq!(heads, 1, "{label}: one head, at the top");
+    }
+}
+
+/// A plain message's label, and a reply's, is in the theme's label colour, not its line's
+/// faint grey (docs section 93); an async message keeps its own colour on its label.
+#[test]
+fn test_a_plain_message_label_is_in_the_label_colour() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {from: b, to: a, label: done, style: reply}
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_colour.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let fill = |label: &str| {
+        let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{label}: no text"));
+        text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default().to_string()
+    };
+    assert_eq!(fill("ask"), "#5b6474", "a plain message's label");
+    assert_eq!(fill("done"), "#5b6474", "a reply's label");
+    assert_ne!(fill("ping"), "#5b6474", "an async message keeps a colour of its own");
+}
+
+/// A coloured message's label keeps its line's hue but reaches WCAG AA contrast (4.5:1)
+/// against the label background (docs section 94): the light theme's async orange
+/// #ea580c is 3.35:1 on #f7f8fa, so its label is a darker orange; the line keeps #ea580c.
+#[test]
+fn test_a_coloured_message_label_reaches_aa_contrast() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ping, style: async}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_message_label_contrast.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let text = svg.split("<text").skip(1).find(|t| t.contains(">ping</text>")).expect("ping label");
+    let fill = text.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or_default();
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = (luminance("#f7f8fa") + 0.05) / (luminance(fill) + 0.05);
+    assert!(contrast >= 4.5, "label {fill} is {contrast:.2}:1 on #f7f8fa");
+    assert_ne!(fill, "#5b6474", "the label keeps its message's hue, not the plain label colour");
+    assert_ne!(fill, "#ea580c", "the label is darker than its line");
+    assert!(svg.contains("stroke=\"#ea580c\""), "the line keeps its colour");
+}
+
+/// An edge's label reaches WCAG AA contrast (4.5:1) against the label background in a
+/// flowchart too (docs section 99), in SVG and draw.io: the light theme's plain grey
+/// #8b95a5 is 2.85:1 on #f7f8fa and the dark theme's #64748b 4.24:1 on #020617, so their
+/// labels are darkened or lightened; the lines keep their colours.
+#[test]
+fn test_an_edge_label_reaches_aa_contrast() {
+    let yaml = "nodes:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Queue}
+edges:
+  - {from: a, to: b, label: plain}
+  - {from: a, to: c, label: queued, edge_style: async}
+";
+    let luminance = |hex: &str| {
+        let ch = |i: usize| {
+            let s = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+    };
+    let contrast = |a: &str, b: &str| {
+        let (la, lb) = (luminance(a), luminance(b));
+        (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+    };
+    let value = |s: &str, key: &str| s.split(key).nth(1).and_then(|v| v.split(['"', ';']).next()).unwrap_or_default().to_string();
+    for (theme, bg, lines) in [("light", "#f7f8fa", ["#8b95a5", "#ea580c"]), ("dark", "#020617", ["#64748b", ""])] {
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let text = svg.split("<text").skip(1).find(|t| t.contains(&format!(">{label}</text>"))).unwrap_or_else(|| panic!("{theme}: no {label} label"));
+            let fill = value(text, "fill=\"");
+            let c = contrast(&fill, bg);
+            assert!(c >= 4.5, "{theme} SVG: label {label} {fill} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(svg.contains(&format!("stroke=\"{line}\"")), "{theme} SVG: the line keeps {line}");
+        }
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_edge_label_contrast_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        for label in ["plain", "queued"] {
+            let cell = xml.split("<mxCell").skip(1).find(|c| c.contains(&format!("value=\"{label}\""))).unwrap_or_else(|| panic!("{theme}: no {label} cell"));
+            let font = value(cell, "fontColor=");
+            let c = contrast(&font, bg);
+            assert!(c >= 4.5, "{theme} draw.io: label {label} {font} is {c:.2}:1 on {bg}");
+        }
+        for line in lines.iter().filter(|l| !l.is_empty()) {
+            assert!(xml.contains(&format!("strokeColor={line};")), "{theme} draw.io: the line keeps {line}");
+        }
+    }
+}
+
+/// A participant destroyed in one operand of an `alt` comes back after it (docs section
+/// 91): the operand may not run, so a message after the fragment still ends on a drawn
+/// stretch of its receiver's lifeline. The ✕ used to end the lifeline for good.
+#[test]
+fn test_a_participant_destroyed_in_one_branch_comes_back_after_it() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+    else:
+      label: keep
+      steps:
+        - {from: a, to: b, label: touch}
+  - {from: a, to: b, label: after}
+";
+    let out_path = std::env::temp_dir().join("rdg_cli_test_destroy_in_branch.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // The last message arrow, `M x y H end`: where it ends and at what y.
+    let last = svg.split("<path").skip(1).map(|tag| tag.split('>').next().unwrap()).filter(|tag| tag.contains("marker-end")).last().expect("message arrows");
+    let d: Vec<f64> = last.split(" d=\"M ").nth(1).unwrap().split('"').next().unwrap().split(' ').filter_map(|v| v.parse().ok()).collect();
+    let (y, end) = (d[1], d[2]);
+    let on_a_lifeline = svg.split("<line").skip(1).map(|tag| tag.split('>').next().unwrap()).any(|tag| {
+        let (x1, x2, y1, y2) = (attr(tag, "x1").unwrap(), attr(tag, "x2").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap());
+        x1 == x2 && (x1 - end).abs() < 0.05 && y1.min(y2) <= y && y <= y1.max(y2)
+    });
+    assert!(on_a_lifeline, "the arrow at y {y} ends at x {end} on a drawn lifeline: {last}");
+}
+
+#[test]
+fn test_check_warns_on_a_message_to_a_destroyed_participant() {
+    // `b` is destroyed in the alt's first operand: a later message in that operand and a
+    // message after a destroy for good end on no lifeline; the one after the alt does not.
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Session}
+sequence:
+  - alt: logout
+    steps:
+      - {from: a, to: b, label: end, destroy: true}
+      - {from: a, to: b, label: late}
+  - {from: a, to: b, label: after}
+  - {from: a, to: b, label: close, destroy: true}
+  - {from: b, to: a, label: ghost}
+";
+    let out = run_with_stdin(&["--check"], yaml);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "a warning, not an error: {stderr}");
+    assert!(stderr.contains("sequence[0].steps[1].to: `b` was destroyed at sequence[0].steps[0], earlier in this operand, so this arrow ends on no lifeline"), "{stderr}");
+    assert!(stderr.contains("sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no lifeline"), "{stderr}");
+    assert!(!stderr.contains("sequence[1]."), "b is back after the alt: {stderr}");
+}
+
+/// A self-call's label keeps off group borders (docs section 96): drawn right of its
+/// loop, it ran across the border of its own group when its participant was the group's
+/// last, and across the next group's border when a group came next. Its own group's box
+/// now holds it, and the next column keeps its usual distance from that border.
+#[test]
+fn test_a_self_call_label_does_not_cross_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_self_call_group_border.svg");
+    let yaml = "participants:
+  - {id: x, label: Gateway}
+  - {id: a, label: Orders}
+  - {id: b, label: Signer}
+  - {id: c, label: Customer}
+groups:
+  - {id: g, label: Core, nodes: [a, b]}
+sequence:
+  - {from: x, to: x, label: check the rate limit first}
+  - {from: x, to: a, label: place}
+  - {from: a, to: b, label: sign}
+  - {from: b, to: b, label: sign the payload with HMAC}
+  - {from: b, to: c, label: deliver}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let t = rdg_layout::DesignTokens::default();
+    let cw = t.char_width(t.edge_label_font_size);
+    // Group boxes are the dashed rects with rounded corners.
+    let borders: Vec<f64> = svg
+        .split("<rect")
+        .skip(1)
+        .map(|tag| tag.split('>').next().unwrap())
+        .filter(|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"))
+        .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+        .collect();
+    assert_eq!(borders.len(), 2, "{borders:?}");
+    for label in ["check the rate limit first", "sign the payload with HMAC"] {
+        let tag = svg.split("<text").find(|tag| tag.contains(&format!(">{label}<"))).expect("the self-call label");
+        let x0 = attr(tag, "x").unwrap();
+        let x1 = x0 + label.chars().count() as f64 * cw;
+        for &bx in &borders {
+            assert!(bx < x0 || bx > x1, "{label:?} [{x0}, {x1}] crosses the group border at {bx}");
+        }
+    }
+}
+
+/// A fragment's side and a group box's border never nearly meet (docs section 97): a
+/// `loop` padded round a note over a gateway put its right side 2 px outside the
+/// gateway's group border, two lines that read as one thick one. The side now stands at
+/// least a group's padding off every group border.
+#[test]
+fn test_a_fragment_side_keeps_off_a_group_border() {
+    let out_path = std::env::temp_dir().join("rdg_cli_test_fragment_group_border.svg");
+    let yaml = "participants:
+  - {id: web, label: Web App}
+  - {id: gw, label: API Gateway}
+  - {id: auth, label: auth-api}
+groups:
+  - {id: edge, label: Edge, nodes: [gw]}
+sequence:
+  - loop: every 5 min
+    steps:
+      - {from: web, to: gw, label: refresh token}
+      - {note: Silent refresh keeps the session alive, over: [web, gw]}
+  - {from: gw, to: auth, label: check}
+";
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    // Group boxes are the dashed rects with rounded corners; fragments the unfilled square ones.
+    let sides = |pick: &dyn Fn(&str) -> bool| -> Vec<f64> {
+        svg.split("<rect")
+            .skip(1)
+            .map(|tag| tag.split('>').next().unwrap())
+            .filter(|tag| pick(tag))
+            .flat_map(|tag| [attr(tag, "x").unwrap(), attr(tag, "x").unwrap() + attr(tag, "width").unwrap()])
+            .collect()
+    };
+    let borders = sides(&|tag| tag.contains("rx=") && tag.contains("stroke-dasharray"));
+    let frames = sides(&|tag| tag.contains("fill=\"none\"") && !tag.contains("rx="));
+    assert_eq!((borders.len(), frames.len()), (2, 2), "{borders:?} {frames:?}");
+    // A sequence group box's padding round its members' heads: `DesignTokens::px(1.5)`.
+    let clear = rdg_layout::DesignTokens::default().px(1.5);
+    for &fx in &frames {
+        for &bx in &borders {
+            assert!((fx - bx).abs() >= clear - 1e-6, "a fragment side at {fx} is {} px from a group border at {bx}", (fx - bx).abs());
+        }
+    }
+}
+
+/// A fragment guard reads like a message label (docs section 135): it sits on a plate of
+/// the label background drawn over the lifelines and activation bars, and starts past a
+/// bar in its row. Guards had no plate and were drawn first, so a lifeline ran through
+/// nearly every one, and a guard starting on an active participant lost its `[` under the bar.
+#[test]
+fn test_a_fragment_guard_sits_on_a_plate_clear_of_activation_bars() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+  - {id: c, label: Store}
+sequence:
+  - {from: a, to: b, label: ask}
+  - loop: until the job is ready
+    steps:
+      - {from: b, to: c, label: poll}
+      - {from: c, to: b, label: status, style: reply}
+  - alt: found
+    steps:
+      - {from: b, to: a, label: done, style: reply}
+    else:
+      label: the store is still busy
+      steps:
+        - {from: b, to: a, label: later, style: reply}
+";
+    let tokens = rdg_layout::DesignTokens::default();
+    let (bar_w, cw) = (tokens.seq_activation_width, tokens.char_width(tokens.edge_label_font_size));
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.svg");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native"], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let tags = |name: &str| svg.match_indices(name).map(|(i, _)| (i, svg[i..].split('>').next().unwrap())).collect::<Vec<_>>();
+    let rect = |tag: &str| (attr(tag, "x").unwrap(), attr(tag, "y").unwrap(), attr(tag, "width").unwrap(), attr(tag, "height").unwrap());
+    let lifelines: Vec<(usize, f64, f64, f64)> = tags("<line")
+        .into_iter()
+        .filter(|(_, tag)| attr(tag, "x1").is_some() && attr(tag, "x1") == attr(tag, "x2"))
+        .map(|(i, tag)| (i, attr(tag, "x1").unwrap(), attr(tag, "y1").unwrap(), attr(tag, "y2").unwrap()))
+        .collect();
+    let bars: Vec<(usize, (f64, f64, f64, f64))> = tags("<rect").into_iter().filter(|(_, tag)| attr(tag, "width").is_some_and(|w| (w - bar_w).abs() < 0.05)).map(|(i, tag)| (i, rect(tag))).collect();
+    let guards: Vec<(usize, &str, f64, f64)> = tags("<text")
+        .into_iter()
+        .filter_map(|(i, tag)| {
+            let body = svg[i..].split('>').nth(1).unwrap().split('<').next().unwrap();
+            body.starts_with('[').then(|| (i, body, attr(tag, "x").unwrap(), attr(tag, "y").unwrap()))
+        })
+        .collect();
+    assert_eq!(guards.len(), 3, "{guards:?}");
+    assert!(lifelines.len() == 3 && !bars.is_empty(), "{lifelines:?} {bars:?}");
+    // The yaml makes the defect: a lifeline runs through a guard, and a guard beside the
+    // loop's tab would start in Server's bar.
+    let crossed = guards.iter().any(|&(_, g, x, _)| lifelines.iter().any(|&(_, lx, _, _)| x < lx && lx < x + g.chars().count() as f64 * cw));
+    assert!(crossed, "a lifeline passes under a guard: {guards:?} {lifelines:?}");
+    for &(at, g, x, y) in &guards {
+        assert!(lifelines.iter().all(|l| l.0 < at) && bars.iter().all(|b| b.0 < at), "{g} is drawn after every lifeline and bar");
+        let (plate_at, plate) = tags("<rect").into_iter().rfind(|(i, _)| *i < at).expect("a rect before the guard");
+        assert!(svg[plate_at..at].matches('<').count() == 1, "{g}: its plate is the element just before it");
+        let (px, py, pw, ph) = rect(plate);
+        let tw = g.chars().count() as f64 * cw;
+        assert!(px <= x && px + pw >= x + tw && py < y && py + ph > y, "{g}: the plate {:?} is behind its text at {x}, {y}", (px, py, pw, ph));
+        for &(_, (bx, by, bw, bh)) in &bars {
+            assert!(!(bx < px + pw && bx + bw > px && by < py + ph && by + bh > py), "{g}: the plate {:?} is on the bar {:?}", (px, py, pw, ph), (bx, by, bw, bh));
+        }
+    }
+
+    let out_path = std::env::temp_dir().join("rdg_cli_test_guard_plate.drawio");
+    let out = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let xml = std::fs::read_to_string(&out_path).unwrap();
+    let _ = std::fs::remove_file(&out_path);
+    let last_lifeline = xml.rfind("_lifeline\"").expect("lifeline cells");
+    let last_bar = xml.rfind("id=\"seq_activation_").expect("bar cells");
+    let cells: Vec<(usize, &str)> = xml.match_indices("_guard\"").map(|(i, _)| (i, xml[i..].split('>').next().unwrap())).collect();
+    assert_eq!(cells.len(), 3, "{cells:?}");
+    for &(at, cell) in &cells {
+        assert!(at > last_lifeline && at > last_bar, "draw.io: the guard is drawn over the lifelines and bars: {cell}");
+        assert!(cell.contains("labelBackgroundColor=#"), "draw.io: the guard has a label background: {cell}");
+    }
+}
+
+/// A note's kind colours follow the theme (docs section 136): every theme took one light
+/// pastel palette for `info`/`warning`/`error`/`success` notes, so `dark` drew bright boxes
+/// on a black canvas and the mono themes drew blue and red. Dark now gives each kind a
+/// dark fill of its hue, and mono-light the plain note's grey (the leading mark says which).
+#[test]
+fn test_a_notes_kind_colours_follow_the_theme() {
+    let yaml = "participants:
+  - {id: a, label: Client}
+  - {id: b, label: Server}
+sequence:
+  - {from: a, to: b, label: ask}
+  - {note: the cache is warm, over: b, kind: info}
+  - {from: b, to: a, label: fail, style: reply}
+  - {note: the request timed out, over: a, kind: error}
+";
+    let grey = |c: &str| c.len() == 7 && c[1..3] == c[3..5] && c[3..5] == c[5..7];
+    for (theme, info, error) in [("dark", "#172554", "#450a0a"), ("mono-light", "#f5f5f5", "#f5f5f5")] {
+        let check = |what: &str, fills: [String; 2]| {
+            assert_eq!(fills, [info.to_string(), error.to_string()], "{theme} {what}: note fills");
+            for f in &fills {
+                assert!(f != "#dbeafe" && f != "#fee2e2", "{theme} {what}: the light pastel {f}");
+                assert!(theme != "mono-light" || grey(f), "{theme} {what}: {f} is not a grey");
+            }
+        };
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.svg"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--svg-engine", "native", "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let svg = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        // A note's body is the last filled path before its text.
+        let fill_before = |text: &str| -> String {
+            let at = svg.find(text).unwrap_or_else(|| panic!("{theme}: no note text {text:?}"));
+            let tag = svg[..at].rsplit("<path").find(|tag| !tag.contains("fill=\"none\"")).unwrap();
+            tag.split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_string()
+        };
+        check("svg", [fill_before("the cache is warm"), fill_before("the request timed out")]);
+
+        let out_path = std::env::temp_dir().join(format!("rdg_cli_test_note_kinds_{theme}.drawio"));
+        let out = run_with_stdin(&["-o", out_path.to_str().unwrap(), "--theme", theme], yaml);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let xml = std::fs::read_to_string(&out_path).unwrap();
+        let _ = std::fs::remove_file(&out_path);
+        let fill_of = |text: &str| -> String {
+            let cell = xml.split("id=\"seq_note_").skip(1).map(|c| c.split('>').next().unwrap()).find(|c| c.contains(text)).unwrap_or_else(|| panic!("{theme}: no note cell {text:?}"));
+            cell.split("fillColor=").nth(1).unwrap().split(';').next().unwrap().to_string()
+        };
+        check("draw.io", [fill_of("the cache is warm"), fill_of("the request timed out")]);
+    }
+}

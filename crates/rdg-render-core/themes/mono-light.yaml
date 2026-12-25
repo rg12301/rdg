@@ -27,7 +27,16 @@ edge_styles:
 sequence:
   lifeline: {color: "#a3a3a3"}
   activation: {fill: "@category", category_stroke: false, stroke: "#0a0a0a"}
-  note: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+  note:
+    fill: "#f5f5f5"
+    stroke: "#525252"
+    text: "#0a0a0a"
+    # Every kind keeps the plain note's greys; the leading mark says which kind it is.
+    kinds:
+      info:    {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      warning: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      error:   {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
+      success: {fill: "#f5f5f5", stroke: "#525252", text: "#0a0a0a"}
   fragment: {stroke: "#404040", tab_fill: "#f5f5f5", tab_text: "#0a0a0a", guard_color: "#525252"}
   divider: {color: "#a3a3a3"}
 chart:

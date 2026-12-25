@@ -781,9 +781,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     `else:` as a plain list of steps, every `--list-icons` key accepted by `icon:`.
 - **Sequence diagrams, properly**: an ordered `sequence:` script with notes, fragments
   (`alt`/`else`, `opt`, `loop`, `par`/`and`, `critical`, `break`, `region`), dividers,
-  participant groups, actors, automatic activation bars (a call with a reply activates
-  the callee), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to
-  fit the labels, notes and fragment headers between them.
+  participant groups, actors, automatic activation bars (a call that a reply answers
+  activates the callee, and each `else`/`and` branch starts from the bars open before
+  it), `create`/`destroy` lifecycles and autonumbering. Lifelines are spaced to fit the
+  labels, notes and fragment headers between them.
 - **Logos with halos, centred cards**: a node drawn as its logo gets an invisible circle
   around the logo that arrows start and end on; a card's icon sits inline before its
   title and the two are centred together. Long node lines wrap into balanced lines;
@@ -812,8 +813,8 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   near its start instead of on it. Node labels read as a bold title plus smaller detail
   lines, and icons sit inside their shape.
 - **Agent-friendly CLI**: unknown YAML keys are errors with a did-you-mean; `--check`
-  validates without writing and lists every problem (bad ids, unknown types/styles/icons)
-  with its YAML path; `--format json` reports results as one JSON object;
+  validates without writing and lists every problem (bad ids, unknown types/styles/icons,
+  a sequence message to a destroyed participant) with its YAML path; `--format json` reports results as one JSON object;
   `--guide <topic>` and `--list-icons` replace the old 27 KB help page.
 - **Topology-dispatched layout**: `rdg` inspects each input graph (cyclicity, edge
   density, compound/nested group structure, connected components) and automatically
@@ -1036,7 +1037,8 @@ head, `data`/`stream` is thicker in the data colour, `auth` and `error`/`fallbac
 the security colour; ER (`one_to_many`, …) and UML (`inheritance`, `composition`, …)
 ends are built in. Shapes (`database` → cylinder, `decision` → diamond), icon sizes,
 which types render as a bare logo (`icon.node_types`), the icon style (`color` or
-`mono`) and every font size and colour live in the theme too.
+`mono`) and every font size and colour live in the theme too. An edge label without its
+own `label_color` is darkened or lightened until it reads at 4.5:1 (WCAG AA); its line keeps its colour.
 
 Brand logos are the full-colour [devicon](https://devicon.dev) set (MIT); see
 [`crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md`](crates/rdg-icons/assets/THIRD_PARTY_LICENSES.md).
@@ -1076,8 +1078,15 @@ Each step is one of: a message (`from`, `to`, `label`, `style: flow|reply|async`
 `activate`, `deactivate`, `create`, `destroy`), a note (`note` + `over`/`left_of`/
 `right_of`), a fragment (`alt`, `opt`, `loop`, `par`, `critical`, `break`, `region`
 with nested `steps`, plus `else` / `and` branches) or a `divider`. Activation bars are
-automatic: a call opens one on the receiver when a reply comes back later. Colours and
-spacing live in the theme's `sequence:` section. `rdg --guide sequence` has the details;
+automatic: a call opens one on the receiver when a reply answers it (each reply answers
+the latest unanswered call between the two), and each `else` / `and` branch starts from
+the bars open before the fragment. Colours and spacing live in the theme's `sequence:`
+section; its `message_styles` override, in sequence diagrams, the fields they set of the
+edge style of the same name (`async: {dash: null}` makes an async message a solid line,
+as in UML, where a dashed line is a reply; its colour still comes from `edge_styles.async`),
+and a diagram whose lifelines are over 800 px long repeats each participant's head under
+its lifeline (the section's `foot_heads`: `true` always, `false` never).
+`rdg --guide sequence` has the details;
 [`examples/login_sequence/login_sequence.yaml`](examples/login_sequence/login_sequence.yaml) uses every feature.
 
 ### CLI flags

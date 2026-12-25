@@ -70,16 +70,16 @@
     <tspan>replica</tspan>
   </text>
   <rect x="276.5" y="125.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="303.5" y="136.5" text-anchor="middle" font-size="10" fill="#8b95a5">eu users</text>
+  <text x="303.5" y="136.5" text-anchor="middle" font-size="10" fill="#6b7380">eu users</text>
   <rect x="431.7" y="125.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="458.7" y="136.5" text-anchor="middle" font-size="10" fill="#8b95a5">us users</text>
+  <text x="458.7" y="136.5" text-anchor="middle" font-size="10" fill="#6b7380">us users</text>
   <line x1="544.3" y1="802.0" x2="544.3" y2="774.0" stroke="#7c3aed" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="508.3" y="745.0" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
   <text x="544.3" y="755.8" text-anchor="middle" font-size="10" fill="#7c3aed">async</text>
   <text x="544.3" y="770.2" text-anchor="middle" font-size="10" fill="#7c3aed">replication</text>
   <rect x="511.8" y="662.5" width="54.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="538.8" y="673.2" text-anchor="middle" font-size="10" fill="#8b95a5">failover</text>
-  <text x="538.8" y="687.8" text-anchor="middle" font-size="10" fill="#8b95a5">writes</text>
+  <text x="538.8" y="673.2" text-anchor="middle" font-size="10" fill="#6b7380">failover</text>
+  <text x="538.8" y="687.8" text-anchor="middle" font-size="10" fill="#6b7380">writes</text>
   <text x="761.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="471.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
   <text x="497.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>

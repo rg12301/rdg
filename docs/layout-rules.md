@@ -3817,6 +3817,590 @@ orange arrow meets the tile, not its corner). Same: order state machine ("if pai
 lower), tcp ("SYN+ACK / ACK" onto its vertical leg, "SYN / SYN+ACK" under its leg).
 Test: `test_a_label_keeps_the_air_the_lineup_holds_labels_to` (cli).
 
+## 86. Activation bars follow fragment operands (2026-12-23)
+
+UML: the operands of a combined fragment with several of them (`alt` / `else`, `par` /
+`and`) are alternatives, each starting from the state the fragment started in. The
+activation pass read the script as one flat list instead: a call opened a bar when any
+later reply went back from its receiver to its caller, wherever that reply stood, and
+one reply could serve several calls. So saga's "16. release items", which has no reply
+in its operand, found "21. released" in the outer `else` and drew Inventory's bar across
+the `[card declined]` separator down to 21, with a nested bar at 20; blue/green's
+"4. create green deployment" kept a bar on Kubernetes past its destroy ✕ down to 18,
+because "7. ready 3/3" (the answer to 6) counted for 4 as well; and checkout, login,
+OAuth device flow and saga drew no bar at all in their `else` operands, though the
+participants there were still mid-call (their replies are in that operand).
+
+Each reply now answers one call: the most recent unanswered call from the reply's
+receiver to its sender, in the current state. The pairing walks the script tree: the
+calls pending when a fragment with several operands starts are saved, every further
+operand starts from them again, and after the fragment the script goes on from the
+last operand's. A call opens a bar only when a reply answers it (`activate` /
+`deactivate` still override, and a bar still open at the end still closes at its
+participant's last message). Bars follow the same state: at each further operand's
+separator the bars open when the fragment started are drawn again, at the same nesting
+depth, from the separator line; bars still open at the end of an operand stop at the
+separator that ends it. A bar open across the whole fragment is two segments meeting at
+the separator, so it reads as one. Single-operand fragments (`opt`, `loop`, `critical`,
+`break`) change nothing. Arrows meet the bar segment of their operand.
+
+Measured over the bundled drawings, six sequence diagrams change and every other
+drawing is byte-identical (incident response and OAuth sequence too). Bars (count,
+total height in px): blue/green 4 → 4, 1023 → 193 (Kubernetes keeps only the 6-7 bar;
+Monitoring's bar is restored in `[SLO breached]` down to 13); checkout 7 → 12, 1897 →
+2616 (in `[declined]` web app, gateway, orders-api, payments-api and Stripe are active
+down to 20, 19, 18, 16, 15); login 7 → 8, 2036 → 1790 (OTP Session's bar from its
+create 8 goes, 14 answers 13; auth-api active in `[invalid password]` down to 18; API
+Gateway's bar is split at the separator); OAuth device flow 8 → 10, 508 → 590 (the
+authorization server active in `[slow_down]` and `[approved]` down to 13 and 14); saga
+8 → 11, 1088 → 1464 (Inventory's bars only at 4-5 and 20-21, none for 16; the
+orchestrator active in every operand down to 12, 18 and 24; Payment in `[card
+declined]` down to 19, Shipping in `[no carrier capacity]` down to 13); webhook retry
+2 → 4, 112 → 194 (Customer endpoint active in `[5xx or timeout]` and `[4xx]` down to
+503 and 410). Tests: `a_reply_answers_one_call`,
+`each_alt_operand_starts_from_the_bars_open_before_it`,
+`a_call_in_one_operand_does_not_reach_into_the_next` (rdg-layout sequence),
+`test_an_activation_bar_is_restored_in_each_alt_operand` (cli).
+
+## 87. An async message is a solid line in a sequence diagram (2026-12-23)
+
+UML draws an asynchronous message as a solid line with an open arrowhead, and keeps
+the dashed line for a reply (a return value); Mermaid (`-)`) and PlantUML (`->>`) do the
+same. The theme's edge styles are global, and there `async` is dashed with an open head,
+which suits architecture drawings (dashed = event) but in a sequence diagram made an
+async message and a reply both dashed lines with open heads, told apart only by colour
+and dash length. In the black-and-white themes even the colour is gone, so login's
+"10. SMS code" read like "5. count", and checkout's "26. email receipt" like a return to
+the Shopper.
+
+The theme's `sequence:` section now has `message_styles`, edge styles that replace the
+`edge_styles` entry of the same name, whole, in sequence diagrams only (a key-by-key
+merge could not say "no dash"). The built-in themes set `async: {color: "@messagebus",
+head: open, head_fill: false, label: Async message}`: solid, open head, the messaging
+colour. Both renderers and the legend read it (the draw.io message has no `dashed=1`,
+the legend sample is a solid line), and replies stay dashed. Architecture and flow
+drawings are untouched. (Section 98 lifts the trade-off: a message style now overrides only
+the fields it sets, and `dash: null` says "no dash".)
+
+Measured over the bundled drawings, the seven sequence diagrams change (SVG and draw.io)
+and every other drawing is byte-identical: async messages turn solid in blue/green (3),
+checkout (4), incident response (6), login (2), OAuth device flow (1), saga (2) and
+webhook retry (5), and each legend's async sample turns solid and reads "Async message"
+for "Async / event". No geometry moves. Tests:
+`every_theme_draws_an_async_message_solid_and_a_reply_dashed` (rdg-render-core theme),
+`test_an_async_message_is_solid_and_a_reply_dashed_in_a_sequence` (cli, light and
+mono-light).
+
+## 88. A message label sits in a clear stretch of its arrow (2026-12-23)
+
+A message label is drawn above its arrow on an opaque backdrop, and it used to be centred
+over the whole arrow. When the arrow passes other participants the middle often falls on
+one of their lifelines or activation bars, or on a group box's border, and the backdrop
+then cuts it: the bar reads as interrupted and the text sits on a line. Login's
+"10. SMS code" sat on API Gateway's bar, blue/green's "8. GET /healthz" on the
+Kubernetes lifeline, the OAuth device flow's "1. POST /device_authorization" across the
+Phone browser lifeline and the User devices border. Mermaid centres labels, PlantUML
+starts them at the sender, Ambler's UML style guide puts them by an arrow end; what they
+share is that a lifeline must not strike through a label, so the label goes to a clear
+stretch of its own arrow.
+
+The layout now computes each label's centre (`SequenceMessageLayout::label_x`) and both
+renderers draw it there (the draw.io label as an offset from the arrow's middle). Along
+the arrow, between its two attach points, the uprights are the lifelines and activation
+bars beside the label's height (a bar at its full width) and the vertical borders of
+group boxes. A label whose middle placement clears them all, by a quarter unit beyond
+its backdrop, stays in the middle. Otherwise it is centred in the clear stretch between
+uprights, each a quarter unit short of its ends, that it fits and that lies nearest the
+middle (a tie goes to the sender's side). When it fits none, group borders may run
+under it (a dashed box edge reads through a label, a lifeline cut by a backdrop does
+not) and the stretches between lifelines and bars are tried the same way. When it fits
+none of those either, it stays in the middle, where the spacing solver already made
+room for it. The spacing solver is unchanged: this is placement within the room that
+exists, and a moved label never leaves its arrow.
+
+"Nearest the middle" rather than "first from the sender": the first-from-sender rule
+was rendered too, and it sent labels of long arrows to the far end while their clear
+neighbours stayed centred (OAuth device flow's "15. GET /profile" at the TV app,
+"24. 401 invalid_token" at the resource server, under a centred "23."). Over the eight
+sequence drawings it put 40 of 157 labels more than a quarter of their arrow off its
+middle (up to 356 px) and 62 consecutive pairs more than 100 px apart; nearest the
+middle, 17 (up to 179 px) and 36, with the same 20 labels left over something.
+
+Measured over the bundled drawings with a scan of the SVGs (a label backdrop that
+overlaps a lifeline, a bar or a group box's vertical border), the eight sequence
+diagrams change (SVG and draw.io) and every other drawing is byte-identical. Labels over
+something, before → after (of which on a lifeline or bar): blue/green 5 (5) → 0;
+checkout 14 (2) → 4 (0); incident response 11 (8) → 2 (0); login 12 (3) → 5 (0); OAuth
+device flow 19 (13) → 7 (1); OAuth sequence 6 (6) → 0; saga 13 (8) → 1 (0); webhook
+retry 6 (3) → 1 (0); in all 86 (48) → 20 (1) of 157 labels. The one left on a lifeline
+is the OAuth device flow's "2. device_code, user_code, verification_uri", wider than any
+stretch of its arrow; the 19 on a group border are labels of arrows that cross a group's
+edge where no stretch between borders is wide enough (login's "17. 200 + token" across
+the gap between the Auth Service and Edge boxes). Tests:
+`a_label_moves_off_a_lifeline_into_a_clear_stretch`,
+`a_label_crosses_a_group_border_rather_than_a_lifeline`,
+`a_message_label_clears_an_active_bar_it_passes` (rdg-layout sequence),
+`test_a_message_label_does_not_sit_on_a_lifeline_or_bar_it_passes` (cli).
+
+## 89. An activation bar hides the lifeline under it (2026-12-23)
+
+UML draws an execution specification as a rectangle over the lifeline: PlantUML fills it
+white, Mermaid with a solid colour, and neither lets the lifeline show through. Our bar
+was the participant's category colour at 0.28 opacity, drawn over the dashed lifeline,
+so every bar read as a hollow box with a dashed line down its middle (login's API
+Gateway), and over a group box's tint its colour shifted with the tint behind it.
+
+The bar now takes the same tint as a solid colour: the category colour at 0.28 mixed
+over the canvas background (`theme::tint_over`), so it keeps its hue in every theme,
+hides the lifeline, and looks the same inside and outside group boxes. Both renderers
+draw it after the lifeline; the SVG rect has no `fill-opacity` and the draw.io cell no
+`fillOpacity`. A theme whose activation `fill` is a colour of its own is drawn as
+before.
+
+Measured over the bundled drawings, only the activation bars of the eight sequence
+diagrams change (SVG and draw.io, the fill alone) and every other drawing is
+byte-identical: blue/green 4 bars, checkout 12, incident response 5, login 8, OAuth
+device flow 10, OAuth sequence 6, saga 11, webhook retry 4. Tests:
+`a_tint_over_a_background_is_solid` (rdg-render-core theme),
+`test_an_activation_bar_hides_the_lifeline_under_it` (cli, light and mono-light, and
+draw.io).
+
+## 90. Participant heads repeat at the foot of the lifelines (2026-12-23)
+
+Every bundled sequence drawing is 1,200-1,700 px tall, and its participant heads stood
+only at the top: at the bottom a reader saw seven to nine bare dashed lines and had to
+scroll up to learn whose they were. Mermaid (`mirrorActors`, on by default) and PlantUML
+(the foot box, shown unless `hide footbox`) repeat the heads under the lifelines;
+sequencediagram.org and WebSequenceDiagrams offer it, and UML allows it.
+
+The theme's `sequence:` section has `foot_heads` (true in light, so in every built-in
+theme). When it is on, the layout puts each participant whose lifeline is not ended by
+a destroy ✕ a second time under its lifeline (`SequenceLayoutInfo::foot`): the same box
+as its head, the same width and height, an actor as its stick figure and name, all tops
+on one row where the lifelines end, so each lifeline ends at its foot box's top edge. A
+participant created mid-diagram gets one too; one destroyed (login's OTP Session,
+blue/green's Kubernetes) does not, its line still ends in the ✕. Group boxes close
+under the foot row, as far below its tallest box as their sides are from the heads, and
+the canvas (and a legend placed under the lifelines) moves down with it. Both renderers
+draw a foot head with the same call as the head (in draw.io a cell `<id>_foot` of the
+same style; SVG icon ids numbered past the top row's, so no id repeats); no arrow
+attaches to one. With `foot_heads: false` every drawing is byte-identical to before.
+
+Measured over the bundled drawings, the eight sequence diagrams change (SVG and draw.io)
+and every other drawing is byte-identical; with the switch off all of them are. Each
+grows by its foot row's height: blue/green 1396 → 1466 px, checkout 1631 → 1701,
+incident response 1470 → 1540, login 1555 → 1625, saga 1581 → 1651, webhook retry
+1378 → 1448 (+70 each, the tallest head a card with a subtitle), OAuth device flow
+1702 → 1754 (+52), OAuth sequence 684 → 734 (+50). Tests:
+`heads_repeat_in_one_row_at_the_lifelines_feet` (rdg-layout sequence),
+`test_participant_heads_repeat_at_the_foot_of_the_lifelines` (cli).
+
+Since section 92 the foot row is drawn by default only on a tall diagram; OAuth sequence
+has none.
+
+## 91. A participant destroyed in one branch comes back after it (2026-12-23)
+
+A destroy ended the receiver's lifeline for good wherever it stood. In blue/green the
+destroy of Kubernetes ("15. delete green") sits in the `else` operand of an `alt` inside
+the rollout `loop`, yet message "18. scale blue to 0", after the loop, went to
+Kubernetes: its arrow pointed at empty canvas under the ✕.
+
+UML reads an operand of `alt`, `opt`, `loop` and `break` as one that may not run (a
+guard that fails, a loop of zero passes, a break not taken), so a participant it
+destroys may still exist after the fragment; `par` and `critical` run every operand
+(and `region` its one), so a destroy there is a destroy of the whole sequence. The rule
+now: a destroy ends the lifeline in its ✕ only within the operand of the innermost
+`alt`, `opt`, `loop` or `break` that encloses it (`par`, `critical` and `region` are
+looked through). The lifeline is absent for the rest of that operand and comes back
+where the operand ends: at the separator before the next operand, so the other branch
+shows the participant alive, else at the fragment's bottom. A destroy inside no such
+fragment ends the lifeline for good, as before, and so does one of a participant created
+in that same operand (it is gone after the operand whether it ran or not; login's OTP
+Session, created and discarded inside `opt: MFA enabled`, keeps its ✕ and no line after
+it). A participant whose last stretch ends in a destroy for good gets no foot head
+(section 90); one destroyed only inside a branch gets one.
+
+`SequenceLayoutInfo::lifelines` now holds one or more stretches per participant, top to
+bottom, each ending in the ✕ or at the lifelines' end; the renderers draw each as
+before. In draw.io a participant's first stretch keeps the ids `<id>_lifeline` and
+`<id>_destroy` and later ones take `_2`, `_3`, …, so drawings with no such destroy are
+byte-identical.
+
+Measured over the bundled drawings, only blue/green changes (SVG and draw.io): the
+Kubernetes lifeline comes back at the bottom of the `alt` and runs to a foot head under
+the lifelines, so message 18 ends on it; every other drawing is byte-identical. Tests:
+`a_participant_destroyed_in_one_branch_comes_back_after_it` (rdg-layout sequence: an
+`alt`, a `par`, a participant created and destroyed in one `opt`),
+`test_a_participant_destroyed_in_one_branch_comes_back_after_it` (cli).
+
+## 92. Participant heads repeat at the foot only on a tall diagram (2026-12-23)
+
+The foot row (section 90) is there for a tall drawing, where the heads at the top are
+off screen while the last messages are read. On a short one they are a glance away and
+the row only adds weight: on a 4-message diagram it is a third of the content's height.
+Short drawings compared with and without it, by lifeline length: a 4-message diagram 200
+px, a 7-message one 321 px, an 11-message one 587 px and the bundled OAuth sequence 556
+px all read better without; the seven other bundled sequence drawings, at 1216-1539 px,
+need it.
+
+The rule: the layout draws the foot row when the lifelines are longer than 100 units
+(800 px at the default 8 px unit), measured from under the heads to where the lifelines
+end, which is the longest lifeline. 800 px is about one laptop screen of drawing below
+the heads, and it falls in the gap between 587 and 1216 px, so no measured drawing sits
+near it. The theme's `sequence.foot_heads` stays the override, now with three settings:
+absent (the default, in every built-in theme), only on a tall diagram; `true`, always;
+`false`, never. `light.yaml` no longer sets it and documents the three settings in a
+comment, so the themes that extend it leave it absent too; `--print-theme` prints it only
+when a theme sets it. `SequenceTheme::foot_heads` and `DesignTokens::seq_foot_heads` are
+`Option<bool>`.
+
+Measured over the bundled drawings, only OAuth sequence changes (SVG and draw.io): its
+foot row goes and it is 734 → 684 px again, byte-identical to its output before section
+90; every other drawing is byte-identical. Tests:
+`heads_repeat_at_the_foot_only_on_a_tall_diagram` (rdg-layout sequence: a short diagram
+has no foot row by default and one with `true`, a tall one has one by default and none
+with `false`), `test_a_short_sequence_diagram_has_no_foot_row` (cli: each head drawn
+once). The section 90 tests and the section 91 layout test, on short diagrams, now set
+`foot_heads: true`.
+
+## 93. A plain message's label is in the label colour, not the line's grey (2026-12-23)
+
+In a sequence diagram the message labels are what the drawing says, yet they were its
+faintest text. The light theme sets `edge_label: {color: "#5b6474", use_edge_color:
+true}`, so a label took its arrow's colour: a plain message's the edge grey `#8b95a5`, a
+reply's the reply style's lighter `#9aa3b2`, both at 10 px on the `#f7f8fa` canvas. That
+is 2.85:1 and 2.39:1, under WCAG AA's 4.5:1 for small text, while `edge_label.color`
+(the theme's muted text, 5.61:1) went unused. The dark theme had the same pattern: edge
+`#64748b` (4.24:1) and reply `#475569` (2.66:1) on `#020617`, with `edge_label.color`
+`#94a3b8` (7.87:1) unused.
+
+The rule, in sequence diagrams only: a message drawn in one of the theme's plain greys,
+the edge colour or the reply style's colour (both compared as resolved colours), has its
+label in `edge_label.color`. A message with a colour of its own, a style's or a
+category's (async's orange `@messagebus`, an error's red, a message's own `color:`),
+keeps that colour on its label when `use_edge_color` is on, as before. Self-call labels
+follow the same rule.
+The line itself is unchanged: a thin grey line reads at 2.4-2.9:1, a 10 px word does
+not. Architecture and flow drawings are untouched (byte-identical).
+
+The light and dark themes change. mono-light, mono-dark and classic set `use_edge_color:
+false` and already drew every label in `edge_label.color`, so they do not change. It is a
+theme choice: a diagram that wants labels in the line's grey again sets its label colour
+to the edge colour, e.g. `theme: {extends: light, edge_label: {color: "#8b95a5"}}`
+(replies then take the edge grey too rather than their own lighter one).
+`look::message_label_color` decides it, and both renderers call it.
+
+Measured over the bundled drawings, the eight sequence drawings change (SVG and draw.io),
+each only in its plain and reply labels' colour (`#8b95a5` and `#9aa3b2` to `#5b6474`);
+every other drawing is byte-identical. Test:
+`test_a_plain_message_label_is_in_the_label_colour` (cli: a plain message's and a reply's
+label in `#5b6474`, an async one's in a colour of its own; section 94 darkens it).
+
+## 94. A coloured message's label is darkened to read, its line keeps its colour (2026-12-24)
+
+Section 93 left a message with a colour of its own labelled in that colour. In the light
+theme an async message is `@messagebus`, `#ea580c`, and that orange as 10 px text on the
+`#f7f8fa` label background is 3.35:1, under WCAG AA's 4.5:1. The dark theme's async
+`#fb923c` on `#020617` is 8.91:1 and was fine.
+
+The rule, in sequence diagrams only: a label that takes its message's colour keeps that
+colour's hue but reaches 4.5:1 against `edge_label.background` (WCAG 2 relative
+luminance). A colour that already reaches it is used as written, byte for byte. One that
+does not is mixed toward black on a light label background (luminance over 0.179, where
+black and white tie) or toward white on a dark one, by the least fraction that reaches
+4.5:1 once the mix is rounded to `#rrggbb` (bisection over the fraction). The light
+async label becomes `#c64a0a` (4.51:1), still orange and apart from the plain label
+colour `#5b6474`. The line itself keeps `#ea580c`: only the label text changes. A colour
+that is not `#rrggbb` (a name, or one with alpha) is left as written. Plain and reply
+labels (section 93) are untouched, and so are the themes with `use_edge_color: false`.
+`look::message_label_color` decides it, through `look::readable_on`, and both renderers
+call it.
+
+Architecture and flow edge labels are not changed by this rule. Tests:
+`look::tests::a_label_colour_too_faint_for_its_background_is_darkened_to_aa` (core: the
+orange reaches 4.5:1 and stays orange, a passing colour is unchanged) and
+`test_a_coloured_message_label_reaches_aa_contrast` (cli: the light async label is at
+least 4.5:1 on `#f7f8fa`, is neither `#5b6474` nor `#ea580c`, and the line stays
+`#ea580c`).
+
+## 95. `--check` warns on a message to a destroyed participant (2026-12-24)
+
+Before section 91 a message after a destroy pointed at empty canvas under the ✕ and
+nothing said so; section 91 fixed the one case where the participant should have come
+back (blue/green's message 18), but a script can still send a message to a participant
+that is gone, and the drawing then shows an arrow ending on no lifeline.
+
+`rdg --check`, and the diagnostics a render prints, now warn on every message whose
+sender or receiver is destroyed at that point, by section 91's rule: a destroy inside no
+`alt`, `opt`, `loop` or `break` operand removes the participant for good; one inside such
+an operand (the innermost; `par`, `critical` and `region` are looked through) removes it
+until that operand ends, so a later message in the same operand warns and one in the
+next `else` branch or after the fragment does not; a participant created in that operand
+and destroyed there stays gone. A destroy of a participant already gone is a message to
+it and warns too. A created receiver is not judged (its arrow ends on its new box), a
+self-message neither creates nor destroys (the layout skips both for one), and a note
+`over`, `left_of` or `right_of` a destroyed participant warns as well. Each warning names
+the step's field, the participant and the step that destroyed it, e.g.
+``sequence[3].from: `b` was destroyed at sequence[2], so this arrow starts on no
+lifeline — move the message before the destroy, or drop `destroy` ``; inside the
+operand the message says "earlier in this operand" and the hint adds "or after the
+operand". It is a warning, not an error: the drawing is still made.
+
+The check walks the YAML steps (`lifeline_gaps` in rdg-cli's validate.rs), not the
+layout, which runs only after validation passes; the layout's `walk` keeps its own copy
+of the rule with geometry attached. A test pins the two together:
+`lifeline_warnings_agree_with_the_drawn_lifelines` lays out every bundled sequence
+diagram and four small scripts and checks that a message end is warned about exactly
+when it meets no drawn lifeline stretch. None of the bundled diagrams warns (blue/green
+and login, the two with a destroy, included); no drawing changes. Tests (rdg-cli
+validate): `warns_on_a_message_to_a_participant_destroyed_for_good`,
+`warns_on_a_message_later_in_the_operand_that_destroyed_it`,
+`a_participant_destroyed_in_an_operand_is_back_after_it_and_in_the_next_branch`,
+`a_participant_created_and_destroyed_in_one_operand_stays_gone`,
+`a_destroy_inside_a_par_is_for_good`, `warns_on_a_note_by_a_destroyed_participant`, and
+`test_check_warns_on_a_message_to_a_destroyed_participant` (cli).
+
+## 96. A self-call's label keeps off group borders (2026-12-24)
+
+A self-call's label is drawn right of its loop, and the column spacing made room for it
+up to the next participant's lifeline, but nothing kept it off a group box's border
+between the two. A group's border sits a group padding outside its members' heads,
+whatever they draw, so when the caller was the last member of its group the label ran
+out across its own group's border, and often the next group's as well: login's
+"9. generate code" on OTP Session crossed both the Auth Service and the Data borders,
+webhook retry's "sign payload (HMAC)" on Delivery worker the Delivery pipeline border.
+The same happens when the caller stands just left of a group (the next group's border
+is a group padding left of that member's head).
+
+A self-call's loop and label now count as content of the caller's column. A group's box
+encloses its members' self-call loops and labels as well as their heads (the label's
+right end plus the group padding, measured on the placed loop). And where a group
+border runs between the caller and its right neighbour, the gap between their lifelines
+is at least the label's reach (a bar, the loop, the quarter-unit gap and the text) plus
+what lies right of a head's edge at such a boundary by default (two group paddings, the
+participant gap and half the neighbour's head): the next column stands from the label as
+it would from a head. Without a group border in between, the existing rule (room up to
+the neighbour's lifeline) is unchanged, so drawings without groups do not widen.
+
+Two other remedies were weighed. Moving the label to the left of the lifeline when the
+right is blocked costs no width, but rendered on login it reads as detached from its
+loop, across the lifeline and bar from it; UML tools draw the label beside the loop.
+Wrapping cannot help: login's label starts 28 px before the border. Growing the
+caller's group is the one rule that holds both cases and keeps the label by its loop.
+
+Measured with a scan of the SVGs (a self-call label line's text box, at 6 px a character
+and 13.5 px a line, against group box borders, lifelines and activation bars), over the
+eight bundled sequence diagrams: 3 crossings (all group borders, 2 of 6 label lines)
+before, 0 after; no self-call label crossed a lifeline or bar before or after. Two
+drawings change, SVG and draw.io, the rest are byte-identical: login (the Auth Service
+box 336 → 416 px, the Data group and everything right of it 85 px further right, the
+drawing 1372 → 1457 px wide) and webhook retry (the Delivery pipeline box 568 → 631 px,
+the drawing 1428 → 1501 px wide); neither grows taller. On login the `opt` fragment
+round the call now ends 2 px from the Data box's left border (its edge sits a fragment
+padding past the label, the border a group padding and participant gap past it), the
+same near-coincidence of a fragment edge and a group border the drawing already had at
+the Edge box; keeping fragment edges off group borders is left to its own rule. Tests:
+`a_group_box_holds_its_members_self_call_labels` (rdg-layout sequence),
+`test_a_self_call_label_does_not_cross_a_group_border` (cli).
+
+## 97. A fragment's side keeps off a group border (2026-12-24)
+
+A combined fragment's frame is sized from what it holds (its messages, notes and
+nested frames, plus a padding of half a bar, the keyword's width and three units), and a
+participant group's box from its members' heads and self-call labels (plus the group
+padding). Nothing kept the two apart, so a frame's vertical side could land a few pixels
+from a group's border, which runs the full height of the drawing: two parallel lines
+0-5 px apart read as one thick line, and the reader cannot tell which box it belongs to.
+On login the `opt` round the OTP challenge ended 2 px left of the Data box (an `opt`'s
+padding, 47 px, about equals a group padding plus the participant gap past the label it
+pads), and the `loop` round the token refresh 2 px right of the Edge box.
+
+A frame's side now stands at least a group padding (1.5 units, 12 px by default) off
+every group border. That is the room a group box already keeps between its border and
+its members' heads, the smallest gap the drawing uses to tell a box's border from what
+stands next to it; every other side-to-border pair on the bundled drawings was 15 px or
+more apart already. A side nearer than that moves to exactly that gap inside or outside
+the border, whichever is nearer its first place (a tie, a side right on the border, goes
+toward the frame's content), among the places that keep the frame round what it holds:
+
+- the left side never comes nearer its content than its full padding, which is what
+  keeps the keyword tab clear of the outermost lifeline's activation bar;
+- the right side keeps half a bar and the three-unit margin past its content (the
+  padding without the keyword, which only the left side's tab needs), or its full
+  padding where a nested frame is what reaches that side, so nesting gaps never shrink;
+- the frame stays as wide as its header (keyword tab and widest guard);
+- the new place must itself be clear of every group border.
+
+When neither place qualifies the side stays where it was. The move happens as each frame
+is closed, before its parent is sized, so a parent pads round its children's moved sides
+as usual. To have the borders then, the group boxes' sides (members' heads and self-call
+loops and labels) are computed before the walk over the script instead of after it, with
+the same values (all bundled drawings byte-identical with that step alone).
+
+Measured with a scan of the SVGs (each fragment rect's vertical sides against each group
+rect's, where their heights overlap) over the eight bundled sequence diagrams: 2 pairs
+nearer than 12 px before (both login, 2 px each), 0 after; the nearest pairs after are
+12 px (the two moved sides), then 15 px as before. The nearest lifeline to a fragment
+side stays as it was on every drawing (login 47 px), no fragment side crosses a label
+backdrop, note or head before or after, and no self-call label crosses a border, lifeline
+or bar (section 96's scan). Only login changes, SVG and draw.io, the rest are
+byte-identical: the `opt` frame's right side moves 10 px in (972 → 962 px wide, now 12 px
+left of the Data box, 37 px past the "9. generate code" label), and the `loop` frame's
+right side 10 px out (304 → 314 px wide, now 12 px right of the Edge box, in the gutter
+before the Auth Service box). The drawing keeps its size (1457 x 1625). Tests:
+`a_fragment_side_moves_a_clear_gap_off_a_group_border` (rdg-layout sequence),
+`test_a_fragment_side_keeps_off_a_group_border` (cli).
+
+## 98. A message style overrides only the fields it sets (2026-12-24)
+
+Section 87's `sequence.message_styles` replaced the edge style of the same name whole,
+because a key-by-key merge of parsed styles could not tell "no dash" from "dash not set".
+The light theme (which every built-in extends) therefore restated the whole async style
+(`color: "@messagebus", head: open, head_fill: false`) to change two things, the dash and
+the legend label. A user who overrode `edge_styles.async` (a diagram's
+`theme: {edge_styles: {async: {color: "#d00"}}}`, or a theme file that `extends: light`)
+saw the override in flow and architecture drawings and not in sequence diagrams, where the
+built-in message style won whole.
+
+A message style now overrides only the fields it sets: in sequence diagrams each
+`message_styles` entry is laid key by key over the `edge_styles` entry of the same name.
+The entry is kept as the YAML mapping it was written as (`sequence.message_styles.<name>`
+is a mapping of edge-style fields, checked like one when the theme loads, unknown keys and
+`@category` colours included), so `dash: null` says "solid" and differs from no `dash`
+("the edge style's"); the parsed edge style alone cannot hold that difference. The light
+theme's entry says only what differs, `async: {dash: null, label: Async message}`, and
+`rdg --print-theme` shows it so. No theme key is added. Precedence, lowest first: the
+built-in edge style, the user's `edge_styles` override, the built-in message style, the
+user's `message_styles` override, each field on its own. So a user's
+`edge_styles.async.color` reaches async messages, which stay solid and keep the
+"Async message" legend label, while a user's `message_styles.async.color` wins over both.
+An entry that names every field (as an older `--print-theme` wrote it, nulls included)
+still replaces the edge style whole; one written by hand without a `dash` now takes the
+edge style's dash, so a custom theme that copied section 87's async entry needs
+`dash: null` added to stay solid.
+
+The other built-in themes (dark, mono-light, mono-dark, classic) set no `message_styles`
+of their own and inherit the light theme's. The resolved async message look is the same
+as before for every built-in theme, so every bundled drawing is byte-identical (SVG and
+draw.io). Tests: `unknown_keys_and_categories_are_errors` (rdg-render-core theme, an
+unknown key in a message style),
+`test_an_edge_style_override_reaches_a_sequence_message` (cli: an `edge_styles.async`
+colour reaches the message, which stays solid; a `message_styles.async` colour wins).
+
+## 99. An edge's label is darkened to read, its line keeps its colour (2026-12-24)
+
+Section 94 made a sequence message's label readable and left every other diagram as it
+was. Flowchart, architecture, ER, class and state edges share one label path, and with
+`use_edge_color` their labels took the line's colour as written. In the light theme on
+the `#f7f8fa` label background that is 2.85:1 for a plain edge (`#8b95a5`), 2.39:1 for a
+reply (`#9aa3b2`), 3.55:1 for backend green, 3.35:1 for the messaging orange of `async`,
+3.47:1 for cloud teal, 2.76:1 for security amber, 2.41:1 for neutral grey; in the dark
+theme on `#020617` a plain edge (`#64748b`) is 4.24:1, a reply 2.66:1, error red 4.18:1.
+Edge labels are 10-11 px text, and WCAG AA asks 4.5:1 of text that size.
+
+The rule, for every non-sequence diagram: an edge's label text takes the colour it took
+before (the edge colour under `use_edge_color`, else `edge_label.color`) passed through
+section 94's `readable_on` against `edge_label.background`. A colour that reaches 4.5:1
+is used as written; one that does not is mixed toward black on a light label background
+or white on a dark one by the least fraction that reaches it, so it keeps its hue. The
+light plain label becomes `#6b7380`, the reply `#6c737d`, async `#c64a0a`; the dark
+plain label `#69798f`, the reply `#6d7888`. No option, flag or theme key is added.
+
+Untouched: every line. The edge stroke and the leader line of a label standing off its
+line (SVG and draw.io) keep the unadjusted colour; only the label text changes. An
+explicit `label_color` on an edge (or its `edge_styles` preset) is the author's word and
+is used as written. Sequence labels keep section 94's rule (`message_label_color`). The
+classic, mono-light and mono-dark themes set `use_edge_color: false` with label colours
+at 7.58, 10.37 and 13.36:1, so their drawings do not change; the light and dark themes
+do. `look::edge_label_color` decides it; the SVG renderer reads it for the label text's
+`fill`, draw.io for the edge's `fontColor`.
+
+Tests: `look::tests::an_edge_label_reaches_aa_unless_the_author_chose_its_colour`
+(core: the light plain label reaches 4.5:1, an explicit `label_color` is returned as
+written, a passing colour is unchanged) and `test_an_edge_label_reaches_aa_contrast`
+(cli: a plain and an async label in the light theme and both in the dark theme reach
+4.5:1 in SVG and draw.io, and the lines keep `#8b95a5`, `#ea580c` and `#64748b`).
+
+## 135. A fragment guard sits on a plate, clear of activation bars (2026-12-24)
+
+A fragment's guard, the `[until ready]` beside a `loop`, `alt`, `opt`, `break`, `par` or
+`critical` tab and each operand's guard such as `[declined]` under an `else` / `and`
+separator, had no backing and was drawn before the lifelines and activation bars. Across
+the seven bundled sequence examples with guards, a dashed lifeline ran through 35 of the
+41 guards (in login_sequence the User lifeline through `[password valid]`). In
+incident_response_sequence the `break [rate < 1%]` guard started at x 477, on Runbook
+bot's lifeline, and that participant's opaque activation bar (x 472-482) was drawn over
+it and hid the `[`. In oauth_device_flow `[approval and polling]` crossed the "User
+devices" group's left border.
+
+The rule: a guard reads like a message label. It sits on a plate of
+`edge_label.background` as wide as its text plus the message label padding
+(`MESSAGE_LABEL_PAD`) and one line high, drawn after the lifelines, activation bars and
+group boxes, so they run under it. The plate stays inside its frame: in the tab's row it
+is half a unit under the frame's top line, under a separator it starts below the dashed
+line, and the frame's sides hold it. Where the plate would overlap an activation bar in
+the guard's row, the guard starts past that bar's right side with the plate a quarter
+unit clear of it, again past any bar it then meets. The layout decides this x (the bars'
+heights as far as its walk has reached, a bar still open counting as open to the end)
+and carries it on `SeqFragment` (`label_x` for the tab guard, the third field of each
+separator), so both renderers read one number; the fragment's header width grows to hold
+a shifted guard, its right side moving out. The text stays where it was otherwise: in
+the examples only the break guard moves, from x 477 to 486, and no frame or canvas
+changes size. draw.io writes the guard cells after the lifeline and bar cells (later
+cells draw on top) with `labelBackgroundColor` set to the label background, as message
+labels carry it. No option, flag or theme key is added.
+
+Untouched: messages, their labels, notes, frames, separators, keyword tabs, dividers and
+every non-sequence diagram; the drawings change only by the plates and the one shifted
+guard. Tests: `sequence::tests::a_guard_starts_past_an_activation_bar_in_its_row`
+(layout: a loop whose leftmost participant is mid-call puts its guard's plate past that
+participant's bar and inside the frame) and
+`test_a_fragment_guard_sits_on_a_plate_clear_of_activation_bars` (cli: in SVG each guard
+comes after every lifeline and bar, has a backdrop rect just before it that covers its
+text, and does not overlap a bar; in draw.io each guard cell comes after the lifeline
+and bar cells and has a label background).
+
+## 136. A note's kind colours follow the theme (2026-12-24)
+
+A sequence note with a kind (`info`, `warning`, `error`, `success`, drawn with a leading
+ℹ ⚠ ✖ ✔) takes its colours from `sequence.note.kinds`, and a kind the theme does not
+list falls back to one built-in light pastel palette (info `#dbeafe` / `#3b82f6` /
+`#1e3a8a` as fill / stroke / text, warning `#fef3c7`, error `#fee2e2`, success
+`#dcfce7`). No built-in theme listed any kind, so every theme drew those pastels. In
+`dark` (canvas `#020617`) an info note was a `#dbeafe` box at 16.5:1 against the canvas,
+beside plain notes in dark olive (`#3f3a1c`); `mono-dark` did the same on `#0a0a0a`. In
+`mono-light` and `mono-dark`, whose premise is that meaning survives without colour,
+kind notes were blue, yellow, red and green.
+
+The rule: every built-in theme gives each note kind colours of its own mode. `dark`
+lists dark fills of each hue, the text at 10.3-12.3:1 on its fill and every fill at
+luminance about 0.02 (1.25-1.38:1 against the canvas, as a plain note sits):
+
+| kind    | fill      | stroke    | text      |
+|---------|-----------|-----------|-----------|
+| info    | `#172554` | `#3b82f6` | `#bfdbfe` |
+| warning | `#422006` | `#d97706` | `#fde68a` |
+| error   | `#450a0a` | `#dc2626` | `#fecaca` |
+| success | `#052e16` | `#16a34a` | `#bbf7d0` |
+
+`mono-light` gives all four kinds its plain note's colours (`#f5f5f5` / `#525252` /
+`#0a0a0a`) and `mono-dark` its own (`#171717` / `#a3a3a3` / `#fafafa`), listing all
+four so none is inherited from mono-light; the leading mark carries the kind. The change
+is in the theme files only; `SeqNoteStyle::colours` is unchanged. No option, flag or
+theme key is added.
+
+Untouched: `light` and `classic` list no kinds and keep the built-in palette, so their
+drawings do not change, nor does any bundled example (none uses a dark or mono theme).
+Plain notes keep their colours in every theme. A custom theme that lists kinds gets what
+it lists; one that lists none still gets the built-in palette, and one extending `dark`
+or a mono theme inherits that theme's kinds. Tests:
+`theme::tests::every_theme_gives_note_kinds_colours_of_its_own_mode` (core: for every
+built-in theme and kind the text reaches 4.5:1 on the fill, the fill's luminance is
+below 0.179 exactly when the theme is dark, and in themes with `custom_colors: false`
+fill, stroke and text are greys) and `test_a_notes_kind_colours_follow_the_theme` (cli:
+an info and an error note under `--theme dark` and `--theme mono-light`, in SVG and
+draw.io, are filled `#172554` / `#450a0a` and `#f5f5f5`, never the pastels).
+
 ## 150. A bus's dot stands on its trunk's turn, not a jog short of it (2026-12-24)
 
 Section 64 seats a bus's members on a rung line a clearance and a lane past the

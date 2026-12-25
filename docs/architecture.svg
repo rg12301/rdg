@@ -88,23 +88,23 @@
   </text>
   <text x="522.0" y="1102.3" text-anchor="middle" font-size="10" fill="#5b6474">[MongoDB Atlas]</text>
   <rect x="574.0" y="312.5" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="613.0" y="323.8" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS / REST</text>
+  <text x="613.0" y="323.8" text-anchor="middle" font-size="10" fill="#6b7380">HTTPS / REST</text>
   <rect x="682.0" y="333.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="730.0" y="344.5" text-anchor="middle" font-size="10" fill="#8b95a5">HTTPS / GraphQL</text>
+  <text x="730.0" y="344.5" text-anchor="middle" font-size="10" fill="#6b7380">HTTPS / GraphQL</text>
   <rect x="608.0" y="490.4" width="120.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="668.0" y="501.7" text-anchor="middle" font-size="10" fill="#8b95a5">gRPC: ValidateToken</text>
+  <text x="668.0" y="501.7" text-anchor="middle" font-size="10" fill="#6b7380">gRPC: ValidateToken</text>
   <rect x="422.0" y="489.1" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="476.0" y="500.3" text-anchor="middle" font-size="10" fill="#8b95a5">gRPC: CreateOrder</text>
+  <text x="476.0" y="500.3" text-anchor="middle" font-size="10" fill="#6b7380">gRPC: CreateOrder</text>
   <rect x="365.0" y="726.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="413.0" y="737.5" text-anchor="middle" font-size="10" fill="#8b95a5">POST /v1/charge</text>
+  <text x="413.0" y="737.5" text-anchor="middle" font-size="10" fill="#6b7380">POST /v1/charge</text>
   <rect x="245.4" y="625.2" width="108.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="299.4" y="636.5" text-anchor="middle" font-size="10" fill="#ea580c">emit OrderCreated</text>
+  <text x="299.4" y="636.5" text-anchor="middle" font-size="10" fill="#c64a0a">emit OrderCreated</text>
   <rect x="495.2" y="728.2" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="543.2" y="739.5" text-anchor="middle" font-size="10" fill="#8b95a5">INSERT / COMMIT</text>
+  <text x="543.2" y="739.5" text-anchor="middle" font-size="10" fill="#6b7380">INSERT / COMMIT</text>
   <rect x="842.0" y="625.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="881.0" y="636.5" text-anchor="middle" font-size="10" fill="#7c3aed">GET / SET EX</text>
   <rect x="77.0" y="850.8" width="114.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="134.0" y="862.0" text-anchor="middle" font-size="10" fill="#ea580c">consume partitions</text>
+  <text x="134.0" y="862.0" text-anchor="middle" font-size="10" fill="#c64a0a">consume partitions</text>
   <rect x="248.4" y="1033.2" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="290.4" y="1044.5" text-anchor="middle" font-size="10" fill="#7c3aed">append events</text>
   <text x="24.0" y="99.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>

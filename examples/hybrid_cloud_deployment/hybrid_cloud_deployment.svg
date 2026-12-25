@@ -115,22 +115,22 @@
     <tspan>RDS replica</tspan>
   </text>
   <rect x="397.0" y="360.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="418.0" y="371.5" text-anchor="middle" font-size="10" fill="#8b95a5">active</text>
+  <text x="418.0" y="371.5" text-anchor="middle" font-size="10" fill="#6b7380">active</text>
   <rect x="545.7" y="253.2" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="572.7" y="264.5" text-anchor="middle" font-size="10" fill="#dc2626">failover</text>
   <rect x="514.0" y="722.1" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="535.0" y="733.4" text-anchor="middle" font-size="10" fill="#8b95a5">egress</text>
+  <text x="535.0" y="733.4" text-anchor="middle" font-size="10" fill="#6b7380">egress</text>
   <rect x="564.2" y="1036.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
   <text x="600.2" y="1047.2" text-anchor="middle" font-size="10" fill="#7c3aed">async</text>
   <text x="600.2" y="1061.8" text-anchor="middle" font-size="10" fill="#7c3aed">replication</text>
   <rect x="294.0" y="631.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="324.0" y="642.8" text-anchor="middle" font-size="10" fill="#8b95a5">ERP calls</text>
+  <text x="324.0" y="642.8" text-anchor="middle" font-size="10" fill="#6b7380">ERP calls</text>
   <rect x="115.3" y="1245.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="133.3" y="1256.5" text-anchor="middle" font-size="10" fill="#8b95a5">IPsec</text>
+  <text x="133.3" y="1256.5" text-anchor="middle" font-size="10" fill="#6b7380">IPsec</text>
   <rect x="335.0" y="1748.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="353.0" y="1759.5" text-anchor="middle" font-size="10" fill="#8b95a5">batch</text>
+  <text x="353.0" y="1759.5" text-anchor="middle" font-size="10" fill="#6b7380">batch</text>
   <rect x="157.0" y="889.6" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="172.0" y="900.8" text-anchor="middle" font-size="10" fill="#8b95a5">LDAP</text>
+  <text x="172.0" y="900.8" text-anchor="middle" font-size="10" fill="#6b7380">LDAP</text>
   <text x="1122.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="588.0" y="53.6" width="14" height="14" rx="4" fill="#0891b2"/>
   <text x="614.0" y="64.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>

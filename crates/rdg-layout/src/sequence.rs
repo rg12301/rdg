@@ -9,9 +9,26 @@
 //! requirement is a minimum distance between two lifelines, applied narrowest span
 //! first by widening the gaps it spans evenly (widening never breaks one already met).
 //!
-//! Activations: a call opens a bar on the receiver when a reply to it comes later (the
-//! reply closes it); `activate` / `deactivate` on a message override that. Bars nest,
-//! each level offset by half a bar, and arrows meet the bar's edge, not the lifeline.
+//! Activations: each reply answers one call, the most recent unanswered call from its
+//! receiver to its sender, and a call that a reply answers opens a bar on its receiver
+//! (a reply closes its sender's innermost bar); `activate` / `deactivate` on a message
+//! override that. The operands of a fragment with several (`alt` / `else`, `par` /
+//! `and`) each start from the state the fragment started in: a reply never answers a
+//! call made in a sibling operand, the bars open when the fragment began are drawn
+//! again from each further operand's separator, and bars still open at an operand's
+//! end close at the separator that ends it, so each operand shows who is mid-call in
+//! it. Bars nest, each level offset by half a bar, and arrows meet the bar's edge, not
+//! the lifeline.
+//!
+//! A destroy ends the receiver's lifeline in an ✕. Inside an operand of an `alt`, `opt`,
+//! `loop` or `break` (the innermost such fragment; `par`, `critical` and `region` run
+//! every operand and do not count), the operand may not run, so the lifeline comes back
+//! where that operand ends: at the next separator, else the fragment's bottom. Elsewhere,
+//! or for a participant created in that operand, it ends for good.
+//!
+//! On a tall diagram (or always, or never, by the theme's `sequence.foot_heads`), each
+//! participant not destroyed for good gets its head again under the end of its lifeline,
+//! all on one row, as Mermaid and PlantUML draw them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -36,12 +53,17 @@ pub struct SequenceMessageLayout {
     pub to_x: f64,
     pub is_self_call: bool,
     pub is_reply: bool,
+    /// Centre x of the label above the arrow: the middle, or, when a lifeline, bar or
+    /// group border is in the way there, the middle of the clear stretch of the arrow
+    /// nearest it that the label fits. Self-calls: unused (the label is right of the loop).
+    pub label_x: f64,
     /// Self-calls: how far the loop reaches right, and how tall it is.
     pub loop_w: f64,
     pub loop_h: f64,
 }
 
-/// A participant's lifeline (from under its box to its end or destruction).
+/// A stretch of a participant's lifeline (from under its box, or from where it comes back
+/// after a branch that destroyed it, to its end or destruction).
 #[derive(Debug, Clone)]
 pub struct SeqLifeline {
     pub node: NodeIndex,
@@ -84,14 +106,16 @@ pub struct SeqNote {
 pub struct SeqFragment {
     pub kind: String,
     pub label: Option<String>,
+    /// Where the tab guard's text starts (beside the tab, or past an activation bar).
+    pub label_x: f64,
     pub x: f64,
     pub y: f64,
     pub w: f64,
     pub h: f64,
     /// Height of the keyword tab.
     pub tab_h: f64,
-    /// `(y, guard)` of each `else` / `and` separator.
-    pub separators: Vec<(f64, Option<String>)>,
+    /// `(y, guard, guard text x)` of each `else` / `and` separator.
+    pub separators: Vec<(f64, Option<String>, f64)>,
     pub depth: usize,
 }
 
@@ -122,6 +146,8 @@ pub struct SequenceLayoutInfo {
     pub lifeline_top_y: f64,
     /// Bottom of the lifelines.
     pub lifeline_bottom_y: f64,
+    /// One or more stretches per participant, top to bottom: several when a destroy in a
+    /// conditional operand cuts it and it comes back after the operand.
     pub lifelines: Vec<SeqLifeline>,
     pub messages: Vec<SequenceMessageLayout>,
     pub activations: Vec<SeqActivation>,
@@ -130,6 +156,11 @@ pub struct SequenceLayoutInfo {
     pub fragments: Vec<SeqFragment>,
     pub dividers: Vec<SeqDivider>,
     pub groups: Vec<SeqGroupBox>,
+    /// The participant heads repeated under the lifelines' ends when the lifelines are
+    /// long (theme `sequence.foot_heads` forces it on or off), one per participant not
+    /// destroyed for good, all tops on one row; drawn like the heads in
+    /// `LayoutResult::positions`, with no arrows attached.
+    pub foot: Vec<(NodeIndex, NodeLayout)>,
     /// Horizontal extent of the content (dividers span it).
     pub min_x: f64,
     pub max_x: f64,
@@ -169,6 +200,9 @@ pub fn message_label_lines(compiled: &CompiledGraph, e: EdgeIndex) -> Vec<String
     lines
 }
 
+/// Padding of a message label's backdrop beyond its widest line (renderers draw it).
+pub const MESSAGE_LABEL_PAD: f64 = 4.0;
+
 fn text_w(lines: &[String], cw: f64) -> f64 {
     lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw
 }
@@ -202,6 +236,17 @@ fn fragment_header_w(kind: &str, sections: &[(Option<String>, Vec<SeqItem>)], t:
     tab + guard + t.px(2.0)
 }
 
+/// Where a guard's text of width `w` starts: at `x`, or past the right side of each
+/// activation bar (`bars`, x ranges at the guard's height) its plate would overlap, with
+/// the plate `clear` from it.
+fn guard_x(mut x: f64, w: f64, bars: &[(f64, f64)], clear: f64) -> f64 {
+    let half = MESSAGE_LABEL_PAD / 2.0;
+    while let Some(&(_, r)) = bars.iter().find(|&&(l, r)| l < x + w + half && r > x - half) {
+        x = r + half + clear;
+    }
+    x
+}
+
 /// Participant box size: a card sized to its label, or an actor figure with the label
 /// underneath.
 fn participant_size(compiled: &CompiledGraph, n: NodeIndex, t: &DesignTokens) -> (f64, f64) {
@@ -229,15 +274,29 @@ struct Msg {
     create: bool,
     destroy: bool,
     is_reply: bool,
-    is_async: bool,
+    /// A call that a reply answers.
+    answered: bool,
 }
 
-fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
+/// Flattens the script into its messages and pairs each reply with the call it answers:
+/// the most recent call in `pending` (calls not answered yet) from the reply's receiver
+/// to its sender. Each operand of a fragment starts from the calls pending when the
+/// fragment began; the script goes on from the last operand's.
+fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>, pending: &mut Vec<usize>) {
     for it in items {
         match it {
             SeqItem::Message { edge, activate, deactivate, create, destroy } => {
                 let (src, dst) = compiled.graph.edge_endpoints(*edge).expect("message edge");
                 let style = compiled.graph[*edge].edge_style.as_deref().unwrap_or("");
+                let (is_reply, is_async) = (matches!(style, "reply" | "return" | "response"), style == "async");
+                if src != dst && is_reply {
+                    if let Some(i) = pending.iter().rposition(|&c| out[c].src == dst && out[c].dst == src) {
+                        let c = pending.remove(i);
+                        out[c].answered = true;
+                    }
+                } else if src != dst && !is_async {
+                    pending.push(out.len());
+                }
                 out.push(Msg {
                     edge: *edge,
                     src,
@@ -246,13 +305,17 @@ fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
                     deactivate: *deactivate,
                     create: *create,
                     destroy: *destroy,
-                    is_reply: matches!(style, "reply" | "return" | "response"),
-                    is_async: style == "async",
+                    is_reply,
+                    answered: false,
                 });
             }
             SeqItem::Fragment { sections, .. } => {
-                for (_, s) in sections {
-                    flatten(s, compiled, out);
+                let before = pending.clone();
+                for (si, (_, s)) in sections.iter().enumerate() {
+                    if si > 0 {
+                        pending.clone_from(&before);
+                    }
+                    flatten(s, compiled, out, pending);
                 }
             }
             _ => {}
@@ -260,7 +323,8 @@ fn flatten(items: &[SeqItem], compiled: &CompiledGraph, out: &mut Vec<Msg>) {
     }
 }
 
-/// Activation intervals, by message index.
+/// An activation bar, by message index: it is beside messages `start..=end` (none when
+/// `end < start`: a restored bar in an operand without messages).
 #[derive(Debug, Clone)]
 struct Interval {
     node: NodeIndex,
@@ -268,44 +332,144 @@ struct Interval {
     end: usize,
     /// Opened by a self-call: starts where the loop comes back.
     from_self: bool,
+    /// Restored in a further operand: starts on that operand's separator (boundary
+    /// `b`, in the order the walk meets separators) and is active before `start` too.
+    from: Option<usize>,
+    /// Ends on boundary `b`, the separator after the operand it was open in, rather
+    /// than at message `end`.
+    until: Option<usize>,
     depth: usize,
 }
 
-fn activation_intervals(msgs: &[Msg]) -> Vec<Interval> {
-    let mut done: Vec<Interval> = Vec::new();
-    let mut open: Vec<Interval> = Vec::new();
-    for (k, m) in msgs.iter().enumerate() {
-        let is_self = m.src == m.dst;
-        if m.deactivate.unwrap_or(m.is_reply && !is_self) {
-            if let Some(i) = open.iter().rposition(|iv| iv.node == m.src) {
-                let mut iv = open.remove(i);
-                iv.end = k;
-                done.push(iv);
+/// The walk over the script that opens and closes activation bars.
+struct Bars<'a> {
+    msgs: &'a [Msg],
+    /// Index of the next message.
+    k: usize,
+    /// Separators met so far.
+    bounds: usize,
+    open: Vec<Interval>,
+    done: Vec<Interval>,
+}
+
+impl Bars<'_> {
+    fn walk(&mut self, items: &[SeqItem]) {
+        for it in items {
+            match it {
+                SeqItem::Message { .. } => {
+                    let k = self.k;
+                    self.k += 1;
+                    let m = &self.msgs[k];
+                    let is_self = m.src == m.dst;
+                    if m.deactivate.unwrap_or(m.is_reply && !is_self) {
+                        if let Some(i) = self.open.iter().rposition(|iv| iv.node == m.src) {
+                            let mut iv = self.open.remove(i);
+                            iv.end = k;
+                            self.done.push(iv);
+                        }
+                    }
+                    if m.activate.unwrap_or(m.answered) {
+                        let depth = 1 + self.open.iter().filter(|iv| iv.node == m.dst).count();
+                        let iv = Interval { node: m.dst, start: k, end: k, from_self: is_self, from: None, until: None, depth };
+                        if is_self {
+                            // A self-call's nested bar covers the work it returns to: a short bar.
+                            self.done.push(iv);
+                        } else {
+                            self.open.push(iv);
+                        }
+                    }
+                }
+                SeqItem::Fragment { sections, .. } => {
+                    let before = self.open.clone();
+                    for (si, (_, body)) in sections.iter().enumerate() {
+                        if si > 0 {
+                            let b = self.bounds;
+                            self.bounds += 1;
+                            for mut iv in self.open.drain(..) {
+                                (iv.end, iv.until) = (self.k - 1, Some(b));
+                                self.done.push(iv);
+                            }
+                            self.open = before.iter().map(|iv| Interval { start: self.k, end: self.k, from: Some(b), ..iv.clone() }).collect();
+                        }
+                        self.walk(body);
+                    }
+                }
+                _ => {}
             }
         }
-        let has_reply = || msgs[k + 1..].iter().any(|r| r.is_reply && r.src == m.dst && r.dst == m.src);
-        let act = m.activate.unwrap_or(!is_self && !m.is_reply && !m.is_async && has_reply());
-        if act && is_self {
-            // A self-call's nested bar covers the work it returns to: a short bar.
-            done.push(Interval { node: m.dst, start: k, end: k, from_self: true, depth: 0 });
-        } else if act {
-            open.push(Interval { node: m.dst, start: k, end: k, from_self: false, depth: 0 });
-        }
     }
-    // Still open at the end: close at that participant's last message.
+}
+
+fn activation_intervals(items: &[SeqItem], msgs: &[Msg]) -> Vec<Interval> {
+    let mut bars = Bars { msgs, k: 0, bounds: 0, open: Vec::new(), done: Vec::new() };
+    bars.walk(items);
+    let Bars { open, mut done, .. } = bars;
+    // Still open at the end: close at that participant's last message (a restored bar
+    // with none after its separator is dropped).
     for mut iv in open {
-        iv.end = msgs.iter().rposition(|m| m.src == iv.node || m.dst == iv.node).unwrap_or(iv.start).max(iv.start);
+        match msgs.iter().rposition(|m| m.src == iv.node || m.dst == iv.node).filter(|&e| e >= iv.start) {
+            Some(e) => iv.end = e,
+            None if iv.from.is_some() => continue,
+            None => {}
+        }
         done.push(iv);
     }
-    done.sort_by_key(|iv| (iv.start, iv.node.index()));
-    for i in 0..done.len() {
-        let d = done[..i]
-            .iter()
-            .filter(|o| o.node == done[i].node && o.start <= done[i].start && o.end >= done[i].start)
-            .count();
-        done[i].depth = d + 1;
-    }
+    done.sort_by_key(|iv| (iv.start, iv.node.index(), iv.depth));
     done
+}
+
+/// Where a label `need` wide sits on the arrow from `from_x` to `to_x`, given the x
+/// ranges of the uprights beside it: lifelines and bars, and group borders (`soft`).
+/// `None` keeps it in the middle: nothing is in the way there. Otherwise it is centred
+/// in the stretch between uprights, each `clear` short of its ends, that it fits and
+/// that lies nearest the middle (a tie goes to the sender's side): labels stay near
+/// where a reader looks for them, and consecutive messages don't zig-zag between their
+/// ends. When it fits none, group borders may run under it (a dashed box edge reads
+/// through a label; a lifeline or bar cut by its backdrop does not) and the stretches
+/// between lifelines and bars are tried the same way; `None` again when it fits none
+/// of those (the spacing solver made the whole arrow wide enough for it, so the middle
+/// is the least bad).
+fn label_stretch(from_x: f64, to_x: f64, need: f64, clear: f64, uprights: &[(f64, f64, bool)]) -> Option<f64> {
+    let (lo, hi) = (from_x.min(to_x), from_x.max(to_x));
+    let mid = (lo + hi) / 2.0;
+    for with_soft in [true, false] {
+        let mut cuts: Vec<(f64, f64)> = uprights.iter().filter(|u| u.1 > lo && u.0 < hi && (with_soft || !u.2)).map(|u| (u.0, u.1)).collect();
+        if cuts.iter().all(|&(a, b)| b + clear <= mid - need / 2.0 || a - clear >= mid + need / 2.0) {
+            return None;
+        }
+        cuts.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let mut stretches = Vec::new();
+        let mut x = lo;
+        for (a, b) in cuts {
+            stretches.push((x, a));
+            x = x.max(b);
+        }
+        stretches.push((x, hi));
+        if from_x > to_x {
+            stretches.reverse();
+        }
+        // `min_by` keeps the first of equals: a tie goes to the sender's side.
+        let fits = stretches.into_iter().filter(|&(a, b)| b - a - 2.0 * clear >= need);
+        if let Some((a, b)) = fits.min_by(|p, q| ((p.0 + p.1) / 2.0 - mid).abs().total_cmp(&((q.0 + q.1) / 2.0 - mid).abs())) {
+            return Some((a + b) / 2.0);
+        }
+    }
+    None
+}
+
+/// `x` moved off the first of `edges` it is nearer than `clear` to: to `clear` inside or
+/// outside that edge, whichever is nearer `x` (a tie goes nearer `toward`), among the
+/// places `ok` takes that are clear of every edge. `x` itself when it is clear already,
+/// or when no such place is.
+fn clear_of(x: f64, toward: f64, edges: &[f64], clear: f64, ok: impl Fn(f64) -> bool) -> f64 {
+    // Rounding slack: a side put exactly `clear` from an edge is clear of it.
+    const EPS: f64 = 1e-6;
+    let Some(&e) = edges.iter().find(|&&e| (x - e).abs() < clear - EPS) else { return x };
+    [e - clear, e + clear]
+        .into_iter()
+        .filter(|&c| ok(c) && edges.iter().all(|&g| (c - g).abs() >= clear - EPS))
+        .min_by(|p, q| (p - x).abs().total_cmp(&(q - x).abs()).then((p - toward).abs().total_cmp(&(q - toward).abs())))
+        .unwrap_or(x)
 }
 
 pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) -> Result<LayoutResult> {
@@ -349,17 +513,17 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     let sizes: Vec<(f64, f64)> = order.iter().map(|&n| participant_size(compiled, n, t)).collect();
 
     let mut msgs = Vec::new();
-    flatten(&compiled.sequence, compiled, &mut msgs);
-    let intervals = activation_intervals(&msgs);
+    flatten(&compiled.sequence, compiled, &mut msgs, &mut Vec::new());
+    let intervals = activation_intervals(&compiled.sequence, &msgs);
 
     // --- Horizontal: minimum lifeline distances ----------------------------------
     let group_pad = t.px(1.5);
+    // A group border runs between participants `i` and `i + 1`.
+    let boundary = |i: usize| {
+        group_of.get(&order[i]) != group_of.get(&order[i + 1]) && (group_of.contains_key(&order[i]) || group_of.contains_key(&order[i + 1]))
+    };
     let mut gaps: Vec<f64> = (0..k.saturating_sub(1))
-        .map(|i| {
-            let boundary = group_of.get(&order[i]) != group_of.get(&order[i + 1])
-                && (group_of.contains_key(&order[i]) || group_of.contains_key(&order[i + 1]));
-            (sizes[i].0 + sizes[i + 1].0) / 2.0 + t.seq_participant_gap + if boundary { 2.0 * group_pad } else { 0.0 }
-        })
+        .map(|i| (sizes[i].0 + sizes[i + 1].0) / 2.0 + t.seq_participant_gap + if boundary(i) { 2.0 * group_pad } else { 0.0 })
         .collect();
     let mut cons: Vec<(usize, usize, f64)> = Vec::new();
     let loop_w = t.px(3.5);
@@ -374,9 +538,16 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     };
     for msg in &msgs {
         let (a, b) = (pos_of[&msg.src], pos_of[&msg.dst]);
-        let lw = text_w(&message_label_lines(compiled, msg.edge), m.lbl_cw) + t.px(1.0);
+        let tw = text_w(&message_label_lines(compiled, msg.edge), m.lbl_cw);
+        let lw = tw + t.px(1.0);
         if a == b {
             side(&mut cons, a, true, loop_w + m.bar_w + lw + t.px(2.0));
+            // Past a group border the label is spaced like a head: its own group's box
+            // grows round it (below), and the next column keeps its usual distance from that.
+            if a + 1 < k && boundary(a) {
+                let reach = m.bar_w + loop_w + t.px(0.75) + tw;
+                cons.push((a, a + 1, reach + 2.0 * group_pad + t.seq_participant_gap + sizes[a + 1].0 / 2.0));
+            }
         } else {
             let extra = if msg.create { sizes[b].0 / 2.0 } else { 0.0 };
             cons.push((a.min(b), a.max(b), lw + t.px(3.0) + 2.0 * m.bar_w + extra));
@@ -474,7 +645,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         let x = lx(n);
         let active = intervals
             .iter()
-            .filter(|iv| iv.node == n && iv.end >= k && if receiving { iv.start <= k } else { iv.start < k || (iv.start == k && iv.from_self) })
+            .filter(|iv| iv.node == n && iv.end >= k && if receiving { iv.start <= k } else { iv.start < k || (iv.start == k && (iv.from_self || iv.from.is_some())) })
             .max_by_key(|iv| iv.depth);
         match active {
             Some(iv) => {
@@ -485,6 +656,25 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
     };
 
+    // Each group box's sides (its height waits for the walk): round its members' heads,
+    // and their self-call loops and labels.
+    let group_xs: Vec<(usize, f64, f64)> = (0..compiled.groups.len())
+        .filter_map(|gi| {
+            let members: Vec<usize> = (0..k).filter(|&i| group_of.get(&order[i]) == Some(&gi)).collect();
+            if members.is_empty() {
+                return None;
+            }
+            let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
+            let loops = msgs.iter().enumerate().filter(|(_, mm)| mm.src == mm.dst && group_of.get(&mm.src) == Some(&gi)).map(|(j, mm)| {
+                let xs = lx(mm.src);
+                attach(mm.src, j, xs + 1.0, false).max(attach(mm.dst, j, xs + 1.0, true)) + loop_w + t.px(0.75) + text_w(&message_label_lines(compiled, mm.edge), m.lbl_cw)
+            });
+            let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).chain(loops).fold(f64::MIN, f64::max) + group_pad;
+            Some((gi, x0, x1))
+        })
+        .collect();
+    let group_edges: Vec<f64> = group_xs.iter().flat_map(|&(_, x0, x1)| [x0, x1]).collect();
+
     struct Walk {
         cursor: f64,
         k: usize,
@@ -494,7 +684,13 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         notes: Vec<SeqNote>,
         fragments: Vec<SeqFragment>,
         dividers: Vec<SeqDivider>,
-        destroyed: HashMap<NodeIndex, f64>,
+        /// `(participant, y, resume)` of each destroy: `resume` is where its lifeline
+        /// starts again (the end of the conditional operand it sits in), `None` for good.
+        kills: Vec<(NodeIndex, f64, Option<f64>)>,
+        /// Per conditional operand being walked (innermost last), where it starts and its kills.
+        open: Vec<(f64, Vec<usize>)>,
+        /// y of each operand separator, in the order met (`Interval::from` / `until`).
+        bounds: Vec<f64>,
     }
     let mut st = Walk {
         cursor: top + header_h + t.px(3.0),
@@ -505,7 +701,38 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         notes: Vec::new(),
         fragments: Vec::new(),
         dividers: Vec::new(),
-        destroyed: HashMap::new(),
+        kills: Vec::new(),
+        open: Vec::new(),
+        bounds: Vec::new(),
+    };
+    // A bar's y range as far as the walk has come: `None` before its start, open to the
+    // end while its end is still ahead.
+    let bar_span = |iv: &Interval, st: &Walk, lifeline_y0: &HashMap<NodeIndex, f64>| -> Option<(f64, f64)> {
+        let y0 = match iv.from {
+            Some(b) => *st.bounds.get(b)?,
+            None if iv.start >= st.k => return None,
+            // A participant created by the opening message starts its bar under its box.
+            None if msgs[iv.start].create && msgs[iv.start].dst == iv.node => lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start]),
+            None => st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 },
+        };
+        let y1 = match iv.until {
+            Some(b) => st.bounds.get(b).copied().unwrap_or(f64::INFINITY),
+            // A restored bar may end at its operand's first message.
+            None if iv.end > iv.start || iv.from.is_some() => {
+                if iv.end < st.k { st.ys[iv.end] + st.loop_hs[iv.end] } else { f64::INFINITY }
+            }
+            None => y0 + t.px(2.0),
+        };
+        Some((y0, y1.max(y0 + t.px(1.0))))
+    };
+    // The x ranges of the bars open somewhere in `ya..yb`.
+    type BarsIn<'a> = dyn Fn(&Walk, &HashMap<NodeIndex, f64>, f64, f64) -> Vec<(f64, f64)> + 'a;
+    let bars_in = |st: &Walk, lifeline_y0: &HashMap<NodeIndex, f64>, ya: f64, yb: f64| -> Vec<(f64, f64)> {
+        intervals
+            .iter()
+            .filter(|iv| bar_span(iv, st, lifeline_y0).is_some_and(|(y0, y1)| y0 < yb && y1 > ya))
+            .map(|iv| (bar_left(iv), bar_left(iv) + m.bar_w))
+            .collect()
     };
 
     #[allow(clippy::too_many_arguments)]
@@ -522,6 +749,8 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         pos_of: &HashMap<NodeIndex, usize>,
         px_of: &[f64],
         attach: &dyn Fn(NodeIndex, usize, f64, bool) -> f64,
+        bars_in: &BarsIn,
+        group_edges: &[f64],
         positions: &mut HashMap<NodeIndex, NodeLayout>,
         lifeline_y0: &mut HashMap<NodeIndex, f64>,
     ) -> Option<(f64, f64)> {
@@ -561,6 +790,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                             to_x,
                             is_self_call: true,
                             is_reply: msg.is_reply,
+                            label_x: 0.0,
                             loop_w,
                             loop_h,
                         });
@@ -583,7 +813,13 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     }
                     let from_x = attach(msg.src, k, xd, false);
                     if msg.destroy {
-                        st.destroyed.insert(msg.dst, y);
+                        // One created in the operand is gone after it whether it ran or not.
+                        if let Some((start, frame)) = st.open.last_mut()
+                            && lifeline_y0.get(&msg.dst).is_none_or(|y0| y0 < start)
+                        {
+                            frame.push(st.kills.len());
+                        }
+                        st.kills.push((msg.dst, y, None));
                     }
                     st.ys[k] = y;
                     grow(&mut ext, from_x.min(to_x), from_x.max(to_x));
@@ -596,6 +832,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                         to_x,
                         is_self_call: false,
                         is_reply: msg.is_reply,
+                        label_x: 0.0,
                         loop_w: 0.0,
                         loop_h: 0.0,
                     });
@@ -626,33 +863,80 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
                     let slot = st.fragments.len();
                     let tab_h = m.lbl_lh + t.px(1.0);
                     let top = st.cursor + t.px(0.5);
-                    st.fragments.push(SeqFragment { kind: kind.clone(), label: sections[0].0.clone(), x: 0.0, y: top, w: 0.0, h: 0.0, tab_h, separators: Vec::new(), depth });
+                    st.fragments.push(SeqFragment { kind: kind.clone(), label: sections[0].0.clone(), label_x: 0.0, x: 0.0, y: top, w: 0.0, h: 0.0, tab_h, separators: Vec::new(), depth });
                     st.cursor = top + tab_h + t.px(1.0);
                     let mut inner: Option<(f64, f64)> = None;
                     let mut seps = Vec::new();
+                    // An operand of these may not run, so a participant it destroys may
+                    // still be there after it; `par`, `critical` and `region` run theirs.
+                    let conditional = matches!(kind.as_str(), "alt" | "opt" | "loop" | "break");
+                    // Kills of the operand just walked, resumed where the next one starts.
+                    let mut ended: Vec<usize> = Vec::new();
                     for (si, (guard, body)) in sections.iter().enumerate() {
                         if si > 0 {
                             let sy = st.cursor + t.px(0.25);
                             seps.push((sy, guard.clone()));
+                            st.bounds.push(sy);
                             st.cursor = sy + m.lbl_lh + t.px(1.0);
+                            ended.drain(..).for_each(|i| st.kills[i].2 = Some(sy));
                         }
-                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, positions, lifeline_y0) {
+                        if conditional {
+                            st.open.push((st.cursor, Vec::new()));
+                        }
+                        if let Some((a, b)) = walk(body, depth + 1, st, msgs, compiled, t, m, order, sizes, pos_of, px_of, attach, bars_in, group_edges, positions, lifeline_y0) {
                             grow(&mut inner, a, b);
+                        }
+                        if conditional {
+                            ended = st.open.pop().expect("pushed for this operand").1;
                         }
                     }
                     let bottom = st.cursor - t.seq_message_gap + t.px(1.5);
+                    ended.into_iter().for_each(|i| st.kills[i].2 = Some(bottom));
                     st.cursor = bottom + t.seq_message_gap;
                     // The keyword tab sits left of the outermost lifeline's activation
                     // bar, never under it.
                     let pad = m.bar_w / 2.0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0);
                     let (mut x0, mut x1) = inner.map_or((px_of[0] - sizes[0].0 / 2.0, px_of[px_of.len() - 1] + sizes[sizes.len() - 1].0 / 2.0), |(a, b)| (a - pad, b + pad));
-                    let need = fragment_header_w(kind, sections, t, m);
+                    let mut need = fragment_header_w(kind, sections, t, m);
                     if x1 - x0 < need {
                         let c = (x0 + x1) / 2.0;
                         (x0, x1) = (c - need / 2.0, c + need / 2.0);
                     }
+                    // A side nearly on a group box's border reads as one line with it: it
+                    // moves a group's own padding inside or outside that border, whichever
+                    // is nearer, as far as the frame still holds its content and header.
+                    // The left side keeps its full padding (the keyword tab); the right
+                    // keeps half a bar and the frame margin, or its full padding where a
+                    // nested frame reaches it, so nesting gaps stay.
+                    let clear = t.px(1.5);
+                    if let Some((a, _)) = inner {
+                        x0 = clear_of(x0, a, group_edges, clear, |x| x <= a - pad && x1 - x >= need);
+                    }
+                    // Each guard (on a plate over lifelines) starts past any activation bar
+                    // in its row (a separator's row is as tall as the tab), and the header
+                    // grows to hold it where it lands.
+                    let mut place = |g: &str, x: f64, y: f64| {
+                        let w = (g.chars().count() + 2) as f64 * m.lbl_cw;
+                        let gx = guard_x(x, w, &bars_in(st, lifeline_y0, y, y + tab_h), t.px(0.25));
+                        need = need.max(gx - x0 + w + t.px(1.5));
+                        gx
+                    };
+                    let label_x = sections[0].0.as_deref().map_or(0.0, |g| place(g, x0 + kind.chars().count() as f64 * m.lbl_cw + t.px(3.0), top));
+                    let seps: Vec<_> = seps
+                        .into_iter()
+                        .map(|(sy, g)| {
+                            let x = g.as_deref().map_or(0.0, |g| place(g, x0 + t.px(1.0), sy));
+                            (sy, g, x)
+                        })
+                        .collect();
+                    x1 = x1.max(x0 + need);
+                    if let Some((_, b)) = inner {
+                        let nested_right = st.fragments[slot + 1..].iter().any(|f| f.depth == depth + 1 && f.x + f.w >= b - 1e-6);
+                        let right_pad = if nested_right { pad } else { m.bar_w / 2.0 + t.px(3.0) };
+                        x1 = clear_of(x1, b, group_edges, clear, |x| x >= b + right_pad && x - x0 >= need);
+                    }
                     let f = &mut st.fragments[slot];
-                    (f.x, f.w, f.h, f.separators) = (x0, x1 - x0, bottom - top, seps);
+                    (f.label_x, f.x, f.w, f.h, f.separators) = (label_x, x0, x1 - x0, bottom - top, seps);
                     grow(&mut ext, x0, x1);
                 }
                 SeqItem::Divider(label) => {
@@ -664,44 +948,68 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
         }
         ext
     }
-    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &mut positions, &mut lifeline_y0);
+    walk(&compiled.sequence, 0, &mut st, &msgs, compiled, t, &m, &order, &sizes, &pos_of, &px_of, &attach, &bars_in, &group_edges, &mut positions, &mut lifeline_y0);
 
     let bottom = st.cursor + t.px(1.0);
     let activations: Vec<SeqActivation> = intervals
         .iter()
         .map(|iv| {
-            // A participant created by the opening message starts its bar under its box.
-            let created_here = msgs[iv.start].create && msgs[iv.start].dst == iv.node;
-            let y0 = if created_here {
-                lifeline_y0.get(&iv.node).copied().unwrap_or(st.ys[iv.start])
-            } else {
-                st.ys[iv.start] + if iv.from_self { st.loop_hs[iv.start] } else { 0.0 }
-            };
-            let y1 = if iv.end > iv.start { st.ys[iv.end] + st.loop_hs[iv.end] } else { y0 + t.px(2.0) };
-            SeqActivation { node: iv.node, x: bar_left(iv), y0, y1: y1.max(y0 + t.px(1.0)), width: m.bar_w }
+            let (y0, y1) = bar_span(iv, &st, &lifeline_y0).expect("the walk has met every message");
+            SeqActivation { node: iv.node, x: bar_left(iv), y0, y1, width: m.bar_w }
         })
         .collect();
-    let lifelines: Vec<SeqLifeline> = order
-        .iter()
-        .map(|&n| SeqLifeline {
-            node: n,
-            x: lx(n),
-            y0: lifeline_y0.get(&n).copied().unwrap_or(top + header_h),
-            y1: st.destroyed.get(&n).copied().unwrap_or(bottom),
-            destroyed: st.destroyed.contains_key(&n),
-        })
-        .collect();
-    let mut groups: Vec<SeqGroupBox> = Vec::new();
-    for gi in 0..compiled.groups.len() {
-        let members: Vec<usize> = (0..k).filter(|&i| group_of.get(&order[i]) == Some(&gi)).collect();
-        if members.is_empty() {
-            continue;
+    // Each participant's lifeline, cut at each destroy and resumed after the operand it
+    // sits in, or ended there for good.
+    let mut lifelines: Vec<SeqLifeline> = Vec::new();
+    for &n in &order {
+        let mut y0 = Some(lifeline_y0.get(&n).copied().unwrap_or(top + header_h));
+        for &(_, y, resume) in st.kills.iter().filter(|kl| kl.0 == n) {
+            // A second destroy while already gone draws nothing.
+            let Some(start) = y0.filter(|&s| s <= y) else { continue };
+            lifelines.push(SeqLifeline { node: n, x: lx(n), y0: start, y1: y, destroyed: true });
+            y0 = resume;
         }
-        let x0 = members.iter().map(|&i| px_of[i] - sizes[i].0 / 2.0).fold(f64::MAX, f64::min) - group_pad;
-        let x1 = members.iter().map(|&i| px_of[i] + sizes[i].0 / 2.0).fold(f64::MIN, f64::max) + group_pad;
-        let y = top - group_band;
-        groups.push(SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: bottom + t.px(1.0) - y });
+        if let Some(start) = y0 {
+            lifelines.push(SeqLifeline { node: n, x: lx(n), y0: start, y1: bottom, destroyed: false });
+        }
     }
+    // The foot row: each surviving participant's head again, its top where the lifeline ends.
+    // By default only past about one laptop screen of lifeline (800 px at the default unit).
+    let long_lifeline = t.px(100.0);
+    let mut foot: Vec<(NodeIndex, NodeLayout)> = if t.seq_foot_heads.unwrap_or(bottom - (top + header_h) > long_lifeline) {
+        let gone: HashSet<NodeIndex> = st.kills.iter().filter(|kl| kl.2.is_none()).map(|kl| kl.0).collect();
+        order.iter().filter(|n| !gone.contains(n)).map(|&n| (n, NodeLayout { y: bottom, ..positions[&n].clone() })).collect()
+    } else {
+        Vec::new()
+    };
+    let foot_h = foot.iter().map(|(_, nl)| nl.height).fold(0.0, f64::max);
+    // A group box closes under the foot row as far from it as its sides are from the heads.
+    let group_bottom = if foot.is_empty() { bottom + t.px(1.0) } else { bottom + foot_h + group_pad };
+    let y = top - group_band;
+    let mut groups: Vec<SeqGroupBox> = group_xs.iter().map(|&(gi, x0, x1)| SeqGroupBox { group: gi, x: x0, y, w: x1 - x0, h: group_bottom - y }).collect();
+
+    // --- Message labels: in a clear stretch of the arrow ----------------------------
+    // What a label should not sit on: lifelines and bars, and group box borders (soft),
+    // each as its x range over its y range.
+    // Room between a label's backdrop and an upright: as much as the backdrop pads a side.
+    let label_clear = t.px(0.25);
+    let mut uprights: Vec<(f64, f64, f64, f64, bool)> = lifelines.iter().map(|l| (l.x, l.x, l.y0, l.y1, false)).collect();
+    uprights.extend(activations.iter().map(|a| (a.x, a.x + a.width, a.y0, a.y1, false)));
+    uprights.extend(groups.iter().flat_map(|g| [(g.x, g.x, g.y, g.y + g.h, true), (g.x + g.w, g.x + g.w, g.y, g.y + g.h, true)]));
+    let label_at: Vec<Option<f64>> = st
+        .messages
+        .iter()
+        .map(|msg| {
+            let lines = message_label_lines(compiled, msg.edge_idx);
+            if msg.is_self_call || lines.is_empty() {
+                return None;
+            }
+            let bottom = msg.y - t.px(0.5);
+            let top = bottom - lines.len() as f64 * m.lbl_lh;
+            let near: Vec<(f64, f64, bool)> = uprights.iter().filter(|u| u.2 < bottom && u.3 > top).map(|u| (u.0, u.1, u.4)).collect();
+            label_stretch(msg.from_x, msg.to_x, text_w(&lines, m.lbl_cw) + MESSAGE_LABEL_PAD, label_clear, &near)
+        })
+        .collect();
 
     // --- Shift everything so the content starts at the margin ------------------------
     let mut min_x = f64::MAX;
@@ -714,12 +1022,12 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     groups.iter().for_each(|g| see(g.x, g.x + g.w));
     st.notes.iter().for_each(|n| see(n.x, n.x + n.w));
     st.fragments.iter().for_each(|f| see(f.x, f.x + f.w));
-    for msg in &st.messages {
+    for (msg, at) in st.messages.iter().zip(&label_at) {
         let lw = text_w(&message_label_lines(compiled, msg.edge_idx), m.lbl_cw);
         if msg.is_self_call {
             see(msg.from_x, msg.from_x.max(msg.to_x) + msg.loop_w + t.px(0.75) + lw);
         } else {
-            let c = (msg.from_x + msg.to_x) / 2.0;
+            let c = at.unwrap_or((msg.from_x + msg.to_x) / 2.0);
             see(msg.from_x.min(msg.to_x).min(c - lw / 2.0), msg.from_x.max(msg.to_x).max(c + lw / 2.0));
         }
     }
@@ -730,21 +1038,26 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
     for g in &mut groups {
         g.x += dx;
     }
+    for (_, nl) in &mut foot {
+        nl.x += dx;
+    }
     for n in &mut st.notes {
         n.x += dx;
     }
     for f in &mut st.fragments {
         f.x += dx;
+        f.label_x += dx;
+        f.separators.iter_mut().for_each(|s| s.2 += dx);
     }
-    for msg in &mut st.messages {
+    for (msg, at) in st.messages.iter_mut().zip(&label_at) {
         msg.from_x += dx;
         msg.to_x += dx;
+        msg.label_x = at.map_or((msg.from_x + msg.to_x) / 2.0, |x| x + dx);
     }
     let mut activations = activations;
     for a in &mut activations {
         a.x += dx;
     }
-    let mut lifelines = lifelines;
     for l in &mut lifelines {
         l.x += dx;
     }
@@ -763,6 +1076,7 @@ pub fn compute_sequence_layout(compiled: &CompiledGraph, config: &LayoutConfig) 
             fragments: st.fragments,
             dividers: st.dividers,
             groups,
+            foot,
             min_x: min_x + dx,
             max_x: max_x + dx,
         }),
@@ -777,8 +1091,15 @@ mod tests {
     use rdg_schema::DiagramPayload;
 
     fn layout(yaml: &str) -> (CompiledGraph, LayoutResult) {
+        layout_foot(yaml, None)
+    }
+
+    /// As [`layout`], with the theme's `sequence.foot_heads` set to `foot`.
+    fn layout_foot(yaml: &str, foot: Option<bool>) -> (CompiledGraph, LayoutResult) {
         let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
-        let layout = compute_sequence_layout(&compiled, &LayoutConfig::default()).unwrap();
+        let mut config = LayoutConfig::default();
+        config.tokens.seq_foot_heads = foot;
+        let layout = compute_sequence_layout(&compiled, &config).unwrap();
         (compiled, layout)
     }
 
@@ -820,5 +1141,246 @@ mod tests {
         let a = &l.positions[&c.node_map["a"]];
         assert!(b.y > a.y + a.height);
         assert!((b.y + b.height / 2.0 - s.messages[0].y).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_reply_answers_one_call() {
+        // Two calls from a to b and one reply: the reply answers the later call, so only
+        // that one opens a bar (the earlier one used to open a bar the reply also closed).
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - {from: a, to: b, label: create, create: true}\n  - {from: a, to: b, label: poll}\n  - {from: b, to: a, label: ready, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        assert_eq!(s.activations.len(), 1, "{:?}", s.activations);
+        let bar = &s.activations[0];
+        assert_eq!(bar.node, c.node_map["b"]);
+        assert!((bar.y0 - s.messages[1].y).abs() < 1e-6 && (bar.y1 - s.messages[2].y).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn each_alt_operand_starts_from_the_bars_open_before_it() {
+        // b is mid-call when the alt starts and answers in both operands: its bar ends at
+        // the first operand's reply and is drawn again from the separator to the second's.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - alt: ok\n    steps:\n      - {from: b, to: a, label: yes, style: reply}\n    else:\n      label: busy\n      steps:\n        - {from: b, to: a, label: no, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let sep = s.fragments[0].separators[0].0;
+        assert_eq!(s.activations.len(), 2, "{:?}", s.activations);
+        let (first, second) = (&s.activations[0], &s.activations[1]);
+        assert!(first.node == c.node_map["b"] && second.node == first.node && second.x == first.x);
+        assert!((first.y0 - s.messages[0].y).abs() < 1e-6 && (first.y1 - s.messages[1].y).abs() < 1e-6, "{first:?}");
+        assert!((second.y0 - sep).abs() < 1e-6 && (second.y1 - s.messages[2].y).abs() < 1e-6, "{second:?}");
+        // The second operand's reply leaves from the restored bar, not the lifeline.
+        assert!((s.messages[2].from_x - second.x).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_call_in_one_operand_does_not_reach_into_the_next() {
+        // In the first operand a calls c (with an explicit bar) and d; the replies come in
+        // the second operand, which starts from before both calls: neither answers them, c's
+        // bar stops at the separator and d gets none.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: c, label: C}\n  - {id: d, label: D}\n\
+             sequence:\n  - alt: one\n    steps:\n      - {from: a, to: c, label: ask, activate: true}\n      - {from: a, to: d, label: poke}\n    else:\n      label: two\n      steps:\n        - {from: c, to: a, label: late, style: reply}\n        - {from: d, to: a, label: later, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let sep = s.fragments[0].separators[0].0;
+        assert_eq!(s.activations.len(), 1, "{:?}", s.activations);
+        let bar = &s.activations[0];
+        assert_eq!(bar.node, c.node_map["c"]);
+        assert!((bar.y0 - s.messages[0].y).abs() < 1e-6 && (bar.y1 - sep).abs() < 1e-6, "{bar:?}");
+    }
+
+    #[test]
+    fn heads_repeat_in_one_row_at_the_lifelines_feet() {
+        // b is created and destroyed: its lifeline ends in an ✕ and it gets no foot. The
+        // others (an actor among them) get one each, top-aligned where their lifelines end.
+        // The diagram is short, so the theme's switch turns the foot row on.
+        let (c, l) = layout_foot(
+            "participants:\n  - {id: a, label: A, type: actor}\n  - {id: b, label: B}\n  - {id: d, label: \"Data\\nstore\"}\n\
+             groups:\n  - {id: g, label: G, nodes: [b, d]}\n\
+             sequence:\n  - {from: a, to: b, label: make, create: true}\n  - {from: b, to: d, label: save}\n  - {from: a, to: b, label: drop, destroy: true}\n",
+            Some(true),
+        );
+        let s = l.sequence_info.unwrap();
+        let feet: Vec<NodeIndex> = s.foot.iter().map(|(n, _)| *n).collect();
+        assert_eq!(feet, [c.node_map["a"], c.node_map["d"]]);
+        let row = s.foot[0].1.y;
+        for (n, nl) in &s.foot {
+            let line = s.lifelines.iter().find(|l| l.node == *n).unwrap();
+            assert!((nl.y - line.y1).abs() < 1e-9 && (nl.y - row).abs() < 1e-9, "{nl:?} {line:?}");
+            let head = &l.positions[n];
+            assert!(nl.x == head.x && nl.width == head.width && nl.height == head.height);
+        }
+        let foot_bottom = s.foot.iter().map(|(_, nl)| nl.y + nl.height).fold(f64::MIN, f64::max);
+        let g = &s.groups[0];
+        assert!(g.y + g.h > foot_bottom, "the group box closes under the foot row: {g:?}, {foot_bottom}");
+        // With the theme's switch off, no foot row and the lifelines end as before.
+        let mut config = LayoutConfig::default();
+        config.tokens.seq_foot_heads = Some(false);
+        let off = compute_sequence_layout(&c, &config).unwrap().sequence_info.unwrap();
+        assert!(off.foot.is_empty() && off.lifeline_bottom_y == s.lifeline_bottom_y);
+    }
+
+    #[test]
+    fn a_group_box_holds_its_members_self_call_labels() {
+        // b is the group's last member and calls itself with a long label: the box grows
+        // round the label, and d keeps the usual distance from the grown border.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: d, label: D}\n\
+             groups:\n  - {id: g, label: G, nodes: [a, b]}\n\
+             sequence:\n  - {from: a, to: b, label: go}\n  - {from: b, to: b, label: sign the payload with HMAC}\n  - {from: b, to: d, label: send}\n",
+        );
+        let t = DesignTokens::default();
+        let s = l.sequence_info.unwrap();
+        let call = &s.messages[1];
+        let label_end = call.from_x.max(call.to_x) + call.loop_w + t.px(0.75) + 26.0 * t.char_width(t.edge_label_font_size);
+        let g = &s.groups[0];
+        assert!(g.x + g.w >= label_end + t.px(1.5) - 1e-9, "{g:?} ends before the label at {label_end}");
+        let d = &l.positions[&c.node_map["d"]];
+        assert!(d.x - (g.x + g.w) >= t.seq_participant_gap + t.px(1.5) - 1e-9, "{d:?} {g:?}");
+    }
+
+    #[test]
+    fn a_participant_destroyed_in_one_branch_comes_back_after_it() {
+        // The alt's first operand destroys b: its lifeline ends in an ✕ there, comes back
+        // at the separator for the else operand, and runs on past the alt to the foot row
+        // (forced on: these diagrams are too short for one by default).
+        let (c, l) = layout_foot(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - alt: done\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    else:\n      label: more\n      steps:\n        - {from: a, to: b, label: work}\n  - {from: a, to: b, label: after}\n",
+            Some(true),
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        let lines: Vec<&SeqLifeline> = s.lifelines.iter().filter(|l| l.node == b).collect();
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].destroyed && (lines[0].y1 - s.messages[0].y).abs() < 1e-9, "{:?}", lines[0]);
+        let sep = s.fragments[0].separators[0].0;
+        assert!(!lines[1].destroyed && (lines[1].y0 - sep).abs() < 1e-9, "{:?}", lines[1]);
+        assert!(lines[1].y0 < s.messages[1].y && lines[1].y1 > s.messages[2].y, "{:?}", lines[1]);
+        assert!(s.foot.iter().any(|(n, _)| *n == b), "b survives: it gets a foot head");
+        // In a par every operand runs: the destroy there is for good.
+        let (c, l) = layout_foot(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - par: both\n    steps:\n      - {from: a, to: b, label: drop, destroy: true}\n    and:\n      - {from: a, to: a, label: log}\n  - {from: a, to: a, label: after}\n",
+            Some(true),
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        let lines: Vec<&SeqLifeline> = s.lifelines.iter().filter(|l| l.node == b).collect();
+        assert!(lines.len() == 1 && lines[0].destroyed && (lines[0].y1 - s.messages[0].y).abs() < 1e-9, "{lines:?}");
+        assert!(s.foot.iter().all(|(n, _)| *n != b), "destroyed for good: no foot head");
+        // Created and destroyed in one opt: gone after it either way.
+        let (c, l) = layout_foot(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n\
+             sequence:\n  - opt: once\n    steps:\n      - {from: a, to: b, label: new, create: true}\n      - {from: a, to: b, label: drop, destroy: true}\n  - {from: a, to: a, label: after}\n",
+            Some(true),
+        );
+        let s = l.sequence_info.unwrap();
+        let b = c.node_map["b"];
+        assert_eq!(s.lifelines.iter().filter(|l| l.node == b).count(), 1);
+        assert!(s.foot.iter().all(|(n, _)| *n != b), "created and destroyed in the opt: no foot head");
+    }
+
+    #[test]
+    fn heads_repeat_at_the_foot_only_on_a_tall_diagram() {
+        // Lifelines under 800 px (100 units) get no foot row unless the theme asks for one;
+        // over it they get one unless the theme says never.
+        let diagram = |n: usize| {
+            let steps: String = (0..n).map(|i| format!("  - {{from: a, to: b, label: m{i}}}\n")).collect();
+            format!("participants:\n  - {{id: a, label: A}}\n  - {{id: b, label: B}}\nsequence:\n{steps}")
+        };
+        let long = LayoutConfig::default().tokens.px(100.0);
+        let run = |n: usize, foot: Option<bool>| {
+            let s = layout_foot(&diagram(n), foot).1.sequence_info.unwrap();
+            let line = s.lifelines.iter().map(|l| l.y1 - l.y0).fold(0.0, f64::max);
+            (line, s.foot.len())
+        };
+        let (short, feet) = run(4, None);
+        assert!(short < long && feet == 0, "short lifelines {short}: no foot row by default, got {feet}");
+        assert_eq!(run(4, Some(true)).1, 2, "the switch on: a foot row on a short diagram");
+        let (tall, feet) = run(30, None);
+        assert!(tall > long && feet == 2, "tall lifelines {tall}: a foot row by default, got {feet}");
+        assert_eq!(run(30, Some(false)).1, 0, "the switch off: no foot row on a tall diagram");
+    }
+
+    #[test]
+    fn a_label_moves_off_a_lifeline_into_a_clear_stretch() {
+        // a at 0 → c at 200 past b's lifeline at 110: centred, a 60 px label would sit on
+        // b, so it goes to the stretch nearest the middle it fits, a–b, centred there.
+        let x = label_stretch(0.0, 200.0, 60.0, 4.0, &[(110.0, 110.0, false)]).expect("moved");
+        assert!((x - 55.0).abs() < 1e-9, "{x}");
+        assert!(x + 30.0 + 4.0 <= 110.0, "the label clears b: {x}");
+        // The same arrow the other way: the label stays in a–b (b–c is not nearer the middle).
+        assert_eq!(label_stretch(200.0, 0.0, 60.0, 4.0, &[(110.0, 110.0, false)]), Some(55.0));
+        // Too wide for either stretch: the middle, as before.
+        assert_eq!(label_stretch(0.0, 200.0, 150.0, 4.0, &[(110.0, 110.0, false)]), None);
+        // Nothing in the way of the middle: the middle.
+        assert_eq!(label_stretch(0.0, 200.0, 60.0, 4.0, &[(10.0, 20.0, false)]), None);
+    }
+
+    #[test]
+    fn a_label_crosses_a_group_border_rather_than_a_lifeline() {
+        // A lifeline at 40 and a group border at 120: 140 px fits between neither, so the
+        // border may run under the label (the stretch 40–200), the lifeline may not.
+        let x = label_stretch(0.0, 200.0, 140.0, 4.0, &[(40.0, 40.0, false), (120.0, 120.0, true)]).expect("moved");
+        assert!((x - 120.0).abs() < 1e-9, "{x}");
+    }
+
+    #[test]
+    fn a_message_label_clears_an_active_bar_it_passes() {
+        // b is mid-call while a tells c something: the label of that message is laid out
+        // clear of b's lifeline and bar, inside its own arrow.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - {from: a, to: c, label: note it}\n  - {from: b, to: a, label: done, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let msg = &s.messages[1];
+        let half = (text_w(&message_label_lines(&c, msg.edge_idx), Metrics::new(&LayoutConfig::default().tokens).lbl_cw) + MESSAGE_LABEL_PAD) / 2.0;
+        let (x0, x1) = (msg.label_x - half, msg.label_x + half);
+        assert!(x0 >= msg.from_x.min(msg.to_x) && x1 <= msg.from_x.max(msg.to_x), "inside the arrow: {x0}..{x1} {msg:?}");
+        let bar = s.activations.iter().find(|a| a.node == c.node_map["b"]).expect("b's bar");
+        assert!(x1 <= bar.x || x0 >= bar.x + bar.width, "clear of b's bar: {x0}..{x1} {bar:?}");
+        assert!((msg.label_x - (msg.from_x + msg.to_x) / 2.0).abs() > 1.0, "moved off the middle");
+    }
+
+    #[test]
+    fn a_guard_starts_past_an_activation_bar_in_its_row() {
+        // b is mid-call when the loop starts and is the loop's leftmost participant, so
+        // beside the tab its guard would start in b's bar: it starts past the bar, and the
+        // frame still holds it.
+        let (c, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n\
+             sequence:\n  - {from: a, to: b, label: ask}\n  - loop: until the job is ready\n    steps:\n      - {from: b, to: c, label: poll}\n      - {from: c, to: b, label: status, style: reply}\n  - {from: b, to: a, label: done, style: reply}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let f = &s.fragments[0];
+        let m = Metrics::new(&LayoutConfig::default().tokens);
+        let w = (f.label.as_deref().expect("a guard").chars().count() + 2) as f64 * m.lbl_cw;
+        let (x0, x1) = (f.label_x - MESSAGE_LABEL_PAD / 2.0, f.label_x + w + MESSAGE_LABEL_PAD / 2.0);
+        let bar = s.activations.iter().find(|a| a.node == c.node_map["b"] && a.y0 < f.y + f.tab_h && a.y1 > f.y).expect("b's bar in the tab row");
+        assert!(x0 >= bar.x + bar.width, "the guard's plate {x0}..{x1} starts past b's bar {bar:?}");
+        assert!(x1 < f.x + f.w, "inside the frame: {x1} {f:?}");
+    }
+
+    #[test]
+    fn a_fragment_side_moves_a_clear_gap_off_a_group_border() {
+        let edges = [100.0, 200.0];
+        // 2 px past the border (away from the content at 150): the nearer place is further out.
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |_| true), 88.0);
+        // That place refused (say it would cross a nested frame's gap): the far side instead.
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |x| x >= 95.0), 112.0);
+        // On the border: a tie, which goes toward the content.
+        assert_eq!(clear_of(100.0, 150.0, &edges, 12.0, |_| true), 112.0);
+        // Already clear, or no place allowed: where it was.
+        assert_eq!(clear_of(112.0, 150.0, &edges, 12.0, |_| true), 112.0);
+        assert_eq!(clear_of(98.0, 150.0, &edges, 12.0, |_| false), 98.0);
+        // A place too near another border is no place.
+        assert_eq!(clear_of(98.0, 150.0, &[100.0, 80.0], 12.0, |_| true), 112.0);
     }
 }
