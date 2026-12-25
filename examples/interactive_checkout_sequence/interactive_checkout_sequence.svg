@@ -110,9 +110,9 @@
     <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[card accepted]</text>
     <rect x="30.0" y="868.6" width="64.0" height="13.5" fill="#f7f8fa"/>
     <text x="32.0" y="878.8" font-size="10" fill="#5b6474">[declined]</text>
-    <rect x="1107.0" y="1183.3" width="94.0" height="13.5" fill="#f7f8fa"/>
+    <rect x="1107.0" y="1183.3" width="94.0" height="13.5" fill="#f2f4f7"/>
     <text x="1109.0" y="1193.6" font-size="10" fill="#5b6474">[poll every 1s]</text>
-    <rect x="1154.0" y="1295.8" width="130.0" height="13.5" fill="#f7f8fa"/>
+    <rect x="1154.0" y="1295.8" width="130.0" height="13.5" fill="#f2f4f7"/>
     <text x="1156.0" y="1306.1" font-size="10" fill="#5b6474">[warehouse has stock]</text>
     <rect x="64.0" y="1482.3" width="52.0" height="13.5" fill="#f7f8fa"/>
     <text x="66.0" y="1492.6" font-size="10" fill="#5b6474">[notify]</text>
@@ -147,7 +147,7 @@
       <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 416.9 H 1156.0"/>
     </g>
     <g class="rdg-label" data-edge="e3">
-      <rect x="647.5" y="399.4" width="154.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="647.5" y="399.4" width="154.0" height="13.5" fill="#f2f4f7"/>
       <text x="724.5" y="410.2" text-anchor="middle" font-size="10" fill="#5b6474">4. INSERT order (pending)</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e4" data-edge="e4" data-from="db" data-to="orders" data-step="5" tabindex="0" aria-label="orders to orders-api: order_id">
@@ -155,7 +155,7 @@
       <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" class="rdg-flow" style="--p:8" marker-end="url(#marker-open-1)" d="M 1156.0 456.4 H 640.0"/>
     </g>
     <g class="rdg-label" data-edge="e4">
-      <rect x="817.5" y="438.9" width="70.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="817.5" y="438.9" width="70.0" height="13.5" fill="#f2f4f7"/>
       <text x="852.5" y="449.7" text-anchor="middle" font-size="10" fill="#5b6474">5. order_id</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e5" data-edge="e5" data-from="orders" data-to="pay" data-step="6" tabindex="0" aria-label="orders-api to payments-api: authorize(amount)">
@@ -163,7 +163,7 @@
       <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 495.9 H 804.0"/>
     </g>
     <g class="rdg-label" data-edge="e5">
-      <rect x="660.0" y="478.4" width="124.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="660.0" y="478.4" width="124.0" height="13.5" fill="#f2f4f7"/>
       <text x="722.0" y="489.2" text-anchor="middle" font-size="10" fill="#5b6474">6. authorize(amount)</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e6" data-edge="e6" data-from="pay" data-to="psp" data-step="7" tabindex="0" aria-label="payments-api to Stripe: POST /payment_intents">
@@ -187,7 +187,7 @@
       <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" class="rdg-flow" style="--p:8" marker-end="url(#marker-open-1)" d="M 804.0 647.9 H 640.0"/>
     </g>
     <g class="rdg-label" data-edge="e8">
-      <rect x="681.0" y="630.4" width="82.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="681.0" y="630.4" width="82.0" height="13.5" fill="#f2f4f7"/>
       <text x="722.0" y="641.1" text-anchor="middle" font-size="10" fill="#5b6474">9. authorized</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e9" data-edge="e9" data-from="orders" data-to="db" data-step="10" tabindex="0" aria-label="orders-api to orders: UPDATE status=paid">
@@ -195,7 +195,7 @@
       <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 687.4 H 1161.0"/>
     </g>
     <g class="rdg-label" data-edge="e9">
-      <rect x="656.5" y="669.9" width="136.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="656.5" y="669.9" width="136.0" height="13.5" fill="#f2f4f7"/>
       <text x="724.5" y="680.6" text-anchor="middle" font-size="10" fill="#5b6474">10. UPDATE status=paid</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e10" data-edge="e10" data-from="orders" data-to="bus" data-step="11" tabindex="0" aria-label="orders-api to events: OrderPaid" data-style="Async message">
@@ -243,7 +243,7 @@
       <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" class="rdg-flow" style="--p:8" marker-end="url(#marker-open-1)" d="M 804.0 947.9 H 640.0"/>
     </g>
     <g class="rdg-label" data-edge="e15">
-      <rect x="684.0" y="930.4" width="76.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="684.0" y="930.4" width="76.0" height="13.5" fill="#f2f4f7"/>
       <text x="722.0" y="941.1" text-anchor="middle" font-size="10" fill="#5b6474">16. declined</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e16" data-edge="e16" data-from="orders" data-to="db" data-step="17" tabindex="0" aria-label="orders-api to orders: UPDATE status=failed">
@@ -251,7 +251,7 @@
       <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 987.4 H 1161.0"/>
     </g>
     <g class="rdg-label" data-edge="e16">
-      <rect x="650.5" y="969.9" width="148.0" height="13.5" fill="#f7f8fa"/>
+      <rect x="650.5" y="969.9" width="148.0" height="13.5" fill="#f2f4f7"/>
       <text x="724.5" y="980.6" text-anchor="middle" font-size="10" fill="#5b6474">17. UPDATE status=failed</text>
     </g>
     <g class="rdg-edge" id="rdg-7f87cdb0-e17" data-edge="e17" data-from="orders" data-to="gw" data-step="18" tabindex="0" aria-label="orders-api to API Gateway: 402 Payment Required">

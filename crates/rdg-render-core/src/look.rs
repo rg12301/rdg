@@ -233,6 +233,11 @@ const MIN_MARK_CONTRAST: f64 = 3.0;
 /// the canvas. `Some` only where an author's `fill:` is in that stack; on the theme's
 /// own tints `group.title_color` and the theme's inks already read (docs section 125).
 pub fn fill_backdrops(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<String>> {
+    group_surfaces(theme, compiled).into_iter().map(|s| s.filter(|&(_, authored)| authored).map(|(c, _)| c)).collect()
+}
+
+/// The solid colour each group shows as, and whether an author's `fill:` is part of it.
+pub(crate) fn group_surfaces(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<(String, bool)>> {
     let mut under: Vec<Option<([f64; 3], bool)>> = vec![None; compiled.groups.len()];
     for gi in compiled.group_tree.outer_first() {
         let g = &compiled.groups[gi];
@@ -244,7 +249,7 @@ pub fn fill_backdrops(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<Str
         let authored = g.fill.is_some() && theme.custom_colors;
         under[gi] = below.zip(rgb(&look.fill)).map(|((b, any), f)| (std::array::from_fn(|i| b[i] + (f[i] - b[i]) * look.fill_opacity), any || authored));
     }
-    under.into_iter().map(|u| u.filter(|&(_, authored)| authored).map(|(c, _)| format!("#{:02x}{:02x}{:02x}", c[0].round() as u8, c[1].round() as u8, c[2].round() as u8))).collect()
+    under.into_iter().map(|u| u.map(|(c, authored)| (format!("#{:02x}{:02x}{:02x}", c[0].round() as u8, c[1].round() as u8, c[2].round() as u8), authored))).collect()
 }
 
 impl GroupLook {

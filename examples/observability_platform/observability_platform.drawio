@@ -280,7 +280,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_otel_agent_otel_gw" value="OTLP/gRPC" style="exitX=0.68966;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33824;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="otel_agent" target="otel_gw" parent="1">
+        <mxCell id="e_otel_agent_otel_gw" value="OTLP/gRPC" style="exitX=0.68966;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33824;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;" edge="1" source="otel_agent" target="otel_gw" parent="1">
           <mxGeometry x="-0.1656" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="e_otel_gw_metrics_db" value="remote write" style="exitX=0.68382;exitY=0.51190;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.22222;entryY=0.05556;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="otel_gw" target="metrics_db" parent="1">
@@ -301,7 +301,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_grafana_metrics_db" value="query" style="exitX=0.41667;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.80556;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="grafana" target="metrics_db" parent="1">
+        <mxCell id="e_grafana_metrics_db" value="query" style="exitX=0.41667;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.80556;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="grafana" target="metrics_db" parent="1">
           <mxGeometry x="-0.7455" y="22.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1333.0" y="406.0"/>
@@ -338,10 +338,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_alerting_oncall" value="page" style="exitX=0.71154;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33333;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="alerting" target="oncall" parent="1">
+        <mxCell id="e_alerting_oncall" value="page" style="exitX=0.71154;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33333;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;" edge="1" source="alerting" target="oncall" parent="1">
           <mxGeometry x="-0.1532" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_oncall_feature_flags" value="flip flag" style="exitX=0.63636;exitY=0.58333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30357;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;fixDash=1;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="oncall" target="feature_flags" parent="1">
+        <mxCell id="e_oncall_feature_flags" value="flip flag" style="exitX=0.63636;exitY=0.58333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30357;entryY=0.25000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;fixDash=1;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;" edge="1" source="oncall" target="feature_flags" parent="1">
           <mxGeometry x="-0.7478" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1253.0" y="645.0"/>
@@ -367,7 +367,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_oncall_grafana" value="investigate" style="exitX=0.66667;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.19444;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;fixDash=1;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="oncall" target="grafana" parent="1">
+        <mxCell id="e_oncall_grafana" value="investigate" style="exitX=0.66667;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.19444;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=1;dashPattern=2 3;fixDash=1;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f2f4f7;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#69707d;" edge="1" source="oncall" target="grafana" parent="1">
           <mxGeometry x="0.3119" y="11.8" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="legend_title" value="Legend" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">

@@ -1,6 +1,6 @@
 //! What lies under a line or a label: the canvas and the theme's own tints, which the
 //! theme's colours are chosen for, or a group's `fill:` of the author's own, which they
-//! are not. Both render backends ask here, so they colour alike (docs section 417).
+//! are not. Both render backends ask here, so they colour alike (docs sections 417, 423).
 
 use std::collections::HashMap;
 
@@ -9,7 +9,7 @@ use rdg_graph::{CompiledGraph, EdgeData};
 use rdg_layout::groups::Rect;
 use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, SequenceMessageLayout};
 
-use crate::look::{contrast, edge_look, fill_backdrops, message_label_color, readable_on, rgb};
+use crate::look::{contrast, edge_look, group_surfaces, message_label_color, readable_on, rgb};
 use crate::routing::EdgeRoutingPlan;
 use crate::theme::{ResolvedEdge, Theme};
 
@@ -18,17 +18,15 @@ type Pt = (f64, f64);
 /// WCAG contrast for a line or a mark, where the theme itself reaches it on its canvas.
 const MIN_LINE_CONTRAST: f64 = 3.0;
 
-/// The group boxes of a diagram that has an author's `fill:`, outer first, each with the
-/// colour it shows when an author's fill is in it. Empty when no group has one.
-pub struct Fills(Vec<(Rect, Option<String>)>);
+/// The group boxes of a diagram, outer first, each with the solid colour it shows and
+/// whether an author's `fill:` is in it; `None` where that is the canvas colour.
+pub struct Fills(Vec<(Rect, Option<(String, bool)>)>);
 
 impl Fills {
     pub fn new(theme: &Theme, compiled: &CompiledGraph, rects: &[Option<Rect>]) -> Self {
-        let under = fill_backdrops(theme, compiled);
-        if under.iter().all(Option::is_none) {
-            return Self(Vec::new());
-        }
-        Self(compiled.group_tree.outer_first().into_iter().filter_map(|g| rects[g].map(|r| (r, under[g].clone()))).collect())
+        let canvas = rgb(&theme.canvas.background);
+        let shown: Vec<_> = group_surfaces(theme, compiled).into_iter().map(|s| s.filter(|(c, authored)| *authored || rgb(c) != canvas)).collect();
+        Self(compiled.group_tree.outer_first().into_iter().filter_map(|g| rects[g].map(|r| (r, shown[g].clone()))).collect())
     }
 
     /// [`Fills::new`] for a sequence diagram's participant groups.
@@ -40,15 +38,21 @@ impl Fills {
         Self::new(theme, compiled, &rects)
     }
 
-    /// The author's fill at a point, as it shows there; `None` on the canvas or a tint.
-    pub fn at(&self, (x, y): Pt) -> Option<&str> {
+    /// The colour of the innermost group at a point, and whether an author's fill is in it.
+    fn surface(&self, (x, y): Pt) -> Option<&(String, bool)> {
         let inner = self.0.iter().rev().find(|((gx, gy, gw, gh), _)| x >= *gx && x <= gx + gw && y >= *gy && y <= gy + gh);
-        inner.and_then(|(_, fill)| fill.as_deref())
+        inner.and_then(|(_, shown)| shown.as_ref())
     }
 
-    /// The plate of a label centred at a point: the author's fill there, else the theme's.
+    /// The author's fill at a point, as it shows there; `None` on the canvas or a tint.
+    pub fn at(&self, p: Pt) -> Option<&str> {
+        self.surface(p).filter(|(_, authored)| *authored).map(|(c, _)| c.as_str())
+    }
+
+    /// The plate of a label centred at a point: the colour its group shows there, a tint
+    /// or an author's fill, else the theme's.
     pub fn plate<'a>(&'a self, theme: &'a Theme, centre: Pt) -> &'a str {
-        self.at(centre).unwrap_or(&theme.edge_label.background)
+        self.surface(centre).map_or(&theme.edge_label.background, |(c, _)| c)
     }
 
     /// The surfaces `line` runs over, each once.
@@ -109,7 +113,7 @@ impl Fills {
     /// author's own stays as written.
     pub fn edge_looks(&self, theme: &Theme, compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> HashMap<EdgeIndex, ResolvedEdge> {
         let mut looks: HashMap<EdgeIndex, ResolvedEdge> = compiled.graph.edge_indices().map(|e| (e, edge_look(theme, &compiled.graph[e]))).collect();
-        if self.0.is_empty() {
+        if !self.0.iter().any(|(_, shown)| shown.as_ref().is_some_and(|(_, authored)| *authored)) {
             return looks;
         }
         let lines: Vec<(EdgeIndex, Vec<Pt>)> =
@@ -159,8 +163,8 @@ impl Fills {
     /// The plate and ink of a fragment guard centred at a point.
     pub fn guard(&self, theme: &Theme, centre: Pt) -> (String, String) {
         let ink = &theme.sequence.fragment.guard_color;
-        match self.at(centre) {
-            Some(fill) => (fill.to_string(), readable_on(ink, fill)),
+        match self.surface(centre) {
+            Some((shown, _)) => (shown.clone(), readable_on(ink, shown)),
             None => (theme.edge_label.background.clone(), ink.clone()),
         }
     }
@@ -175,7 +179,7 @@ mod tests {
         let ratio = |a: &str, b: &str| contrast(rgb(a).unwrap(), rgb(b).unwrap());
         let theme = Theme::builtin("dark").unwrap();
         let canvas = &theme.canvas.background;
-        let fills = Fills(vec![((0.0, 0.0, 100.0, 100.0), Some("#eef2ff".into())), ((20.0, 20.0, 20.0, 20.0), Some("#1e293b".into()))]);
+        let fills = Fills(vec![((0.0, 0.0, 100.0, 100.0), Some(("#eef2ff".into(), true))), ((20.0, 20.0, 20.0, 20.0), Some(("#1e293b".into(), true)))]);
         let orange = "#fb923c";
         assert_eq!(fills.line_color(&theme, orange, &[&[(150.0, 0.0), (150.0, 90.0)]]), orange, "past the fill");
         let out = fills.line_color(&theme, orange, &[&[(50.0, 50.0), (150.0, 50.0)]]);

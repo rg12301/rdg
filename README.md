@@ -123,6 +123,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     between two ribbons. It stands inside its node's thickest ribbon that holds it, or
     outside the flow when none does, so the chart may be wider. See
     `sankey_cloud_cost_allocation` and `sankey_signup_funnel`; docs section 422.
+  - *A label's plate is the colour of the groups behind it*: an arrow label inside a tinted
+    group no longer sits in a pale box (`light`, `classic`) or a black one (`dark`). The plate
+    takes the tint of every group around it, and the text still reads at 4.5:1 there. Arrow
+    labels, sequence messages and guards, SVG and draw.io; docs section 423.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

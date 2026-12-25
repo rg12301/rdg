@@ -900,6 +900,30 @@ mod tests {
         assert!(cell.contains("labelBackgroundColor=#eef2ff;"), "{cell}");
         assert!(cell.contains("strokeColor=") && !cell.contains(&format!("strokeColor={};", theme.edge_look(Some("async")).color)), "{cell}");
     }
+
+    #[test]
+    fn a_label_in_nested_groups_has_the_colour_behind_it_as_its_background() {
+        // Docs section 423: as in the SVG, two of `dark`'s 7 % tints over its canvas.
+        let yaml = "nodes: [{id: a, label: A, type: service}, {id: b, label: B, type: service}]\nedges: [{from: a, to: b, label: emits, from_label: one}]\n\
+                    groups: [{id: out, label: Out, nodes: [in]}, {id: in, label: In, nodes: [a, b]}]\n";
+        let theme = Theme::builtin("dark").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+        let plans = rdg_render_core::routing::plan_all_edge_routes(&compiled, &layout, rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic, &tokens, 0.0);
+        let xml = render_drawio(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        let tint = rdg_render_core::look::group_look(&theme, &compiled.groups[0]);
+        let ch = |hex: &str| [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()));
+        let over = |b: [f64; 3]| std::array::from_fn(|i| b[i] + (ch(&tint.fill)[i] - b[i]) * tint.fill_opacity);
+        let [r, g, b] = over(over(ch(&theme.canvas.background))).map(|v: f64| v.round() as u8);
+        for id in ["e_a_b", "e_a_b_from"] {
+            let cell = xml.lines().find(|l| l.contains(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("{id}: {xml}"));
+            assert!(cell.contains(&format!("labelBackgroundColor=#{r:02x}{g:02x}{b:02x};")), "{cell}");
+        }
+    }
+
     use rdg_graph::build_graph;
     use rdg_layout::{LayoutConfig, compute_layout};
     use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};

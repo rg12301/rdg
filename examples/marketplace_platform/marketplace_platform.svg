@@ -157,19 +157,19 @@
   <rect x="1454.0" y="2050.0" width="44.0" height="44.0" rx="10.0" fill="#64748b"/><svg class="node-tech-icon" x="1463.7" y="2059.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg><text x="1476.0" y="2116.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Stripe</tspan></text>
   <rect x="1286.0" y="2050.0" width="44.0" height="44.0" rx="10.0" fill="#64748b"/><svg class="node-tech-icon" x="1295.7" y="2059.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg><text x="1308.0" y="2116.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Carrier APIs</tspan></text>
   <rect x="1130.0" y="2050.0" width="44.0" height="44.0" rx="10.0" fill="#64748b"/><svg class="node-tech-icon" x="1139.7" y="2059.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></svg><text x="1152.0" y="2116.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Mailgun</tspan></text>
-  <rect x="873.0" y="193.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="894.0" y="204.5" text-anchor="middle" font-size="10" fill="#6b7380">static</text>
+  <rect x="873.0" y="193.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="894.0" y="204.5" text-anchor="middle" font-size="10" fill="#69707d">static</text>
   <rect x="727.2" y="316.6" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="745.2" y="327.9" text-anchor="middle" font-size="10" fill="#6b7380">HTTPS</text>
-  <rect x="761.0" y="607.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="794.0" y="618.5" text-anchor="middle" font-size="10" fill="#6b7380">verify JWT</text>
-  <rect x="573.0" y="1108.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="591.0" y="1119.5" text-anchor="middle" font-size="10" fill="#6b7380">price</text>
-  <rect x="573.0" y="1248.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="591.0" y="1259.5" text-anchor="middle" font-size="10" fill="#6b7380">apply</text>
-  <rect x="440.0" y="1039.7" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="761.0" y="607.2" width="66.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="794.0" y="618.5" text-anchor="middle" font-size="10" fill="#69707d">verify JWT</text>
+  <rect x="573.0" y="1108.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="591.0" y="1119.5" text-anchor="middle" font-size="10" fill="#69707d">price</text>
+  <rect x="573.0" y="1248.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="591.0" y="1259.5" text-anchor="middle" font-size="10" fill="#69707d">apply</text>
+  <rect x="440.0" y="1039.7" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="458.0" y="1051.0" text-anchor="middle" font-size="10" fill="#7c3aed">query</text>
-  <rect x="394.0" y="980.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="394.0" y="980.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="415.0" y="991.5" text-anchor="middle" font-size="10" fill="#7c3aed">images</text>
   <rect x="726.4" y="861.5" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="756.4" y="872.8" text-anchor="middle" font-size="10" fill="#6b7380">authorize</text>
@@ -177,30 +177,30 @@
   <text x="854.8" y="890.8" text-anchor="middle" font-size="10" fill="#6b7380">reserve</text>
   <rect x="762.0" y="927.8" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="783.0" y="939.0" text-anchor="middle" font-size="10" fill="#6b7380">create</text>
-  <rect x="1436.2" y="1551.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1454.2" y="1562.5" text-anchor="middle" font-size="10" fill="#6b7380">score</text>
-  <rect x="1397.0" y="1618.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1418.0" y="1629.4" text-anchor="middle" font-size="10" fill="#6b7380">charge</text>
-  <rect x="1331.0" y="1636.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1346.0" y="1647.5" text-anchor="middle" font-size="10" fill="#6b7380">post</text>
+  <rect x="1436.2" y="1551.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1454.2" y="1562.5" text-anchor="middle" font-size="10" fill="#69707d">score</text>
+  <rect x="1397.0" y="1618.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1418.0" y="1629.4" text-anchor="middle" font-size="10" fill="#69707d">charge</text>
+  <rect x="1331.0" y="1636.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1346.0" y="1647.5" text-anchor="middle" font-size="10" fill="#69707d">post</text>
   <rect x="1069.0" y="1932.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1108.0" y="1943.5" text-anchor="middle" font-size="10" fill="#c64a0a">OrderCreated</text>
-  <rect x="1039.0" y="1108.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1054.0" y="1119.5" text-anchor="middle" font-size="10" fill="#6b7380">ship</text>
-  <rect x="1105.8" y="1163.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1120.8" y="1174.5" text-anchor="middle" font-size="10" fill="#6b7380">book</text>
-  <rect x="1260.5" y="1049.6" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1281.5" y="1060.9" text-anchor="middle" font-size="10" fill="#6b7380">refund</text>
-  <rect x="942.2" y="2061.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="957.2" y="2072.5" text-anchor="middle" font-size="10" fill="#6b7380">send</text>
-  <rect x="481.0" y="971.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="502.0" y="982.5" text-anchor="middle" font-size="10" fill="#c64a0a">traces</text>
-  <rect x="137.0" y="1551.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="161.0" y="1562.5" text-anchor="middle" font-size="10" fill="#6b7380">metrics</text>
-  <rect x="251.0" y="1624.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="272.0" y="1635.5" text-anchor="middle" font-size="10" fill="#6b7380">errors</text>
-  <rect x="104.0" y="1752.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="122.0" y="1763.5" text-anchor="middle" font-size="10" fill="#6b7380">query</text>
+  <rect x="1039.0" y="1108.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1054.0" y="1119.5" text-anchor="middle" font-size="10" fill="#69707d">ship</text>
+  <rect x="1105.8" y="1163.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1120.8" y="1174.5" text-anchor="middle" font-size="10" fill="#69707d">book</text>
+  <rect x="1260.5" y="1049.6" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1281.5" y="1060.9" text-anchor="middle" font-size="10" fill="#69707d">refund</text>
+  <rect x="942.2" y="2061.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="957.2" y="2072.5" text-anchor="middle" font-size="10" fill="#69707d">send</text>
+  <rect x="481.0" y="971.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="502.0" y="982.5" text-anchor="middle" font-size="10" fill="#c1490a">traces</text>
+  <rect x="137.0" y="1551.2" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="161.0" y="1562.5" text-anchor="middle" font-size="10" fill="#69707d">metrics</text>
+  <rect x="251.0" y="1624.2" width="42.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="272.0" y="1635.5" text-anchor="middle" font-size="10" fill="#69707d">errors</text>
+  <rect x="104.0" y="1752.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="122.0" y="1763.5" text-anchor="middle" font-size="10" fill="#69707d">query</text>
   <text x="1569.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="649.0" y="53.6" width="14" height="14" rx="4" fill="#2563eb"/>
   <text x="675.0" y="64.1" font-size="10" fill="#5b6474">Frontend</text>

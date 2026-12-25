@@ -47,17 +47,17 @@
   <path fill="#7c3aed" fill-opacity="0.122" stroke="#7c3aed" stroke-width="1.5" d="M 242.0 1278.0 L 242.0 1342.0 A 65.0 8.0 0 0 0 372.0 1342.0 L 372.0 1278.0 A 65.0 8.0 0 0 0 242.0 1278.0 Z"/>
   <path d="M 242.0 1278.0 A 65.0 8.0 0 0 0 372.0 1278.0" fill="none" stroke="#7c3aed" stroke-width="1.5"/><svg class="node-tech-icon" x="258.0" y="1297.2" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><ellipse cx="12" cy="5.5" rx="8" ry="3" fill="#0284c7"/><path fill="#0284c7" d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13H4zm8 14.5c-3.5 0-6.5-.9-7.5-2V9.8c1.8 1.1 4.5 1.7 7.5 1.7s5.7-.6 7.5-1.7V17c-1 1.1-4 2-7.5 2z"/></g></svg><text x="320.0" y="1311.5" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan font-family="JetBrains Mono, ui-monospace, Menlo, monospace">output.svg</tspan></text>
   <text x="307.0" y="1329.5" text-anchor="middle" font-size="10" font-weight="normal" fill="#5b6474"><tspan>(SVG Graphics)</tspan></text>
-  <rect x="223.0" y="325.6" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="241.0" y="336.9" text-anchor="middle" font-size="10" fill="#c64a0a">emits</text>
+  <rect x="223.0" y="325.6" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="241.0" y="336.9" text-anchor="middle" font-size="10" fill="#c1490a">emits</text>
   <rect x="216.0" y="459.8" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="264.0" y="471.0" text-anchor="middle" font-size="10" fill="#6b7380">stdin / --input</text>
-  <rect x="223.0" y="666.9" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="241.0" y="678.1" text-anchor="middle" font-size="10" fill="#6b7380">parse</text>
-  <rect x="223.0" y="779.9" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="223.0" y="666.9" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="241.0" y="678.1" text-anchor="middle" font-size="10" fill="#69707d">parse</text>
+  <rect x="223.0" y="779.9" width="90.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="268.0" y="791.1" text-anchor="middle" font-size="10" fill="#7c3aed">DiagramPayload</text>
-  <rect x="223.0" y="892.9" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="223.0" y="892.9" width="84.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="265.0" y="904.1" text-anchor="middle" font-size="10" fill="#7c3aed">CompiledGraph</text>
-  <rect x="223.0" y="1015.9" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="223.0" y="1015.9" width="78.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="262.0" y="1027.1" text-anchor="middle" font-size="10" fill="#7c3aed">LayoutResult</text>
   <rect x="162.0" y="1162.0" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="186.0" y="1173.2" text-anchor="middle" font-size="10" fill="#6b7380">.drawio</text>

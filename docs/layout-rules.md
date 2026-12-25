@@ -9862,3 +9862,43 @@ the last chip of section 401 is gone; the other two mono charts draw as before.
 Tests: `a_sankeys_label_never_lies_across_a_bands_edge`,
 `a_middle_node_thinner_than_its_name_is_named_off_its_bands` (rdg-chart). Example:
 `sankey_cloud_cost_allocation`.
+
+## 423. A label's plate is the colour of the groups behind it (2026-12-25)
+
+An arrow label has a small plate behind it, so a line does not run through the letters. The
+plate was the canvas colour everywhere (section 405). A group lays a faint tint over what is
+under it, 5 % in `light`, 7 % in `dark`, 10 % in `classic`, and nested groups add up. So inside
+a group each label sat in a box: pale in `light`, black in `dark`. It was worst four groups
+deep, in `hybrid_cloud_deployment`: `#f7f8fa` on `#e5e8ee`, and `#020617` on `#131a2c`.
+
+The rule now: the plate is the canvas with the tint of every group round the label's centre
+laid over it, outer first. An author's `fill:` counts too, as before (section 417). The ink is
+checked against that plate and keeps its hue: where it reads under 4.5:1 it is darkened or
+lightened by the least that does. This holds for arrow labels, end labels, sequence messages
+and guards, in SVG and draw.io. Lines keep their colours. On the open canvas nothing changes.
+
+The plate was left alone until now because label inks were only checked against the canvas
+colour. Section 417 checks them against the plate itself, so the plate can follow the tint.
+
+Over all bundled drawings, 792 labels per theme (17 of them name git branches or commits):
+
+| | `light` | `dark` | `classic` |
+|---|---|---|---|
+| plates off the colour behind their centre, before | 314 | 314 | 300 |
+| after | 0 | 0 | 0 |
+| label inks changed | 192 | 166 | 0 |
+| the faintest of those on the new plate, old ink | 3.90:1 | 3.91:1 | - |
+| the same, new ink | 4.51:1 | 4.50:1 | - |
+
+Most changes are one small step of the plain grey: `#6b7380` to `#69707d` in `light`,
+`#69798f` to `#6b7b90` in `dark`. Nothing moves: only plate and label text colours differ. The
+black-and-white themes have no tint and are byte-identical.
+
+Limits: a plate across a group's border takes the side its centre is on, so a corner of it can
+show on the other side. A viewer rounds each tint it lays, so four groups deep the plate can be
+up to 3 levels of 255 off the drawn tint (it was 21). An author's `label_color:` stays as
+written. The hollow step badge near an arrowhead keeps the canvas colour inside.
+
+Tests: `a_labels_plate_is_the_colour_of_the_groups_behind_it` (rdg-render-svg),
+`a_label_in_nested_groups_has_the_colour_behind_it_as_its_background` (rdg-render-drawio).
+Example: `hybrid_cloud_deployment`.

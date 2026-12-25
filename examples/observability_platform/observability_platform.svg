@@ -79,30 +79,30 @@
   <text x="1511.0" y="363.8" text-anchor="middle" font-size="10" fill="#5b6474">[Go]</text>
   <rect x="409.1" y="339.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="424.1" y="350.5" text-anchor="middle" font-size="10" fill="#c64a0a">OTLP</text>
-  <rect x="606.9" y="359.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="636.9" y="370.5" text-anchor="middle" font-size="10" fill="#6b7380">OTLP/gRPC</text>
+  <rect x="606.9" y="359.2" width="60.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="636.9" y="370.5" text-anchor="middle" font-size="10" fill="#69707d">OTLP/gRPC</text>
   <rect x="976.7" y="377.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1015.7" y="388.5" text-anchor="middle" font-size="10" fill="#7c3aed">remote write</text>
   <rect x="772.6" y="216.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="790.6" y="227.5" text-anchor="middle" font-size="10" fill="#7c3aed">spans</text>
   <rect x="888.9" y="348.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="918.9" y="359.5" text-anchor="middle" font-size="10" fill="#7c3aed">log lines</text>
-  <rect x="1293.0" y="561.7" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="1293.0" y="561.7" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="1311.0" y="572.9" text-anchor="middle" font-size="10" fill="#7c3aed">query</text>
   <rect x="1341.0" y="366.1" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1359.0" y="377.3" text-anchor="middle" font-size="10" fill="#7c3aed">query</text>
   <rect x="1134.0" y="408.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1152.0" y="419.5" text-anchor="middle" font-size="10" fill="#6b7380">rules</text>
-  <rect x="1024.5" y="620.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1039.5" y="631.5" text-anchor="middle" font-size="10" fill="#6b7380">page</text>
-  <rect x="1223.0" y="656.6" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1253.0" y="667.8" text-anchor="middle" font-size="10" fill="#6b7380">flip flag</text>
+  <rect x="1024.5" y="620.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1039.5" y="631.5" text-anchor="middle" font-size="10" fill="#69707d">page</text>
+  <rect x="1223.0" y="656.6" width="60.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1253.0" y="667.8" text-anchor="middle" font-size="10" fill="#69707d">flip flag</text>
   <rect x="1478.0" y="228.4" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1511.0" y="239.7" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
   <rect x="1248.9" y="514.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1281.9" y="525.5" text-anchor="middle" font-size="10" fill="#6b7380">poll flags</text>
-  <rect x="1225.4" y="608.5" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1261.4" y="619.8" text-anchor="middle" font-size="10" fill="#6b7380">investigate</text>
+  <rect x="1225.4" y="608.5" width="72.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1261.4" y="619.8" text-anchor="middle" font-size="10" fill="#69707d">investigate</text>
   <text x="1527.4" y="39.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
   <rect x="809.0" y="53.6" width="14" height="14" rx="4" fill="#059669"/>
   <text x="835.0" y="64.1" font-size="10" fill="#5b6474">Backend</text>

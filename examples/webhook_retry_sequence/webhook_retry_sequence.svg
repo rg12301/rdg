@@ -36,17 +36,17 @@
   <rect x="1180.0" y="1207.3" width="10.0" height="39.5" fill="#d5c3f6" stroke="#7c3aed" stroke-width="1.25"/>
   <rect x="697.5" y="1154.3" width="106.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
   <text x="750.5" y="1164.6" text-anchor="middle" font-size="10" fill="#5b6474">customer replay</text>
-  <rect x="379.0" y="468.9" width="238.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="379.0" y="468.9" width="238.0" height="13.5" fill="#f2f4f7"/>
   <text x="381.0" y="479.1" font-size="10" fill="#5b6474">[attempt 1..5, backoff 1m 5m 30m 2h 8h]</text>
-  <rect x="426.0" y="541.9" width="34.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="426.0" y="541.9" width="34.0" height="13.5" fill="#f2f4f7"/>
   <text x="428.0" y="552.1" font-size="10" fill="#5b6474">[2xx]</text>
-  <rect x="392.0" y="695.1" width="100.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="392.0" y="695.1" width="100.0" height="13.5" fill="#f2f4f7"/>
   <text x="394.0" y="705.3" font-size="10" fill="#5b6474">[5xx or timeout]</text>
-  <rect x="392.0" y="807.6" width="34.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="392.0" y="807.6" width="34.0" height="13.5" fill="#f2f4f7"/>
   <text x="394.0" y="817.8" font-size="10" fill="#5b6474">[4xx]</text>
-  <rect x="485.0" y="614.9" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="485.0" y="614.9" width="70.0" height="13.5" fill="#f2f4f7"/>
   <text x="487.0" y="625.1" font-size="10" fill="#5b6474">[delivered]</text>
-  <rect x="682.0" y="924.9" width="58.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="682.0" y="924.9" width="58.0" height="13.5" fill="#f2f4f7"/>
   <text x="684.0" y="935.1" font-size="10" fill="#5b6474">[give up]</text>
   <rect x="92.0" y="1033.8" width="118.0" height="13.5" fill="#f7f8fa"/>
   <text x="94.0" y="1044.1" font-size="10" fill="#5b6474">[retries exhausted]</text>
@@ -54,27 +54,27 @@
   <rect x="143.0" y="217.8" width="118.0" height="13.5" fill="#f7f8fa"/>
   <text x="202.0" y="228.7" text-anchor="middle" font-size="10" fill="#c64a0a">event row committed</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 305.0 351.4 H 492.0"/>
-  <rect x="375.5" y="333.9" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="398.5" y="344.7" text-anchor="middle" font-size="10" fill="#c64a0a">publish</text>
+  <rect x="375.5" y="333.9" width="46.0" height="13.5" fill="#f2f4f7"/>
+  <text x="398.5" y="344.7" text-anchor="middle" font-size="10" fill="#c1490a">publish</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 492.0 390.9 H 689.0"/>
-  <rect x="567.5" y="373.4" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="590.5" y="384.2" text-anchor="middle" font-size="10" fill="#c64a0a">deliver</text>
+  <rect x="567.5" y="373.4" width="46.0" height="13.5" fill="#f2f4f7"/>
+  <text x="590.5" y="384.2" text-anchor="middle" font-size="10" fill="#c1490a">deliver</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 416.9 H 717.0 V 440.9 H 689.0"/>
   <text x="723.0" y="432.2" font-size="10" fill="#5b6474">sign payload (HMAC)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 513.9 H 978.0"/>
-  <rect x="725.0" y="496.4" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="725.0" y="496.4" width="88.0" height="13.5" fill="#f2f4f7"/>
   <text x="769.0" y="507.2" text-anchor="middle" font-size="10" fill="#5b6474">POST /webhooks</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 978.0 586.9 H 689.0"/>
-  <rect x="822.5" y="569.4" width="22.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="822.5" y="569.4" width="22.0" height="13.5" fill="#f2f4f7"/>
   <text x="833.5" y="580.1" text-anchor="middle" font-size="10" fill="#5b6474">200</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 689.0 659.9 H 492.0"/>
-  <rect x="579.5" y="642.4" width="22.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="579.5" y="642.4" width="22.0" height="13.5" fill="#f2f4f7"/>
   <text x="590.5" y="653.1" text-anchor="middle" font-size="10" fill="#5b6474">ack</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 978.0 734.9 H 689.0"/>
-  <rect x="822.5" y="717.4" width="22.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="822.5" y="717.4" width="22.0" height="13.5" fill="#f2f4f7"/>
   <text x="833.5" y="728.1" text-anchor="middle" font-size="10" fill="#5b6474">503</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 978.0 847.4 H 689.0"/>
-  <rect x="743.0" y="829.9" width="52.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="743.0" y="829.9" width="52.0" height="13.5" fill="#f2f4f7"/>
   <text x="769.0" y="840.6" text-anchor="middle" font-size="10" fill="#5b6474">410 Gone</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 689.0 969.9 H 1185.0"/>
   <rect x="863.0" y="952.4" width="106.0" height="13.5" fill="#f7f8fa"/>
@@ -83,8 +83,8 @@
   <rect x="902.0" y="1061.3" width="70.0" height="13.5" fill="#f7f8fa"/>
   <text x="937.0" y="1072.1" text-anchor="middle" font-size="10" fill="#5b6474">dead-letter</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 689.0 1118.3 H 99.0"/>
-  <rect x="341.0" y="1100.8" width="106.0" height="13.5" fill="#f7f8fa"/>
-  <text x="394.0" y="1111.6" text-anchor="middle" font-size="10" fill="#c64a0a">EndpointUnhealthy</text>
+  <rect x="341.0" y="1100.8" width="106.0" height="13.5" fill="#f2f4f7"/>
+  <text x="394.0" y="1111.6" text-anchor="middle" font-size="10" fill="#c1490a">EndpointUnhealthy</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1392.0 1207.3 H 1190.0"/>
   <rect x="1223.0" y="1189.8" width="136.0" height="13.5" fill="#f7f8fa"/>
   <text x="1291.0" y="1200.6" text-anchor="middle" font-size="10" fill="#5b6474">list failed deliveries</text>

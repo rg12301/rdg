@@ -140,7 +140,7 @@ Domain events, 7 days retention</title><svg class="node-tech-icon" x="434.0" y="
       <text x="381.0" y="453.5" text-anchor="middle" font-size="10" fill="#6b7380">gRPC</text>
     </g>
     <g class="rdg-label" data-edge="e4">
-      <rect x="74.0" y="568.8" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
+      <rect x="74.0" y="568.8" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
       <text x="86.0" y="580.0" text-anchor="middle" font-size="10" fill="#7c3aed">SQL</text>
     </g>
     <g class="rdg-label" data-edge="e5 e6 e7">

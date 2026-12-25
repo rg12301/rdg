@@ -1687,6 +1687,45 @@ mod tests {
     }
 
     #[test]
+    fn a_labels_plate_is_the_colour_of_the_groups_behind_it() {
+        // Docs section 423: the plate of a label on the theme's tints is the canvas under
+        // every group its centre lies in, and its ink reads there. A theme with no tint
+        // keeps the canvas colour.
+        let flow = "nodes: [{id: a, label: Alpha, type: service}, {id: b, label: Beta, type: service}, {id: c, label: Gamma, type: service}]\n\
+                    edges: [{from: a, to: b, label: deep, from_label: one}, {from: a, to: c, label: async, edge_style: async}]\n\
+                    groups: [{id: out, label: Outer, nodes: [mid]}, {id: mid, label: Middle, nodes: [in], category: security}, {id: in, label: Inner, nodes: [a, b, c]}]\n";
+        let sequence = "participants: [{id: a, label: A}, {id: b, label: B}]\nsequence: [{from: a, to: b, label: deep}, {alt: one, steps: [{from: b, to: a, label: async, style: async}]}]\ngroups: [{id: g, label: G, nodes: [a, b]}]\n";
+        for (yaml, one) in [(flow, "one"), (sequence, "[one]")] {
+            for theme in ["light", "dark", "classic", "mono-light", "mono-dark"] {
+                let svg = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+                let canvas = rdg_render_core::theme::Theme::builtin(theme).unwrap().canvas.background;
+                let num = |tag: &str, name: &str| attr(tag, name).unwrap().parse::<f64>().unwrap();
+                let ch = |hex: &str| [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()));
+                for label in ["deep", "async", one] {
+                    let at = svg.find(&format!(">{label}<")).unwrap_or_else(|| panic!("`{label}` drawn: {svg}"));
+                    let plate = &svg[svg[..at].rfind("<rect ").unwrap()..at];
+                    let (cx, cy) = (num(plate, "x") + num(plate, "width") / 2.0, num(plate, "y") + num(plate, "height") / 2.0);
+                    let mut behind = ch(&canvas);
+                    let mut groups = 0;
+                    for g in svg.split("<rect ").skip(1).map(|r| format!(" {}", &r[..r.find('>').unwrap()])).filter(|r| attr(r, "rx") == Some("10.0") && attr(r, "fill-opacity").is_some()) {
+                        if (num(&g, "x")..=num(&g, "x") + num(&g, "width")).contains(&cx) && (num(&g, "y")..=num(&g, "y") + num(&g, "height")).contains(&cy) {
+                            let (f, a) = (ch(attr(&g, "fill").unwrap()), num(&g, "fill-opacity"));
+                            behind = std::array::from_fn(|i| behind[i] + (f[i] - behind[i]) * a);
+                            groups += 1;
+                        }
+                    }
+                    assert_eq!(groups, if yaml == flow { 3 } else { 1 }, "{theme}: groups round `{label}`");
+                    let fill = attr(plate, "fill").unwrap();
+                    assert!(ch(fill).iter().zip(behind).all(|(p, b)| (p - b).abs() <= 1.0), "{theme}: the plate of `{label}` is {fill}, behind it is {behind:?}");
+                    let ink = attr(&svg[svg[..at].rfind("<text ").unwrap()..at], "fill").unwrap();
+                    assert!(contrast(ink, fill) >= 4.5, "{theme}: `{label}` in {ink} on {fill}: {:.2}:1", contrast(ink, fill));
+                    assert_eq!(theme.starts_with("mono"), fill == canvas, "{theme}: `{label}` on {fill}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn an_arrow_keeps_off_a_tiles_badge() {
         // Docs section 131: four badged tiles and a database. Through the review, as the
         // command line draws it: no arrow starts or ends within a badge's disc, nor 2 px of

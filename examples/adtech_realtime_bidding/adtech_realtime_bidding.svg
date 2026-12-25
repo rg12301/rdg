@@ -99,31 +99,31 @@
   <text x="1468.0" y="736.3" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
   <rect x="1446.0" y="516.0" width="44.0" height="44.0" rx="10.0" fill="#2563eb"/><svg class="node-tech-icon" x="1455.7" y="525.7" width="24.6" height="24.6" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#f7f8fa"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></g></svg><circle cx="1483.7" cy="553.7" r="10.5" fill="#f7f8fa" stroke="#2563eb" stroke-width="1"/><svg class="node-tech-icon" x="1477.2" y="547.2" width="13.0" height="13.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#fff" d="M22.67 47h99.67v73.67H22.67z"/><path data-name="original" fill="#007acc" d="M1.5 63.91v62.5h125v-125H1.5zm100.73-5a15.56 15.56 0 017.82 4.5 20.58 20.58 0 013 4c0 .16-5.4 3.81-8.69 5.85-.12.08-.6-.44-1.13-1.23a7.09 7.09 0 00-5.87-3.53c-3.79-.26-6.23 1.73-6.21 5a4.58 4.58 0 00.54 2.34c.83 1.73 2.38 2.76 7.24 4.86 8.95 3.85 12.78 6.39 15.16 10 2.66 4 3.25 10.46 1.45 15.24-2 5.2-6.9 8.73-13.83 9.9a38.32 38.32 0 01-9.52-.1 23 23 0 01-12.72-6.63c-1.15-1.27-3.39-4.58-3.25-4.82a9.34 9.34 0 011.15-.73L82 101l3.59-2.08.75 1.11a16.78 16.78 0 004.74 4.54c4 2.1 9.46 1.81 12.16-.62a5.43 5.43 0 00.69-6.92c-1-1.39-3-2.56-8.59-5-6.45-2.78-9.23-4.5-11.77-7.24a16.48 16.48 0 01-3.43-6.25 25 25 0 01-.22-8c1.33-6.23 6-10.58 12.82-11.87a31.66 31.66 0 019.49.26zm-29.34 5.24v5.12H56.66v46.23H45.15V69.26H28.88v-5a49.19 49.19 0 01.12-5.17C29.08 59 39 59 51 59h21.83z"/></svg><text x="1468.0" y="582.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Advertiser dashboard</tspan></text>
   <text x="1468.0" y="596.3" text-anchor="middle" font-size="10" fill="#5b6474">[TypeScript]</text>
-  <rect x="468.0" y="247.1" width="72.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="504.0" y="258.3" text-anchor="middle" font-size="10" fill="#6b7380">bid request</text>
-  <rect x="268.0" y="618.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="292.0" y="629.5" text-anchor="middle" font-size="10" fill="#6b7380">display</text>
-  <rect x="310.5" y="521.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="328.5" y="532.8" text-anchor="middle" font-size="10" fill="#6b7380">video</text>
+  <rect x="468.0" y="247.1" width="72.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="504.0" y="258.3" text-anchor="middle" font-size="10" fill="#69707d">bid request</text>
+  <rect x="268.0" y="618.2" width="48.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="292.0" y="629.5" text-anchor="middle" font-size="10" fill="#69707d">display</text>
+  <rect x="310.5" y="521.5" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="328.5" y="532.8" text-anchor="middle" font-size="10" fill="#69707d">video</text>
   <rect x="203.0" y="802.1" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="227.0" y="813.3" text-anchor="middle" font-size="10" fill="#7c3aed">profile</text>
   <rect x="99.0" y="780.1" width="54.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="126.0" y="791.3" text-anchor="middle" font-size="10" fill="#6b7380">features</text>
-  <rect x="130.0" y="991.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="148.0" y="1002.5" text-anchor="middle" font-size="10" fill="#6b7380">score</text>
+  <rect x="130.0" y="991.2" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="148.0" y="1002.5" text-anchor="middle" font-size="10" fill="#69707d">score</text>
   <rect x="294.8" y="1096.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="312.8" y="1107.5" text-anchor="middle" font-size="10" fill="#7c3aed">check</text>
   <rect x="136.9" y="295.2" width="78.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="175.9" y="306.5" text-anchor="middle" font-size="10" fill="#6b7380">bid response</text>
-  <rect x="530.0" y="305.2" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="542.0" y="316.5" text-anchor="middle" font-size="10" fill="#6b7380">bid</text>
+  <rect x="530.0" y="305.2" width="24.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="542.0" y="316.5" text-anchor="middle" font-size="10" fill="#69707d">bid</text>
   <rect x="622.0" y="183.2" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="655.0" y="194.4" text-anchor="middle" font-size="10" fill="#c64a0a">win notice</text>
-  <rect x="801.0" y="650.0" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="819.0" y="661.2" text-anchor="middle" font-size="10" fill="#6b7380">spend</text>
+  <rect x="801.0" y="650.0" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="819.0" y="661.2" text-anchor="middle" font-size="10" fill="#69707d">spend</text>
   <rect x="684.3" y="807.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="708.3" y="818.5" text-anchor="middle" font-size="10" fill="#6b7380">targets</text>
-  <rect x="334.0" y="669.0" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <rect x="334.0" y="669.0" width="36.0" height="15.5" rx="2" fill="#f2f4f7"/>
   <text x="352.0" y="680.3" text-anchor="middle" font-size="10" fill="#7c3aed">rates</text>
   <rect x="474.0" y="807.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="504.0" y="818.5" text-anchor="middle" font-size="10" fill="#6b7380">creatives</text>
@@ -131,8 +131,8 @@
   <text x="583.8" y="672.8" text-anchor="middle" font-size="10" fill="#6b7380">segments</text>
   <rect x="1438.0" y="802.0" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1468.0" y="813.2" text-anchor="middle" font-size="10" fill="#7c3aed">aggregate</text>
-  <rect x="1472.0" y="618.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1487.0" y="629.5" text-anchor="middle" font-size="10" fill="#6b7380">REST</text>
+  <rect x="1472.0" y="618.2" width="30.0" height="15.5" rx="2" fill="#f2f4f7"/>
+  <text x="1487.0" y="629.5" text-anchor="middle" font-size="10" fill="#69707d">REST</text>
   <rect x="1318.0" y="553.1" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1333.0" y="564.3" text-anchor="middle" font-size="10" fill="#6b7380">REST</text>
   <rect x="441.0" y="241.0" width="18.0" height="18.0" rx="9.0" fill="#111827"/>

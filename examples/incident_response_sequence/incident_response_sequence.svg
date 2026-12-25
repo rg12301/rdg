@@ -37,11 +37,11 @@
   <rect x="674.0" y="1401.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
   <rect x="617.3" y="1348.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
   <text x="655.3" y="1358.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
-  <rect x="284.0" y="312.9" width="52.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="284.0" y="312.9" width="52.0" height="13.5" fill="#f2f4f7"/>
   <text x="286.0" y="323.1" font-size="10" fill="#5b6474">[notify]</text>
   <rect x="87.0" y="539.9" width="112.0" height="13.5" fill="#f7f8fa"/>
   <text x="89.0" y="550.1" font-size="10" fill="#5b6474">[up to 3 attempts]</text>
-  <rect x="484.0" y="794.4" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="484.0" y="794.4" width="70.0" height="13.5" fill="#f2f4f7"/>
   <text x="486.0" y="804.6" font-size="10" fill="#5b6474">[rate &lt; 1%]</text>
   <rect x="656.0" y="891.4" width="94.0" height="13.5" fill="#f7f8fa"/>
   <text x="658.0" y="901.6" font-size="10" fill="#5b6474">[still failing]</text>
@@ -53,13 +53,13 @@
   <rect x="113.0" y="217.8" width="154.0" height="13.5" fill="#f7f8fa"/>
   <text x="190.0" y="228.7" text-anchor="middle" font-size="10" fill="#c64a0a">1. alert: error rate &gt; 5%</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 357.9 H 679.0"/>
-  <rect x="495.0" y="340.4" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="518.0" y="351.2" text-anchor="middle" font-size="10" fill="#c64a0a">2. page</text>
+  <rect x="495.0" y="340.4" width="46.0" height="13.5" fill="#f2f4f7"/>
+  <text x="518.0" y="351.2" text-anchor="middle" font-size="10" fill="#c1490a">2. page</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 420.9 H 1231.6"/>
   <rect x="690.3" y="403.4" width="142.0" height="13.5" fill="#f7f8fa"/>
   <text x="761.3" y="414.2" text-anchor="middle" font-size="10" fill="#c64a0a">3. post &apos;investigating&apos;</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 472.4 H 291.0"/>
-  <rect x="340.0" y="454.9" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="340.0" y="454.9" width="88.0" height="13.5" fill="#f2f4f7"/>
   <text x="384.0" y="465.7" text-anchor="middle" font-size="10" fill="#5b6474">4. acknowledge</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 511.9 H 482.0"/>
   <rect x="503.5" y="494.4" width="154.0" height="13.5" fill="#f7f8fa"/>
@@ -71,10 +71,10 @@
   <rect x="640.3" y="606.9" width="34.0" height="13.5" fill="#f7f8fa"/>
   <text x="657.3" y="617.6" text-anchor="middle" font-size="10" fill="#5b6474">7. ok</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 472.0 663.9 H 94.0"/>
-  <rect x="322.5" y="646.4" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="322.5" y="646.4" width="118.0" height="13.5" fill="#f2f4f7"/>
   <text x="381.5" y="657.1" text-anchor="middle" font-size="10" fill="#5b6474">8. query error rate</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 94.0 703.4 H 472.0"/>
-  <rect x="237.0" y="685.9" width="46.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="237.0" y="685.9" width="46.0" height="13.5" fill="#f2f4f7"/>
   <text x="260.0" y="696.6" text-anchor="middle" font-size="10" fill="#5b6474">9. rate</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 482.0 839.4 H 679.0"/>
   <rect x="578.0" y="821.9" width="82.0" height="13.5" fill="#f7f8fa"/>

@@ -49,9 +49,9 @@
   <text x="66.0" y="573.6" font-size="10" fill="#5b6474">[card accepted]</text>
   <rect x="30.0" y="868.6" width="64.0" height="13.5" fill="#f7f8fa"/>
   <text x="32.0" y="878.8" font-size="10" fill="#5b6474">[declined]</text>
-  <rect x="1107.0" y="1183.3" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="1107.0" y="1183.3" width="94.0" height="13.5" fill="#f2f4f7"/>
   <text x="1109.0" y="1193.6" font-size="10" fill="#5b6474">[poll every 1s]</text>
-  <rect x="1154.0" y="1295.8" width="130.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="1154.0" y="1295.8" width="130.0" height="13.5" fill="#f2f4f7"/>
   <text x="1156.0" y="1306.1" font-size="10" fill="#5b6474">[warehouse has stock]</text>
   <rect x="64.0" y="1482.3" width="52.0" height="13.5" fill="#f7f8fa"/>
   <text x="66.0" y="1492.6" font-size="10" fill="#5b6474">[notify]</text>
@@ -65,13 +65,13 @@
   <rect x="451.0" y="296.9" width="100.0" height="13.5" fill="#f7f8fa"/>
   <text x="501.0" y="307.7" text-anchor="middle" font-size="10" fill="#5b6474">3. createOrder()</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 416.9 H 1156.0"/>
-  <rect x="647.5" y="399.4" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="647.5" y="399.4" width="154.0" height="13.5" fill="#f2f4f7"/>
   <text x="724.5" y="410.2" text-anchor="middle" font-size="10" fill="#5b6474">4. INSERT order (pending)</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1156.0 456.4 H 640.0"/>
-  <rect x="817.5" y="438.9" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="817.5" y="438.9" width="70.0" height="13.5" fill="#f2f4f7"/>
   <text x="852.5" y="449.7" text-anchor="middle" font-size="10" fill="#5b6474">5. order_id</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 495.9 H 804.0"/>
-  <rect x="660.0" y="478.4" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="660.0" y="478.4" width="124.0" height="13.5" fill="#f2f4f7"/>
   <text x="722.0" y="489.2" text-anchor="middle" font-size="10" fill="#5b6474">6. authorize(amount)</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 814.0 535.4 H 1000.0"/>
   <rect x="833.0" y="517.9" width="148.0" height="13.5" fill="#f7f8fa"/>
@@ -80,10 +80,10 @@
   <rect x="910.0" y="590.9" width="76.0" height="13.5" fill="#f7f8fa"/>
   <text x="948.0" y="601.6" text-anchor="middle" font-size="10" fill="#5b6474">8. succeeded</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 804.0 647.9 H 640.0"/>
-  <rect x="681.0" y="630.4" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="681.0" y="630.4" width="82.0" height="13.5" fill="#f2f4f7"/>
   <text x="722.0" y="641.1" text-anchor="middle" font-size="10" fill="#5b6474">9. authorized</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 687.4 H 1161.0"/>
-  <rect x="656.5" y="669.9" width="136.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="656.5" y="669.9" width="136.0" height="13.5" fill="#f2f4f7"/>
   <text x="724.5" y="680.6" text-anchor="middle" font-size="10" fill="#5b6474">10. UPDATE status=paid</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 640.0 726.9 H 1293.0"/>
   <rect x="909.5" y="709.4" width="82.0" height="13.5" fill="#f7f8fa"/>
@@ -101,10 +101,10 @@
   <rect x="854.0" y="890.9" width="106.0" height="13.5" fill="#f7f8fa"/>
   <text x="907.0" y="901.6" text-anchor="middle" font-size="10" fill="#5b6474">15. card_declined</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 804.0 947.9 H 640.0"/>
-  <rect x="684.0" y="930.4" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="684.0" y="930.4" width="76.0" height="13.5" fill="#f2f4f7"/>
   <text x="722.0" y="941.1" text-anchor="middle" font-size="10" fill="#5b6474">16. declined</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 640.0 987.4 H 1161.0"/>
-  <rect x="650.5" y="969.9" width="148.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="650.5" y="969.9" width="148.0" height="13.5" fill="#f2f4f7"/>
   <text x="724.5" y="980.6" text-anchor="middle" font-size="10" fill="#5b6474">17. UPDATE status=failed</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 630.0 1026.8 H 444.0"/>
   <rect x="463.0" y="1009.3" width="148.0" height="13.5" fill="#f7f8fa"/>

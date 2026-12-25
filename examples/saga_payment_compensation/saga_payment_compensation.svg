@@ -54,43 +54,43 @@
   <rect x="359.5" y="296.9" width="70.0" height="13.5" fill="#f7f8fa"/>
   <text x="394.5" y="307.7" text-anchor="middle" font-size="10" fill="#5b6474">3. order_id</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 353.9 H 708.0"/>
-  <rect x="572.0" y="336.4" width="100.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="572.0" y="336.4" width="100.0" height="13.5" fill="#f2f4f7"/>
   <text x="622.0" y="347.2" text-anchor="middle" font-size="10" fill="#5b6474">4. reserve items</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 708.0 393.4 H 330.0"/>
-  <rect x="462.5" y="375.9" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="462.5" y="375.9" width="70.0" height="13.5" fill="#f2f4f7"/>
   <text x="497.5" y="386.7" text-anchor="middle" font-size="10" fill="#5b6474">5. reserved</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 432.9 H 890.0"/>
-  <rect x="566.0" y="415.4" width="88.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="566.0" y="415.4" width="88.0" height="13.5" fill="#f2f4f7"/>
   <text x="610.0" y="426.2" text-anchor="middle" font-size="10" fill="#5b6474">6. charge card</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 890.0 505.9 H 330.0"/>
-  <rect x="578.0" y="488.4" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="578.0" y="488.4" width="64.0" height="13.5" fill="#f2f4f7"/>
   <text x="610.0" y="499.2" text-anchor="middle" font-size="10" fill="#5b6474">7. charged</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 545.4 H 1067.0"/>
-  <rect x="562.5" y="527.9" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="562.5" y="527.9" width="124.0" height="13.5" fill="#f2f4f7"/>
   <text x="624.5" y="538.6" text-anchor="middle" font-size="10" fill="#5b6474">8. schedule shipment</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1067.0 618.4 H 330.0"/>
-  <rect x="586.5" y="600.9" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="586.5" y="600.9" width="76.0" height="13.5" fill="#f2f4f7"/>
   <text x="624.5" y="611.6" text-anchor="middle" font-size="10" fill="#5b6474">9. scheduled</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 657.9 H 536.0"/>
   <rect x="338.5" y="640.4" width="112.0" height="13.5" fill="#f7f8fa"/>
   <text x="394.5" y="651.1" text-anchor="middle" font-size="10" fill="#5b6474">10. mark confirmed</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 330.0 697.4 H 1263.0"/>
-  <rect x="740.5" y="679.9" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="796.5" y="690.6" text-anchor="middle" font-size="10" fill="#c64a0a">11. OrderConfirmed</text>
+  <rect x="740.5" y="679.9" width="112.0" height="13.5" fill="#f2f4f7"/>
+  <text x="796.5" y="690.6" text-anchor="middle" font-size="10" fill="#c1490a">11. OrderConfirmed</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 320.0 736.9 H 118.0"/>
   <rect x="178.0" y="719.4" width="82.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="730.1" text-anchor="middle" font-size="10" fill="#5b6474">12. confirmed</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 1067.0 849.4 H 330.0"/>
-  <rect x="592.5" y="831.9" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="592.5" y="831.9" width="64.0" height="13.5" fill="#f2f4f7"/>
   <text x="624.5" y="842.6" text-anchor="middle" font-size="10" fill="#5b6474">13. failed</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 938.4 H 890.0"/>
-  <rect x="557.0" y="920.9" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="557.0" y="920.9" width="106.0" height="13.5" fill="#f2f4f7"/>
   <text x="610.0" y="931.6" text-anchor="middle" font-size="10" fill="#5b6474">14. refund charge</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 890.0 977.9 H 330.0"/>
-  <rect x="572.0" y="960.4" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="572.0" y="960.4" width="76.0" height="13.5" fill="#f2f4f7"/>
   <text x="610.0" y="971.1" text-anchor="middle" font-size="10" fill="#5b6474">15. refunded</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 1017.4 H 713.0"/>
-  <rect x="571.5" y="999.9" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="571.5" y="999.9" width="106.0" height="13.5" fill="#f2f4f7"/>
   <text x="624.5" y="1010.6" text-anchor="middle" font-size="10" fill="#5b6474">16. release items</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 1056.8 H 536.0"/>
   <rect x="338.5" y="1039.3" width="112.0" height="13.5" fill="#f7f8fa"/>
@@ -99,20 +99,20 @@
   <rect x="163.0" y="1078.8" width="112.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="1089.6" text-anchor="middle" font-size="10" fill="#5b6474">18. could not ship</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 890.0 1171.3 H 330.0"/>
-  <rect x="572.0" y="1153.8" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="572.0" y="1153.8" width="76.0" height="13.5" fill="#f2f4f7"/>
   <text x="610.0" y="1164.6" text-anchor="middle" font-size="10" fill="#5b6474">19. declined</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 1260.3 H 708.0"/>
-  <rect x="569.0" y="1242.8" width="106.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="569.0" y="1242.8" width="106.0" height="13.5" fill="#f2f4f7"/>
   <text x="622.0" y="1253.6" text-anchor="middle" font-size="10" fill="#5b6474">20. release items</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 708.0 1299.8 H 330.0"/>
-  <rect x="584.0" y="1282.3" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <rect x="584.0" y="1282.3" width="76.0" height="13.5" fill="#f2f4f7"/>
   <text x="622.0" y="1293.1" text-anchor="middle" font-size="10" fill="#5b6474">21. released</text>
   <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)" d="M 330.0 1339.3 H 536.0"/>
   <rect x="338.5" y="1321.8" width="112.0" height="13.5" fill="#f7f8fa"/>
   <text x="394.5" y="1332.6" text-anchor="middle" font-size="10" fill="#5b6474">22. mark cancelled</text>
   <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-2)" d="M 330.0 1378.8 H 1263.0"/>
-  <rect x="740.5" y="1361.3" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="796.5" y="1372.1" text-anchor="middle" font-size="10" fill="#c64a0a">23. OrderCancelled</text>
+  <rect x="740.5" y="1361.3" width="112.0" height="13.5" fill="#f2f4f7"/>
+  <text x="796.5" y="1372.1" text-anchor="middle" font-size="10" fill="#c1490a">23. OrderCancelled</text>
   <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-1)" d="M 320.0 1418.3 H 118.0"/>
   <rect x="157.0" y="1400.8" width="124.0" height="13.5" fill="#f7f8fa"/>
   <text x="219.0" y="1411.6" text-anchor="middle" font-size="10" fill="#5b6474">24. payment declined</text>
