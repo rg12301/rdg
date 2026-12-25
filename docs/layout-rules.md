@@ -9541,3 +9541,42 @@ in each theme: most now touch the curve, but they are not a radius in from the c
 Tests: `an_arrow_meets_the_rounded_corner_of_a_tile` (rdg-render-svg) and
 `an_arrow_end_at_a_crowded_corner_slides_in_as_far_as_it_can` (rdg-render-core).
 Example: `marketplace_platform`.
+
+## 415. A label never cuts a line it does not name (2026-12-25)
+
+In `hospital_schema`, "covers" names the short arrow from insurers to patients. Its plate
+stood on the departments to wards line and hid 42 px of it, so the text read as that line's
+name. In `multiplayer_game_backend`, the plate of "reserve" hid half the width of the purple
+line above it.
+
+Both arrows are short (53 and 50 px) and another line crosses them near the middle. The
+placer keeps a label a bend's room (10 px) from each end of a leg, on top of the room for the
+arrowhead. On a short arrow that left about 12 px of the line to try, and every spot there
+lay on the crossing line. The placer saw the overlap and charged for it, but it had no clean
+spot to choose. Both labels were on leaders, and the floating check skips those, so it
+printed 0.
+
+The rule now:
+
+- A drawn label's plate keeps 3 px or more from the centre of every line it does not name.
+- When the best spot breaks that, the placer looks again. This time the arrow's own two ends
+  do not count as bends: the label may stand up to 14 px from either end.
+- A bus's shared stretch counts as clean only when the plate cuts no other line there. If it
+  has no clean spot, the label goes anywhere on the line that carries it, as it already did
+  for a group border.
+- An arrow folded into the label (same text, said once) is not another arrow.
+
+Measured over the bundled drawings (716 labels a theme), plates that cut another line: light
+and dark 2 to 0, both mono themes 3 to 0, classic 2 to 0. No label beside its line was nearer
+another line, before or after. Labels on leaders: 25 before and after in light and dark, 23 to
+22 in the mono themes, 16 to 15 in classic, where `youtube_architecture`'s "HTTPS video
+playback" now sits on its own arrow. "covers" is 4.6 px from the edge of the stroke it used to
+cover, and "reserve" 5.3 px.
+
+Limits: when no spot on the whole arrow is clear, the label stays where it was. The room the
+layout holds for labels is unchanged, so no box moves for this rule. A bus label that leaves
+the shared stretch stands on one member's line (`edge_cdn_delivery`, mono themes).
+
+Tests: `a_short_arrows_label_never_cuts_the_line_that_crosses_it`,
+`a_bus_label_leaves_a_shared_stretch_that_another_line_cuts` (rdg-render-core).
+Example: `hospital_schema`.

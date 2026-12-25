@@ -90,6 +90,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     of a corner stops level with the face, and an end at a crowded corner moves in as far as
     it can. It shows in every diagram with tiles, for example `marketplace_platform`; docs
     section 414.
+  - *A label never cuts a line it does not name*: on a short arrow crossed by another line,
+    the label moves towards an end of its own arrow instead of covering the crossing line, and
+    a bus's label leaves the shared stretch when another line runs through it. Shows in
+    `hospital_schema` ("covers") and `multiplayer_game_backend` ("reserve"); docs section 415.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
