@@ -77,6 +77,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     and dots get wide invisible hit areas; click pins, Esc clears. About 4.3 KB of style
     and script plus the wrappers; off, and in the .drawio, nothing changes; docs section
     305.
+  - *Chart values where you point*: with `tooltips` (part of `interactive: true`) a panel by
+    the pointer, the focused mark or a tap gives the value, then the name, in the theme's
+    colours and at a readable size however small the chart is shown. Docs section 308.
 - **Unreleased — fixes**:
   - *Two arrows that leave as one line say their label once*: two arrows of one node
     with the same text, drawn down one line before they part, write it once on the

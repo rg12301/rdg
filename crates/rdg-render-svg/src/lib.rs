@@ -7,6 +7,7 @@
 mod chart;
 mod interactive;
 mod path;
+mod readout;
 mod sequence;
 
 pub use chart::render_chart_svg;

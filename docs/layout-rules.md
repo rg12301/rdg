@@ -6460,7 +6460,8 @@ now takes the same `interactive:` field and `--interactive` flag as a diagram. O
 default) the SVG is byte for byte as before, and the .drawio is the same either way.
 
 **What means something.** `highlight` writes the structure, a style and a script.
-`tooltips` adds nothing yet: a chart's named marks have always had a `<title>`, on or off.
+`tooltips` draws the readout of section 308 (a chart's named marks have always had a
+`<title>`, on or off).
 `interactive: true` is both. `steps` and `flow` play a diagram's arrows, so writing either
 out on a chart is a warning (`interactive.steps`, `interactive.flow`); `true` and
 `--interactive` are not.
@@ -6530,3 +6531,41 @@ Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `a_trees_merged_connectors_name_every_datum_they_draw`,
 `no_copy_or_hit_shape_of_a_chart_sets_pointer_events` (rdg-render-svg). Examples:
 `interactive_bar_revenue`, `interactive_line_latency`.
+
+## 308. A chart says its values where the reader points (2026-12-25)
+
+A mark's value was in its `<title>`: the browser shows it after a second, in its own font,
+as one line in which the value is the last word, and never to the keyboard or a finger.
+With `tooltips` (part of `interactive: true`, and working without `highlight`) the script
+draws it at once, in the theme.
+
+**The panel.** Pointing at a named mark, its label or its hit shape shows the value, bold,
+and under it the name, muted, with the mark's own swatch (hatch included) where the chart
+tells two series apart. Keyboard focus shows it by the mark's box; a tap shows it and a tap
+elsewhere hides it, as Esc does. A mark without a name (a connector, a tree's card, which
+says all it knows) shows none, and a chart with no named mark gets neither structure nor
+script. The script takes the `<title>`s out, so there is one tooltip, not two; without the
+script they stay.
+
+**Where it stands.** Above, right, left or below the pointer, the first place inside the
+picture that covers none of the mark, sampled on the mark's real shape and not its box, up
+to 96 px away. A mark too large to clear keeps the panel beside the pointer. The panel is
+drawn in the SVG, so a chart scaled down scales it up again (at most 4 times, and never
+larger than the picture), and it takes no pointer.
+
+**Name and value apart.** `Item::name` is a `Name`: the one text of the `<title>` with the
+place where the value starts, so `data-name` and `data-value` are written apart and a label
+with ": " in it is not cut. A journey step's card has its name only; it takes the value of
+the step's dot.
+
+**Measured** in Chrome with the pointer resting 2 s on a mark: 2 writes of the root's class,
+as in section 305. Over every mark of the 34 bundled charts with a readout, in light and
+mono-dark, and with tooltips alone, no panel left the picture, covered its mark or took
+over 2 ms. On top of highlight a readout costs 4.4 to 7.7 KB: `interactive_bar_revenue`
++4,956 bytes. Alone, 5.4 to 16.7 KB.
+
+Tests: `a_marks_name_knows_where_its_value_starts` (rdg-chart);
+`tooltips_alone_write_each_marks_name_and_value_and_no_highlight`,
+`a_journey_steps_card_reads_the_score_of_its_dot`,
+`the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
+`interactive_line_latency`.

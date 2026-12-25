@@ -16,7 +16,7 @@ use rdg_schema::chart::{ChartPayload, JourneyStep};
 use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::mindmap::rgb;
-use crate::scene::{Anchor, Baseline, Card, Circle, Corners, Frame, Item, Line, Polyline, Rect, Role, Scene, Shape, Stroke, Text};
+use crate::scene::{Anchor, Baseline, Card, Circle, Corners, Frame, Item, Line, Name, Polyline, Rect, Role, Scene, Shape, Stroke, Text};
 
 /// Every problem with a journey payload; `palette` is the theme's actor limit.
 pub(crate) fn issues(p: &ChartPayload, ctx: &Ctx) -> Vec<Issue> {
@@ -178,7 +178,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     for (i, (&(x, y), &(_, step))) in points.iter().zip(&steps).enumerate() {
         let v = score(step);
         let fill = &j.ramp[v as usize - 1];
-        let name = format!("{}: {v}", step.label.trim());
+        let name = Name::new(step.label.trim(), ": ", &v.to_string());
         items.push(Item { role: Role::Mark, series: None, name: Some(name), datum: Some(i), shape: Shape::Circle(Circle { cx: x, cy: y, r: j.dot_radius, fill: Some(fill.clone()), stroke: Some(ring.clone()) }) });
         items.push(Item { role: Role::Label, series: None, name: None, datum: Some(i), shape: Shape::Text(text(x, y, &v.to_string(), Anchor::Middle, Baseline::Middle, j.score_size, true, ctx.ink_on(fill))) });
     }
@@ -207,11 +207,11 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let cx = x + (j.step_width - row_w) / 2.0 + col as f64 * (j.chip + j.chip_gap);
             let fill = c.palette[slot].clone();
             let chip = Rect { x: cx, y: chip_top + row as f64 * (j.chip + j.chip_gap), w: j.chip, h: j.chip, fill: fill.clone(), corners: Corners::uniform(c.legend.radius), hatch: ctx.hatch(slot, &fill) };
-            chips.push(Item { role: Role::Mark, series: Some(slot), name: Some(a.trim().to_string()), datum: Some(i), shape: Shape::Rect(chip) });
+            chips.push(Item { role: Role::Mark, series: Some(slot), name: Some(a.trim().into()), datum: Some(i), shape: Shape::Rect(chip) });
         }
         let card = items.len();
         let frame = Frame { card: Card { x: *x, y: card_top, w: j.step_width, h: card_h, fill: Some(j.card.clone()), radius: j.card_radius, underline: None, lines }, header: 0.0, members: (card + 1..=card + chips.len()).collect() };
-        items.push(Item { role: Role::Mark, series: None, name: Some(step.label.trim().to_string()), datum: Some(i), shape: Shape::Frame(frame) });
+        items.push(Item { role: Role::Mark, series: None, name: Some(step.label.trim().into()), datum: Some(i), shape: Shape::Frame(frame) });
         items.extend(chips);
     }
 

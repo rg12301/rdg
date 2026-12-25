@@ -42,12 +42,53 @@ pub struct Item {
     /// The series a mark, label or legend entry belongs to.
     pub series: Option<usize>,
     /// Human-readable name (a mark's "2025 · Q3", a label's text owner).
-    pub name: Option<String>,
+    pub name: Option<Name>,
     /// Which datum of the chart the item draws, for the interactive SVG: a mark and all
     /// that belongs to it (value label, leader, halo, a card's parts) share one number.
     /// `None` for the frame around the data (titles, axes, grid, legend).
     pub datum: Option<usize>,
     pub shape: Shape,
+}
+
+/// An item's name as one text (`Europe · Q1: 3.1`), which remembers where what it names
+/// ends and its value starts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Name {
+    text: String,
+    who_end: usize,
+    value_start: usize,
+}
+
+impl Name {
+    pub fn new(who: &str, separator: &str, value: &str) -> Self {
+        Name { text: format!("{who}{separator}{value}"), who_end: who.len(), value_start: who.len() + separator.len() }
+    }
+
+    /// What it names, and its value (empty when it has none).
+    pub fn parts(&self) -> (&str, &str) {
+        (&self.text[..self.who_end], &self.text[self.value_start..])
+    }
+}
+
+/// A name without a value.
+impl From<String> for Name {
+    fn from(text: String) -> Self {
+        Name { who_end: text.len(), value_start: text.len(), text }
+    }
+}
+
+impl From<&str> for Name {
+    fn from(text: &str) -> Self {
+        text.to_string().into()
+    }
+}
+
+impl std::ops::Deref for Name {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.text
+    }
 }
 
 impl Item {

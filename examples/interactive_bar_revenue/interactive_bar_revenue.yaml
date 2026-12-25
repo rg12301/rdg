@@ -1,5 +1,6 @@
 # Interactive SVG of a chart (docs section 305): hover or tab to a column, its value or a
-# legend row to light its region across the quarters; click to pin, Esc to clear.
+# legend row to light its region across the quarters; click to pin, Esc to clear. A panel
+# gives the column's value (section 308).
 diagram_type: bar
 interactive: true
 title: Quarterly revenue by region

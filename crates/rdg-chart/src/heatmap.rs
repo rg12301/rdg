@@ -18,7 +18,7 @@ use crate::chrome::{Ctx, Header, assemble, contrast};
 use crate::format::Format;
 use crate::mindmap::rgb;
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, BASELINE, Baseline, Card, Corners, Gradient, Hatch, HatchKind, Item, Line, Path, Rect, Role, Scene, Seg, Shape, Stroke};
+use crate::scene::{Anchor, BASELINE, Baseline, Card, Corners, Gradient, Hatch, HatchKind, Item, Line, Name, Path, Rect, Role, Scene, Seg, Shape, Stroke};
 
 /// A colour in OKLab: lightness, then the green–red and blue–yellow axes.
 type Lab = [f64; 3];
@@ -402,7 +402,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let datum = i * row.len() + j;
             let place = format!("{} · {}", p.rows[i], p.columns[j].name);
             let Some(v) = *v else {
-                items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: no data")), datum: Some(datum), shape: outline(x, y, cw, ch) });
+                items.push(Item { role: Role::Mark, series: None, name: Some(Name::new(&place, ": ", "no data")), datum: Some(datum), shape: outline(x, y, cw, ch) });
                 continue;
             };
             let fill = ramp.at(scale.t(v));
@@ -410,7 +410,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let hatch = hatch_above(v, &fill);
             let hatched = hatch.is_some();
             let rect = Rect { x, y, w: cw, h: ch, fill: fill.clone(), corners: Corners::uniform(hm.radius), hatch };
-            items.push(Item { role: Role::Mark, series: None, name: Some(format!("{place}: {label}")), datum: Some(datum), shape: Shape::Rect(rect) });
+            items.push(Item { role: Role::Mark, series: None, name: Some(Name::new(&place, ": ", &label)), datum: Some(datum), shape: Shape::Rect(rect) });
             if show && fits(v) {
                 let value = text(x + cw / 2.0, y + ch / 2.0, &label, Anchor::Middle, Baseline::Middle, vl.size, ctx.ink_on(&fill));
                 match value {

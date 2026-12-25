@@ -21,7 +21,7 @@ use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::mindmap::{graphic_ink, rgb, tint};
-use crate::scene::{Anchor, Baseline, Corners, Hatch, Hatched, Item, Path, Rect, Role, Scene, Seg, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Corners, Hatch, Hatched, Item, Name, Path, Rect, Role, Scene, Seg, Shape, Stroke, with_alpha};
 
 /// d3-sankey's relaxation rounds.
 const ITERATIONS: usize = 6;
@@ -698,13 +698,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             Some(h) => Shape::Hatched(Hatched { path, hatch: Hatch { color: graphic_ink(&under, &[&under], ctx.ink_on(&under)), ..h } }),
             None => Shape::Path(path),
         };
-        items.push(Item { role: Role::Mark, series: end.and_then(|e| slots[e]), name: Some(format!("{} → {}: {}", f.labels[l.source], f.labels[l.target], value_text(l.value))), datum: Some(s.nodes.len() + b), shape });
+        items.push(Item { role: Role::Mark, series: end.and_then(|e| slots[e]), name: Some(Name::new(&format!("{} → {}", f.labels[l.source], f.labels[l.target]), ": ", &value_text(l.value))), datum: Some(s.nodes.len() + b), shape });
     }
 
     // --- Nodes -----------------------------------------------------------------------------
     for (i, node) in s.nodes.iter().enumerate() {
         let rect = Rect { x: x0(i), y: node.y0, w: dx, h: node.y1 - node.y0, fill: fills[i].clone(), corners: Corners::default(), hatch: hatches[i].clone() };
-        items.push(Item { role: Role::Mark, series: slots[i], name: Some(format!("{}: {}", f.labels[i], value_text(node.value))), datum: Some(i), shape: Shape::Rect(rect) });
+        items.push(Item { role: Role::Mark, series: slots[i], name: Some(Name::new(&f.labels[i], ": ", &value_text(node.value))), datum: Some(i), shape: Shape::Rect(rect) });
     }
 
     // --- Labels -------------------------------------------------------------------------
@@ -869,7 +869,7 @@ mod tests {
             .items
             .iter()
             .filter_map(|i| match &i.shape {
-                Shape::Rect(r) if i.role == Role::Mark => Some((i.name.clone().unwrap(), r.clone())),
+                Shape::Rect(r) if i.role == Role::Mark => Some((i.name.as_ref().unwrap().to_string(), r.clone())),
                 _ => None,
             })
             .collect();
@@ -877,7 +877,7 @@ mod tests {
             .items
             .iter()
             .filter_map(|i| match &i.shape {
-                Shape::Path(p) => Some((i.name.clone().unwrap(), p.segs.clone())),
+                Shape::Path(p) => Some((i.name.as_ref().unwrap().to_string(), p.segs.clone())),
                 _ => None,
             })
             .collect();

@@ -753,7 +753,8 @@ legend and canvas work as in every diagram.
 `interactive: true` (or --interactive) makes the SVG answer the pointer: hover, tab to or
 click a mark, its label or a legend row and its series stays lit while the rest fades (a
 kind or chart without two series lights the one bar, card or cell); a click, Enter or
-Space pins, Esc or a background click clears. `steps` and `flow` do nothing on a chart.
+Space pins, Esc or a background click clears. A panel gives the value and name pointed at
+(`tooltips`). `steps` and `flow` do nothing on a chart.
 
   diagram_type: bar
   title: Quarterly revenue

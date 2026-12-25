@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="808" height="550" viewBox="0 0 808 550" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" id="rdg-f1244a3e" class="rdg" role="graphics-document" aria-roledescription="chart" data-lights="series">
-  <defs><style>#rdg-f1244a3e :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}#rdg-f1244a3e :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid #111827;outline-offset:2px}#rdg-f1244a3e.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}#rdg-f1244a3e.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-legend-item):not(.rdg-on){opacity:.18}#rdg-f1244a3e:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label):not(:hover,:focus){opacity:.18}@media (prefers-reduced-motion:no-preference){#rdg-f1244a3e :is(.rdg-mark,.rdg-label,.rdg-legend-item){transition:opacity .15s}}#rdg-f1244a3e .rdg-up,#rdg-f1244a3e .rdg-up *{fill-opacity:0;stroke-opacity:0}</style><script><![CDATA[(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-f1244a3e');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var L=R.dataset.lights=='series',T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,M=A('.rdg-mark,.rdg-label'),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});R.classList.add('rdg-js');R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),up=M.filter(x=>s?x.dataset.series==d.series:ids(x.dataset.datum).some(i=>ds.indexOf(i)>=0)).concat(A('.rdg-over'));R.classList.add('rdg-focus');if(s)A('.rdg-legend-item').forEach(x=>{if(x.dataset.series==d.series){x.classList.add('rdg-on');on.push(x)}});up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}var pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});R.addEventListener('pointermove',v=>{if(q&&Math.hypot(v.clientX-px,v.clientY-py)>8)drop()});['pointerup','pointercancel'].forEach(e=>R.addEventListener(e,drop));R.addEventListener('contextmenu',v=>{if(pt!='mouse'&&(q||held))v.preventDefault();else drop()});R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K(x)!=P?x:null)});R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});R.addEventListener('focusout',()=>{if(!P)clear()});R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();]]></script></defs>
+  <defs><style>#rdg-f1244a3e :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}#rdg-f1244a3e :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid #111827;outline-offset:2px}#rdg-f1244a3e.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}#rdg-f1244a3e.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-legend-item):not(.rdg-on){opacity:.18}#rdg-f1244a3e:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label):not(:hover,:focus){opacity:.18}@media (prefers-reduced-motion:no-preference){#rdg-f1244a3e :is(.rdg-mark,.rdg-label,.rdg-legend-item){transition:opacity .15s}}#rdg-f1244a3e .rdg-up,#rdg-f1244a3e .rdg-up *{fill-opacity:0;stroke-opacity:0}#rdg-f1244a3e .rdg-box{fill:#f7f8fa;stroke:#5b6474}#rdg-f1244a3e .rdg-tip text{fill:#111827;font-size:12px}#rdg-f1244a3e .rdg-tip .rdg-value{font-size:13px;font-weight:bold;font-variant-numeric:tabular-nums}#rdg-f1244a3e .rdg-tip .rdg-muted{fill:#5b6474}</style><script><![CDATA[(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-f1244a3e');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var L=R.dataset.lights=='series',T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,M=A('.rdg-mark,.rdg-label'),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});R.classList.add('rdg-js');R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});function clear(){C='';R.classList.remove('rdg-focus');on.forEach(x=>x.classList.remove('rdg-on','rdg-up'));on=[];T.textContent=''}function show(el,f){var key=(f?'f':'')+K(el);if(key==C)return;clear();C=key;var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),up=M.filter(x=>s?x.dataset.series==d.series:ids(x.dataset.datum).some(i=>ds.indexOf(i)>=0)).concat(A('.rdg-over'));R.classList.add('rdg-focus');if(s)A('.rdg-legend-item').forEach(x=>{if(x.dataset.series==d.series){x.classList.add('rdg-on');on.push(x)}});up.sort(B).forEach(x=>{x.classList.add('rdg-on','rdg-up');on.push(x);if(!x.id)x.id=R.id+'-r'+k++;mk(T,'use',{href:'#'+x.id})})}var pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit'):null;return x&&R.contains(x)?x:null},pin=(x,f)=>{P=K(x);x?show(x,f):clear()},node=x=>x&&x.classList.contains('rdg-node'),drop=()=>{clearTimeout(q);q=0};R.addEventListener('mouseover',v=>{var x=pick(v.target),h=K(x);if(h!=H){H=h;if(!P)x?show(x):clear()}});R.addEventListener('mouseleave',()=>{drop();H=null;if(!P)clear()});R.addEventListener('pointerdown',v=>{var x=pick(v.target);drop();held=0;pt=v.pointerType;px=v.clientX;py=v.clientY;if(node(x)&&v.isPrimary&&!v.button)q=setTimeout(()=>{q=0;held=1;pin(x,1)},450)});R.addEventListener('pointermove',v=>{if(q&&Math.hypot(v.clientX-px,v.clientY-py)>8)drop()});['pointerup','pointercancel'].forEach(e=>R.addEventListener(e,drop));R.addEventListener('contextmenu',v=>{if(pt!='mouse'&&(q||held))v.preventDefault();else drop()});R.addEventListener('click',v=>{if(held){held=0;return}var x=pick(v.target);pin(K(x)!=P?x:null)});R.addEventListener('focusin',v=>{var x=pick(v.target);if(x&&!P)show(x)});R.addEventListener('focusout',()=>{if(!P)clear()});R.addEventListener('keydown',v=>{var x=pick(v.target);if(v.key=='Escape')pin(null);else if(x&&(v.key=='Enter'||v.key==' ')){v.preventDefault();if(v.shiftKey&&v.key=='Enter'&&node(x))pin(x,1);else{pin(K(x)!=P?x:null);if(!P)show(x)}}})}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();(function(){var S=document.currentScript,R=S?S.closest('.rdg'):document.getElementById('rdg-f1244a3e');if(!R)return;function go(){var W=R.namespaceURI,A=s=>Array.from(R.querySelectorAll(s)),ids=s=>s?s.split(' '):[],mk=(p,e,a)=>{var x=document.createElementNS(W,e);for(var i in a)x.setAttribute(i,a[i]);p.appendChild(x);return x},rows=l=>A('.rdg-legend-item').filter(r=>l.some(x=>['category','style'].some(k=>r.dataset[k]&&r.dataset[k]==x.dataset[k])));var T=mk(R,'g',{class:'rdg-tip','pointer-events':'none','aria-hidden':'true'}),P=mk(T,'g',{}),VW=R.viewBox.baseVal.width,VH=R.viewBox.baseVal.height,key='',w,h,z,touch=false,box,max=Math.max,min=Math.min,hide=()=>{key=P.textContent=''},open=k=>{hide();key=k;box=mk(P,'rect',{class:'rdg-box',rx:6})},size=(a,b)=>{w=a;h=b;box.setAttribute('width',w);box.setAttribute('height',h)},text=(s,x,y,c)=>{var t=mk(P,'text',{x:x,y:y,class:c});t.textContent=s;return t},wide=t=>t.getComputedTextLength(),swatch=(f,y)=>f.forEach(c=>mk(P,'rect',{x:10,y:y-10,width:10,height:10,rx:2,fill:c})),wrap=s=>s.split(' ').reduce((l,x)=>{var n=l.length-1;if(l[n]&&(l[n]+' '+x).length>40)l.push(x);else l[n]=l[n]?l[n]+' '+x:x;return l},['']),fit=()=>{var m=T.getScreenCTM();z=min(4,max(1,m?1/m.a:1),(VW-8)/w,(VH-8)/h)},keep=(v,n,N)=>max(4,min(v,N-n-4)),move=(x,y)=>P.setAttribute('transform','translate('+x+' '+y+') scale('+z+')'),pick=t=>{var x=t.closest?t.closest('.rdg-mark,.rdg-label,.rdg-hit'):null;return x&&R.contains(x)?x:null};A('title').forEach(t=>t.remove());var M=A('.rdg-mark,.rdg-label'),kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),own=x=>{var d=x.dataset,l=M.filter(m=>(m.dataset.name||m.dataset.value)&&m.dataset.datum==d.datum);return l.indexOf(x)<0?l.find(m=>m.dataset.series==d.series)||l[0]:x},paints=x=>{var l=kids(x).filter(s=>s.localName!='text'),of=a=>l.map(s=>s.getAttribute(a)).filter(c=>c&&c!='none'),f=of('fill');return f.length?f.slice(0,1).concat(f.slice(1).filter(c=>c.slice(0,4)=='url(').slice(0,1)):of('stroke').slice(0,1)},hides=(x,y,W,H,l)=>l.some(s=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,fill=s.getAttribute('fill')!='none',i,j,q;if(x>b.x+b.width+r||x+W<b.x-r||y>b.y+b.height+r||y+H<b.y-r)return false;if(!s.isPointInFill)return true;for(i=0;i<9;i++)for(j=0;j<5;j++){q=new DOMPoint(x+W*i/8,y+H*j/4);if(fill&&s.isPointInFill(q)||s.isPointInStroke(q))return true}return false}),put=(b,l)=>{fit();var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),near,at,d;for(d=12*z;d<=96*z&&!at;d+=12*z)[[x,b[1]-d-H],[b[2]+d,y],[b[0]-d-W,y],[x,b[3]+d]].forEach(p=>{if(!at&&p[0]>3.9&&p[1]>3.9&&p[0]+W<VW-3.9&&p[1]+H<VH-3.9){near=near||p;if(!hides(p[0],p[1],W,H,l))at=p}});at=at||near||[x,y];move(at[0],at[1])},mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l);return true},point=(e,p)=>{var m=e&&own(e);return m&&mark(m,[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},focus=t=>{var e=pick(t),m=e&&own(e),b=m&&m.getBBox();return m&&mark(m,[b.x,b.y,b.x+b.width,b.y+b.height],kids(m))};var at=v=>{var c=T.getScreenCTM();if(c&&!point(pick(v.target),new DOMPoint(v.clientX,v.clientY).matrixTransform(c.inverse())))hide()};R.addEventListener('pointerdown',v=>{touch=v.pointerType=='touch'});R.addEventListener('pointermove',v=>{if(v.pointerType!='touch')at(v)});R.addEventListener('pointerleave',v=>{if(v.pointerType!='touch')hide()});R.addEventListener('click',v=>{if(touch)at(v)});R.addEventListener('focusin',v=>{if(v.target.matches(':focus-visible'))focus(v.target)});R.addEventListener('focusout',hide);document.addEventListener('pointerdown',v=>{if(!R.contains(v.target))hide()});document.addEventListener('keydown',v=>{if(v.key=='Escape')hide()});}document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):go()})();]]></script></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Checkout p95 latency by region</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Mumbai crossed Frankfurt after the May migration; Virginia never moved.</text>
@@ -17,217 +17,217 @@
   <line x1="50" y1="201.45" x2="694" y2="201.45" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="50" y1="168.73" x2="694" y2="168.73" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="50" y1="136" x2="694" y2="136" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
-  <g class="rdg-mark" data-datum="0" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia">
+  <g class="rdg-mark" data-datum="0" data-series="0" data-name="Virginia" tabindex="0" role="graphics-symbol" aria-label="Virginia">
     <g>
       <title>Virginia</title>
       <polyline points="54,460 147.58,464.91 232.11,455.09 325.7,461.64 416.26,466.55 509.85,458.36 600.42,463.27 694,469.82" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="1" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt">
+  <g class="rdg-mark" data-datum="1" data-series="1" data-name="Frankfurt" tabindex="0" role="graphics-symbol" aria-label="Frankfurt">
     <g>
       <title>Frankfurt</title>
       <polyline points="54,363.45 147.58,355.27 232.11,368.36 325.7,345.45 416.26,350.36 509.85,337.27 600.42,347.09 694,352" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="2" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai">
+  <g class="rdg-mark" data-datum="2" data-series="2" data-name="Mumbai" tabindex="0" role="graphics-symbol" aria-label="Mumbai">
     <g>
       <title>Mumbai</title>
       <polyline points="54,237.45 147.58,230.91 232.11,250.55 325.7,265.27 416.26,329.09 509.85,379.82 600.42,399.45 694,417.45" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="3" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo">
+  <g class="rdg-mark" data-datum="3" data-series="3" data-name="São Paulo" tabindex="0" role="graphics-symbol" aria-label="São Paulo">
     <g>
       <title>São Paulo</title>
       <polyline points="54,181.82 147.58,190 232.11,167.09 325.7,149.09 416.26,158.91 509.85,170.36 600.42,199.82 694,211.27" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="4" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-01: 182">
+  <g class="rdg-mark" data-datum="4" data-series="0" data-name="Virginia · 2026-01" data-value="182" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-01: 182">
     <g>
       <title>Virginia · 2026-01: 182</title>
       <circle cx="54" cy="460" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="5" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-02: 179">
+  <g class="rdg-mark" data-datum="5" data-series="0" data-name="Virginia · 2026-02" data-value="179" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-02: 179">
     <g>
       <title>Virginia · 2026-02: 179</title>
       <circle cx="147.58" cy="464.91" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="6" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-03: 185">
+  <g class="rdg-mark" data-datum="6" data-series="0" data-name="Virginia · 2026-03" data-value="185" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-03: 185">
     <g>
       <title>Virginia · 2026-03: 185</title>
       <circle cx="232.11" cy="455.09" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="7" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-04: 181">
+  <g class="rdg-mark" data-datum="7" data-series="0" data-name="Virginia · 2026-04" data-value="181" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-04: 181">
     <g>
       <title>Virginia · 2026-04: 181</title>
       <circle cx="325.7" cy="461.64" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="8" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-05: 178">
+  <g class="rdg-mark" data-datum="8" data-series="0" data-name="Virginia · 2026-05" data-value="178" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-05: 178">
     <g>
       <title>Virginia · 2026-05: 178</title>
       <circle cx="416.26" cy="466.55" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="9" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-06: 183">
+  <g class="rdg-mark" data-datum="9" data-series="0" data-name="Virginia · 2026-06" data-value="183" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-06: 183">
     <g>
       <title>Virginia · 2026-06: 183</title>
       <circle cx="509.85" cy="458.36" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="10" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-07: 180">
+  <g class="rdg-mark" data-datum="10" data-series="0" data-name="Virginia · 2026-07" data-value="180" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-07: 180">
     <g>
       <title>Virginia · 2026-07: 180</title>
       <circle cx="600.42" cy="463.27" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="11" data-series="0" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-08: 176">
+  <g class="rdg-mark" data-datum="11" data-series="0" data-name="Virginia · 2026-08" data-value="176" tabindex="0" role="graphics-symbol" aria-label="Virginia · 2026-08: 176">
     <g>
       <title>Virginia · 2026-08: 176</title>
       <circle cx="694" cy="469.82" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="12" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-01: 241">
+  <g class="rdg-mark" data-datum="12" data-series="1" data-name="Frankfurt · 2026-01" data-value="241" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-01: 241">
     <g>
       <title>Frankfurt · 2026-01: 241</title>
       <circle cx="54" cy="363.45" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="13" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-02: 246">
+  <g class="rdg-mark" data-datum="13" data-series="1" data-name="Frankfurt · 2026-02" data-value="246" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-02: 246">
     <g>
       <title>Frankfurt · 2026-02: 246</title>
       <circle cx="147.58" cy="355.27" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="14" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-03: 238">
+  <g class="rdg-mark" data-datum="14" data-series="1" data-name="Frankfurt · 2026-03" data-value="238" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-03: 238">
     <g>
       <title>Frankfurt · 2026-03: 238</title>
       <circle cx="232.11" cy="368.36" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="15" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-04: 252">
+  <g class="rdg-mark" data-datum="15" data-series="1" data-name="Frankfurt · 2026-04" data-value="252" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-04: 252">
     <g>
       <title>Frankfurt · 2026-04: 252</title>
       <circle cx="325.7" cy="345.45" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="16" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-05: 249">
+  <g class="rdg-mark" data-datum="16" data-series="1" data-name="Frankfurt · 2026-05" data-value="249" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-05: 249">
     <g>
       <title>Frankfurt · 2026-05: 249</title>
       <circle cx="416.26" cy="350.36" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="17" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-06: 257">
+  <g class="rdg-mark" data-datum="17" data-series="1" data-name="Frankfurt · 2026-06" data-value="257" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-06: 257">
     <g>
       <title>Frankfurt · 2026-06: 257</title>
       <circle cx="509.85" cy="337.27" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="18" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-07: 251">
+  <g class="rdg-mark" data-datum="18" data-series="1" data-name="Frankfurt · 2026-07" data-value="251" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-07: 251">
     <g>
       <title>Frankfurt · 2026-07: 251</title>
       <circle cx="600.42" cy="347.09" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="19" data-series="1" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-08: 248">
+  <g class="rdg-mark" data-datum="19" data-series="1" data-name="Frankfurt · 2026-08" data-value="248" tabindex="0" role="graphics-symbol" aria-label="Frankfurt · 2026-08: 248">
     <g>
       <title>Frankfurt · 2026-08: 248</title>
       <circle cx="694" cy="352" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="20" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-01: 318">
+  <g class="rdg-mark" data-datum="20" data-series="2" data-name="Mumbai · 2026-01" data-value="318" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-01: 318">
     <g>
       <title>Mumbai · 2026-01: 318</title>
       <circle cx="54" cy="237.45" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="21" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-02: 322">
+  <g class="rdg-mark" data-datum="21" data-series="2" data-name="Mumbai · 2026-02" data-value="322" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-02: 322">
     <g>
       <title>Mumbai · 2026-02: 322</title>
       <circle cx="147.58" cy="230.91" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="22" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-03: 310">
+  <g class="rdg-mark" data-datum="22" data-series="2" data-name="Mumbai · 2026-03" data-value="310" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-03: 310">
     <g>
       <title>Mumbai · 2026-03: 310</title>
       <circle cx="232.11" cy="250.55" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="23" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-04: 301">
+  <g class="rdg-mark" data-datum="23" data-series="2" data-name="Mumbai · 2026-04" data-value="301" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-04: 301">
     <g>
       <title>Mumbai · 2026-04: 301</title>
       <circle cx="325.7" cy="265.27" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="24" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-05: 262">
+  <g class="rdg-mark" data-datum="24" data-series="2" data-name="Mumbai · 2026-05" data-value="262" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-05: 262">
     <g>
       <title>Mumbai · 2026-05: 262</title>
       <circle cx="416.26" cy="329.09" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="25" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-06: 231">
+  <g class="rdg-mark" data-datum="25" data-series="2" data-name="Mumbai · 2026-06" data-value="231" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-06: 231">
     <g>
       <title>Mumbai · 2026-06: 231</title>
       <circle cx="509.85" cy="379.82" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="26" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-07: 219">
+  <g class="rdg-mark" data-datum="26" data-series="2" data-name="Mumbai · 2026-07" data-value="219" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-07: 219">
     <g>
       <title>Mumbai · 2026-07: 219</title>
       <circle cx="600.42" cy="399.45" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="27" data-series="2" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-08: 208">
+  <g class="rdg-mark" data-datum="27" data-series="2" data-name="Mumbai · 2026-08" data-value="208" tabindex="0" role="graphics-symbol" aria-label="Mumbai · 2026-08: 208">
     <g>
       <title>Mumbai · 2026-08: 208</title>
       <circle cx="694" cy="417.45" r="4" fill="#00b894" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="28" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-01: 352">
+  <g class="rdg-mark" data-datum="28" data-series="3" data-name="São Paulo · 2026-01" data-value="352" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-01: 352">
     <g>
       <title>São Paulo · 2026-01: 352</title>
       <circle cx="54" cy="181.82" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="29" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-02: 347">
+  <g class="rdg-mark" data-datum="29" data-series="3" data-name="São Paulo · 2026-02" data-value="347" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-02: 347">
     <g>
       <title>São Paulo · 2026-02: 347</title>
       <circle cx="147.58" cy="190" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="30" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-03: 361">
+  <g class="rdg-mark" data-datum="30" data-series="3" data-name="São Paulo · 2026-03" data-value="361" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-03: 361">
     <g>
       <title>São Paulo · 2026-03: 361</title>
       <circle cx="232.11" cy="167.09" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="31" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-04: 372">
+  <g class="rdg-mark" data-datum="31" data-series="3" data-name="São Paulo · 2026-04" data-value="372" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-04: 372">
     <g>
       <title>São Paulo · 2026-04: 372</title>
       <circle cx="325.7" cy="149.09" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="32" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-05: 366">
+  <g class="rdg-mark" data-datum="32" data-series="3" data-name="São Paulo · 2026-05" data-value="366" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-05: 366">
     <g>
       <title>São Paulo · 2026-05: 366</title>
       <circle cx="416.26" cy="158.91" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="33" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-06: 359">
+  <g class="rdg-mark" data-datum="33" data-series="3" data-name="São Paulo · 2026-06" data-value="359" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-06: 359">
     <g>
       <title>São Paulo · 2026-06: 359</title>
       <circle cx="509.85" cy="170.36" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="34" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-07: 341">
+  <g class="rdg-mark" data-datum="34" data-series="3" data-name="São Paulo · 2026-07" data-value="341" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-07: 341">
     <g>
       <title>São Paulo · 2026-07: 341</title>
       <circle cx="600.42" cy="199.82" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>
     </g>
   </g>
-  <g class="rdg-mark" data-datum="35" data-series="3" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-08: 334">
+  <g class="rdg-mark" data-datum="35" data-series="3" data-name="São Paulo · 2026-08" data-value="334" tabindex="0" role="graphics-symbol" aria-label="São Paulo · 2026-08: 334">
     <g>
       <title>São Paulo · 2026-08: 334</title>
       <circle cx="694" cy="211.27" r="4" fill="#f2a600" stroke="#f7f8fa" stroke-width="2"/>

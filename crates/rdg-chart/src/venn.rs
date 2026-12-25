@@ -20,7 +20,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::mindmap::{graphic_ink, tint};
-use crate::scene::{Anchor, Baseline, Circle, Item, Line, Role, Scene, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Item, Line, Name, Role, Scene, Shape, Stroke, with_alpha};
 
 /// Area-proportional circles are solved for two or three sets only: past three, circles
 /// cannot show every overlap.
@@ -577,8 +577,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let mut items: Vec<Item> = Vec::new();
     for (i, (d, s)) in discs.iter().zip(&p.sets).enumerate() {
         let name = match s.size {
-            Some(size) => format!("{}: {}", s.label, value_text(size)),
-            None => s.label.clone(),
+            Some(size) => Name::new(&s.label, ": ", &value_text(size)),
+            None => s.label.clone().into(),
         };
         let shape = Shape::Circle(Circle { cx: d.x, cy: d.y, r: d.r, fill: Some(with_alpha(&colors[i], v.opacity)), stroke: None });
         items.push(Item { role: Role::Mark, series: Some(i), name: Some(name), datum: Some(i), shape });

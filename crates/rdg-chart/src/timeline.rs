@@ -18,7 +18,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::labels::spread;
 use crate::scale::Linear;
-use crate::scene::{Anchor, Baseline, Circle, Corners, Item, Line, Polyline, Rect, Role, Scene, Shape, Stroke};
+use crate::scene::{Anchor, Baseline, Circle, Corners, Item, Line, Name, Polyline, Rect, Role, Scene, Shape, Stroke};
 use crate::time::{self, DAY, HOUR, Unit};
 
 const DATE_HINT: &str = "write dates as YYYY, YYYY-MM, YYYY-MM-DD or YYYY-MM-DDTHH:MM";
@@ -436,12 +436,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let at = |t: i64| time_axis.at(t);
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
+    let item = |role, series, name: Option<Name>, shape| Item { role, series, name, datum: None, shape };
     let axis_stroke = Stroke { color: ax.color.clone(), width: tl.axis_width, dash: None };
     let tick_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     let stem_stroke = Stroke { color: tl.stem_color.clone(), width: tl.stem_width, dash: None };
     let ring = Stroke { color: surface.clone(), width: tl.dot_ring, dash: None };
-    let name_of = |i: usize| format!("{} · {}", events[i].label, dates[i]);
+    let name_of = |i: usize| Name::new(&events[i].label, " · ", &dates[i]);
     let mut stems: Vec<Item> = Vec::new();
     let mut marks: Vec<Item> = Vec::new();
     let mut texts: Vec<Item> = Vec::new();

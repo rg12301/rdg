@@ -13,21 +13,23 @@ use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind
 use rdg_render_core::theme::Theme;
 use rdg_schema::Interactive;
 
-use crate::{W, close, el, interactive, open, text_el};
+use crate::{W, close, el, interactive, open, readout, text_el};
 
 /// With more marks than this, tabbing visits the legend rows and one mark per series.
 const TAB_STOPS: usize = 60;
 
-/// The SVG document of `scene`, drawn in `theme`; with `fx.highlight`, the interactive one
-/// (docs section 305). The other effects write nothing here: every named mark has its
-/// `<title>` either way.
+/// The SVG document of `scene`, drawn in `theme`; with `fx.highlight` or
+/// `fx.tooltips`, the interactive one (docs sections 305 and 308). The other effects write
+/// nothing here, and every named mark has its `<title>` either way.
 ///
 /// # Errors
 ///
 /// XML serialisation failing (practically infallible).
 pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result<String> {
+    // A tree's or mind map's cards have no name but their own text: no readout.
+    let fx = Interactive { tooltips: fx.tooltips && scene.items.iter().any(|it| it.role == Role::Mark && it.name.is_some()), ..fx };
     // The plain document names the interactive one, so two charts on a page never share an id.
-    let root = if fx.highlight { Some(interactive::hashed_id(&render_chart_svg(scene, theme, Interactive::default())?)) } else { None };
+    let root = if fx.highlight || fx.tooltips { Some(interactive::hashed_id(&render_chart_svg(scene, theme, Interactive::default())?)) } else { None };
     let mut buf = Vec::with_capacity(16384);
     let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
     w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
@@ -76,7 +78,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
     if !hatches.is_empty() || !ramps.is_empty() || root.is_some() {
         open(&mut w, "defs", &[])?;
         if let Some(id) = &root {
-            interactive::write_chart_effects(&mut w, id, theme)?;
+            interactive::write_chart_effects(&mut w, id, theme, fx)?;
         }
         for (i, (from, to)) in ramps.iter().enumerate() {
             open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
@@ -116,7 +118,11 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             None => families.push(vec![(i, a)]),
         }
     }
-    let parts = if root.is_some() { parts(scene) } else { vec![None; scene.items.len()] };
+    let mut parts = if root.is_some() { parts(scene) } else { vec![None; scene.items.len()] };
+    if !fx.highlight {
+        // Only the data have a readout.
+        parts.iter_mut().for_each(|p| *p = p.filter(|p| matches!(p, Part::Datum(..))));
+    }
     let mut stops = if root.is_some() { stops(scene) } else { HashMap::new() };
     let mut within: Option<Part> = None;
     for (i, item) in scene.items.iter().enumerate() {
@@ -131,7 +137,8 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             within = parts[i];
             if let Some(part) = within {
                 let data = family.map_or_else(|| item.datum.into_iter().collect(), |f| f.iter().filter_map(|m| scene.items[m.0].datum).collect());
-                open_part(&mut w, scene, i, part, data, &mut stops)?;
+                let named = if fx.tooltips { readout::mark_attrs(scene, i) } else { Vec::new() };
+                open_part(&mut w, scene, i, part, data, named, &mut stops)?;
             }
         }
         if let Some(f) = family {
@@ -208,7 +215,7 @@ fn parts(scene: &Scene) -> Vec<Option<Part>> {
 }
 
 /// The named data: each datum's name (its first named mark's, or that card's text) and
-/// whether tabbing stops at it.
+/// whether tabbing stops at it: at each where there are few, else at one per series.
 fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
     let mut stops: Vec<(usize, Option<usize>, String)> = Vec::new();
     for item in scene.items.iter().filter(|it| it.role == Role::Mark) {
@@ -216,7 +223,7 @@ fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
             Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => c.lines.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join(" "),
             _ => String::new(),
         };
-        let (Some(d), name) = (item.datum, item.name.clone().unwrap_or_else(text)) else { continue };
+        let (Some(d), name) = (item.datum, item.name.as_ref().map_or_else(text, |n| n.to_string())) else { continue };
         if !name.is_empty() && stops.iter().all(|s| s.0 != d) {
             stops.push((d, item.series, name));
         }
@@ -227,8 +234,9 @@ fn stops(scene: &Scene) -> HashMap<usize, (String, bool)> {
 }
 
 /// Opens the group of `part`, whose first item is `i` and whose items draw `data`. A
-/// datum's name goes to its first group of marks, and out of `stops`.
-fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
+/// datum's name goes to its first group of marks, and out of `stops`; `named` is what the
+/// readout says of a group of marks.
+fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, named: Vec<(&'static str, String)>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
     let mut attrs = Vec::new();
     match part {
         Part::Over => attrs.push(("class", "rdg-over".to_string())),
@@ -241,6 +249,7 @@ fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, s
             attrs.push(("class", if mark { "rdg-mark" } else { "rdg-label" }.into()));
             attrs.push(("data-datum", data.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")));
             attrs.extend(series.map(|s| ("data-series", s.to_string())));
+            attrs.extend(named.into_iter().filter(|_| mark));
             if let Some((name, tab)) = mark.then(|| stops.remove(&datum)).flatten() {
                 attrs.extend(tab.then(|| ("tabindex", "0".into())));
                 attrs.extend([("role", "graphics-symbol".into()), ("aria-label", name)]);
@@ -690,9 +699,18 @@ mod tests {
 
     /// The chart of `yaml` with highlight on.
     fn interactive_svg(yaml: &str, theme: &str) -> String {
+        svg_with(yaml, theme, Interactive { highlight: true, ..Interactive::default() })
+    }
+
+    /// The chart of `yaml` with tooltips on, alone.
+    fn readout_svg(yaml: &str) -> String {
+        svg_with(yaml, "light", Interactive { tooltips: true, ..Interactive::default() })
+    }
+
+    fn svg_with(yaml: &str, theme: &str, fx: Interactive) -> String {
         let theme = Theme::builtin(theme).unwrap();
         let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
-        render_chart_svg(&scene, &theme, Interactive { highlight: true, ..Interactive::default() }).unwrap()
+        render_chart_svg(&scene, &theme, fx).unwrap()
     }
 
     const BARS: &str = include_str!("../../../examples/interactive_bar_revenue/interactive_bar_revenue.yaml");
@@ -705,8 +723,8 @@ mod tests {
         for sign in ["class=", "data-", "tabindex", "<style", "<script", "role=", " id="] {
             assert!(!off.contains(sign), "`{sign}` in {off}");
         }
-        // The marks' titles are there anyway, and the other effects have nothing to add.
-        assert_eq!(render_chart_svg(&scene, &theme, Interactive { tooltips: true, flow: true, steps: true, highlight: false }).unwrap(), off);
+        // The marks' titles are there anyway, and steps and flow have nothing to add.
+        assert_eq!(render_chart_svg(&scene, &theme, Interactive { flow: true, steps: true, ..Interactive::default() }).unwrap(), off);
     }
 
     #[test]
@@ -778,5 +796,41 @@ mod tests {
     fn no_copy_or_hit_shape_of_a_chart_sets_pointer_events() {
         // Only the layer of raised copies: a copy that took the pointer would flicker.
         assert_eq!(interactive_svg(BARS, "light").matches("pointer-events").count(), 1);
+    }
+
+    #[test]
+    fn tooltips_alone_write_each_marks_name_and_value_and_no_highlight() {
+        let svg = readout_svg(BARS);
+        let els = elements(&svg);
+        let marks = with_class(&els, "rdg-mark");
+        assert_eq!(marks.len(), 12);
+        assert_eq!((marks[0]["data-name"].as_str(), marks[0]["data-value"].as_str()), ("North America · Q1 2026", "4.2"));
+        assert!(marks.iter().all(|m| m.contains_key("data-value") && m.contains_key("tabindex")));
+        assert_eq!(with_class(&els, "rdg-label").len(), 12, "a value label finds its bar");
+        // Without the script the browser's own tooltips stay.
+        assert_eq!(svg.matches("<title>").count(), 12);
+        for class in ["rdg-legend-item", "rdg-over"] {
+            assert!(with_class(&els, class).is_empty(), "`{class}` is highlight's");
+        }
+        assert!(!interactive_svg(BARS, "light").contains("data-name"), "highlight alone reads no value");
+        // Nothing to read, nothing written.
+        let tree = "diagram_type: tree\npeople: [{label: a}, {label: b, parent: a}]\n";
+        assert_eq!(readout_svg(tree), svg_with(tree, "light", Interactive::default()));
+    }
+
+    #[test]
+    fn a_journey_steps_card_reads_the_score_of_its_dot() {
+        let svg = readout_svg("diagram_type: journey\nsections:\n  - name: Try\n    steps:\n      - {label: Sign up, score: 2, actors: [Ana]}\n      - {label: constructor, score: 5}\n");
+        let els = elements(&svg);
+        let values: Vec<(&str, Option<&str>)> = with_class(&els, "rdg-mark").into_iter().filter_map(|m| Some((m.get("data-name")?.as_str(), m.get("data-value").map(String::as_str)))).collect();
+        assert!(values.iter().filter(|v| v.0 == "Sign up").count() > 1, "a dot and a card: {values:?}");
+        assert!(values.iter().all(|&(name, value)| value == match name { "Sign up" => Some("2"), "constructor" => Some("5"), _ => None }), "{values:?}");
+    }
+
+    #[test]
+    fn the_readouts_layer_takes_no_pointer() {
+        // The panel, and with highlight its layer of raised copies too.
+        assert_eq!(readout_svg(BARS).matches("pointer-events").count(), 1);
+        assert_eq!(svg_with(BARS, "light", Interactive { highlight: true, tooltips: true, ..Interactive::default() }).matches("pointer-events").count(), 2);
     }
 }

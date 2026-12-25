@@ -17,7 +17,7 @@ use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::scale::{Band, Linear, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Circle, Item, Line, Path, Polyline, Role, Scene, Seg, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Item, Line, Name, Path, Polyline, Role, Scene, Seg, Shape, Stroke, with_alpha};
 use crate::time;
 
 /// How the x values read.
@@ -376,7 +376,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     let runs = |pts: &[(f64, f64)]| -> Vec<Vec<(f64, f64)>> { pts.split(|p| p.1.is_nan()).filter(|r| !r.is_empty()).map(<[_]>::to_vec).collect() };
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
+    let item = |role, series, name: Option<Name>, shape| Item { role, series, name, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
     let (d0, d1) = axis.scale.domain;
@@ -411,7 +411,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
             let fill = if stacked { fills[s].clone() } else { with_alpha(&fills[s], ln.area_opacity) };
             for mut segs in shapes {
                 segs.push(Seg::Close);
-                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Path(Path { segs, fill: Some(fill.clone()), stroke: None })).of(s));
+                items.push(item(Role::Mark, Some(s), Some(sd.name.clone().into()), Shape::Path(Path { segs, fill: Some(fill.clone()), stroke: None })).of(s));
             }
         }
         if stacked {
@@ -428,7 +428,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     if !stacked {
         for (s, sd) in data.series.iter().enumerate() {
             for run in runs(&tops[s]).into_iter().filter(|r| r.len() > 1) {
-                items.push(item(Role::Mark, Some(s), Some(sd.name.clone()), Shape::Polyline(Polyline { points: run, stroke: Stroke { color: fills[s].clone(), width: ln.width, dash: None } })).of(s));
+                items.push(item(Role::Mark, Some(s), Some(sd.name.clone().into()), Shape::Polyline(Polyline { points: run, stroke: Stroke { color: fills[s].clone(), width: ln.width, dash: None } })).of(s));
             }
         }
     }
@@ -496,7 +496,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
                 (Some(b), Stack::Percent) => b[s].1[i] - b[s].0[i],
                 _ => sd.ys[i],
             });
-            let name = if sd.name.is_empty() { format!("{x_text}: {value}") } else { format!("{} · {x_text}: {value}", sd.name) };
+            let who = if sd.name.is_empty() { x_text.clone() } else { format!("{} · {x_text}", sd.name) };
+            let name = Name::new(&who, ": ", &value);
             let ring = Stroke { color: surface.clone(), width: ln.marker_ring, dash: None };
             items.push(item(Role::Mark, Some(s), Some(name), Shape::Circle(Circle { cx: x, cy: y, r: ln.marker_radius, fill: Some(fills[s].clone()), stroke: Some(ring) })).of(marks.next().expect("endless")));
         }
