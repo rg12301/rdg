@@ -356,7 +356,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_desktop_sfu" value="SRTP" style="exitX=0.23958;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.28448;entryY=0.17857;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="desktop" target="sfu" parent="1">
+        <mxCell id="e_desktop_sfu" value="SRTP" style="exitX=0.27083;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.31034;entryY=0.17857;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="desktop" target="sfu" parent="1">
           <mxGeometry x="-0.8356" y="-11.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="24.0" y="224.0"/>
@@ -364,7 +364,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_browser_sfu" value="SRTP" style="exitX=0.68939;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.71552;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="browser" target="sfu" parent="1">
+        <mxCell id="e_browser_sfu" value="SRTP" style="exitX=0.66667;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.71552;entryY=0.50000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="browser" target="sfu" parent="1">
           <mxGeometry x="-0.9061" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="642.0" y="224.0"/>
@@ -372,7 +372,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_browser_turn" value="relay" style="exitX=0.31061;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.49687;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="browser" target="turn" parent="1">
+        <mxCell id="e_browser_turn" value="relay" style="exitX=0.33333;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.49687;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="browser" target="turn" parent="1">
           <mxGeometry x="-0.8155" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="380.0" y="224.0"/>
@@ -386,35 +386,35 @@
         <mxCell id="e_turn_sfu" value="" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50862;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="turn" target="sfu" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_phone_pstn" value="" style="exitX=0.72321;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="phone" target="pstn" parent="1">
+        <mxCell id="e_phone_pstn" value="" style="exitX=0.69643;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="phone" target="pstn" parent="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="942.0" y="224.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_pstn_sfu" value="SIP trunk" style="exitX=0.25962;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.67241;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="pstn" target="sfu" parent="1">
-          <mxGeometry x="-0.7667" y="0.0" relative="1" as="geometry">
+        <mxCell id="e_pstn_sfu" value="SIP trunk" style="exitX=0.28846;exitY=0.34722;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.66379;entryY=0.03403;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="pstn" target="sfu" parent="1">
+          <mxGeometry x="-0.7670" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="861.0" y="601.0"/>
               <mxPoint x="861.0" y="733.0"/>
               <mxPoint x="294.0" y="733.0"/>
               <mxPoint x="294.0" y="906.0"/>
-              <mxPoint x="200.0" y="906.0"/>
+              <mxPoint x="199.0" y="906.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_sig_gw_auth" value="token" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sig_gw" target="auth" parent="1">
           <mxGeometry x="-0.2000" y="22.0" relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_auth_sso" value="SAML" style="exitX=0.74038;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29167;entryY=0.26389;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="auth" target="sso" parent="1">
+        <mxCell id="e_auth_sso" value="SAML" style="exitX=0.71154;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.31667;entryY=0.26389;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="auth" target="sso" parent="1">
           <mxGeometry x="-0.7463" y="-0.0" relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_sig_gw_meeting_svc" value="join" style="exitX=0.66892;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29839;entryY=0.05952;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sig_gw" target="meeting_svc" parent="1">
-          <mxGeometry x="-0.8394" y="11.8" relative="1" as="geometry">
+        <mxCell id="e_sig_gw_meeting_svc" value="join" style="exitX=0.64865;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.32421;entryY=0.09524;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sig_gw" target="meeting_svc" parent="1">
+          <mxGeometry x="-0.8400" y="11.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="458.0" y="445.0"/>
-              <mxPoint x="458.0" y="818.0"/>
+              <mxPoint x="458.0" y="821.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -435,7 +435,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_scheduling_calendar" value="OAuth" style="exitX=0.56757;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.33108;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="scheduling" target="calendar" parent="1">
+        <mxCell id="e_scheduling_calendar" value="OAuth" style="exitX=0.56757;exitY=0.00000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.35135;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="scheduling" target="calendar" parent="1">
           <mxGeometry x="0.0343" y="-0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1018.0" y="601.0"/>
@@ -451,11 +451,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_meeting_svc_sfu" value="allocate" style="exitX=0.29839;exitY=0.30952;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.71552;entryY=0.05952;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="meeting_svc" target="sfu" parent="1">
-          <mxGeometry x="0.1641" y="0.0" relative="1" as="geometry">
+        <mxCell id="e_meeting_svc_sfu" value="allocate" style="exitX=0.32258;exitY=0.30952;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.68568;entryY=0.08333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="meeting_svc" target="sfu" parent="1">
+          <mxGeometry x="0.1606" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="320.0" y="839.0"/>
-              <mxPoint x="320.0" y="935.0"/>
+              <mxPoint x="320.0" y="937.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -467,7 +467,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_meeting_svc_events" value="MeetingStarted" style="exitX=0.29839;exitY=0.51190;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30000;entryY=0.36364;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="meeting_svc" target="events" parent="1">
+        <mxCell id="e_meeting_svc_events" value="MeetingStarted" style="exitX=0.36807;exitY=0.51190;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.30000;entryY=0.36364;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="meeting_svc" target="events" parent="1">
           <mxGeometry x="0.1386" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="713.0" y="856.0"/>
@@ -475,7 +475,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_meeting_svc_breakout" value="" style="exitX=0.70161;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="meeting_svc" target="breakout" parent="1">
+        <mxCell id="e_meeting_svc_breakout" value="" style="exitX=0.67742;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="meeting_svc" target="breakout" parent="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="911.0" y="828.0"/>
@@ -493,17 +493,17 @@
         <mxCell id="e_recorder_transcoder" value="" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="recorder" target="transcoder" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_transcoder_recordings" value="" style="exitX=0.78409;exitY=0.32143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.21591;entryY=0.33333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="transcoder" target="recordings" parent="1">
+        <mxCell id="e_transcoder_recordings" value="" style="exitX=0.75000;exitY=0.32143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25000;entryY=0.33333;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="transcoder" target="recordings" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_sfu_transcription" value="audio" style="exitX=0.71552;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.42568;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sfu" target="transcription" parent="1">
+        <mxCell id="e_sfu_transcription" value="audio" style="exitX=0.68966;exitY=0.29762;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.42568;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sfu" target="transcription" parent="1">
           <mxGeometry x="-0.2990" y="0.0" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="386.0" y="955.0"/>
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_sfu_noise" value="audio" style="exitX=0.28448;exitY=0.41667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.32143;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sfu" target="noise" parent="1">
+        <mxCell id="e_sfu_noise" value="audio" style="exitX=0.31078;exitY=0.41667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.34286;entryY=0.29762;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="sfu" target="noise" parent="1">
           <mxGeometry x="-0.7510" y="11.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="45.0" y="965.0"/>
@@ -514,7 +514,7 @@
         <mxCell id="e_transcription_summarizer" value="transcript" style="exitX=0.50000;exitY=1.07143;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000;entryY=0.00000;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#8b95a5;strokeWidth=1.25;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#6b7380;" edge="1" source="transcription" target="summarizer" parent="1">
           <mxGeometry x="-0.2000" y="37.0" relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_summarizer_recordings" value="summary" style="exitX=0.66892;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.78409;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="summarizer" target="recordings" parent="1">
+        <mxCell id="e_summarizer_recordings" value="summary" style="exitX=0.64865;exitY=0.17857;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.75000;entryY=0.34722;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#7c3aed;strokeWidth=1.75;dashed=0;endArrow=blockThin;endFill=1;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7c3aed;" edge="1" source="summarizer" target="recordings" parent="1">
           <mxGeometry x="-0.6709" y="11.8" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="572.0" y="1586.0"/>
@@ -522,7 +522,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_events_summarizer" value="" style="exitX=0.50000;exitY=1.06818;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.66892;entryY=0.41667;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="events" target="summarizer" parent="1">
+        <mxCell id="e_events_summarizer" value="" style="exitX=0.50000;exitY=1.06818;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.64831;entryY=0.41667;entryDx=0;entryDy=0;entryPerimeter=0;edgeStyle=none;html=1;rounded=1;jumpStyle=arc;jumpSize=6;strokeColor=#ea580c;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;endArrow=open;endFill=0;endSize=7;startArrow=none;labelBackgroundColor=#f7f8fa;labelBorderColor=none;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#c64a0a;" edge="1" source="events" target="summarizer" parent="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="802.0" y="1606.0"/>

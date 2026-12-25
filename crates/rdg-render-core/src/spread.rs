@@ -797,8 +797,10 @@ fn write_back(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
 /// at the corner reads as missing the face. An end on a state pill's curve moves onto
 /// the face's straight part the same way, as far as the room allows (docs section 76).
 /// Runs once on the finished drawing, after every layout and router choice, so it
-/// moves ports and decides nothing (docs section 57).
-pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+/// moves ports and decides nothing (docs section 57). With `near`, an end whose whole
+/// move is not clear goes as far as it can: on the chosen drawing alone, since a judged
+/// candidate would score differently (docs section 414).
+pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, near: bool) {
     if switches::no_spread() {
         return;
     }
@@ -874,7 +876,9 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
             if toward_border {
                 continue;
             }
-            let Some(new_pts) = clear_move(&paths, &ls, &cur, i, vertical, want, &boxes, &borders, border_lane, pitch, mp) else { continue };
+            let tries = if near { ((want - l.at).abs() as i32).max(1) } else { 1 };
+            let moved = (0..tries).map(|k| want - f64::from(k) * (want - l.at).signum()).find_map(|at| Some((at, clear_move(&paths, &ls, &cur, i, vertical, at, &boxes, &borders, border_lane, pitch, mp)?)));
+            let Some((want, new_pts)) = moved else { continue };
             if debug {
                 eprintln!("corner: path {} leg {} ({}) {:.0} -> {want:.0}", l.path, l.k, if vertical { "x" } else { "y" }, l.at);
             }
@@ -1381,13 +1385,52 @@ mod tests {
             start: None,
         };
         let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
-        slide_corner_ends(&compiled, &layout, &mut plans, &tokens);
+        slide_corner_ends(&compiled, &layout, &mut plans, &tokens, false);
         let moved = &plans[&edge];
         let want = corner + crate::style::mark_pitch(mark);
         assert!((moved.entry_port * 60.0 - want.round()).abs() < 0.6, "entry at {} px, wanted {want:.1}", moved.entry_port * 60.0);
         assert_eq!(moved.exit_port, 0.5);
         assert_eq!(moved.waypoints.len(), 2);
         assert!((moved.waypoints[1].0 - want.round()).abs() < 0.6, "{:?}", moved.waypoints);
+    }
+
+    #[test]
+    fn an_arrow_end_at_a_crowded_corner_slides_in_as_far_as_it_can() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The arrow drops onto b's top face 1 px in from the tile's left corner; c's own
+        // arrow runs down alongside, 24 px to the right of it, so the whole move (to 14 px
+        // in from the mark's corner) would come within a lane of it.
+        let payload = DiagramPayload {
+            nodes: ["a", "b", "c", "d"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: [("a", "b"), ("c", "d")].map(|(from, to)| EdgeDef { from: from.into(), to: to.into(), ..Default::default() }).into(),
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|id| compiled.node_map[id]);
+        compiled.graph[b].shape = Some("tile".into());
+        let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+        let positions = HashMap::from_iter([(a, nl(-200.0, 0.0, 120.0, 60.0)), (b, nl(0.0, 200.0, 50.0, 70.0)), (c, nl(18.0, 50.0, 20.0, 20.0)), (d, nl(18.0, 150.0, 20.0, 20.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let plan = |entry_port: f64, src_side, waypoints| EdgeRoutingPlan {
+            src_side,
+            dst_side: Side::Top,
+            exit_port: 0.5,
+            entry_port,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints,
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let edges = [compiled.edge_order[0], compiled.edge_order[1]];
+        let mut plans = HashMap::from([(edges[0], plan(4.0 / 50.0, Side::Right, vec![(4.0, 30.0)])), (edges[1], plan(0.5, Side::Bottom, vec![]))]);
+        slide_corner_ends(&compiled, &layout, &mut plans, &DesignTokens::default(), false);
+        assert_eq!(plans[&edges[0]].entry_port, 4.0 / 50.0);
+        slide_corner_ends(&compiled, &layout, &mut plans, &DesignTokens::default(), true);
+        let x = plans[&edges[0]].entry_port * 50.0;
+        assert!(x > 7.0 && x < 14.0, "the arrow enters {x:.1} px along the face");
     }
 
     #[test]

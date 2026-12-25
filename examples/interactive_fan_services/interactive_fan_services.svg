@@ -33,7 +33,7 @@
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e4" data-edge="e4" data-from="orders" data-to="db" data-step="3" tabindex="0" aria-label="orders-service to orders: SQL" data-style="Data read/write">
       <title>orders-service → orders: SQL</title>
-      <path d="M 154.0 557.0 L 100.0 557.0 Q 86.0 557.0 86.0 571.0 L 86.0 742.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
+      <path d="M 157.0 557.0 L 100.0 557.0 Q 86.0 557.0 86.0 571.0 L 86.0 742.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#marker-arrow-1)"/>
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e5" data-edge="e5" data-from="orders" data-to="bus" data-step="4" tabindex="0" aria-label="orders-service to events: publish" data-style="Async / event">
       <title>orders-service → events: publish</title>
@@ -52,8 +52,8 @@
     <g class="rdg-edge" id="rdg-159d1ebd-e8" data-edge="e8" data-from="orders" data-to="metrics" data-step="5" tabindex="0" aria-label="orders-service to metrics-collector: scrape" data-style="Data read/write">
       <title>orders-service → metrics-collector: scrape</title>
       <path d="M 179.0 622.0 L 179.0 672.0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-      <path d="M 179.0 672.0 L 179.0 745.0 Q 179.0 759.0 193.0 759.0 L 244.0 759.0" fill="none" stroke="#7c3aed" stroke-width="2.8" data-edges="e8 e9 e10"/>
-      <path d="M 244.0 759.0 L 251.0 759.0" fill="none" stroke="#7c3aed" stroke-width="1.8" data-edges="e8 e9 e10" marker-end="url(#marker-arrow-1)"/>
+      <path d="M 179.0 672.0 L 179.0 745.0 Q 179.0 759.0 193.0 759.0 L 247.0 759.0" fill="none" stroke="#7c3aed" stroke-width="2.8" data-edges="e8 e9 e10"/>
+      <path d="M 247.0 759.0 L 254.0 759.0" fill="none" stroke="#7c3aed" stroke-width="1.8" data-edges="e8 e9 e10" marker-end="url(#marker-arrow-1)"/>
     </g>
     <g class="rdg-edge" id="rdg-159d1ebd-e9" data-edge="e9" data-from="users" data-to="metrics" data-step="5" tabindex="0" aria-label="users-service to metrics-collector: scrape" data-style="Data read/write">
       <title>users-service → metrics-collector: scrape</title>

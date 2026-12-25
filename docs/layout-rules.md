@@ -9493,3 +9493,51 @@ is not installed here, so its widths were not compared.
 Tests: `a_label_in_a_proportional_family_is_as_wide_as_its_letters` (rdg-layout),
 `text_is_measured_by_its_letters_only_in_a_proportional_family` (rdg-render-core).
 Example: `multi_region_aws` in `classic`.
+
+## 414. An arrow meets the tile that is drawn, corners included (2026-12-25)
+
+A tile is a 44 px square with corners of radius 10. The routers see a box 50 px wide,
+which leaves room for the badge. So every arrow on a tile's side stopped 3 px short of
+it, and an arrow near a corner stopped up to 6 px short, beside the curve. Marketplace's
+`orders-service` had four such ends. In `adtech_realtime_bidding` and `custom_style` an
+arrowhead hung over the empty corner of a tile.
+
+There are two rules now. The first is drawing only. An arrow end on a tile's side or top
+runs on, straight, to what is drawn there: the straight edge, the corner's arc, or the
+ring of the badge, whichever the line meets first. This extends section 133's run-on to a
+logo, in the same function (`routing::run_on_to_logo`), so the SVG and draw.io files
+agree. The layout, its labels and its bets still see the box.
+
+An end with a head of any kind stops at the arc only where the arc faces the arrow, within
+45 degrees. Nearer the tile's edge line than that (2.9 px for a radius of 10) the arc is
+almost upright. A head taken there lay along the tile's side, half behind it. Such an end
+stops level with the face instead, beside the corner. A bare end has nothing to hide, so it
+always runs on to the arc. The badge's ring needs no such rule: it only ever stops a
+line before the tile's own face.
+
+The second moves ends a little. Section 57's slide takes an end to a pitch in from the
+corner, but only if the whole move is clear. One line nearby was enough to leave the end
+at the corner. On the chosen drawing, after every bet, the slide now runs once more and
+goes as far as it can, a pixel at a time (`spread::slide_corner_ends`, `near`). It keeps
+the same guards: no new crossing, no box touched, a lane from its neighbours.
+
+Measured over the 100 bundled examples (a tip more than half a stroke off the outline):
+
+- in a corner's zone: light 89 of 118 to 11 of 116, mono-light 90 of 114 to
+  16 of 114. All 11, and 14 of the 16, are heads held level with the face, 2.8 to 4.1 px
+  from the curve;
+- on the straight part of a side: light 321 to 0, mono-light 290 to 0;
+- less than 4 px from a tile's edge line: light 41 to 33, mono-light 46 to 35.
+
+Crossings (197 and 196), bends (984 and 988) and close parallels (14 and 11) are the
+same. Arrow length grows by 48 and 41 px in all. No drawing is laid out afresh.
+
+Limits. The heads held level with the face still hang beside the corner, as before, but 3 px
+nearer on a side. Freeing them needs another port or a bend. Two ends in
+`ml_training_pipeline`, mono-light, still stop 7 px off. They run 1 px under their tiles, so
+a straight line misses the tile (section 411). About 115 ends still stand in a corner's zone
+in each theme: most now touch the curve, but they are not a radius in from the corner.
+
+Tests: `an_arrow_meets_the_rounded_corner_of_a_tile` (rdg-render-svg) and
+`an_arrow_end_at_a_crowded_corner_slides_in_as_far_as_it_can` (rdg-render-core).
+Example: `marketplace_platform`.

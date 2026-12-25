@@ -187,24 +187,24 @@ pub fn node_attach_point(
     attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac, caption_clearance(tokens))
 }
 
-/// Where a drawn arrow end meets the ink (docs section 133). A logo drawn with no plate
-/// stands in an empty halo, the outline the layout routes to, so the end leg runs on,
-/// straight, to the logo's square when it is headed into it. `end` is the end on the
-/// halo ([`node_attach_point`]) and `from` the leg's other end. An end under the caption
-/// (the bottom face) stays put, as does an end on any other node. Drawing only: the
-/// layout and its bets keep the halo.
-pub fn run_on_to_logo(compiled: &CompiledGraph, idx: NodeIndex, nl: &NodeLayout, side: Side, from: (f64, f64), end: (f64, f64), tokens: &DesignTokens) -> (f64, f64) {
-    let nd = &compiled.graph[idx];
-    let logo = nd.icon.is_some() && nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("icon");
-    if !logo || tokens.icon_halo_drawn || side == Side::Bottom {
-        return end;
-    }
-    let s = tokens.icon_node_size;
-    let (dx, dy) = crate::style::logo_offset(nl.width, s, tokens.icon_halo_size());
+/// Where a drawn arrow end meets the ink. A logo drawn with no plate stands in an empty
+/// halo, and a tile in a box as wide as its badge's overhang: the outline the layout
+/// routes to. The end leg runs on, straight, to what is drawn there: the logo's square
+/// (docs section 133), or the tile's, its rounded corners and its badge's disc included
+/// (docs section 414). `end` is the end on the outline ([`node_attach_point`]) and `from`
+/// the leg's other end; `marked`, whether the end carries a head of any kind. An end under
+/// the caption (the bottom face) stays put, as does an end on any other node. Drawing only: the layout and its bets keep the outline.
+pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (from, end): ((f64, f64), (f64, f64)), marked: bool, theme: &crate::theme::Theme, tokens: &DesignTokens) -> (f64, f64) {
+    let radius = match nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) {
+        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => 0.0,
+        Some("tile") => theme.icon.tile.radius.min(tokens.tile_size / 2.0),
+        _ => return end,
+    };
+    let Some((left, top, s)) = crate::style::drawn_mark(nd, nl, tokens).filter(|_| side != Side::Bottom) else { return end };
     let u = (end.0 - from.0, end.1 - from.1);
     // Where the ray `end + t u` (t >= 0) enters the square, slab by slab.
     let (mut t_in, mut t_out) = (0.0_f64, f64::INFINITY);
-    for (p, u, lo) in [(end.0, u.0, nl.x + dx), (end.1, u.1, nl.y + dy)] {
+    for (p, u, lo) in [(end.0, u.0, left), (end.1, u.1, top)] {
         if u.abs() < 1e-9 {
             if p < lo || p > lo + s {
                 return end;
@@ -217,6 +217,30 @@ pub fn run_on_to_logo(compiled: &CompiledGraph, idx: NodeIndex, nl: &NodeLayout,
     }
     if t_in > t_out {
         return end;
+    }
+    // Where the ray enters a circle.
+    let enters = |c: (f64, f64), r: f64| {
+        let w = (end.0 - c.0, end.1 - c.1);
+        let (a, b) = (u.0 * u.0 + u.1 * u.1, w.0 * u.0 + w.1 * u.1);
+        let d = b * b - a * (w.0 * w.0 + w.1 * w.1 - r * r);
+        (d > -1e-6 && a > 0.0).then(|| (-b - d.max(0.0).sqrt()) / a)
+    };
+    // In a corner's square the outline is the corner's arc, where it faces the arrow
+    // (within 45 degrees); past that a head would lie along the side, half behind it, so
+    // it stops level with the face. A bare end has nothing to hide and runs on.
+    let (half, mid) = (s / 2.0, (left + s / 2.0, top + s / 2.0));
+    let off = (end.0 + t_in * u.0 - mid.0, end.1 + t_in * u.1 - mid.1);
+    if off.0.abs() > half - radius && off.1.abs() > half - radius {
+        let c = (mid.0 + (half - radius).copysign(off.0), mid.1 + (half - radius).copysign(off.1));
+        let facing = |t: &f64| {
+            let n = (c.0 - end.0 - t * u.0, c.1 - end.1 - t * u.1);
+            n.0 * u.0 + n.1 * u.1 >= radius * u.0.hypot(u.1) * std::f64::consts::FRAC_1_SQRT_2
+        };
+        t_in = enters(c, radius).filter(|t| !marked || facing(t)).unwrap_or(t_in);
+    }
+    // The badge's ring, 1 px wide, stands over the tile's corner.
+    if let Some(t) = crate::style::tile_badge(nd, nl, tokens).and_then(|(x, y, r)| enters((x, y), r + 0.5)) {
+        t_in = t_in.min(t.max(0.0));
     }
     (end.0 + t_in * u.0, end.1 + t_in * u.1)
 }

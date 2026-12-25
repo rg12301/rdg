@@ -20,8 +20,8 @@
   <path d="M 480.0 700.0 L 480.0 748.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 540.0 773.0 L 557.3 773.0 Q 564.0 773.0 564.0 766.3 L 564.0 236.0 Q 564.0 222.0 550.0 222.0 L 385.0 222.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 385.0 871.0 L 569.0 871.0 Q 583.0 871.0 583.0 857.0 L 583.0 218.0 Q 583.0 204.0 569.0 204.0 L 385.0 204.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 204.0 318.8 L 204.0 245.0 Q 204.0 231.0 218.0 231.0 L 266.1 231.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 266.3 194.0 L 62.0 194.0 Q 48.0 194.0 48.0 208.0 L 48.0 338.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 203.0 318.6 L 203.0 245.0 Q 203.0 231.0 217.0 231.0 L 266.1 231.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 266.1 195.0 L 62.0 195.0 Q 48.0 195.0 48.0 209.0 L 48.0 338.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <circle cx="325.0" cy="105.0" r="12.0" fill="#111827"/>
   <text x="325.0" y="135.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="265.0" y="167.0" width="120.0" height="92.0" rx="36.8"/>
@@ -79,8 +79,7 @@
   <text x="548.0" y="737.0" text-anchor="middle" font-size="10" fill="#6b7380">ACK</text>
   <rect x="395.9" y="851.5" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="437.9" y="862.8" text-anchor="middle" font-size="10" fill="#6b7380">2 MSL timeout</text>
-  <rect x="208.7" y="235.0" width="48.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="232.7" y="245.8" text-anchor="middle" font-size="10" fill="#6b7380">close /</text>
-  <text x="232.7" y="260.2" text-anchor="middle" font-size="10" fill="#6b7380">timeout</text>
+  <rect x="207.0" y="267.0" width="96.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="255.0" y="278.3" text-anchor="middle" font-size="10" fill="#6b7380">close / timeout</text>
   <line x1="24.0" y1="67.0" x2="583.0" y2="67.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

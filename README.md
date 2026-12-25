@@ -84,6 +84,12 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     plate now fits its word, a logo stands the same distance from every title, and legend gaps
     are even, in diagrams and charts alike. Custom themes with a proportional `font.family` get
     the same. The monospace themes do not change; docs section 413.
+  - *An arrow meets the tile that is drawn, corners included*: arrows used to stop 3 px
+    short of a tile's side, and up to 6 px short beside a rounded corner. They now run on to
+    the edge, the curve or the badge's ring, in SVG and draw.io. A head at the very edge
+    of a corner stops level with the face, and an end at a crowded corner moves in as far as
+    it can. It shows in every diagram with tiles, for example `marketplace_platform`; docs
+    section 414.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

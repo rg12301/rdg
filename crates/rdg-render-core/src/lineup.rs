@@ -737,7 +737,7 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
     // As the finished drawing will have them: its corner ends slid and its boxes on
     // whole pixels, which can send a label to another spot.
     let (mut layout, mut plans) = (layout.clone(), plans.clone());
-    crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens);
+    crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens, false);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut plans, tokens);
     let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::OnLine);
     let routes = routes_of(compiled, &layout, &plans);

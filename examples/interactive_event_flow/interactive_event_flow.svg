@@ -28,7 +28,7 @@
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e1" data-edge="e1" data-from="api" data-to="orders" tabindex="0" aria-label="api-gateway to orders-service: place order" data-style="Call / request">
       <title>api-gateway → orders-service: place order</title>
-      <path d="M 373.0 374.0 L 480.0 374.0 Q 494.0 374.0 494.0 388.0 L 494.0 686.0 Q 494.0 700.0 480.0 700.0 L 367.0 700.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+      <path d="M 370.0 374.0 L 480.0 374.0 Q 494.0 374.0 494.0 388.0 L 494.0 686.0 Q 494.0 700.0 480.0 700.0 L 364.0 700.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e2" data-edge="e2" data-from="orders" data-to="db" tabindex="0" aria-label="orders-service to orders: SQL" data-style="Data read/write">
       <title>orders-service → orders: SQL</title>
@@ -36,13 +36,13 @@
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e3" data-edge="e3" data-from="orders" data-to="bus" tabindex="0" aria-label="orders-service to order-events: emit" data-style="Async / event">
       <title>orders-service → order-events: emit</title>
-      <path d="M 317.0 710.0 L 272.0 710.0 Q 258.0 710.0 258.0 724.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="7.3" class="rdg-flow" style="--o:7.3;--p:10"/>
+      <path d="M 320.0 710.0 L 272.0 710.0 Q 258.0 710.0 258.0 724.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="4.3" class="rdg-flow" style="--o:4.3;--p:10"/>
       <path d="M 258.0 825.0 L 258.0 867.0" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="6 4" data-edges="e3 e4 e5" class="rdg-flow" style="--p:10"/>
       <path d="M 258.0 867.0 L 258.0 874.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="9.0" data-edges="e3 e4 e5" class="rdg-flow" style="--o:9;--p:10" marker-end="url(#marker-open-2)"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e4" data-edge="e4" data-from="payments" data-to="bus" tabindex="0" aria-label="payments-service to order-events: emit" data-style="Async / event">
       <title>payments-service → order-events: emit</title>
-      <path d="M 317.0 570.0 L 254.0 570.0 Q 240.0 570.0 240.0 584.0 L 240.0 820.0 Q 240.0 825.0 245.0 825.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="3.2" class="rdg-flow" style="--o:3.2;--p:10"/>
+      <path d="M 320.0 570.0 L 254.0 570.0 Q 240.0 570.0 240.0 584.0 L 240.0 820.0 Q 240.0 825.0 245.0 825.0 L 258.0 825.0" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="6 4" stroke-dashoffset="0.2" class="rdg-flow" style="--o:0.2;--p:10"/>
     </g>
     <g class="rdg-edge" id="rdg-6c72d62f-e5" data-edge="e5" data-from="inventory" data-to="bus" tabindex="0" aria-label="inventory-service to order-events: emit" data-style="Async / event">
       <title>inventory-service → order-events: emit</title>

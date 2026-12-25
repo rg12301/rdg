@@ -258,19 +258,20 @@ pub fn render_svg(
         let Some(mut pts) = rdg_render_core::annotate::edge_polyline(compiled, layout, edge_idx, Some(plan), tokens) else {
             continue;
         };
-        // An end on a logo with no plate runs on to the logo itself (docs section 133).
-        if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
-            if plan.start.is_none() {
-                pts[0] = rdg_render_core::routing::run_on_to_logo(compiled, s_idx, snl, plan.src_side, pts[1], pts[0], tokens);
-            }
-            if plan.junction.is_none() {
-                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(compiled, d_idx, dnl, plan.dst_side, pts[n - 2], pts[n - 1], tokens);
-            }
-        }
         let look = edge_look(theme, edge_data);
         // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
         let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
         let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
+        // An end on a logo with no plate, or on a tile, runs on to the drawing itself (docs
+        // sections 133 and 414).
+        if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
+            if plan.start.is_none() {
+                pts[0] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[s_idx], snl, plan.src_side, (pts[1], pts[0]), tail.is_some(), theme, tokens);
+            }
+            if plan.junction.is_none() {
+                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[d_idx], dnl, plan.dst_side, (pts[n - 2], pts[n - 1]), head.is_some(), theme, tokens);
+            }
+        }
         edges.push((edge_idx, EdgeDraw { pts, look, head, tail }));
     }
 
@@ -1720,6 +1721,61 @@ mod tests {
                 }
             }
             assert_eq!(met, 2, "{name}: an arrow in and an arrow out meet the logo\n{svg}");
+        }
+    }
+
+    #[test]
+    fn an_arrow_meets_the_rounded_corner_of_a_tile() {
+        // Docs section 414: b is a badged 44 px tile at x 303..347, y 200..244, with corners
+        // of radius 10. One arrow drops 3 px in from its left edge, one enters its left face
+        // 5 px under its top, one its right face at the badge. Each tip lies on what is drawn:
+        // the tile's rounded outline, or the ring of the badge over it. A fourth drops 1 px in
+        // from the left edge, where the arc is nearly upright: it stops level with the top. A fifth
+        // is its mirror, leaving b: its bare tail, with no head to bury, runs on to the arc.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: service, language: java}]\nedges: [{from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: b, to: a}]\n";
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nl = |x, y| rdg_layout::NodeLayout { x, y, width: 50.0, height: 80.0 };
+        let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0)), (compiled.node_map["b"], nl(300.0, 200.0))].into_iter().collect(), ..Default::default() };
+        let ends = [(Side::Top, 6.0 / 50.0, (306.0, 25.0)), (Side::Left, 5.0 / 80.0, (200.0, 205.0)), (Side::Right, 30.0 / 80.0, (400.0, 230.0)), (Side::Top, 4.0 / 50.0, (304.0, 25.0))];
+        let plan = |(dst_side, entry_port, corner): (Side, f64, (f64, f64))| EdgeRoutingPlan {
+            src_side: Side::Right,
+            dst_side,
+            exit_port: 25.0 / 80.0,
+            entry_port,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: if corner.1 == 25.0 { vec![corner] } else { vec![(corner.0, 25.0), corner] },
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let mut plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip(ends.map(plan)).collect();
+        let back = EdgeRoutingPlan { src_side: Side::Top, exit_port: 46.0 / 50.0, dst_side: Side::Right, entry_port: 40.0 / 80.0, waypoints: vec![(346.0, 40.0)], ..plan(ends[3]) };
+        plans.insert(compiled.edge_order[4], back);
+        let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        assert!(svg.contains("<path d=\"M 346.0 205.6 L"), "the bare tail starts on the arc\n{svg}");
+        let tips: Vec<(f64, f64)> = svg
+            .split("<path d=\"")
+            .skip(1)
+            .filter_map(|p| p.split_once('"'))
+            .filter(|(_, rest)| rest.contains("marker-end") && rest.find("marker-end") < rest.find("/>"))
+            .map(|(d, _)| d.split(' ').filter_map(|t| t.parse().ok()).collect::<Vec<f64>>())
+            .map(|n| (n[n.len() - 2], n[n.len() - 1]))
+            .collect();
+        assert_eq!(tips.len(), 5, "{svg}");
+        assert_eq!(tips[3], (304.0, 200.0), "the grazing arrow stops level with the tile's top");
+        for &(x, y) in &tips[..3] {
+            // From the outline of the 44 px square with corners of radius 10, and from the ring.
+            let (qx, qy) = ((x - 325.0_f64).abs() - 12.0, (y - 222.0_f64).abs() - 12.0);
+            let tile = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - 10.0;
+            let ring = (x - 340.7).hypot(y - 237.7) - 11.0;
+            assert!(tile.min(ring).abs() < 0.2, "the tip ({x}, {y}) stands {:.1} px off the tile", tile.min(ring));
         }
     }
 
