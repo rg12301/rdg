@@ -15,7 +15,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, MIN_CONTRAST, assemble, contrast};
 use crate::format::Format;
 use crate::labels::spread;
-use crate::scene::{Anchor, Baseline, Item, Polyline, Role, Scene, Shape, Stroke, Wedge};
+use crate::scene::{Anchor, Baseline, Item, Name, Polyline, Role, Scene, Shape, Stroke, Wedge};
 
 /// A pie should read at a glance: past this many slices it warns.
 const MANY_SLICES: usize = 6;
@@ -258,7 +258,7 @@ pub(crate) fn layout(p: &ChartPayload, kind: ChartKind, ctx: &Ctx) -> Scene {
         .iter()
         .zip(&wedges)
         .enumerate()
-        .map(|(i, (s, w))| Item { role: Role::Mark, series: slot(s), name: Some(format!("{}: {} ({})", s.label, value_fmt.format(s.value), pct_text(i))), datum: Some(i), shape: Shape::Wedge(w.clone()) })
+        .map(|(i, (s, w))| Item { role: Role::Mark, series: slot(s), name: Some(Name::new(&s.label, ": ", &format!("{} ({})", value_fmt.format(s.value), pct_text(i)))), datum: Some(i), shape: Shape::Wedge(w.clone()) })
         .collect();
 
     // --- Slice labels -------------------------------------------------------------------
@@ -435,7 +435,7 @@ mod tests {
         assert_eq!(w[3].1.fill, theme.chart.other);
         // `sort: none` keeps the author's order, Other still last.
         let s = scene("diagram_type: pie\nsort: none\ndata: {Other: 9, B: 5, A: 30, C: 12}\n");
-        let names: Vec<String> = s.items.iter().filter(|i| i.role == Role::Mark).map(|i| i.name.clone().unwrap()).collect();
+        let names: Vec<String> = s.items.iter().filter(|i| i.role == Role::Mark).map(|i| i.name.as_ref().unwrap().to_string()).collect();
         assert!(names[0].starts_with("B:") && names[3].starts_with("Other:"));
     }
 

@@ -16,7 +16,7 @@ use crate::bar::zero_axis_issues;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::scale::{Linear, nice, tick_increment, ticks};
-use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Line, Rect, Role, Scene, Shape, Side, Stroke};
+use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Line, Name, Rect, Role, Scene, Shape, Side, Stroke};
 
 /// The most bins a histogram draws (a guard against a `bin_width` far finer than the data).
 const MAX_BINS: usize = 200;
@@ -191,7 +191,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
         let x = xs.map(bins.edges[i]) + bar.gap / 2.0;
         let r = bar.radius.min(width / 2.0).min(h);
-        let name = format!("{}–{}: {k}", edge_fmt.format(bins.edges[i]), edge_fmt.format(bins.edges[i + 1]));
+        let name = Name::new(&format!("{}–{}", edge_fmt.format(bins.edges[i]), edge_fmt.format(bins.edges[i + 1])), ": ", &k.to_string());
         let rect = Rect { x, y: zero - h, w: width, h, fill: fill.clone(), corners: Corners::data_end(r, Side::Top), hatch: None };
         items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), datum: Some(i), shape: Shape::Rect(rect) });
     }

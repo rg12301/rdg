@@ -19,7 +19,7 @@ use rdg_schema::chart::{ChartPayload, ColumnDef, Priority};
 use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::mindmap::tint;
-use crate::scene::{Anchor, Baseline, Card, Corners, Frame, Item, Rect, Role, Scene, Shape, Text};
+use crate::scene::{Anchor, Baseline, Card, Corners, Frame, Item, Name, Rect, Role, Scene, Shape, Text};
 
 /// Every problem with a kanban payload; `palette` is the theme's tag colour limit.
 pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
@@ -231,7 +231,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let w = (ctx.text_width(&s, k.count_size - 1.0) + 2.0 * k.tag_padding).ceil();
             let t = text(right - w / 2.0, mid - ctx.line_height(k.count_size - 1.0) / 2.0, &s, Anchor::Middle, k.count_size - 1.0, true, ctx.ink_on(&k.over));
             let pill = Card { x: right - w, y: mid - k.tag_height / 2.0, w, h: k.tag_height, fill: Some(k.over.clone()), radius: k.tag_height / 2.0, underline: None, lines: vec![t] };
-            items.push(Item { role: Role::Label, series: None, name: Some(format!("{}: {s}", col.name.trim())), datum: None, shape: Shape::Card(pill) });
+            items.push(Item { role: Role::Label, series: None, name: Some(Name::new(col.name.trim(), ": ", &s)), datum: None, shape: Shape::Card(pill) });
         } else {
             items.push(Item { role: Role::Label, series: None, name: None, datum: None, shape: Shape::Text(text(right, mid - count_lh / 2.0, &count, Anchor::End, k.count_size, false, &ink.muted)) });
         }
@@ -274,7 +274,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let card = items.len();
             members.push(card);
             let frame = Frame { card: Card { x: cx, y, w: card_w, h: plan.h, fill: Some(k.card.clone()), radius: k.card_radius, underline: None, lines }, header: 0.0, members: (card + 1..=card + parts.len()).collect() };
-            items.push(Item { role: Role::Mark, series: None, name: Some(plan.name.clone()), datum: Some(datum), shape: Shape::Frame(frame) });
+            items.push(Item { role: Role::Mark, series: None, name: Some(plan.name.clone().into()), datum: Some(datum), shape: Shape::Frame(frame) });
             items.extend(parts);
             datum += 1;
             y += plan.h + k.card_gap;

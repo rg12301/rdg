@@ -15,7 +15,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::axis::ValueAxis;
 use crate::scale::Band;
-use crate::scene::{Anchor, Baseline, Corners, Item, Line, Rect, Role, Scene, Shape, Side, Stroke};
+use crate::scene::{Anchor, Baseline, Corners, Item, Line, Name, Rect, Role, Scene, Shape, Side, Stroke};
 
 /// The data, normalised from either `categories` + `series` or `data`.
 struct Data {
@@ -323,8 +323,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let hatch = ctx.hatch(sg.series, &fill);
         let (series_name, cat) = (&data.series[sg.series].name, &data.categories[sg.category]);
         let value = value_fmt.format(sg.value);
-        let name = if series_name.is_empty() { format!("{cat}: {value}") } else { format!("{series_name} · {cat}: {value}") };
-        items.push(Item { role: Role::Mark, series: Some(sg.series), name: Some(name), datum: Some(i), shape: Shape::Rect(Rect { x, y, w, h, fill, corners: Corners::data_end(r, side), hatch }) });
+        let who = if series_name.is_empty() { cat.clone() } else { format!("{series_name} · {cat}") };
+        items.push(Item { role: Role::Mark, series: Some(sg.series), name: Some(Name::new(&who, ": ", &value)), datum: Some(i), shape: Shape::Rect(Rect { x, y, w, h, fill, corners: Corners::data_end(r, side), hatch }) });
     }
     items.push(item(Role::Axis, None, across(0.0, &axis_stroke)));
 

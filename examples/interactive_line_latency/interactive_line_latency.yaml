@@ -1,5 +1,6 @@
 # Interactive SVG of a chart (docs section 305): hover or tab to a line, its points or its
-# name to light one region; click to pin, Esc to clear.
+# name to light one region; click to pin, Esc to clear. Anywhere in the plot a guide lists
+# every region's value at the nearest month (section 308); tab to the plot and use the arrows.
 diagram_type: line
 interactive: true
 title: Checkout p95 latency by region

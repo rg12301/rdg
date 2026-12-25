@@ -16,7 +16,7 @@ use crate::bar::data_map;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::heatmap::Ramp;
-use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Rect, Role, Scene, Shape};
+use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Name, Rect, Role, Scene, Shape};
 
 /// The stages as `(label, value, path of the value)`, from `data` or `steps`, and every
 /// problem with them.
@@ -130,7 +130,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let value = fmt.format(*v);
         if w > 0.0 {
             let rect = Rect { x, y, w, h: fun.row, fill: fill.clone(), corners: Corners::uniform(bar.radius.min(w / 2.0)), hatch: None };
-            items.push(Item { role: Role::Mark, series: Some(i), name: Some(format!("{label}: {value}")), datum: Some(i), shape: Shape::Rect(rect) });
+            items.push(Item { role: Role::Mark, series: Some(i), name: Some(Name::new(label, ": ", &value)), datum: Some(i), shape: Shape::Rect(rect) });
         }
         let inside = ctx.text_width(&value, vl.size) + 2.0 * vl.padding <= w && lh + 2.0 * vl.padding <= fun.row;
         items.push(item(Role::Label, if inside {

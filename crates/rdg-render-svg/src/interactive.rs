@@ -12,8 +12,9 @@ use rdg_chart::scene::Lights;
 use rdg_graph::CompiledGraph;
 use rdg_render_core::theme::Theme;
 use rdg_render_core::typography::parse_inline_spans;
+use rdg_schema::Interactive;
 
-use crate::W;
+use crate::{W, readout};
 
 /// The root id of a diagram, from its title and node ids: the same on every render, and
 /// two diagrams on one page do not share their rules.
@@ -139,16 +140,25 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     Ok(())
 }
 
-/// The style and script of an interactive chart's highlight (docs sections 305 to 307),
-/// scoped by the root id as the graph kinds' are.
-pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, lights: &Lights) -> Result<()> {
-    let (style, setup, pick) = match lights {
-        Lights::Series | Lights::Sets(_) | Lights::Datum => ("", String::new(), CHART_PICK.to_string()),
-        Lights::Flow(_) => (FLOW_CHART_STYLE, FLOW_SETUP.concat(), FLOW_PICK.concat()),
-        Lights::Cross { .. } => (CROSS_STYLE, CROSS_SETUP.to_string(), CROSS_PICK.to_string()),
-    };
-    let css = format!("{CHART_STYLE}{style}{RAISE}").replace("%%", &theme.text.primary);
-    let js = [OPEN, &CHART_SETUP.concat(), &setup, SHOW, CHART_ITEM, &pick, &CHART_LIGHT.concat(), CLOSE].concat();
+/// The style and scripts of an interactive chart's highlight (docs sections 305 to 307) and
+/// readout (section 308; `guide`: a line or area chart's), scoped by the root id as the graph
+/// kinds' are.
+pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, lights: &Lights, fx: Interactive, guide: bool) -> Result<()> {
+    let (mut css, mut js) = (String::new(), String::new());
+    if fx.highlight {
+        let (style, setup, pick) = match lights {
+            Lights::Series | Lights::Sets(_) | Lights::Datum => ("", String::new(), CHART_PICK.to_string()),
+            Lights::Flow(_) => (FLOW_CHART_STYLE, FLOW_SETUP.concat(), FLOW_PICK.concat()),
+            Lights::Cross { .. } => (CROSS_STYLE, CROSS_SETUP.to_string(), CROSS_PICK.to_string()),
+        };
+        css = format!("{CHART_STYLE}{style}{RAISE}").replace("%%", &theme.text.primary);
+        js = [OPEN, &CHART_SETUP.concat(), &setup, SHOW, CHART_ITEM, &pick, &CHART_LIGHT.concat(), CLOSE].concat();
+    }
+    if fx.tooltips {
+        let (style, script) = readout::effects(theme, guide, !fx.highlight);
+        css.push_str(&style);
+        js.push_str(&format!("{OPEN}{script}{CLOSE}"));
+    }
     let effects = format!("<style>{css}</style><script><![CDATA[{js}]]></script>").replace("@@", root);
     w.write_event(Event::Text(BytesText::from_escaped(effects)))?;
     Ok(())
@@ -281,9 +291,9 @@ const CHART_STYLE: &str = "\
 #@@ :is(.rdg-mark,.rdg-legend-item):focus:not(:focus-visible){outline:none}\
 #@@ :is(.rdg-mark,.rdg-legend-item):focus-visible{outline:2px solid %%;outline-offset:2px}\
 #@@.rdg-js :is(.rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit){cursor:pointer}\
-#@@.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-legend-item):not(.rdg-on){opacity:.18}\
-#@@:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label):not(:hover,:focus){opacity:.18}\
-@media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-mark,.rdg-label,.rdg-legend-item){transition:opacity .15s}}";
+#@@.rdg-focus :is(.rdg-mark,.rdg-label,.rdg-tie,.rdg-legend-item):not(.rdg-on){opacity:.18}\
+#@@:not(.rdg-js):has(.rdg-mark:is(:hover,:focus)) :is(.rdg-mark,.rdg-label,.rdg-tie):not(:hover,:focus){opacity:.18}\
+@media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-mark,.rdg-label,.rdg-tie,.rdg-legend-item){transition:opacity .15s}}";
 
 // `M` is every group of marks and labels. An item's key is its series (`s2`) where the
 // chart lights series (`L`), and always for a legend row, else its data (`d7`); what

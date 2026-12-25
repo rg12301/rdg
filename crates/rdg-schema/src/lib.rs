@@ -1909,7 +1909,7 @@ const JSON_SCHEMA: &str = r##"{
           "type": "object",
           "properties": {
             "highlight": { "type": "boolean", "default": false, "description": "Hover, focus or click a node or arrow: it, its arrows and its neighbours stay, the rest fades" },
-            "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow" },
+            "tooltips": { "type": "boolean", "default": false, "description": "A tooltip on each node (heading, technology, metadata) and arrow; on a chart, a panel with the value and name pointed at, and a guide across a line or area chart" },
             "flow": { "type": "boolean", "default": false, "description": "Marching dashes on every dashed arrow, from its source to its head, also in <img> and the .drawio (flowAnimation); off under reduced motion; not part of `true`" },
             "steps": { "type": "boolean", "default": false, "description": "Step-through playback of a numbered diagram (numbered: true or per-edge step), or of a sequence diagram's messages: prev / play / next and arrow keys light one step at a time, earlier steps half lit; nothing on a diagram without steps" }
           },

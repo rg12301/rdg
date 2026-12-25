@@ -1,0 +1,18 @@
+# Interactive SVG of a stacked chart (docs section 308): move over the plot and a guide
+# snaps to the nearest week and lists every channel and the total; tab to the plot and
+# use the arrow keys, Home and End for the same.
+diagram_type: area
+stack: stacked
+interactive: true
+title: Weekly signups by channel
+description: The March launch doubled referrals; paid search stayed flat all quarter.
+categories: [2026-01-05, 2026-01-12, 2026-01-19, 2026-01-26, 2026-02-02, 2026-02-09, 2026-02-16, 2026-02-23, 2026-03-02, 2026-03-09, 2026-03-16, 2026-03-23, 2026-03-30]
+series:
+  - name: Organic search
+    values: [420, 435, 428, 450, 462, 470, 481, 477, 512, 548, 561, 570, 584]
+  - name: Referrals
+    values: [180, 176, 190, 188, 201, 197, 210, 214, 298, 402, 418, 409, 421]
+  - name: Paid search
+    values: [240, 238, 245, 236, 241, 239, 244, 240, 243, 238, 242, 246, 241]
+y:
+  title: Signups

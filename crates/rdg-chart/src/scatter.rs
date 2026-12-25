@@ -18,7 +18,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::{Format, exponent};
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Circle, Glyph, Item, Line, Marker, Polyline, Role, Scene, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Circle, Glyph, Item, Line, Marker, Name, Polyline, Role, Scene, Shape, Stroke, with_alpha};
 
 /// A series as drawn: from `series`, or the top-level `points` as one unnamed series.
 struct Series<'a> {
@@ -545,7 +545,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             if let Some((a, z)) = clip(end(t0), end(t1), pw, ph) {
                 let stroke = Stroke { color: fills[si].clone(), width: pt.trend_width, dash: Some(pt.trend_dash.clone()) };
                 let name = if s.name.is_empty() { "trend (least squares)".to_string() } else { format!("{} · trend (least squares)", s.name) };
-                items.push(Item { role: Role::Mark, series: Some(si), name: Some(name), datum: Some(points + si), shape: Shape::Line(Line { x1: a.0, y1: a.1, x2: z.0, y2: z.1, stroke }) });
+                items.push(Item { role: Role::Mark, series: Some(si), name: Some(name.into()), datum: Some(points + si), shape: Shape::Line(Line { x1: a.0, y1: a.1, x2: z.0, y2: z.1, stroke }) });
             }
         }
     }
@@ -573,13 +573,12 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let opacity = if bubbles { pt.bubble_opacity } else { pt.opacity };
     for (i, m) in marks.iter().enumerate() {
         let fill = m.point.color.as_deref().filter(|_| ctx.theme.custom_colors).unwrap_or(&fills[m.series]);
-        let mut name = format!("({}, {})", fmt_x.format(x_of(m.point)), fmt_y.format(m.point.y));
+        let mut value = format!("({}, {})", fmt_x.format(x_of(m.point)), fmt_y.format(m.point.y));
         if let Some(v) = m.point.size {
-            name = format!("{name}, size {}", size_fmt.for_values(&[v]).format(v));
+            value = format!("{value}, size {}", size_fmt.for_values(&[v]).format(v));
         }
-        for prefix in [m.point.label.as_deref(), Some(all[m.series].name)].into_iter().flatten().filter(|s| !s.is_empty()) {
-            name = format!("{prefix}: {name}");
-        }
+        let who = [Some(all[m.series].name), m.point.label.as_deref()].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(": ");
+        let name = Name::new(&who, if who.is_empty() { "" } else { ": " }, &value);
         items.push(Item { role: Role::Mark, series: Some(m.series), name: Some(name), datum: Some(i), shape: mark_shape(slot(m.series), m.dot, with_alpha(fill, opacity), pt.ring, &surface) });
     }
 
@@ -680,7 +679,7 @@ mod tests {
             .iter()
             .filter(|i| i.role == Role::Mark)
             .filter_map(|i| match &i.shape {
-                Shape::Circle(c) => Some((i.name.clone().unwrap_or_default(), c.clone())),
+                Shape::Circle(c) => Some((i.name.as_deref().unwrap_or_default().to_string(), c.clone())),
                 _ => None,
             })
             .collect()

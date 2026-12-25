@@ -24,6 +24,38 @@ pub struct Scene {
     pub tooltips: bool,
     /// What pointing at a mark lights in an interactive SVG (docs section 305).
     pub lights: Lights,
+    /// What the vertical guide of an interactive line or area chart reads (docs section 308).
+    pub guide: Option<Guide>,
+}
+
+/// The data of a line or area chart by x, for a guide that snaps from one x to the next.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Guide {
+    /// The plot area: left, top, width, height.
+    pub plot: (f64, f64, f64, f64),
+    /// Each x some series has a value at, ascending: its px and its label.
+    pub stops: Vec<(f64, String)>,
+    pub series: Vec<GuideSeries>,
+    /// A stacked chart's total at each stop.
+    pub totals: Option<Vec<String>>,
+}
+
+impl Guide {
+    pub(crate) fn translate(&mut self, dx: f64, dy: f64) {
+        (self.plot.0, self.plot.1) = (self.plot.0 + dx, self.plot.1 + dy);
+        self.stops.iter_mut().for_each(|(x, _)| *x += dx);
+        self.series.iter_mut().flat_map(|s| &mut s.values).flatten().for_each(|(y, _)| *y += dy);
+    }
+}
+
+/// One series of a [`Guide`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GuideSeries {
+    pub name: String,
+    pub color: String,
+    /// At each stop, the y px of its line (or band top) and its value as written; `None`
+    /// where it has none.
+    pub values: Vec<Option<(f64, String)>>,
 }
 
 /// What pointing at a mark of an interactive chart lights.
@@ -63,12 +95,53 @@ pub struct Item {
     /// The series a mark, label or legend entry belongs to.
     pub series: Option<usize>,
     /// Human-readable name (a mark's "2025 · Q3", a label's text owner).
-    pub name: Option<String>,
+    pub name: Option<Name>,
     /// Which datum of the chart the item draws, for the interactive SVG: a mark and all
     /// that belongs to it (value label, leader, halo, a card's parts) share one number.
     /// `None` for the frame around the data (titles, axes, grid, legend).
     pub datum: Option<usize>,
     pub shape: Shape,
+}
+
+/// An item's name as one text (`Europe · Q1: 3.1`), which remembers where what it names
+/// ends and its value starts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Name {
+    text: String,
+    who_end: usize,
+    value_start: usize,
+}
+
+impl Name {
+    pub fn new(who: &str, separator: &str, value: &str) -> Self {
+        Name { text: format!("{who}{separator}{value}"), who_end: who.len(), value_start: who.len() + separator.len() }
+    }
+
+    /// What it names, and its value (empty when it has none).
+    pub fn parts(&self) -> (&str, &str) {
+        (&self.text[..self.who_end], &self.text[self.value_start..])
+    }
+}
+
+/// A name without a value.
+impl From<String> for Name {
+    fn from(text: String) -> Self {
+        Name { who_end: text.len(), value_start: text.len(), text }
+    }
+}
+
+impl From<&str> for Name {
+    fn from(text: &str) -> Self {
+        text.to_string().into()
+    }
+}
+
+impl std::ops::Deref for Name {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.text
+    }
 }
 
 impl Item {

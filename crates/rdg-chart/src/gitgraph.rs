@@ -20,7 +20,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::mindmap::tint;
 use crate::scatter::{Dot, dot_shape};
-use crate::scene::{Anchor, Baseline, Card, Circle, Corners, Item, Line, Link, Rect, Role, Scene, Shape, Stroke};
+use crate::scene::{Anchor, Baseline, Card, Circle, Corners, Item, Line, Link, Name, Rect, Role, Scene, Shape, Stroke};
 
 /// How a commit is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -520,7 +520,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     for (i, cm) in h.commits.iter().enumerate() {
         let (x, y) = point(place(i));
         let color = &colors[cm.branch];
-        let name = cm.message.clone().or_else(|| cm.id.clone());
+        let name = cm.message.clone().or_else(|| cm.id.clone()).map(Name::from);
         let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), datum: Some(i), shape });
         match cm.mark {
             Mark::Dot => push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background)),

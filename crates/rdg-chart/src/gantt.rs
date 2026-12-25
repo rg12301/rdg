@@ -16,7 +16,7 @@ use rdg_schema::chart::{ChartPayload, TaskDef};
 use crate::Issue;
 use crate::chrome::{Ctx, Header, assemble};
 use crate::scale::Linear;
-use crate::scene::{Anchor, Arrow, Baseline, Corners, Diamond, Item, Line, Rect, Role, Scene, Shape, Stroke, num, with_alpha};
+use crate::scene::{Anchor, Arrow, Baseline, Corners, Diamond, Item, Line, Name, Rect, Role, Scene, Shape, Stroke, num, with_alpha};
 use crate::time::{self, DAY, HOUR, Unit, WEEK};
 
 const DATE_HINT: &str = "write dates as YYYY-MM-DD or YYYY-MM-DDTHH:MM";
@@ -564,7 +564,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let left = -g.label_gap - column;
 
     let mut items: Vec<Item> = Vec::new();
-    let item = |role, series, name: Option<String>, shape| Item { role, series, name, datum: None, shape };
+    let item = |role, series, name: Option<Name>, shape| Item { role, series, name, datum: None, shape };
     let grid = Stroke { color: c.grid.color.clone(), width: c.grid.width, dash: None };
     let axis_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
 
@@ -646,7 +646,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, milestone: true });
             mark_of.push(items.len());
             let d = Diamond { cx, cy: m, w: bh, h: bh, fill: g.milestone.clone(), stroke: None };
-            items.push(item(Role::Mark, series, Some(format!("{} · {}", t.label, when(t.start))), Shape::Diamond(d)).of(k));
+            items.push(item(Role::Mark, series, Some(Name::new(&t.label, " · ", &when(t.start))), Shape::Diamond(d)).of(k));
             let date = ctx.text(cx + bh / 2.0 + c.value_label.gap, m, &when_short(t.start, iv.unit), Anchor::Start, Baseline::Middle, ax.label_size, false, &ax.label_color);
             date_boxes.push(date.bounds());
             labels.push(item(Role::Label, series, None, date).of(k));
@@ -656,7 +656,8 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let w = x1 - x0;
         let r = radius.min(bh / 2.0).min(w / 2.0);
         geo.push(Geo { x0, x1, mid: m, half: bh / 2.0, milestone: false });
-        let name = format!("{} · {}, {}{}", t.label, when(t.start), duration_text(t.end - t.start), t.progress.map(|pc| format!(", {}% done", num(pc * 100.0))).unwrap_or_default());
+        let span = format!("{}, {}{}", when(t.start), duration_text(t.end - t.start), t.progress.map(|pc| format!(", {}% done", num(pc * 100.0))).unwrap_or_default());
+        let name = Name::new(&t.label, " · ", &span);
         let hatch = ctx.hatch(t.section.unwrap_or(0), fill);
         mark_of.push(items.len());
         let bar_fill = if t.progress.is_some_and(|pc| pc < 1.0) { with_alpha(fill, g.remainder) } else { fill.clone() };

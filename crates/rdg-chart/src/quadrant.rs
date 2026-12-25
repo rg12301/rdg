@@ -15,7 +15,7 @@ use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::scale::{Linear, tick_step, ticks};
 use crate::scatter::{Bounds, Dot, Placement, Wanted, dot_shape, leader, place_labels, x_of};
-use crate::scene::{Anchor, Baseline, Corners, Item, Line, Rect, Role, Scene, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Corners, Item, Line, Name, Rect, Role, Scene, Shape, Stroke, with_alpha};
 
 /// The `[min, max]` of an axis: 0 to 1 unless given.
 fn range(def: &AxisDef) -> (f64, f64) {
@@ -134,7 +134,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let dots: Vec<Dot> = points.iter().map(|q| Dot { cx: xs.map(x_of(q)), cy: ys.map(q.y), r: pt.radius }).collect();
     for (i, (q, &d)) in points.iter().zip(&dots).enumerate() {
         let color = q.color.as_deref().filter(|_| ctx.theme.custom_colors).unwrap_or(fill);
-        let name = format!("{}: ({}, {})", q.label.as_deref().unwrap_or_default(), fx.format(x_of(q)), fy.format(q.y));
+        let name = Name::new(q.label.as_deref().unwrap_or_default(), ": ", &format!("({}, {})", fx.format(x_of(q)), fy.format(q.y)));
         items.push(Item { role: Role::Mark, series: Some(0), name: Some(name), datum: Some(i), shape: dot_shape(d, with_alpha(color, pt.opacity), pt.ring, &surface) });
     }
     let vl = &c.value_label;

@@ -22,7 +22,7 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::mindmap::{rgb, tint};
-use crate::scene::{Anchor, Baseline, Card, Item, Rect, Role, Scene, Shape, Text};
+use crate::scene::{Anchor, Baseline, Card, Item, Name, Rect, Role, Scene, Shape, Text};
 
 /// Most levels a treemap draws.
 const MAX_DEPTH: usize = 3;
@@ -421,7 +421,7 @@ impl Draw<'_, '_> {
             self.unnamed.push(c.slot);
         }
         let card = Card { x: b.x0, y: b.y0, w: b.w(), h: tm.header, fill: Some(fill), radius: 0.0, underline: None, lines };
-        let name = format!("{}: {}", c.path, (self.value_text)(c.value));
+        let name = Name::new(&c.path, ": ", &(self.value_text)(c.value));
         self.items.push(Item { role: Role::Mark, series: Some(c.slot), name: Some(name), datum: Some(self.items.len()), shape: Shape::Card(card) });
         let below = Bounds { y0: b.y0 + tm.header + tm.gap, ..b };
         self.cells(&c.children, below, depth + 1);
@@ -453,7 +453,7 @@ impl Draw<'_, '_> {
                 self.unnamed.push(c.slot);
             }
         }
-        let name = Some(format!("{}: {value}", c.path));
+        let name = Some(Name::new(&c.path, ": ", &value));
         // The item's place names the cell: a chip takes the number of the rectangle under it.
         let datum = Some(self.items.len());
         let item = |role, shape| Item { role, series: Some(c.slot), name: name.clone(), datum, shape };
@@ -602,7 +602,7 @@ items:
             .filter(|i| i.role == Role::Mark)
             .map(|i| {
                 let (x0, y0, x1, y1) = i.shape.bounds();
-                (i.name.clone().unwrap(), Bounds { x0, y0, x1, y1 })
+                (i.name.as_ref().unwrap().to_string(), Bounds { x0, y0, x1, y1 })
             })
             .collect();
         assert_eq!(boxes.len(), 2 + 6, "two headers, six leaves");

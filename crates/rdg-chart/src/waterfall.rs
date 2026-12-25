@@ -16,7 +16,7 @@ use crate::axis::ValueAxis;
 use crate::bar::zero_axis_issues;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::scale::Band;
-use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Line, Rect, Role, Scene, Shape, Side, Stroke};
+use crate::scene::{Anchor, BASELINE, Baseline, Corners, Item, Line, Name, Rect, Role, Scene, Shape, Side, Stroke};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -199,7 +199,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             let corners = Corners::data_end(r, if up { Side::Top } else { Side::Bottom });
             let color = fill(s.kind).clone();
             let rect = Rect { x: band.at(i), y: top, w: band.bandwidth, h, hatch: ctx.hatch(s.kind.slot(), &color), fill: color, corners };
-            let name = format!("{}: {}", s.label, signed(s));
+            let name = Name::new(&s.label, ": ", &signed(s));
             items.push(Item { role: Role::Mark, series: Some(s.kind.slot()), name: Some(name), datum: Some(i), shape: Shape::Rect(rect) });
         }
         if i + 1 < n {

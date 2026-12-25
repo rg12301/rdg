@@ -6460,7 +6460,8 @@ now takes the same `interactive:` field and `--interactive` flag as a diagram. O
 default) the SVG is byte for byte as before, and the .drawio is the same either way.
 
 **What means something.** `highlight` writes the structure, a style and a script.
-`tooltips` adds nothing yet: a chart's named marks have always had a `<title>`, on or off.
+`tooltips` draws the readout of section 308 (a chart's named marks have always had a
+`<title>`, on or off).
 `interactive: true` is both. `steps` and `flow` play a diagram's arrows, so writing either
 out on a chart is a warning (`interactive.steps`, `interactive.flow`); `true` and
 `--interactive` are not.
@@ -6506,6 +6507,10 @@ drawn wins over a neighbour's margin, but over the translucent fills of an area 
 chart, which would swallow them. Neither they nor the copies set `pointer-events` (the
 flicker of section 300).
 
+**Lines between marks.** A waterfall's connectors and a journey's track are no datum of the
+reader's: their group is `rdg-tie`, which fades with the rest and has no hit shape, so
+touching one does not put the whole chart out for a line.
+
 **Keyboard and names.** Each datum's first group has `role="graphics-symbol"` and its mark's
 name, a legend row `role="button"`; both take tab focus. With more than 60 named data
 tabbing would not end, so then only the legend rows and the first mark of each series take it.
@@ -6521,8 +6526,8 @@ diagram gets is byte for byte the one it had.
 **Measured** in Chrome with the pointer resting 2 s on a mark: 2 writes of the root's
 class, one clearing and one setting `rdg-focus`, on bar, line, pie, scatter, radar, kanban,
 treemap, gantt, sankey, git graph and heatmap. Style and script are 4.4 KB; on minus off,
-`interactive_bar_revenue` (12 bars) is +7,420 bytes and `interactive_line_latency` (4 lines,
-32 points) +9,906.
+`interactive_bar_revenue` (12 bars) is +7,447 bytes and `interactive_line_latency` (4 lines,
+32 points) +9,933.
 
 Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `a_chart_lights_series_only_where_it_draws_two`,
@@ -6534,6 +6539,7 @@ Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `an_interactive_charts_own_ids_carry_its_root_id`,
 `past_sixty_marks_tabbing_visits_one_mark_per_series`,
 `a_trees_merged_connectors_name_every_datum_they_draw`,
+`a_line_between_marks_fades_but_does_not_answer_the_pointer`,
 `no_copy_or_hit_shape_of_a_chart_sets_pointer_events` (rdg-render-svg). Examples:
 `interactive_bar_revenue`, `interactive_line_latency`.
 
@@ -6576,9 +6582,9 @@ stretch starts there.
 
 **Measured** in Chrome: 2 writes of the root's class with the pointer resting 2 s on a
 connector. Style and script are 6.0 KB against 4.4 KB in a chart without links, which does
-not get the walk. On minus off: `interactive_sankey_water_use` +9,882 bytes,
-`interactive_gantt_store_opening` +9,731, `tree_engineering_org` +10,281,
-`mindmap_launch_plan` +11,294, `gitgraph_release_flow` +10,534.
+not get the walk. On minus off: `interactive_sankey_water_use` +9,909 bytes,
+`interactive_gantt_store_opening` +9,758, `tree_engineering_org` +10,308,
+`mindmap_launch_plan` +11,321, `gitgraph_release_flow` +10,561.
 
 Tests: `a_kind_that_joins_its_marks_lights_along_the_joins` (rdg-chart);
 `every_link_of_a_flow_chart_names_the_marks_it_joins`,
@@ -6609,9 +6615,66 @@ has `data-row` and `data-col`, a row's label only the first, a column's only the
 
 **Measured** in Chrome: 2 writes of the root's class with the pointer resting 2 s on a cell,
 and no point of the matrix without a cell under it. Style and script are 5.1 KB. On minus
-off: `interactive_heatmap_library_visits` (49 cells) +13,323 bytes, `heatmap_latency_change`
-(35) +11,638, `heatmap_deploys_by_hour` (56) +14,347.
+off: `interactive_heatmap_library_visits` (49 cells) +13,350 bytes, `heatmap_latency_change`
+(35) +11,665, `heatmap_deploys_by_hour` (56) +14,374.
 
 Tests: `the_data_are_the_cells_then_the_row_and_column_labels` (rdg-chart);
 `a_heatmaps_cells_and_labels_name_their_row_and_column` (rdg-render-svg). Example:
 `interactive_heatmap_library_visits`.
+
+## 308. A chart says its values where the reader points (2026-12-25)
+
+A mark's value was in its `<title>`: the browser shows it after a second, in its own font,
+as one line in which the value is the last word, and never to the keyboard or a finger.
+With `tooltips` (part of `interactive: true`, and working without `highlight`) the script
+draws it at once, in the theme.
+
+**The panel.** Pointing at a named mark, its label or its hit shape shows the value, bold,
+and under it the name, muted, with the mark's own swatch (hatch included) where the chart
+tells two series apart. Keyboard focus shows it by the mark's box; a tap shows it and a tap
+elsewhere hides it, as Esc does. A mark without a name (a connector, a tree's card, which
+says all it knows) shows none, and a chart with no named mark gets neither structure nor
+script. The script takes the `<title>`s out, so there is one tooltip, not two; without the
+script they stay.
+
+**Where it stands.** Above, right, left or below the pointer, the first place inside the
+picture that covers none of the mark, sampled on the mark's real shape and not its box, up
+to 96 px away. A mark too large to clear keeps the panel beside the pointer. The panel is
+drawn in the SVG, so a chart scaled down scales it up again (at most 4 times, and never
+larger than the picture), and it takes no pointer.
+
+**Name and value apart.** `Item::name` is a `Name`: the one text of the `<title>` with the
+place where the value starts, so `data-name` and `data-value` are written apart and a label
+with ": " in it is not cut. A journey step's card has its name only; it takes the value of
+the step's dot.
+
+**The guide of a line or area chart.** Aiming at a 3 px dot to read a line is work, and the
+question is mostly "what were they all that month?". So there, anywhere in the plot, a
+vertical hairline snaps to the nearest x, with a dot on each series, and the panel lists the
+x and every series' value, top to bottom as drawn at that x. A stacked area adds the total;
+a percent stack shows the shares. A gap is left out, also in a stack, which draws it as 0
+(the total counts it as 0). Values are written as the marks' names write them, and a date in
+full as the axis names it (`Feb 9, 2026`). Over empty plot nothing fades; pointing at a line
+lights its series as before and marks its row.
+
+`Scene::guide` holds this, set by line.rs in the scene's px, and one attribute, `data-guide`,
+writes it. The script's transparent plot rectangle lies under every mark, so pointing at the
+marks works as before. It is one tab stop, a slider: Left and Right move, Home and End jump,
+Esc hides, and `aria-valuetext` reads the whole list. The dots then need no tab stops of
+their own: tabbing stops at the plot and once per series, where the arrows work too.
+
+**Measured** in Chrome with the pointer resting 2 s on a line: 2 writes of the root's class,
+as in section 305. Over every mark of the 34 bundled charts with a readout, in light and
+mono-dark, and with tooltips alone, no panel left the picture, covered its mark or took
+over 2 ms. On top of highlight a readout costs 4.4 to 7.7 KB: `interactive_bar_revenue`
++4,956 bytes, `interactive_line_latency` +5,647 (the guide's script is longer),
+`interactive_area_signups` +6,319. Alone, 5.4 to 16.7 KB.
+
+Tests: `a_marks_name_knows_where_its_value_starts`,
+`the_guide_reads_each_series_at_every_x_where_it_is_drawn`,
+`the_guide_of_a_stack_totals_values_and_of_a_percent_stack_shows_shares` (rdg-chart);
+`tooltips_alone_write_each_marks_name_and_value_and_no_highlight`,
+`a_journey_steps_card_reads_the_score_of_its_dot`,
+`a_line_chart_carries_its_values_by_x_for_the_guide`,
+`the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
+`interactive_line_latency`, `interactive_area_signups`.

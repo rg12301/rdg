@@ -277,6 +277,23 @@ mod tests {
     }
 
     #[test]
+    fn a_marks_name_knows_where_its_value_starts() {
+        let cases = [
+            ("diagram_type: pie\nslices: [{label: \"a: b\", value: 1}, {label: c, value: 3}]\n", "a: b", "1 (25%)"),
+            ("diagram_type: bar\ncategories: [\"9: 30\"]\nseries: [{name: x, values: [2]}, {name: y, values: [4]}]\n", "y · 9: 30", "4"),
+            ("diagram_type: gantt\ntasks: [{label: Go, start: 2026-03-02, end: 2026-03-09, progress: 50}]\n", "Go", "Mar 2, 2026, 7d, 50% done"),
+            ("diagram_type: heatmap\nrows: [r, s]\ncolumns: [c]\nvalues: [[1], [null]]\n", "s · c", "no data"),
+            ("diagram_type: scatter\nseries: [{name: s, points: [{x: 1, y: 2, label: p}, {x: 3, y: 4}]}]\n", "s: p", "(1, 2)"),
+            ("diagram_type: kanban\ncolumns: [{name: A, cards: [{label: Fix it}]}]\n", "Fix it", ""),
+        ];
+        for (yaml, who, value) in cases {
+            let scene = layout(&ChartPayload::from_yaml(yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+            let names: Vec<(&str, &str)> = scene.items.iter().filter_map(|it| it.name.as_ref()).map(|n| n.parts()).collect();
+            assert!(names.contains(&(who, value)), "{names:?}");
+        }
+    }
+
+    #[test]
     fn every_mark_of_every_example_has_a_datum_and_its_labels_share_it() {
         let mut kinds = Vec::new();
         for dir in std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")).unwrap() {
@@ -355,7 +372,7 @@ mod tests {
         let Lights::Flow(joins) = &s.lights else { panic!("{:?}", s.lights) };
         let name = |d: usize| {
             let it = s.items.iter().find(|it| it.role == Role::Mark && it.datum == Some(d)).unwrap();
-            let text = if let Shape::Card(c) = &it.shape { c.lines[0].text.clone() } else { it.name.clone().unwrap() };
+            let text = if let Shape::Card(c) = &it.shape { c.lines[0].text.clone() } else { it.name.as_deref().unwrap().to_string() };
             text.split([':', ' ']).next().unwrap().to_string()
         };
         let mut drawn: Vec<usize> = joins.iter().map(|j| j.link).collect();

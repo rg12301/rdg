@@ -534,7 +534,7 @@ mod tests {
             ],
             notes: Vec::new(),
             tooltips: false,
-            lights: Lights::Datum,
+            lights: Lights::Datum, guide: None,
         };
         let x = render_chart_drawio(&scene).unwrap();
         assert!(x.contains(r#"<mxCell id="1" parent="0"/>"#));
@@ -551,7 +551,7 @@ mod tests {
         let hatch = |kind| Some(Hatch { kind, color: "#555555".into(), spacing: 6.0, width: 1.25 });
         let rect = |x: f64, hatch| Item { role: Role::Mark, series: Some(1), name: None, datum: None, shape: Shape::Rect(Rect { x, y: 0.0, w: 20.0, h: 20.0, fill: "#cccccc".into(), corners: Corners::default(), hatch }) };
         let items = vec![rect(0.0, hatch(HatchKind::Forward)), rect(30.0, hatch(HatchKind::Back)), rect(60.0, hatch(HatchKind::Cross)), rect(90.0, None)];
-        let x = render_chart_drawio(&Scene { width: 120.0, height: 20.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 120.0, height: 20.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
         assert!(x.contains(r##"id="chart-1" value="" style="rounded=0;fillColor=#cccccc;"##), "{x}");
         assert!(x.contains(r##"id="chart-1-hatch" value="" style="rounded=0;fillColor=#555555;fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=-45;"##), "{x}");
         assert!(x.contains(r#"id="chart-2-hatch""#) && x.contains("fillStyle=hatch;hachureGap=6;fillWeight=1.25;hachureAngle=45;"), "135° turns the other way");
@@ -636,7 +636,7 @@ mod tests {
     #[test]
     fn a_named_mark_carries_its_name_as_a_tooltip_when_the_scene_asks() {
         let cell = Item { role: Role::Mark, series: Some(0), name: Some("Network › NAT gateway: 6".into()), datum: None, shape: Shape::Rect(Rect { x: 0.0, y: 0.0, w: 4.0, h: 4.0, fill: "#257de0".into(), corners: Corners::default(), hatch: None }) };
-        let scene = |tooltips| Scene { width: 10.0, height: 10.0, background: "#fff".into(), font_family: "Inter".into(), items: vec![cell.clone()], notes: Vec::new(), tooltips, lights: Lights::Datum };
+        let scene = |tooltips| Scene { width: 10.0, height: 10.0, background: "#fff".into(), font_family: "Inter".into(), items: vec![cell.clone()], notes: Vec::new(), tooltips, lights: Lights::Datum, guide: None };
         let x = render_chart_drawio(&scene(true)).unwrap();
         assert!(x.contains(r#"<UserObject id="chart-1" label="" tooltip="Network › NAT gateway: 6">"#), "{x}");
         assert!(x.contains(r#"<mxCell style="rounded=0;"#) && x.rsplit("</mxCell>").next().is_some_and(|t| t.trim_start().starts_with("</UserObject>")), "{x}");
@@ -650,7 +650,7 @@ mod tests {
         let arrow = Arrow { points: vec![(40.0, 5.0), (68.0, 5.0), (68.0, 30.0)], stroke, head: 5.0, from: Some(0), to: Some(1) };
         let diamond = Diamond { cx: 120.0, cy: 55.0, w: 10.0, h: 10.0, fill: "#111".into(), stroke: None };
         let items = vec![bar(0.0, 0.0), bar(60.0, 30.0), Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Arrow(arrow) }, Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Diamond(diamond) }];
-        let x = render_chart_drawio(&Scene { width: 200.0, height: 100.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 100.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
         assert!(x.contains(r#"id="chart-3" value="" style="edgeStyle=orthogonalEdgeStyle;"#), "{x}");
         assert!(x.contains("endArrow=block;endFill=1;endSize=5;"));
         assert!(x.contains("exitX=1;exitY=0.5;") && x.contains("entryX=0.2;entryY=0;"), "{x}");
@@ -666,7 +666,7 @@ mod tests {
         let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
         let elbow = Arrow { points: vec![(50.0, 40.0), (50.0, 80.0)], stroke, head: 0.0, from: Some(1), to: Some(2) };
         let items = vec![Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Arrow(elbow) }, Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Card(card(0.0)) }, Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Card(card(80.0)) }];
-        let x = render_chart_drawio(&Scene { width: 100.0, height: 120.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 100.0, height: 120.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
         assert!(x.contains("startArrow=none;endArrow=none;strokeColor=#9aa3b2;"), "{x}");
         assert!(x.contains(r#"source="chart-2" target="chart-3""#), "{x}");
         // The cell takes the label's style; the detail line its own size, colour and weight.
@@ -681,7 +681,7 @@ mod tests {
         let ring = Wedge { inner: 30.0, start: 0.52747, end: 1.0, ..wedge.clone() };
         let full = Wedge { start: 0.0, end: 1.0, ..ring.clone() };
         let items = [wedge, ring, full].map(|w| Item { role: Role::Mark, series: Some(0), name: None, datum: None, shape: Shape::Wedge(w) }).to_vec();
-        let x = render_chart_drawio(&Scene { width: 200.0, height: 200.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 200.0, height: 200.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
         assert!(x.contains(r##"style="shape=mxgraph.basic.pie;startAngle=0;endAngle=0.5275;html=1;fillColor=#257de0;strokeColor=#ffffff;strokeWidth=2;""##), "{x}");
         assert!(x.contains("shape=mxgraph.basic.partConcEllipse;startAngle=0.5275;endAngle=1;arcWidth=0.4;"));
         assert!(x.contains("shape=mxgraph.basic.donut;dx=20;"));
@@ -699,7 +699,7 @@ mod tests {
             item(Shape::Frame(Frame { card: card(30.0, 70.0, 180.0, 40.0, "Fix login"), header: 0.0, members: vec![2] })),
             item(Shape::Rect(bar)),
         ];
-        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: false, lights: Lights::Datum, guide: None }).unwrap();
         assert!(x.contains(r##"id="chart-1" value="To do" style="swimlane;startSize=40;swimlaneLine=0;swimlaneFillColor=#eceff3;container=1;collapsible=0;"##), "{x}");
         assert!(x.contains(r##"id="chart-2" value="Fix login" style="container=1;collapsible=0;rounded=1;"##), "{x}");
         // Each child sits in its parent's frame, at its offset from the parent's corner.
@@ -717,7 +717,7 @@ mod tests {
             Item { role: Role::Mark, series: None, name: None, datum: None, shape: Shape::Frame(Frame { card: lane, header: 40.0, members: vec![1] }) },
             Item { role: Role::Mark, series: Some(0), name: Some("Fix login".into()), datum: None, shape: Shape::Rect(bar) },
         ];
-        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: true, lights: Lights::Datum }).unwrap();
+        let x = render_chart_drawio(&Scene { width: 240.0, height: 340.0, background: "#fff".into(), font_family: "Inter".into(), items, notes: Vec::new(), tooltips: true, lights: Lights::Datum, guide: None }).unwrap();
         let flat: String = x.split_whitespace().collect::<Vec<_>>().join(" ");
         // The tooltip goes on the UserObject; the parent and the frame-relative geometry on its mxCell.
         assert!(flat.contains(r#"<UserObject id="chart-2" label="" tooltip="Fix login"> <mxCell style="rounded=0;"#), "{x}");
