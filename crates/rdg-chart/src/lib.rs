@@ -37,7 +37,7 @@ use rdg_render_core::theme::Theme;
 use rdg_schema::chart::{AxisDef, ChartKind, ChartPayload};
 
 pub use scene::Scene;
-use scene::{Lights, Role};
+use scene::{Join, Lights, Role, Shape};
 
 /// A problem with a chart payload, at a YAML path (`series[1].values`).
 #[derive(Debug, Clone, PartialEq)]
@@ -234,16 +234,36 @@ pub fn layout(payload: &ChartPayload, theme: &Theme) -> anyhow::Result<Scene> {
 
 /// What pointing at a mark lights: its series where the kind draws series and this chart
 /// has at least two of them, else its own datum. One line's or outline's dots are never
-/// apart from it, so those kinds light the series even when it is the only one.
+/// apart from it, so those kinds light the series even when it is the only one. A kind
+/// that joins its marks lights along the joins.
 fn lights(kind: ChartKind, scene: &Scene) -> Lights {
     let by_series = match kind {
         ChartKind::Line | ChartKind::Area | ChartKind::Radar => return Lights::Series,
+        ChartKind::Mindmap | ChartKind::Tree | ChartKind::Gantt | ChartKind::Gitgraph => return Lights::Flow(joins(kind, scene)),
         ChartKind::Bar | ChartKind::Pie | ChartKind::Donut | ChartKind::Scatter | ChartKind::Timeline | ChartKind::Treemap | ChartKind::Venn => true,
-        ChartKind::Mindmap | ChartKind::Gantt | ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Quadrant | ChartKind::Tree | ChartKind::Gitgraph | ChartKind::Histogram | ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Kanban | ChartKind::Journey => false,
+        ChartKind::Sankey | ChartKind::Heatmap | ChartKind::Quadrant | ChartKind::Histogram | ChartKind::Waterfall | ChartKind::Funnel | ChartKind::Kanban | ChartKind::Journey => false,
     };
     let mut series = scene.items.iter().filter(|it| it.role == Role::Mark).filter_map(|it| it.series);
     let first = series.next();
     if by_series && series.any(|s| Some(s) != first) { Lights::Series } else { Lights::Datum }
+}
+
+/// The scene's links and arrows with the data they join.
+fn joins(kind: ChartKind, scene: &Scene) -> Vec<Join> {
+    let datum = |item: Option<usize>| item.and_then(|i| scene.items[i].datum);
+    scene
+        .items
+        .iter()
+        .filter_map(|it| {
+            let (from, to) = match &it.shape {
+                Shape::Link(l) => (Some(l.from), Some(l.to)),
+                Shape::Arrow(a) => (a.from, a.to),
+                _ => return None,
+            };
+            // Only a cherry-pick's line is on no branch.
+            Some(Join { link: it.datum?, from: datum(from)?, to: datum(to)?, aside: kind == ChartKind::Gitgraph && it.series.is_none() })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -278,9 +298,12 @@ mod tests {
                             // A Venn region has a label and no mark of its own.
                             Some(_) if kind == ChartKind::Venn && it.series.is_none() => {}
                             Some(d) => assert!(marks.iter().any(|m| m.datum == Some(d) && (m.series == it.series || kind == ChartKind::Histogram || kind == ChartKind::Funnel)), "{dir:?}: {it:?}"),
-                            // The frame's words: a donut's total, a quadrant's name, a column's count.
-                            None => assert!(matches!(kind, ChartKind::Donut | ChartKind::Quadrant | ChartKind::Kanban), "{dir:?}: {it:?}"),
+                            // The frame's words: a donut's total, a quadrant's name, a column's
+                            // count; and a branch's label, which is its series'.
+                            None => assert!(matches!(kind, ChartKind::Donut | ChartKind::Quadrant | ChartKind::Kanban) || (kind == ChartKind::Gitgraph && it.series.is_some()), "{dir:?}: {it:?}"),
                         },
+                        // A gantt's row label is its task's.
+                        Role::Axis if it.datum.is_some() => assert!(kind == ChartKind::Gantt && marks.iter().any(|m| m.datum == it.datum), "{dir:?}: {it:?}"),
                         Role::Title | Role::Description | Role::Rule | Role::Axis | Role::Grid | Role::Legend => assert_eq!(it.datum, None, "{dir:?}: {it:?}"),
                     }
                 }
@@ -322,6 +345,37 @@ mod tests {
         let of = |role: Role| s.items.iter().filter(|it| it.role == role).filter_map(|it| it.series).max();
         assert_eq!((of(Role::Mark), of(Role::Label)), (Some(8), Some(8)));
         assert_eq!(of(Role::Legend), Some(8));
+    }
+
+    /// The links a chart's flow follows, as "from > to" by the names of the marks they join,
+    /// one that is no step of it in brackets.
+    fn flow(yaml: &str) -> Vec<String> {
+        let s = scene(yaml);
+        let Lights::Flow(joins) = &s.lights else { panic!("{:?}", s.lights) };
+        let name = |d: usize| {
+            let it = s.items.iter().find(|it| it.role == Role::Mark && it.datum == Some(d)).unwrap();
+            let text = if let Shape::Card(c) = &it.shape { c.lines[0].text.clone() } else { it.name.clone().unwrap() };
+            text.split([':', ' ']).next().unwrap().to_string()
+        };
+        let mut drawn: Vec<usize> = joins.iter().map(|j| j.link).collect();
+        drawn.sort_unstable();
+        drawn.dedup();
+        assert_eq!(drawn.len(), joins.len(), "a datum per link");
+        assert!(joins.iter().all(|j| s.items.iter().any(|it| it.role == Role::Mark && it.datum == Some(j.link))));
+        joins.iter().map(|j| if j.aside { format!("({} > {})", name(j.from), name(j.to)) } else { format!("{} > {}", name(j.from), name(j.to)) }).collect()
+    }
+
+    #[test]
+    fn a_kind_that_joins_its_marks_lights_along_the_joins() {
+        let sankey = flow("diagram_type: sankey\nlinks: [{from: a, to: b, value: 3}, {from: b, to: c, value: 1}, {from: b, to: d, value: 2}]\n");
+        assert_eq!(sankey, ["a > b", "b > c", "b > d"]);
+        for kind in ["tree", "mindmap"] {
+            assert_eq!(flow(&format!("diagram_type: {kind}\nroot: {{label: a, children: [{{label: b, children: [c]}}, d]}}\n")), ["a > b", "b > c", "a > d"]);
+        }
+        let gantt = flow("diagram_type: gantt\ntasks: [{label: a, id: a, start: 2026-01-01, duration: 2d}, {label: b, id: b, after: a, duration: 1d}, {label: c, after: [a, b], duration: 1d}]\n");
+        assert_eq!(gantt, ["a > b", "a > c", "b > c"]);
+        let git = flow("diagram_type: gitgraph\ncommits: [{branch: main, message: m0}, {branch: fix, message: f1}, {branch: main, message: m1}, {cherry_pick: f1, message: p}, {merge: fix, into: main, message: x}]\n".replace("message: f1", "id: f1, message: f1").as_str());
+        assert!(git.contains(&"(f1 > p)".to_string()) && ["m0 > f1", "m0 > m1", "m1 > p", "p > x", "f1 > x"].iter().all(|j| git.contains(&(*j).to_string())), "{git:?}");
     }
 
     #[test]

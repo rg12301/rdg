@@ -21,7 +21,7 @@ use crate::chrome::{Ctx, Header, assemble};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::mindmap::{graphic_ink, rgb, tint};
-use crate::scene::{Anchor, Baseline, Corners, Hatch, Hatched, Item, Path, Rect, Role, Scene, Seg, Shape, Stroke, with_alpha};
+use crate::scene::{Anchor, Baseline, Corners, Hatch, Hatched, Item, Join, Lights, Path, Rect, Role, Scene, Seg, Shape, Stroke, with_alpha};
 
 /// d3-sankey's relaxation rounds.
 const ITERATIONS: usize = 6;
@@ -679,7 +679,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     // its end node's hatch, in lines that clear 3:1 on its tint, and an outline that
     // clears 3:1 on the surface, which a light tint does not.
     let band_hatch = |l: &Link| band_end(l).and_then(|e| hatches[e].clone());
+    let mut joins = Vec::new();
     for (b, l) in s.links.iter().filter(|l| l.width > 0.0).enumerate() {
+        joins.push(Join { link: s.nodes.len() + b, from: l.source, to: l.target, aside: false });
         let (end, fill) = (band_end(l), band_fill(l));
         let (sx, tx) = (x0(l.source) + dx, x0(l.target));
         let mx = (sx + tx) / 2.0;
@@ -740,7 +742,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     let header = Header { title: p.title.as_deref(), description: p.description.as_deref(), legend: Vec::new() };
-    assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), note.into_iter().collect())
+    Scene { lights: Lights::Flow(joins), ..assemble(ctx, items, &header, canvas.and_then(|c| c.margin), canvas.and_then(|c| c.background.as_deref()), note.into_iter().collect()) }
 }
 
 #[cfg(test)]

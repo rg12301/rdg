@@ -8,6 +8,7 @@ use anyhow::Result;
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
 use quick_xml::events::{BytesText, Event};
 
+use rdg_chart::scene::Lights;
 use rdg_graph::CompiledGraph;
 use rdg_render_core::theme::Theme;
 use rdg_render_core::typography::parse_inline_spans;
@@ -138,11 +139,15 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     Ok(())
 }
 
-/// The style and script of an interactive chart's highlight (docs section 305), scoped by
-/// the root id as the graph kinds' are.
-pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme) -> Result<()> {
-    let css = format!("{}{RAISE}", CHART_STYLE.replace("%%", &theme.text.primary));
-    let js = format!("{OPEN}{}{CLOSE}", CHART_SCRIPT.concat());
+/// The style and script of an interactive chart's highlight (docs sections 305 and 306),
+/// scoped by the root id as the graph kinds' are.
+pub(crate) fn write_chart_effects(w: &mut W, root: &str, theme: &Theme, lights: &Lights) -> Result<()> {
+    let (style, setup, pick) = match lights {
+        Lights::Series | Lights::Sets(_) | Lights::Datum => ("", String::new(), CHART_PICK.to_string()),
+        Lights::Flow(_) => (FLOW_CHART_STYLE, FLOW_SETUP.concat(), FLOW_PICK.concat()),
+    };
+    let css = format!("{}{style}{RAISE}", CHART_STYLE.replace("%%", &theme.text.primary));
+    let js = [OPEN, &CHART_SETUP.concat(), &setup, SHOW, CHART_ITEM, &pick, &CHART_LIGHT.concat(), CLOSE].concat();
     let effects = format!("<style>{css}</style><script><![CDATA[{js}]]></script>").replace("@@", root);
     w.write_event(Event::Text(BytesText::from_escaped(effects)))?;
     Ok(())
@@ -213,21 +218,12 @@ document.readyState=='loading'?document.addEventListener('DOMContentLoaded',go):
 // moving over an arrow's stroke, label and badge, or a node's parts, rebuilds nothing.
 // A note lights with a participant it is over when that is the thing pointed at, or with
 // the message it follows; legend rows light with what they describe.
-// Holding a node (or Shift+Enter) pins its entire flow: `walk` over `L`, the arrows as
-// [key, from, to], gives the nodes and arrows that lead to `s` and that it leads to. A
-// depth-first walk marks the arrows that close a loop (`b`); up skips them, down shows
-// them but does not walk on from a node of the way up, so a retry does not pull in its
-// other branches.
+// Holding a node (or Shift+Enter) pins its entire flow (`walk`).
 // Arrows, lifelines and legend rows get invisible hit shapes here (no bytes in the file;
 // painted by attributes, which `<use>` copies keep, not by the style), and `<use>` copies
 // in a top layer raise what is lit, in paint order, over anything dimmed that covers it.
 const SCRIPT: &[&str] = &["var N=Object.create(null),E={},", STATE, "\
-K=x=>{if(!x)return null;var d=x.dataset;return d.edges||d.edge||(d.id?'n '+d.id:[d.group,d.category,d.style].join('|'))},\
-walk=(s,L)=>{var b=new Set(),t={},u=new Set([s]),d=new Set(),e=new Set(),\
-dfs=n=>{t['$'+n]=1;L.forEach(a=>{if(a[1]==n){var m=t['$'+a[2]];if(m==1)b.add(a[0]);else if(!m)dfs(a[2])}});t['$'+n]=2},\
-up=n=>L.forEach(a=>{if(a[2]==n&&!b.has(a[0])){e.add(a[0]);if(!u.has(a[1])){u.add(a[1]);up(a[1])}}}),\
-down=n=>L.forEach(a=>{if(a[1]==n){e.add(a[0]);if(!u.has(a[2])&&!d.has(a[2])){d.add(a[2]);down(a[2])}}});\
-L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+a[1]])dfs(a[1])});up(s);down(s);return[[...u,...d],[...e]]};\
+K=x=>{if(!x)return null;var d=x.dataset;return d.edges||d.edge||(d.id?'n '+d.id:[d.group,d.category,d.style].join('|'))},", WALK, ";\
 R.classList.add('rdg-js');\
 A('.rdg-node').forEach(n=>{(N[n.dataset.id]=N[n.dataset.id]||[]).push(n)});\
 A('.rdg-edge').forEach(g=>{E[g.dataset.edge]=g;Array.from(g.querySelectorAll('path')).forEach(p=>{var h=mk(g,'path',{d:p.getAttribute('d'),class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12});if(p.dataset.edges)h.dataset.edges=p.dataset.edges})});\
@@ -240,6 +236,17 @@ else{ids(d.edges||d.edge).forEach(end);said=es}\
 R.classList.add('rdg-focus');\
 [es.map(e=>E[e]),A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges)&&es.indexOf(p.parentNode.dataset.edge)<0),A('.rdg-dot').filter(d=>has(d.dataset.edges)),[].concat(...ns.map(n=>N[n]||[])),A('.rdg-note').filter(x=>said.indexOf(x.dataset.after)>=0||ids(x.dataset.over).indexOf(over)>=0),A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge))].forEach(l=>l.forEach(x=>{if(x&&up.indexOf(x)<0)up.push(x)}));\
 lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});", LIFT, "[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title", EVENTS];
+
+// `walk` over `L`, arrows as [key, from, to], gives the nodes and the arrows that lead to `s`
+// and that it leads to; the graph and the chart script share it. A depth-first walk marks
+// the arrows that close a loop (`b`); up skips them, down shows them but does not walk on
+// from a node of the way up, so a retry does not pull in its other branches.
+const WALK: &str = "\
+walk=(s,L)=>{var b=new Set(),t={},u=new Set([s]),d=new Set(),e=new Set(),\
+dfs=n=>{t['$'+n]=1;L.forEach(a=>{if(a[1]==n){var m=t['$'+a[2]];if(m==1)b.add(a[0]);else if(!m)dfs(a[2])}});t['$'+n]=2},\
+up=n=>L.forEach(a=>{if(a[2]==n&&!b.has(a[0])){e.add(a[0]);if(!u.has(a[1])){u.add(a[1]);up(a[1])}}}),\
+down=n=>L.forEach(a=>{if(a[1]==n){e.add(a[0]);if(!u.has(a[2])&&!d.has(a[2])){d.add(a[2]);down(a[2])}}});\
+L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+a[1]])dfs(a[1])});up(s);down(s);return[[...u,...d],[...e]]}";
 
 // The parts the graph and the chart highlight share: the state (`T` the layer of raised
 // copies, `C` the key shown, `P` the key pinned, `H` the key hovered, `on` what is lit);
@@ -279,24 +286,51 @@ const CHART_STYLE: &str = "\
 
 // `M` is every group of marks and labels. An item's key is its series (`s2`) where the
 // chart lights series (`L`), and always for a legend row, else its data (`d7`); what
-// shares any of them is lit, and the legend rows of the series lit (`se`). Frame items drawn over the marks (`.rdg-over`: a baseline, the today
-// line) are raised with them, so a raised bar does not cover its axis.
+// shares any of them is lit, and the legend rows of the series lit (`se`). Frame items drawn
+// over the marks (`.rdg-over`: a baseline, the today line) are raised with them, so a raised
+// bar does not cover its axis.
 // Thin marks get invisible hit shapes in a layer of their own, under the marks, so what is
 // drawn always wins over a neighbour's margin, but over the translucent fills of an area
-// or radar chart, which would swallow them.
-const CHART_SCRIPT: &[&str] = &["var L=R.dataset.lights=='series',", STATE, "\
+// or radar chart, which would swallow them. A Sankey band's edge needs none: it is filled.
+const CHART_SETUP: &[&str] = &["var L=R.dataset.lights=='series',", STATE, "\
 M=A('.rdg-mark,.rdg-label'),any=(a,b)=>ids(a).some(i=>b.indexOf(i)>=0),K=x=>{if(!x)return null;var d=x.dataset;return d.series&&(L||!d.datum)?'s'+d.series:'d'+d.datum},\
 F=A('.rdg-mark path[fill-opacity]').pop(),Z=mk(R,'g',{class:'rdg-hits'});\
 R.classList.add('rdg-js');\
 R.insertBefore(Z,F?F.closest('.rdg-mark').nextSibling:M[0]);\
-M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};\
-h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));\
-", SHOW, "var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),se=ids(d.series),up=M.filter(x=>s?any(x.dataset.series,se):any(x.dataset.datum,ds));\
+M.forEach(g=>g.querySelectorAll('line,polyline,polygon,circle,path[fill=none],.rdg-mark:not([data-to]) path[fill-opacity][stroke]').forEach(s=>{if(s.getAttribute('r')>=8)return;var h=s.cloneNode(),o={class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12};\
+h.removeAttribute('stroke-dasharray');for(var a in o)h.setAttribute(a,o[a]);Object.assign(h.dataset,g.dataset);Z.appendChild(h)}));"];
+
+// The body of a chart's `show`: what the item names, then `up`, each kind's own pick of what
+// to raise, then the rows and frame items that go with it. The name of a git graph's branch
+// is a label of no datum: it lights as a legend row does.
+const CHART_ITEM: &str = "var d=el.dataset,s=key[0]=='s',ds=ids(d.datum),se=ids(d.series),up;";
+const CHART_PICK: &str = "up=M.filter(x=>s?any(x.dataset.series,se):any(x.dataset.datum,ds));";
+const CHART_LIGHT: &[&str] = &["\
 if(!s)up.forEach(x=>se.push(...ids(x.dataset.series)));\
 up=up.concat(A('.rdg-over'));\
 R.classList.add('rdg-focus');\
-A('.rdg-legend-item').forEach(x=>{if(any(x.dataset.series,se)){x.classList.add('rdg-on');on.push(x)}});\
+A('.rdg-legend-item,.rdg-label:not([data-datum])').forEach(x=>{if(any(x.dataset.series,se)){x.classList.add('rdg-on');on.push(x)}});\
 ", LIFT, ".rdg-mark,.rdg-label,.rdg-legend-item,.rdg-hit", EVENTS];
+
+// A chart that lights its flow (docs section 306). `J` is its links as [datum, from, to,
+// aside]; `reach` gives the data lit from the data pointed at: a mark's `walk`, or, for a
+// link (or the links of one parent, at a stretch they share), the walk from a point put in
+// the middle of it. An aside link (a cherry-pick) is walked only when pointed at, and else
+// lights with the mark at either end. A tree parent's connectors are one path, so where
+// only some of them are lit it fades whole, and the ways to the lit children (`data-ways`,
+// each a list of points) are drawn over it as one path. Their last stretch, no other
+// child's, gets a hit shape of its own; the drawn path takes no pointer, so it cannot
+// answer for a child whose stretch it covers.
+const FLOW_CHART_STYLE: &str = "#@@.rdg-js .rdg-mark[data-ways]{pointer-events:none;transition:none}";
+const FLOW_SETUP: &[&str] = &["var ", WALK, ",\
+J=[].concat(...M.filter(g=>g.dataset.to).map(g=>{var d=g.dataset,t=ids(d.to);return ids(d.datum).map((k,i)=>[k,d.from,t[i],d.aside])})),\
+reach=ds=>{var l=J.filter(e=>ds.indexOf(e[0])>=0),s=l[0]?'*':ds[0],\
+r=walk(s,J.filter(e=>!e[3]||l.indexOf(e)>=0).map(e=>l.indexOf(e)<0?e:[e[0],s,e[2]]).concat(l[0]?[['*',l[0][1],s]]:[])),o=r[0].concat(r[1]);\
+J.forEach(e=>{if(e[3]&&(e[1]==s||e[2]==s))o.push(e[0],e[1],e[2])});return o};\
+M.forEach(g=>{var w=g.dataset.ways;if(w)w.split('|').forEach((p,i)=>{mk(Z,'polyline',{points:p.split(' ').slice(-2).join(' '),class:'rdg-hit',fill:'none',stroke:'transparent','stroke-width':12}).dataset.datum=ids(g.dataset.datum)[i]})});"];
+const FLOW_PICK: &[&str] = &["if(!s)ds=reach(ds);", CHART_PICK, "\
+up=up.filter(x=>{var w=x.dataset.ways,k=ids(x.dataset.datum),l=i=>ds.indexOf(k[i])>=0;if(!w||k.every((_,i)=>l(i)))return true;\
+var p=x.querySelector('path').cloneNode();p.setAttribute('d',w.split('|').filter((_,i)=>l(i)).map(v=>'M'+v.replace(/ /g,'L')).join(''));T.appendChild(p)});"];
 
 // Steps: `.rdg-step` on the root fades everything but the step's own items (`.rdg-now`)
 // and, at half strength, earlier steps' (`.rdg-past`). The control's colours come from

@@ -8,7 +8,7 @@ use anyhow::Result;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Lights, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Join, Lights, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
 
 use rdg_render_core::theme::Theme;
 use rdg_schema::Interactive;
@@ -43,6 +43,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
         let lights = match &scene.lights {
             Lights::Series | Lights::Sets(_) => "series",
             Lights::Datum => "datum",
+            Lights::Flow(_) => "flow",
         };
         attrs.extend([("id", id.clone()), ("class", "rdg".into()), ("role", "graphics-document".into()), ("aria-roledescription", "chart".into()), ("data-lights", lights.into())]);
     }
@@ -76,7 +77,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
     if !hatches.is_empty() || !ramps.is_empty() || root.is_some() {
         open(&mut w, "defs", &[])?;
         if let Some(id) = &root {
-            interactive::write_chart_effects(&mut w, id, theme)?;
+            interactive::write_chart_effects(&mut w, id, theme, &scene.lights)?;
         }
         for (i, (from, to)) in ramps.iter().enumerate() {
             open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
@@ -131,7 +132,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             within = parts[i];
             if let Some(part) = within {
                 let data = family.map_or_else(|| item.datum.into_iter().collect(), |f| f.iter().filter_map(|m| scene.items[m.0].datum).collect());
-                open_part(&mut w, scene, i, part, data, &mut stops)?;
+                open_part(&mut w, scene, i, part, data, family.map(|f| ways(f)), &mut stops)?;
             }
         }
         if let Some(f) = family {
@@ -185,6 +186,8 @@ enum Part {
     Datum(usize, Option<usize>),
     /// The legend row of a series.
     Row(usize),
+    /// The name of a series among the marks (a git graph's branch).
+    Name(usize),
     /// A frame item (a baseline, a today line) drawn over the marks.
     Over,
 }
@@ -192,13 +195,14 @@ enum Part {
 /// The part of each item; `None` for one that neither lights nor covers a mark.
 fn parts(scene: &Scene) -> Vec<Option<Part>> {
     let mut marks: Vec<(f64, f64, f64, f64)> = Vec::new();
-    let part = |item: &Item| match item.role {
-        Role::Legend => item.series.map(Part::Row),
-        Role::Mark | Role::Label if item.datum.is_some() => {
-            marks.extend((item.role == Role::Mark).then(|| item.shape.bounds()));
-            item.datum.map(|d| Part::Datum(d, item.series))
+    let part = |item: &Item| match (item.role, item.datum, item.series) {
+        (Role::Legend, ..) => item.series.map(Part::Row),
+        (role, Some(d), series) => {
+            marks.extend((role == Role::Mark).then(|| item.shape.bounds()));
+            Some(Part::Datum(d, series))
         }
-        Role::Mark | Role::Label | Role::Axis | Role::Grid | Role::Rule | Role::Title | Role::Description => {
+        (Role::Label, None, Some(s)) => Some(Part::Name(s)),
+        _ => {
             // A baseline ends where its bars do, so one pixel apart still counts.
             let (x0, y0, x1, y1) = item.shape.bounds();
             marks.iter().any(|m| x0 < m.2 + 1.0 && m.0 < x1 + 1.0 && y0 < m.3 + 1.0 && m.1 < y1 + 1.0).then_some(Part::Over)
@@ -231,9 +235,25 @@ fn numbers(list: &[usize]) -> String {
     list.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")
 }
 
-/// Opens the group of `part`, whose first item is `i` and whose items draw `data`. A
-/// datum's name goes to its first group of marks, and out of `stops`.
-fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
+/// The points of each connector of a family, connector by connector (docs section 306). One
+/// that runs straight down gets a point at the bus its siblings leave it on, so its last
+/// stretch is its own.
+fn ways(family: &[(usize, &Arrow)]) -> String {
+    let bus = family.iter().find(|m| m.1.points.len() > 2).map(|m| m.1.points[1]);
+    let way = |m: &(usize, &Arrow)| {
+        let mut points = m.1.points.clone();
+        if let Some(bus) = bus.filter(|_| points.len() == 2) {
+            points.insert(1, bus);
+        }
+        points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect::<Vec<_>>().join(" ")
+    };
+    family.iter().map(way).collect::<Vec<_>>().join("|")
+}
+
+/// Opens the group of `part`, whose first item is `i` and whose items draw `data` (a
+/// family of connectors with its `ways`). A datum's name goes to its first group of marks,
+/// and out of `stops`.
+fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, ways: Option<String>, stops: &mut HashMap<usize, (String, bool)>) -> Result<()> {
     let mut attrs = Vec::new();
     match part {
         Part::Over => attrs.push(("class", "rdg-over".to_string())),
@@ -241,6 +261,7 @@ fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, s
             let name = scene.items[i..].iter().take_while(|it| it.role == Role::Legend && it.series == Some(series)).find_map(|it| if let Shape::Text(t) = &it.shape { Some(t.text.as_str()) } else { None });
             attrs.extend([("class", "rdg-legend-item".into()), ("data-series", series.to_string()), ("tabindex", "0".into()), ("role", "button".into()), ("aria-label", format!("Legend: {}", interactive::plain(name.unwrap_or_default())))]);
         }
+        Part::Name(series) => attrs.extend([("class", "rdg-label".into()), ("data-series", series.to_string())]),
         Part::Datum(datum, series) => {
             let mark = scene.items[i].role == Role::Mark;
             attrs.push(("class", if mark { "rdg-mark" } else { "rdg-label" }.into()));
@@ -251,6 +272,14 @@ fn open_part(w: &mut W, scene: &Scene, i: usize, part: Part, data: Vec<usize>, s
             };
             let series = sets.map_or_else(|| series.map(|s| s.to_string()), |sets| Some(numbers(sets)));
             attrs.extend(series.map(|s| ("data-series", s)));
+            if let Lights::Flow(joins) = &scene.lights {
+                let ends: Vec<&Join> = data.iter().filter_map(|d| joins.iter().find(|j| j.link == *d)).collect();
+                if let Some(first) = ends.first() {
+                    attrs.extend([("data-from", first.from.to_string()), ("data-to", numbers(&ends.iter().map(|j| j.to).collect::<Vec<_>>()))]);
+                    attrs.extend(first.aside.then(|| ("data-aside", "1".into())));
+                    attrs.extend(ways.map(|w| ("data-ways", w)));
+                }
+            }
             if let Some((name, tab)) = mark.then(|| stops.remove(&datum)).flatten() {
                 attrs.extend(tab.then(|| ("tabindex", "0".into())));
                 attrs.extend([("role", "graphics-symbol".into()), ("aria-label", name)]);
@@ -786,13 +815,77 @@ mod tests {
     fn a_trees_merged_connectors_name_every_datum_they_draw() {
         let svg = interactive_svg(include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml"), "light");
         let els = elements(&svg);
-        assert_eq!(els[0].1["data-lights"], "datum");
+        assert_eq!(els[0].1["data-lights"], "flow");
         let mut data: Vec<&str> = with_class(&els, "rdg-mark").iter().flat_map(|a| a["data-datum"].split(' ')).collect();
         assert!(with_class(&els, "rdg-mark").iter().any(|a| a["data-datum"].contains(' ')), "a merged path");
         let n = data.len();
         data.sort_unstable();
         data.dedup();
         assert_eq!(data.len(), n, "each connector and card once");
+    }
+
+    #[test]
+    fn every_link_of_a_flow_chart_names_the_marks_it_joins() {
+        for yaml in [
+            include_str!("../../../examples/sankey_cloud_cost_allocation/sankey_cloud_cost_allocation.yaml"),
+            include_str!("../../../examples/tree_rdg_source/tree_rdg_source.yaml"),
+            include_str!("../../../examples/mindmap_launch_plan/mindmap_launch_plan.yaml"),
+            include_str!("../../../examples/gitgraph_release_flow/gitgraph_release_flow.yaml"),
+            include_str!("../../../examples/gantt_product_launch/gantt_product_launch.yaml"),
+        ] {
+            let svg = interactive_svg(yaml, "light");
+            let els = elements(&svg);
+            assert_eq!(els[0].1["data-lights"], "flow");
+            assert!(svg.contains("walk="), "the walk is in the script");
+            let marks = with_class(&els, "rdg-mark");
+            let (links, nodes): (Vec<&HashMap<_, _>>, Vec<_>) = marks.iter().partition(|a| a.contains_key("data-to"));
+            assert!(!links.is_empty());
+            for link in links {
+                let to: Vec<&str> = link["data-to"].split(' ').collect();
+                assert_eq!(to.len(), link["data-datum"].split(' ').count(), "an end per link");
+                for end in to.iter().chain([&link["data-from"].as_str()]) {
+                    assert!(nodes.iter().any(|n| n["data-datum"] == *end), "no mark {end}");
+                }
+            }
+        }
+        assert!(!interactive_svg(BARS, "light").contains("walk="), "a chart without links has no walk");
+    }
+
+    #[test]
+    fn the_ways_of_a_tree_parents_connectors_are_its_drawn_path() {
+        let path = |points: &str| points.split(' ').map(|p| p.split_once(',').map(|(x, y)| (x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap())).unwrap()).collect::<Vec<_>>();
+        let on = |p: (f64, f64), (a, b): ((f64, f64), (f64, f64))| p.0 >= a.0.min(b.0) - 0.01 && p.0 <= a.0.max(b.0) + 0.01 && p.1 >= a.1.min(b.1) - 0.01 && p.1 <= a.1.max(b.1) + 0.01;
+        // The middle child of three hangs straight below its parent.
+        let three = "diagram_type: tree\nroot: {label: a, children: [b, c, d]}\n";
+        for yaml in [three, include_str!("../../../examples/tree_rdg_source/tree_rdg_source.yaml"), include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml")] {
+            let svg = interactive_svg(yaml, "light");
+            let els = elements(&svg);
+            let families: Vec<_> = with_class(&els, "rdg-mark").into_iter().filter(|a| a.contains_key("data-ways")).collect();
+            assert!(!families.is_empty());
+            for f in families {
+                let ways: Vec<Vec<(f64, f64)>> = f["data-ways"].split('|').map(path).collect();
+                assert_eq!(ways.len(), f["data-datum"].split(' ').count(), "a way per connector");
+                assert!(ways.iter().all(|w| w[0] == ways[0][0]), "all leave the parent at one point");
+                // No other child's way runs over a way's last stretch: its middle is its own.
+                for (i, w) in ways.iter().enumerate() {
+                    let (a, b) = (w[w.len() - 2], w[w.len() - 1]);
+                    let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+                    for (j, other) in ways.iter().enumerate().filter(|(j, _)| *j != i) {
+                        assert!(!other.windows(2).any(|s| on(mid, (s[0], s[1]))), "way {j} runs over the end of way {i}: {ways:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_gantts_row_label_and_a_branchs_name_light_with_their_marks() {
+        let svg = interactive_svg("diagram_type: gantt\ntasks: [{label: Spec, id: a, start: 2026-01-01, duration: 2d}, {label: Build, after: a, duration: 3d}]\n", "light");
+        let label = svg.split("<g class=\"rdg-label\"").find(|g| g.contains(">Build</text>")).expect("the row label is a label");
+        assert!(label.starts_with(" data-datum=\"1\""), "{label}");
+        let svg = interactive_svg("diagram_type: gitgraph\ncommits: [{branch: main, message: m0}, {branch: fix, message: f1}]\n", "light");
+        let name = svg.split("<g class=\"rdg-label\"").find(|g| g.contains(">fix</text>")).expect("the branch's name is a label");
+        assert!(name.starts_with(" data-series=\"1\">") && !name.contains("f1"), "the branch's, not its first commit's: {name}");
     }
 
     #[test]

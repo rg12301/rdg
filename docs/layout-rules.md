@@ -6474,11 +6474,10 @@ names share one. `Scene::lights` says what pointing at one lights:
   than two series among the marks there is nothing to tell apart, so the chart lights data,
   but for line, area and radar: one line, band or outline lights with its dots, never
   without them.
-- *Datum*: histogram, waterfall, funnel, quadrant, kanban, journey, gantt, heatmap, sankey,
-  mind map, tree and git graph. The mark and what belongs to it stay. A link, connector or
-  dependency arrow is a datum of its own; connectors the SVG merges into one path (a tree
-  parent's elbows) carry all their numbers. The legend rows of the series among what is lit
+- *Datum*: histogram, waterfall, funnel, quadrant, kanban, journey and heatmap. The mark and
+  what belongs to it stay. The legend rows of the series among what is lit
   stay full too: the people on a journey's step, a waterfall's rise, fall or total.
+- *Flow*: sankey, tree, mind map, git graph and gantt; section 306.
 
 All other marks, labels and legend rows fade to 0.18, as in section 300. Titles, axes,
 ticks and grid keep full strength, since the lit data is read against them, and so do the
@@ -6520,9 +6519,9 @@ diagram gets is byte for byte the one it had.
 
 **Measured** in Chrome with the pointer resting 2 s on a mark: 2 writes of the root's
 class, one clearing and one setting `rdg-focus`, on bar, line, pie, scatter, radar, kanban,
-treemap, gantt, sankey, git graph and heatmap. Style and script are 4.3 KB; on minus off, `interactive_bar_revenue` (12 bars)
-is +7,274 bytes, `interactive_line_latency` (4 lines, 32 points) +9,760, and the other bundled
-charts +4,903 to +13,110.
+treemap, gantt, sankey, git graph and heatmap. Style and script are 4.4 KB; on minus off,
+`interactive_bar_revenue` (12 bars) is +7,420 bytes and `interactive_line_latency` (4 lines,
+32 points) +9,906.
 
 Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `a_chart_lights_series_only_where_it_draws_two`,
@@ -6536,3 +6535,52 @@ Tests: `every_mark_of_every_example_has_a_datum_and_its_labels_share_it`,
 `a_trees_merged_connectors_name_every_datum_they_draw`,
 `no_copy_or_hit_shape_of_a_chart_sets_pointer_events` (rdg-render-svg). Examples:
 `interactive_bar_revenue`, `interactive_line_latency`.
+
+## 306. Pointing at a joined mark lights its path (2026-12-25)
+
+A sankey, a tree or a plan is asked "where does this come from, and what hangs on it?".
+Lighting the one bar or card under the pointer answers neither, so in the kinds that join
+their marks, sankey, tree (org chart), mind map, git graph and gantt, pointing at a mark
+lights all that leads to it and all it leads to.
+
+**The rule** is the long press of section 300, with the same `walk` (one constant, `WALK`,
+in both scripts): up from the mark, then down from it, never down again from something met
+on the way up. So the other branches of an ancestor fade.
+
+- *Sankey*: the bands, the bars and their labels.
+- *Tree, mind map*: the line to the root and the whole subtree.
+- *Git graph*: a commit's history and its descendants with their labels. A branch's name is
+  no commit's label: it lights when a lit commit is on the branch, and pointing at it lights
+  the branch. A cherry-pick's dashed line is no history: it lights, with the commit at its
+  other end, when either of its commits is pointed at, and is walked only when pointed at.
+- *Gantt*: every task it waits for and every task that waits for it, with the arrows, the
+  names of the rows and the dates. Section names, bands and the today line stay.
+
+**Pointing at a link** lights it, what leads to its start and what follows its end: the walk
+starts from a point put in its middle. Its start's other links fade.
+
+**Structure.** `data-lights="flow"`. `Lights::Flow` holds each link with the two data it
+joins, read from the scene's links and arrows (a sankey, whose bands are plain shapes, lists
+its own), and the SVG writes them on the link's group as `data-from`, `data-to` and, on a
+cherry-pick, `data-aside`. A gantt's row label has its task's datum.
+
+**A tree parent's connectors** are one path, so overlaid elbows do not darken; their group
+has every child's number in `data-datum` and, in the same order, every child in `data-to` and
+its line in `data-ways`. When only some of the children are lit the path fades whole, and
+the lines to those children are drawn over it as one path. Drawing a fading path for each
+child instead would double the shared stretch. The last stretch of a line, past the bus,
+belongs to one child and answers for it alone; the shared stretch answers for all of them.
+A line that runs straight down gets a point where its siblings leave it, so its last
+stretch starts there.
+
+**Measured** in Chrome: 2 writes of the root's class with the pointer resting 2 s on a
+connector. Style and script are 6.0 KB against 4.4 KB in a chart without links, which does
+not get the walk. On minus off: `interactive_sankey_water_use` +9,882 bytes,
+`interactive_gantt_store_opening` +9,731, `tree_engineering_org` +10,281,
+`mindmap_launch_plan` +11,294, `gitgraph_release_flow` +10,534.
+
+Tests: `a_kind_that_joins_its_marks_lights_along_the_joins` (rdg-chart);
+`every_link_of_a_flow_chart_names_the_marks_it_joins`,
+`the_ways_of_a_tree_parents_connectors_are_its_drawn_path`,
+`a_gantts_row_label_and_a_branchs_name_light_with_their_marks` (rdg-render-svg). Examples:
+`interactive_sankey_water_use`, `interactive_gantt_store_opening`.

@@ -752,7 +752,8 @@ A chart kind draws numbers, not boxes and arrows: `diagram_type: bar` (alias
 legend and canvas work as in every diagram.
 `interactive: true` (or --interactive) makes the SVG answer the pointer: hover, tab to or
 click a mark, its label or a legend row and its series stays lit while the rest fades (a
-kind or chart without two series lights the one bar, card or cell); a click, Enter or
+kind or chart without two series lights the one bar, card or cell; a sankey, tree, mindmap,
+gitgraph or gantt lights all that leads to the mark and all it leads to); a click, Enter or
 Space pins, Esc or a background click clears. `steps` and `flow` do nothing on a chart.
 
   diagram_type: bar

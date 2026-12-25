@@ -282,6 +282,8 @@ struct Piece {
 /// A commit's label: one row of pieces, then the message's further lines.
 struct Label {
     row: Vec<Piece>,
+    /// The commit is its branch's first, so the row starts with the branch's name.
+    first: bool,
     rest: Vec<String>,
     row_h: f64,
     w: f64,
@@ -320,16 +322,17 @@ impl Label {
         let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * (row.len() - 1) as f64;
         let w = rest.iter().map(|l| ctx.text_width(l, g.label_size)).fold(row_w, f64::max);
         let h = row_h + rest.len() as f64 * ctx.line_height(g.label_size);
-        Some(Label { row, rest, row_h, w, h })
+        Some(Label { row, first, rest, row_h, w, h })
     }
 
-    /// The label's items with its first row's middle at `(x, mid)`, left-aligned.
+    /// The label's items with its first row's middle at `(x, mid)`, left-aligned. The branch's
+    /// name is the branch's, not the commit's, so it has a series and no datum.
     fn items(&self, ctx: &Ctx, x: f64, mid: f64, series: usize, datum: usize) -> Vec<Item> {
         let g = &ctx.theme.chart.gitgraph;
         let mut items = Vec::new();
-        let mut push = |shape| items.push(Item { role: Role::Label, series: Some(series), name: None, datum: Some(datum), shape });
+        let mut push = |shape, datum| items.push(Item { role: Role::Label, series: Some(series), name: None, datum, shape });
         let mut left = x;
-        for p in &self.row {
+        for (k, p) in self.row.iter().enumerate() {
             let shape = match &p.pill {
                 Some(fill) => {
                     let lines = match ctx.text(left + p.w / 2.0, mid - p.h / 2.0 + g.pill_pad_y, &p.text, Anchor::Middle, Baseline::Hanging, p.size, p.bold, &p.color) {
@@ -340,12 +343,12 @@ impl Label {
                 }
                 None => ctx.text(left, mid, &p.text, Anchor::Start, Baseline::Middle, p.size, p.bold, &p.color),
             };
-            push(shape);
+            push(shape, (k > 0 || !self.first).then_some(datum));
             left += p.w + g.pill_gap;
         }
         let lh = ctx.line_height(g.label_size);
         for (k, line) in self.rest.iter().enumerate() {
-            push(ctx.text(x, mid + self.row_h / 2.0 + k as f64 * lh, line, Anchor::Start, Baseline::Hanging, g.label_size, false, &g.label_color));
+            push(ctx.text(x, mid + self.row_h / 2.0 + k as f64 * lh, line, Anchor::Start, Baseline::Hanging, g.label_size, false, &g.label_color), Some(datum));
         }
         items
     }

@@ -34,8 +34,23 @@ pub enum Lights {
     /// As [`Lights::Series`], where some data belong to several series: each such datum
     /// with its series (a Venn region and the sets it lies in).
     Sets(Vec<(usize, Vec<usize>)>),
+    /// Everything that leads to the mark and everything it leads to along these links, and
+    /// the links (docs section 306).
+    Flow(Vec<Join>),
     /// The items that share the mark's datum, and the legend rows that describe them.
     Datum,
+}
+
+/// A link of a chart that lights its flow, by the data it joins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Join {
+    /// The link's own datum.
+    pub link: usize,
+    pub from: usize,
+    pub to: usize,
+    /// No step of the flow, as a cherry-pick is no history: it lights with either end and
+    /// leads no further.
+    pub aside: bool,
 }
 
 /// One drawn primitive with what it is for.

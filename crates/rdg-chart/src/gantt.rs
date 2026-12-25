@@ -702,7 +702,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let m = mid(r);
         match *row {
             Err(s) => items.push(item(Role::Axis, Some(s), None, ctx.text(left, m, &plan.sections[s], Anchor::Start, Baseline::Middle, g.label_size, true, &g.section_color))),
-            Ok(k) => items.push(item(Role::Axis, plan.tasks[k].section, None, ctx.text(-g.label_gap, m, &plan.tasks[k].label, Anchor::End, Baseline::Middle, g.label_size, false, &g.label_color))),
+            Ok(k) => items.push(item(Role::Axis, plan.tasks[k].section, None, ctx.text(-g.label_gap, m, &plan.tasks[k].label, Anchor::End, Baseline::Middle, g.label_size, false, &g.label_color)).of(k)),
         }
     }
     items.extend(labels);

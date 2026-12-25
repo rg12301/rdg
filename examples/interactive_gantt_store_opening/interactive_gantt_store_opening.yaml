@@ -1,0 +1,27 @@
+# Interactive SVG that lights a path (docs section 306): hover or tab to a task, its name or
+# an arrow to light every task it waits for and every task that waits for it.
+diagram_type: gantt
+interactive: true
+title: Opening the Leith store
+description: The fit-out and the hiring run side by side and meet at the soft opening.
+sections:
+  - name: Premises
+    tasks:
+      - {id: lease, label: Sign the lease, start: 2027-01-11, milestone: true}
+      - {id: permits, label: Permits, after: lease, duration: 2w}
+      - {id: fitout, label: Fit-out, after: permits, duration: 4w}
+      - {id: safety, label: Safety inspection, after: fitout, duration: 3d}
+  - name: Team
+    tasks:
+      - {id: manager, label: Hire the manager, after: lease, duration: 3w}
+      - {id: staff, label: Hire the staff, after: manager, duration: 3w}
+      - {id: training, label: Training, after: staff, duration: 1w}
+  - name: Stock
+    tasks:
+      - {id: range, label: Choose the range, start: 2027-01-18, duration: 2w}
+      - {id: orders, label: Orders and delivery, after: range, duration: 5w}
+      - {id: shelves, label: Fill the shelves, after: [orders, safety], duration: 4d}
+  - name: Opening
+    tasks:
+      - {id: soft, label: Soft opening, after: [shelves, training], duration: 3d}
+      - {id: open, label: Doors open, after: soft, milestone: true}
