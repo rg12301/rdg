@@ -6130,7 +6130,7 @@ technology and the `metadata` note when present, one per line; for an arrow
 `eval`; plain ES2017). Hover or keyboard-focus a node: it, its arrows (with their labels,
 badges and dots) and its direct neighbours stay at full strength, every other node, arrow
 stroke, label, badge and dot fades to 0.18, and so do the legend rows that describe
-nothing lit (section 301); groups and the legend's heading go to 0.5. An arrow fades
+nothing lit (section 301); groups go to 0.5, and the legend's heading stays. An arrow fades
 stroke by stroke, not as one group, so one stroke of it can stay lit while the rest
 fades (the shared trunk below). Hover an arrow (or its label):
 the arrow, its labels, badges and dots and its two end nodes stay; moving between its
@@ -6236,7 +6236,8 @@ are written only when a legend is drawn, on sequence diagrams too (section 304).
 **The legend follows the highlight.** Whatever is lit (a node, an arrow, a group's title, a
 row, a held node's flow, a step), the rows that describe a lit item stay full: a category's
 row when a lit node has it, a style's row when a lit arrow has it. Every other row fades to
-0.18 like the rest of the picture, and the heading to 0.5. In step playback the rows follow
+0.18 like the rest of the picture; the heading stays full, since it names the rows still
+lit. In step playback the rows follow
 the current step, not the earlier ones.
 
 **Group titles.** A group's title text (and its icon) is wrapped in `<g
@@ -6319,23 +6320,38 @@ raised over anything covering them (`<use>` copies in a top layer, as highlight 
 with the legend rows that describe them (section 301);
 the arrows of earlier steps and the nodes they touched sit at 0.5, so the path so far
 reads as history; every other node, arrow, label, badge, dot and legend row fades to 0.18,
-groups and the legend's heading to 0.5, the same fade as highlight's. Opacity changes take
+groups to 0.5, the same fade as highlight's. Opacity changes take
 150 ms, none under `prefers-reduced-motion: reduce`.
 
 **The control.** The script draws it (the file carries no bytes for it beyond the script
-and style): a pill with ◀ (previous), ▶ / ❚❚ (play, pause), ▶| (next) and the count
-`2 / 7`, its width fixed to the widest count. Its colours come from custom properties the
+and style): a pill, 20 px high, with ◀ (previous), ▶ / ❚❚ (play, pause), ▶| (next), the
+count `2/7`, its width fixed to the widest count, and a switch. With 17 steps it is 121 px
+wide; it was 28 px high and about 150 wide, which weighed too much over a small diagram. Its colours come from custom properties the
 style sets on the root: the canvas background at 0.92 opacity for the pill, a border in
 the theme's muted text colour, the step badge colour for the buttons, the text colour for
 the count; a button that cannot act (previous at step 0, next at the last) dims to 0.35.
 It sits 8 px inside the canvas at the first free spot of: the top-right corner, the
-top-left corner, along the top edge from right to left (8 px at a time), the bottom-right
-corner, the bottom-left corner; free means its rectangle (4 px of air around it) overlaps
-no node, label, badge, group title, title line or legend (their `getBBox`); with none
-free, top-right. The top comes first because a tall diagram opens at its top: with the
+top-left corner, along the top edge from right to left (8 px at a time); the same 4 px
+from the edge, at full size and at 0.8 and 0.65 of it; the bottom edge at full size. Free
+means its rectangle (4 px of air around it) overlaps no node, label, badge, group title,
+title or legend (their `getBBox`); the hairline under the title may pass behind it. With none
+free, top-right. The smaller sizes are for a wide diagram shown small: over
+`interactive_checkout_sequence` in a 630 px column the full control covered the legend and
+a participant.
+The top comes first because a tall diagram opens at its top: with the
 bottom first, a reader of the CI pipeline (1,432 px tall) never saw the control. On a diagram
 shown smaller than its own size (an inline SVG scaled to its column) the control grows
-by the same factor, up to 4, so it keeps its size on screen.
+by the same factor, up to 4, and on one shown larger it shrinks, down to a quarter, so it
+keeps its size on screen. Where the main pointer is a finger it is 1.4 times as large.
+
+**The switch** (`role="switch"`, "Interactivity") turns every effect off and on again. Off,
+the control is only the switch, which stays where it was, so a second click undoes the
+first; the picture is the resting one and answers nothing: no hover, click, long press,
+badge or arrow key, no tooltip, no tab stop but the switch, no pointer cursor, and the
+dashes of `flow` stand still. Turning it off stops the playback and drops a pin. The root
+carries `rdg-off`, under which highlight's selector finds no item; the `<title>`s and
+`tabindex`es are taken out and put back. It is on whenever the file is opened. Only a
+diagram with steps has the control, so only it has the switch.
 
 **Keys and clicks.** The buttons are focusable (`tabindex="0"`, `role="button"`,
 `aria-label` "Previous step", "Play" / "Pause", "Next step"; the count is `aria-live`) and
@@ -6367,8 +6383,8 @@ Sequence diagrams always have steps: their messages (section 304).
 `interactive`. Measured: with every effect off all 108 bundled outputs are byte-identical,
 and of the existing interactive examples only `interactive_fan_services` (numbered)
 changes, by the steps style and script and its `data-steps`. On top of highlight and
-tooltips, steps add 1,078 bytes of style, 5,134 bytes of script and the `data-steps`
-attribute (CI pipeline: 17 steps, +6,267 bytes; fan services: +6,235).
+tooltips, steps add 1,382 bytes of style, 6,232 bytes of script and the `data-steps`
+attribute (CI pipeline: 17 steps, +7,669 bytes; fan services: +7,637).
 
 Tests: `interactive_steps_play_the_badges_in_reading_order`,
 `interactive_steps_write_nothing_when_off_or_without_steps` (rdg-render-svg);
@@ -6434,15 +6450,15 @@ frames faded. A diagram
 whose script repeats a step (two messages given one `step:`) plays them together.
 Measured in Chrome on `interactive_checkout_sequence` (1,737 × 1,631 px): both top
 corners are taken (title and legend), so the control slides along the top edge to x =
-782, where the reader sees it on opening; the CI pipeline keeps the top-right corner.
+808, where the reader sees it on opening; the CI pipeline keeps the top-right corner.
 
 **Flow.** With `flow` on, every dashed message (replies, async) marches from sender to
 receiver like other dashed arrows (`class="rdg-flow"`, `--p`; a message has no anchored
 phase, so no `--o`); lifelines stay still. In the .drawio every dashed message cell gets
 `flowAnimation=1;` and nothing else changes.
 
-**Bytes.** On minus off, `interactive: true`: checkout +25,603 (27 messages, 9
-participants), login +23,546, OAuth +19,178 (style about 2.4 KB and scripts about 10.3 KB
+**Bytes.** On minus off, `interactive: true`: checkout +26,990 (27 messages, 9
+participants), login +24,933, OAuth +20,565 (style about 2.7 KB and scripts about 11.4 KB
 of that, the rest the wrappers); flow alone adds 781, 531 and 467.
 
 Tests: `interactive_sequence_lights_participants_and_steps_through_messages`,

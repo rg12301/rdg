@@ -713,9 +713,10 @@ that runs the SVG's script (a browser opening the file, inline HTML, <object>); 
 scripts stripped, hovering still fades the rest; in <img> (a README) nothing moves.
 On a numbered diagram (`numbered: true` or per-edge `step`) it also adds step playback
 (`steps`): a small control in a free corner of the canvas (previous, play/pause, next,
-\"2 / 7\") and ←/→, Home and End light one step at a time, its arrows and their ends at
-full strength, earlier steps at half; play advances every 1.6 s and stops at the last
-step; Esc or a background click goes back; clicking a badge jumps to its step.
+\"2/7\", and a switch that turns all interactivity off, leaving only itself) and ←/→,
+Home and End light one step at a time, its arrows and their ends at full strength, earlier
+steps at half; play advances every 1.6 s and stops at the last step; Esc or a background
+click goes back; clicking a badge jumps to its step.
 Flow is motion, so `true` leaves it off: `interactive: {flow: true}` (with or without the
 others) marches the dashes of every dashed arrow towards its head, by CSS alone (so also
 in <img>), still under reduced motion, and adds flowAnimation=1 to those edges in the

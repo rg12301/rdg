@@ -1666,6 +1666,8 @@ edges:
         let alone = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
         assert!(alone.contains("data-steps=\"1 2 16 16a 17\"") && alone.contains("class=\"rdg-edge\"") && alone.contains("rdg-ctl"), "{alone}");
         assert!(!alone.contains("rdg-js") && !alone.contains("<title>"), "{alone}");
+        // The control's switch: highlight looks for items only while it is on.
+        assert!(alone.contains("role:'switch'") && defs.contains("closest('.rdg:not(.rdg-off) :is("), "{defs}");
     }
 
     #[test]
@@ -1784,6 +1786,8 @@ edges:
             assert!(state.starts_with(":not") || faded(".rdg-legend-item"), "{state}: {css}");
         }
         assert!(!css.split('}').any(|r| r.contains(".rdg-frames") && r.ends_with("{opacity:.5")), "{css}");
+        let heading = |r: &str| r.contains(".rdg-legend>text") || r.contains(".rdg-legend)");
+        assert!(!css.split('}').any(|r| r.contains("{opacity:") && heading(r)), "the legend's heading stays: {css}");
     }
 
     #[test]

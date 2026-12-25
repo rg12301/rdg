@@ -125,6 +125,9 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     if steps {
         css.push_str(&format!("#@@{{--rdg-cbg:{bg};--rdg-cline:{};--rdg-cbtn:{};--rdg-ctxt:{}}}", theme.text.muted, theme.badge.fill, theme.text.primary));
         css.push_str(STEPS_STYLE);
+        if flow {
+            css.push_str("#@@.rdg-off .rdg-flow{animation:none}");
+        }
         // Highlight's style already eases the same opacities.
         if !highlight {
             css.push_str(STEPS_EASE);
@@ -193,7 +196,7 @@ const STYLE: &str = "\
 #@@.rdg-js :is(.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-dot,.rdg-legend-item,.rdg-group-title){cursor:pointer}\
 @media (any-pointer:coarse){#@@.rdg-js .rdg-node{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}\
 #@@.rdg-focus :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-legend-item):not(.rdg-on),#@@.rdg-focus .rdg-edge:not(.rdg-on) path:not(.rdg-on){opacity:.18}\
-#@@.rdg-focus :is(.rdg-groups:not(:has(.rdg-on)),.rdg-legend>text),#@@.rdg-focus .rdg-groups:has(.rdg-on) .rdg-group:not(.rdg-on){opacity:.5}\
+#@@.rdg-focus .rdg-groups:not(:has(.rdg-on)),#@@.rdg-focus .rdg-groups:has(.rdg-on) .rdg-group:not(.rdg-on){opacity:.5}\
 #@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,:focus)) :is(.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames):not(:hover,:focus){opacity:.18}\
 @media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-groups,.rdg-group,.rdg-legend>*){transition:opacity .15s}}";
 
@@ -246,7 +249,7 @@ else if(c.contains('rdg-legend-item')){for(var n in N)if(d.category&&N[n].some(x
 else{ids(d.edges||d.edge).forEach(end);said=es}\
 R.classList.add('rdg-focus');\
 [es.map(e=>E[e]),A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges)&&es.indexOf(p.parentNode.dataset.edge)<0),A('.rdg-dot').filter(d=>has(d.dataset.edges)),[].concat(...ns.map(n=>N[n]||[])),A('.rdg-note').filter(x=>said.indexOf(x.dataset.after)>=0||ids(x.dataset.over).indexOf(over)>=0),A('.rdg-label,.rdg-badge').filter(l=>has(l.dataset.edge))].forEach(l=>l.forEach(x=>{if(x&&up.indexOf(x)<0)up.push(x)}));\
-lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});", LIFT, "[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title", EVENTS];
+lit.concat(rows(up)).forEach(x=>{if(x){x.classList.add('rdg-on');on.push(x)}});", LIFT, ".rdg:not(.rdg-off) :is([data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-badge,.rdg-legend-item,.rdg-group-title)", EVENTS];
 
 // `walk` over `L`, arrows as [key, from, to], gives the nodes and the arrows that lead to `s`
 // and that it leads to; the graph and the chart script share it. A depth-first walk marks
@@ -264,7 +267,8 @@ L.filter(a=>!L.some(c=>c[2]==a[1]&&c[1]!=a[1])).concat(L).forEach(a=>{if(!t['$'+
 // legend rows' hit rectangles, clearing, and `show` up to where each kind picks what is
 // lit into `up`; the end of `show`, which raises `up`; and the pointer, focus and key
 // handling, whose first line opens in LIFT (`pick` finds the item of an event by the
-// selector each kind puts between LIFT and EVENTS). `K` (each kind's own) names what an item lights.
+// selector each kind puts between LIFT and EVENTS; the graph's finds none while the control's
+// switch is off). `K` (each kind's own) names what an item lights.
 const STATE: &str = "T=mk(R,'g',{class:'rdg-top','pointer-events':'none'}),C='',P=null,H=null,on=[],k=0,q=0,held=0,px,py,pt,G=x=>document.getElementById(R.id+'-'+x),B=(a,b)=>a.compareDocumentPosition(b)&2?1:-1,";
 const SHOW: &str = "\
 A('.rdg-legend-item').forEach(g=>{try{var b=g.getBBox();mk(g,'rect',{x:b.x,y:b.y,width:b.width,height:b.height,fill:'transparent'})}catch(e){}});\
@@ -365,15 +369,19 @@ const STEPS_STYLE: &str = "\
 #@@.rdg-step :is(.rdg-frames,.rdg-legend-item,.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path){opacity:.18}\
 #@@.rdg-step :is(.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path).rdg-past{opacity:.5}\
 #@@.rdg-step :is(.rdg-legend-item,.rdg-node,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-edge path).rdg-now{opacity:1}\
-#@@.rdg-step :is(.rdg-groups,.rdg-legend>text){opacity:.5}\
+#@@.rdg-step .rdg-groups{opacity:.5}\
 #@@:focus,#@@ .rdg-btn:focus:not(:focus-visible){outline:none}\
 #@@ .rdg-btn:focus-visible{outline:2px solid var(--rdg-ctxt)}\
 #@@ .rdg-ctl>rect{fill:var(--rdg-cbg);fill-opacity:.92;stroke:var(--rdg-cline)}\
+#@@.rdg.rdg-off :not(.rdg-ctl *){cursor:auto;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}\
+#@@.rdg-off .rdg-ctl>:is(text,.rdg-btn:not([role=switch])){display:none}\
 #@@ .rdg-btn{cursor:pointer}\
 #@@ .rdg-btn rect{fill:transparent}\
 #@@ .rdg-btn path{fill:var(--rdg-cbtn)}\
 #@@ .rdg-btn[aria-disabled=true]{opacity:.35;cursor:default}\
-#@@ .rdg-ctl text{fill:var(--rdg-ctxt);font-size:12px;font-variant-numeric:tabular-nums}";
+#@@ .rdg-btn .rdg-knob{fill:var(--rdg-cbg)}\
+#@@.rdg-off .rdg-btn .rdg-track{fill:var(--rdg-cline)}\
+#@@ .rdg-ctl text{fill:var(--rdg-ctxt);font-size:10px;font-variant-numeric:tabular-nums}";
 
 const STEPS_EASE: &str = "\
 @media (prefers-reduced-motion:no-preference){#@@ :is(.rdg-node,.rdg-edge path,.rdg-label,.rdg-badge,.rdg-dot,.rdg-note,.rdg-frames,.rdg-groups,.rdg-legend>*){transition:opacity .15s}}";
@@ -384,8 +392,12 @@ const STEPS_EASE: &str = "\
 // rows) at half strength, and raises the step's own items
 // with `<use>` copies, in paint order. A control (drawn here, no bytes in the file) sits
 // at the first free spot that covers no node, label, badge, title or legend: the top
-// corners, then along the top edge, then the bottom corners (a tall diagram opens at its
-// top): prev, play/pause, next and "k / n". Arrow keys, Home and End
+// corners, then along the top edge, the same closer to it and at 0.8 and 0.65 of its size,
+// then the bottom edge (a tall diagram opens at its top): prev, play/pause, next, "k/n" and a switch. It is
+// 20 px high on the screen however the diagram is scaled, 28 for a finger. Switched off, the picture is as drawn without
+// effects: the root is `rdg-off`, by which the highlight picks nothing and the dashes stand;
+// tab stops and tooltips are taken out until it is on again; and the control is only its
+// switch, which stays where it was. Arrow keys, Home and End
 // step; Esc or a click on the background goes back to the resting picture; a badge jumps
 // to its step. While a step shows, capture listeners keep hover, focus, presses,
 // clicks and pins from the highlight; entering or leaving clears the highlight's state through the
@@ -393,16 +405,20 @@ const STEPS_EASE: &str = "\
 // them pass.
 const STEPS_SCRIPT: &str = "\
 var O=R.getAttribute('data-steps').split(' '),n=O.length,k=0,t=null,M=[],q=0,N=Object.create(null),I={},\
-PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
-pill=mk(C,'rect',{height:28,rx:14}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 2)'});mk(b,'rect',{width:24,height:24,rx:12});b.P=mk(b,'path',{d:d});return b},\
-bp=btn(4,'Previous step','M16 7v10l-8-5z'),bq=btn(28,'Play',PLAY),bn=btn(52,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{x:86,y:18,'aria-live':'polite'}),w;\
+PLAY='M9 7v10l8-5z',PAUSE='M8 7h3v10h-3zM13 7h3v10h-3z',T=mk(R,'g',{class:'rdg-raise','pointer-events':'none'}),tips=A('title').filter(x=>x.parentNode!=R).map(x=>[x,x.parentNode]),tabs=A('[tabindex]'),off=false,\
+C=mk(R,'g',{class:'rdg-ctl',role:'group','aria-label':'Steps'}),\
+pill=mk(C,'rect',{height:20,rx:10}),btn=(x,l,d)=>{var b=mk(C,'g',{class:'rdg-btn',role:'button',tabindex:0,'aria-label':l,transform:'translate('+x+' 1)'});mk(b,'rect',{width:18,height:18,rx:9});b.P=mk(b,'path',{d:d,transform:'scale(.75)'});return b},\
+bp=btn(3,'Previous step','M16 7v10l-8-5z'),bq=btn(21,'Play',PLAY),bn=btn(39,'Next step','M7 7v10l7-5zM15 7h2v10h-2z'),tx=mk(C,'text',{x:60,y:13.5,'aria-live':'polite'}),\
+bs=mk(C,'g',{class:'rdg-btn',role:'switch',tabindex:0,'aria-label':'Interactivity'}),tip=mk(bs,'title',{}),knob,w;\
+mk(bs,'rect',{width:28,height:20,rx:10});mk(bs,'path',{class:'rdg-track',d:'M9 5h10a5 5 0 0 1 0 10h-10a5 5 0 0 1 0-10z'});knob=mk(bs,'circle',{class:'rdg-knob',cy:10,r:3.5});\
 A('.rdg-node').forEach(x=>{(N[x.dataset.id]=N[x.dataset.id]||[]).push(x)});A('.rdg-edge').forEach(g=>{I[g.dataset.edge]=O.indexOf(g.dataset.step)});\
 if(!R.hasAttribute('tabindex'))R.setAttribute('tabindex','-1');\
-tx.textContent=n+' / '+n;try{w=tx.getComputedTextLength()}catch(e){w=0}w=96+Math.ceil(w||(String(n).length*2+3)*7);pill.setAttribute('width',w);\
-var vb=R.viewBox.baseVal,VW=vb.width,VH=vb.height,r=R.getBoundingClientRect(),z=Math.min(4,Math.max(1,r.width?VW/r.width:1)),cw=w*z,ch=28*z,m=8*z,bx=[];\
-A('.rdg-node,.rdg-label,.rdg-badge,.rdg-legend,.rdg-group-title').concat(Array.from(R.children).filter(x=>/^(text|line)$/.test(x.localName))).forEach(x=>{try{var b=x.getBBox();if(b.width||b.height)bx.push(b)}catch(e){}});\
-var at=[[VW-cw-m,m],[m,m]],free=s=>!bx.some(b=>b.x<s[0]+cw+4&&s[0]-4<b.x+b.width&&b.y<s[1]+ch+4&&s[1]-4<b.y+b.height);\
-for(var x=VW-cw-m-8;x>m;x-=8)at.push([x,m]);at.push([VW-cw-m,VH-ch-m],[m,VH-ch-m]);at=at.find(free)||at[0];C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+z+')');\
+tx.textContent=n+'/'+n;try{w=tx.getComputedTextLength()}catch(e){w=0}w=90+Math.ceil(w||(String(n).length*2+1)*6);bs.setAttribute('transform','translate('+(w-28)+' 0)');\
+var vb=R.viewBox.baseVal,VW=vb.width,VH=vb.height,r=R.getBoundingClientRect(),z=Math.min(4,Math.max(.25,r.width?VW/r.width:1))*(matchMedia('(pointer:coarse)').matches?1.4:1),cw,ch,m,bx=[],at;\
+A('.rdg-node,.rdg-label,.rdg-badge,.rdg-legend,.rdg-groups text').concat(Array.from(R.children).filter(x=>x.localName=='text')).forEach(x=>{try{var b=x.getBBox();if(b.width||b.height)bx.push(b)}catch(e){}});\
+var free=s=>!bx.some(b=>b.x<s[0]+cw+4&&s[0]-4<b.x+b.width&&b.y<s[1]+ch+4&&s[1]-4<b.y+b.height);\
+function fit(f,e,low){var s=z*f;cw=w*s;ch=20*s;m=e*z;var y=low?VH-ch-m:m,l=[[VW-cw-m,y],[m,y]];for(var x=VW-cw-m-8;x>m;x-=8)l.push([x,y]);var p=l.find(free);return p&&p.concat(s)}\
+at=fit(1,8)||fit(1,4)||fit(.8,4)||fit(.65,4)||fit(1,8,1)||[VW-cw-m,m,z];C.setAttribute('transform','translate('+at[0]+' '+at[1]+') scale('+at[2]+')');\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\
 X=[].concat(...ns.map(i=>N[i]||[]));Q=A('.rdg-note').filter(x=>x.dataset.after in L);\
@@ -410,20 +426,24 @@ P=A('.rdg-edge path[data-edges]:not(.rdg-hit)').filter(p=>has(p.dataset.edges));
 G.forEach(g=>g.querySelectorAll('path').forEach(on));[P,D,X,Q,B].forEach(l=>l.forEach(on));\
 if(c=='rdg-now'){var got=[];[G,P.filter(p=>!(p.parentNode.dataset.edge in L)),D,X,Q,B].forEach(l=>l.forEach(x=>{if(x&&got.indexOf(x)<0)got.push(x)}));rows(got).forEach(on);\
 got.sort((a,b)=>a.compareDocumentPosition(b)&2?1:-1).forEach(x=>{x.classList.add('rdg-up');M.push(x);if(!x.id)x.id=R.id+'-s'+q++;mk(T,'use',{href:'#'+x.id})})}}\
-function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k){R.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));R.dispatchEvent(new MouseEvent('mouseleave'))}\
+function calm(){R.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));R.dispatchEvent(new MouseEvent('mouseleave'))}\
+function turn(){off=!off;stop();set(0);calm();R.classList.toggle('rdg-off',off);tips.forEach(x=>off?x[0].remove():x[1].prepend(x[0]));tabs.forEach(x=>off?x.removeAttribute('tabindex'):x.setAttribute('tabindex',0));paint()}\
+function set(j){j=Math.max(0,Math.min(n,j));if(!j!=!k)calm();\
 k=j;M.forEach(x=>x.classList.remove('rdg-now','rdg-past','rdg-up'));M=[];T.textContent='';R.classList.toggle('rdg-step',k>0);\
 if(k){var now={},past={};for(var e in I)if(I[e]>=0&&I[e]<k)(I[e]==k-1?now:past)[e]=R.querySelector('.rdg-edge[data-edge=\"'+e+'\"]');light(past,'rdg-past');light(now,'rdg-now')}paint()}\
-function paint(){tx.textContent=k+' / '+n;bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
+function paint(){tx.textContent=k+'/'+n;bs.setAttribute('aria-checked',!off);tip.textContent='Turn interactivity '+(off?'on':'off');knob.setAttribute('cx',off?9:19);pill.setAttribute('x',off?w-28:0);pill.setAttribute('width',off?28:w);bp.setAttribute('aria-disabled',!k);bn.setAttribute('aria-disabled',k>=n);bq.setAttribute('aria-label',t?'Pause':'Play');bq.P.setAttribute('d',t?PAUSE:PLAY)}\
 function stop(){clearInterval(t);t=null}\
-function act(b){if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
+function act(b){if(b==bs)return turn();if(b.getAttribute('aria-disabled')=='true')return;if(b!=bq){stop();set(k+(b==bp?-1:1))}else if(t){stop();paint()}else{set(k<n?k+1:1);if(k<n)t=setInterval(()=>{set(k+1);if(k>=n){stop();paint()}},1600);paint()}}\
 var up=(v,s)=>v.target.closest?v.target.closest(s):null,quiet=v=>{if(k&&v.isTrusted)v.stopImmediatePropagation()};\
 ['mouseover','mouseleave','focusin','focusout','pointerdown'].forEach(e=>R.addEventListener(e,quiet,true));\
 R.addEventListener('click',v=>{var b=up(v,'.rdg-btn'),g=up(v,'.rdg-badge'),i;\
 if(C.contains(v.target)){v.stopImmediatePropagation();if(b)act(b)}\
+else if(off)return;\
 else if(g&&R.contains(g)&&(i=I[ids(g.dataset.edge)[0]])>=0){v.stopImmediatePropagation();stop();set(i+1)}\
 else if(k){v.stopImmediatePropagation();if(!up(v,'[data-edges],.rdg-node,.rdg-edge,.rdg-label,.rdg-legend-item,.rdg-group-title')){stop();set(0)}}},true);\
 R.addEventListener('keydown',v=>{if(!v.isTrusted)return;var K=v.key,b=up(v,'.rdg-btn'),f={ArrowLeft:k-1,ArrowRight:k+1,Home:1,End:n}[K];\
 if(b&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation();act(b)}\
+else if(off)return;\
 else if(f!=null){v.preventDefault();v.stopImmediatePropagation();stop();set(f)}\
 else if(k&&K=='Escape'){v.stopImmediatePropagation();stop();set(0)}\
 else if(k&&(K=='Enter'||K==' ')){v.preventDefault();v.stopImmediatePropagation()}},true);paint()";
