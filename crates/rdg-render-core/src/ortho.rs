@@ -69,6 +69,7 @@ struct Weights {
     off_centre: f64,
     /// Per px a hinted edge's long leg runs off the lane the layout left for it.
     off_lane: f64,
+    excursion: f64,
 }
 
 impl Weights {
@@ -84,6 +85,7 @@ impl Weights {
             along_node: switches::tune("W_ALONG_NODE", W_ALONG_NODE),
             off_centre: switches::tune("W_OFF_CENTRE", W_OFF_CENTRE),
             off_lane: switches::tune("W_OFF_LANE", W_OFF_LANE),
+            excursion: switches::tune("W_EXCURSION", W_EXCURSION),
         }
     }
 }
@@ -567,7 +569,7 @@ impl Router<'_> {
             // Out of a box both ends are in: the route must come back through the
             // same border, a loop round the outside where an inside lane would do.
             if border_groups & both_groups != 0 {
-                c.border += switches::tune("W_EXCURSION", W_EXCURSION);
+                c.border += self.w.excursion;
             }
         }
         if border_gap < g.border_lane {
