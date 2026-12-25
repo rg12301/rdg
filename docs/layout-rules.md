@@ -9295,3 +9295,47 @@ tall. If a created participant or an actor is the tallest, it sets the row too.
 
 Tests: `participant_boxes_are_of_one_height_and_their_lifelines_start_on_one_line`
 (rdg-layout). Example: `login_sequence`.
+
+## 409. A card's rows and its stereotype stand centred between their rules (2026-12-25)
+
+In a table or a class box the rows rode high. The first row's capitals stood 5.5 px under
+the header's rule and the last row's baseline 13.5 px over the bottom border. In a class box
+the operations started 3 px further under their divider than the attributes under theirs. A
+`«interface»` or `«abstract»` line was jammed against the top border, far from its name.
+
+Now a card's spare height is shared equally: every compartment has the same padding above
+its first row and under its last (`field_compartment_pad`). The card is exactly as high as
+before. A stereotype and its name are one pair. Their baselines are one line apart at the
+mean of the two font sizes (`field_stereotype_baselines`), and the pair is centred in the
+header.
+
+Measured in the light theme, in px (a capital counted as 0.7 em; before, then after):
+
+- table, air over the first row and under the last: 5.5 and 13.5, then 9.5 and 9.5;
+- class, attributes: 5.5 and 8.5, then 9 and 9;
+- class, operations: 8.5 and 13.5, then 9 and 9;
+- header with a stereotype, air over and under the pair: 4.9 and 9.8, then 10.1 and 10.1;
+- stereotype to name, baseline to baseline: 20.3, then 14.9.
+
+The draw.io file's HTML table uses the same numbers. Its stereotype is now set at the detail
+size, and a rule's own width comes off the padding of the row it is drawn on. In a browser
+its baselines stand within about 1 px of the SVG's.
+
+Arrows move with the rows (sections 76 and 107). A tall card's port range used to stop short
+of the last row; it now runs on to it. When a card's side holds several arrows and none
+names a row, they are judged by how far each stands off its row, not by how far their middle
+is from the face's middle. The old measure left three arrows of `Room` off their rows. When
+one straight arrow of a side is under a pixel off its row and cannot move without leaving
+the middle of the box at its other end, it stays, and the side's other arrows still go to
+theirs.
+
+Limits: a class has 14 px of spare height for four paddings and a table 8 px for two, so a
+class's compartment has 0.5 px less at each end. An arrow of a class names no particular
+row, so it may meet the row next to the one it met before.
+
+Tests: `a_cards_rows_and_its_stereotype_stand_centred_between_their_rules` (rdg-render-svg),
+`a_cards_rows_have_the_same_air_above_and_under_them` and
+`a_stereotype_and_its_name_are_centred_as_a_pair` (rdg-layout),
+`test_a_table_side_port_sits_on_a_row` and
+`test_a_relationship_meets_the_rows_its_keys_name` (rdg-cli). Example:
+`booking_domain_model`.

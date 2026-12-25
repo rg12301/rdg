@@ -141,9 +141,14 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
 }
 
 /// The part of `face_range` an arrow meets square: clear of a rounded corner's curve
-/// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
+/// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner. A
+/// table's side runs on to its last row, which on a tall card is under the port range.
 pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
-    let (lo, hi) = face_range(compiled, n, side, nl, tokens);
+    let (lo, mut hi) = face_range(compiled, n, side, nl, tokens);
+    let nd = &compiled.graph[n];
+    if rdg_layout::is_field_card(nd, tokens) && matches!(side, Side::Left | Side::Right) {
+        hi = rdg_layout::field_row_middles(nd, tokens).last().map_or(hi, |m| hi.max(nl.y + m));
+    }
     let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
         crate::style::Outline::Pill => crate::style::pill_radius(nl),
         crate::style::Outline::Rect => tokens.node_corner_radius,
@@ -898,7 +903,7 @@ fn onto_straight(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLa
 }
 
 /// How far, summed over the faces several ports share, the middle of each face's ports
-/// stands off the face's middle.
+/// stands off the face's middle, or on a table's side, each port off its row.
 fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> f64 {
     let routes = routes_of(compiled, layout, plans);
     face_ports(&routes)
@@ -908,11 +913,16 @@ fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, toke
             let nl = &layout.positions[&n];
             let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            // A table's side holding a relationship's end: how far its ports stand off
-            // the rows they name.
-            match row_middles(compiled, n, side, nl, tokens).and_then(|_| row_targets(compiled, nl, &routes, n, side, &ps, tokens)) {
+            // A table's side: how far its ports stand off the rows they name, or name
+            // none, off the rows nearest an even spread round the face's middle.
+            let mid = (lo + hi) / 2.0;
+            let gap = (ps[ps.len() - 1].0 - ps[0].0) / (ps.len() - 1) as f64;
+            let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
+            let on_rows = row_middles(compiled, n, side, nl, tokens)
+                .and_then(|rows| row_targets(compiled, nl, &routes, n, side, &ps, tokens).or_else(|| snap_to_rows(&even, &rows, tokens.min_port_pitch())));
+            match on_rows {
                 Some(to) => ps.iter().zip(&to).map(|(p, t)| (p.0 - t).abs()).sum(),
-                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs(),
+                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - mid).abs(),
             }
         })
         .sum()
@@ -944,6 +954,10 @@ fn balanced(compiled: &CompiledGraph, start: &LayoutResult, layout: &LayoutResul
                 let o = 1 - j;
                 let mid = centres(compiled, &l, r, tokens)[o];
                 if ports.get(&(r.ends[o], r.sides[o])) == Some(&1) && (to[k] - mid).abs() > (from - mid).abs() + TOL {
+                    // Under a pixel off its row it stays, and the table's other ports may move.
+                    if (to[k] - from).abs() < 1.0 && row_middles(compiled, r.ends[j], r.sides[j], &l.positions[&r.ends[j]], tokens).is_some() {
+                        continue;
+                    }
                     return None;
                 }
                 Shift::Line(to[k])

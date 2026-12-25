@@ -4,22 +4,22 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Hotel booking domain</text>
-  <path d="M 582.0 307.0 L 736.0 307.0 Q 750.0 307.0 750.0 293.0 L 750.0 105.0 Q 750.0 91.0 764.0 91.0 L 1166.0 91.0 Q 1180.0 91.0 1180.0 105.0 L 1180.0 144.0 Q 1180.0 158.0 1194.0 158.0 L 1233.0 158.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 1226.0 307.0 L 1268.0 307.0 Q 1282.0 307.0 1282.0 293.0 L 1282.0 213.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 582.0 310.0 L 736.0 310.0 Q 750.0 310.0 750.0 296.0 L 750.0 105.0 Q 750.0 91.0 764.0 91.0 L 1166.0 91.0 Q 1180.0 91.0 1180.0 105.0 L 1180.0 144.0 Q 1180.0 158.0 1194.0 158.0 L 1233.0 158.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 1226.0 310.0 L 1268.0 310.0 Q 1282.0 310.0 1282.0 296.0 L 1282.0 213.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 548.0 402.0 L 548.0 456.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 582.0 343.0 L 820.0 343.0 Q 834.0 343.0 834.0 357.0 L 834.0 459.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 582.0 346.0 L 820.0 346.0 Q 834.0 346.0 834.0 360.0 L 834.0 459.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 394.0 402.0 L 394.0 450.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 332.0 327.0 L 232.0 327.0 A 5.0 5.0 0 0 0 222.0 327.0 L 123.0 327.0 Q 109.0 327.0 109.0 341.0 L 109.0 459.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 823.0 549.0 L 823.0 584.3 Q 823.0 598.0 809.3 598.0 L 373.0 598.0 Q 359.0 598.0 359.0 612.0 L 359.0 758.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
-  <path d="M 845.0 549.0 L 845.0 584.3 Q 845.0 598.0 858.7 598.0 L 939.0 598.0 A 5.0 5.0 0 0 1 949.0 598.0 L 1105.0 598.0 A 5.0 5.0 0 0 1 1115.0 598.0 L 1247.0 598.0 Q 1261.0 598.0 1261.0 612.0 L 1261.0 662.0 Q 1261.0 674.0 1273.0 674.0 L 1304.0 674.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 1226.0 343.0 L 1266.0 343.0 Q 1280.0 343.0 1280.0 357.0 L 1280.0 649.3 Q 1280.0 656.0 1286.7 656.0 L 1304.0 656.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 845.0 549.0 L 845.0 584.3 Q 845.0 598.0 858.7 598.0 L 939.0 598.0 A 5.0 5.0 0 0 1 949.0 598.0 L 1105.0 598.0 A 5.0 5.0 0 0 1 1115.0 598.0 L 1247.0 598.0 Q 1261.0 598.0 1261.0 612.0 L 1261.0 666.0 Q 1261.0 678.0 1273.0 678.0 L 1304.0 678.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
+  <path d="M 1226.0 346.0 L 1266.0 346.0 Q 1280.0 346.0 1280.0 360.0 L 1280.0 653.3 Q 1280.0 660.0 1286.7 660.0 L 1304.0 660.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 1091.0 384.0 L 1091.0 470.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <path d="M 1384.0 709.0 L 1384.0 758.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
-  <path d="M 1304.0 692.0 L 1273.0 692.0 Q 1261.0 692.0 1261.0 704.0 L 1261.0 780.0 Q 1261.0 794.0 1247.0 794.0 L 439.0 794.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 1304.0 696.0 L 1273.0 696.0 Q 1261.0 696.0 1261.0 708.0 L 1261.0 785.0 Q 1261.0 799.0 1247.0 799.0 L 439.0 799.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 1110.0 637.0 L 1110.0 538.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
-  <path d="M 893.0 674.0 L 930.0 674.0 Q 944.0 674.0 944.0 660.0 L 944.0 535.0 Q 944.0 521.0 958.0 521.0 L 994.0 521.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
+  <path d="M 893.0 678.0 L 930.0 678.0 Q 944.0 678.0 944.0 664.0 L 944.0 539.0 Q 944.0 525.0 958.0 525.0 L 994.0 525.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-uml-triangle-0)"/>
   <path d="M 376.0 203.0 L 376.0 252.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
-  <path d="M 260.0 150.0 L 236.2 150.0 Q 227.0 150.0 227.0 159.2 L 227.0 780.0 Q 227.0 794.0 241.0 794.0 L 279.0 794.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
+  <path d="M 260.0 158.0 L 236.2 158.0 Q 227.0 158.0 227.0 167.2 L 227.0 785.0 Q 227.0 799.0 241.0 799.0 L 279.0 799.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-1)"/>
   <path d="M 1048.0 185.0 L 1048.0 270.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 553.0 201.0 L 553.0 252.0" fill="none" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4" marker-end="url(#marker-open-3)"/>
   <path d="M 1644.0 477.0 L 1644.0 452.5 Q 1644.0 443.0 1634.5 443.0 L 1404.0 443.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
@@ -29,153 +29,153 @@
   <path d="M 1404.0 213.0 L 1404.0 293.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-start="url(#marker-diamond-2)"/>
   <circle cx="1404.0" cy="443.0" r="3.2" fill="#8b95a5"/>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1233.0" y="103.0" width="200.0" height="110.0" rx="6.0"/>
-  <text x="1333.0" y="114.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1333.0" y="135.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AggregateRoot</text>
+  <text x="1333.0" y="120.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1333.0" y="134.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">AggregateRoot</text>
   <line x1="1233.0" y1="145.0" x2="1433.0" y2="145.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1245.0" y="157.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
-  <text x="1421.0" y="157.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
-  <text x="1245.0" y="175.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># version</text>
-  <text x="1421.0" y="175.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
-  <line x1="1233.0" y1="184.0" x2="1433.0" y2="184.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1245.0" y="199.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ events(): List&lt;DomainEvent&gt;</text>
+  <text x="1245.0" y="161.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># id</text>
+  <text x="1421.0" y="161.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">UUID</text>
+  <text x="1245.0" y="179.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># version</text>
+  <text x="1421.0" y="179.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <line x1="1233.0" y1="188.0" x2="1433.0" y2="188.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="1245.0" y="204.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ events(): List&lt;DomainEvent&gt;</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="332.0" y="252.0" width="250.0" height="150.0" rx="6.0"/>
   <text x="457.0" y="270.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Booking</text>
   <line x1="332.0" y1="280.0" x2="582.0" y2="280.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="344.0" y="292.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- guest</text>
-  <text x="570.0" y="292.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">GuestId</text>
-  <text x="344.0" y="310.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- stay</text>
-  <text x="570.0" y="310.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">StayPeriod</text>
-  <text x="344.0" y="328.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rooms</text>
-  <text x="570.0" y="328.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;RoomAllocation&gt;</text>
-  <text x="344.0" y="346.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- status</text>
-  <text x="570.0" y="346.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingStatus</text>
-  <line x1="332.0" y1="355.0" x2="582.0" y2="355.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="344.0" y="370.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ confirm(policy: CancellationPolicy)</text>
-  <text x="344.0" y="388.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ cancel(at: Instant)</text>
+  <text x="344.0" y="296.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- guest</text>
+  <text x="570.0" y="296.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">GuestId</text>
+  <text x="344.0" y="314.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- stay</text>
+  <text x="570.0" y="314.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">StayPeriod</text>
+  <text x="344.0" y="332.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rooms</text>
+  <text x="570.0" y="332.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;RoomAllocation&gt;</text>
+  <text x="344.0" y="350.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- status</text>
+  <text x="570.0" y="350.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingStatus</text>
+  <line x1="332.0" y1="359.0" x2="582.0" y2="359.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="344.0" y="375.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ confirm(policy: CancellationPolicy)</text>
+  <text x="344.0" y="393.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ cancel(at: Instant)</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="514.0" y="456.0" width="160.0" height="96.0" rx="6.0"/>
   <text x="594.0" y="474.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">StayPeriod</text>
   <line x1="514.0" y1="484.0" x2="674.0" y2="484.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="526.0" y="496.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ check_in</text>
-  <text x="662.0" y="496.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
-  <text x="526.0" y="514.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ check_out</text>
-  <text x="662.0" y="514.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
-  <line x1="514.0" y1="523.0" x2="674.0" y2="523.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="526.0" y="538.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ nights(): int</text>
+  <text x="526.0" y="500.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ check_in</text>
+  <text x="662.0" y="500.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
+  <text x="526.0" y="518.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ check_out</text>
+  <text x="662.0" y="518.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Date</text>
+  <line x1="514.0" y1="527.0" x2="674.0" y2="527.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="526.0" y="543.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ nights(): int</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="754.0" y="459.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="834.0" y="477.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">RoomAllocation</text>
   <line x1="754.0" y1="487.0" x2="914.0" y2="487.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="766.0" y="499.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- room</text>
-  <text x="902.0" y="499.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">RoomId</text>
-  <text x="766.0" y="517.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rate</text>
-  <text x="902.0" y="517.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
-  <text x="766.0" y="535.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- guests</text>
-  <text x="902.0" y="535.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <text x="766.0" y="503.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- room</text>
+  <text x="902.0" y="503.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">RoomId</text>
+  <text x="766.0" y="521.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rate</text>
+  <text x="902.0" y="521.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
+  <text x="766.0" y="539.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- guests</text>
+  <text x="902.0" y="539.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="274.0" y="450.0" width="160.0" height="108.0" rx="6.0"/>
   <text x="354.0" y="468.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingStatus</text>
   <line x1="274.0" y1="478.0" x2="434.0" y2="478.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="286.0" y="490.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">PENDING</text>
-  <text x="286.0" y="508.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CONFIRMED</text>
-  <text x="286.0" y="526.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CHECKED_IN</text>
-  <text x="286.0" y="544.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CANCELLED</text>
+  <text x="286.0" y="494.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">PENDING</text>
+  <text x="286.0" y="512.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CONFIRMED</text>
+  <text x="286.0" y="530.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CHECKED_IN</text>
+  <text x="286.0" y="548.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">CANCELLED</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="279.0" y="758.0" width="160.0" height="72.0" rx="6.0"/>
   <text x="359.0" y="776.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Money</text>
   <line x1="279.0" y1="786.0" x2="439.0" y2="786.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="291.0" y="798.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ amount</text>
-  <text x="427.0" y="798.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Decimal</text>
-  <text x="291.0" y="816.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ currency</text>
-  <text x="427.0" y="816.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Currency</text>
+  <text x="291.0" y="802.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ amount</text>
+  <text x="427.0" y="802.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Decimal</text>
+  <text x="291.0" y="820.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ currency</text>
+  <text x="427.0" y="820.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Currency</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="956.0" y="270.0" width="270.0" height="114.0" rx="6.0"/>
   <text x="1091.0" y="288.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Hotel</text>
   <line x1="956.0" y1="298.0" x2="1226.0" y2="298.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="968.0" y="310.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="1214.0" y="310.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="968.0" y="328.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rooms</text>
-  <text x="1214.0" y="328.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;Room&gt;</text>
-  <text x="968.0" y="346.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- policies</text>
-  <text x="1214.0" y="346.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;CancellationPolicy&gt;</text>
-  <line x1="956.0" y1="355.0" x2="1226.0" y2="355.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="968.0" y="370.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ availability(p: StayPeriod): List&lt;Room&gt;</text>
+  <text x="968.0" y="314.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="1214.0" y="314.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="968.0" y="332.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- rooms</text>
+  <text x="1214.0" y="332.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;Room&gt;</text>
+  <text x="968.0" y="350.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- policies</text>
+  <text x="1214.0" y="350.0" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">List&lt;CancellationPolicy&gt;</text>
+  <line x1="956.0" y1="359.0" x2="1226.0" y2="359.0" stroke="#94a3b8" stroke-opacity="0.4"/>
+  <text x="968.0" y="375.0" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ availability(p: StayPeriod): List&lt;Room&gt;</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1304.0" y="619.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="1384.0" y="637.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Room</text>
   <line x1="1304.0" y1="647.0" x2="1464.0" y2="647.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1316.0" y="659.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- number</text>
-  <text x="1452.0" y="659.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="1316.0" y="677.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- type</text>
-  <text x="1452.0" y="677.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">RoomType</text>
-  <text x="1316.0" y="695.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- base_rate</text>
-  <text x="1452.0" y="695.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
+  <text x="1316.0" y="663.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- number</text>
+  <text x="1452.0" y="663.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="1316.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- type</text>
+  <text x="1452.0" y="681.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">RoomType</text>
+  <text x="1316.0" y="699.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- base_rate</text>
+  <text x="1452.0" y="699.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1304.0" y="758.0" width="160.0" height="72.0" rx="6.0"/>
   <text x="1384.0" y="776.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">RoomType</text>
   <line x1="1304.0" y1="786.0" x2="1464.0" y2="786.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1316.0" y="798.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="1452.0" y="798.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="1316.0" y="816.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- capacity</text>
-  <text x="1452.0" y="816.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
+  <text x="1316.0" y="802.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="1452.0" y="802.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="1316.0" y="820.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- capacity</text>
+  <text x="1452.0" y="820.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">int</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="994.0" y="470.0" width="250.0" height="68.0" rx="6.0"/>
-  <text x="1119.0" y="481.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
-  <text x="1119.0" y="502.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">CancellationPolicy</text>
+  <text x="1119.0" y="487.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
+  <text x="1119.0" y="501.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">CancellationPolicy</text>
   <line x1="994.0" y1="512.0" x2="1244.0" y2="512.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1006.0" y="524.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
+  <text x="1006.0" y="528.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="974.0" y="637.0" width="250.0" height="54.0" rx="6.0"/>
   <text x="1099.0" y="655.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">FlexiblePolicy</text>
   <line x1="974.0" y1="665.0" x2="1224.0" y2="665.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="986.0" y="677.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
+  <text x="986.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="643.0" y="637.0" width="250.0" height="54.0" rx="6.0"/>
   <text x="768.0" y="655.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">NonRefundablePolicy</text>
   <line x1="643.0" y1="665.0" x2="893.0" y2="665.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="655.0" y="677.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
+  <text x="655.0" y="681.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ fee(b: Booking, at: Instant): Money</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="24.0" y="459.0" width="170.0" height="90.0" rx="6.0"/>
   <text x="109.0" y="477.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Guest</text>
   <line x1="24.0" y1="487.0" x2="194.0" y2="487.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="36.0" y="499.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
-  <text x="182.0" y="499.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
-  <text x="36.0" y="517.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- email</text>
-  <text x="182.0" y="517.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Email</text>
-  <text x="36.0" y="535.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- loyalty</text>
-  <text x="182.0" y="535.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">LoyaltyTier</text>
+  <text x="36.0" y="503.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- name</text>
+  <text x="182.0" y="503.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">String</text>
+  <text x="36.0" y="521.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- email</text>
+  <text x="182.0" y="521.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Email</text>
+  <text x="36.0" y="539.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- loyalty</text>
+  <text x="182.0" y="539.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">LoyaltyTier</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="260.0" y="113.0" width="160.0" height="90.0" rx="6.0"/>
   <text x="340.0" y="131.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Payment</text>
   <line x1="260.0" y1="141.0" x2="420.0" y2="141.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="272.0" y="153.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
-  <text x="408.0" y="153.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
-  <text x="272.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- amount</text>
-  <text x="408.0" y="171.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
-  <text x="272.0" y="189.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- captured</text>
-  <text x="408.0" y="189.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">bool</text>
+  <text x="272.0" y="157.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
+  <text x="408.0" y="157.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
+  <text x="272.0" y="175.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- amount</text>
+  <text x="408.0" y="175.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
+  <text x="272.0" y="193.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- captured</text>
+  <text x="408.0" y="193.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">bool</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="790.0" y="131.0" width="350.0" height="54.0" rx="6.0"/>
   <text x="965.0" y="149.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">PricingService</text>
   <line x1="790.0" y1="159.0" x2="1140.0" y2="159.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="802.0" y="171.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money</text>
+  <text x="802.0" y="175.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="500.0" y="115.0" width="210.0" height="86.0" rx="6.0"/>
-  <text x="605.0" y="126.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
-  <text x="605.0" y="147.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingRepository</text>
+  <text x="605.0" y="132.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«interface»</text>
+  <text x="605.0" y="146.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingRepository</text>
   <line x1="500.0" y1="157.0" x2="710.0" y2="157.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="512.0" y="169.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ find(id: BookingId): Booking</text>
-  <text x="512.0" y="187.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ save(b: Booking)</text>
+  <text x="512.0" y="173.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ find(id: BookingId): Booking</text>
+  <text x="512.0" y="191.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">+ save(b: Booking)</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1319.0" y="293.0" width="170.0" height="68.0" rx="6.0"/>
-  <text x="1404.0" y="304.9" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
-  <text x="1404.0" y="325.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">DomainEvent</text>
+  <text x="1404.0" y="310.1" text-anchor="middle" font-size="10" font-style="italic" fill="#5b6474">«abstract»</text>
+  <text x="1404.0" y="324.9" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827" font-style="italic">DomainEvent</text>
   <line x1="1319.0" y1="335.0" x2="1489.0" y2="335.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1331.0" y="347.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># occurred_at</text>
-  <text x="1477.0" y="347.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
+  <text x="1331.0" y="351.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827"># occurred_at</text>
+  <text x="1477.0" y="351.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Instant</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1564.0" y="477.0" width="160.0" height="54.0" rx="6.0"/>
   <text x="1644.0" y="495.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingConfirmed</text>
   <line x1="1564.0" y1="505.0" x2="1724.0" y2="505.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1576.0" y="517.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
-  <text x="1712.0" y="517.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
+  <text x="1576.0" y="521.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
+  <text x="1712.0" y="521.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="1324.0" y="468.0" width="160.0" height="72.0" rx="6.0"/>
   <text x="1404.0" y="486.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">BookingCancelled</text>
   <line x1="1324.0" y1="496.0" x2="1484.0" y2="496.0" stroke="#94a3b8" stroke-opacity="0.4"/>
-  <text x="1336.0" y="508.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
-  <text x="1472.0" y="508.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
-  <text x="1336.0" y="526.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fee</text>
-  <text x="1472.0" y="526.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
-  <rect x="610.8" y="335.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="625.8" y="346.5" text-anchor="middle" font-size="10" fill="#6b7380">1..*</text>
+  <text x="1336.0" y="512.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- booking</text>
+  <text x="1472.0" y="512.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">BookingId</text>
+  <text x="1336.0" y="530.5" text-anchor="start" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#111827">- fee</text>
+  <text x="1472.0" y="530.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="10" fill="#5b6474">Money</text>
+  <rect x="610.8" y="338.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="625.8" y="349.5" text-anchor="middle" font-size="10" fill="#6b7380">1..*</text>
   <rect x="864.6" y="590.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="894.6" y="601.5" text-anchor="middle" font-size="10" fill="#6b7380">refers to</text>
-  <rect x="1265.0" y="355.0" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="1280.0" y="366.3" text-anchor="middle" font-size="10" fill="#6b7380">1..*</text>
+  <rect x="1265.0" y="358.1" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="1280.0" y="369.3" text-anchor="middle" font-size="10" fill="#6b7380">1..*</text>
   <rect x="1076.0" y="409.8" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="1091.0" y="421.0" text-anchor="middle" font-size="10" fill="#6b7380">0..*</text>
   <rect x="1389.0" y="237.2" width="30.0" height="15.5" rx="2" fill="#f7f8fa"/>

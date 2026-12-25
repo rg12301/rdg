@@ -485,19 +485,34 @@ impl DesignTokens {
     pub fn field_stereotype_height(&self) -> f64 {
         self.line_height(self.detail_font_size).round()
     }
+    /// Baselines of the «stereotype» line and of the title under it, from the card's top:
+    /// one line apart at the two fonts' mean size, and centred as a pair in the header
+    /// (a capital is 0.7 em tall, as everywhere text is centred by its baseline).
+    pub fn field_stereotype_baselines(&self) -> (f64, f64) {
+        let header = self.field_header_height() + self.field_stereotype_height();
+        let step = self.line_height((self.font_size + self.detail_font_size) / 2.0);
+        let cap = self.detail_font_size * 0.7;
+        let air = (header - cap - step) / 2.0;
+        (air + cap, air + cap + step)
+    }
     /// Height of one field row.
     pub fn field_row_height(&self) -> f64 {
         (self.line_height(self.detail_font_size) + self.px(0.5)).round()
     }
-    /// Padding under the last row.
+    /// Room above and under the rows of a card's compartment, together.
     pub fn field_bottom_pad(&self) -> f64 {
         self.px(1.0)
+    }
+    /// Padding above a compartment's first row, and the same under its last: a card's
+    /// spare height shared equally, with the divider's when its rows are in `two` compartments.
+    pub fn field_compartment_pad(&self, two: bool) -> f64 {
+        if two { (self.field_bottom_pad() + self.field_divider_height()) / 4.0 } else { self.field_bottom_pad() / 2.0 }
     }
     /// Padding between a row's text and the card's side.
     pub fn field_side_pad(&self) -> f64 {
         self.px(1.5)
     }
-    /// Height of the divider between a class's attributes and its operations.
+    /// Height the divider adds between a class's attributes and its operations.
     pub fn field_divider_height(&self) -> f64 {
         self.px(0.75)
     }

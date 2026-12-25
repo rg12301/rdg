@@ -1043,31 +1043,29 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
     let divider = |w: &mut W, y: f64| {
         el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", "0.4".into())])
     };
-    let mut y = nl.y;
+    let mut header_h = tokens.field_header_height();
+    let mut title_y = nl.y + header_h / 2.0 + f.node_title_size * 0.35;
     if let Some(st) = rdg_layout::field_stereotype(&lower) {
-        let sh = tokens.field_stereotype_height();
-        text_el(w, &[("x", f1(cx)), ("y", f1(y + sh * 0.85)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], &format!("«{st}»"))?;
-        y += sh;
+        let (stereotype_y, below) = tokens.field_stereotype_baselines();
+        header_h += tokens.field_stereotype_height();
+        title_y = nl.y + below;
+        text_el(w, &[("x", f1(cx)), ("y", f1(nl.y + stereotype_y)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], &format!("«{st}»"))?;
     }
-    let header_h = tokens.field_header_height();
-    let mut title = vec![("x", f1(cx)), ("y", f1(y + header_h / 2.0 + f.node_title_size * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_title_size)), ("font-weight", "bold".into()), ("fill", look.title_color.clone())];
+    let mut title = vec![("x", f1(cx)), ("y", f1(title_y)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_title_size)), ("font-weight", "bold".into()), ("fill", look.title_color.clone())];
     if lower == "abstract_class" {
         title.push(("font-style", "italic".into()));
     }
     text_el(w, &title, nd.heading())?;
-    y += header_h;
-    divider(w, y)?;
+    divider(w, nl.y + header_h)?;
     let cleaned: Vec<String> = nd.fields.iter().map(|f| rdg_layout::strip_markdown_tokens(f)).collect();
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
     let split = if rdg_layout::is_classifier(&lower) { rdg_layout::field_compartment_split(&rows) } else { None };
-    let row_h = tokens.field_row_height();
-    for (i, row) in rows.iter().enumerate() {
+    let row_top = tokens.field_row_height() / 2.0 + tokens.field_compartment_pad(split.is_some());
+    for (i, (row, middle)) in rows.iter().zip(rdg_layout::field_row_middles(nd, tokens)).enumerate() {
         if split == Some(i) {
-            let dh = tokens.field_divider_height();
-            divider(w, y + dh / 2.0)?;
-            y += dh;
+            divider(w, nl.y + middle - row_top)?;
         }
-        let baseline = y + row_h / 2.0 + f.node_detail_size * 0.35;
+        let baseline = nl.y + middle + f.node_detail_size * 0.35;
         let text = |w: &mut W, x: f64, anchor: &str, bold: bool, color: &str, s: &str| {
             let mut a = vec![("x", f1(x)), ("y", f1(baseline)), ("text-anchor", anchor.into()), ("font-family", f.code_family.clone()), ("font-size", format!("{}", f.node_detail_size)), ("fill", color.into())];
             if bold {
@@ -1085,7 +1083,6 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
             }
             rdg_layout::FieldRow::Operation(sig) => text(w, x_left, "start", false, &look.title_color, sig)?,
         }
-        y += row_h;
     }
     Ok(())
 }
@@ -1254,6 +1251,56 @@ mod tests {
             let (cx, cy) = (nl.x + a, nl.y + b);
             let d = format!("M {cx:.1} {:.1} L {:.1} {cy:.1} L {cx:.1} {:.1} L {:.1} {cy:.1} Z", nl.y, nl.x + nl.width, nl.y + nl.height, nl.x);
             assert!(svg.contains(&d), "{id}: the drawn diamond is its box `{d}`: {svg}");
+        }
+    }
+
+    #[test]
+    fn a_cards_rows_and_its_stereotype_stand_centred_between_their_rules() {
+        // Docs section 409. Each card alone: its texts and its rules, top to bottom.
+        for (node_type, fields, compartments, stereotype) in [
+            ("table", vec!["id: UUID [PK]", "title: TEXT", "isbn: TEXT"], vec![3], false),
+            ("abstract_class", vec!["- id: UUID", "- amount: Money", "+ render(): String", "+ print()"], vec![2, 2], true),
+        ] {
+            let mut payload = payload_with_types(&[("books", node_type)]);
+            payload.nodes[0].fields = fields.iter().map(|f| f.to_string()).collect();
+            let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let mut compiled = build_graph(&payload).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+            let svg = render_svg(&compiled, &layout, &HashMap::new(), &theme, None, &tokens).unwrap();
+            let idx = compiled.node_map["books"];
+            let (nd, nl) = (&compiled.graph[idx], &layout.positions[&idx]);
+            let els = elements(&svg);
+            let num = |a: &HashMap<String, String>, k: &str| a[k].parse::<f64>().unwrap();
+            let in_card = |y: f64| y > nl.y && y < nl.y + nl.height;
+            let mut rules: Vec<f64> = els.iter().filter(|(n, a)| n == "line" && in_card(num(a, "y1"))).map(|(_, a)| num(a, "y1")).collect();
+            rules.push(nl.y + nl.height);
+            // (baseline, font size) of the header's lines and of each row's name.
+            let texts = |anchor: &str| -> Vec<(f64, f64)> {
+                els.iter().filter(|(n, a)| n == "text" && a.get("text-anchor").is_some_and(|t| t == anchor) && in_card(num(a, "y"))).map(|(_, a)| (num(a, "y"), num(a, "font-size"))).collect()
+            };
+            let (header, rows) = (texts("middle"), texts("start"));
+            assert_eq!((header.len(), rows.len(), rules.len()), (1 + usize::from(stereotype), fields.len(), compartments.len() + 1), "{node_type}");
+            let (first, last) = (header[0], header[header.len() - 1]);
+            let (above, under) = (first.0 - 0.7 * first.1 - nl.y, rules[0] - last.0);
+            assert!((above - under).abs() <= 1.0, "{node_type}: {above:.1} over the header's text, {under:.1} under it");
+            assert!(!stereotype || last.0 - first.0 < tokens.field_row_height(), "{node_type}: the stereotype and the name are {:.1} apart", last.0 - first.0);
+            let mut from = 0;
+            let mut starts = Vec::new();
+            for (c, n) in compartments.iter().enumerate() {
+                let part = &rows[from..from + n];
+                let (above, under) = (part[0].0 - 0.7 * part[0].1 - rules[c], rules[c + 1] - part[n - 1].0);
+                assert!((above - under).abs() <= 1.0, "{node_type}: {above:.1} over compartment {c}'s rows, {under:.1} under them");
+                starts.push(above);
+                from += n;
+            }
+            assert!(starts.iter().all(|s| (s - starts[0]).abs() <= 0.2), "{node_type}: the compartments start at {starts:?}");
+            // The arrows are given the rows' drawn middles.
+            for (row, middle) in rows.iter().zip(rdg_layout::field_row_middles(nd, &tokens)) {
+                assert!((row.0 - 0.35 * row.1 - (nl.y + middle)).abs() <= 0.1, "{node_type}: row at {row:?}, its port at {}", nl.y + middle);
+            }
         }
     }
 

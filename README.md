@@ -62,6 +62,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     box, at the head, at the foot or created on the way, is as tall as the tallest one,
     with its name centred. The lifelines all start from one line, and an actor's figure
     stands on it too. It shows in every sequence diagram; docs section 408.
+  - *A card's rows and its stereotype stand centred between their rules*: the rows of a
+    table or class box have the same air above the first and under the last, in each
+    compartment, and `«interface»` sits close over its name with the pair centred in the
+    header. It shows in every ERD and class diagram; no box changes size; docs section 409.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

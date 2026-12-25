@@ -229,17 +229,19 @@ pub fn field_stereotype(node_type: &str) -> Option<&'static str> {
 
 /// Each field row's middle on a field card ([`crate::is_field_card`]), measured down
 /// from the card's top, as both renderers draw the card: a «stereotype» line, the title
-/// header, then the rows, a divider before a classifier's operations (the `field_*` tokens).
+/// header, then the rows, a divider before a classifier's operations (the `field_*` tokens),
+/// each compartment's rows with the same padding above and under them.
 pub fn field_row_middles(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Vec<f64> {
     let cleaned: Vec<String> = nd.fields.iter().map(|f| strip_markdown_tokens(f)).collect();
     let rows: Vec<FieldRow> = cleaned.iter().map(|c| field_row(c)).collect();
     let split = if is_classifier(&nd.node_type) { field_compartment_split(&rows) } else { None };
     let stereotype = field_stereotype(&nd.node_type).is_some();
-    let mut y = tokens.field_header_height() + if stereotype { tokens.field_stereotype_height() } else { 0.0 };
+    let pad = tokens.field_compartment_pad(split.is_some());
+    let mut y = tokens.field_header_height() + if stereotype { tokens.field_stereotype_height() } else { 0.0 } + pad;
     (0..rows.len())
         .map(|i| {
             if split == Some(i) {
-                y += tokens.field_divider_height();
+                y += 2.0 * pad;
             }
             let middle = y + tokens.field_row_height() / 2.0;
             y += tokens.field_row_height();
@@ -593,8 +595,47 @@ mod tests {
         let mut nd = node_data("Txn");
         nd.node_type = "class".into();
         nd.fields = ["- id: UUID", "- amount: Money", "+ render(): String"].iter().map(|s| s.to_string()).collect();
-        let (head, row, div) = (t.field_header_height(), t.field_row_height(), t.field_divider_height());
-        assert_eq!(field_row_middles(&nd, &t), [head + row / 2.0, head + 1.5 * row, head + 2.5 * row + div]);
+        let (head, row, pad) = (t.field_header_height(), t.field_row_height(), t.field_compartment_pad(true));
+        assert_eq!(field_row_middles(&nd, &t), [head + pad + row / 2.0, head + pad + 1.5 * row, head + 3.0 * pad + 2.5 * row]);
+    }
+
+    #[test]
+    fn a_cards_rows_have_the_same_air_above_and_under_them() {
+        let t = DesignTokens::default();
+        for (node_type, fields, split) in [
+            ("table", vec!["id: UUID [PK]", "title: TEXT", "isbn: TEXT"], None),
+            ("abstract_class", vec!["- id: UUID", "- amount: Money", "+ render(): String", "+ print()"], Some(2)),
+        ] {
+            let mut nd = node_data("Books");
+            nd.node_type = node_type.into();
+            nd.fields = fields.iter().map(|s| s.to_string()).collect();
+            let (_, height) = estimate_node_size_with_fields("Books", node_type, &nd.fields, 100.0, 40.0, None, None, &t);
+            let header = t.field_header_height() + if field_stereotype(node_type).is_some() { t.field_stereotype_height() } else { 0.0 };
+            let middles = field_row_middles(&nd, &t);
+            // Each compartment: its top line, its bottom line and its rows.
+            let half = t.field_row_height() / 2.0;
+            let rule = split.map(|s: usize| (middles[s - 1] + middles[s]) / 2.0);
+            let parts = match (split, rule) {
+                (Some(s), Some(y)) => vec![(header, y, &middles[..s]), (y, height, &middles[s..])],
+                _ => vec![(header, height, &middles[..])],
+            };
+            let above: Vec<f64> = parts.iter().map(|(top, _, rows)| rows[0] - half - top).collect();
+            for ((_, bottom, rows), air) in parts.iter().zip(&above) {
+                let under = bottom - (rows[rows.len() - 1] + half);
+                assert!(*air > 0.0 && (air - under).abs() <= 1.0, "{node_type}: {air} above the rows, {under} under them");
+                assert!((air - above[0]).abs() < 0.1, "{node_type}: compartments start at {above:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_stereotype_and_its_name_are_centred_as_a_pair() {
+        let t = DesignTokens::default();
+        let (stereotype, name) = t.field_stereotype_baselines();
+        let above = stereotype - 0.7 * t.detail_font_size;
+        let under = t.field_header_height() + t.field_stereotype_height() - name;
+        assert!((above - under).abs() <= 1.0, "{above} over the stereotype, {under} under the name");
+        assert!(name - stereotype < t.field_row_height(), "the pair is looser than the rows: {}", name - stereotype);
     }
 
     fn roles(lines: &[LabelLine]) -> Vec<bool> {

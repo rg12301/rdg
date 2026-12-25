@@ -2701,7 +2701,7 @@ fn test_a_relationship_meets_the_rows_its_keys_name() {
     let cell = |id: &str| drawio.split("<mxCell ").find(|c| c.starts_with(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("no cell {id}"));
     let height = |id: &str| attr(cell(id).split("<mxGeometry").nth(1).unwrap(), "height").unwrap();
     let tokens = rdg_layout::DesignTokens::default();
-    let row = |i: usize| tokens.field_header_height() + (i as f64 + 0.5) * tokens.field_row_height();
+    let row = |i: usize| tokens.field_header_height() + tokens.field_compartment_pad(false) + (i as f64 + 0.5) * tokens.field_row_height();
     for (parent, fk) in [("members", 3), ("books", 2)] {
         let edge = drawio.split("<mxCell ").find(|c| c.contains("edge=\"1\"") && c.contains(&format!("source=\"{parent}\""))).unwrap_or_else(|| panic!("no edge from {parent}"));
         let style = |key: &str| edge.split(&format!("{key}=")).nth(1).and_then(|s| s.split(';').next()).and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| panic!("{parent}: no {key}"));

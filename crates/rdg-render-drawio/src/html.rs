@@ -101,17 +101,28 @@ pub fn format_html_label_with_details(nd: &NodeData, theme: &Theme, look: &NodeL
 pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme, look: &NodeLook, tokens: &DesignTokens, node_type: &str) -> String {
     let header_bg = rgba(&look.stroke, 0.12);
     let border = &theme.text.dim;
-    let title_prefix = rdg_layout::field_stereotype(node_type).map_or(String::new(), |st| format!("&lt;&lt;{st}&gt;&gt;<br/>"));
     let f = &theme.font;
     // Row and header heights match the `field_*` tokens the card was sized with, so the
     // table fills its box with no blank band under the last row.
     let side = tokens.field_side_pad();
-    let head_pad = ((tokens.field_header_height() - tokens.line_height(f.node_title_size)) / 2.0).max(0.0);
+    let title_line = tokens.line_height(f.node_title_size);
+    let head_pad = ((tokens.field_header_height() - title_line) / 2.0).max(0.0);
+    // A stereotype's line is as high as puts both baselines where the SVG draws them.
+    let (title_prefix, head_top, head_bottom) = rdg_layout::field_stereotype(node_type).map_or((String::new(), head_pad, head_pad), |st| {
+        let (first, second) = tokens.field_stereotype_baselines();
+        let title_top = second - title_line / 2.0 - f.node_title_size * 0.35;
+        let line = 2.0 * (title_top - first + f.node_detail_size * 0.35);
+        let height = tokens.field_header_height() + tokens.field_stereotype_height();
+        let prefix = format!("<div style=\"font-size:{}px;line-height:{line:.1}px;\">&lt;&lt;{st}&gt;&gt;</div>", f.node_detail_size);
+        (prefix, (title_top - line).max(0.0), (height - title_top - title_line).max(0.0))
+    });
+    // A rule adds its own width to the row it is drawn on: taken off that row's padding.
+    let head_bottom = (head_bottom - 1.0).max(0.0);
     let row_pad = ((tokens.field_row_height() - tokens.line_height(f.node_detail_size)) / 2.0).max(0.0);
     let mut html = format!(
         "<table style=\"width:100%;border-collapse:collapse;font-family:{};line-height:{};\">\
          <tr style=\"background:{header_bg};\">\
-           <td colspan=\"2\" style=\"padding:{head_pad:.1}px {side:.1}px;border-bottom:1px solid {border};text-align:center;color:{};font-size:{}px;\">\
+           <td colspan=\"2\" style=\"padding:{head_top:.1}px {side:.1}px {head_bottom:.1}px;border-bottom:1px solid {border};text-align:center;color:{};font-size:{}px;\">\
              <b>{title_prefix}{label}</b>\
            </td>\
          </tr>",
@@ -120,7 +131,11 @@ pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme,
     let cleaned: Vec<String> = fields.iter().map(|f| rdg_layout::strip_markdown_tokens(f)).collect();
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
     let split = if rdg_layout::is_classifier(node_type) { rdg_layout::field_compartment_split(&rows) } else { None };
+    let pad = tokens.field_compartment_pad(split.is_some());
     for (i, row) in rows.iter().enumerate() {
+        let top = row_pad + if split == Some(i) { pad - 1.5 } else if i == 0 { pad } else { 0.0 };
+        let bottom = row_pad + if split == Some(i + 1) || i + 1 == rows.len() { pad } else { 0.0 };
+        let padding = format!("{:.1}px {side:.1}px {bottom:.1}px", top.max(0.0));
         let upper = cleaned[i].to_ascii_uppercase();
         let is_pk = upper.contains("[PK]") || upper.contains("PRIMARY KEY");
         let name_style = if is_pk {
@@ -134,7 +149,7 @@ pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme,
             rdg_layout::FieldRow::Attribute { name, ty } if !ty.is_empty() => (
                 *name,
                 format!(
-                    "<td style=\"padding:{row_pad:.1}px {side:.1}px;text-align:right;color:{};font-size:{}px;font-family:{};\">{ty}</td>",
+                    "<td style=\"padding:{padding};text-align:right;color:{};font-size:{}px;font-family:{};\">{ty}</td>",
                     look.detail_color, f.node_detail_size, f.code_family
                 ),
             ),
@@ -144,7 +159,7 @@ pub fn format_html_table_or_class(label: &str, fields: &[String], theme: &Theme,
         let colspan = if right_html.is_empty() { "colspan=\"2\"" } else { "" };
         html.push_str(&format!(
             "<tr style=\"{row_border}\">\
-               <td {colspan} style=\"padding:{row_pad:.1}px {side:.1}px;text-align:left;{name_style}\">{left}</td>{right_html}\
+               <td {colspan} style=\"padding:{padding};text-align:left;{name_style}\">{left}</td>{right_html}\
              </tr>"
         ));
     }
