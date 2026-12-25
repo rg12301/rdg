@@ -94,6 +94,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     the label moves towards an end of its own arrow instead of covering the crossing line, and
     a bus's label leaves the shared stretch when another line runs through it. Shows in
     `hospital_schema` ("covers") and `multiplayer_game_backend` ("reserve"); docs section 415.
+  - *A node keeps the group gap from a group nested beside it*: closing up empty space no
+    longer pulls a group's border against a node that stands outside it in the same parent
+    group. In `multi_region_aws`, "latency routing" stood on the top border of `us-east-1`
+    and now has 65 px of clear air under it, in every theme; docs section 416.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

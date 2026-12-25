@@ -642,9 +642,11 @@ fn pass(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, config: 
         }
         active.push(i);
     }
-    // A border keeps its padding (an explicit constraint) from what is inside it.
+    // A border keeps its padding (an explicit constraint) from what is inside it. A node
+    // is inside its own group and those around it, not inside a group nested beside it.
     let tree = &compiled.group_tree;
-    let related = |a: &Item, b: &Item| matches!((a.scope, b.scope), (Some(g), Some(h)) if tree.contains(g, h) || tree.contains(h, g));
+    let holds = |a: &Item, b: &Item| a.kind == Kind::Group && matches!((a.scope, b.scope), (Some(g), Some(h)) if tree.contains(g, h));
+    let related = |a: &Item, b: &Item| holds(a, b) || holds(b, a);
     let between = |a: &Item, b: &Item| if (a.kind == Kind::Group || b.kind == Kind::Group) && related(a, b) { 0.0 } else { spacing.between(a.kind, b.kind) };
     let root = blocks.roots();
     // Two groups side by side keep at least the floor whatever they had: a pass along
@@ -751,6 +753,8 @@ pub fn compact(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, c
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::routing::Side;
+    use rdg_layout::NodeLayout;
     use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
 
     fn item(x0: f64, x1: f64, y0: f64, y1: f64, kind: Kind) -> Item {
@@ -1038,6 +1042,31 @@ mod tests {
         }
         let tops: Vec<f64> = compiled.group_nodes[2].iter().map(|n| l2.positions[n].y).collect();
         assert!(tops.iter().all(|&t| (t - tops[0]).abs() < 1e-6), "{tops:?}");
+    }
+
+    #[test]
+    fn a_node_keeps_the_group_gap_from_a_group_nested_beside_it() {
+        // A node in the outer group stands over the inner one, and its arrow leaves by its
+        // side: no stub or label under it holds the border off.
+        let node = |id: &str| NodeDef { id: id.into(), label: id.into(), ..Default::default() };
+        let group = |id: &str, nodes: &[&str], parent: Option<&str>| GroupDef { id: id.into(), label: id.into(), nodes: nodes.iter().map(|n| (*n).into()).collect(), parent: parent.map(String::from), ..Default::default() };
+        let payload = DiagramPayload {
+            nodes: ["dns", "db", "api"].into_iter().map(node).collect(),
+            edges: vec![EdgeDef { from: "dns".into(), to: "api".into(), ..Default::default() }],
+            groups: vec![group("cloud", &["dns"], None), group("region", &["db", "api"], Some("cloud"))],
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).expect("a valid diagram");
+        let config = LayoutConfig::default();
+        let at = |id: &str, x: f64, y: f64| (compiled.node_map[id], NodeLayout { x, y, width: 120.0, height: 60.0 });
+        let positions = HashMap::from([at("dns", 0.0, 0.0), at("db", 0.0, 400.0), at("api", 200.0, 400.0)]);
+        let layout = LayoutResult { positions, layered: Some(LayoutDirection::TopToBottom), ..Default::default() };
+        let plan = EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Top, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![(260.0, 30.0)], corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let (l2, _) = compact(&compiled, &layout, &HashMap::from([(EdgeIndex::new(0), plan)]), &config).expect("compacts");
+        let dns = &l2.positions[&compiled.node_map["dns"]];
+        let (_, top, _, _) = groups::group_rects(&compiled, &l2, &config.tokens)[1].expect("the region has nodes");
+        let gap = top - dns.y - dns.height;
+        assert!(gap >= config.group_gap_y, "{gap} px between the node and the border");
     }
 
     #[test]

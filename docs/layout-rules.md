@@ -9580,3 +9580,40 @@ the shared stretch stands on one member's line (`edge_cdn_delivery`, mono themes
 Tests: `a_short_arrows_label_never_cuts_the_line_that_crosses_it`,
 `a_bus_label_leaves_a_shared_stretch_that_another_line_cuts` (rdg-render-core).
 Example: `hospital_schema`.
+
+## 416. A node keeps the group gap from a group nested beside it (2026-12-25)
+
+In `multi_region_aws` the second line of Route 53's name, "latency routing", stood on the
+dashed top border of `us-east-1`. The baseline was at 439.4 and the border at 443, so the
+tails of the letters touched it. In classic the bottom edge of the Route 53 card lay exactly
+on that border.
+
+The layout had left room there. The compaction pass, which closes empty space after the
+arrows are routed, took it away. That pass keeps a group gap between a border and a node
+outside the group, but it counted any two things in nested groups as related, with no gap to
+keep. Route 53 is in `aws` and `us-east-1` is nested in `aws`, so the border was free to rise
+until it met the node.
+
+The rule now: a border is related to a node only when its group holds the node, directly or
+through a group nested in it. Every other border keeps the group gap (`group_gap_x` or
+`group_gap_y`, 64 px by default) from the node's whole box: the card, or the picture with all
+its caption lines. Two borders of nested groups are still related both ways.
+
+Measured over the 100 bundled examples in each theme:
+
+- Route 53 to `us-east-1`: 0 px before, 65 px after, in all five themes.
+- Nodes nearer than the group gap to a group they are not in: light and dark 21 to 18,
+  both mono themes 20 to 17, classic 19 to 17.
+- Crossings, bends and foreign crossings: the same totals in every theme. Arrow length grows
+  by less than 0.1 %.
+- `multi_region_aws` is 64 px taller. `data_mesh_domains` is 12 px taller in all but classic,
+  where "data catalog" now stands 64 px over "Lakehouse" instead of 52. Nothing else moves.
+
+Limits: the pass keeps a gap, it does not open one the layout never gave. The nodes still
+under 64 px are sequence diagram participants beside a lane box (24 px or more, another
+layout), "feature_flags" in `observability_platform` (48 px to the side, light and dark), and
+"policy engine" in `data_mesh_domains`, which stands diagonally off the box (35 px across and
+52 px down).
+
+Tests: `a_node_keeps_the_group_gap_from_a_group_nested_beside_it` (rdg-render-core).
+Example: `multi_region_aws`.
