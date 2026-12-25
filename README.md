@@ -203,6 +203,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     borders missed each other by a few px now share one line, and so do their rows of
     tiles where the arrows and labels leave room. Shows in `adtech_realtime_bidding`,
     `multiplayer_game_backend` and most large diagrams; docs section 442.
+  - *Two arrows never run side by side as one smudged line*: arrows that ran 4 or 5 px apart
+    now keep a lane between them, or a tile's port pitch where room is short; or they trade
+    the lines they turn on and simply cross. Shows in `netflix_architecture`,
+    `social_graph_dense` and `kubernetes_cluster` (mono); docs section 443.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

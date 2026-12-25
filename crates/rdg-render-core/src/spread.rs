@@ -336,12 +336,16 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
 /// names its edges.
 pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> Vec<(EdgeIndex, EdgeIndex, ClosePair)> {
     let (paths, path_edge, ends) = collect_paths(compiled, layout, plans, tokens);
-    let pitch = tokens.channel_pitch().max(10.0);
     let buses = crate::trunk::bus_points(compiled, layout, plans);
-    close_pairs(&paths, pitch, min_parallel(tokens))
+    unmeant_pairs(&paths, &path_edge, &ends, &buses, tokens.channel_pitch().max(10.0), min_parallel(tokens)).into_iter().map(|c| (path_edge[c.a], path_edge[c.b], c)).collect()
+}
+
+/// The [`close_pairs`] under `pitch` that no design explains (see [`close_pairs_of`]).
+fn unmeant_pairs(paths: &[Vec<Pt>], path_edge: &[EdgeIndex], ends: &Ends, buses: &HashMap<EdgeIndex, Pt>, pitch: f64, mp: f64) -> Vec<ClosePair> {
+    close_pairs(paths, pitch, mp)
         .into_iter()
         // Lines of one bus share their line by design.
-        .filter(|c| !crate::trunk::one_bus(&buses, path_edge[c.a], path_edge[c.b]))
+        .filter(|c| !crate::trunk::one_bus(buses, path_edge[c.a], path_edge[c.b]))
         .filter(|c| {
             let end = |pi: usize, k: usize| -> Option<(Port, f64)> {
                 let n = paths[pi].len();
@@ -358,7 +362,6 @@ pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, pl
                 _ => true,
             }
         })
-        .map(|c| (path_edge[c.a], path_edge[c.b], c))
         .collect()
 }
 
@@ -835,16 +838,7 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
             if !l.movable() || (which == 0 && plan.start.is_some()) || (which == 1 && plan.junction.is_some()) {
                 continue;
             }
-            // Another member's junction on the legs the move reshapes would lose its line.
-            let holds_tee = tees.iter().filter(|(e, _)| *e != edge).any(|(_, t)| {
-                (l.k.saturating_sub(1)..=(l.k2 + 1).min(n - 2)).any(|k| {
-                    let (a, b) = (pts[k], pts[k + 1]);
-                    let on_x = (a.0 - b.0).abs() < 0.5 && (t.0 - a.0).abs() < 0.5 && t.1 >= a.1.min(b.1) - 0.5 && t.1 <= a.1.max(b.1) + 0.5;
-                    let on_y = (a.1 - b.1).abs() < 0.5 && (t.1 - a.1).abs() < 0.5 && t.0 >= a.0.min(b.0) - 0.5 && t.0 <= a.0.max(b.0) + 0.5;
-                    on_x || on_y
-                })
-            });
-            if holds_tee {
+            if holds_tee(&tees, edge, pts, &l) {
                 continue;
             }
             let port = ends.ports[l.path][which];
@@ -894,6 +888,192 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
     }
     if moved_any {
         write_back(compiled, layout, plans, &paths, &path_edge, &ends);
+    }
+}
+
+/// Whether another bus member's junction (`tees`) stands on the legs a move of leg `l` of
+/// `edge` reshapes: it would lose its line.
+fn holds_tee(tees: &[(EdgeIndex, Pt)], edge: EdgeIndex, pts: &[Pt], l: &Leg) -> bool {
+    tees.iter().filter(|(e, _)| *e != edge).any(|(_, t)| {
+        (l.k.saturating_sub(1)..=(l.k2 + 1).min(pts.len() - 2)).any(|k| {
+            let (a, b) = (pts[k], pts[k + 1]);
+            let on_x = (a.0 - b.0).abs() < 0.5 && (t.0 - a.0).abs() < 0.5 && t.1 >= a.1.min(b.1) - 0.5 && t.1 <= a.1.max(b.1) + 0.5;
+            let on_y = (a.1 - b.1).abs() < 0.5 && (t.1 - a.1).abs() < 0.5 && t.0 >= a.0.min(b.0) - 0.5 && t.0 <= a.0.max(b.0) + 0.5;
+            on_x || on_y
+        })
+    })
+}
+
+/// Two legs of different arrows closer than a tile's port pitch read as one smudged line.
+/// The passes before keep the number of close pairs from rising, not how close each is, so
+/// the few such pairs are parted here (docs section 443), first to a lane, else to that
+/// pitch: one leg drops a short jog of its own or slides alone, by as little as it can; or
+/// the two trade the lines they turn on, so that they pass and no longer run side by side;
+/// or both slide apart. A move is made only when each step is clear ([`clear_move`]) and the
+/// review counts no more of any defect, so a pair with no room stays as it is. Runs on
+/// the chosen drawing alone, after every bet is settled, so it decides nothing.
+pub fn part_twins(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    if switches::no_spread() {
+        return;
+    }
+    let mp = min_parallel(tokens);
+    let lane = tokens.channel_pitch().max(10.0);
+    let pitch = crate::style::mark_pitch(tokens.tile_mark()).floor();
+    let min_len = tokens.polish_min_jog();
+    let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
+    let buses = crate::trunk::bus_points(compiled, layout, plans);
+    let under = |gap: f64, paths: &[Vec<Pt>], ends: &Ends| unmeant_pairs(paths, &path_edge, ends, &buses, gap, mp);
+    let twins = under(pitch, &paths, &ends);
+    if twins.is_empty() {
+        return;
+    }
+    let (wide, borders) = obstacles(compiled, layout, tokens, lane + 1.0);
+    // Where that leaves no room, a leg may pass a node as near as a short run may (R3).
+    let (tight, _) = obstacles(compiled, layout, tokens, tokens.px(1.5));
+    let tees: Vec<(EdgeIndex, Pt)> = plans.iter().flat_map(|(e, p)| [p.start, p.junction].into_iter().flatten().map(move |t| (*e, t))).collect();
+    // A bus member's end on a junction holds no port.
+    let on_junction: Vec<[bool; 2]> = path_edge.iter().map(|e| [plans[e].start.is_some(), plans[e].junction.is_some()]).collect();
+    let across = |p: Pt, vertical: bool| if vertical { p.0 } else { p.1 };
+    type Drawing = (Vec<Vec<Pt>>, Ends);
+    // Leg `k` of path `pi` moved to `at`, `gap` from every leg it runs along but those of
+    // path `but`, on its way out of there.
+    let slide = |(paths, ends): &Drawing, vertical: bool, (pi, k): (usize, usize), at: f64, (gap, boxes): (f64, &[Box2]), but: Option<usize>| -> Option<Drawing> {
+        let ls = legs(paths, Some(ends), vertical, min_len, tokens.stub_clearance());
+        let i = ls.iter().position(|l| l.path == pi && l.k <= k && k <= l.k2)?;
+        let l = ls[i];
+        let pts = &paths[pi];
+        let n = pts.len();
+        // Two halves joined by a short jog may also run on as one line, wherever a single
+        // leg in the place of either could.
+        let ranges: Vec<(f64, f64)> = if l.k2 > l.k {
+            [l.k, l.k2]
+                .into_iter()
+                .filter_map(|h| {
+                    let mut one = paths.clone();
+                    let place = across(pts[h], vertical);
+                    for p in &mut one[pi][l.k..=l.k2 + 1] {
+                        *if vertical { &mut p.0 } else { &mut p.1 } = place;
+                    }
+                    one[pi].drain(l.k + 1..=l.k2);
+                    let mut e = ends.clone();
+                    if l.k == 0 {
+                        e.ports[pi][0].at = place;
+                    }
+                    if l.k2 + 2 == n {
+                        e.ports[pi][1].at = place;
+                    }
+                    legs(&one, Some(&e), vertical, min_len, tokens.stub_clearance()).iter().find(|m| m.path == pi && m.k == l.k).map(|m| m.range)
+                })
+                .collect()
+        } else {
+            vec![l.range]
+        };
+        if !ranges.iter().any(|r| at >= r.0 - 1e-6 && at <= r.1 + 1e-6) {
+            return None;
+        }
+        let held: Vec<usize> = [(l.k == 0, 0), (l.k2 + 2 == n, 1)].into_iter().filter_map(|(at_end, w)| at_end.then_some(w)).collect();
+        if held.iter().any(|&w| on_junction[pi][w]) || holds_tee(&tees, path_edge[pi], pts, &l) {
+            return None;
+        }
+        // An end leg off the same face keeps that face's pitch (`port_range`), not a lane.
+        let face = |j: usize, w: usize| (ends.ports[j][w].node, ends.ports[j][w].side);
+        let one_face = |m: &Leg| held.iter().any(|&w| (m.k == 0 && face(m.path, 0) == face(pi, w)) || (m.k2 + 2 == paths[m.path].len() && face(m.path, 1) == face(pi, w)));
+        let cur: Vec<f64> = ls.iter().map(|m| if Some(m.path) == but || one_face(m) { f64::INFINITY } else { m.at }).collect();
+        // A hair under the gap plus the px [`clear_move`] forgives.
+        let moved = clear_move(paths, &ls, &cur, i, vertical, at, boxes, &borders, (lane + 1.0) * 1.25, gap + 0.9, mp)?;
+        let (mut paths, mut ends) = (paths.clone(), ends.clone());
+        paths[pi] = moved;
+        for w in held {
+            ends.ports[pi][w].at = at;
+        }
+        Some((paths, ends))
+    };
+    let counts = |plans: &HashMap<EdgeIndex, EdgeRoutingPlan>| {
+        let m = crate::review::spacing_metrics(compiled, layout, plans, tokens);
+        // A label off its own line counts too, twice when it stands off on a leader.
+        let ann = crate::annotate::place_edge_annotations(compiled, layout, plans, tokens, crate::annotate::Seat::OnLine);
+        let off_line = ann.labels.values().map(|s| if s.leader { 2 } else { usize::from(!s.on_line) }).sum::<usize>();
+        [off_line, m.crossings, m.crossings_near_bend, m.bends, m.border_hugs, m.foreign_crossings, m.dangling_junctions, m.micro_jogs, m.diagonals, m.broken_ladders, m.detours, m.loops, m.hooks, m.zigzags, m.off_centre_faces, m.near_straight, m.off_rows, m.slanted_ends]
+    };
+    for c in twins {
+        // An earlier move may have parted this pair, or moved it.
+        let now = under(pitch, &paths, &ends);
+        let Some(c) = now.iter().find(|d| (d.a, d.b, d.ka, d.kb) == (c.a, c.b, c.ka, c.kb)) else { continue };
+        let vertical = (paths[c.a][c.ka].0 - paths[c.a][c.ka + 1].0).abs() < 0.5;
+        let at = |(pi, k): (usize, usize)| across(paths[pi][k], vertical);
+        let (one, other) = ((c.a, c.ka), (c.b, c.kb));
+        let (low, high) = if at(one) <= at(other) { (one, other) } else { (other, one) };
+        let before = counts(plans);
+        let kept = |m: Drawing| -> Option<(Drawing, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
+            // Nor may another pair come under a lane for it, but for two ends on one face.
+            if under(pitch, &m.0, &m.1).len() >= now.len() || under(lane, &m.0, &m.1).len() > under(lane, &paths, &m.1).len() {
+                return None;
+            }
+            let mut trial = plans.clone();
+            write_back(compiled, layout, &mut trial, &m.0, &path_edge, &m.1);
+            counts(&trial).iter().zip(&before).all(|(a, b)| a <= b).then_some((m, trial))
+        };
+        // The last gap is what the count of close pairs forgives a pitch for rounding.
+        let parted = [(lane, &wide), (pitch, &wide), (lane, &tight), (pitch, &tight), (pitch - 1.0, &tight)].into_iter().find_map(|(gap, boxes)| {
+            let keep = (gap, boxes.as_slice());
+            // Short of a lane, ends on one face may stand the pitch of a tile's apart too.
+            let mut close_ends = ends.clone();
+            for p in close_ends.pitch.iter_mut().flatten() {
+                *p = p.min(gap.max(pitch));
+            }
+            let from: Drawing = (paths.clone(), close_ends);
+            let mut alone: Vec<((usize, usize), f64)> = Vec::new();
+            for (me, it) in [(one, other), (other, one)] {
+                let own = [me.1.checked_sub(2), Some(me.1 + 2).filter(|&k| k + 1 < paths[me.0].len())];
+                alone.extend(own.into_iter().flatten().map(|k| (me, at((me.0, k)))));
+                alone.extend([-gap, gap].map(|d| (me, at(it) + d)));
+            }
+            alone.sort_by(|p, q| (p.1 - at(p.0)).abs().total_cmp(&(q.1 - at(q.0)).abs()));
+            alone
+                .into_iter()
+                .find_map(|(me, to)| slide(&from, vertical, me, to, keep, None).and_then(kept))
+                .or_else(|| {
+                    // The legs the two turn onto within the run they share.
+                    let turn = |(pi, k): (usize, usize), (qi, q): (usize, usize)| {
+                        let line = |p: Pt| across(p, !vertical);
+                        let (a, b) = (line(paths[qi][q]), line(paths[qi][q + 1]));
+                        [(k, k.checked_sub(1)), (k + 1, Some(k + 1))].into_iter().find_map(|(corner, leg)| {
+                            let v = line(paths[pi][corner]);
+                            let leg = leg.filter(|&l| l + 1 < paths[pi].len())?;
+                            (v > a.min(b) && v < a.max(b)).then_some(((pi, leg), v))
+                        })
+                    };
+                    let ((p, x), (q, y)) = (turn(one, other)?, turn(other, one)?);
+                    // One takes the other's line or one a little to a side of it; the other
+                    // turns the gap before it.
+                    let before = (y - x).signum() * gap;
+                    let mut offs: Vec<i32> = (-(gap as i32)..=gap as i32).collect();
+                    offs.sort_by_key(|o| o.abs());
+                    offs.into_iter().map(f64::from).flat_map(|o| [(p, y + o, q, y + o - before), (q, x + o, p, x + o + before)]).find_map(|(first, to, second, back)| {
+                        let half = slide(&from, !vertical, first, to, keep, Some(second.0))?;
+                        slide(&half, !vertical, second, back, keep, None).and_then(kept)
+                    })
+                })
+                .or_else(|| {
+                    // Both, away from each other, shared as evenly as there is room.
+                    let need = (gap - (at(high) - at(low))).ceil() as i32;
+                    let mut shares: Vec<i32> = (1..need).collect();
+                    shares.sort_by_key(|s| (2 * s - need).abs());
+                    shares.into_iter().find_map(|s| {
+                        let to = at(low) - f64::from(s);
+                        let half = slide(&from, vertical, low, to, keep, Some(high.0))?;
+                        slide(&half, vertical, high, to + gap, keep, None).and_then(kept)
+                    })
+                })
+        });
+        if switches::debug(Topic::Spread) {
+            let name = |pi: usize| compiled.graph.edge_endpoints(path_edge[pi]).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
+            eprintln!("twins: {} | {} at {:.0}px near ({:.0},{:.0}): {}", name(c.a), name(c.b), c.dist, c.at.0, c.at.1, if parted.is_some() { "parted" } else { "no room" });
+        }
+        if let Some(((p, e), trial)) = parted {
+            (paths, ends.ports) = (p, e.ports);
+            *plans = trial;
+        }
     }
 }
 
@@ -1410,6 +1590,60 @@ mod tests {
         let [upper, lower] = ends_on_a_badged_face(-200.0, vec![(200.0, 15.0), (200.0, -170.0)]);
         assert!((lower - 37.7).hypot(6.3) >= 13.0, "the lower arrow leaves {lower:.1} down the tile, on the badge");
         assert!(lower - upper >= 13.5 && upper >= 10.0, "the arrows leave {upper:.1} and {lower:.1} down the tile");
+    }
+
+    /// An arrow: its box, face and port at each end, then its bends.
+    type Arrow = (usize, Side, f64, usize, Side, f64, Vec<Pt>);
+
+    /// The paths of two arrows between four plain boxes (x, y, width, height), once
+    /// [`part_twins`] has run.
+    fn parted(boxes: [(f64, f64, f64, f64); 4], arrows: [Arrow; 2]) -> [Vec<Pt>; 2] {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let ids = ["a", "b", "c", "d"];
+        let payload = DiagramPayload {
+            nodes: ids.map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: arrows.iter().map(|a| EdgeDef { from: ids[a.0].into(), to: ids[a.3].into(), ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).unwrap();
+        let positions = ids.iter().zip(boxes).map(|(id, (x, y, width, height))| (compiled.node_map[*id], rdg_layout::NodeLayout { x, y, width, height })).collect();
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edges = [compiled.edge_order[0], compiled.edge_order[1]];
+        let mut plans: HashMap<_, _> = edges
+            .into_iter()
+            .zip(arrows)
+            .map(|(e, (_, src_side, exit_port, _, dst_side, entry_port, waypoints))| {
+                (e, EdgeRoutingPlan { src_side, dst_side, exit_port, entry_port, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None })
+            })
+            .collect();
+        let tokens = DesignTokens::default();
+        assert!(!close_pairs_of(&compiled, &layout, &plans, &tokens).is_empty(), "the two start as one smudged line");
+        part_twins(&compiled, &layout, &mut plans, &tokens);
+        assert!(close_pairs_of(&compiled, &layout, &plans, &tokens).is_empty(), "two legs still run under a lane apart: {plans:?}");
+        edges.map(|e| edge_full_path(&compiled, &layout, e, &plans[&e]).unwrap())
+    }
+
+    #[test]
+    fn two_arrows_never_run_side_by_side_as_one_smudged_line() {
+        // Docs section 443: a's arrow drops onto d at x 355, 5 px from b's going down at 350.
+        let boxes = [(0.0, 0.0, 120.0, 60.0), (300.0, 0.0, 100.0, 60.0), (0.0, 220.0, 120.0, 60.0), (275.0, 220.0, 160.0, 60.0)];
+        let paths = parted(boxes, [
+            (0, Side::Bottom, 0.5, 3, Side::Top, 0.5, vec![(60.0, 110.0), (355.0, 110.0)]),
+            (1, Side::Bottom, 0.5, 2, Side::Top, 0.5, vec![(350.0, 150.0), (60.0, 150.0)]),
+        ]);
+        assert!(paths.iter().all(|p| p.len() == 4), "a bend was added: {paths:?}");
+    }
+
+    #[test]
+    fn two_arrows_with_no_room_to_slide_trade_the_lines_they_turn_on() {
+        // c and d are too low for an end to slide: the runs into them stay 4 px apart, so
+        // the arrows turn where those runs end before they meet.
+        let boxes = [(0.0, 100.0, 60.0, 40.0), (300.0, 50.0, 60.0, 40.0), (0.0, 207.0, 60.0, 10.0), (300.0, 203.0, 60.0, 10.0)];
+        let [to_d, to_c] = parted(boxes, [
+            (0, Side::Right, 0.5, 3, Side::Left, 0.5, vec![(170.0, 120.0), (170.0, 208.0)]),
+            (1, Side::Left, 0.5, 2, Side::Right, 0.5, vec![(190.0, 70.0), (190.0, 212.0)]),
+        ]);
+        assert!(to_d[1].0 - to_c[1].0 >= 18.0, "turns at {:?} and {:?}", to_d[1], to_c[1]);
     }
 
     #[test]

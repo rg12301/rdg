@@ -10622,3 +10622,39 @@ API edge and Interoperability share their borders now, but the FHIR gateway is s
 Tests: `rows_a_few_px_apart_in_two_groups_side_by_side_stand_on_one_line`,
 `the_shorter_of_two_groups_side_by_side_grows_to_the_others_line` (rdg-render-core).
 Example: `adtech_realtime_bidding`, `multiplayer_game_backend`.
+
+## 443. Two arrows never run side by side as one smudged line (2026-12-25)
+
+In `netflix_architecture` the billing service's SQL arrow came down 5 px beside the dunning
+worker's retry arrow; in `social_graph_dense` two arrows ran 4 px apart between Erin and Frank;
+in `kubernetes_cluster` (mono) two calls came down 5 px apart for 159 px. At normal size each
+pair read as one thick line, and it was hard to see which arrow went where. The passes that
+set the arrows (spread, line-up) keep the number of close pairs from rising, but did not look
+at how close each pair is.
+
+**Rule.** After every layout choice is made, any two legs of different arrows that run side by
+side for 12 px or more under a tile's port pitch (14 px) are parted: to a lane (18 px) where
+there is room, else to that pitch. The gentlest move that works is taken:
+one arrow drops a short jog of its own or slides over; or the two trade the lines they turn
+on, so they cross and never run side by side; or both slide apart.
+A move is kept only when it passes no closer to a box, a border or another arrow than the
+spacing rules allow, and when no count of the review rises: crossings, bends, jogs, border
+hugs, labels off their line and the rest. Lines that share a trunk or a bus stay one line.
+
+**Numbers**, before and after, over all examples. Pairs drawn within 7 px of each other: light
+2 to 0, mono-light 4 to 0, classic 3 to 2. The review's own close pairs (under a lane): light
+14 to 12, mono-light 12 to 9, classic 14 to 15. Crossings stay at 199, 196 and 184; bends 989,
+987 to 985, and 872. No title placement changes. Six examples move; the rest are the same to
+the byte.
+
+**Limits.** Two pairs within 7 px stay, both in classic, because the gap they run in cannot
+hold both lines and their stubs: `adtech_realtime_bidding` (7 px) and
+`healthcare_records_platform` (6 px). Some 8 to 12 px pairs stay for the same reason or because
+parting them would push a label off its line (`fintech_core_banking`, `hospital_schema`,
+`kubernetes_cluster` light, `youtube_architecture`). In `social_graph_dense` the 4 px pair is
+now 13 px, and the arrow that moved leaves Erin 14 px below its neighbour, which the review
+counts as one more close pair.
+
+Tests: `two_arrows_never_run_side_by_side_as_one_smudged_line`,
+`two_arrows_with_no_room_to_slide_trade_the_lines_they_turn_on` (rdg-render-core). Example:
+`netflix_architecture`.
