@@ -212,6 +212,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     stand at least 3:1 off what is behind them (they were 1.9 to 2.5:1 in every theme but
     dark), and so do the leaders of a scatter, a quadrant and a venn. Axis lines, ticks and
     gridlines stay as quiet as they were; docs section 444.
+  - *A chart over time runs from its first point to its last*: a line or area chart whose
+    data starts just after a month begins no longer has an empty strip on its left. The
+    month is still named at the plot's left edge, without a tick mark. Shows in
+    `interactive_area_signups` and `line_api_latency`; docs section 445.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

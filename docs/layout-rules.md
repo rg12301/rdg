@@ -6302,12 +6302,18 @@ keep the theme's 644 × 360 size (1.8 : 1). Every existing harness drawing is
 byte-identical. Test: `spans_of_hours_take_d3s_hour_and_minute_steps`,
 `spans_of_days_take_days_and_monday_weeks`, `spans_of_months_and_years`,
 `ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`,
-`a_start_just_past_a_tick_moves_onto_it` (time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
+`a_start_just_past_a_tick_moves_onto_it` (time; now
+`a_start_is_just_past_a_tick_up_to_half_a_step`, section 445), `colliding_labels_share_the_move_and_keep_their_order` (labels),
 `a_null_breaks_the_line`, `a_line_need_not_hold_zero_but_an_area_must`,
 `stacked_bands_are_contiguous_and_percent_fills_the_plot`,
 `end_labels_keep_their_order_apart_and_lead_back_when_moved`,
-`a_time_axis_starts_on_the_tick_just_before_its_data` (line),
+`a_time_axis_starts_on_the_tick_just_before_its_data` (line; now
+`a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_month`, section 445),
 `test_line_and_area_charts_render_to_svg_and_drawio` (cli).
+
+Since section 445 the axis no longer moves back to the tick before its data: the plot
+runs from the first point to the last, and the left edge names the first point's period
+with no tick mark.
 
 Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-scale
 format); d3-scale `scalePoint`; Barlow, Bartholomew, Bremner and Brunk, *Statistical
@@ -10701,3 +10707,36 @@ Limits: in the mono themes the new grey is the palette's faintest grey or next t
 Tests: `a_line_that_carries_meaning_reads_and_an_axis_line_stays_quiet` (rdg-chart).
 Example: `pie_incident_causes`, `donut_cloud_spend`, `scatter_bubble_markets`,
 `heatmap_latency_change`, `interactive_heatmap_library_visits`.
+
+## 445. A chart over time runs from its first point to its last (2026-12-25)
+
+A weekly area chart that began on 5 January had 29 px of empty plot on its left and none
+on its right. The gridlines and the axis ran on past the sheer left edge of the fill,
+which looked like missing data. The cause was a rule of section 202: when the data starts
+at most half a tick step past a tick, the axis started on that tick, so that the first
+month was named. The far end always stayed at the last point.
+
+The plot of a line or area chart over time now spans the data exactly, at both ends. Tick
+marks stand only at round times inside that span. The purpose of the old rule is kept:
+when the data starts just past a tick, the plot's left edge carries the name of the
+period the data starts in (`Jan 2026`), and the ticks after it read `Feb`, `Mar`, `Apr`.
+That name has no tick mark, because no month starts there. It is always the first
+point's own period: quarterly ticks over data from 10 February open with `Feb 2026`, not
+with January.
+
+Measured, left edge of the plot to the first point: `interactive_area_signups` 29.1 px
+before, 0 now (light, dark and both mono themes); `line_api_latency` 23.5 px before, 0
+now (all five themes). The last point is on the right edge before and after. In classic
+the signups chart fits weekly ticks, starts on one, and does not change. The readout of
+an interactive chart takes its stops from the same positions, so it follows.
+
+Limits: a name that would touch the first tick's label is left out, and the first tick
+carries the year instead (daily data from a Thursday on weekly ticks opens with
+`Mar 9, 2026`). Data that starts more than half a step past a tick gets no name at the
+edge, as before. Number axes, gantt charts and timelines are unchanged: the last two
+still widen both ends to whole ticks (`time::nice`).
+
+Tests: `a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_month`,
+`a_first_period_with_no_room_for_its_name_leaves_the_year_to_the_first_tick`,
+`a_start_is_just_past_a_tick_up_to_half_a_step` (rdg-chart).
+Example: `interactive_area_signups`, `line_api_latency`.
