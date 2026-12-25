@@ -1278,7 +1278,7 @@ fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &
         Some(fs) => DesignTokens { font_size: fs, detail_font_size: fs * tokens.detail_font_size / tokens.font_size, ..*tokens },
         None => *tokens,
     };
-    let mark = rdg_layout::caption_mark(nd, &t)?;
+    let top = rdg_layout::caption_top(nd, &t)?;
     let lines = rdg_layout::node_lines(nd, t.wrap_chars_normal);
     let lines = lines.iter().filter(|l| !l.text.trim().is_empty());
     let font = |l: &rdg_layout::LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
@@ -1288,7 +1288,7 @@ fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &
         w = w.max(t.text_width(&format!("[{tech}]"), t.detail_font_size, false));
         h += t.line_height(t.detail_font_size);
     }
-    (h > 0.0).then(|| (nl.x + (nl.width - w) / 2.0, nl.y + mark + rdg_layout::caption_gap(&t), w, h))
+    (h > 0.0).then(|| (nl.x + (nl.width - w) / 2.0, nl.y + top, w, h))
 }
 
 #[cfg(test)]

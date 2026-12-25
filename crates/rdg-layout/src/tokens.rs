@@ -495,6 +495,13 @@ impl DesignTokens {
         self.tile_size + self.tile_badge_overhang()
     }
 
+    /// From the middle of a tile or a logo down to the top of its caption: one distance
+    /// for both, so marks on one line have their titles on one line (docs section 438).
+    /// The caption clears the logo's halo, and the tile's badge by a caption gap.
+    pub fn mark_to_caption(&self) -> f64 {
+        (self.icon_halo_size() / 2.0).max(self.tile_size / 2.0 + self.tile_badge_overhang() + self.px(0.5))
+    }
+
     /// Height of a card's title line: the title text, or the inline icon if taller.
     pub fn title_line_height(&self, has_icon: bool) -> f64 {
         let lh = self.line_height(self.font_size);

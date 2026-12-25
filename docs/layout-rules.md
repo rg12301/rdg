@@ -10428,3 +10428,40 @@ Tests: `a_label_on_its_line_stands_clear_of_the_bends_curve`,
 `a_label_leaves_a_leg_it_fills_for_one_with_straight_line_on_both_sides` (rdg-render-core),
 `a_dashed_line_leaves_no_dot_beside_its_labels_plate` (rdg-render-svg). Example:
 `ride_hailing_platform`.
+
+## 438. Titles in one row stand on one line, under tiles and logos alike (2026-12-25)
+
+In `marketplace_platform` the title "search", under a brand logo, stood 7 px below "media"
+and "warehouse", under tiles in the same row. Four other large drawings had it.
+
+A row was already lined up by its marks, but by the slot each mark takes, not by the mark
+as drawn. A tile is 44 px in a slot of 50 (its badge hangs 6 px over the corner); a logo is
+48 px in a slot of 64 (its halo). With the slots' middles level, the drawn middles were 3
+px apart and the slots' feet, where the titles hang, were 7 px apart. A row of nodes
+outside any group was placed by the boxes' tops or centres instead, which put titles up to
+20 px apart (`fan_arrows`).
+
+The rule now:
+- The caption starts one distance below the middle of a tile or a logo, 32 px: right at the
+  halo's foot, and a caption gap below a badge. A tile's caption stays where it was; a
+  logo's comes up 4 px. A logo's box keeps its height, so its arrows and ports do not move
+  and sections 414 and 419 hold as they were.
+- In a top-to-bottom row the drawn middles of the marks are on one line, in a group, in a
+  tier of loose nodes, and in a drawing with no groups. Their tops are 2 px apart, half the
+  difference in size. The lines under the titles hang free at the foot.
+
+Light: neighbouring titles 1 to 16 px apart, 26 pairs to 17, none of them left inside one
+top-to-bottom row; mono-light 20 to 17. Crossings 198 to 199, bends 981 to 989, length
++0.3 %; mono-light 196 to 196, 988 to 987, +0.1 %; classic (no such marks) does not move.
+A trial shift of 1 or 2 px gave 199 to 202 crossings, so this is noise. The dearest are
+`video_conferencing_platform` (light: length +4 %, crossings 17 to 19) and
+`data_mesh_domains` (mono-light: length +5 %, crossings 9 to 8).
+
+Limits. Left to right, an arrow meets a tile 3 px below its drawn middle (the middle of its
+slot), so a tile's title is 2 to 3 px above that of a logo it is joined to
+(`iot_fleet_platform`). Moving the tile's port closes that, but re-routed 27 drawings and
+made the video one 31 % longer. Nodes in different groups side by side can still differ.
+
+Tests: `a_rows_tiles_and_logos_stand_on_one_line_and_so_do_their_titles` (rdg-render-svg),
+`a_rows_tile_and_logo_cells_start_their_titles_on_one_line` (rdg-render-drawio). Example:
+`marketplace_platform`.

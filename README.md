@@ -182,6 +182,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     its leg or on another leg nearby, and a dashed line leaves no dot beside it. It shows in
     most large diagrams, such as "ETA" and "request driver" in `ride_hailing_platform`; docs
     section 437.
+  - *Titles in one row stand on one line*: a node drawn as a tile and one drawn as a brand
+    logo, side by side in a top-to-bottom row, now have their marks centred on one line and
+    their titles level, however many lines hang below (they were 7 px apart in
+    `marketplace_platform`, up to 20 in `fan_arrows`); docs section 438.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -133,15 +133,13 @@ pub(crate) fn layout_topological(
                 }
                 let total_w = layer_widths[row];
                 let x_offset = (max_layer_width - total_w).max(0.0) / 2.0;
-                let max_h_in_layer = bucket
-                    .iter()
-                    .map(|n| node_sizes[n].1)
-                    .fold(0.0_f64, f64::max);
+                let slots = crate::mark_slots(&bucket.iter().map(|n| (crate::mark_middle(&compiled.graph[*n], &config.tokens), node_sizes[n].1)).collect::<Vec<_>>());
+                let max_h_in_layer = slots.iter().map(|s| s.1).fold(0.0_f64, f64::max);
 
                 let mut current_x = x_offset;
-                for &node in bucket {
+                for (&node, (offset, depth)) in bucket.iter().zip(slots) {
                     let (nw, nh) = node_sizes[&node];
-                    let node_y = current_y + (max_h_in_layer - nh) / 2.0;
+                    let node_y = current_y + (max_h_in_layer - depth) / 2.0 + offset;
                     positions.insert(
                         node,
                         NodeLayout {

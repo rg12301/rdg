@@ -453,9 +453,32 @@ pub fn is_field_card(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> bool {
     !nd.fields.is_empty() && caption_mark(nd, tokens).is_none()
 }
 
-/// Gap between a mark and the caption under it.
-pub fn caption_gap(tokens: &DesignTokens) -> f64 {
-    tokens.px(0.5)
+/// From the top of a captioned node's box to the middle of the mark as it is drawn: a
+/// tile's own middle, without its badge's overhang. `None` for any other node.
+pub fn mark_middle(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f64> {
+    let mark = caption_mark(nd, tokens)?;
+    Some(if nd.shape.as_deref() == Some("tile") { tokens.tile_size } else { mark } / 2.0)
+}
+
+/// The slot each item of a row takes along a top-to-bottom flow, as (where its box starts
+/// in the slot, the slot's depth), from each item's [`mark_middle`] and height. Captioned
+/// nodes share one depth, with their marks' middles on one line in it, so their titles are
+/// level too (docs section 438); any other item is its own slot.
+pub(crate) fn mark_slots(row: &[(Option<f64>, f64)]) -> Vec<(f64, f64)> {
+    let above = row.iter().filter_map(|r| r.0).fold(0.0, f64::max);
+    let below = row.iter().filter_map(|&(middle, h)| Some(h - middle?)).fold(0.0, f64::max);
+    row.iter().map(|&(middle, h)| middle.map_or((0.0, h), |m| (above - m, above + below))).collect()
+}
+
+/// From the top of a node's box to its caption: close under a flowchart marker,
+/// and level with its neighbours' under a tile or a logo
+/// ([`DesignTokens::mark_to_caption`]). `None` for a node whose text sits inside its shape.
+pub fn caption_top(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f64> {
+    let mark = caption_mark(nd, tokens)?;
+    Some(match nd.shape.as_deref() {
+        Some("icon" | "tile") => mark_middle(nd, tokens)? + tokens.mark_to_caption(),
+        _ => mark + tokens.px(0.5),
+    })
 }
 
 /// Width and height of a node's caption lines (and technology line), unrounded.
@@ -477,7 +500,9 @@ fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f
     let (text_w, text_h) = caption_text_size(data, t);
     let w = (text_w + t.px(2.0)).max(mark + t.px(2.0));
     // No caption (an unlabelled start or end dot): the box is the mark.
-    let h = if text_h > 0.0 { mark + caption_gap(t) + text_h } else { mark };
+    // The air under a caption that starts less than its gap below the mark (a logo's, at
+    // its halo) goes under the text.
+    let h = if text_h > 0.0 { caption_top(data, t).unwrap_or(mark).max(mark + t.px(0.5)) + text_h } else { mark };
     ((w / 4.0).ceil() * 4.0, (h / 4.0).ceil() * 4.0)
 }
 

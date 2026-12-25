@@ -624,22 +624,26 @@ impl Compound<'_> {
         (layers, pos, (widest, main), corridors)
     }
 
+    /// From the top of an item to the middle of its drawn mark, if it is a captioned node.
+    fn mark_middle(&self, it: Item) -> Option<f64> {
+        match it {
+            Item::Node(n) => crate::mark_middle(&self.compiled.graph[n], &self.config.tokens),
+            Item::Group(_) => None,
+        }
+    }
+
     /// How far along the flow each item of a layer starts. Top-to-bottom the marks of
     /// captioned nodes (tiles, logos, flowchart markers) line up — their centres on one
     /// line, the way a row of icons reads — and a box starts level with the marks'
     /// tops; a node with a longer caption just hangs lower. Left-to-right every item is
     /// centred across its column, which centres its mark too.
     fn layer_offsets(&self, layer: &[Item]) -> Vec<f64> {
-        let mark = |it: Item| match it {
-            Item::Node(n) => crate::caption_mark(&self.compiled.graph[n], &self.config.tokens),
-            Item::Group(_) => None,
-        };
-        if self.frame.lr || layer.iter().all(|&it| mark(it).is_none()) {
+        if self.frame.lr || layer.iter().all(|&it| self.mark_middle(it).is_none()) {
             let depth = layer.iter().map(|&it| self.size(it).1).fold(0.0, f64::max);
             return layer.iter().map(|&it| (depth - self.size(it).1) / 2.0).collect();
         }
-        let line = layer.iter().filter_map(|&it| mark(it)).fold(0.0, f64::max) / 2.0;
-        layer.iter().map(|&it| mark(it).map_or(0.0, |m| line - m / 2.0)).collect()
+        let line = layer.iter().filter_map(|&it| self.mark_middle(it)).fold(0.0, f64::max);
+        layer.iter().map(|&it| self.mark_middle(it).map_or(0.0, |m| line - m)).collect()
     }
 
     /// Refits group `g`'s box across the flow to where its items ended up: settling
@@ -1819,7 +1823,15 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     let usize_of = |u: usize| unit_size[u];
 
     // --- Along the flow: tiers stacked, gaps sized for the edges crossing them ------
-    let row_h: Vec<f64> = rows.iter().map(|r| r.iter().map(|&u| usize_of(u).1).fold(0.0, f64::max)).collect();
+    // Captioned nodes of one tier line up by their marks, as in a group's row.
+    let mut slot: Vec<(f64, f64)> = unit_size.iter().map(|s| (0.0, s.1)).collect();
+    for row in rows.iter().filter(|_| !c.frame.lr) {
+        let marks: Vec<(Option<f64>, f64)> = row.iter().map(|&u| (c.mark_middle(units[u]), usize_of(u).1)).collect();
+        for (&u, s) in row.iter().zip(crate::mark_slots(&marks)) {
+            slot[u] = s;
+        }
+    }
+    let row_h: Vec<f64> = rows.iter().map(|r| r.iter().map(|&u| slot[u].1).fold(0.0, f64::max)).collect();
     let mut row_y = vec![0.0_f64; rows.len()];
     for ri in 1..rows.len() {
         let spans = |a: usize, b: usize| {
@@ -1859,7 +1871,12 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
     }
     // Within its tier, a shallower unit hugs the side its edges leave from — or, when
     // it is wired to units in its own tier, lines up with those.
-    let offset_main = |c: &Compound, n: NodeIndex| c.center(n).1 - c.top_pos[&units[unit_of[&n]]].1;
+    // An arrow along a tier meets a captioned node at its mark's middle, not its box's.
+    let middle = |c: &Compound, n: NodeIndex| match c.mark_middle(Item::Node(n)).filter(|_| !c.frame.lr) {
+        Some(m) => c.corner(Item::Node(n)).1 + m,
+        None => c.center(n).1,
+    };
+    let offset_main = |c: &Compound, n: NodeIndex| middle(c, n) - c.top_pos[&units[unit_of[&n]]].1;
     for (ri, row) in rows.iter().enumerate() {
         for &u in row {
             let toward = |later: bool| {
@@ -1871,13 +1888,13 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
                     })
                     .count()
             };
-            let slack = row_h[ri] - usize_of(u).1;
-            c.top_pos.get_mut(&units[u]).expect("unit placed").1 = row_y[ri] + if toward(true) >= toward(false) { slack } else { 0.0 };
+            let slack = row_h[ri] - slot[u].1;
+            c.top_pos.get_mut(&units[u]).expect("unit placed").1 = row_y[ri] + slot[u].0 + if toward(true) >= toward(false) { slack } else { 0.0 };
         }
     }
     for (ri, row) in rows.iter().enumerate() {
         for &u in row {
-            let slack = row_h[ri] - usize_of(u).1;
+            let slack = row_h[ri] - slot[u].1;
             if slack <= 0.0 {
                 continue;
             }
@@ -1885,15 +1902,15 @@ fn layout_compound_with(compiled: &CompiledGraph, config: &LayoutConfig, budget_
             for &(a, b) in &cross {
                 for (mine, theirs) in [(a, b), (b, a)] {
                     let ut = unit_of[&theirs];
-                    if unit_of[&mine] != u || row_of[ut] != ri || usize_of(ut).1 < usize_of(u).1 {
+                    if unit_of[&mine] != u || row_of[ut] != ri || slot[ut].1 < slot[u].1 {
                         continue;
                     }
-                    sum += c.center(theirs).1 - offset_main(&c, mine);
+                    sum += middle(&c, theirs) - offset_main(&c, mine);
                     cnt += 1.0;
                 }
             }
             if cnt > 0.0 {
-                c.top_pos.get_mut(&units[u]).expect("unit placed").1 = (sum / cnt).clamp(row_y[ri], row_y[ri] + slack);
+                c.top_pos.get_mut(&units[u]).expect("unit placed").1 = (sum / cnt).clamp(row_y[ri] + slot[u].0, row_y[ri] + slot[u].0 + slack);
             }
         }
     }

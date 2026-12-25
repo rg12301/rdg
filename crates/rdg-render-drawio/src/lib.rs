@@ -220,7 +220,7 @@ pub fn render_drawio(
         let halo = tokens.icon_halo_size();
         // Logo nodes and markers: the mark on top, the caption from under it.
         let mark = rdg_layout::caption_mark(node_data, tokens);
-        let mut style = node_style(theme, &look, mark.unwrap_or(0.0) + rdg_layout::caption_gap(tokens));
+        let mut style = node_style(theme, &look, rdg_layout::caption_top(node_data, tokens).unwrap_or(0.0));
 
         // Build HTML label: title line + detail lines, typography, code spans.
         let html_value = if look.shape == "bar" {
@@ -1324,6 +1324,20 @@ mod tests {
         assert_eq!(xml.matches("background-color:").count(), 1, "one plate, under kafka's near-black mark: {xml}");
         let person = rdg_icons::icon_as_data_uri("user", rdg_icons::IconStyle::Mono("#f8fafc")).unwrap();
         assert!(xml.contains(&person), "the person in the title's ink: {xml}");
+    }
+
+    #[test]
+    fn a_rows_tile_and_logo_cells_start_their_titles_on_one_line() {
+        // Docs section 438: the cell's top plus its label's inset, for a tile and a logo.
+        let payload = DiagramPayload::from_yaml("groups: [{id: g, label: G, nodes: [files, orders]}]\nnodes: [{id: files, type: storage}, {id: orders, type: database, db_type: elasticsearch}]\n").unwrap();
+        let xml = render(&payload, "light");
+        assert!(xml.contains("id=\"files_tile\"") && !xml.contains("id=\"orders_tile\""), "a tile and a bare logo: {xml}");
+        let [files, orders] = ["files", "orders"].map(|id| {
+            let cell = xml.split_once(&format!("<mxCell id=\"{id}\"")).unwrap().1;
+            let num = |from: &str, end: char| cell.split_once(from).unwrap().1.split_once(end).unwrap().0.parse::<f64>().unwrap();
+            num("spacingTop=", ';') + num(" y=\"", '"')
+        });
+        assert_eq!(files, orders, "{xml}");
     }
 
     #[test]

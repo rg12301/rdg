@@ -895,7 +895,7 @@ pub(crate) fn draw_node(
                 el(w, "path", &paint(&[("d", d)]))?;
             }
         }
-        let top = nl.y + mark + rdg_layout::caption_gap(tokens);
+        let top = nl.y + rdg_layout::caption_top(nd, tokens).unwrap_or(mark);
         return node_text(w, theme, tokens, nd, look, cx, top, None, None);
     }
     match look.shape.as_str() {
@@ -955,7 +955,7 @@ pub(crate) fn draw_node(
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
             }
-            let top = nl.y + tokens.tile_mark() + rdg_layout::caption_gap(tokens);
+            let top = nl.y + size / 2.0 + tokens.mark_to_caption();
             return node_text(w, theme, tokens, nd, look, cx, top, None, None);
         }
         "rounded" => {
@@ -988,7 +988,7 @@ pub(crate) fn draw_node(
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
             }
-            let top = nl.y + halo + rdg_layout::caption_gap(tokens);
+            let top = nl.y + halo / 2.0 + tokens.mark_to_caption();
             return node_text(w, theme, tokens, nd, look, cx, top, None, None);
         }
         _ => {
@@ -1912,6 +1912,28 @@ mod tests {
                 }
             }
             assert_eq!(met, 2, "{name}: an arrow in and an arrow out meet the logo\n{svg}");
+        }
+    }
+
+    #[test]
+    fn a_rows_tiles_and_logos_stand_on_one_line_and_so_do_their_titles() {
+        // Docs section 438: two tiles (one with a language line) and a logo, in one row of a
+        // group and in one tier with no group.
+        let nodes = "nodes: [{id: r, type: service}, {id: files, type: storage}, {id: orders, type: database, db_type: elasticsearch}, {id: worker, type: service, language: go}]\nedges: [{from: r, to: files}, {from: r, to: orders}, {from: r, to: worker}]\n";
+        for groups in ["", "groups: [{id: g, label: G, nodes: [files, orders, worker]}]\n"] {
+            for theme in ["light", "mono-light"] {
+                let svg = render(&DiagramPayload::from_yaml(&format!("{groups}{nodes}")).unwrap(), theme);
+                let num = |tag: &str, key: &str| tag.split_once(&format!(" {key}=\"")).and_then(|(_, r)| r.split_once('"')).and_then(|(v, _)| v.parse::<f64>().ok());
+                let lines = ["files", "orders", "worker"].map(|id| {
+                    let before = svg.split_once(&format!("<tspan>{id}</tspan>")).unwrap().0;
+                    let title = num(&before[before.rfind("<text").unwrap()..], "y").unwrap();
+                    // The last tile or logo drawn before the title.
+                    let (y, size) = before.rsplit('<').find_map(|t| num(t, "width").filter(|w| matches!(w, 44.0 | 48.0)).and_then(|w| Some((num(t, "y")?, w)))).unwrap();
+                    (y + size / 2.0, title, size)
+                });
+                assert!(lines[1].2 == 48.0 && lines[2].2 == 44.0, "a logo and a tile: {lines:?}");
+                assert!(lines.iter().all(|l| (l.0 - lines[0].0).abs() < 0.11 && (l.1 - lines[0].1).abs() < 0.11), "{theme} {groups}(mark's middle, title, size): {lines:?}");
+            }
         }
     }
 
