@@ -410,6 +410,13 @@ impl PartialOrd for Open {
     fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
         Some(self.cmp(o))
     }
+    // The heap sifts with `<=` alone. Costs are never negative, so their bits order as
+    // they do, and one wide compare replaces three unpredictable branches.
+    fn le(&self, o: &Self) -> bool {
+        let key = |e: &Self| (u128::from(e.f.to_bits()) << 64) | u128::from(!e.g.to_bits());
+        let (a, b) = (key(self), key(o));
+        (a > b) | ((a == b) & (self.state >= o.state))
+    }
 }
 
 /// The best way found so far into one search state (grid point and heading).
