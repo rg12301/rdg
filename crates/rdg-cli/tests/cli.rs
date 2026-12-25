@@ -984,10 +984,13 @@ fn test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle() {
     }
 }
 
-/// Renders example `name` to SVG with the native engine.
+/// Renders example `name` to SVG with the native engine. The file is this call's own (the
+/// process and a count): two tests render the same example, and so may another checkout's run.
 fn render_example(name: &str) -> String {
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{name}/{name}.yaml"));
-    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_ports.svg"));
+    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_ports_{}_{call}.svg", std::process::id()));
     let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let svg = std::fs::read_to_string(&out_path).unwrap();
