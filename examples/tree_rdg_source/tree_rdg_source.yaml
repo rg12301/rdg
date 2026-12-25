@@ -1,0 +1,54 @@
+# A file tree, nested: where the chart pipeline lives in rdg's source.
+diagram_type: tree
+title: Where rdg's charts live
+description: Crates and files on the chart path, from payload to drawing.
+root:
+  label: rdg/
+  children:
+    - label: crates/
+      children:
+        - label: rdg-schema/
+          detail: the payloads
+          children:
+            - label: src/
+              children:
+                - {label: lib.rs, detail: "diagram payload, JSON schema"}
+                - {label: chart.rs, detail: ChartPayload}
+        - label: rdg-chart/
+          detail: payload to scene
+          children:
+            - label: src/
+              children:
+                - {label: lib.rs, detail: validate and dispatch}
+                - {label: scene.rs, detail: the primitives}
+                - {label: chrome.rs, detail: "title, legend, margins"}
+                - {label: scale.rs, detail: linear and log scales}
+                - {label: axis.rs, detail: value axes}
+                - {label: time.rs, detail: calendar ticks}
+                - {label: labels.rs, detail: label spreading}
+                - {label: bar.rs, detail: bars and columns}
+                - {label: mindmap.rs, detail: "tidy tree, sideways"}
+                - {label: tree.rs, detail: "tidy tree, top-down"}
+        - label: rdg-render-svg/
+          detail: scene to SVG
+          children:
+            - label: src/
+              children: [{label: chart.rs, detail: one element a shape}]
+        - label: rdg-render-drawio/
+          detail: scene to draw.io
+          children:
+            - label: src/
+              children: [{label: chart.rs, detail: editable cells and edges}]
+        - label: rdg-cli/
+          detail: the rdg command
+          children:
+            - label: src/
+              children:
+                - {label: main.rs, detail: "read, render, write"}
+                - {label: guide.rs, detail: rdg --guide}
+            - label: tests/
+              children: [{label: cli.rs, detail: end-to-end tests}]
+    - label: docs/
+      children: [{label: layout-rules.md, detail: why every rule is so}]
+    - label: examples/
+      children: [{label: "<kind>_<name>/", detail: "yaml, svg and drawio"}]

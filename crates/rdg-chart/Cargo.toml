@@ -1,0 +1,14 @@
+[package]
+name = "rdg-chart"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Data-driven chart kinds (bar, …) for rdg: scales, ticks, number formats and the layout of a chart as a scene of primitives."
+
+[dependencies]
+rdg-schema = { workspace = true }
+rdg-layout = { workspace = true }
+rdg-render-core = { workspace = true }
+anyhow = { workspace = true }
+serde_yaml = { workspace = true }

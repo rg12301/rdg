@@ -1,0 +1,14 @@
+# A database cutover in one night, planned to the half hour. Durations in hours;
+# the rollback window opens when traffic is back on the new primary.
+diagram_type: gantt
+title: Orders database cutover
+description: Saturday night, 22:00 to 06:00, one maintenance window.
+tasks:
+  - {id: freeze, label: Freeze writes, section: Prepare, start: 2026-05-16T22:00, duration: 0.5h}
+  - {id: snapshot, label: Final snapshot, section: Prepare, after: freeze, duration: 1h}
+  - {id: copy, label: Copy to new cluster, section: Migrate, after: snapshot, duration: 2.5h}
+  - {id: verify, label: Verify row counts, section: Migrate, after: copy, duration: 1h}
+  - {id: switch, label: Switch DNS, section: Cut over, after: verify, milestone: true}
+  - {id: warm, label: Warm caches, section: Cut over, after: switch, duration: 0.5h}
+  - {id: unfreeze, label: Reopen writes, section: Cut over, after: warm, milestone: true}
+  - {id: watch, label: Rollback window, section: Cut over, after: unfreeze, duration: 2h}

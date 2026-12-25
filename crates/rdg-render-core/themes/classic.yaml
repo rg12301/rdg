@@ -6,9 +6,9 @@ font:
   family: "Inter, Helvetica, Arial, sans-serif"
   char_width_ratio: 0.55
 canvas: {background: "#f8fafc", grid: null}
-text: {primary: "#0f172a", muted: "#64748b", dim: "#94a3b8"}
-title: {color: "#0f172a", description_color: "#64748b"}
-node: {style: card, shadow: true, corner_radius: 8, detail_color: "#64748b"}
+text: {primary: "#0f172a", muted: "#475569", dim: "#94a3b8"}   # slate-500 muted text read under 4.5:1 on tinted cards and bands
+title: {color: "#0f172a", description_color: "#475569"}
+node: {style: card, shadow: true, corner_radius: 8, detail_color: "#475569"}
 group: {fill_opacity: 0.1}
 edge: {color: "#64748b", width: 1.5}
 edge_label: {color: "#475569", background: "#ffffff", use_edge_color: false}
@@ -27,3 +27,12 @@ shapes:
   queue: ellipse
   broker: ellipse
   bus: ellipse
+chart:
+  axis: {color: "#94a3b8", label_color: "#475569", title_color: "#475569"}
+  grid: {color: "#e2e8f0"}
+  value_label: {color: "#0f172a"}
+  gantt: {label_color: "#0f172a", section_color: "#0f172a", milestone: "#0f172a", arrow_color: "#94a3b8", today_color: "#475569"}
+  timeline: {label_color: "#0f172a", date_color: "#475569", detail_color: "#475569"}
+  legend: {color: "#475569"}
+  quadrant: {name_color: "#475569"}
+  gitgraph: {label_color: "#0f172a", id_color: "#475569", tag_fill: "#e2e8f0", tag_color: "#0f172a", pick_color: "#94a3b8"}

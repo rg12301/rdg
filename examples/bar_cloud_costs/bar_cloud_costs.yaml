@@ -1,0 +1,17 @@
+# Stacked columns with a negative series: credits stack below zero on their own.
+diagram_type: bar
+title: Monthly cloud spend
+description: Compute dominates; committed-use credits offset part of each month's bill.
+stack: stacked
+categories: [Jan, Feb, Mar, Apr, May, Jun]
+series:
+  - name: Compute
+    values: [18400, 19100, 21300, 22800, 24100, 23500]
+  - name: Storage
+    values: [6200, 6400, 6900, 7100, 7600, 7900]
+  - name: Network
+    values: [3100, 2900, 3400, 3800, 4200, 4100]
+  - name: Credits
+    values: [-4000, -4000, -5000, -5000, -6500, -6500]
+y:
+  title: Cost (USD)

@@ -1,0 +1,15 @@
+# Production readiness audit: which of 214 services lack an SLO, a runbook or an
+# on-call rotation. The 14 that lack all three have no owner in practice.
+diagram_type: venn
+title: Services missing production safeguards
+description: 214 services audited in December 2026; circles are sized by service counts.
+units: services
+sets:
+  - {id: slo, label: No SLO, size: 96}
+  - {id: runbook, label: No runbook, size: 71}
+  - {id: oncall, label: No on-call rotation, size: 38}
+overlaps:
+  - {sets: [slo, runbook], size: 44}
+  - {sets: [slo, oncall], size: 23}
+  - {sets: [runbook, oncall], size: 19}
+  - {sets: [slo, runbook, oncall], size: 14, label: Unowned}

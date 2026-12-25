@@ -1,0 +1,18 @@
+# One series with long category names: too wide for columns, so the chart turns
+# horizontal, sorted largest first, each bar labelled with its value.
+diagram_type: bar
+title: Languages used in the past year
+description: Share of respondents in an illustrative developer survey.
+sort: desc
+data:
+  JavaScript / TypeScript: 64.5
+  Python: 51.2
+  SQL and stored procedures: 48.7
+  Bash and other shells: 33.9
+  Java and Kotlin (JVM): 30.4
+  C# and F# (.NET): 27.1
+  C and C++: 23.6
+  Go: 13.8
+  Rust: 12.6
+y:
+  title: Respondents (%)

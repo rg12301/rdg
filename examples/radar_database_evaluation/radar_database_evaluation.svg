@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="598" height="544" viewBox="0 0 598 544" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Choosing the orders database</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Each criterion scored 0–5 by the platform team after a four-week spike</text>
+  <rect x="24" y="90.28" width="10" height="10" rx="2" fill="#257de0"/>
+  <text x="40" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">PostgreSQL</text>
+  <rect x="122" y="90.28" width="10" height="10" rx="2" fill="#f47230"/>
+  <text x="138" y="99.43" text-anchor="start" font-size="11" fill="#5b6474">CockroachDB</text>
+  <line x1="24" y1="115" x2="574" y2="115" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <path d="M295 295L322.71 311L322.71 343L295 359L267.29 343L267.29 311Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M295 263L350.43 295L350.43 359L295 391L239.57 359L239.57 295Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M295 231L378.14 279L378.14 375L295 423L211.86 375L211.86 279Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M295 199L405.85 263L405.85 391L295 455L184.15 391L184.15 263Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <path d="M295 167L433.56 247L433.56 407L295 487L156.44 407L156.44 247Z" fill="none" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="295" y1="327" x2="295" y2="167" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="295" y1="327" x2="433.56" y2="247" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="295" y1="327" x2="433.56" y2="407" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="295" y1="327" x2="295" y2="487" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="295" y1="327" x2="156.44" y2="407" stroke="#e3e7ed" stroke-width="1"/>
+  <line x1="295" y1="327" x2="156.44" y2="247" stroke="#e3e7ed" stroke-width="1"/>
+  <text x="295" y="151.44" text-anchor="middle" font-size="12" fill="#111827">Read latency</text>
+  <text x="443.96" y="241.49" text-anchor="start" font-size="12" fill="#111827">Write throughput</text>
+  <text x="443.96" y="421.59" text-anchor="start" font-size="12" fill="#111827">Horizontal scaling</text>
+  <text x="295" y="511.64" text-anchor="middle" font-size="12" fill="#111827">Operability</text>
+  <text x="146.04" y="421.59" text-anchor="end" font-size="12" fill="#111827">Ecosystem</text>
+  <text x="146.04" y="241.49" text-anchor="end" font-size="12" fill="#111827">Cost at our scale</text>
+  <g>
+    <title>PostgreSQL</title>
+    <path d="M295 183L391.99 271L350.43 359L295 471L156.44 407L184.15 263Z" fill="#257de0" fill-opacity="0.15" stroke="#257de0" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB</title>
+    <path d="M295 231L391.99 271L433.56 407L295 423L225.72 367L225.72 287Z" fill="#f47230" fill-opacity="0.15" stroke="#f47230" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Read latency: 4.5</title>
+    <circle cx="295" cy="183" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Write throughput: 3.5</title>
+    <circle cx="389.93" cy="267.57" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Horizontal scaling: 2</title>
+    <circle cx="350.43" cy="359" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Operability: 4.5</title>
+    <circle cx="295" cy="471" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Ecosystem: 5</title>
+    <circle cx="156.44" cy="407" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>PostgreSQL · Cost at our scale: 4</title>
+    <circle cx="184.15" cy="263" r="4" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Read latency: 3</title>
+    <circle cx="295" cy="231" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Write throughput: 3.5</title>
+    <circle cx="393.93" cy="274.5" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Horizontal scaling: 5</title>
+    <circle cx="433.56" cy="407" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Operability: 3</title>
+    <circle cx="295" cy="423" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Ecosystem: 2.5</title>
+    <circle cx="225.72" cy="367" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CockroachDB · Cost at our scale: 2.5</title>
+    <circle cx="225.72" cy="287" r="4" fill="#f47230" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <rect x="261.49" y="319.57" width="8.6" height="14.85" rx="1" fill="#f7f8fa"/>
+  <text x="265.79" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">1</text>
+  <rect x="234.27" y="319.57" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="239.57" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">2</text>
+  <rect x="206.56" y="319.58" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="211.86" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">3</text>
+  <rect x="178.85" y="319.58" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="184.15" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">4</text>
+  <rect x="151.14" y="319.57" width="10.6" height="14.85" rx="2" fill="#f7f8fa"/>
+  <text x="156.44" y="331.16" text-anchor="middle" font-size="11" fill="#5b6474">5</text>
+</svg>

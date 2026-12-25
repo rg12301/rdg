@@ -1439,7 +1439,6 @@ the track grid above tried and lost on other grounds.
 - Imhof, "Positioning names on maps", 1975; Yoeli, "The logic of automated map lettering",
   1972.
 
-
 ## 18. Simple routes untaken: the instrument, and routing the compacted drawing again (2026-12-02)
 
 The reader's complaint after the rounds above: a drawing improves in one place and a
@@ -3125,7 +3124,6 @@ sits 32 px under Consumption (it was 23 px). youtube is byte-identical. Over eve
 example and doc SVG, group pairs side by side closer than 24 px went from 2 to 0. Test:
 `test_side_by_side_groups_keep_a_group_padding_apart` (cli).
 
-
 ## 68. A straight arrow meets its faces at their middles (2026-12-07)
 
 In cicd the build stage's bus member came straight down into lint + audit 16 px right
@@ -3846,6 +3844,2244 @@ jog short of its trunk's turn). On the diagram-types branch only observability c
 the trunk, the dot and Tempo's branch share x 1295. Test:
 `lineup::tests::a_bus_point_a_jog_short_of_the_trunks_turn_moves_onto_it`
 (rdg-render-core).
+
+## 200. Charts are drawn from a scene, not a graph (2026-12-23)
+
+A bar chart has no nodes, arrows or groups, so nothing in the graph pipeline (build,
+layout passes, routing, review) has anything to do. A chart payload (`diagram_type:
+bar`, alias `column`) is read by its own schema (`ChartPayload`), checked with field
+paths (`series[1].values`, `y.min`), laid out by `rdg-chart` straight into a scene of
+primitives in canvas pixels (rects with per-corner radii, lines, polylines, paths,
+circles, text, each with a role, a series index and a name), and the two writers
+encode the scene: SVG one element per primitive, draw.io one ungrouped cell per
+primitive (`chart-<n>`), lines as free edges with no arrows, filled paths as stencils.
+Every colour, size and gap comes from the theme's `chart:` block (palette, axis, grid,
+bar, value label, legend, hatch), so a theme restyles charts as it restyles diagrams.
+The header is the graph kinds' own: title and description in their fonts, the legend
+two units under them, the rule a unit and a half under the band and the plot three
+units under the rule, with the same margins. A title wider than the plot widens the
+canvas instead of being clipped. Graph kinds are untouched: the CLI branches to the
+chart pipeline right after reading the YAML, when its `diagram_type` is a chart kind.
+
+Measured over the 54 harness drawings: every graph-kind file byte-identical, every
+.drawio parses; three chart examples added (quarterly revenue, cloud costs, language
+popularity). Test: `the_header_matches_the_graph_kinds` (rdg-chart),
+`test_bar_chart_renders_to_svg_and_drawio` (cli).
+
+## 201. A bar starts at zero and fills its band (2026-12-23, widths 2026-12-24)
+
+A bar's length is its value, so the value axis always holds zero: the domain is the
+data's extent widened to zero and made round (d3's `nice`, about one tick per 40 px of
+a vertical plot or 80 px of a horizontal one), and a `y.min` above zero or `y.max`
+below it is an error, not a clipped bar. One 1 px baseline in the axis colour sits at
+zero over the bars; negative bars grow down (or left), and in a stack the negatives
+stack below zero on their own (d3's diverging offset), series one nearest the
+baseline. The band sets a bar's thickness: a bar, or a band's group of bars, fills its
+category's band less `bar.padding` (0.2 between bands, half that at the ends), so a
+single bar is 80 % of its band, as in Vega-Lite (`barBandPaddingInner` 0.1, nested
+bands 0.2) and Observable Plot (band `padding` 0.1). Grouped bars share the group's
+width, parted by the 2 px surface gap that also parts stack segments. A bar is never
+thicker than `bar.max_thickness`, 128 px, a guard against slabs only: on the default
+640 px plot a single bar reaches 128 px at four categories (a 160 px band), so the cap
+binds at three or fewer and never for typical counts. A horizontal chart's band runs
+down: its plot is the theme's plot height, taller only where a bar would be thinner
+than a line of its label text, so long lists stay legible. Only a bar's data end is
+rounded (4 px, or half a thinner bar), the end at zero stays square.
+Gridlines run along the value axis only; the category axis has labels and no ticks.
+The label gutter is the widest label plus its padding and no wider: an axis title above
+the labels starts at their left edge and reaches right over the plot.
+When the widest category label is wider than its column, the chart is drawn
+horizontally instead (and says so): labels right-aligned left of the bars, never
+rotated. Value labels sit just past a bar's end in the text colour, inside a stack
+segment only when they fit with padding, in the fill's more legible ink.
+
+Measured on the examples: quarterly revenue's two regions are 63 px bars, 2 px apart,
+filling 128 px of each 160 px band (24 px bars before: half of each band was gap);
+cloud costs' stacks are 85 px in 107 px bands (24 px before), the credits stacking 2 px
+gaps apart below the 0 line on a [−10K, 40K] axis; language popularity's longest label
+(25 characters, 165 px) is wider than its 57 px column, so it turns horizontal: nine
+32 px bars in 40 px bands of a 360 px plot (24 px in 270 px before), sorted largest
+first, each labelled. Test: `a_bar_fills_most_of_its_band` (four categories on 640 px:
+each bar at least 70 % of its band; the 24 px cap gave 15 %),
+`two_categories_are_capped_not_slabs`,
+`bars_grow_from_the_zero_baseline_and_are_never_fat`,
+`stack_segments_are_contiguous_with_the_gap_and_negatives_stack_below`,
+`long_category_labels_turn_the_chart_horizontal`,
+`the_gutter_is_the_widest_tick_label_plus_its_padding` (rdg-chart).
+
+## 202. A line is named at its end, and an area stands on zero (2026-12-24)
+
+Lines and areas show change over a continuous x, so they share one layout
+(`diagram_type: line` and `area`, `rdg-chart`'s `line.rs`) and differ only where their
+marks do. The x axis follows the data: ISO dates (`2026`, `2026-03`, `2026-03-02`,
+`2026-03-02T14:30`) make a time axis, plain numbers a linear one, anything else evenly
+spaced points (d3's `scalePoint`, half a step of air at each end); `categories` +
+`values` or per-series `points: [[x, y], ...]` give the positions. A time axis takes
+d3-time's tick ladder (1 s up to 1 year, the step nearest the span over the tick
+count by ratio, weeks starting on Monday) but never finer than the data (monthly
+data takes no weekly ticks), and its labels are one line each: the tick's own unit
+(`Apr`, `Jan 12`, `14:00`), with the coarser unit added at the first tick and where it
+changes (`Jan 2024`, `Apr`, `Jul`, `Oct`, `Jan 2025`). When the data starts at most half
+a tick step past a tick of the chosen interval, the axis starts on that tick, so the first
+period is named: weekly data from Monday 5 January starts a monthly axis at 1 January,
+labelled `Jan 2026`, where it used to start at the first point and name February first.
+The far end stays at the last point, where the names stand. Gantt charts and timelines
+share the ticker but already widen both ends to kept ticks (`nice`), so the rule changes
+nothing there. A time or number axis gets tick
+marks and no vertical gridlines; gridlines run along the value axis only. Lines are
+2 px with round joins and caps, straight between points (no smoothing, which invents
+values), and a `null` breaks the line instead of bridging it; a point alone between
+gaps still shows, as a marker. Markers (radius 4, a 2 px surface ring) show when every
+series has at most 12 points. A line's value axis is the data's extent made round and
+need not hold zero (a latency line between 450 and 810 ms should use the height); an
+area's length is its value, so its axis holds zero and `y.min` above it is an error,
+like a bar's. An unstacked area is its line over a 10 % fill of its colour down to
+zero; stacked areas are opaque bands parted by a 2 px surface line, series one at the
+bottom, and `stack: percent` stacks each x to 100 %.
+
+With two to four named series the names replace the legend: each stands right of the
+last x, a short key in the series colour then the name in the text colour, at the
+height its line ends (the middle of its band when stacked). Names that would collide
+are moved as little as possible while keeping their order and one line height plus
+2 px apart: least squares under order constraints, solved by pool-adjacent-violators
+on `wanted[i] − i·gap` (`labels::spread`, shared by every chart kind), then shifted as
+one run inside the plot. A name moved by more than half its height, or a line that
+ends before the last x, gets a thin leader back to its end. With more than four
+series, or when the names cannot fit the plot's height, a legend names them instead
+(the second case with a note). A ninth series is an error: fold the rest into "Other". draw.io
+receives every line as a free polyline edge with no arrows and square corners, and
+every band as a filled stencil shape in the cell's own coordinates, so both are
+editable.
+
+Measured on the examples: the latency chart's three percentiles end at 452, 255 and
+118 ms, apart enough that no name moves and no leader is drawn; each line breaks at
+the missing week of Feb 16; its 16 weekly points over 15 weeks take monthly ticks
+because weekly labels do not fit 644 px, and the axis starts on 1 January, four days
+before the first point, so the ticks read `Jan 2026`, `Feb`, `Mar`, `Apr`. The traffic
+chart starts on a quarter already and does not move. The traffic chart's
+24 months take quarterly ticks with the year at each January, four opaque bands from
+zero to 17.8 B parted by three surface lines, and names at each band's middle. Plots
+keep the theme's 644 × 360 size (1.8 : 1). Every existing harness drawing is
+byte-identical. Test: `spans_of_hours_take_d3s_hour_and_minute_steps`,
+`spans_of_days_take_days_and_monday_weeks`, `spans_of_months_and_years`,
+`ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`,
+`a_start_just_past_a_tick_moves_onto_it` (time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
+`a_null_breaks_the_line`, `a_line_need_not_hold_zero_but_an_area_must`,
+`stacked_bands_are_contiguous_and_percent_fills_the_plot`,
+`end_labels_keep_their_order_apart_and_lead_back_when_moved`,
+`a_time_axis_starts_on_the_tick_just_before_its_data` (line),
+`test_line_and_area_charts_render_to_svg_and_drawio` (cli).
+
+Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-scale
+format); d3-scale `scalePoint`; Barlow, Bartholomew, Bremner and Brunk, *Statistical
+Inference under Order Restrictions* (1972), for pool-adjacent-violators; Cleveland,
+*The Elements of Graphing Data* (1985), and Tufte on direct labelling over legends.
+
+## 203. A pie starts at twelve, runs largest first, and names every slice (2026-12-24)
+
+A pie (`diagram_type: pie`, or `donut` with a hole) shows the parts of one whole, so
+its slices start at 12 o'clock and run clockwise, largest first (`sort: none` keeps the
+author's order), with "Other" always last in the theme's neutral grey (`chart.other`),
+never a palette colour. Readers judge slices by arc and area, not angle (Skau and
+Kosara 2016), so the order makes the ranking free and the grey keeps the catch-all from
+reading as one more cause. Colours follow the slice, not its rank: the kept slices take
+palette slots in author order, so re-sorting never repaints them. Values must be 0 or
+more (a negative is an error at its field path; a zero slice draws nothing). Past six
+slices the chart warns and suggests `other: 5` or a bar chart; `other: N` keeps the N
+largest and folds the rest into "Other"; past the palette's 8 colours the fold happens
+by itself and the report says so. Slices are parted by a 2 px separator drawn as the
+wedge's own stroke in the background colour; a donut's hole is 0.6 of its radius
+(thin rings read worse, Kosara and Skau 2016) and holds the total, large, in the title
+colour, with an optional `center_label` under it in the description colour, shrunk or
+left off (with a note) when it is wider than the hole.
+Every slice is labelled with its name and a whole percent; the percents add up to 100
+by the largest-remainder method, and a slice that rounds to nothing says `<1%`. A label
+goes inside its wedge only when its box, padded, lies within the wedge (tried from the
+middle of the band outward) and its ink (white or near-black, whichever contrasts more)
+reaches 4.5:1 on an unhatched fill; otherwise it goes outside: a leader leaves the arc
+at the slice's middle, bends once outside the circle the elbow reaches, and runs level
+to a label column on its side. The outside labels of each side are stacked a line
+apart by isotonic regression (`labels::spread`, pool adjacent violators on
+`wanted[i] - i·gap`), so they keep their order and never overlap. With every slice
+named there is no legend (`labels: false` draws one instead). In draw.io each slice is
+the native `mxgraph.basic.pie` or `partConcEllipse` shape (`startAngle`/`endAngle` in
+turns clockwise from 12 o'clock, read from draw.io's `mxBasic.js`: `x = rx + sin(a)·rx`,
+`y = ry − cos(a)·ry`; `arcWidth` the ring's share of the radius), so a slice stays
+editable; a whole disc or ring is an `ellipse` or `mxgraph.basic.donut`. The SVG
+writer draws exact arcs.
+
+Measured on the examples: cloud spend's five services run 53, 23, 13, 7 and 4 % from
+12 o'clock; its 48 px ring is narrower than every label, so all five sit outside on
+leaders, Licences and Support pushed apart at the top left from the 13 px their
+slices' middles give to 16.85 px (a line and 2 px), and the hole holds
+`$91.4K` over "per month". Incident causes' eight causes with `other: 4` become 40, 22,
+12, 9 and an "Other" of 17 % (raw shares 39.6, 21.9, 12.5, 9.4, 16.7 round up where the
+remainders are largest); the three wide slices are labelled inside, Capacity and
+Dependency outage outside on the left. Test: `slices_turn_once_clockwise_from_twelve_o_clock`,
+`largest_first_other_last_and_colours_follow_the_slice`,
+`other_folds_the_tail_and_the_palette_forces_a_fold`,
+`largest_remainder_percents_add_up_to_one_hundred`,
+`a_donut_ring_is_six_tenths_and_holds_the_total`,
+`every_slice_is_labelled_and_outside_labels_never_overlap` (rdg-chart),
+`a_crowded_pair_shares_the_shortfall` (labels), `test_donut_chart_renders_to_svg_and_drawio` (cli).
+
+## 204. A gantt task starts when the last task it waits for ends (2026-12-24)
+
+A gantt chart (`diagram_type: gantt`) is a plan, so its dates are derived, not typed
+twice: a task starts at its `start` or else when the last of its `after` tasks ends
+(finish to start, the only link kind, as in Mermaid's `after`), and ends at its `end`
+or after its `duration` (`<n>h`, `<n>d`, `<n>w`; a day is a calendar day, weekends
+included, and decimals work: `0.5h`). Moving one task moves every task after it.
+Dates are ISO (`2026-03-02`, or `2026-03-02T22:30` for a plan within a day), never a
+declared `dateFormat`, the source of most Mermaid gantt bugs (#7026, #8055, #5231);
+`today:` is read from the YAML, never from the clock, so a render is reproducible. An
+id defaults to the label, slugged (`Write spec` is `write-spec`). Every inconsistency is
+an error at its path: no `start` and no `after`, an unknown `after` id (with the
+nearest id as a hint), a dependency cycle (named, `a → c → b → a`, found by a depth-first
+walk), an end before the start, or `end` and `duration` together. A task that starts
+before a task it follows ends only warns; a task of no length is drawn as a milestone.
+More sections than the palette's 8 colours is an error. Sections come from `sections:`
+(named groups) or from one flat `tasks:` list whose tasks name their `section`.
+
+The drawing is the convention of planning tools: the time axis runs along the top over
+the plan's span widened to whole ticks (`time::nice`, the shared time scale extended
+in place: line and area output is unchanged), at the d3 tick interval whose labels fit
+their spacing. When a coarser unit's boundary falls inside the span the axis takes two
+tiers: the lower names each tick by its own part (`Mar 9`, `03:00`), the upper names
+each month (or day, over hours) at its left where the name fits its span, the year
+once and where it changes, with a hairline at each boundary; a span inside one month
+keeps one tier. Hairline gridlines run down from each lower tick. One row per task
+(`chart.gantt.row_height`), each section led by a row with its name in bold at the left
+of the label column and its tasks' names right-aligned against the chart; every other
+section sits on a tinted band (`band`) that spans the column and the chart, and
+`weekends: true` shades Saturdays and Sundays (`weekend`). A bar is 0.6 of its row
+(`bar`), rounded, in its section's colour; progress draws the whole bar pale (the fill
+at `remainder` opacity) and the done part solid over it, the percent left to the
+tooltip. A milestone is a diamond of bar height in primary ink at its date, with that
+date (`Apr 24`, or `03:30` on an hour axis) right of it; its name is in the column like
+every task's. A dependency is an orthogonal elbow in the muted arrow colour, 1 px, with
+a 5 px head, tried in this order and taking the first route that touches no other
+bar, diamond or milestone date: onto a milestone that falls within the predecessor's
+span, straight down to its top corner; to a successor that starts later, right along
+the predecessor's row and down onto the successor 8 px in from its start (`arrow_stub`);
+to one that starts at the end, down from 8 px inside the predecessor's end and right
+into the successor's start; otherwise down into the gap under the predecessor's row,
+back left, down and right into the start (a successor starting no later than the way
+down, a milestone followed by a task on the same date). Every bar, diamond and
+milestone date that is not one of the arrow's two ends counts, in every row the route
+passes, not only the rows of its ends. When all four cross something, the arrow
+detours through the gaps between rows: down from the predecessor's end into the gap
+past its row, along that gap to a column one to three stubs left of a blocking box's
+start or right of its end (inside the plot), down that column to the gap before the
+successor's row, along it and into the start; the shortest such detour wins that
+crosses nothing and runs along no arrow already drawn (two arrows sharing a column
+read as one). Only when no route is clear does the arrow take the one with the fewest
+crossings, and a surface-coloured line `arrow_halo` (2 px) wider each side lies under
+each piece where it crosses. In draw.io a bar is a rect
+vertex, a milestone a `rhombus` vertex and each arrow a real `orthogonalEdgeStyle` edge
+from its predecessor's cell to its successor's, with fixed exit and entry points and
+the elbow as waypoints, so moving a bar in draw.io keeps its links. The today line is
+dashed in the reference style over the rows, with "Today" above the axis; a `today`
+outside the plan warns and draws nothing.
+
+Measured on the examples: the product launch's 12 tasks in 3 sections span Mar 2 to Apr
+27, weekly ticks on Mondays under "Mar 2026" and "Apr"; its 12 dependencies are 9
+elbows, 2 straight drops onto milestones (QA to Beta, the listing to the launch), one
+step back (the beta to the store listing, which starts the same day) and one detour:
+visual design to the app ran straight down through the Public API bar in the first cut
+(every plain route crossed it and the fallback took the first), and now runs left
+along the gap under its row to a column two stubs before the API bar's start (one stub
+would run along the arrow into the API), down, and in. No arrow crosses a bar it does
+not connect in either example (checked on the SVG). The migration
+plan's 8 tasks run 22:00 to 05:30 on an hour axis from 22:00 to 06:00 under "May 16,
+2026" and "May 17"; its two milestones each lead into a task on the same minute by a
+step back. Test: `after_starts_at_the_latest_end_it_waits_for`,
+`durations_read_hours_days_and_weeks`, `a_cycle_is_named_and_unknown_ids_get_a_hint`,
+`a_milestone_is_a_diamond_of_bar_height_at_its_date`,
+`an_arrow_runs_from_the_predecessors_end_to_the_successors_start`,
+`no_label_overlaps_a_bar`, `output_is_the_same_on_every_run_and_today_is_only_what_the_yaml_says`,
+`a_two_month_plan_has_two_tiers_and_an_hour_plan_hour_ticks`,
+`an_arrow_blocked_on_every_plain_route_detours_through_the_gaps`,
+`with_no_clear_route_an_arrow_takes_the_fewest_crossings`,
+`progress_draws_the_done_part_solid_over_a_pale_bar` (rdg-chart),
+`nice_widens_to_kept_boundaries` (time), `a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head`
+(svg), `a_dependency_arrow_is_an_edge_attached_to_its_bars` (drawio),
+`gantt_and_timeline_payloads_parse` (schema), `test_gantt_chart_renders_to_svg_and_drawio`,
+`test_gantt_chart_errors_name_the_cycle_and_the_unknown_id` (cli).
+
+## 205. A timeline's labels climb a level rather than overlap (2026-12-24)
+
+A timeline (`diagram_type: timeline`) puts dated `events` on one proportional time axis
+(the shared time scale, its domain widened to whole ticks so every date lies on it); a
+linear, chronological layout is the most common and the most readable of the timeline
+designs Brehmer et al. surveyed (Timelines Revisited, 2017). A point event is a dot
+(`dot_radius` 5, ringed in the canvas colour) with a stem to its label: the date in the
+muted colour, the label, then `detail` muted and wrapped (`wrap`). Dates print at the
+precision they were written, read from the text, since `2022-01` and `2022` are the same
+instant: `2019`, `Jun 2019`, `Mar 14, 2021`, and a time of day names its date only at
+the first event and where the date changes (`Mar 14 02:05`, then `02:11`). A period (an
+event with `end`) is a rounded bar from its date to its end on a lane of its own,
+lanes packed first fit, its label beneath it and its dates sharing their context
+(`Jan – Sep 2022`, `02:10 – 02:52`). Sections take palette slots in order of first
+mention; two or more take a legend, and an event of no section beside named ones is the
+neutral grey.
+
+Across (the default), periods take lanes under the axis's tick labels, a period's
+detail wrapped to its bar's width (no narrower than its date and label), so the dots
+beside it can still stand below the axis. Each label is a flag: the stem at the date,
+the text just right of it. Right to left, a flag takes on each side the level above
+every placed label it would cover (its own box and the label spacing), so no two labels
+on a level overlap and no stem, rising to its own level, crosses a lower label; it goes
+to the side where that level is lower, alternating on a tie, and above wherever a stem
+below would cross a period's bar or label. A tick label a stem below would meet
+steps aside instead (section 229). Down (`direction: vertical`), the axis runs
+down the left with its tick labels left of it, periods on lanes right of it, and every
+label stands in one column right of the lanes, as near its date as the others allow:
+isotonic regression on the targets less the heights above them (`labels::spread` with
+no gap), clipped so the first name is no higher than the axis's top (for ascending
+targets the clipped free fit is the bounded one, so the later labels stay where they
+were); a period's label may stand anywhere along its bar (section 229). The axis is
+at least the plot's height, or the labels' total height when that is more, and then
+grows (2 % a step, the scale staying linear: time is the data) until every name sits
+within one text line of its date, up to `stretch` (1.5) plot heights; where the cap
+comes first, the long empty stretches are cut out behind a marked break and the axis
+grown again (section 229); past that the spread does the rest, and the leaders carry
+the labels that stray. A
+moved label's leader runs level from its dot past the lanes, then slants to the label,
+running across at least half the longest stray (never less than `stem`), so every
+slant of the fan is gentle enough to follow and the column moves right by that run. Leaders are drawn over the period bars they
+cross (a dot's leader must pass the lanes between the axis and the column) and under
+the dots.
+
+Measured on the examples: the project history's 12 events (10 points, 2 periods) stand
+6 above the axis on 5 levels and 4 below on 3; strict alternation with every dot near a
+period forced above (the first cut) stacked 8 levels above. The Rust rewrite's detail wraps to its
+80 px bar in two lines. The incident's 9 events run 02:05 to 03:20 down the page. At the
+plot's height (the first cut) the labels between 02:09 and 02:52 drifted down in a
+block, "02:31" about 140 px and "02:52" about 85 px below their dots. A cap of 3 plot
+heights grew the axis to 1080 px and the page to 1262 px (02:09 and 02:10 are a minute
+apart, too close for any length under the cap) for labels within 50 px of their dots,
+with 14 px slants too steep to follow; at 1.5 the axis is 540 px and the page 722 px,
+the labels stray up to 127 px and the seven slants run 64 px across, a fan of parallel
+leaders that reads as clearly. Caps of 1 and 2 were rendered too: at 1 the ticks crowd
+the period bar, at 2 the page is 900 px for strays a third shorter. Test:
+`flags_alternate_then_climb_over_what_they_would_cover`,
+`labels_never_overlap_and_stems_never_cross_them` (20 random sets, fixed seed),
+`a_period_bar_spans_exactly_its_dates`, `vertical_and_horizontal_give_the_same_order`,
+`the_domain_holds_every_date`, `times_of_day_name_their_date_once`,
+`down_the_axis_grows_until_each_name_is_within_a_line_of_its_date`,
+`labels_that_stray_far_keep_a_short_axis_and_leaders_that_slant_gently` (rdg-chart),
+`test_timeline_renders_to_svg_and_drawio_across_and_down` (cli). Section 229 changed
+the incident's picture: its labels now stray at most 38 px, on the same 722 px page.
+
+## 206. A mindmap is a tidy tree, split by leaves and coloured by branch (2026-12-24)
+
+A mindmap (`diagram_type: mindmap`) is a central topic and its nested `children`,
+drawn as a horizontal tidy tree. With `layout: balanced` (the default) the
+first-level branches are split in author order, the first ones right and the rest
+left, at the cut whose two halves hold the most nearly equal number of leaves (the
+right half the larger on a tie; both sides keep a branch); each side reads top to
+bottom. `layout: right` puts every branch on the right. A topic's children start
+`mindmap.level_gap` past its own outer edge, as XMind and MindNode place them, not in
+a column as wide as the widest topic of their level: with columns, one long label
+pushed every topic of the next level out, and a short parent reached its children by
+a long straight stem (the postmortem's "Root cause" ran about 250 px straight to "Pool
+size cut…"). Siblings still start at one x, their parent's edge plus the gap. Each
+side is laid out by Reingold and Tilford's rule, made aware of x: a subtree's contour
+holds, per level, its vertical extent and how far out it runs, the band of a level
+reaching back to the edge its curves leave from; a subtree is packed under its elder
+siblings' wherever two levels' bands meet across the page, any level against any
+level, since a long sibling can now reach out under a short one's children. The gap is
+`sibling_gap` between topics with one parent, `cousin_gap` between deeper topics of
+neighbouring subtrees and `branch_gap` between first-level branches; the packing is done from the
+top and from the bottom and averaged, so a small subtree between two big ones floats
+midway (Walker's and Buchheim's improvement, here by the symmetric average), and a
+parent's branch point (a box's middle, an underline) is centred on its first and last
+child's. A lone child is the exception: centred, it sat on its parent's line, its
+underline running on from the parent's so the two read as one long label ("Validate pool
+settings in CI Owner Payments team"). It hangs from that line instead, its top on it, so
+its branch bends down across the level gap like any sibling's and the parent's line
+visibly ends before the child's begins. The root's sides keep the centring: a box joined
+to a box reads as two topics either way. The cost is the contours' squared
+length per packing, levels times levels for each pair of neighbouring subtrees. A level's
+band is the union of its topics' spans, so it can hold two subtrees further apart than
+their topics alone would need; it never lets them meet.
+
+The root is a pill in the theme's primary text ink with the more legible of the value
+label inks on it. First-level branches take the palette's slots in order (at most as
+many branches as slots, 8; more is an error asking for a shared topic), and every
+descendant inherits its branch's colour, so a branch reads as one hue (Buzan; Mermaid
+#5156). A first-level topic is bold text on a `tint` share of its colour over the
+canvas; a deeper topic is plain text standing on an underline in its colour,
+markmap-style, so the map needs no boxes; text is always in the text ink. Branches are
+curves from a parent's edge (a box's side middle, an underline's end) to the child's
+start, their slope at the middle a cubic S-curve's, 3, 2 and 1.5 px wide into levels 1,
+2 and 3+ (`stroke_widths`), the underline as wide as the branch into it and as long as
+its own label. A branch leaves its parent's edge and bends at once; since the band of
+the children's level reaches back over that gap, no sibling's label lies in a curve's
+way. A label wider than `wrap_width` goes on two lines,
+broken at the space that balances them (the first line the longer on a tie); nothing
+is clipped. A map more than 4 levels deep warns.
+
+In draw.io a topic is one cell (a rounded filled box, or a `partialRectangle` with only
+its bottom border), and a branch is a `curved=1` edge with no arrows attached to its two
+topics by fixed exit and entry points, so dragging a topic keeps its branches on it;
+the SVG draws each branch with the same quadratic pieces draw.io draws through the
+waypoints, so the two outputs agree.
+
+Measured on the examples: the launch plan's five branches hold 5, 4, 2, 2 and 2
+leaves; the cut after two puts 9 right and 6 left (the next cut, 11 against 4, is
+worse), and no two of its 24 topics' boxes meet. The postmortem (`layout: right`) puts
+its four branches one under another, each branch point centred on its children's, with long
+causes on two lines; every child starts 44 px past its own parent, so "Pool size cut…"
+sits a gap from "Root cause" and hangs below its middle, "Owner Payments team" a gap
+from "Validate pool settings in CI" and below its underline, each on a bent branch, and "Alerts" stands on an underline as long as its word, its sub-topics pushing
+"Canary ran at 1% traffic" below them because that label reaches out under them. Sources: Reingold & Tilford (1981), "Tidier Drawings of Trees";
+Walker (1990); Buchheim, Jünger & Leipert (2002); markmap's underlined topics; XMind and
+FreeMind's balanced layout; XMind's and MindNode's per-parent child placement. Test: `no_two_topics_overlap`,
+`a_child_sits_on_its_parents_side`, `a_child_starts_a_level_gap_past_its_own_parent`,
+`the_balanced_split_equalises_leaf_counts`,
+`colours_are_inherited_down_a_branch`, `a_parents_branch_point_is_centred_on_its_children`,
+`a_lone_child_hangs_from_its_parents_line_on_a_curve`,
+`a_long_label_wraps_onto_two_lines` (rdg-chart), `test_mindmap_renders_to_svg_and_drawio`
+(cli).
+
+## 207. A scatter reads both axes, and a bubble's area is its size (2026-12-24)
+
+A scatter's points are read against both axes, so both are value axes: each is the
+data's extent made round (d3's `nice`, about one tick per 80 px across and per 40 px
+down) with no zero pulled in, since a point's position, not a length, carries its
+value, and hairline gridlines run both ways. `log: true` makes an axis logarithmic
+(any value at or below 0 there is an error naming the point): it ends at the nearest
+1-2-5 values outside the data (5 to 1,000 for latencies of 9 to 820 ms, not 1 to
+1,000), ticks at powers of ten, with 2× and 5× between them when every one fits the
+tick count, and each tick is written in its own precision (0.01, 0.1, 1, 10K); when
+only every n-th power is ticked, the top power is moved up to a whole number of strides
+so the axis still ends on one. Each axis ends on a tick at the plot's edge: its domain
+is made round, then widened to the next round value wherever a mark (its radius and
+ring, a bubble's own radius, not the largest's) would run past the edge, and made round
+again until every mark fits, since the scale shrinks as the domain grows. The first
+cut instead inset the range by the largest mark, which left a tickless strip past the
+last gridline on every side (the bubble chart's y ran 14 px below −10).
+A point is a dot of `point.radius` (4 px) in its series' colour at 0.85 opacity,
+inside a 2 px ring in the surface colour, so overlapping points stay apart. When any
+point carries `size` the chart is a bubble chart (every point then needs one): the
+area is proportional to the size, the radius `bubble_max`·√(size / max) over a domain
+from 0 (28 px for the largest), the largest drawn first so small ones sit on top, at
+0.7 opacity; a size legend to the right nests circles for three 1-2-5 reference values
+(the largest at or under the maximum, then a quarter and a sixteenth of it), their
+labels spread a line and the legend's `gap` apart where small circles' tops crowd (a
+line alone set "200" and "50" touching). A scatter keeps to
+`point.max_series` (3) series, the palette slots that stay apart in every pair; more is
+an error that suggests small multiples or an "Other" series. Point labels (on points
+that carry `label`, in the text colour) go right of their point, else left, above or
+below, at the first of those that covers no point and no other label; the most hemmed-in
+label chooses first, and one with no clear spot is left off and reported (`labels:
+false` drops them all; `labels: true` also tries the diagonals and spots further out,
+with a leader). `trend: true` adds a dashed least-squares line per series (in the axes'
+own units, so a log axis fits a power law), clipped to the plot.
+Points and labels are separate cells in draw.io (points as ellipses with their fill
+opacity), so a reader can move a label by hand.
+
+A point is one type for every kind that has points (`PointDef`): `[x, y]` or
+`{x, y, label, size, color}`, `x` kept as written and a `null` y read as a gap. A line
+reads `x` as a number or an ISO date; a scatter or quadrant reads it as a number, and a
+date, a word or a `null` y there is an error naming the field
+(`series[0].points[2].x`). A line point's `label`, `size` or `color` is an error, as is
+a scatter or quadrant field on any other kind.
+
+Measured on the examples: service latency (14 services, two series, x on a log axis
+from 5 to 1,000 ms) places all 14 labels with none left off; the bubble markets chart
+(nine segments, 95 to 1,850 $M) draws Enterprise storage at 28 px and Edge compute at
+6.3 px (area ratio 19.5, the size ratio), with a 1,000 / 200 / 50 size legend whose
+labels stand 21 px apart. Its axes now run −5 to 40 and −10 to 35, each ending on a
+gridline (Enterprise storage's 28 px bubble at 31 needs the 35 above it); the latency
+chart's error rate runs 0 to 2.6, a tick past payments' 2.4. Test:
+`both_axes_are_nice_with_no_forced_zero`, `a_log_axis_ticks_at_powers_of_ten`,
+`each_axis_ends_on_a_tick_with_every_mark_inside`,
+`size_legend_labels_stand_a_line_and_a_gap_apart`,
+`bubble_area_is_proportional_to_size`, `points_are_translucent_dots_in_a_surface_ring`,
+`placed_labels_never_overlap_points_or_each_other` (40 rounds of up to 44 random
+points, a fixed seed, both placement modes), `a_label_tries_right_then_left_then_above`,
+`a_trend_line_follows_least_squares` (rdg-chart),
+`test_scatter_chart_renders_to_svg_and_drawio` (cli). Sources: Cleveland and McGill
+(position on a common scale), Observable Plot's dot mark (r ∝ √value from 0, 30 px
+maximum) and the dataviz mark specs (r ≥ 4, a 2 px surface ring, at most three series
+for a scatter).
+
+## 208. A quadrant is a square of four named regions, every point labelled (2026-12-24)
+
+A quadrant chart (`diagram_type: quadrant`) sorts items into four regions by two
+scores, so the position within the square matters more than the numbers: the plot is
+a square of `quadrant.size` (440 px), its axes run over `[min, max]` (0 to 1 unless
+given) and carry no numbers unless `ticks: true`; instead each axis has its `low` and
+`high` words at its ends and its title in the middle, as in strategy charts (under the
+square for x; to its left, right-aligned and never rotated, for y). Two dividers in the
+axis colour, 1.5 px, cross at `split` (each axis' middle unless given; a split on or
+outside an end is an error). Each quadrant is tinted with a palette slot at 5 %
+opacity, so the regions read without competing with the points, and named in muted
+text, regular weight, in its outer corner (top names at the top, left names left), out
+of the way of points, which cluster toward the middle. Points are drawn as a scatter's
+are, and every point is labelled: beside it where there is room (right, left, above,
+below, then the diagonals), else up to five line heights further out with a leader;
+labels keep off points, other labels, the quadrant names and the dividers, and leaders
+off other points, labels and leaders where any such spot is left. The points never
+move. A point outside the axes is an error naming it (`points[3].x`) with a hint to
+widen the axis; so is a point without a label.
+
+Measured on the example (ten roadmap features): every label sits beside its point with
+no leader, none crosses a divider (Usage alerts, 0.38 from a divider at 0.5, takes its
+left), and none touches a quadrant name. A stress test of twelve points 9 px apart
+labels all twelve with no label over a point or another label, the inner points through
+leaders. Test: `the_dividers_cross_at_the_split_on_a_square_plot`,
+`every_point_is_labelled_and_no_number_is_shown_by_default`, `ticks_true_shows_numbers`,
+`an_out_of_range_point_is_rejected_with_its_path` (rdg-chart),
+`test_quadrant_chart_renders_and_rejects_a_point_off_the_square` (cli). Sources:
+Mermaid's `quadrantChart` (axis words, four quadrant titles, points in [0, 1]) and the
+dataviz design notes (square aspect, muted corner names, faint tints, direct labels with
+nudging).
+
+## 209. A heatmap colours each cell by its value, and prints it where it fits (2026-12-24)
+
+A heatmap (`diagram_type: heatmap`) is a matrix: `rows` and `columns` label it, and
+`values` holds one list per row, one number per column, `null` for a cell with no
+data. Rows and columns keep the author's order (the natural order of weekdays, hours
+or regions). Both are bands with no padding (Vega-Lite's `rectBandPaddingInner` 0):
+cells are as big as the theme's plot allows, square, at most `heatmap.max_cell`
+(56 px), so a small matrix stays compact instead of stretching to the plot. A column
+widens past square only to hold its label (and its values), never past an equal share
+of the plot's width; a row grows only to hold a line of its label, the plot growing
+down for it. Band edges fall on whole pixels and every cell is inset by half of the
+2 px surface gap, so cells are parted by the canvas colour and never stroked.
+Column labels stand over the matrix and row labels at its left, right-aligned, with
+no ticks and no gridlines. Labels never rotate: when the widest column label is wider
+than an equal share of the plot, validation warns and asks for shorter labels.
+
+Colour comes from the theme's ramps, mixed in OKLab between their stops (evenly
+spaced), so lightness changes evenly along the ramp and never turns back. `scale:
+sequential` uses `chart.sequential`, one hue light (low) to dark (high); the dark theme
+reverses it, so low values recede into the dark canvas, as the dataviz method asks
+("flips anchor in dark"). `scale: diverging` uses `chart.diverging` (low pole, neutral
+grey, high pole) with the neutral at `midpoint` (default 0) and a domain symmetric
+about it, so equal distances above and below the midpoint get equal colour distances
+and the smaller side is not exaggerated. The domain is the data's extent made round
+(d3's `nice`; a diverging arm made round on its own), and `min` and `max` replace the
+round ends; a value beyond them takes the ramp's end colour and warns. No rainbow is
+possible: a ramp is one hue, or two hues through grey.
+
+A value is printed in its cell when `labels` says so: `auto` prints when every cell
+is at least `label_min_cell` (24 px) on both sides, there are at most
+`label_max_cells` (400) cells, and every value fits with the value label's padding;
+`true` prints every value that fits. Text is the theme's near-black or white ink,
+whichever contrasts more with the cell, and every cell shares one number format (the
+legend's, with as many decimals as the values need). A cell with no data is drawn
+empty, outlined by a dashed line in the axis colour, and the legend gains a "No data"
+key so the hole is explained.
+
+The legend sits over the matrix, under the header: its title (`legend_title`), a
+200 × 10 px gradient bar and up to `legend_ticks` (5) round ticks inside the domain
+(the most that d3's `ticks` gives without exceeding five). The first tick label starts
+at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
+gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
+cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
+vertex, the empty ones too (no fill, dashed outline).
+
+Mono themes hatch the upper arm of a diverging scale, so the sign does not rest on
+the printed values (section 233).
+
+Measured on the examples: deploys by weekday and 3-hour slot is a 7 × 8 matrix of
+square 51 px bands (360 px over seven rows, under the 56 px cap; each cell 49 or 50 px inside its gap), its 0–41 deploys on a
+0–50 domain with ticks 0, 20 and 40, all 56 values printed, the darkest cells' labels
+in white; the latency change by service and region is 7 × 5, its columns 85 px wide
+for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (ticks −40 to
+40), three empty cells outlined and a "No data" key. Sources: Wilkinson & Friendly
+(2009), "The History of the Cluster Heat Map"; Vega-Lite's rect heatmap; d3-scale's
+`scaleDiverging`; Ottosson (2020), "A perceptual color space for image processing"
+(OKLab); the dataviz method's sequential, diverging and in-fill label rules. Test:
+`min_midpoint_and_max_take_the_ramp_ends_and_the_neutral`,
+`a_diverging_domain_is_symmetric_about_its_midpoint`,
+`the_legend_has_three_to_five_round_ticks_and_hugs_the_data`,
+`oklab_interpolation_is_monotonic_in_lightness`,
+`a_cell_label_flips_to_white_on_a_dark_cell`, `a_null_cell_has_no_fill_and_no_label`,
+`a_matrix_of_the_wrong_shape_names_the_row`,
+`cells_are_square_and_parted_by_the_surface_gap`,
+`column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
+`the_legend_is_one_gradient_piece_per_ramp_interval`,
+`values_are_left_off_cells_too_small_to_hold_them`,
+`column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
+(rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
+`test_heatmap_check_prints_valid_and_a_ragged_matrix_fails` (cli).
+
+## 210. A sankey is d3-sankey's layout, its bands as wide as their flows (2026-12-24)
+
+A sankey (`diagram_type: sankey`) draws `links` (`{from, to, value}`) as bands
+between node bars, each band as wide as its flow, so the eye reads where a quantity
+goes by width alone. The layout is d3-sankey's (`sankey.js`, `align.js`), ported step
+for step rather than re-invented, because its output is what readers of sankeys
+know and its relaxation is deterministic: a node's value is the larger of what flows
+in and what flows out; its depth is its longest path from a source and its height its
+longest path to a sink (breadth first, each visit overwriting); its column is the
+alignment's: `justify` (the default) keeps a node at its depth but puts every sink
+in the last column, `left` is the depth, `right` the last column less the height,
+`center` the depth with a source moved to just before its nearest target. One
+value-to-pixel scale `ky` serves every column, the smallest of `(plot height −
+(n − 1)·py) / Σ value` over the columns, so the most crowded column fills the plot
+height and node heights compare across columns; `py` is `chart.sankey.node_padding`
+(8 px, or less when a column holds too many nodes for it). Each column is stacked
+from the top with `py` gaps and its slack shared out evenly; then six rounds of
+relaxation, `alpha = 0.99^i` and `beta = max(1 − alpha, (i + 1)/6)`: right to left,
+each node moves `alpha` of the way to the weighted mean of where its bands would run
+level to their targets (weight = value × columns spanned), then left to right toward
+its sources; after each column the nodes are re-sorted by y and their collisions
+resolved from the middle node out and back inside the plot with strength `beta`, so
+the last round leaves every pair of a column at least `py` apart. A node's bands are
+stacked from its top in the order of their other ends' y (then author order), which
+removes the crossings a fixed order would make. Declared `nodes` (a list of ids or
+`{id, label, color}`) fix the order within each column, d3's `nodeSort`: relaxation
+still moves them, but never past each other (Mermaid's most asked-for sankey fix,
+#5684); undeclared nodes follow the declared ones in the order the links name them.
+A cycle, including a link to itself, is an error that names the path (`the links
+run in a circle: A → B → C → A`), found by a depth-first search in author order; a
+declared node no link names is an error with a did-you-mean.
+
+Nodes are bars `chart.sankey.node_width` (24 px) wide with no stroke, in palette
+slots by node order, so a node's colour follows it, not its column or rank. Past
+the palette's 8 colours, whole columns from the left keep their colours while they
+fit and every later column is the neutral `chart.other` grey, with a report note: a
+grey column reads as "the endpoints", where grey scattered within a column would
+read as a category. Bands are filled ribbons, not thick strokes, so draw.io and the
+SVG agree: the band's edges are the two cubic curves of d3's `sankeyLinkHorizontal`
+(both control points at the horizontal middle) a band-width apart vertically, its
+ends square on the node faces. A band takes its source's colour (`link_color:
+target` its target's, `neutral` the grey) at `link_opacity` 0.35, and every band is
+drawn beneath the nodes, so crossings show as a darker overlap. Every node is named
+with its value (`Signed up 6.2K users`: one SI prefix for the chart, the decimals
+each value needs, `units` after it) outside its bar toward the chart's middle, as in
+d3's examples: right of the bar in the left half of the columns (the middle column
+of an odd count included), left of it in the right half. Labels of one column and
+side that would overlap are stacked a line apart by `labels::spread` (isotonic
+regression). The columns are `(plot width − node width)/(columns − 1)` apart, or
+more when a gap must hold a label wider than it (every label clears the next
+column's bars) or two labels facing each other at one height (the right-side label
+of the column before and the left-side label of the column after, within a line of
+each other). A label that would widen its gap moves inside one of its node's bands
+instead, on either side of the node, where the band holds it: the label stays within
+the gap at the default spacing, the band's middle drifts so little over the label's
+width that the band still holds a line plus `value_label.padding` above and below, no
+other band crosses that box, and no label beside a node of the same column and side
+comes within a line of it. Among those spots the move that narrows the columns most
+goes first, then the one nearest the node's middle, until no move narrows them; the
+label sits at the middle of what the band holds, right of the node in an outgoing band
+and left of it in an incoming one. A band only lengthens when the columns spread, so a
+spot that holds at the default spacing holds at any wider one. Text inside a band takes
+`ctx.ink_on` of the band as drawn (its colour at `link_opacity` over the canvas), the
+contrast flip heatmap cells use. Only a label that widens a gap moves: a label already
+beside its node, even over bands, stays at its node's middle, so a chart whose labels
+fit is drawn as before. In draw.io a node is a plain rect vertex and a band a `shape=stencil`
+vertex whose box is the band's bounds (the curves' control points lie inside them)
+and whose `fillOpacity` is the theme's.
+
+Measured on the examples: the signup funnel's four columns are Site visits, Signed
+up, Started trial and the four sinks (Paid, Churned, Never activated, Bounced, in
+their declared order); the sinks' column sets `ky` (336 px for 48,000 users, 0.007
+px a user), so Bounced's band is 292.6 px and Paid's 7.7 px. Beside their nodes,
+Signed up's and Started trial's labels face each other 12.3 px apart, which set the
+columns 332.4 px apart (a 1,070 px page); Signed up now sits inside the 43.4 px band it
+comes in by from Site visits, right-aligned at its node in near-black ink on the light
+blue, and the columns are 207.6 px apart (Never activated's label alone needs 2.3 px
+over the default 205.3, its 16 px band too thin to hold it), a 695 px page. Started
+trial's own band from Signed up would hold it too, but the two labels would still face
+each other there. The cloud cost allocation's labels all fit beside their nodes, so it
+is unchanged. Its twelve nodes (a budget, four teams,
+seven services) keep colours for the budget and teams and draw the services grey;
+the services' column sets `ky` (312 px for $412K); relaxation lifts Product above Data
+in the teams' column, since Data's flows run to Storage and Data warehouse near the
+bottom. Sources: d3-sankey (Bostock, `src/sankey.js`, `src/align.js`,
+`src/sankeyLinkHorizontal.js`); Schmidt (2008), "The Sankey Diagram in Energy and
+Material Flow Management"; Riehmann, Hanfler & Froehlich (2005), "Interactive Sankey
+Diagrams". Test: `bands_carry_each_nodes_flow_through`,
+`a_nodes_height_is_its_value_on_one_scale`,
+`columns_follow_the_longest_path_and_the_alignment`, `no_two_nodes_of_a_column_overlap`,
+`declared_nodes_keep_their_order`, `a_cycle_is_rejected_with_its_path`,
+`a_band_meets_its_nodes_exactly`, `labels_face_the_middle_and_never_overlap`,
+`a_label_that_would_widen_its_gap_sits_inside_a_band_that_holds_it`,
+`past_the_palette_whole_columns_turn_grey`, `validation_names_the_field` (rdg-chart),
+`test_sankey_renders_to_svg_and_drawio`, `test_sankey_cycle_is_rejected_with_its_path`
+(cli).
+
+## 211. A treemap is squarified, its cells as big as their values (2026-12-24)
+
+A treemap (`diagram_type: treemap`) draws `items`, a hierarchy written as nested YAML
+(a `label` with a `value`, or with `children`), as rectangles whose areas are their
+values. It is for a hierarchy and the rough share of each part: area is among the
+least accurate encodings (Cleveland & McGill 1984; Heer & Bostock 2010 rank
+rectangular area last), so every leaf is printed with its value, and a reader who
+must rank values is better served by a bar chart. A parent's value is the sum of its
+children's; a parent that also states `value` must match that sum, else validation
+fails naming both numbers and the path (`items[1].value`: "`Storage` states 20, but
+its children sum to 21"). A leaf needs a value; a negative one is an error, and 0 has
+no area, warns and is not drawn. Items are reused mindmap topics (`MindmapNode` with a
+`value`), so the two kinds share one nested shape; a `value` on a mindmap topic is an
+error.
+
+The plot is the theme's plot size (640 × 360 px), so a treemap keeps the plot's
+aspect. Each level is laid out by d3-hierarchy's `treemapSquarify`, ported step for
+step: children are sorted largest first (ties keep author order), and rows are laid
+along the shorter side of the space left; a row takes the next child while that does
+not raise its worst aspect ratio, `max(maxValue/β, β/minValue)` with
+`β = sum² · max(dy/dx, dx/dy) / (value · φ)`, φ the golden ratio d3 aims at. A row is
+diced across the top when the space is taller than wide, else sliced down its left
+side; the last row and each row's last cell end exactly at the space's edge, so
+neighbours share an edge bit for bit. On Bruls, Huizing and van Wijk's own example
+(6, 6, 4, 3, 2, 2, 1 in a 3 : 2 box) every cell's aspect stays under 3, where slicing
+alone makes one 16 times taller than wide. Cells are never stroked: each level is laid
+out in its space grown by half the surface gap (2 px), then every box is rounded to
+whole pixels and shrunk by half a gap, so neighbours are exactly a gap apart and the
+outer cells meet the space's edge.
+
+At most three levels are drawn (`depth`, default all); a cell at the last drawn level
+stands for its whole subtree, its value the sum. A parent shows its name, bold, on a
+header strip (`chart.treemap.header`, 18 px) over its children, a gap under it; a
+block too short for a strip and a strip's height of children gives its whole area to
+its children. Top-level items take palette slots in author order (at most the
+palette's 8; more is an error asking to fold the rest into one "Other" item) and
+every cell below inherits that colour, so colour says which branch a cell belongs to
+and never its rank: a top-level header is the colour itself, a deeper header a lighter
+shade (`inner_tint`, 0.8 of the colour over the canvas), a leaf a tint (`leaf_tint`,
+0.6). In the dark theme the same mix runs toward the dark canvas.
+
+A leaf is labelled at its top-left, inside `padding` (4 px): its name, wrapped at
+spaces to the cell's width, then its value with `units`, each value written at its own
+size (889, 2,643, 12.3K), in the theme's near-black or white, whichever contrasts more
+with the fill. When name and value do not fit, the name alone is tried; when that does
+not fit either, the cell is drawn bare and the report counts it ("4 of 15 cells are
+too small for a label"); text is never clipped or shrunk. A header's name follows the
+same rule. There is no legend while every top-level block shows its name; when one
+cannot (its block too short for a strip, or too narrow for its name), a swatch legend
+names every top-level item (`legend: true` or `false` overrides). In hatched (mono)
+themes a leaf carries its slot's hatch and its label sits on a chip of the plain fill
+at its top-left, so the hatch never runs through text.
+
+In draw.io every header and leaf is one rect vertex whose value is its text (lines
+joined by `<br>`), so a label is edited in place and moves with its cell; a hatched
+leaf is a rect plus its chip. Every cell names its path and value on hover
+(`Network › NAT gateway: 6 $K`, the path joined by `›`): in SVG a `<title>` in the
+cell's group, in draw.io the cell's `tooltip`, which draw.io keeps on a `UserObject`
+wrapping the cell (its text moves to the `label` attribute, the style and geometry stay
+on the `mxCell`). A cell too small for its label needs it most, but a labelled cell
+gets one too: its label may have dropped the value for room, a header shows its name
+alone, and a reader hovering across the chart should not find some cells silent. The
+scene carries this as `Scene::tooltips`, on for treemaps only: every chart kind's SVG
+already titles its named marks, and turning tooltips on in draw.io for the other
+kinds would change every chart file for no complaint.
+
+Measured on the examples: the cloud bill (4 groups, 15 services, 640 $K) names 11
+of its 15 leaves, "Data transfer out" wrapped to two lines in the 98 px Network
+column; NAT gateways, CloudFront, load balancers and backups are under the width of
+their names. Lines of Rust in rdg (3 levels, 4 areas, 11 crates and groups, 43
+modules) names 30 of 43 modules and every area and crate. Sources: Bruls, Huizing &
+van Wijk (2000), "Squarified Treemaps", *VisSym*, 33–42; d3-hierarchy
+`squarify.js`, `dice.js`, `slice.js` (padding by growing and shrinking half a gap,
+as `treemap.paddingInner`); Shneiderman (1992), "Tree visualization with tree-maps";
+Heer & Bostock (2010), "Crowdsourcing graphical perception"; the dataviz method's
+fixed-order categorical colour and in-fill label rules. Test:
+`squarified_boxes_are_proportional_and_tile_their_box`,
+`squarify_is_no_worse_than_slice_and_dice`, `cells_tile_their_parent_with_no_overlap`,
+`labels_never_exceed_their_cell`, `a_leaf_names_itself_and_its_value_at_its_top_left`,
+`a_long_name_wraps_at_spaces_in_a_narrow_cell`,
+`deeper_cells_inherit_their_top_level_colour`,
+`depth_draws_a_parent_as_one_cell_for_its_subtree`,
+`a_parent_child_sum_mismatch_names_both_numbers_and_its_path`,
+`more_top_level_items_than_colours_is_an_error_asking_for_other`,
+`a_block_too_small_for_its_name_brings_a_legend`,
+`a_hatched_leaf_keeps_its_text_off_the_hatch`, `a_value_on_a_mindmap_topic_is_an_error`,
+`every_cell_names_its_path_and_value_on_hover` (rdg-chart),
+`a_named_mark_carries_its_name_as_a_tooltip_when_the_scene_asks` (rdg-render-drawio), `a_treemap_payload_reads_nested_items_with_values` (rdg-schema),
+`test_treemap_renders_to_svg_and_drawio`,
+`test_treemap_check_prints_valid_and_a_sum_mismatch_fails` (cli).
+
+## 212. A tree is a top-down tidy tree of cards, its wide levels stacked (2026-12-24)
+
+A tree (`diagram_type: tree`, alias `orgchart`) is a hierarchy drawn top-down: an org
+chart, a file tree, a breakdown. It is given nested under `root` (the mindmap's node
+form, plus a `detail` line), or flat as `people: [{id, label, detail, parent}]`, the
+shape an HR export has; `id` defaults to the label, `parent` (or `manager`,
+`reports_to`) names an id, and siblings keep list order. A flat list is checked before
+anything is drawn, and every fault names the entry: a parent no one has
+(`people[4].parent`, with the closest id offered), two entries with no parent ("`CEO`
+has no parent, and neither has `CFO` (people[2]): a tree has one top node"), a cycle
+reported at its first member ("a cycle: a → c → b → a"), an `id` written twice, or a
+parent naming a label several entries share. A tree has exactly one of the two forms.
+
+Each node is a card: its label (bold whenever any card has a detail, so the role reads
+as the heading over the name), then its `detail` in the muted text ink and a size
+smaller, both centred, wrapped at `tree.wrap_width`, the card at least
+`tree.min_width` wide. Cards side by side on one level share that level's tallest
+height, so a row lines up (Finance with no detail is as tall as Engineering with one).
+The layout is the mindmap's contour packing (section 206) turned on its side:
+Reingold and Tilford's rule, each subtree's contour holding per level its horizontal
+extent, subtrees packed against their elder siblings at `sibling_gap` (one parent) or
+`cousin_gap` (neighbouring subtrees), from both ends and averaged as Walker and
+Buchheim do, each parent centred over its first and last child, children
+`level_gap` below. Connectors are the org chart's square elbows: down from the
+parent's bottom middle to a bus halfway down the gap, along it, down into the child's
+top middle; a lone child centred under its parent is one straight drop. They carry no
+heads: in a hierarchy the direction is the page's. In SVG a parent's connectors are
+one path, each stretch drawn once (section 226).
+
+A wide level is the org chart's problem: twenty people with three or four reports per
+manager drew 1,681 px wide, the file tree below 2,970 px, both of them mostly one long
+row of leaves. Org-chart tools answer by stacking a manager's individual contributors
+in a column under the manager (Visio's and OrgChart's "vertical" child layout), and so
+does rdg, by a rule that only decides when: while the tree is wider than
+`tree.max_width` (960 px), the level of leaf groups (parents whose two or more
+children are all leaves) whose stacking narrows the tree most is stacked, every group
+on that level at once so cousins are drawn alike, until the tree fits or no level
+narrows it. A stacked group hangs from a trunk `indent` in from its parent's left
+edge, each leaf `2 × indent` in, one under another `stack_gap` apart and joined to the
+trunk by a short arm into its left middle; its leaves share their widest width, so the
+column has one right edge. The report says how many groups were stacked. Stacking
+greedily group by group (the first try) stacked three of the org chart's managers and
+left Mobile's two reports side by side on another row, which read as a different kind
+of team; whole levels fixed it. A tree that still does not fit, because its width is
+in levels with no leaf groups, goes on one run of siblings at a time, each hung in a
+column off a trunk from the bus (section 222); rdg never reorders a hierarchy. Cards
+and their positions are whole pixels, a card's width even, so every connector meets
+its card on a pixel.
+
+Colour: one neutral card (`tree.fill`) by default, since the hierarchy, not a
+category, is the content. `branch_colors: true` gives each top-level branch a `tint`
+share of its palette slot over the canvas, in slot order, inherited by everything
+under it, the root staying neutral (at most as many branches as slots; more is an
+error naming `branch_colors`); a node's own `color` wins where the theme has
+`custom_colors`. Text is always in the text inks. Lines are `tree.line_color`, a
+recessive grey, in every theme.
+
+In draw.io every card is one rounded vertex whose value is its label and, in a span
+with its own size, colour and weight, its detail, so it is edited in place; every
+connector is an `orthogonalEdgeStyle` edge attached to both cards (exit and entry
+constraints at the points the elbow leaves and enters, the bus as waypoints), so a
+dragged card keeps its links.
+
+Measured on the examples: the engineering org (20 people, 4 levels, branch colours)
+stacks 4 groups and draws 848 × 530 px, from 1,681 px side by side; the rdg source
+tree (34 nodes, 5 levels) stacks 3 groups and then 2 runs (section 222), and draws
+993 × 961 px, from 2,970 px side by side and 1,443 with the leaf groups alone. Sources:
+Reingold & Tilford (1981), "Tidier drawings of trees", *IEEE TSE* 7(2); Walker
+(1990), "A node-positioning algorithm for general trees", *SP&E* 20(7); Buchheim,
+Jünger & Leipert (2002), "Improving Walker's algorithm to run in linear time", *GD
+2002*; d3-hierarchy `tree.js`; Microsoft Visio and Lucidchart org-chart layouts
+(stacked "vertical" subordinates); the dataviz method's fixed-order categorical
+colour and text-ink rules. Test: `no_two_cards_overlap`,
+`connectors_are_square_elbows_through_a_bus_halfway_down`,
+`a_parent_is_centred_over_its_first_and_last_child`,
+`cards_side_by_side_on_a_level_line_up`,
+`a_tree_too_wide_stacks_whole_levels_of_leaf_groups`,
+`the_flat_list_draws_the_nested_tree`, `a_broken_flat_list_names_the_entry`,
+`branch_colours_tint_a_whole_branch_and_text_keeps_its_inks`,
+`tree_fields_are_refused_by_the_kinds_that_share_its_nodes` (rdg-chart),
+`a_tree_reads_nested_nodes_with_details_or_a_flat_people_list` (rdg-schema),
+`a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head` (rdg-render-svg),
+`a_tree_card_keeps_its_muted_detail_and_its_elbow_has_no_head` (rdg-render-drawio),
+`test_tree_renders_to_svg_and_drawio_and_names_a_broken_entry` (cli).
+
+## 213. A git graph gives each branch a lane, and its labels never meet (2026-12-24)
+
+`diagram_type: gitgraph` draws `commits` in the order written, each its own step
+along the time axis (left to right, or top to bottom with `orientation: vertical`).
+A commit is a `{branch, from, message, id, tag, type}` map, a plain string (a
+message), a `{merge, into, tag}` or a `{cherry_pick: <id>, branch}`. A branch exists
+once a commit names it and starts at the head of `from`, by default the branch of the
+entry before; an entry with no branch goes on that branch too, as Mermaid's
+`checkout` does. Every error names its entry: a merge or `into` of a branch that
+does not exist yet (with the closest name as a hint), a merge into itself, a merge
+of nothing new (the head is already an ancestor of the target), `from` on a branch
+that has started or naming one that has not, a duplicate id, a cherry-pick of an id
+no earlier commit has or of a commit already on the branch. More branches than the
+palette's eight is an error: colour is the branch's identity and is never cycled.
+
+**Lanes.** Main is lane 0 and slot 0; every later branch takes a palette slot in the
+order it starts and the first lane whose branch merged, did nothing since, and
+merged strictly before the new branch's start commit, else a new lane. Strictly:
+a branch starting at the merge commit itself would leave down the line the merge
+came up, so it reads as one branch running through. A lane is never reused while
+its branch can still commit, so a lane always holds one line at a time.
+
+**Lines.** A branch-off leaves its parent across the lanes at the parent's time and
+turns along the new lane; a merge runs along its lane and turns across at the merge
+commit. Each turn is a rounded elbow (`corner`, clamped to half of either leg),
+drawn as a `Link` (draw.io's curved edge through waypoints) in the colour of the
+branch that moves: the new branch at a branch-off, the merged branch at a merge.
+Longer connectors are drawn first, so where two branches leave one commit the
+nearer one's corner stays on top. A merge commit is a ring in its branch's colour;
+`highlight` is a square, `reverse` a dot crossed in the surface colour; a
+cherry-pick is a thin dashed grey line from the copied commit. In a hatching theme
+the greys repeat past slot 4, so those branches' lines are dashed (`hatch_dash`).
+
+**Labels.** A label is the branch's name in a pill tinted from its colour (at the
+branch's first commit), tag pills, then the message. Across, it stands above its
+dot like a flag, left edge at the dot, in the band over its lane; each band is as
+tall as its tallest label and the lanes move apart for it. The commits are then
+placed left to right, each at the least x it may take: `commit_gap` past the last,
+and a commit where a line turns across lanes `corner + label_gap` past every label in
+the bands it crosses. A label keeps `label_spacing` from the previous label or line
+in its band and from every other dot of its lane, so it never reads as that dot's
+flag, and no dot of its lane sits under it. Where its band is free to the left, a
+label hangs back over its own dot (at most until it ends at the dot) instead of
+pushing what follows: a merge then waits only for the label's part right of its dot,
+not the whole label. A slide shorter than `label_spacing` stays a flag, since it
+would only read as a misplaced one. A second pass, back to front, returns each
+hanging label toward its flag place as far as the labels, dots and lines after it
+allow, so only labels that buy room hang back. No label meets another label, a dot
+or a line, and each commit takes only the room its label needs (section 221). The
+message wraps at `wrap` characters; the id shows only when there
+is no message, since seven characters per commit widened the release example by a
+third for little. Down, each commit is a row `row_height` tall and the labels stand
+in one column right of all lanes, id then message on one line.
+
+In draw.io every commit is a vertex (an ellipse, the merge ring stroked, the
+highlight square a rounded rect) and every connector an edge whose `source` and
+`target` are those vertices, so dragging a commit drags its lines; labels are text
+and pill vertices.
+
+Measured on the examples: the release flow (15 entries, 5 branches, 5 lanes, 3 tags)
+is 1365 × 364 px (1511 before section 221); no lane is reused because every branch starts before the first
+merge. The vertical hotfix example (8 entries, 3 branches, a cherry-pick, a
+highlight and a reverse commit) is 3 lanes wide with every label on its row.
+Sources: Mermaid gitGraph syntax (`commit id/type/tag`, `branch`, `checkout`,
+`merge`, `cherry-pick`, lane order by creation, `parallelCommits` off);
+GitKraken's and `git log --graph`'s lane reuse once a branch ends; the dataviz
+method's fixed-order categorical colour, 2 px surface rings, and text in text
+inks. Test: `errors_name_the_entry`,
+`lanes_go_main_first_then_by_start_and_free_once_merged`,
+`connectors_join_dots_in_the_colour_of_the_branch_that_moves`,
+`labels_meet_no_label_dot_or_connector`,
+`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait`,
+`vertical_runs_time_down_and_lanes_across` (rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
+`test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch` (cli).
+
+## 214. A venn's circles are as big as their sets, and its labels keep to their regions (2026-12-24)
+
+A venn diagram (`diagram_type: venn`) draws two or three `sets` as circles and their
+`overlaps` as the regions between them. With a `size` on every set the drawing is
+area-proportional, because a reader judges a circle by its area: each radius is
+√(size/π), and two circles stand at the distance where their lens has the overlap's
+area, found by bisection on the closed-form lens area (it falls as the circles part),
+so two sets are exact. Three circles have three distances but seven regions to match,
+so they cannot always be exact: as venn.js does, the third circle starts where its two
+distances put it, and Nelder–Mead then moves the second and third circles to the least
+squared error over every region (the regions found by inclusion–exclusion from the
+pair lenses and the three-circle common area, which is the polygon of the crossings
+inside all three plus a circular segment per arc). The fit is measured as eulerr's
+`diagError`, the largest difference between a region's share of the drawing and its
+share of the data; above 1 % the chart says so in a note naming the region, its drawn
+size and its wanted size. Sets that share nothing stand apart, and a set wholly inside
+another sits halfway between concentric and touching, so no edges meet at a point.
+Without sizes the classic drawing is used: equal circles one radius apart (two sets) or
+on an equilateral triangle (three). The first set is on the left, the second level
+with it on the right, the third below.
+
+Circles are palette fills at `venn.opacity` (25 %; 35 % on dark canvases, where a
+quarter of a hue vanishes) in a 2 px ring of the canvas colour, so every edge reads
+across the others' fills; in draw.io each is an ellipse vertex with `fillOpacity`, so
+it stays editable. A set's name (bold) and size stand outside its circle, on the side
+away from the other circles' centre, and turn by 5° steps until they clear every circle
+and other label, so a name never lies across an intersection. Every region with items
+shows its own count, the part only those sets hold (a pair's size less what all three
+share; a set's size less its overlaps), with the overlap's `label` above it, at the
+point of the region farthest from every edge for a box of that size (a grid of 80 by
+80 over the region's bounds, refined once), in the ink that reads on the blended fill
+there. A label that does not fit inside stands outside all circles, as close as it can
+to the region, on a leader from the region's pole of inaccessibility. Four or more sets
+are an error: an area-proportional venn past three sets is an unsolved problem (and
+circles cannot show every overlap), so the hint suggests an UpSet-style bar chart. An
+overlap larger than one of its sets, naming an unknown set (with a did-you-mean), or
+leaving a region below zero (overlaps that take more than a set holds, a triple larger
+than one of its pairs) is an error; so is a size on some sets and not others.
+
+Measured on the examples: two sets (48.2K web and 31.5K app users sharing 12.9K) have a
+lens within 0.01 % of its size; three sets (96, 71 and 38 services, pairs 44, 23 and 19,
+14 in all three) fit within 1.7 % of the whole, the worst region the 5 services only in
+No runbook and No on-call rotation, drawn as 2.7, and the chart notes it. Every region
+count of both fits inside its region with no leader. Sources: Frederickson, venn.js
+(`distanceFromIntersectArea`, `intersectionArea`, the greedy start and Nelder–Mead
+refinement); Wilkinson (2012), "Exact and approximate area-proportional circular Venn
+and Euler diagrams", *IEEE TVCG* 18(2), and Larsson's eulerr (`diagError`, region
+loss); Micallef & Rodgers (2014), "eulerAPE"; Chow & Ruskey (2004), "Drawing
+area-proportional Venn and Euler diagrams"; Lex et al. (2014), "UpSet: Visualization of
+Intersecting Sets"; the dataviz rules (translucent fills with a 2 px surface ring,
+direct labels in text inks). Test: `the_lens_formula_matches_a_numeric_count`,
+`three_circles_share_what_a_grid_count_finds`,
+`two_sets_overlap_by_their_size_within_half_a_percent`,
+`three_sets_fit_their_overlaps_and_say_when_they_cannot`,
+`no_sizes_draws_the_classic_symmetric_venn`,
+`circles_are_translucent_palette_fills_in_a_surface_ring`,
+`set_names_stay_outside_every_circle_and_region_labels_inside_theirs`,
+`a_region_too_small_for_its_label_takes_a_leader`,
+`four_sets_are_refused_with_the_reason_and_an_alternative`,
+`an_overlap_larger_than_a_set_or_naming_an_unknown_one_is_refused`,
+`sizes_that_leave_a_region_below_zero_are_refused` (rdg-chart),
+`a_venn_payload_reads_sets_in_long_and_short_form` (rdg-schema),
+`test_venn_renders_circles_to_svg_and_drawio_and_refuses_four_sets` (cli).
+
+## 215. A histogram bins raw numbers as d3 does, its bars touching on round edges (2026-12-24)
+
+A histogram (`diagram_type: histogram`) shows how one measure is spread. It takes the
+raw numbers, not counts, as one flat `values: [...]` list. `values` is the heatmap's
+field (a matrix of rows), so rather than a second field for one list of numbers the
+schema reads a flat list as a single row: a heatmap gains nothing it can misread (a
+one-row matrix was already legal), a histogram refuses more than one row, and a list
+mixing rows and numbers is an error. `null`, `.nan` and `.inf` are errors naming the
+item (`values[3]`): a histogram has no "missing" bin.
+
+Bins follow d3-array's `bin()`: the count is Sturges' rule (⌈log₂ n⌉ + 1) unless
+`bins` gives one; the domain is niced to that count and the thresholds are the ticks
+of the niced domain, so edges land on 1, 2 or 5 times a power of ten and `bins: 10`
+may give 8 or 12 (d3's "thresholds are a hint"). When the maximum lands on the last
+edge, d3 adds one more step so it is counted, and so does rdg. `bin_width` instead
+puts the edges on its multiples, floor(min) to past the max. Each bin holds its lower
+edge and not its upper (half-open), the last one closed. Equal values make one bin a
+unit wide. More than 200 bins is an error: past that the bars are under a pixel.
+
+The bars are the bar chart's, reused, not copied: one palette slot 0 fill, the 4 px
+rounded data end on top, standing on the zero rule. They touch: each bin is exactly
+its edges' width on a linear x scale, less the bar `gap` (2 px) as a surface seam, so
+an empty bin is a visible hole rather than a narrower gap. The x axis is continuous,
+the line chart's ticked axis, with labels on bin edges: every edge when they fit,
+else every 2nd, 5th or 10th (round multiples of the bin width), never rotated. The
+y axis is the bar chart's value axis on whole counts (no 0.5 ticks) from zero; a
+`y.min` above zero is refused as for bars. Counts sit over the bars when there are
+12 bins or fewer and every count fits its bar (`labels: true` forces them as far as
+they fit, `false` hides them). No legend: one series.
+
+Measured on the example (252 API response times, 54–508 ms): Sturges gives 9, niced
+to 10 bins of 50 ms from 50 to 550, drawn 722 × 570 px; the slow tail of cache misses
+(12 requests over 380 ms) shows as its own low hump, which a box plot or a mean would
+hide. Sources: Sturges (1926), "The choice of a class interval", *JASA* 21(153);
+d3-array `bin.js`, `threshold/sturges.js` and `ticks.js`; Wilkinson, *The Grammar of
+Graphics* (2005), ch. 7; the dataviz method's 2 px surface gap and rounded data end.
+Tests: `sturges_bins_sit_on_round_edges_as_in_d3`,
+`a_bin_width_puts_edges_on_its_multiples_half_open`,
+`bars_touch_but_for_the_gap_and_stand_on_zero`,
+`edge_labels_thin_out_on_round_multiples_and_counts_are_whole`,
+`validation_names_the_field` (rdg-chart),
+`values_are_rows_or_one_flat_list_and_steps_read_totals` (rdg-schema),
+`test_histogram_renders_bins_on_round_edges_and_refuses_rows` (cli).
+
+## 216. A waterfall floats each change from the running total, totals on zero (2026-12-24)
+
+A waterfall (`diagram_type: waterfall`) shows how a total moves from one value to
+another: a P&L bridge, an ARR bridge, a headcount plan. It takes `steps: [{label,
+value, total}]`. A change is a bar from the running total to the total after it; a
+`total: true` step is a bar from zero to the running total. The first step may be a
+total with a `value`, the opening balance; a later total's `value` is optional and,
+when given, must equal the running sum (else an error naming both numbers, as a
+treemap's parent sum is checked). A change without a value is an error.
+
+Colour is polarity, not identity, so it is not taken from the series slots: rises and
+falls are the theme's diverging poles (`chart.waterfall.increase`, a blue, and
+`decrease`, the accounting red), totals a neutral grey (`total`), since slot 0 is the
+same blue as a rise. The pair is diverging, not good/critical: a fall in cost is good
+news, so the colours say direction and the signed labels say the rest. Hatched themes
+hatch rises and falls in opposite directions and leave totals solid; the mono themes
+step the three greys apart. A legend names the kinds drawn.
+
+The value axis, band, gaps and rounded data end are the bar chart's: zero is always
+in the extent, so totals are honest lengths, and each bar is rounded at the end it
+runs to (the top of a rise, the bottom of a fall). A connector, the axis colour at
+the axis width, runs level from each bar's end across the band gap to the next bar's
+start, so the eye carries the running total. Each bar is labelled past that same end
+(over a rise, under a fall), changes signed with `+` and the true minus `−`, totals
+plain, all in one format; a label under the plot pushes the step labels down. Labels
+show when every one fits its band step, else none (a note says so). Step labels wrap
+at spaces to the bar's width, never rotate; when one word is wider than a bar the
+plot widens until it fits, as the bar chart's labels do. A first version wrapped
+labels to the band step (the bar plus its padding), which let "Opening ARR" and "New
+business" run into each other with one character between them; wrapping to the bar
+keeps the padding as air.
+
+Measured on the example (a Q3 ARR bridge, 7 steps from 12,400 to 14,480): 738 ×
+591 px, every label on one or two lines. Sources: Ethan Rasiel, *The McKinsey Way*
+(1999) on bridge charts; Vega-Lite's waterfall example (running-sum transform, level
+rules between bars); IBCS (International Business Communication Standards) SUCCESS
+rules for variance colouring; the dataviz method's diverging-pair and status-reserved
+rules. Tests: `changes_float_from_the_running_total_and_totals_stand_on_zero`,
+`a_connector_joins_each_end_to_the_next_start`,
+`every_bar_is_labelled_signed_past_the_end_it_runs_to`,
+`long_labels_wrap_at_spaces_and_a_long_word_widens_the_plot`,
+`validation_names_the_step` (rdg-chart),
+`values_are_rows_or_one_flat_list_and_steps_read_totals` (rdg-schema),
+`test_waterfall_renders_signed_steps_and_names_a_wrong_total` (cli).
+
+## 217. A funnel is centred bars as wide as their stages, with both shares (2026-12-24)
+
+A funnel (`diagram_type: funnel`) shows how many reach each stage of a process. It
+takes the bar chart's `data:` map (stage: count, in order) or `steps: [{label,
+value}]`. Counts are 0 or more and the first above 0 (a share of nothing is
+undefined); a stage larger than the one before is a warning, not an error, since
+re-entry and late tracking make it real data.
+
+Each stage is a bar centred on one vertical axis, as wide as its count against the
+largest stage's (the widest `funnel.width`, 480 px; section 223), in a row of
+`funnel.row` (40 px) parted from the next by the bar
+`gap` (2 px), corners the bar radius. Bars rather than trapezoids: a trapezoid's
+slanted sides draw a narrowing between stages that the data does not have, and its
+area overstates every stage but the last; centred bars keep the funnel silhouette
+while a stage's width is its count and nothing else. Stages are ordinal, so they
+take one hue stepping from dark to light along the theme's sequential ramp
+(`funnel.first` 0.9 to `funnel.last` 0.45 of it), the dataviz method's ordinal job,
+the lightest step still well off the surface; the dark theme's ramp runs the other
+way, light to dark, as its heatmaps do.
+
+A stage's name stands right-aligned left of the widest bar; its count sits in its bar
+in the ink that reads on the fill when it fits, else just past the bar's end in the
+text ink. One column, `funnel.column_gap` right of the plot and headed "of first ·
+of previous", gives each stage's share of the first and of the one before as one
+text, `8.9% · 60%`, every row's `·` under the header's (section 223; the first row,
+with no stage before it, reads just `100%`): whole percent from 10 %, one decimal
+under it, `<0.1%` for a sliver, so a 1.1 % conversion is not rounded to 1 %. No
+legend, no axis: every number is written.
+
+Measured on the example (a six-stage signup funnel, 48,200 visitors to 520 paid
+accounts): 828 × 407 px (1,010 with two share columns and the 640 px plot); the last
+stage is 1.1 % of the first, a 5 px bar with its count beside it. Sources: the dataviz method's ordinal (sequential) colour job and
+2 px gap; Few, *Show Me the Numbers* (2012) on bar length against area; Plotly's and
+ECharts' funnel series (centred stages, percent of initial and of previous). Tests:
+`stages_are_centred_bars_as_wide_as_their_values_a_gap_apart`,
+`each_stage_shows_its_value_and_its_shares_of_the_first_and_the_previous`,
+`both_shares_share_one_column_their_separators_aligned`,
+`validation_names_the_stage` (rdg-chart),
+`test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).
+
+## 218. A radar starts at zero, at twelve, and shows at most three profiles (2026-12-24)
+
+A radar (`diagram_type: radar`) shows the profile of one to three things over 3 to 8
+measures that share a scale, so every spoke starts at zero in the centre and the
+first runs to 12 o'clock, the rest clockwise in `axes` order. Radial axes are not
+aligned and a polygon's area grows with the square of its values, so a radar misleads
+more easily than bars (Few 2005; Albo et al. 2016); rdg keeps it to the cases where
+the shape is the message. Fewer than 3 axes is an error that suggests a bar chart; a
+negative value is an error (a polygon's area means nothing below zero), as are `min`,
+a `null` (a hole in the polygon) and a value past the rim; past 8 axes the chart warns
+that the shape now depends on the axes' order more than on the data. At most 3 series
+(the scatter's limit, the palette slots that stay apart pairwise): more overlaid
+polygons stop reading, so the error suggests small multiples.
+
+The grid is concentric polygons, not circles, at the nice ticks of one scale from 0 to
+`max` (default: the data's largest value made round, about one ring per
+`radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
+line as the series' own edges do. Every ring's value is written once, on its ring,
+in the gap between two neighbouring spokes that the outlines, dots and names leave
+clear (sections 224 and 225), each on a small chip of the surface colour drawn over
+the series so the fills never hide a number. A spoke
+may carry its own scale (`{name: Cost, max: 9000}`): then the rings mark shares of
+each rim, no ring carries a value, every spoke names its rim value in a muted line
+under its name, and the report says so.
+
+Each series is one closed path: a 2 px outline in its palette colour over a 15 %
+fill (`radar.fill_opacity`; the dataviz method's light area fill), the larger areas
+first so a smaller profile lies on top, then a dot (the line kind's marker: radius 4
+in a 2 px surface ring) at every value, `markers: false` leaving them off. Two or
+more series take the header legend; one takes none. Spoke names sit `radar.label_gap`
+outside the rim, anchored away from it by their angle: right of the centre they start
+at their point, left of it they end there, at 12 and 6 o'clock they are centred; the
+box slides vertically with the angle's cosine, from standing on its point at 12 to
+hanging under it at 6, so no name reaches back over the rim. Names wider than
+`radar.wrap_width` wrap, and the names on each side are kept a box apart by isotonic
+regression (`labels::spread`) when many spokes crowd one side. In draw.io each
+polygon and ring is one stencil (fill opacity kept), each spoke a free line, each
+name a text cell and each ring value a chip with its text, so all of it edits in place.
+
+Measured on the examples: the database evaluation (2 series, 6 axes, `max: 5`) draws
+rings at 1 to 5 and is 598 × 544 px; the service maturity scorecard (1 series, 7
+axes, values up to 90) nices its rim to 100 with rings every 20, has no legend and is
+564 × 495 px. Sources: Few (2005), "Keep radar graphs below the radar – far below",
+*DM Review*; Albo, Lanir, Bak & Rafaeli (2016), "Off the radar: comparative
+evaluation of radial visualization solutions for composite indicators", *IEEE TVCG*
+22(1); Mermaid `radar` (`graticule polygon`, one shared `max`); ECharts radar
+`indicator.max` (a spoke's own scale); Chart.js radial-linear tick backdrops. Test:
+`spokes_start_at_twelve_and_run_clockwise`,
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`,
+`a_series_is_a_closed_translucent_polygon_with_a_dot_per_value`,
+`spoke_names_sit_outside_the_rim_anchored_by_their_angle`,
+`spokes_with_their_own_max_name_it_and_rings_carry_no_values`,
+`a_radar_refuses_what_its_shape_would_misstate` (rdg-chart),
+`radar_axes_are_names_or_a_name_with_its_own_max` (rdg-schema),
+`test_radar_chart_renders_to_svg_and_drawio` (cli).
+
+## 219. A kanban board is equal lanes of stacked cards, its limits said in words (2026-12-24)
+
+A kanban board (`diagram_type: kanban`) is `columns`, each a `name` with its `cards`
+and an optional work-in-progress limit `wip`; a bare label is a column with no cards,
+and a bare label among the cards a card with nothing but its label. A card has a
+`label`, optional `tag` pills (one or a list), an `assignee` and a `priority`
+(`urgent`, `high`, `medium`, `low`, with the usual synonyms: `critical`, `blocker`,
+`normal`, `minor`). The two common boards, Jira's and Trello's, and Mermaid's `kanban`
+draw the same thing: equal columns side by side, a header with the column's name and
+count, cards stacked in the author's order. rdg draws that, and nothing it does not
+know: it never reorders cards, wraps the board onto a second row, or scrolls a column.
+
+Every column is `kanban.width` wide (248 px), or wider when a single word of a label,
+a tag or a header with its count could not fit; all columns are as wide as the widest,
+so the eye reads lanes, not sizes. They share one header height (a name wraps when its
+count needs the room, and every header grows to the tallest) so the first cards line
+up across the board, and one height, the tallest stack's: a tall column makes a tall
+board, which is the honest picture of a column with too much in it. A card stacks its
+tag pills (each tag a `tag_tint` share of its palette slot over the card, in order of
+first use, so `payments` is one colour on every card; tags past the palette share the
+neutral grey, with a warning), the label wrapped to the card's inner width with
+`rdg_layout::wrap_label`, and a muted line with the assignee at the left and the
+priority's word at the right. Text is in the text inks, never in a tag's colour.
+
+A limit shows in the header as `cards / wip`. A column over it does not say so by
+colour alone: the count becomes a pill in the status palette's critical colour that
+reads "4 / 3 over limit", and the report adds an advisory naming how many columns are
+over. Priority is the status palette's job, used only for the meanings its colours
+hold: urgent is critical, high serious, medium warning, and low a neutral grey (green
+means "good", which a low priority is not). It draws as a `bar_width` bar inset along
+the card's left edge, the Jira and Linear habit, and is written out on the muted line,
+so the bar is never the only cue.
+
+In draw.io a column is a `swimlane` container whose header is the column's name, and
+each card a container cell inside it holding its bar, pills and muted line as child
+cells, their geometry relative to their parent: drag a card and its tags come with it,
+drag a column and its cards do. The scene carries this as a new `Frame` primitive, a
+card with a header height and the indices of the items it holds; the SVG writer draws
+it as a card, the draw.io writer as the container, and a frame's members must come
+after it in the scene so every parent is written before its children.
+
+Measured on the example: the sprint board (4 columns, 13 cards, In progress at 4 of
+3) draws 1,076 × 584 px. At the first width (232 px) "In progress" wrapped beside its
+over-limit pill; the theme width went to 248. Sources: Mermaid `kanban` syntax and
+its open requests (priority, assignee, tickets); Jira and Trello board layouts; Linear
+priority markers; Anderson (2010), *Kanban*, on work-in-progress limits; the dataviz
+method's status palette (never colour alone) and text-ink rules. Test:
+`columns_are_equal_lanes_with_their_cards_stacked_inside`,
+`a_column_over_its_limit_says_so_in_words`,
+`bad_columns_name_their_path_and_heatmaps_refuse_cards` (rdg-chart),
+`a_kanban_payload_reads_columns_and_cards_as_maps_or_bare_labels` (rdg-schema),
+`a_frame_is_a_container_whose_members_are_its_children` (rdg-render-drawio),
+`test_kanban_renders_lanes_and_cards_and_names_a_bad_limit` (cli).
+
+## 220. A user journey scores each step on one track, in words and colour (2026-12-24)
+
+A user journey (`diagram_type: journey`) is `sections` of `steps`, each step a
+`label`, a `score` from 1 (bad) to 5 (good) and the `actors` taking part. It is
+Mermaid's `journey`, the one diagram of its kind with a text syntax, and rdg keeps its
+model while fixing what its users ask for: Mermaid draws faces whose meaning is the
+face, actors as coloured circles with no legend beside the step, and a score with no
+number. Here the steps run left to right in equal columns (`step_width`), `step_gap`
+apart and `section_gap` between sections, under one band per section with its name;
+the bands are a neutral fill, because the palette's colours already name the actors.
+
+Under the bands is the score track: five levels, 5 at the top and 1 at the bottom,
+`level_gap` apart, with grid lines in the chart's grid colour and the level numbers on
+the left in the axis ink. A line in `line_color` runs through every step's score in
+order, and each step has a dot on it coloured by a five-step diverging ramp, red at 1
+through a neutral grey at 3 to blue at 5 (the dataviz method's rule: two hues and a
+grey midpoint, never a hue in the middle; red and blue, not red and green, for colour
+vision deficiency). The dot has a ring of the canvas colour where the line meets it,
+and its score is printed inside it in the ink that reads on its fill, so the number
+is there for anyone who cannot tell the colours apart. Position on the track is the
+primary encoding, colour the second, text the third.
+
+Under the track each step is a card: its label wrapped and centred, then a chip per
+actor in the actor's palette colour, hatched in the mono themes, in order of first
+appearance, named in the legend. Cards share one height. A score that is missing, not
+a whole number or outside 1..5 is an error naming the step ("step `Pay` scores 7,
+outside 1..5", at `sections[1].steps[0].score`); more actors than the palette has
+colours is an error with a hint to fold the rest.
+
+`sections` is a gantt's field too (a list of named sections with their `tasks`). A
+journey reuses the same section type with a `steps` list beside `tasks` rather than a
+new top-level field, so `sections` means one thing in the schema: a named group of a
+chart's items. Each kind refuses the other's list (`sections[0].steps` on a gantt is
+"a journey field"), and a gantt's own parsing, warnings and "did you mean" hints are
+unchanged (a `taks` typo still offers `tasks`). In draw.io a step card is a container
+holding its actor chips.
+
+Measured on the example: the onboarding journey (3 sections, 8 steps, 3 actors)
+draws 1,165 × 421 px. The ramp is checked by eye against the light, dark and mono
+surfaces rather than by the categorical validator, which, by design, fails a grey
+midpoint on its chroma floor; the printed score is the relief. Sources: Mermaid
+`journey` syntax and its issues (actor legend, score shown as text); Nielsen Norman
+Group, "Journey mapping 101"; the dataviz method's diverging-palette and
+never-colour-alone rules. Test:
+`scores_sit_on_their_level_in_the_ramp_colour_with_the_number_printed`,
+`each_step_card_holds_a_chip_per_actor_named_in_the_legend`,
+`a_score_outside_one_to_five_names_its_step`,
+`gantt_and_journey_sections_refuse_each_others_lists` (rdg-chart),
+`journey_steps_share_the_gantt_sections_and_keep_both_hints` (rdg-schema),
+`test_journey_renders_its_score_track_and_names_a_bad_score` (cli).
+
+## 221. A git graph's commits take only the room their labels need (2026-12-24)
+
+The release-flow example was 1511 px wide, with long empty runs of lane between
+commits. The placement was already greedy, each commit at the least x its band
+allowed, so neither a uniform step nor a spreading loop was the cause. The gaps came
+from the label model: a label was always a flag starting at its dot, and a merge's
+line crosses every band between its two lanes. So every merge waited for the whole
+label of the commit before it on each band it crossed. The hotfix merge into main
+waited for "Usage-based invoices" (259 px) and "Fix token refresh race" (254 px);
+the billing merge waited for "Invoice PDF export"; and everything after a merge moved
+along with it, because commits keep their written order.
+
+Now a label may hang back over its own dot when its band is free to the left: from
+the flag place (starting at the dot) to, at most, ending at the dot. In the first
+pass, left to right, a label hangs back as far as its band allows, because a label
+further left never blocks anything that comes after it. A slide shorter than
+`label_spacing` stays a flag: a label a few pixels off its flag place reads as
+misplaced. In the second pass, back to front, each hanging label returns toward its
+flag place as far as the labels, dots and lines after it allow, so only labels that
+buy room hang back. A label keeps `label_spacing` from every other dot of its lane,
+in both directions, and no dot sits under or against an earlier label of its lane.
+A label beside a ring or a dot that is not its own would read as that dot's flag:
+the first try kept only `label_gap` there, and "Update changelog" started 6 px from
+develop's merge ring, so the rule was widened. A commit whose own line turns across
+its band keeps its flag, since the line leaves no room back. The vertical orientation
+is unchanged.
+
+On the release flow two labels hang back: "Fix token refresh race", whose pill now
+stands over its dot, and "Invoice PDF export", which ends just past its dot. The
+merges after them follow within a commit gap or two. The example goes from 1511 to
+1365 px wide (-10 %), still 364 px tall, with no label meeting another label, a dot
+or a line. The long runs that remain are forced. Develop's "Upgrade Postgres driver"
+starts the billing branch, and that line crosses the feature/sso band after "Map IdP
+groups to roles". The merges into main cross every band, because lanes go in start
+order. Labels centred over their dots were tried in a simulation and measured
+1452 px: each merge still waits for half of every label. Test:
+`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait` (rdg-chart);
+`labels_meet_no_label_dot_or_connector` still holds on both orientations.
+
+## 222. A wide tree stacks its leaf runs until it fits (2026-12-24)
+
+Section 212's width rule stacked whole levels of leaf groups, parents whose two or
+more children are all leaves, and stopped when no such level was left. The rdg source
+tree stopped there at 1,443 px, half again the theme's 960: its width was in groups
+that are not leaf groups. Five crates under `crates/`, each a small subtree; `rdg-cli/`
+holding a stacked `src/` beside a `tests/` with one file; the root holding `crates/`
+beside two folders with one file each. None of those levels has a parent whose
+children are all leaves, so the rule had nothing left to stack. Card labels were not
+the cause: the widest card is 210 px, while the five crate subtrees side by side took
+1,150 px on their own.
+
+So a tree still too wide after the whole levels goes on a run at a time. Any run of
+two or more consecutive siblings may hang in a column, as org charts hang a manager's
+individual contributors beside the managers under them: each member's card sits
+`indent` right of a trunk, one under another `stack_gap` below the subtree before, the
+cards sharing their widest width; the trunk drops from the parent's bus where the run
+stands in the family, so the parent stays centred over its bus and the run keeps its
+place in author order, while the other siblings stay side by side. A member with
+children of its own is drawn as an outline, every family under it stacked under its
+parent and indented again, as a file tree is listed, so nothing in a column reaches
+left of its trunk. A run that is the whole family is section 212's stack, the trunk
+down the parent's left side. Each step tries every run of every family still side by
+side and takes the one whose drawing is the least tall, then the narrowest, among
+those that narrow it, until the tree fits or nothing narrows it. Least tall first
+because height is the price of a column: choosing by area took the whole tree to a
+370 px strip 2,047 tall (an outline is compact, but a file listing is not a tree
+drawing), while least height found the columns that hang in the depth the tree
+already had. A run never splits a run of leaf siblings, so people with no reports are
+drawn alike: without that guard the six staff of the test tree below went four in a
+column and two side by side, the fault section 212 records for stacking group by
+group. Two columns never stand side by side in one family; a run that meets another
+takes it in.
+
+Measured: the rdg source tree hangs `rdg-render-svg/`, `rdg-render-drawio/` and
+`rdg-cli/` in a column off the crates' bus, and `docs/` and `examples/` in a column
+off the root's, and draws 993 × 961 px (the tree 945 wide), from 1,443 × 961: the
+columns hang beside `rdg-chart/`'s ten files, so the height is unchanged. The
+engineering org fits after its whole levels and is byte-identical (848 × 530 px). The
+test tree, a head with one team of three leads beside six staff of its own, drew
+1,231 px wide and now 616, the staff in one column. Sources: Microsoft Visio and
+Lucidchart org-chart layouts (stacked subordinates beside side-by-side managers);
+the indented file-tree listing. Test:
+`a_wide_tree_with_mixed_groups_stacks_its_runs_until_it_fits`,
+`a_parent_is_centred_over_its_first_and_last_child`, `no_two_cards_overlap` (rdg-chart).
+
+## 223. A funnel's two shares share one column (2026-12-24)
+
+The funnel of section 217 first wrote its shares in two right-aligned columns, "% of
+first" and "% of previous", 16 px apart, right of a plot as wide as every other
+chart's (640 px). The bars narrow fast (the example's second stage is a fifth of the
+first), so both columns stood a long way right of most of the bars, and the second
+column's own header and gap made the example 1,010 px wide for two short numbers a
+row.
+
+Now the two shares are one text per stage, `8.9% · 60%`, under one header, "of first
+· of previous": the order of the header is the order of the numbers, so the column
+needs no second header and no gap of its own. The first stage has no stage before it
+and reads just `100%`. Each row is placed so the middle of its `·` stands on the
+header's: the shares of the first stage end at one edge and the shares of the
+previous start at another, so both read as aligned columns whatever their widths
+(`100%` against `8.9%`, `5.0%` against `40%`), which right-aligning the whole text
+would not give. The first row's `100%` ends where the others' first shares do. Text
+widths are the theme font's character count times its advance, and the theme font is
+monospace, so the alignment is exact in the renderers.
+
+The funnel's widest stage now has its own width, `funnel.width` (480 px), rather than
+the shared `plot.width`: a funnel has no value axis to need the room, and a narrower
+plot keeps the share column near the bars. `funnel.column_gap` (16 px) is now only the
+space between the plot and the share column; there is no second column to part. The
+dark and mono themes inherit both from `light`, so every theme draws the same funnel
+geometry. Text keeps the text inks (axis title ink for the header, value-label ink
+for the shares), never the bar colour. In draw.io each share stays one editable text
+cell.
+
+Measured on the example (the six-stage signup funnel): 1,010 × 407 px before, 828 ×
+407 px after; the last stage's bar is 5 px (was 7 px). Test:
+`both_shares_share_one_column_their_separators_aligned` (rdg-chart, fails on the two
+columns: one share text per stage, each `·` under the header's),
+`test_funnel_renders_shares_and_warns_on_a_widening_stage` (cli).
+
+## 224. A radar's ring values stand between two spokes, never on one (2026-12-24)
+
+*Section 225 replaces two parts of this rule: the values now take whichever gap the
+data leaves clear rather than always the first, and no value is left out.*
+
+Section 218 first wrote the ring values up the first spoke, at 12 o'clock, a little to
+its right. Every value on that spoke has its dot there too, so a series scoring 3
+put its dot beside the "3" chip, and the reader met two marks at one place, one data
+and one scale. The values now stand between spokes 0 and 1, where no value ever
+lies: each chip is centred on its ring's edge in that wedge, at the point with equal
+room from both spokes. That point is the bisector for a chip as wide as it is tall
+and slides along the ring's edge by a few pixels otherwise, so a column of equal
+chips stays a straight line parallel to the bisector; it is found by halving the
+edge, since the room from one spoke only shrinks as the room from the other grows.
+Chart.js and ECharts write the values up a spoke, behind backdrops; rdg moves them
+off it because a radar's dots only ever lie on spokes.
+
+A chip must keep a dot's reach (`line.marker_radius` plus half the surface ring) and
+`radar.tick_gap` (now 1 px) from both spokes, so no dot anywhere on either spoke can
+touch it, whatever the data. Near the centre the wedge narrows, and a chip that does
+not fit is left out rather than pushed onto a spoke: the rings are evenly spaced, so
+the next value out still reads the scale. The chips keep the axis ink on a chip of the
+surface colour, drawn over the series, so the numbers read where the translucent
+fills cover them, in the dark theme as in the light; an outline crossing the wedge
+passes under a chip for a few pixels, as it passed under the old chips at the spoke.
+
+Measured on the examples: the database evaluation (6 spokes, rings 1 to 5) keeps all
+five values; the service maturity scorecard (7 spokes, rings every 20) leaves out
+"20", whose chip would come within a dot's reach of the second spoke; both keep their
+size (598 × 544 and 564 × 495 px). Sources: Chart.js radial-linear tick backdrops and
+ECharts radar `axisLabel`, both on a spoke; the dataviz method's rule that labels
+never compete with the data. Test:
+`ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot` (3 to 12 spokes,
+dots on every ring value of the first two spokes) and
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes`
+(rdg-chart).
+
+## 225. A radar's ring values take the gap the data leaves clear, all of them (2026-12-24)
+
+Section 224 put the column of ring values between spokes 0 and 1 and left out a chip
+that could not keep a dot's reach from both. Review rejected it. In the service
+maturity scorecard the outline from Observability (85) to Testing (72) ran straight
+through the "80" chip, and "20" was missing; in the database evaluation both
+outlines passed under "4" and "3". A ring value the reader cannot read, or that is
+not there, is worse than one on a spoke. Dots never lie between spokes, but outlines
+do, so the place for the values depends on the data.
+
+So every gap between neighbouring spokes is a candidate. In each, every chip is first
+placed as section 224 places it: on its ring's edge, at the point with equal room
+from both spokes, a dot's reach plus `radar.tick_gap` from both. A chip whose place
+meets an outline slides along its ring's edge towards either spoke, half a pixel at a
+time, to the nearest place that meets nothing and still keeps that room. Then the gap
+is scored by what its chips meet: an outline segment within half its stroke plus the
+chip's own padding (2 px), a dot within its radius and surface ring plus the padding,
+a spoke line, or a spoke name. The gap whose chips meet the fewest wins. Ties go to
+the gap whose chips all kept a dot's reach from the spokes (see below), then to the
+one whose chips slid least, since a straight column reads as a scale, then to the
+first clockwise from 12 o'clock. A profile that leaves the first gap clear therefore
+keeps section 224's place, and the values move only when the data is in the way.
+
+No value is left out. A chip that cannot keep a dot's reach from both spokes, which
+happens near the centre where the gap narrows, first shrinks its padding from 2 px
+towards 1 px, then is pushed out along the gap's bisector half a pixel at a time.
+Pushed, it no longer sits centred on its ring, so the reading has to stay
+unambiguous: **a ring value names the ring whose line runs under its chip.** A centred
+chip has its ring through its middle. A pushed chip may go out only while its own
+ring's line still runs at least a stroke's width (2 px) into it, and never so far that
+the next ring's line, or the next ring's chip, reaches it; so every chip covers
+exactly one ring line, its own, and the values still climb in order from the centre.
+This is the least ambiguous of the places tried. A chip half way between two rings,
+or one resting on its ring from outside, reads as a value between them or as the
+next ring's; a chip just outside the gap, or on a leader, breaks the column. When
+pushing within that limit is not enough, the chip keeps only the spoke line's own
+clearance (half the grid stroke and `tick_gap`) instead of a dot's reach. The scoring
+then sees any dot the chip meets, so a gap that needs no such chip wins a tie. In
+the last resort, which none of the tests reach on 3 to 8 spokes, the chip stays
+centred on its ring with 1 px padding, wherever the spokes are, and is still drawn.
+
+The chips keep the axis ink on a backing of the surface colour, drawn over the series,
+in the dark theme as in the light. What the rule cannot do: a profile can cross the
+column in every gap, most easily on three or four spokes, where the chips stand
+nearly edge to edge along the bisector, or with a small profile that crosses the
+innermost rings everywhere. Then the gap that meets the least wins, and its chips
+stay on their rings, drawn over the outline.
+
+Measured on the examples. The database evaluation takes the gap between Ecosystem and
+Cost at our scale (9 o'clock): every chip is centred, "1" with 1 px padding and pushed
+1.5 px. Every gap but the first can be made clear, and only this one needs no slide.
+The service maturity scorecard takes the gap between Capacity planning and
+Observability: "20" is back, with 1 px padding and pushed 6 px, and "60" slides
+10.5 px along its ring towards Capacity planning, clear of the outline from Capacity
+planning to Observability. The gaps from Observability to Testing, Security to
+Documentation and Incident response to Deployment safety are clear too, but need
+slides of 38, 21.5 and 31.5 px; the other three only clear with "20" given less than
+a dot's reach from a spoke.
+Both examples keep their size (598 × 544 and 564 × 495 px), and no chip in either
+comes within 2 px of an outline or a dot. Sources: as section 224; the dataviz
+method's rule that labels never compete with the data. Test:
+`no_ring_value_meets_a_series_outline_or_dot` (72 generated radars: 3 to 8 spokes, 1
+to 3 series, scales written with one to three digits, the first series running along
+a ring between the first two spokes, where the old rule's chips stood; each outline
+sampled every quarter pixel at its stroke's width), `every_ring_value_has_its_chip` (3
+to 12 spokes, five scales: one chip per ring, its own ring's line under it), both
+failing on section 224's rule; `ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot`
+(now 3 to 8 spokes, every value present) and
+`the_grid_is_polygons_at_nice_ticks_labelled_between_the_first_two_spokes` (a profile
+that leaves the first gap clear keeps the values there) (rdg-chart).
+
+## 226. A tree draws each connector stretch once (2026-12-24)
+
+Section 212 drew each parent-to-child connector as its own polyline: down from the
+parent, along the bus, down into the child. Siblings therefore all drew their
+parent's drop, and every child right of the first drew again the stretch of bus its
+elder siblings had drawn; the columns of section 222 did the same down their trunks.
+The stroke is opaque, but the anti-aliased edges of the copies stack, so a shared
+stretch read heavier than a lone one: the bus right of `crates/` in the rdg source
+tree was visibly darker than its left half, and the drop under `rdg/` darker than any
+child's. On the rdg source tree 3,615 of 6,816 drawn px of connector were a second
+or later copy, on the engineering org 577 of 2,421.
+
+Now the SVG writer draws the plain connectors (no head) that leave one mark in one
+stroke as one path. Its pieces are the connectors' straight pieces, each merged with
+the collinear pieces it overlaps or touches, so the parent's drop, the bus from its
+leftmost to its rightmost foot, each child's own drop, a trunk and each member's arm
+are each drawn once. Two pieces that end at one point, and nothing else ending there,
+are one subpath, so an elbow at the end of a bus or the foot of a trunk keeps its
+mitred square corner, as the polyline drew it. A piece ending inside another (a drop
+from the bus, an arm off a trunk) ends on the other's centre line, inside its stroke,
+and a path's stroke is one shape, painted once, so a T junction gets no double ink
+either. The path stands where the first connector of the family stood, under every
+card. A family of one keeps its polyline.
+
+draw.io is unchanged: each connector stays one `orthogonalEdgeStyle` edge attached
+to its parent's and its child's cells (section 212), so a dragged card keeps its
+connector; overlapping edges are draw.io's normal form. The scene is unchanged too:
+the merge is the SVG writer's, keyed on the arrows' `from` and stroke, so draw.io
+keeps the per-child edges it needs. Mindmaps draw their links as tapering curves of
+their own (section 206), not as connectors, and gantt dependency arrows carry heads,
+so neither is merged.
+
+Measured: the rdg source tree draws 3,201 px of connector in 15 elements, from 6,816
+px in 33; the engineering org 1,844 px in 8, from 2,421 in 19, every distinct stretch
+still drawn; the layouts and the draw.io files are byte-identical. Zoomed to 6x at
+the junctions, the shared stretches match the lone ones and every elbow is square
+with no gap. Test:
+`a_tree_draws_each_connector_stretch_once_and_leaves_none_out` (rdg-render-svg; on
+the old writer two pieces share the 18 px drop under `rdg/`).
+
+## 227. Every mark clears 3:1 against its surface, every label 4.5:1 (2026-12-24)
+
+A reader review sampled the themes' pixels and found three colour defects that no
+layout rule could fix, because they were in the themes and in the ink chooser.
+
+**Series greys.** The mono palettes held a grey that stood about 1.5:1 off the canvas
+(`#d4d4d4` on white, `#404040` on `#0a0a0a`) and one at 2.5:1 (`#a3a3a3` on white).
+Bars and wedges carry a hatch beside their grey, but a line, a dot, a git lane, a
+mindmap branch or an area's edge carries only the grey, so whole series nearly
+vanished: the `feature/billing` lane of the release flow, the LATAM band and its key
+in the traffic areas, the last branch of both mindmaps. And the second mono grey,
+`#737373`, was the axis ink, so the timeline's second series sat on the axis as bumps
+in it. A mark needs 3:1 against the surface it stands on (WCAG 1.4.11), and it must not
+take the axis or grid ink, or it reads as chart furniture.
+
+So each mono theme now draws its series from four greys that all clear 3:1 and sit
+0.15 OkLab lightness apart, the dataviz validator's normal-vision floor for
+neighbours: `#141414`, `#393939`, `#636363`, `#919191` on white (18.4, 11.6, 6.0 and
+3.15:1), and `#f2f2f2`, `#bebebe`, `#8d8d8d`, `#606060` on `#0a0a0a` (17.7, 10.7, 6.0 and
+3.15:1). Four greys under one 3:1 ceiling cannot be further apart than that, so the
+order does the rest: the first two series take the end grey and the third, 0.31
+apart, so the common two-series chart gets the widest pair; slots 4 to 7 reuse the
+greys in another order, and the hatch by slot (none, 45°, 135°, both), the dashed git
+lanes past the fourth and the direct labels keep every slot a different pair. "Other"
+is the grey nearest the canvas, unhatched, a pair no slot uses. The axis moves outside
+the greys' range, lighter than all four on white (`#b3b3b3`, 2.1:1, the light
+theme's own recessive axis is 2.4:1) and darker than all four on black (`#404040`),
+so no series equals or neighbours it. The coloured themes needed nothing: dark's eight
+hues clear 5.4:1 on its canvas. The light and classic themes keep the validated
+reference palette, whose orange, aqua, yellow and magenta sit at 1.9 to 2.7:1 on their
+near-white canvases by the palette's own design; every series there is named by a
+legend or a direct label (the dataviz relief rule), and those four are the only
+exceptions the test allows. Keeping them was put to the user and decided (2026-12-24):
+they stay, so this is settled, not an open question.
+
+**The dark title rule.** `dark` set no `title.rule_color`, so it inherited light's
+`#d0d5de`: on `#020617` a 13.7:1 near-white bar, brighter than every gridline and axis
+under it. mono-light and mono-dark inherited it too (a blue-grey on a grey theme, and
+a bright bar on black). Each now names a hairline for its own canvas, about as faint
+as light's 1.39:1: dark `#273449` (1.61:1), mono-light `#d9d9d9` (1.41:1), mono-dark
+`#333333` (1.57:1). classic inherits light's, which suits its `#f8fafc` (1.41:1).
+
+**Text at 4.45:1.** The value-label ink picks whichever of the theme's `on_dark` and
+`on_light` contrasts more with the fill. On a mid-tone fill both fall just short:
+`#0b0b0b` on `#dc3c3d` (the kanban's over-limit pill) is 4.46:1 and white 4.41:1, and
+the same on the heatmap's `#2778d6` and the treemap's `#008871`. Now, when the better
+theme ink is under 4.5:1, the label takes pure black or pure white, whichever
+contrasts more; on any fill one of them reaches 4.58:1 (where they tie). A theme ink
+that passes is kept, so only those labels change (black 4.74 to 4.76:1 on the three
+fills); the hatch ink, chosen the same way, follows. The quadrant chart's region
+names, `#6b7280` on light's tinted quadrants, came out at 4.29 to 4.40:1; light now
+uses its muted text ink `#5b6474` (5.29:1 and up). dark and the mono themes already
+cleared 4.5:1. classic's muted slate `#64748b` failed more widely: 4.22:1 on the
+quadrants and down to 3.67:1 on tree cards, kanban lanes and gantt bands (50 labels
+over the chart examples). classic now takes slate-600 `#475569`, already its arrow
+label ink, for every muted text role (5.8:1 and up on those tints); its arrows keep
+`#64748b`.
+
+Measured over every chart example in light, dark, mono-light and mono-dark by pixel
+sampling: labels under 4.5:1 went from 9 to 0; in classic from 50 to 0. Tests (rdg-chart, chrome):
+`every_series_colour_stands_off_its_canvas`, `the_header_rule_is_a_hairline_on_every_theme`
+(at most 2:1) and `ink_on_any_fill_reaches_aa` (a 4,096-colour sweep in every theme);
+all three fail on the old themes and chooser.
+
+## 228. In mono, a sankey's bands and a venn's circles keep their own cue (2026-12-24)
+
+A reader review of the mono themes found two kinds that lean on colour alone. In
+`sankey_cloud_cost_allocation` every band was its end node's grey at 35 % with no
+hatch, so the Data and ML research bands were the same grey, and Product's
+(`#d4d4d4` at 35 % on white, about `#f0f0f0`, 1.14:1) almost vanished; the nodes told
+the teams apart by hatch, but the bands did not carry it, and a reader could not trace
+which team's money went where. In the venns each circle was a 25 % (mono-dark 35 %)
+fill in a 2 px ring of the canvas colour, so a single-set region had almost no edge
+(1.24:1 in mono-light, 1.47:1 in mono-dark), and in every theme only the last circle
+drawn kept an unbroken rim: the later fills covered the earlier rims, which made one
+set look picked out.
+
+Now, where the theme hatches, a sankey band carries its end node's hatch (the source
+by default, the target with `link_color: target`) over its tint, as the node draws
+it: same kind, same spacing, in lines moved from the tint toward the text ink until
+they clear 3:1 on it. Every band there is also outlined (`sankey.link_edge`, 1 px) in
+its tint moved toward the canvas's text ink until it clears 3:1 on the canvas, so a
+light band keeps its shape (about `#949494` on white, `#5f5f5f` on mono-dark's
+`#0a0a0a`). A node shorter than two hatch periods (`2 × hatch_spacing`, 12 px) draws
+plain, since a hatch there reads as a smudge (the 7 px Paid in `sankey_signup_funnel`),
+and its bands draw plain with it, so a band always shows its node's cue as drawn. A
+label whose box meets a hatched band stands on a chip, as a treemap leaf's does
+(section 211), so no hatch line runs through the letters: the chip is what most of the
+label would sit on without the hatch, sampled on a 12 × 4 grid over its box (at each
+point every band there, tinted over the canvas in drawing order), and the text takes
+the ink that contrasts with the chip. So "Started trial", mostly over the band in from
+Signed up, sits on that band's tint and the band reads on through it, while "Paid",
+over a 7 px band but mostly over the canvas, sits on the canvas. The light and dark
+themes tell bands apart by hue and draw exactly as before.
+
+A venn now draws every fill first, with no stroke, then every outline (`venn.ring`,
+2 px), so no rim is painted over and none stands out. An outline is its set's colour
+moved toward the text ink until it clears 3:1 on the canvas (the light theme's orange
+`#e66c2e`, its green `#01a384`). Where the theme hatches the greys are too close to
+tell the sets apart, so every outline is one grey of one weight, the canvas moved
+toward the ink until it clears 3:1 on the canvas and on every set's fill, since it
+crosses them all (`#6d6d6d` in mono-light, `#a2a2a2` in mono-dark), and the second and
+third sets' outlines are dashed (`venn.hatch_dashes`, `6 4` and `2 3`). The region
+labels keep their places and their ink.
+
+The scene has a new shape, a hatched path (`Shape::Hatched`): the SVG writer draws its
+fill, then its hatch pattern, then its stroke over both. In draw.io a hatched band is
+its stencil with its fill and outline, still one editable shape, and since section 238
+a second stencil over it carries the hatch; a chip is a plain rect under its label; a venn
+outline is an unfilled ellipse over its filled one. The signup funnel's subtitle said
+"under a fifth of those who start a trial pay"; 1.1K of 3.9K is 28 %, and the fifth
+(17.7 %) is of those who sign up, so it now says that.
+
+Measured on the four examples in all four themes: in mono every band's outline clears
+3:1 on the canvas and every hatch 3:1 on its band's tint; every venn outline clears
+3:1 in every theme; the light and dark sankeys are byte-identical. Test:
+`in_mono_a_band_carries_its_source_nodes_hatch_and_clears_3_to_1`,
+`a_node_too_short_for_two_hatch_periods_is_drawn_plain`,
+`a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers` (rdg-chart;
+on the old code no band is hatched or outlined, Paid is hatched and no label has a
+chip), and `every_circle_is_outlined_at_3_to_1_over_every_fill` (rdg-chart, in all
+five built-in themes; on the old code every rim is the canvas colour, 1:1), which
+replaces `circles_are_translucent_palette_fills_in_a_surface_ring`.
+
+## 229. A timeline's labels stay near their dots, and leaders keep off the ticks (2026-12-24)
+
+Down, the incident's labels drifted far below their dots: "Trust store patched on one
+canary" stood 127 px under its dot, "Rollout to every pod" 126 px, on leaders up to
+171 px long that ran as a fan of near-parallel slants the reader had to trace one by
+one, while the axis from 02:55 to 03:15 held nothing. Eight events crowd 02:05-02:52,
+their labels 31 to 61 px tall; at the 1.5 plot-height cap of section 205 the axis gave
+them 7.2 px a minute, and the clipped column pushed the whole pile down from the
+first label. Two rules, each general, bring them back.
+
+A period's label may stand anywhere along its bar, since its date line names both
+ends and its leader can leave the bar's side at any height. Of the bar's start (the
+old place), its end and the midpoints between the other labels' aims along it, the
+label takes the place that leaves every name nearest its date: the worst stray, then
+the sum of the squared strays, the earlier place on a tie; periods choose one after
+another in date order, and the column is spread with each label in the order of its
+aim. A name beside its bar has no stray, and its leader runs level from the bar's
+side, crossing no bar. "Checkout degraded" moves from 02:10, where three labels
+crowd, to 02:45, where 02:38 and 02:52 leave room. A label moves only where that
+brings some name nearer; on a tie it keeps its bar's start.
+
+Where the linear axis reaches its cap with a name still more than a line from its
+date, the long empty stretches are cut out, and the axis grows again to the same cap
+at the higher rate. A stretch is the time between two neighbouring taken spans (an
+event's date, or a period's start to its end, merged where they meet); its cut runs
+from the first tick after the one span to the last tick before the other, and only
+where that hides a tick (three ticks inside). Each cut is drawn two axis-label lines
+long (30 px): a tick and its label either side, the axis line stopping a third of the
+way in from each, and a short slanted stroke across each end, the usual mark of a
+broken axis, so no one reads the two sides as continuous; both sides keep one rate,
+so every distance off the break is true. The cut axis is kept only when its worst
+stray is smaller. The incident's cut is 02:55 to 03:15: 9.3 px a minute instead of
+7.2 on the same 540 px axis.
+
+Measured on the incident (model of the column first, then rendered): linear at the cap,
+the worst stray was 127 px; the floating period alone gives 67, the cut alone 77, both
+38, and that one is "On-call acknowledges", four minutes after a four-line label and
+a minute before the period: no reasonable rate places both, and freeing the column
+above the axis's top would only trade it for a label above the axis. The page stays
+722 px tall (the uncapped stretch was 1,262), every other name is within 18 px of
+its dot (a line is 16 px), the longest leader is 71 px (from 171), and since a slant runs
+across half the longest stray the column moves left, the page 431 px wide (from 476).
+The four dots inside the period's span still cross its 8 px bar on their way right:
+with the lanes and the column both right of the axis that cannot be avoided, and
+every other leader keeps off it.
+
+Across, the history's v2.0 (Jan 12, 2026) stood below the axis with its stem through
+the "2026" tick label, which a knock-out cut so the stem looked detached from its dot.
+A tick label now keeps half a flag gap from every stem below: it moves off its tick
+just past the stems it would meet, to the nearer side where it meets no other stem
+and keeps its label gap from both neighbours; only where neither side will do do
+those stems' flags go above, and the flags are placed again. The knock-out is gone.
+"2026" moves 11.4 px left, its box ending 3 px short of the stem and 2 px past its
+tick, so it still reads as that tick's; nothing else in the picture moves.
+Sending the flag above instead (the first cut) re-stacked the chart, from 722 to
+778 px with the below side four levels deep, and was dropped. Test:
+`a_dense_vertical_timeline_keeps_each_name_near_its_dot_on_a_page_and_a_half` (every
+name within three lines of its dot, the page under 1.5 plot heights plus 200 px, a tick
+either side of the break and none inside; the old layout fails at 100 px) and
+`no_stem_or_leader_crosses_a_tick_label` (both examples, the history down, 20 random
+sets; the old layout fails on "2026") (rdg-chart).
+
+## 230. A treemap tile shows as much label as it can hold (2026-12-24)
+
+Section 211 labelled a leaf with its name over its value, else its name alone, else
+nothing. That left big tiles bare: in the cloud bill NAT gateways (55 × 92 px) and
+CloudFront (41 × 92) stood blank in the Network column, and in the rdg treemap
+annotate (52 × 108) was blank beside the smaller trunk, which was named. A tile with
+room for its value, or for its name on two lines, should not be silent.
+
+Now a leaf shows the first of these that fits inside its padding (4 px), each line of
+it no wider than the room and the lines no taller: its name over its value; its name
+alone; its name cut short over its value; the cut name alone; its value alone;
+nothing, the tooltip of section 211 still naming it. The name wraps at spaces as
+before; when a word is still wider than the tile, the name may also break after a `-`
+or `_` (which stays at the line's end) and before a capital that follows a small
+letter (`Cloud` / `Front`), never inside a plain word. The value wraps only at the
+space before its units. A name is cut short with an ellipsis only where the cut still
+names the tile: every word but the last stays whole, so a one-word name is never cut;
+at least half the last word's letters stay, and at least 3; and no other label in the
+chart starts with what is kept ("Load balanc…" is refused when "Load balancing" is
+there too). Otherwise the value alone is shown, which the reader can match to the
+tile's tooltip, rather than a stem the reader has to guess. Text is still never
+clipped, and never shrunk: the theme gives treemap leaves one size (11 px), which is
+also the smallest chart text it has (axis, legend and value labels), so there is no
+smaller label size to step down to. The padding, the header strips and the ink
+contrast rule are as before, and a tile that fitted a label before shows the same one.
+
+Group headers still show their names alone. A total beside the name ("Compute 317")
+was considered and left out: in draw.io a card's text lines are one value joined by
+line breaks, so a total in its own weight beside the bold name would need a second
+line or a writer change; the narrow headers (Network, render-drawio, cli) have no room
+for it, so totals would appear on some groups and not others; and every header
+already names its total on hover.
+
+Measured on the examples, blank leaves before and after: the cloud bill 4 of 15 to 0
+(NAT gateways shows "NAT", "gatewa…", 16; CloudFront "Cloud", "Front", 12; Load
+balancers, one line high, "Load balance…"; Backups its value, 9); lines of Rust in
+rdg 13 of 43 to 0, every one of the 13 a one-word name wider than its tile, so each
+shows its value (annotate 1,357, spread 1,249, sugiyama 977, sequence 819). The other
+leaves and every header are unchanged. Sources: the dataviz method's in-fill label
+rule (text inside the mark, never clipped, a tooltip for what does not fit);
+Shneiderman (1992). Test: `a_tall_narrow_leaf_shows_some_label_never_nothing` (a
+55 × 92 px leaf named "NAT gateways" gets a label, and no leaf of either example is
+bare; fails on section 211's rule), `a_name_breaks_at_hyphens_underscores_and_capitals`,
+`a_name_is_cut_short_only_where_it_still_names_its_cell`, and
+`labels_never_exceed_their_cell`, now over both examples and a column of thin tiles
+with hyphenated, snake-case, camel-case and two-word names (rdg-chart).
+
+## 231. A gantt dependency keeps clear of other arrows and of the bars it passes (2026-12-24)
+
+Section 204's detour took the shortest route through the gaps between rows that
+crossed no bar and ran along no drawn arrow, "along" meaning on the same line. In the
+product launch, visual design to the app had to get round the Public API bar, and the
+detour it took was a backward loop: down from visual design's end, left along the gap
+to a column two stubs before the API bar, down past the API row, back right along the
+gap under it, and down into the app. Its column ran 8 px from the flows-to-API arrow
+for 39 px and crossed it, so a reader could not tell which arrow came from where, and
+its return leg ran 5 px under the API bar's bottom edge for 106 px, reading as an
+underline of that bar. Nothing measured either: 8 px is not on the same line, and the
+bars counted only when crossed.
+
+Now a route is clean only when it crosses no bar, diamond or milestone date; runs
+alongside no edge of one closer than a stub (8 px, `arrow_stub`); and runs alongside
+no arrow already drawn closer than two stubs (16 px), where "alongside" means parallel
+and side by side for more than a stub, so an entry stub passing over a leg is no run.
+Two arrows that leave or reach the same point may still share a line: that is one
+trunk, as before. The plain routes of section 204 are tried in order and the first
+clean one wins, as before. Otherwise the detours are judged together, and there are
+now two kinds: the old one, which comes back along the gap before the successor's row
+and in, and a new one that goes down its column to the successor's own row and right
+into its start, when the column is left of it. They rank by bars crossed, then bar
+edges hugged and arrows crowded, then arrows crossed, then bends, then length, so a
+crossing is taken only where every clean route has one, and the simpler route wins
+over the shorter. A gap between two bars is 10.4 px, so a leg along it passes 5.2 px
+from a bar on either side and counts as a hug wherever a bar lies over or under it;
+that is what sends the arrow down into the successor's row instead. When no detour is
+clean the least flawed route of all is drawn, with halos where it crosses a bar, as
+before.
+
+Measured on the examples: visual design to the app now runs down from its end, left
+under visual design to a column three stubs before the API bar (16 px from the
+flows-to-API arrow, which it crosses once, as any route round the left of the API bar
+must), down to the app's row and right into its start: 3 bends where it had 5, no leg
+along a bar it does not end at (SVG `464.29,269.8 464.29,275 342,275 342,327 464.29,327 464.29,340`
+became `464.29,269.8 464.29,275 334,275 334,340`, head excluded). Round the right of
+the API bar, the way back would hug the API bar's bottom, and the API-to-QA arrow
+(drawn later) would cross it. The product launch's other 11 arrows and every arrow of
+the migration plan are unchanged, byte for byte. Test:
+`arrows_keep_two_stubs_apart_and_a_stub_off_the_bars_they_pass` (in both examples no
+two arrows run closer than two stubs, bar a shared trunk, and no leg crosses or hugs a
+bar it does not end at; on section 204's rule the flows-to-API arrow runs 8 px beside
+visual design's detour), and `an_arrow_blocked_on_every_plain_route_detours_through_the_gaps`,
+which still holds (rdg-chart).
+
+## 232. A radar's coinciding markers stand side by side (2026-12-24)
+
+Section 218 put each series' dot on its value, later series on top. Where two series
+score the same on a spoke the dots fall on one point, and the last one drawn hides the
+others: in the database evaluation both databases score 3.5 on Write throughput, and
+CockroachDB's dot covered PostgreSQL's completely, so the reader saw one value where
+there were two. Review rejected it.
+
+So dots of different series that come closer on one spoke than a dot's width (twice
+`line.marker_radius`), where one would cover part of another's coloured core, stand
+side by side across the spoke, a dot's width apart from centre to centre: two dots
+kiss ring to ring, so each core stays whole and the later dot's surface ring parts
+them. Each dot is turned about the centre rather than shifted, so it keeps its own
+distance from the centre, which is its value; only its angle changes, by about 2
+degrees on the example. A run of three stands with the middle dot on the spoke. Each
+dot goes to the side its own outline leans to (the sum of the steps from its value to
+its two neighbours, measured across the spoke), so a dot sits by its own lines; ties
+keep the series order. The outlines keep the true points, so a profile's shape is
+unchanged and both lines still meet on the spoke, between the two dots. A dot nearer
+the centre than its step across the spoke cannot turn that far and stays on its
+value, among the dots of every spoke that crowd the centre anyway. The ring values
+treat the moved dots as dots: a gap whose chips would hide one now loses to any gap
+whose chips hide none, before outlines crossed are counted, since a chip over a dot
+hides data where an outline only passes under it for a few pixels.
+
+Turning the dots is the honest choice: drawing a later series as a ring leaves one
+mark for two series, which in the mono themes reads as a third style, and a split
+dot leaves each series half of a core 6 px across. Side by side, the mono themes
+tell the two apart by their shades as everywhere else on the chart.
+
+The ring value at the rim has no visible chip in the database evaluation while 1 to 4
+have one. That is the same treatment: every chip is a patch of the surface colour, so
+it shows only where it covers a fill; "5" stands outside both fills, and its chip
+still parts the rim line under it as the others part theirs. A visible chip on the
+bare surface would need a tint or a border on every value, ink the scale does not
+need.
+
+Measured on the examples: in the database evaluation the two dots on Write throughput
+both stood at (391.99, 271); now PostgreSQL's stands at (389.93, 267.57), towards Read
+latency, and CockroachDB's at (393.93, 274.5), towards Horizontal scaling, 8 px apart,
+each 112 px from the centre. Nothing else moves, the ring values included, and the
+service maturity scorecard (one series) is unchanged. Sources: ggplot2
+`position_dodge` (marks that share a place set side by side); Cleveland (1985), *The
+Elements of Graphing Data*, on jittering overplotted points; Chart.js and ECharts
+radars, which draw coinciding points on top of each other. Test:
+`no_dot_covers_another_series_dot_and_each_keeps_its_value` (3 to 8 spokes, 2 or 3
+series, every series on one value at every spoke and series a step under a dot's
+width apart; no two series' dots closer than a dot's width, each dot at its value's
+distance from the centre, each outline on its true points), failing on section 218's
+rule; `ring_values_stand_between_two_spokes_clear_of_every_spoke_and_dot`, whose three
+series share a value on most spokes, now also guards the chips against the moved dots
+(rdg-chart).
+
+## 233. In mono, a diverging heatmap carries its sign in a pattern (2026-12-24)
+
+A reader review of the latency-change heatmap in mono found that the colour could not
+answer the chart's question, faster or slower. mono-light's diverging ramp ran from
+`#262626` (low) through `#efefef` to `#737373` (high), so the two arms were two grey
+ramps of different depth, and a cell of either sign could land on any grey both arms
+reach: −22.3 and +38.4 were both exactly `#8e8e8e`, −12.5 `#b8b8b8` beside +22.7
+`#b5b5b5`; in mono-dark −15.2 was `#646464` and +38.4 `#656565`. Only the printed
+numbers told them apart, and with `labels: false` nothing did. mono-dark's high pole
+also stood only 2.5:1 off its neutral `#383838`. Lightness is one channel; it cannot
+carry both a size and a sign.
+
+So where the theme hatches (`chart.hatch`, the mono themes) a diverging scale gives
+each job its own cue. Lightness carries the size: both arms of the mono ramps now run
+from the neutral to the same grey (`#262626` in mono-light, 12.7:1 off `#efefef`;
+`#d4d4d4` in mono-dark, 7.9:1 off `#383838`), so equal distances from the midpoint get
+equal fills (−22.3 is `#8e8e8e`, +22.7 `#8d8d8d`). A pattern carries the sign: every
+cell above the midpoint takes the 45° hatch, cells below it and at it stay plain. The
+hatch is the grey nearest the fill, on the side of the fill's text ink, that still
+stands 3:1 off it (WCAG 1.4.11 for a mark that carries meaning), not the text ink
+itself: a near-black hatch at 1.25 px every 6 px darkened the pale cells and a white
+one lightened the dark cells, so the hatched arm read larger near zero and smaller
+at the ends; the faint one keeps the arms' tones level while the
+stripes stay plain to see. A value on a hatched cell sits on a chip of the plain fill,
+its padding wide and half its padding taller than its line, so no stripe runs through
+the text (the treemap's rule, section 211); its ink is chosen as before and clears
+4.5:1. The legend's bar shows the same cue: over its upper arm lie hatched pieces a
+hatch spacing wide, each with the hatch of the value at its middle, so the key reads
+plain below 0 and striped above it. A sequential scale has one arm and stays
+unhatched, and the light and dark themes are unchanged: their poles are two hues
+(blue and red) of about the same lightness, so their sign was never in doubt.
+
+In draw.io a hatched rect is two cells, the fill and over it a cell in draw.io's own
+pattern fill (`fillStyle=hatch`, or `cross-hatch` for both directions, its lines in
+`fillColor` on a clear ground, `hachureGap` and `fillWeight` the theme's spacing and
+width, `hachureAngle` −45 or 45 so the stripes run as the SVG's), both editable. Until
+now draw.io dropped every hatch, so mono bars and treemap tiles in draw.io gain it too;
+pie and donut slices and sankey bands gain theirs in section 238.
+
+Measured on the examples in mono-light and mono-dark: of the latency change's 32
+cells the 18 above zero are hatched and the 14 below are plain, the nearest pair
+across zero (−22.3 and +22.7) one grey level apart, and labels under 4.5:1 stay at 0. The
+deploys-by-hour heatmap (sequential) and both heatmaps in light and dark are byte for
+byte unchanged, as are the bundled examples, which render in light. Sources: the
+dataviz method's diverging rule (two arms, a neutral midpoint, one secondary encoding
+where colour cannot carry the reading); WCAG 2.2 success criterion 1.4.11; Brewer
+(1994) on diverging schemes. Test: `in_mono_a_diverging_cell_carries_its_sign_in_a_hatch`
+(equal fills and opposite cues for −20/+20 and −35/+35 in both mono themes, the hatch
+3:1 off its cell, the value on a chip inside its cell, the legend hatched right of 0
+only; fails on the old ramps) (rdg-chart) and
+`a_hatched_rect_is_its_fill_then_a_pattern_cell_over_it` (rdg-render-drawio).
+
+## 234. A scatter's series differ by marker shape, not by grey alone (2026-12-24)
+
+A reader review of the service latency chart in mono-dark and mono-light could not
+tell its two series apart: User-facing and Background workers were the same dot in two
+greys, and even at 250 % zoom the "notifications" dot (Background) and the
+"catalog" dot (User-facing) read as one kind. Section 227 widened the greys (the first
+two slots are the end grey and the third, 0.31 OkLab lightness apart), but lightness is
+weak on a mark 8 px across, and bars and areas get a hatch in mono for exactly this
+reason while a point has no room for one. The dataviz method asks that identity is
+never carried by colour alone.
+
+So a scatter's series now differ by marker shape as well as colour: by series slot, a
+dot, a square, a triangle pointing up and a diamond, repeating. This holds in every
+theme, not only the mono ones: a hatch is a mono-only device because a bar has room for
+it in any theme and its area carries colour well, but a point is the mark where hue is
+weakest (8 px of colour), and a shape costs nothing in a colour theme while it keeps
+the series apart in print, in greyscale and for a colour-blind reader. Slot 0 stays the dot, so a single-series scatter and every quadrant
+chart are unchanged. Sizes follow the dot (radius 4, 8 px across): a triangle, its
+centroid on the point, and a diamond have the dot's area (10.8 × 9.3 px and 10.0 px
+across); a square at the dot's area would be 7.1 px, under the 8 px the dataviz mark
+specs ask of a marker, so it is as wide as the dot (8 px, 1.27 times the area). Each
+keeps the 2 px surface ring (its outline pushed a ring's half outward, mitred, so the
+visible fill is exactly the glyph), so overlapping marks of different shapes still part
+cleanly. A label keeps off a dot's ring and off every corner of a glyph's fill, which
+for a square or diamond is the same circle as a dot's, so labels stand as far beside
+every shape (the triangle's base corners reach 0.2 px further); an axis still ends where
+the whole mark, ring corners included, stays inside the plot.
+
+The legend shows each series' marker in place of the square swatch, in its colour at
+the points' opacity, centred where the swatch was. Bubbles keep the dot in every series,
+and their legend shows dots: a bubble's area is its size, and readers compare areas
+across different shapes unevenly, so a square bubble would read larger than a round
+one of the same size; their series stay apart by colour, a legend and their labels, and
+their marks are large enough (6 to 28 px) for colour to carry. draw.io gets the markers
+as its own shapes, `rounded=0` for the square, `triangle;direction=north` and
+`rhombus`, with `fillOpacity` and the surface stroke, so each stays an editable cell; the
+scene has one new primitive for them (`Marker`, a glyph in a box), written by both
+writers.
+
+Measured on the examples: service latency's five Background workers become squares in
+all four themes and its legend shows a dot and a square; every label and tick keeps its
+place (the text of the SVG is byte-identical). The bubble markets and quadrant examples
+are unchanged in every theme. Test: `series_differ_by_marker_shape_and_each_legend_swatch_matches`
+(three series in light, dark, mono-light and mono-dark: one shape per series, dot,
+square, triangle, and each legend swatch the shape of its series; fails on the old
+circles and square swatches), `every_marker_is_at_least_the_dot_across_and_about_its_area`,
+`bubbles_stay_dots_whatever_the_series` (rdg-chart). Sources: the dataviz method
+(identity never by colour alone; markers of at least 8 px in a 2 px surface ring;
+composite encoding of hue and shape) and d3's `symbol` set (circle, square, triangle,
+diamond at one area).
+
+## 235. In mono, a tree's teams keep their own cue (2026-12-24)
+
+A reader review of the engineering org chart in mono-light and mono-dark found its
+subtitle's promise, "one team colour per director", broken: with `branch_colors`
+each card takes an 18 % tint of its branch's palette slot over the canvas (section
+212), and a tint of a grey keeps 18 % of the gap between the greys. The three teams
+came out `#d8d8d8`, `#e6e6e6` and `#eeeeee` on white, the VP `#ececec`; on black
+`#2e2e2e`, `#262626` and `#1d1d1d`. Security and the VP were the same card, and no
+two teams stood further apart than 1.2:1. The palette greys themselves (section 227)
+are fine; the tint is what collapses them, as it would collapse any palette whose
+slots differ in lightness alone.
+
+The mono themes already say how their slots are told apart: grey plus hatch (none,
+45°, 135°, both by slot), the hatch drawn in whichever ink contrasts more with the
+grey. The treemap keeps its hatch off the text by setting labels on a chip of the
+plain fill (section 211). A card is mostly text, so a hatched card would be a hatched
+rim around a chip whose width changes with every name, a ragged picture. The three
+other cues were compared on the example. An outline in the slot grey separates greys
+only 1.6:1 apart (`#141414` from `#393939`), and dashed outlines mean an open role in
+an org chart. A thin left bar has the same 1.6:1 problem, and no room for a hatch.
+A strip across the card's top has room for both.
+
+So now, in a theme that hatches (`chart.hatch`, the themes whose palette is greys), a
+card with a colour, its branch's or its own, also wears that colour in full as a band
+across its top, `tree.band` (6 px) tall, rounded with the card's top corners, carrying
+its branch's hatch; the card grows by the band and its text sits under it, centred in
+the rest. The top node, uncoloured, has no band. Every team then differs from every
+other in pattern (solid, 45°, 135°, both), and from the top node by having a band;
+each band stands at least 3:1 off the canvas, the greys' own guarantee (mono-light
+18.4, 6.0 and 11.6:1 for the three teams; mono-dark 17.7, 6.0 and 10.7:1). The tint
+stays, and the text inks on it are unchanged (4.5:1 and up). The coloured themes keep
+their tints alone: dark's and light's hues tell the branches apart, and a band there
+would only repeat them; their output is byte for byte the same, as is every tree
+without `branch_colors`, such as the rdg source tree.
+
+In draw.io the card becomes a container cell holding the band, so the band moves with
+its card and the connectors still attach to the card; the band's hatch is a second
+cell over it in the same container, as for any hatched rect (section 233).
+
+Measured on the engineering org: in mono-light and mono-dark 19 of 20 cards carry a
+band, the drawing goes from 848 × 530 to 848 × 560 px (6 px for each of the five cards
+down its tallest column), and the teams read apart at a glance; light and dark are
+unchanged. Test: `in_a_hatching_theme_each_branch_keeps_its_own_cue` (rdg-chart): in
+both mono themes, cards of one branch share a cue; cards of different branches, or a
+branch and the top node, differ in hatch, in having a band, or in greys at least 3:1
+apart; every band clears 3:1 on the canvas and every text line 4.5:1 on its card; the
+coloured themes draw no bands. It fails on the old code, where no card had a band.
+
+## 236. Every mark setting clears 3:1, not only the series slots (2026-12-24)
+
+Section 227 put the series slots at 3:1, but a theme colours marks in other settings
+too, and a reader review of the mono pictures found two of them still near the
+canvas: the kanban's low priority `#d4d4d4` (1.5:1 on mono-light's white card,
+`#404040` 1.6:1 on mono-dark's `#1f1f1f`), so a "Low" card looked like a card with no
+priority although the word was printed, and the waterfall's rise `#a3a3a3` (2.5:1),
+whose hatch carried it but whose edge was weak. A walk over every chart colour
+setting of the mono and dark themes found 10 under 3:1, those two among them: 5 in
+mono-light, 3 in mono-dark and 2 in dark.
+
+A mark here is anything that stands for a datum or a relation between data, and it
+needs 3:1 against what it stands on (WCAG 1.4.11): a kanban bar against its card, the
+over-limit pill against its lane, everything else against the canvas. That covers
+"Other", the diverging poles, the funnel's stages (the stretch of the sequential ramp
+the funnel uses), the waterfall's rise, fall and total, the kanban priorities, the
+journey's score dots and line, the tree's connectors, the gantt's dependency arrows,
+milestones and today line, and the git graph's cherry-pick arrows. Three kinds of
+setting are out, each for its job. Tints only fill an area behind text: gantt bands and
+weekends, kanban lanes and cards, tree fills, journey bands and cards, tag pills.
+The heatmap's ramps fill cells that carry their own values, and their low end and
+diverging midpoint mean "nothing", so they meet the canvas by design. Furniture is
+the axis, the grid, the timeline's stems (a leader from a label to its own dot) and
+the waterfall's connectors (axis ink).
+
+Light and classic keep theirs. Their under-3:1 settings come from the same validated
+reference palette as the four series hues section 227 kept, and stand on the same
+footing under the relief rule: the kanban's status colours (high `#f18a59`, medium
+`#fbb315`, low `#9ca3af`) always print their word, the journey's lighter dots
+(`#e69797`, `#c9ced6`, `#89afde`) carry their score, "Other" (`#9ca3af`) and the funnel's
+last stage are named by a label, and the tree and journey lines and the gantt and
+cherry-pick arrows (`#9aa3b2`, `#8792a2`, classic's `#94a3b8`) are connectors. That was
+decided with the user (2026-12-24), as for the series hues; recolouring them would
+restyle ten bundled light examples, and a darker amber made the light kanban a
+slightly worse picture. The test names these settings in one list for light and
+classic and holds every other theme to 3:1.
+
+What changed, with the contrast on the surface named above:
+
+- **mono-light**: kanban priorities step through the four series greys in order,
+  urgent `#141414`, high `#393939`, medium `#636363`, low `#919191` (18.4, 11.6, 6.0 and
+  3.15:1; were `#0a0a0a`, `#525252`, `#a3a3a3` 2.5:1, `#d4d4d4` 1.5:1). The waterfall's
+  rise is `#919191` (3.15:1, was 2.5:1); fall and total keep `#525252` and `#262626`.
+  Journey scores were `#737373`, `#b1b1b1` 2.1:1, `#d4d4d4` 1.5:1, `#8a8a8a`, `#262626`;
+  now the neutral 3 is the lightest grey, `#919191`, each step out is darker, 2 and 4
+  `#636363`, and the ends darkest, 1 `#393939` and 5 `#141414`, the good end darkest of all.
+- **mono-dark**: priorities `#f2f2f2`, `#bebebe`, `#8d8d8d` and low `#6c6c6c` (14.7, 8.9,
+  5.0 and 3.1:1 on the card; were `#fafafa`, `#a3a3a3`, `#737373`, `#404040` 1.6:1). Low
+  is not the fourth series grey `#606060`, which is 3.15:1 on the canvas but 2.6:1 on
+  the card, lighter than the canvas. Journey scores mirror mono-light's: `#bebebe`,
+  `#8d8d8d`, `#606060`, `#8d8d8d`, `#f2f2f2` (were `#565656` 2.7:1 and `#404040` 1.9:1 among them).
+- **dark**: "Other" and the journey's neutral score `#545f6d` (3.1:1, was `#4b5563`
+  2.7:1). Its status hues, inherited from light, already clear 3.3:1 and more on its card.
+
+The funnel's stages already clear 3:1 in mono and dark at `funnel.last` 0.45, so it
+stays. An ordered scale stays ordered: where lightness is the only cue (the mono
+themes) each priority stands further off its card than the next.
+
+In the pictures every low bar now shows, in mono-light and mono-dark alike, and the
+three greys of the priorities read apart; the waterfall's rise holds its edge and is
+still clearly the lightest bar; the journey's score-3 dot is a dot again. The bundled
+examples render in light, so none of them changes. Test:
+`every_mark_setting_stands_off_its_surface` (rdg-chart, chrome), beside
+`every_series_colour_stands_off_its_canvas`: it walks these settings in every theme,
+relieves light's and classic's by name, checks the priorities' order in the mono
+themes, and lists the 10 misses on the old mono and dark themes.
+
+## 237. A treemap tile too narrow for its one-word name shows it cut short (2026-12-24)
+
+Section 230 never cut a one-word name, so a tile a character or two too narrow for its
+name fell to its value alone. In the rdg treemap that left 13 tiles showing only a
+number (annotate 1,357 at 52 × 108 px, spread 1,249, sugiyama 977, sankey 806,
+timeline 629, heatmap 577 and others), and a reader of the static picture could not
+tell which module was which: the number names nothing, and there is no hover on paper.
+The theme's one treemap label size (11 px) is also its smallest chart text, so a
+smaller font was not available.
+
+Now a one-word name may be cut short too, on the same rung as before (after the whole
+name, before the value), as long as the cut keeps 4 letters, or 60 % of a word too short
+for that (3 of 5), and never under 3; the multi-word rule (every word but the last whole,
+at least half the last word and 3 letters) is unchanged, as is the check that no other
+label in the chart starts with what is kept, so "time…" for timeline is refused beside
+the leaf "time" and that tile keeps its value. A one-word name stands alone, so it keeps
+more of itself than the last word of a longer name, whose earlier words already name
+the tile. The cut name goes over the value when both fit, and alone when only one line
+does; tiles that still fit neither keep their value or nothing, and every tile keeps
+its tooltip. A tile that fitted a label before shows the same one.
+
+Two other ways were weighed and left out. Turning the name 90° on tall narrow tiles
+would reach two more tiles here (sequence 37 × 88 and main 32 × 80), but every other
+chart kind keeps its text level (bar, heatmap, waterfall and quadrant all say so),
+turned text reads more slowly, and in draw.io a tile's lines are one value, so the name
+cannot turn while the value stays level. Hyphenating a word across two lines
+("anno-/tate") needs a dictionary to break at syllables, and a guessed break reads
+worse than a clean stem with an ellipsis.
+
+Measured on the examples, tiles showing their value alone, before and after: lines of
+Rust in rdg 13 of 43 to 4 (now annot…, spre…, sugi…, disp…, sank…, timel…, heatm…,
+sce… and render-svg's oth…, each over its value; sequence, mindmap, time and main
+are too narrow for 4 letters or 60 % and keep their values); the cloud bill 1 of 15
+to 1 (Backups, 37 px wide, would keep only "Bac"). Every other tile and every header
+is unchanged, in all four themes. Test:
+`a_one_word_name_too_wide_for_its_tile_is_cut_short_not_dropped` (a 44 × 88 px leaf
+named "sugiyama" shows "sugi…" over its value, and "sugi…" alone with one line of room;
+"time…" is refused beside "time"; it fails on section 230's rule, which showed the
+value alone), with `a_name_is_cut_short_only_where_it_still_names_its_cell`,
+`a_tall_narrow_leaf_shows_some_label_never_nothing` and
+`labels_never_exceed_their_cell` updated (rdg-chart).
+
+## 238. draw.io carries a mark's hatch whatever its shape (2026-12-24)
+
+In the mono themes the hatch is what tells series apart, and the SVG draws it on
+every mark that has one: bars, cells and tiles, but also pie and donut slices and
+sankey bands. The draw.io writer drew it only on rects (section 233). A mono sankey
+in draw.io lost the hatch that ties each band to its team, and mono pie and donut
+slices lost theirs.
+
+The comment that kept bands plain said draw.io patterns fill only rects. draw.io's
+source says otherwise. `mxShape` reads `fillStyle`, `hachureGap`, `fillWeight` and
+`hachureAngle` from any cell's style and hands them to its canvas in
+`configureCanvas`, outside sketch mode as in it; `mxSvgCanvas2D.updateFill` then
+fills whatever path the shape draws with `getFillPattern`'s `<pattern>`, rotated by
+`90 + hachureAngle`. A stencil (`shape=stencil(...)`) draws through `mxStencil`,
+whose `fill` and `fillstroke` ops call the same canvas, and the pie, ring and donut
+shapes (`mxShapeBasicPie`, `mxShapeBasicPartConcEllipse`, `mxShapeBasicDonut`) build
+their outline and call `fillAndStroke` on it. So the pattern fills a stencil or a
+slice as it fills a rect (draw.io 33.0.9, `mxgraph/src/shape/mxShape.js`,
+`util/mxSvgCanvas2D.js`, `shapes/mxBasic.js`).
+
+So every hatched mark is now written the way a hatched rect is: its own cell, then
+right after it, under the same parent and on the same geometry, a cell
+`<id>-hatch` of the same shape with `fillColor` the hatch ink and the pattern style
+(one helper for every shape, so the angle is the rect's: −45 for 45° and both, 45 for
+135°, the SVG's direction). A band's pattern cell is its stencil again, filled; a
+slice's is the same `mxgraph.basic.pie` or `partConcEllipse` with the same angles.
+Where the mark has a stroke (a band's 3:1 outline, a slice's separator) the pattern
+cell carries it too, because the SVG draws that stroke over the hatch; the stroke
+then lies twice on one line in one opaque ink, which looks as once. Both cells stay
+editable, and the mark keeps its tooltip. No hatched band or slice sits in a frame
+today, but the pattern cell takes its mark's parent whatever it is, as the tree's
+bands already do.
+
+Measured with the debug `rdg` on six examples in mono-light and mono-dark, the
+draw.io holds as many pattern cells as the SVG holds hatched fills: cloud cost
+allocation 13 (10 band stencils, 3 node rects), incident causes 3 pie slices, cloud
+spend 3 ring slices, engineering org 10 band rects, each inside its card's container,
+cloud costs 21 bars, latency change 35 cells and legend pieces; before, the first
+three had 3, 0 and 0. Every pattern cell follows its mark, with its parent and
+geometry; every parent exists and comes first, and every child's geometry lies
+inside its parent. With the pattern cells dropped, each file is byte for byte the
+old writer's. In light, dark and classic all eighteen files are unchanged, as are the
+bundled examples, which render in light. Not checked by eye: no draw.io renderer was
+at hand. Test: `a_hatched_band_or_slice_gets_a_pattern_cell_of_its_own_shape`
+(rdg-render-drawio; the cloud sankey, a pie and a donut in both mono themes: each
+hatched band or slice has one pattern cell after it, on its geometry and outline, in
+its hatch, and the file holds one pattern cell per hatched mark; on the old code the
+first band has none).
+
+## 239. A treemap tile's text runs the way the tile does (2026-12-24)
+
+Section 237 kept every tile's text level and cut the name of a tall narrow tile short,
+or showed its value alone. The user asked for treemap text to follow the tile's
+direction and size instead, so for treemap leaves this supersedes 237's clause that
+weighed turning the name 90° and left it out: the house rule that chart text never
+turns yields here, for treemap leaves only. Group headers stay level, and every other
+kind keeps its text level as before (bar, heatmap, waterfall and quadrant still say
+so).
+
+Now a leaf's label ladder (sections 230 and 237: name over value; name alone; cut name
+over value, then cut name alone; value alone; nothing) runs twice: level, in the
+tile's inner width × height, and turned a quarter to read bottom to top, in its inner
+height × width. The label turns only when that shows more, judged in this order: a
+full name beats a cut one; a name with its value beats a name alone; any name beats
+the value alone; the value beats nothing; then, of two cut names, the one keeping more
+letters. A tie stays level, so wide and square tiles, and every tile that already
+shows its full name and value level, do not change. The cut-name rules, the padding,
+the ink chosen by contrast and the tooltip are as before, in whichever direction wins.
+A turned label starts at the tile's bottom-left corner, inside the padding, and reads
+upward, mirroring the level label's top-left start: the name's line comes first,
+nearest the left edge, the value's line to its right. On a hatched (mono) tile the
+chip of plain fill turns with the text, standing at the bottom-left, so the hatch
+still never runs through it.
+
+In the SVG each turned line is `rotate(-90 x y)` about its own start, through the
+scene text's existing `rotate` field. In draw.io the tile is still one editable cell
+holding its lines, with `horizontal=0`: draw.io's source lays such a label out in the
+cell's box with its sides swapped and turns it -90° about the box's centre
+(`mxCellRenderer.getLabelBounds` swaps the bounds for `isPaintBoundsInverted`,
+`mxShape.getTextRotation` adds `mxText.verticalTextRotation`, -90), so with
+`align=left` and `verticalAlign=top` the label's left is the box's bottom and its top
+the box's left; the writer measures `spacingLeft` from the bottom and `spacingTop`
+from the left edge, which puts the text where the SVG has it (draw.io 33.0.9,
+`mxgraph/src/view/mxCellRenderer.js`, `shape/mxShape.js`, `shape/mxText.js`). The
+rectangle itself is not inverted (`mxShape.isPaintBoundsInverted` follows `direction`
+only). Not checked by eye: no draw.io renderer was at hand.
+
+Measured on the examples (the same in all four themes), before and after, tiles
+showing their full name, a cut name, their value alone, and turned text: lines of Rust
+in rdg 30, 9, 4, 0 to 40, 3, 0, 11 (annotate, spread, sankey and sugiyama now show
+their names with their values; dispa… keeps one more letter than disp…, over its
+value; sequence, mindmap, time and main, which showed only numbers, and scene, which
+showed sce… over its value, now show their whole names alone; render-svg's other shows
+"other 858"; timel… and heatm… are wide tiles and stay level and cut); the cloud bill
+12, 2, 1, 0 to 14, 1, 0, 2 (NAT gateways shows its whole name over 16, where it was cut
+to "gatewa…"; Backups shows its name where it showed 9; Load balance… stays level).
+A tile that now shows its name without its value still names it, with the value, on
+hover. That order, a full name alone over a cut name with its value, was put to the
+user and decided (2026-12-25): the full name wins, so this is settled, not an open
+question. Test: `a_tall_narrow_tile_turns_its_label_when_that_shows_more` (a 44 × 120 px
+leaf named "sugiyama" shows its whole name over its value, turned, where section 237
+showed "sugi…"; the same tile lying down and a square one stay level; in a chart the
+turned lines start at the tile's bottom-left), `labels_never_exceed_their_cell`, now
+over turned boxes in all four themes (and every mono chip inside its tile), and, in
+rdg-render-drawio, `a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left`
+(a turned leaf's cell, or its mono chip, carries `horizontal=0` with its insets from the
+bottom and left edges; level cards carry none). On the old code the first test shows
+"sugi…" level and the draw.io test finds no turned cell.
 
 ## 300. An SVG can answer "what talks to this?" when you point at a node (2026-12-24)
 

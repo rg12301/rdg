@@ -1,0 +1,73 @@
+# Where rdg's code lives: the graph pipeline (layout, routing, review) is over half of
+# it, and one crate, render-core, holds most of that.
+diagram_type: treemap
+title: Lines of Rust in rdg, by area, crate and module
+description: Source lines per module (unit tests included) in each rdg-* crate; small modules are folded into "other".
+items:
+  - label: Graph pipeline
+    children:
+      - label: render-core
+        children:
+          - {label: routing, value: 2643}
+          - {label: ortho, value: 2525}
+          - {label: review, value: 2197}
+          - {label: channels, value: 1787}
+          - {label: lineup, value: 1369}
+          - {label: annotate, value: 1357}
+          - {label: trunk, value: 1332}
+          - {label: spread, value: 1249}
+          - {label: polish, value: 1238}
+          - {label: compact, value: 1036}
+          - {label: theme, value: 1028}
+          - {label: other, value: 1954}
+      - label: layout
+        children:
+          - {label: compound, value: 2251}
+          - {label: lib, value: 981}
+          - {label: sugiyama, value: 977}
+          - {label: sequence, value: 819}
+          - {label: wrap, value: 624}
+          - {label: tokens, value: 548}
+          - {label: fcose, value: 548}
+          - {label: other, value: 1602}
+      - {label: graph, value: 965}
+      - {label: dispatch, value: 470}
+  - label: Charts
+    children:
+      - label: kinds
+        children:
+          - {label: gantt, value: 889}
+          - {label: sankey, value: 806}
+          - {label: line, value: 665}
+          - {label: timeline, value: 629}
+          - {label: heatmap, value: 577}
+          - {label: mindmap, value: 576}
+          - {label: bar, value: 576}
+          - {label: pie, value: 524}
+      - label: foundation
+        children:
+          - {label: scene, value: 553}
+          - {label: time, value: 476}
+          - {label: other, value: 856}
+  - label: Front end
+    children:
+      - label: schema
+        children:
+          - {label: lib, value: 2643}
+          - {label: chart, value: 860}
+      - label: cli
+        children:
+          - {label: guide, value: 959}
+          - {label: main, value: 758}
+          - {label: other, value: 857}
+  - label: Writers
+    children:
+      - label: render-svg
+        children:
+          - {label: lib, value: 1194}
+          - {label: other, value: 858}
+      - label: render-drawio
+        children:
+          - {label: lib, value: 1107}
+          - {label: other, value: 1132}
+      - {label: icons, value: 919}

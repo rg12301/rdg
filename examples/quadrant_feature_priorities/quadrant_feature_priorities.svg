@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="534" height="597" viewBox="0 0 534 597" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Q3 roadmap candidates</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Scored by the product team; effort in engineer-weeks, normalised.</text>
+  <line x1="24" y1="84" x2="510" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="70" y="108" width="220" height="220" fill="#257de0" fill-opacity="0.05"/>
+  <rect x="290" y="108" width="220" height="220" fill="#f47230" fill-opacity="0.05"/>
+  <rect x="70" y="328" width="220" height="220" fill="#00b894" fill-opacity="0.05"/>
+  <rect x="290" y="328" width="220" height="220" fill="#f2a600" fill-opacity="0.05"/>
+  <line x1="290" y1="108" x2="290" y2="548" stroke="#9aa3b2" stroke-width="1.5" shape-rendering="crispEdges"/>
+  <line x1="70" y1="328" x2="510" y2="328" stroke="#9aa3b2" stroke-width="1.5" shape-rendering="crispEdges"/>
+  <text x="80" y="130.64" text-anchor="start" font-size="12" fill="#5b6474">Quick wins</text>
+  <text x="500" y="130.64" text-anchor="end" font-size="12" fill="#5b6474">Big bets</text>
+  <text x="80" y="534.44" text-anchor="start" font-size="12" fill="#5b6474">Fill-ins</text>
+  <text x="500" y="534.44" text-anchor="end" font-size="12" fill="#5b6474">Money pits</text>
+  <g>
+    <title>SSO: (0.25, 0.82)</title>
+    <circle cx="180" cy="187.2" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Audit log export: (0.18, 0.64)</title>
+    <circle cx="149.2" cy="266.4" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Rewrite billing: (0.90, 0.66)</title>
+    <circle cx="466" cy="257.6" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Mobile app: (0.78, 0.86)</title>
+    <circle cx="413.2" cy="169.6" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Dark mode: (0.20, 0.30)</title>
+    <circle cx="158" cy="416" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Custom roles: (0.55, 0.72)</title>
+    <circle cx="312" cy="231.2" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>CSV import: (0.32, 0.58)</title>
+    <circle cx="210.8" cy="292.8" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Plugin API: (0.84, 0.38)</title>
+    <circle cx="439.6" cy="380.8" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Usage alerts: (0.38, 0.42)</title>
+    <circle cx="237.2" cy="363.2" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <g>
+    <title>Legacy UI cleanup: (0.66, 0.14)</title>
+    <circle cx="360.4" cy="486.4" r="5" fill="#257de0" fill-opacity="0.85" stroke="#f7f8fa" stroke-width="2"/>
+  </g>
+  <text x="190" y="191.36" text-anchor="start" font-size="11" fill="#111827">SSO</text>
+  <text x="159.2" y="270.56" text-anchor="start" font-size="11" fill="#111827">Audit log export</text>
+  <text x="357" y="261.76" text-anchor="start" font-size="11" fill="#111827">Rewrite billing</text>
+  <text x="423.2" y="173.76" text-anchor="start" font-size="11" fill="#111827">Mobile app</text>
+  <text x="168" y="420.16" text-anchor="start" font-size="11" fill="#111827">Dark mode</text>
+  <text x="322" y="235.36" text-anchor="start" font-size="11" fill="#111827">Custom roles</text>
+  <text x="220.8" y="296.96" text-anchor="start" font-size="11" fill="#111827">CSV import</text>
+  <text x="363.6" y="384.96" text-anchor="start" font-size="11" fill="#111827">Plugin API</text>
+  <text x="148" y="367.36" text-anchor="start" font-size="11" fill="#111827">Usage alerts</text>
+  <text x="370.4" y="490.56" text-anchor="start" font-size="11" fill="#111827">Legacy UI cleanup</text>
+  <text x="70" y="565.58" text-anchor="start" font-size="11" fill="#5b6474">Low</text>
+  <text x="510" y="565.58" text-anchor="end" font-size="11" fill="#5b6474">High</text>
+  <text x="290" y="565.58" text-anchor="middle" font-size="11" fill="#5b6474">Effort</text>
+  <text x="64" y="119.58" text-anchor="end" font-size="11" fill="#5b6474">High</text>
+  <text x="64" y="544.73" text-anchor="end" font-size="11" fill="#5b6474">Low</text>
+  <text x="64" y="332.16" text-anchor="end" font-size="11" fill="#5b6474">Impact</text>
+</svg>

@@ -1,0 +1,553 @@
+//! SVG for a chart [`Scene`]: one plain element per primitive, numbers with at most two
+//! decimals, so the output is deterministic.
+
+use std::io::Cursor;
+
+use anyhow::Result;
+use quick_xml::Writer;
+use quick_xml::events::{BytesDecl, BytesText, Event};
+
+use rdg_chart::scene::{Anchor, Arrow, Corners, Frame, Gradient, Hatch, HatchKind, Hatched, Item, Role, Scene, Seg, Shape, Stroke, Text, num, split_alpha};
+
+use crate::{W, close, el, open, text_el};
+
+/// The SVG document of `scene`.
+///
+/// # Errors
+///
+/// XML serialisation failing (practically infallible).
+pub fn render_chart_svg(scene: &Scene) -> Result<String> {
+    let mut buf = Vec::with_capacity(16384);
+    let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
+    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))?;
+    open(
+        &mut w,
+        "svg",
+        &[
+            ("xmlns", "http://www.w3.org/2000/svg".into()),
+            ("version", "1.1".into()),
+            ("width", num(scene.width)),
+            ("height", num(scene.height)),
+            ("viewBox", format!("0 0 {} {}", num(scene.width), num(scene.height))),
+            ("font-family", scene.font_family.clone()),
+        ],
+    )?;
+    // Each distinct hatch becomes one pattern, numbered in order of first use.
+    let mut hatches: Vec<&Hatch> = Vec::new();
+    for item in &scene.items {
+        let hatch = match &item.shape {
+            Shape::Rect(r) => r.hatch.as_ref(),
+            Shape::Wedge(w) => w.hatch.as_ref(),
+            Shape::Hatched(h) => Some(&h.hatch),
+            _ => None,
+        };
+        if let Some(h) = hatch.filter(|h| !hatches.contains(h)) {
+            hatches.push(h);
+        }
+    }
+    // Each distinct pair of gradient ends becomes one linear gradient.
+    let mut ramps: Vec<(&str, &str)> = Vec::new();
+    for item in &scene.items {
+        if let Shape::Gradient(g) = &item.shape {
+            let ends = (g.from.as_str(), g.to.as_str());
+            if !ramps.contains(&ends) {
+                ramps.push(ends);
+            }
+        }
+    }
+    if !hatches.is_empty() || !ramps.is_empty() {
+        open(&mut w, "defs", &[])?;
+        for (i, (from, to)) in ramps.iter().enumerate() {
+            open(&mut w, "linearGradient", &[("id", format!("ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
+            el(&mut w, "stop", &[("offset", "0".into()), ("stop-color", (*from).to_string())])?;
+            el(&mut w, "stop", &[("offset", "1".into()), ("stop-color", (*to).to_string())])?;
+            close(&mut w, "linearGradient")?;
+        }
+        for (i, h) in hatches.iter().enumerate() {
+            let s = num(h.spacing);
+            let angle = if h.kind == HatchKind::Back { "135" } else { "45" };
+            open(&mut w, "pattern", &[("id", format!("hatch-{i}")), ("patternUnits", "userSpaceOnUse".into()), ("width", s.clone()), ("height", s.clone()), ("patternTransform", format!("rotate({angle})"))])?;
+            let line = |w: &mut W, x2: &str, y2: &str| el(w, "line", &[("x1", "0".into()), ("y1", "0".into()), ("x2", x2.into()), ("y2", y2.into()), ("stroke", h.color.clone()), ("stroke-width", num(h.width))]);
+            line(&mut w, "0", &s)?;
+            if h.kind == HatchKind::Cross {
+                line(&mut w, &s, "0")?;
+            }
+            close(&mut w, "pattern")?;
+        }
+        close(&mut w, "defs")?;
+    }
+    el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", scene.background.clone())])?;
+    // Plain connectors (no head, no title) leaving one mark in one stroke, such as a
+    // tree parent's elbows, are one path where the first of them stands, so the
+    // stretches they share are inked once: (first item, every member).
+    let mut families: Vec<(usize, Vec<&Arrow>)> = Vec::new();
+    let mut later = vec![false; scene.items.len()];
+    for (i, item) in scene.items.iter().enumerate() {
+        let Shape::Arrow(a) = &item.shape else { continue };
+        if a.head > 0.0 || a.from.is_none() || item.name.is_some() {
+            continue;
+        }
+        match families.iter_mut().find(|(_, f)| f[0].from == a.from && f[0].stroke == a.stroke) {
+            Some((_, f)) => {
+                f.push(a);
+                later[i] = true;
+            }
+            None => families.push((i, vec![a])),
+        }
+    }
+    for (i, item) in scene.items.iter().enumerate() {
+        if later[i] {
+            continue;
+        }
+        if let Some((_, f)) = families.iter().find(|(first, f)| *first == i && f.len() > 1) {
+            let mut attrs = vec![("d", connector_path(f)), ("fill", "none".into())];
+            attrs.extend(stroke_attrs(&f[0].stroke));
+            el(&mut w, "path", &attrs)?;
+            continue;
+        }
+        let titled = item.role == Role::Mark && item.name.is_some();
+        if titled {
+            open(&mut w, "g", &[])?;
+            open(&mut w, "title", &[])?;
+            w.write_event(Event::Text(BytesText::new(item.name.as_deref().unwrap_or_default())))?;
+            close(&mut w, "title")?;
+        }
+        shape(&mut w, item, &hatches, &ramps)?;
+        if titled {
+            close(&mut w, "g")?;
+        }
+    }
+    close(&mut w, "svg")?;
+    Ok(String::from_utf8(buf)?)
+}
+
+/// The path data of connectors that share stretches: every axis-aligned piece merged
+/// with the collinear pieces it overlaps or touches, so each stretch is drawn once, then
+/// pieces chained where exactly two end at one point, so an elbow keeps its square
+/// corner. A piece ending inside another (a drop from a bus) ends on its centre line,
+/// inside the other's stroke, and one path's stroke is one shape, so no junction is
+/// inked twice. Other pieces are kept as they are.
+fn connector_path(arrows: &[&Arrow]) -> String {
+    const EPS: f64 = 1e-6;
+    // (vertical, the fixed coordinate, from, to) with from < to; then the slanted pieces.
+    let mut straight: Vec<(bool, f64, f64, f64)> = Vec::new();
+    let mut slanted: Vec<((f64, f64), (f64, f64))> = Vec::new();
+    for pair in arrows.iter().flat_map(|a| a.points.windows(2)) {
+        let &[(x1, y1), (x2, y2)] = pair else { continue };
+        if (y1 - y2).abs() < EPS && (x1 - x2).abs() >= EPS {
+            straight.push((false, y1, x1.min(x2), x1.max(x2)));
+        } else if (x1 - x2).abs() < EPS && (y1 - y2).abs() >= EPS {
+            straight.push((true, x1, y1.min(y2), y1.max(y2)));
+        } else if (x1 - x2).abs() >= EPS || (y1 - y2).abs() >= EPS {
+            slanted.push(((x1, y1), (x2, y2)));
+        }
+    }
+    straight.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.total_cmp(&b.2)));
+    let mut pieces: Vec<((f64, f64), (f64, f64))> = Vec::new();
+    let mut run: Option<(bool, f64, f64, f64)> = None;
+    let end = |(v, c, lo, hi): (bool, f64, f64, f64)| if v { ((c, lo), (c, hi)) } else { ((lo, c), (hi, c)) };
+    for s in straight {
+        match &mut run {
+            Some(r) if r.0 == s.0 && (r.1 - s.1).abs() < EPS && s.2 <= r.3 + EPS => r.3 = r.3.max(s.3),
+            _ => pieces.extend(run.replace(s).map(end)),
+        }
+    }
+    pieces.extend(run.map(end));
+    pieces.extend(slanted);
+    let same = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < EPS && (a.1 - b.1).abs() < EPS;
+    let ends_at = |p: (f64, f64)| pieces.iter().filter(|&&(a, b)| same(a, p) || same(b, p)).count();
+    let step = |d: &mut String, from: (f64, f64), to: (f64, f64)| {
+        if (from.1 - to.1).abs() < EPS {
+            d.push_str(&format!("H{}", num(to.0)));
+        } else if (from.0 - to.0).abs() < EPS {
+            d.push_str(&format!("V{}", num(to.1)));
+        } else {
+            d.push_str(&format!("L{} {}", num(to.0), num(to.1)));
+        }
+    };
+    let mut used = vec![false; pieces.len()];
+    let mut d = String::new();
+    // Chains start at a free end (a card, a bus's T); a closed loop, if any, anywhere.
+    for closed in [false, true] {
+        for i in 0..pieces.len() {
+            let (a, b) = pieces[i];
+            let start = if ends_at(a) != 2 {
+                a
+            } else if ends_at(b) != 2 || closed {
+                b
+            } else {
+                continue;
+            };
+            if used[i] {
+                continue;
+            }
+            used[i] = true;
+            let mut at = if same(start, a) { b } else { a };
+            d.push_str(&format!("M{} {}", num(start.0), num(start.1)));
+            step(&mut d, start, at);
+            while ends_at(at) == 2 {
+                let Some(j) = (0..pieces.len()).find(|&j| !used[j] && (same(pieces[j].0, at) || same(pieces[j].1, at))) else { break };
+                used[j] = true;
+                let next = if same(pieces[j].0, at) { pieces[j].1 } else { pieces[j].0 };
+                step(&mut d, at, next);
+                at = next;
+            }
+        }
+    }
+    d
+}
+
+/// `fill` (and `fill-opacity` for a `#rrggbbaa` colour).
+fn fill_attrs(fill: &str) -> Vec<(&'static str, String)> {
+    let (color, alpha) = split_alpha(fill);
+    let mut a = vec![("fill", color.to_string())];
+    if let Some(alpha) = alpha {
+        a.push(("fill-opacity", num(alpha)));
+    }
+    a
+}
+
+fn stroke_attrs(s: &Stroke) -> Vec<(&'static str, String)> {
+    let mut a = vec![("stroke", s.color.clone()), ("stroke-width", num(s.width))];
+    if let Some(d) = &s.dash {
+        a.push(("stroke-dasharray", d.clone()));
+    }
+    a
+}
+
+/// A rectangle with per-corner radii as a path.
+fn rounded_rect(x: f64, y: f64, w: f64, h: f64, c: Corners) -> String {
+    let arc = |d: &mut String, r: f64, ex: f64, ey: f64| {
+        if r > 0.0 {
+            d.push_str(&format!("A{} {} 0 0 1 {} {}", num(r), num(r), num(ex), num(ey)));
+        }
+    };
+    let mut d = format!("M{} {}H{}", num(x + c.tl), num(y), num(x + w - c.tr));
+    arc(&mut d, c.tr, x + w, y + c.tr);
+    d.push_str(&format!("V{}", num(y + h - c.br)));
+    arc(&mut d, c.br, x + w - c.br, y + h);
+    d.push_str(&format!("H{}", num(x + c.bl)));
+    arc(&mut d, c.bl, x, y + h - c.bl);
+    d.push_str(&format!("V{}", num(y + c.tl)));
+    arc(&mut d, c.tl, x + c.tl, y);
+    d.push('Z');
+    d
+}
+
+fn path_data(segs: &[Seg]) -> String {
+    let mut d = String::new();
+    for s in segs {
+        match *s {
+            Seg::Move(x, y) => d.push_str(&format!("M{} {}", num(x), num(y))),
+            Seg::Line(x, y) => d.push_str(&format!("L{} {}", num(x), num(y))),
+            Seg::Cubic(a, b, c, e, x, y) => d.push_str(&format!("C{} {} {} {} {} {}", num(a), num(b), num(c), num(e), num(x), num(y))),
+            Seg::Arc { rx, ry, rotation, large, sweep, x, y } => {
+                d.push_str(&format!("A{} {} {} {} {} {} {}", num(rx), num(ry), num(rotation), u8::from(large), u8::from(sweep), num(x), num(y)));
+            }
+            Seg::Close => d.push('Z'),
+        }
+    }
+    d
+}
+
+fn shape(w: &mut W, item: &Item, hatches: &[&Hatch], ramps: &[(&str, &str)]) -> Result<()> {
+    match &item.shape {
+        Shape::Gradient(Gradient { x, y, w: gw, h, from, to }) => {
+            let i = ramps.iter().position(|r| *r == (from.as_str(), to.as_str())).expect("every gradient's ends are in the defs");
+            el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", format!("url(#ramp-{i})"))])?;
+        }
+        Shape::Rect(r) => {
+            let geometry = |fill: String| -> Vec<(&'static str, String)> {
+                if r.corners.is_uniform() {
+                    let mut a = vec![("x", num(r.x)), ("y", num(r.y)), ("width", num(r.w)), ("height", num(r.h))];
+                    if r.corners.tl > 0.0 {
+                        a.push(("rx", num(r.corners.tl)));
+                    }
+                    a.extend(fill_attrs(&fill));
+                    a
+                } else {
+                    let mut a = vec![("d", rounded_rect(r.x, r.y, r.w, r.h, r.corners))];
+                    a.extend(fill_attrs(&fill));
+                    a
+                }
+            };
+            let name = if r.corners.is_uniform() { "rect" } else { "path" };
+            el(w, name, &geometry(r.fill.clone()))?;
+            if let Some(i) = r.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
+                el(w, name, &geometry(format!("url(#hatch-{i})")))?;
+            }
+        }
+        Shape::Line(l) => {
+            let mut a = vec![("x1", num(l.x1)), ("y1", num(l.y1)), ("x2", num(l.x2)), ("y2", num(l.y2))];
+            a.extend(stroke_attrs(&l.stroke));
+            if l.x1 == l.x2 || l.y1 == l.y2 {
+                a.push(("shape-rendering", "crispEdges".into()));
+            }
+            el(w, "line", &a)?;
+        }
+        Shape::Polyline(p) => {
+            let pts: Vec<String> = p.points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&p.stroke));
+            a.push(("stroke-linejoin", "round".into()));
+            a.push(("stroke-linecap", "round".into()));
+            el(w, "polyline", &a)?;
+        }
+        Shape::Path(p) => {
+            let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
+            let mut a = vec![("d", path_data(&p.segs)), ("fill", fill.to_string())];
+            if let Some(o) = opacity {
+                a.push(("fill-opacity", num(o)));
+            }
+            if let Some(s) = &p.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "path", &a)?;
+        }
+        // The fill, then the hatch, then the stroke over both.
+        Shape::Hatched(Hatched { path: p, hatch }) => {
+            let d = path_data(&p.segs);
+            let (fill, opacity) = split_alpha(p.fill.as_deref().unwrap_or("none"));
+            let mut a = vec![("d", d.clone()), ("fill", fill.to_string())];
+            if let Some(o) = opacity {
+                a.push(("fill-opacity", num(o)));
+            }
+            el(w, "path", &a)?;
+            let i = hatches.iter().position(|x| *x == hatch).expect("every hatch is in the defs");
+            let mut a = vec![("d", d), ("fill", format!("url(#hatch-{i})"))];
+            if let Some(s) = &p.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "path", &a)?;
+        }
+        Shape::Wedge(wg) => {
+            // The separator is the stroke, drawn again over a hatch so it stays on top.
+            let attrs = |fill: String| {
+                let mut a = vec![("d", path_data(&wg.segs())), ("fill", fill)];
+                if let Some(s) = &wg.stroke {
+                    a.extend(stroke_attrs(s));
+                    a.push(("stroke-linejoin", "round".into()));
+                }
+                a
+            };
+            el(w, "path", &attrs(wg.fill.clone()))?;
+            if let Some(i) = wg.hatch.as_ref().and_then(|h| hatches.iter().position(|x| *x == h)) {
+                el(w, "path", &attrs(format!("url(#hatch-{i})")))?;
+            }
+        }
+        Shape::Circle(c) => {
+            let mut a = vec![("cx", num(c.cx)), ("cy", num(c.cy)), ("r", num(c.r))];
+            a.extend(fill_attrs(c.fill.as_deref().unwrap_or("none")));
+            if let Some(s) = &c.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "circle", &a)?;
+        }
+        Shape::Text(t) => text(w, t)?,
+        // A frame's members are items of their own, drawn after it.
+        Shape::Card(c) | Shape::Frame(Frame { card: c, .. }) => {
+            if let Some(fill) = &c.fill {
+                let mut a = vec![("x", num(c.x)), ("y", num(c.y)), ("width", num(c.w)), ("height", num(c.h))];
+                if c.radius > 0.0 {
+                    a.push(("rx", num(c.radius)));
+                }
+                a.push(("fill", fill.clone()));
+                el(w, "rect", &a)?;
+            }
+            if let Some(s) = &c.underline {
+                let y = num(c.y + c.h);
+                let mut a = vec![("x1", num(c.x)), ("y1", y.clone()), ("x2", num(c.x + c.w)), ("y2", y)];
+                a.extend(stroke_attrs(s));
+                el(w, "line", &a)?;
+            }
+            for t in &c.lines {
+                text(w, t)?;
+            }
+        }
+        Shape::Link(l) => {
+            let mut a = vec![("d", path_data(&l.segs())), ("fill", "none".into())];
+            a.extend(stroke_attrs(&l.stroke));
+            el(w, "path", &a)?;
+        }
+        Shape::Diamond(d) => {
+            let pts: Vec<String> = d.corners().iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", d.fill.clone())];
+            if let Some(s) = &d.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "polygon", &a)?;
+        }
+        Shape::Marker(m) => {
+            let pts: Vec<String> = m.corners().iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" "))];
+            a.extend(fill_attrs(&m.fill));
+            if let Some(s) = &m.stroke {
+                a.extend(stroke_attrs(s));
+            }
+            el(w, "polygon", &a)?;
+        }
+        Shape::Arrow(ar) if ar.head <= 0.0 => {
+            let pts: Vec<String> = ar.points.iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&ar.stroke));
+            el(w, "polyline", &a)?;
+        }
+        Shape::Arrow(ar) => {
+            // The line stops at the head's base; the head is a filled triangle to the tip.
+            let n = ar.points.len();
+            let (Some(&tip), Some(&prev)) = (ar.points.last(), n.checked_sub(2).and_then(|i| ar.points.get(i))) else { return Ok(()) };
+            let len = (tip.0 - prev.0).hypot(tip.1 - prev.1).max(1e-9);
+            let (ux, uy) = ((tip.0 - prev.0) / len, (tip.1 - prev.1) / len);
+            let base = (tip.0 - ux * ar.head, tip.1 - uy * ar.head);
+            let mut pts: Vec<String> = ar.points[..n - 1].iter().map(|&(x, y)| format!("{},{}", num(x), num(y))).collect();
+            pts.push(format!("{},{}", num(base.0), num(base.1)));
+            let mut a = vec![("points", pts.join(" ")), ("fill", "none".into())];
+            a.extend(stroke_attrs(&ar.stroke));
+            el(w, "polyline", &a)?;
+            let half = ar.head * 0.6;
+            let (l, r) = ((base.0 - uy * half, base.1 + ux * half), (base.0 + uy * half, base.1 - ux * half));
+            let d = format!("M{} {}L{} {}L{} {}Z", num(tip.0), num(tip.1), num(l.0), num(l.1), num(r.0), num(r.1));
+            el(w, "path", &[("d", d), ("fill", ar.stroke.color.clone())])?;
+        }
+    }
+    Ok(())
+}
+
+fn text(w: &mut W, t: &Text) -> Result<()> {
+    let anchor = match t.anchor {
+        Anchor::Start => "start",
+        Anchor::Middle => "middle",
+        Anchor::End => "end",
+    };
+    let y = t.baseline_y();
+    let mut a = vec![("x", num(t.x)), ("y", num(y)), ("text-anchor", anchor.into()), ("font-size", num(t.size))];
+    if t.bold {
+        a.push(("font-weight", "bold".into()));
+    }
+    a.push(("fill", t.color.clone()));
+    if t.rotate != 0.0 {
+        a.push(("transform", format!("rotate({} {} {})", num(t.rotate), num(t.x), num(t.y))));
+    }
+    text_el(w, &a, &t.text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rdg_chart::scene::{Arrow, Baseline, Diamond, Rect, Side, Text, Wedge};
+
+    fn item(shape: Shape) -> Item {
+        Item { role: Role::Mark, series: Some(0), name: Some("a · Q1: 3".into()), shape }
+    }
+
+    #[test]
+    fn a_scene_becomes_plain_svg_with_trimmed_numbers() {
+        let hatch = Hatch { kind: HatchKind::Cross, color: "#fff".into(), spacing: 6.0, width: 1.25 };
+        let scene = Scene {
+            width: 200.0,
+            height: 100.0,
+            background: "#ffffff".into(),
+            font_family: "Inter".into(),
+            items: vec![
+                item(Shape::Rect(Rect { x: 10.0, y: 20.125, w: 24.0, h: 50.0, fill: "#257de0".into(), corners: Corners::data_end(4.0, Side::Top), hatch: Some(hatch) })),
+                item(Shape::Text(Text { x: 5.0, y: 5.0, text: "<Q1>".into(), anchor: Anchor::End, baseline: Baseline::Hanging, size: 11.0, bold: false, color: "#111".into(), rotate: 0.0, width: 20.0, height: 10.0 })),
+            ],
+            notes: Vec::new(),
+            tooltips: false,
+        };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"d="M14 20.13H30A4 4 0 0 1 34 24.13V70.13H10V24.13A4 4 0 0 1 14 20.13Z" fill="#257de0""##), "{svg}");
+        assert!(svg.contains(r#"fill="url(#hatch-0)""#) && svg.contains("<pattern id=\"hatch-0\""));
+        assert!(svg.contains("<title>a · Q1: 3</title>"));
+        assert!(svg.contains(r#"y="12.8" text-anchor="end""#) && svg.contains("&lt;Q1&gt;"));
+    }
+
+    #[test]
+    fn a_diamond_is_a_polygon_and_an_arrow_ends_in_a_head() {
+        let stroke = Stroke { color: "#8792a2".into(), width: 1.0, dash: None };
+        let diamond = Diamond { cx: 50.0, cy: 20.0, w: 10.0, h: 10.0, fill: "#111827".into(), stroke: None };
+        let arrow = Arrow { points: vec![(0.0, 10.0), (20.0, 10.0), (20.0, 40.0)], stroke, head: 5.0, from: None, to: None };
+        let scene = Scene { width: 100.0, height: 50.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Diamond(diamond)), item(Shape::Arrow(arrow))], notes: Vec::new(), tooltips: false };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"<polygon points="50,15 55,20 50,25 45,20" fill="#111827"/>"##), "{svg}");
+        assert!(svg.contains(r#"<polyline points="0,10 20,10 20,35" fill="none""#), "{svg}");
+        assert!(svg.contains(r##"<path d="M20 40L17 35L23 35Z" fill="#8792a2"/>"##), "{svg}");
+        // A connector with no head (a tree's elbow) runs to its last point, with no triangle.
+        let stroke = Stroke { color: "#9aa3b2".into(), width: 1.25, dash: None };
+        let elbow = Arrow { points: vec![(10.0, 0.0), (10.0, 9.0), (30.0, 9.0), (30.0, 18.0)], stroke, head: 0.0, from: None, to: None };
+        let scene = Scene { width: 40.0, height: 20.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Arrow(elbow))], notes: Vec::new(), tooltips: false };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"<polyline points="10,0 10,9 30,9 30,18" fill="none" stroke="#9aa3b2" stroke-width="1.25"/>"##), "{svg}");
+        assert!(!svg.contains("<path"), "{svg}");
+    }
+
+    /// Every straight piece the connector elements (stroked in `color`) of `svg` draw.
+    fn drawn_pieces(svg: &str, color: &str) -> Vec<((f64, f64), (f64, f64))> {
+        let attr = |line: &str, name: &str| line.split(&format!(" {name}=\"")).nth(1).and_then(|r| r.split('"').next()).map(str::to_string);
+        let mut pieces = Vec::new();
+        for line in svg.lines().filter(|l| l.contains(&format!(r#"fill="none" stroke="{color}""#))) {
+            // Each point in order, and whether the pen moves there without drawing.
+            let mut path: Vec<((f64, f64), bool)> = Vec::new();
+            if let Some(points) = attr(line, "points") {
+                for (i, p) in points.split(' ').enumerate() {
+                    let (x, y) = p.split_once(',').unwrap();
+                    path.push(((x.parse().unwrap(), y.parse().unwrap()), i == 0));
+                }
+            } else if let Some(d) = attr(line, "d") {
+                let spaced: String = d.chars().flat_map(|c| if c.is_ascii_alphabetic() { vec![' ', c, ' '] } else { vec![c] }).collect();
+                let mut words = spaced.split_whitespace();
+                while let Some(cmd) = words.next() {
+                    let mut n = || words.next().unwrap().parse::<f64>().unwrap();
+                    let (x, y) = path.last().map_or((0.0, 0.0), |p| p.0);
+                    let to = match cmd {
+                        "M" | "L" => ((n(), n()), cmd == "M"),
+                        "H" => ((n(), y), false),
+                        "V" => ((x, n()), false),
+                        other => panic!("a connector draws only straight pieces, not `{other}`"),
+                    };
+                    path.push(to);
+                }
+            }
+            pieces.extend(path.windows(2).filter(|w| !w[1].1).map(|w| (w[0].0, w[1].0)));
+        }
+        pieces
+    }
+
+    #[test]
+    fn a_tree_draws_each_connector_stretch_once_and_leaves_none_out() {
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let color = theme.chart.tree.line_color.clone();
+        let examples = [include_str!("../../../examples/tree_rdg_source/tree_rdg_source.yaml"), include_str!("../../../examples/tree_engineering_org/tree_engineering_org.yaml")];
+        for yaml in examples {
+            let scene = rdg_chart::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+            let drawn = drawn_pieces(&render_chart_svg(&scene).unwrap(), &color);
+            // (vertical, the fixed coordinate, from, to), straight pieces only.
+            let span = |((x1, y1), (x2, y2)): ((f64, f64), (f64, f64))| if x1 == x2 { (true, x1, y1.min(y2), y1.max(y2)) } else { (false, y1, x1.min(x2), x1.max(x2)) };
+            for (i, &a) in drawn.iter().enumerate() {
+                for &b in &drawn[i + 1..] {
+                    let (a, b) = (span(a), span(b));
+                    let shared = a.3.min(b.3) - a.2.max(b.2);
+                    assert!(!(a.0 == b.0 && a.1 == b.1 && shared > 0.0), "two connector pieces share {shared} px: {a:?} and {b:?}");
+                }
+            }
+            // Nothing a scene connector runs along is left undrawn.
+            for item in &scene.items {
+                let Shape::Arrow(arrow) = &item.shape else { continue };
+                for pair in arrow.points.windows(2) {
+                    let s = span((pair[0], pair[1]));
+                    let covered = drawn.iter().map(|&d| span(d)).any(|d| d.0 == s.0 && (d.1 - s.1).abs() < 0.01 && d.2 <= s.2 + 0.01 && s.3 <= d.3 + 0.01);
+                    assert!(covered, "the connector piece {s:?} is not drawn");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_wedge_is_an_exact_arc_path_with_its_separator() {
+        let stroke = Stroke { color: "#ffffff".into(), width: 2.0, dash: None };
+        let wedge = Wedge { cx: 100.0, cy: 100.0, r: 50.0, inner: 30.0, start: 0.0, end: 0.25, fill: "#257de0".into(), stroke: Some(stroke), hatch: None };
+        let scene = Scene { width: 200.0, height: 200.0, background: "#ffffff".into(), font_family: "Inter".into(), items: vec![item(Shape::Wedge(wedge))], notes: Vec::new(), tooltips: false };
+        let svg = render_chart_svg(&scene).unwrap();
+        assert!(svg.contains(r##"d="M100 70L100 50A50 50 0 0 1 150 100L130 100A30 30 0 0 0 100 70Z" fill="#257de0" stroke="#ffffff" stroke-width="2""##), "{svg}");
+    }
+}

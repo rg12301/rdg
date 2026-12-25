@@ -17,6 +17,7 @@ rdg-icons = { path = "crates/rdg-icons" }
 rdg-render-core = { path = "crates/rdg-render-core" }
 rdg-render-drawio = { path = "crates/rdg-render-drawio" }
 rdg-render-svg = { path = "crates/rdg-render-svg" }
+rdg-chart = { path = "crates/rdg-chart" }
 
 clap = { version = "4.6", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }

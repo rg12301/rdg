@@ -1,0 +1,12 @@
+diagram_type: waterfall
+title: ARR bridge, Q3 2026
+description: Annual recurring revenue, USD thousands, from the start of July to the end of September
+y: {title: ARR (USD K), format: ","}
+steps:
+  - {label: Opening ARR, value: 12400, total: true}
+  - {label: New business, value: 1850}
+  - {label: Expansion, value: 920}
+  - {label: Contraction, value: -310}
+  - {label: Churn, value: -640}
+  - {label: Price change, value: 260}
+  - {label: Closing ARR, total: true}

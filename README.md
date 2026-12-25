@@ -88,6 +88,163 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     onto the turn, so trunk and branch are one line through the dot instead of a
     sideways step (observability's "query" fan-out on the diagram-types branch);
     docs section 150.
+  - *Every mark clears 3:1, every label 4.5:1*: the mono themes' series greys all
+    stand 3:1 off the canvas and off the axis ink, dark and mono draw a faint title
+    rule of their own instead of light's near-white one, a label on a mid-tone fill
+    falls back to pure black or white, and quadrant region names read 4.5:1; docs
+    section 227. In mono and dark the mark settings outside the series slots follow
+    (kanban priorities, waterfall rises, "Other", journey scores): each clears 3:1 on
+    what it stands on, and mono's priorities step through its four greys in order;
+    light and classic keep theirs under the relief rule, as decided; docs section 236.
+- **Unreleased — new diagram kinds**:
+  - *Bar charts*: `diagram_type: bar` (or `column`) draws grouped, stacked or
+    100 % stacked bars from `categories` + `series` (or a `data:` map), every bar
+    from a zero baseline, filling its band less 0.2 padding (Vega-Lite and Plot's
+    band padding), horizontal by itself when category labels are too wide for their
+    columns; colours, sizes and gaps from the theme's new `chart:` block, SVG and
+    editable draw.io; `rdg --guide charts`; docs sections 200 and 201.
+  - *Line and area charts*: `diagram_type: line` and `area` plot series over ISO
+    dates (a time axis whose labels name the year or day where it changes), numbers
+    or plain labels; a `null` breaks the line, up to four series are named at their
+    line ends instead of a legend, and areas stand on zero, stacked or 100 %
+    stacked; docs section 202.
+  - *Pie and donut charts*: `diagram_type: pie` or `donut` draws the parts of one
+    whole from a `data:` map (or `slices:`), from 12 o'clock clockwise, largest
+    first, the tail folded into a grey "Other" (`other: N`, and by itself past the
+    8-colour palette); every slice labelled with its name and a percent that adds up
+    to 100, inside when it fits and reads, else outside on a leader with the labels
+    of each side stacked apart; the donut's hole holds the total; slices are draw.io's
+    own pie and ring shapes, hatched there in mono as in the SVG, as sankey bands now
+    are; docs sections 203 and 238.
+  - *Mindmaps*: `diagram_type: mindmap` draws a central topic and its nested
+    `children` as a two-sided tidy tree, first-level branches split left and right
+    by leaf count (or `layout: right`), each in its own palette colour inherited by
+    its subtree, deeper topics on underlines joined by tapering curves; in draw.io
+    every topic is one cell and every branch an edge attached to its topics; docs
+    section 206.
+  - *Gantt charts*: `diagram_type: gantt` draws tasks as bars on a calendar, one row
+    each, grouped in `sections` (each a palette colour) with bold names in a left
+    column; a task starts at `start` or when the last of its `after` tasks ends and
+    runs to `end` or for a `duration` (`5d`, `2w`, `1.5h`), so a plan reflows when
+    one task moves; milestones are diamonds with their date, progress darkens the
+    done part, dependencies are elbow arrows from end to start (real edges in
+    draw.io) that detour round a bar two stubs clear of other arrows and a stub
+    clear of the bars they pass, the axis runs along the top in two tiers when the
+    plan crosses a month, and `today:` adds a dashed line; a cycle or an unknown id
+    is an error naming it; docs sections 204 and 231.
+  - *Timelines*: `diagram_type: timeline` puts dated `events` on one proportional
+    axis: a point is a dot with a stem to its date, label and wrapped detail, a
+    period (`end`) a rounded bar on a lane of its own; across, labels go above or
+    below the axis and climb a level rather than overlap or cross a stem; down
+    (`direction: vertical`) every label stands in one column, a crowded axis cutting
+    long empty stretches out behind a marked break; dates print at the
+    precision they were written (`2019`, `Jun 2019`, `02:05`), and two or more
+    sections take a legend; docs sections 205 and 229.
+  - *Sankey diagrams*: `diagram_type: sankey` draws `links` (`{from, to, value}`)
+    as bands as wide as their flows between node bars, laid out by a port of
+    d3-sankey (longest-path columns with `justify`, `left`, `right` or `center`
+    alignment, one value scale from the most crowded column, six rounds of
+    relaxation, bands stacked by their other end); declared `nodes` fix the order
+    within a column and give labels and colours; a cycle is an error naming its
+    path; every node is named with its value (`units`) toward the middle, and the
+    columns widen until facing labels fit; in mono a band carries its node's hatch
+    and a 3:1 outline, and a label over one stands on a chip; bands are draw.io
+    stencils; docs sections 210 and 228.
+  - *Heatmaps*: `diagram_type: heatmap` colours a `rows` × `columns` matrix of
+    `values` from the theme's one-hue `sequential` ramp (reversed in the dark theme)
+    or its `diverging` ramp about a `midpoint`, mixed in OKLab; square cells parted
+    by a 2 px gap, values printed in the cells that hold them in black or white by
+    the fill, `null` cells empty and outlined, column labels on top and a gradient
+    legend with round ticks; draw.io cells are rectangles and the legend draw.io's
+    own gradients; in the mono themes a diverging scale's two arms share one grey
+    ramp and the arm above the midpoint is hatched, in the cells and the legend, so
+    the sign reads without the numbers; docs sections 209 and 233.
+  - *Treemaps*: `diagram_type: treemap` draws nested `items` (a `label` with a
+    `value`, or with `children` whose values it sums) as rectangles as big as their
+    values, squarified as d3-hierarchy does (largest first, rows along the shorter
+    side, aspect ratios near φ), up to three levels (`depth`); top-level items take
+    palette colours, a parent's name sits on a header strip and its children under
+    it in a tint, cells are parted by a 2 px gap, and each leaf is named with its
+    value (`units`) at its top-left when that fits, else with as much as fits (the
+    name broken at `-`, `_` or capitals, cut short, a one-word name too, to 4
+    letters or 60 %, or the value alone), turned to read bottom to top on a tall tile
+    where that shows more; a stated parent value that is not its children's sum is an
+    error naming both; docs sections 211, 230, 237 and 239.
+  - *Scatter and bubble charts*: `diagram_type: scatter` (or `bubble`) plots up to
+    three series of points on two nice'd value axes with no forced zero (either one
+    logarithmic with `log: true`), translucent markers in a surface ring (each series
+    its own shape, dot, square, triangle, in the legend too), labels beside
+    their points where there is room (the rest counted in a note), an optional
+    least-squares `trend`, and bubbles whose area is a third number with a nested
+    size legend; docs sections 207 and 234.
+  - *Quadrant charts*: `diagram_type: quadrant` draws a square split into four tinted,
+    named regions at `split`, axes with low/high words instead of numbers, and every
+    point labelled, labels nudged off points, names and dividers (with a leader when
+    crowded) while points never move; a point off the square is an error naming it;
+    docs section 208.
+  - *Trees and org charts*: `diagram_type: tree` (or `orgchart`) draws a hierarchy,
+    nested under `root` or listed flat as `people` naming their `parent`, as a
+    top-down tidy tree of cards (a label over a muted `detail`) joined by square
+    elbows along a shared bus, each stretch drawn once (section 226); a tree wider than 960 px stacks whole levels of leaf
+    groups under their parents, as org charts draw individual contributors, then
+    runs of siblings in columns off the bus until it fits (section 222); cards
+    are one neutral fill or, with `branch_colors`, a tint per top-level branch,
+    which the mono themes back with a band in the branch's grey and hatch across
+    each card's top (section 235); draw.io cards are single cells and connectors real attached edges; a broken
+    flat list names the entry; docs section 212.
+  - *Git graphs*: `diagram_type: gitgraph` draws `commits` (commit, merge,
+    cherry-pick, with tags and Mermaid's normal/highlight/reverse types) in order,
+    one lane and palette colour per branch (main first, a merged lane reused),
+    branch-offs and merges as rounded elbows in the moving branch's colour, merge
+    commits as rings, and labels spread so none meets another or a line, each commit
+    taking only the room its label needs (a label hangs back over its dot where that
+    frees room); across or `orientation: vertical`; errors name the entry; docs
+    sections 213 and 221.
+  - *Venn diagrams*: `diagram_type: venn` draws 2 or 3 sets as translucent circles, each
+    outlined at 3:1 over every fill (one grey, dashed per set, in mono), area-proportional when sized (two sets exact by bisection, three by
+    minimising the error over every region, with a note when a region is off by more
+    than 1 % of the whole) and the classic symmetric drawing otherwise; set names sit
+    outside their circles, region counts at each region's most open point or on a
+    leader; 4 or more sets, an overlap larger than a set, or an unknown set is an
+    error; docs sections 214 and 228.
+  - *Radar charts*: `diagram_type: radar` draws up to three `series` over 3 to 8
+    `axes`: spokes from 12 o'clock clockwise, zero at the centre, concentric
+    polygon rings at nice ticks, every ring's value written once, in the gap
+    between two spokes that the outlines, dots and names leave clear (the
+    straightest column, then the first clockwise), and each series a closed 2 px
+    outline over a 15 % fill with a dot per value, dots of series that score
+    alike standing side by side across their spoke at their own radius; spoke
+    names sit outside the rim, anchored away from it by their angle; `max` (or a
+    spoke's own `{name, max}`) sets the rim; fewer than 3 axes, a negative value
+    or a missing one is an error, past 8 axes a warning; polygons are draw.io
+    stencils; docs sections 218, 224, 225 and 232.
+  - *Histograms*: `diagram_type: histogram` bins one flat `values` list of raw
+    numbers as d3 does (Sturges' count on round edges, or `bins`, or an exact
+    `bin_width`), bars touching but for the 2 px gap over a continuous axis ticked on
+    bin edges, a count axis from zero and counts over the bars when they fit; docs
+    section 215.
+  - *Waterfalls*: `diagram_type: waterfall` draws `steps` (a `label` and a change
+    `value`, or `total: true`) as bars floating from the running total, rises and
+    falls in the theme's diverging pair and totals in neutral grey on zero, a thin
+    connector from each bar's end to the next start and every bar labelled signed;
+    a stated total that is not the running sum is an error naming both; docs
+    section 216.
+  - *Funnels*: `diagram_type: funnel` draws stages from a `data:` map (or `steps`)
+    as centred bars as wide as their counts, a row each parted by the 2 px gap, one
+    hue stepping lighter, each row with its count, its % of the first stage and its
+    % of the one before, both in one column (`8.9% · 60%`) aligned on the `·`; a
+    stage larger than the last is a warning; docs sections 217 and 223.
+  - *Kanban boards*: `diagram_type: kanban` draws `columns` as equal lanes side by
+    side, each headed by its name and card count (`3 / 4` against a `wip` limit, and
+    a pill that says "over limit" when it is), cards stacked in order with tag pills,
+    the label wrapped, a muted assignee and the priority's word, plus a left bar in
+    the status colour that carries it; in draw.io a column is a swimlane and a card
+    a container, so cards move with their column; docs section 219.
+  - *User journeys*: `diagram_type: journey` draws `sections` of `steps` left to
+    right under section bands, a score track above the step cards with a line
+    through every 1-5 `score` and a dot in a red-grey-blue diverging ramp with the
+    number printed in it, and a chip per actor on each card named in the legend; a
+    score outside 1..5 is an error naming the step; docs section 220.
 - **v1.8.1 — fixes**:
   - *A bus keeps one dot when the lineup slides it*: every member of a bus moves its
     end with the trunk, not with a sibling that ends at the same point, and after the

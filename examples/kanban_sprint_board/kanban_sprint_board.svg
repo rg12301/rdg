@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1076" height="584" viewBox="0 0 1076 584" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="100%" height="100%" fill="#f7f8fa"/>
+  <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Sprint 42 · Checkout reliability</text>
+  <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Day 6 of 10. Work-in-progress limits per column; tags by area.</text>
+  <line x1="24" y1="84" x2="1052" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="24" y="108" width="248" height="448" rx="8" fill="#eceff3"/>
+  <text x="34" y="131.91" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">To do</text>
+  <text x="262" y="131.54" text-anchor="end" font-size="12" fill="#5b6474">4</text>
+  <g>
+    <title>Retry idempotent payment calls with backoff</title>
+    <rect x="34" y="146" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="48" y="192.64" text-anchor="start" font-size="12" fill="#111827">Retry idempotent payment</text>
+    <text x="48" y="208.84" text-anchor="start" font-size="12" fill="#111827">calls with backoff</text>
+  </g>
+  <rect x="39" y="151" width="3" height="88" rx="1.5" fill="#f18a59"/>
+  <rect x="48" y="156" width="62" height="18" rx="9" fill="#d8e8f9"/>
+  <text x="79" y="168.78" text-anchor="middle" font-size="10" fill="#111827">payments</text>
+  <text x="248" y="229.98" text-anchor="end" font-size="11" fill="#5b6474">High</text>
+  <g>
+    <title>Add p99 latency alert for the cart service</title>
+    <rect x="34" y="252" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="48" y="298.64" text-anchor="start" font-size="12" fill="#111827">Add p99 latency alert</text>
+    <text x="48" y="314.84" text-anchor="start" font-size="12" fill="#111827">for the cart service</text>
+  </g>
+  <rect x="39" y="257" width="3" height="88" rx="1.5" fill="#fbb315"/>
+  <rect x="48" y="262" width="92" height="18" rx="9" fill="#fde6da"/>
+  <text x="94" y="274.78" text-anchor="middle" font-size="10" fill="#111827">observability</text>
+  <rect x="144" y="262" width="38" height="18" rx="9" fill="#d1f2ec"/>
+  <text x="163" y="274.78" text-anchor="middle" font-size="10" fill="#111827">cart</text>
+  <text x="248" y="335.98" text-anchor="end" font-size="11" fill="#5b6474">Medium</text>
+  <g>
+    <title>Remove the legacy coupon endpoint</title>
+    <rect x="34" y="358" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="48" y="404.64" text-anchor="start" font-size="12" fill="#111827">Remove the legacy</text>
+    <text x="48" y="420.84" text-anchor="start" font-size="12" fill="#111827">coupon endpoint</text>
+  </g>
+  <rect x="39" y="363" width="3" height="88" rx="1.5" fill="#9ca3af"/>
+  <rect x="48" y="368" width="38" height="18" rx="9" fill="#d1f2ec"/>
+  <text x="67" y="380.78" text-anchor="middle" font-size="10" fill="#111827">cart</text>
+  <text x="248" y="441.98" text-anchor="end" font-size="11" fill="#5b6474">Low</text>
+  <g>
+    <title>Write the runbook for a stuck payout</title>
+    <rect x="34" y="464" width="228" height="77" rx="6" fill="#ffffff"/>
+    <text x="48" y="510.64" text-anchor="start" font-size="12" fill="#111827">Write the runbook</text>
+    <text x="48" y="526.84" text-anchor="start" font-size="12" fill="#111827">for a stuck payout</text>
+  </g>
+  <rect x="48" y="474" width="38" height="18" rx="9" fill="#fdefd1"/>
+  <text x="67" y="486.78" text-anchor="middle" font-size="10" fill="#111827">docs</text>
+  <rect x="284" y="108" width="248" height="448" rx="8" fill="#eceff3"/>
+  <text x="294" y="131.91" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">In progress</text>
+  <rect x="402" y="118" width="120" height="18" rx="9" fill="#dc3c3d"/>
+  <text x="462" y="131.16" text-anchor="middle" font-size="11" font-weight="bold" fill="#000000">4 / 3 over limit</text>
+  <g>
+    <title>Deduplicate webhook events from the payment provider</title>
+    <rect x="294" y="146" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="308" y="192.64" text-anchor="start" font-size="12" fill="#111827">Deduplicate webhook events</text>
+    <text x="308" y="208.84" text-anchor="start" font-size="12" fill="#111827">from the payment provider</text>
+  </g>
+  <rect x="299" y="151" width="3" height="88" rx="1.5" fill="#dc3c3d"/>
+  <rect x="308" y="156" width="62" height="18" rx="9" fill="#d8e8f9"/>
+  <text x="339" y="168.78" text-anchor="middle" font-size="10" fill="#111827">payments</text>
+  <text x="308" y="229.98" text-anchor="start" font-size="11" fill="#5b6474">Ana Ruiz</text>
+  <text x="508" y="229.98" text-anchor="end" font-size="11" fill="#5b6474">Urgent</text>
+  <g>
+    <title>Cache tax rates per region</title>
+    <rect x="294" y="252" width="228" height="82" rx="6" fill="#ffffff"/>
+    <text x="308" y="298.64" text-anchor="start" font-size="12" fill="#111827">Cache tax rates per region</text>
+  </g>
+  <rect x="299" y="257" width="3" height="72" rx="1.5" fill="#fbb315"/>
+  <rect x="308" y="262" width="38" height="18" rx="9" fill="#d1f2ec"/>
+  <text x="327" y="274.78" text-anchor="middle" font-size="10" fill="#111827">cart</text>
+  <text x="308" y="319.78" text-anchor="start" font-size="11" fill="#5b6474">Kenji Sato</text>
+  <text x="508" y="319.78" text-anchor="end" font-size="11" fill="#5b6474">Medium</text>
+  <g>
+    <title>Trace checkout end to end with OpenTelemetry</title>
+    <rect x="294" y="342" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="308" y="388.64" text-anchor="start" font-size="12" fill="#111827">Trace checkout end to</text>
+    <text x="308" y="404.84" text-anchor="start" font-size="12" fill="#111827">end with OpenTelemetry</text>
+  </g>
+  <rect x="299" y="347" width="3" height="88" rx="1.5" fill="#f18a59"/>
+  <rect x="308" y="352" width="92" height="18" rx="9" fill="#fde6da"/>
+  <text x="354" y="364.78" text-anchor="middle" font-size="10" fill="#111827">observability</text>
+  <text x="308" y="425.98" text-anchor="start" font-size="11" fill="#5b6474">Lena Fischer</text>
+  <text x="508" y="425.98" text-anchor="end" font-size="11" fill="#5b6474">High</text>
+  <g>
+    <title>Load test the new order queue at 3x peak</title>
+    <rect x="294" y="448" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="308" y="494.64" text-anchor="start" font-size="12" fill="#111827">Load test the new</text>
+    <text x="308" y="510.84" text-anchor="start" font-size="12" fill="#111827">order queue at 3x peak</text>
+  </g>
+  <rect x="299" y="453" width="3" height="88" rx="1.5" fill="#fbb315"/>
+  <rect x="308" y="458" width="44" height="18" rx="9" fill="#fce8f0"/>
+  <text x="330" y="470.78" text-anchor="middle" font-size="10" fill="#111827">infra</text>
+  <rect x="356" y="458" width="62" height="18" rx="9" fill="#d8e8f9"/>
+  <text x="387" y="470.78" text-anchor="middle" font-size="10" fill="#111827">payments</text>
+  <text x="308" y="531.98" text-anchor="start" font-size="11" fill="#5b6474">Omar Haddad</text>
+  <text x="508" y="531.98" text-anchor="end" font-size="11" fill="#5b6474">Medium</text>
+  <rect x="544" y="108" width="248" height="448" rx="8" fill="#eceff3"/>
+  <text x="554" y="131.91" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">In review</text>
+  <text x="782" y="131.54" text-anchor="end" font-size="12" fill="#5b6474">2 / 2</text>
+  <g>
+    <title>Fail closed when the fraud check times out</title>
+    <rect x="554" y="146" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="568" y="192.64" text-anchor="start" font-size="12" fill="#111827">Fail closed when the</text>
+    <text x="568" y="208.84" text-anchor="start" font-size="12" fill="#111827">fraud check times out</text>
+  </g>
+  <rect x="559" y="151" width="3" height="88" rx="1.5" fill="#dc3c3d"/>
+  <rect x="568" y="156" width="62" height="18" rx="9" fill="#d8e8f9"/>
+  <text x="599" y="168.78" text-anchor="middle" font-size="10" fill="#111827">payments</text>
+  <text x="568" y="229.98" text-anchor="start" font-size="11" fill="#5b6474">Ana Ruiz</text>
+  <text x="768" y="229.98" text-anchor="end" font-size="11" fill="#5b6474">Urgent</text>
+  <g>
+    <title>Show a clear error when a card is declined</title>
+    <rect x="554" y="252" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="568" y="298.64" text-anchor="start" font-size="12" fill="#111827">Show a clear error when</text>
+    <text x="568" y="314.84" text-anchor="start" font-size="12" fill="#111827">a card is declined</text>
+  </g>
+  <rect x="568" y="262" width="38" height="18" rx="9" fill="#d1f2ec"/>
+  <text x="587" y="274.78" text-anchor="middle" font-size="10" fill="#111827">cart</text>
+  <rect x="610" y="262" width="26" height="18" rx="9" fill="#d1ead5"/>
+  <text x="623" y="274.78" text-anchor="middle" font-size="10" fill="#111827">ux</text>
+  <text x="568" y="335.98" text-anchor="start" font-size="11" fill="#5b6474">Chloé Martin</text>
+  <rect x="804" y="108" width="248" height="448" rx="8" fill="#eceff3"/>
+  <text x="814" y="131.91" text-anchor="start" font-size="13" font-weight="bold" fill="#111827">Done</text>
+  <text x="1042" y="131.54" text-anchor="end" font-size="12" fill="#5b6474">3</text>
+  <g>
+    <title>Upgrade the payments SDK to v5</title>
+    <rect x="814" y="146" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="828" y="192.64" text-anchor="start" font-size="12" fill="#111827">Upgrade the</text>
+    <text x="828" y="208.84" text-anchor="start" font-size="12" fill="#111827">payments SDK to v5</text>
+  </g>
+  <rect x="828" y="156" width="62" height="18" rx="9" fill="#d8e8f9"/>
+  <text x="859" y="168.78" text-anchor="middle" font-size="10" fill="#111827">payments</text>
+  <text x="828" y="229.98" text-anchor="start" font-size="11" fill="#5b6474">Kenji Sato</text>
+  <g>
+    <title>Dashboards for checkout error budget</title>
+    <rect x="814" y="252" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="828" y="298.64" text-anchor="start" font-size="12" fill="#111827">Dashboards for</text>
+    <text x="828" y="314.84" text-anchor="start" font-size="12" fill="#111827">checkout error budget</text>
+  </g>
+  <rect x="828" y="262" width="92" height="18" rx="9" fill="#fde6da"/>
+  <text x="874" y="274.78" text-anchor="middle" font-size="10" fill="#111827">observability</text>
+  <text x="828" y="335.98" text-anchor="start" font-size="11" fill="#5b6474">Lena Fischer</text>
+  <g>
+    <title>Move order emails to the queue</title>
+    <rect x="814" y="358" width="228" height="98" rx="6" fill="#ffffff"/>
+    <text x="828" y="404.64" text-anchor="start" font-size="12" fill="#111827">Move order emails</text>
+    <text x="828" y="420.84" text-anchor="start" font-size="12" fill="#111827">to the queue</text>
+  </g>
+  <rect x="828" y="368" width="44" height="18" rx="9" fill="#fce8f0"/>
+  <text x="850" y="380.78" text-anchor="middle" font-size="10" fill="#111827">infra</text>
+  <text x="828" y="441.98" text-anchor="start" font-size="11" fill="#5b6474">Omar Haddad</text>
+</svg>

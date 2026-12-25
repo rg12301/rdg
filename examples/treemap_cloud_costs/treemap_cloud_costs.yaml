@@ -1,0 +1,29 @@
+# Where a month's AWS bill goes: compute is half of it, and data transfer out costs
+# more than all of S3.
+diagram_type: treemap
+title: Monthly cloud spend by service
+description: AWS bill for November 2026, in thousands of US dollars.
+items:
+  - label: Compute
+    children:
+      - {label: EC2, value: 182}
+      - {label: EKS nodes, value: 96}
+      - {label: Lambda, value: 21}
+      - {label: Fargate, value: 18}
+  - label: Databases
+    children:
+      - {label: RDS Postgres, value: 74}
+      - {label: Redshift, value: 45}
+      - {label: DynamoDB, value: 31}
+      - {label: ElastiCache, value: 22}
+  - label: Network
+    children:
+      - {label: Data transfer out, value: 41}
+      - {label: NAT gateways, value: 16}
+      - {label: CloudFront, value: 12}
+      - {label: Load balancers, value: 8}
+  - label: Storage
+    children:
+      - {label: S3, value: 38}
+      - {label: EBS, value: 27}
+      - {label: Backups, value: 9}

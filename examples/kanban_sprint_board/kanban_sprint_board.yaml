@@ -1,0 +1,29 @@
+# A sprint board mid-sprint: In progress is over its limit of 3, so the team stops
+# starting and helps finish.
+diagram_type: kanban
+title: Sprint 42 · Checkout reliability
+description: Day 6 of 10. Work-in-progress limits per column; tags by area.
+columns:
+  - name: To do
+    cards:
+      - {label: Retry idempotent payment calls with backoff, tag: payments, priority: high}
+      - {label: Add p99 latency alert for the cart service, tag: [observability, cart], priority: medium}
+      - {label: Remove the legacy coupon endpoint, tag: cart, priority: low}
+      - {label: Write the runbook for a stuck payout, tag: docs}
+  - name: In progress
+    wip: 3
+    cards:
+      - {label: Deduplicate webhook events from the payment provider, tag: payments, assignee: Ana Ruiz, priority: urgent}
+      - {label: Cache tax rates per region, tag: cart, assignee: Kenji Sato, priority: medium}
+      - {label: Trace checkout end to end with OpenTelemetry, tag: observability, assignee: Lena Fischer, priority: high}
+      - {label: Load test the new order queue at 3x peak, tag: [infra, payments], assignee: Omar Haddad, priority: medium}
+  - name: In review
+    wip: 2
+    cards:
+      - {label: Fail closed when the fraud check times out, tag: payments, assignee: Ana Ruiz, priority: urgent}
+      - {label: Show a clear error when a card is declined, tag: [cart, ux], assignee: Chloé Martin}
+  - name: Done
+    cards:
+      - {label: Upgrade the payments SDK to v5, tag: payments, assignee: Kenji Sato}
+      - {label: Dashboards for checkout error budget, tag: observability, assignee: Lena Fischer}
+      - {label: Move order emails to the queue, tag: infra, assignee: Omar Haddad}

@@ -1,0 +1,10 @@
+diagram_type: funnel
+title: Self-serve signup funnel, November 2026
+description: Unique visitors who reached each step, counted once per account
+data:
+  Visited pricing page: 48200
+  Started signup: 9640
+  Verified email: 7130
+  Created a project: 4280
+  Invited a teammate: 1710
+  Upgraded to paid: 520

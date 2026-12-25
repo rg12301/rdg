@@ -1,0 +1,20 @@
+# A SaaS onboarding journey from the research team's interviews: where new admins
+# struggle, and who is with them at each step.
+diagram_type: journey
+title: New admin onboarding
+description: Median scores from 14 interviews, 1 (frustrating) to 5 (delightful).
+sections:
+  - name: Sign up
+    steps:
+      - {label: Find the pricing page, score: 4, actors: [Admin]}
+      - {label: Create the workspace, score: 5, actors: [Admin]}
+      - {label: Verify the email address, score: 2, actors: [Admin]}
+  - name: Set up
+    steps:
+      - {label: Connect single sign-on, score: 1, actors: [Admin, IT team]}
+      - {label: Import users from CSV, score: 2, actors: [Admin]}
+      - {label: Book an onboarding call, score: 3, actors: [Admin, Success manager]}
+  - name: First week
+    steps:
+      - {label: Invite the first team, score: 4, actors: [Admin, Success manager]}
+      - {label: See the usage dashboard, score: 5, actors: [Admin]}

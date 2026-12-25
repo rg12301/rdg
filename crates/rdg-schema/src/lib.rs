@@ -8,6 +8,8 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub mod chart;
+
 // ---------------------------------------------------------------------------
 // Top-level diagram payload
 // ---------------------------------------------------------------------------
@@ -649,7 +651,8 @@ impl DiagramPayload {
 
     /// Returns the JSON Schema (draft-07) specification for [`DiagramPayload`].
     pub fn json_schema() -> &'static str {
-        JSON_SCHEMA
+        static SCHEMA: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| chart::extend_json_schema(JSON_SCHEMA));
+        &SCHEMA
     }
 }
 
@@ -1852,9 +1855,9 @@ const JSON_SCHEMA: &str = r##"{
   "properties": {
     "diagram_type": {
       "type": "string",
-      "enum": ["auto", "architecture", "flowchart", "sequence", "erd", "class", "state", "graph"],
+      "enum": ["auto", "architecture", "flowchart", "sequence", "erd", "class", "state", "graph", "bar", "column", "line", "area", "pie", "donut", "mindmap", "gantt", "timeline", "sankey", "heatmap", "treemap", "scatter", "bubble", "quadrant", "tree", "orgchart", "gitgraph", "venn", "radar", "histogram", "waterfall", "funnel", "kanban", "journey"],
       "default": "auto",
-      "description": "Logical diagram category: architecture, flowchart, sequence, erd, class, state, graph"
+      "description": "Logical diagram category: architecture, flowchart, sequence, erd, class, state, graph; or a chart: bar (column), line, area, pie, donut, mindmap, gantt, timeline, sankey, heatmap, treemap, scatter (bubble), quadrant, tree (orgchart), gitgraph, venn, radar, histogram, waterfall, funnel, kanban, journey"
     },
     "title": {
       "type": "string",
