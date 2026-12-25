@@ -419,6 +419,56 @@ impl PartialOrd for Open {
     }
 }
 
+/// The open states of one search, popped in [`Open`]'s order. Most states a search opens
+/// are never reached (it ends at the goal's cost first), so only those of the lowest band
+/// of `f` are kept as a heap; the bands above are plain lists until their turn comes.
+/// Every state of a later band has a larger `f`, so the order is one heap's exactly (and
+/// no two entries are equal: a state is opened again only at a lower `g`).
+#[derive(Default)]
+struct OpenList {
+    band: BinaryHeap<Open>,
+    /// Which band is the heap; `later[k]` holds band `k` for every `k` above it.
+    at: usize,
+    later: Vec<Vec<Open>>,
+}
+
+impl OpenList {
+    /// Cost per band, and the last one (it takes every larger cost).
+    const WIDTH: f64 = 8.0;
+    const LAST: usize = 4095;
+
+    fn clear(&mut self) {
+        self.band.clear();
+        self.later.iter_mut().skip(self.at).for_each(Vec::clear);
+        self.at = 0;
+    }
+
+    fn push(&mut self, o: Open) {
+        let k = ((o.f / Self::WIDTH) as usize).min(Self::LAST);
+        if k <= self.at {
+            self.band.push(o);
+            return;
+        }
+        if k >= self.later.len() {
+            self.later.resize_with(k + 1, Vec::new);
+        }
+        self.later[k].push(o);
+    }
+
+    /// The next state; a band drops the entries that are no longer `live` when its turn
+    /// comes.
+    fn pop(&mut self, live: impl Fn(&Open) -> bool) -> Option<Open> {
+        while self.band.is_empty() {
+            if self.at + 1 >= self.later.len() {
+                return None;
+            }
+            self.at += 1;
+            self.band.extend(self.later[self.at].drain(..).filter(&live));
+        }
+        self.band.pop()
+    }
+}
+
 /// The best way found so far into one search state (grid point and heading).
 #[derive(Clone, Copy)]
 struct Visit {
@@ -432,19 +482,21 @@ struct Visit {
 struct Visits {
     states: Vec<Visit>,
     reached: Vec<u32>,
+    open: OpenList,
 }
 
 impl Visits {
     const UNSEEN: Visit = Visit { best: f64::INFINITY, parent: u32::MAX, origin: u16::MAX };
 
     fn new(grid: &Grid) -> Self {
-        Visits { states: vec![Self::UNSEEN; grid.xs.len() * grid.ys.len() * 4], reached: Vec::new() }
+        Visits { states: vec![Self::UNSEEN; grid.xs.len() * grid.ys.len() * 4], reached: Vec::new(), open: OpenList::default() }
     }
 
     fn reset(&mut self) {
         for s in self.reached.drain(..) {
             self.states[s as usize] = Self::UNSEEN;
         }
+        self.open.clear();
     }
 
     fn set(&mut self, s: usize, v: Visit) {
@@ -668,8 +720,6 @@ impl Router<'_> {
         }
         let (nx, ny) = (g.xs.len(), g.ys.len());
         visits.reset();
-        let mut heap = BinaryHeap::new();
-
         let goals: Vec<Pt> = dsts.iter().map(|p| g.pt(p.grid.0, p.grid.1)).collect();
         let h = |i: usize, j: usize| {
             let (x, y) = g.pt(i, j);
@@ -693,12 +743,12 @@ impl Router<'_> {
             let cost = p.cost + taken;
             if cost < visits.states[s].best {
                 visits.set(s, Visit { best: cost, parent: u32::MAX, origin: k as u16 });
-                heap.push(Open { f: cost + h(p.grid.0, p.grid.1), g: cost, state: s });
+                visits.open.push(Open { f: cost + h(p.grid.0, p.grid.1), g: cost, state: s });
             }
         }
 
         let mut done: Option<(f64, usize, usize)> = None; // (total, state, dst pin)
-        while let Some(Open { f, g: gc, state: s }) = heap.pop() {
+        while let Some(Open { f, g: gc, state: s }) = visits.open.pop(|o| o.g <= visits.states[o.state].best + 1e-9) {
             let Visit { best, origin, .. } = visits.states[s];
             if gc > best + 1e-9 {
                 continue;
@@ -759,7 +809,7 @@ impl Router<'_> {
                 let ng = gc + self.step_cost((i, j), (ni, nj), d, nd, c).total();
                 if ng < visits.states[ns].best - 1e-9 {
                     visits.set(ns, Visit { best: ng, parent: s as u32, origin });
-                    heap.push(Open { f: ng + h(ni, nj), g: ng, state: ns });
+                    visits.open.push(Open { f: ng + h(ni, nj), g: ng, state: ns });
                 }
             }
         }
@@ -2322,6 +2372,42 @@ fn remove_jogs(paths: &mut [(EdgeIndex, Vec<Pt>, Pin, Pin)], obstacles: &[Rect],
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_banded_open_list_pops_in_one_heaps_order() {
+        // A search's shape: each pop opens a few states, most further on, some at the
+        // popped cost or a rounding under it, many tied on `f`, some past the last band.
+        let (mut heap, mut open) = (BinaryHeap::new(), OpenList::default());
+        let mut seed = 7u64;
+        let mut random = |n: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % n
+        };
+        let mut state = 0;
+        for round in 0..2 {
+            let mut at = 300.0;
+            for _ in 0..3000 {
+                for _ in 0..random(4) {
+                    let f = at + [0.0, -1e-10, 0.5, 7.5, 60.0, 900.0, 40_000.0][random(7) as usize];
+                    let o = Open { f, g: random(50) as f64, state };
+                    state += 1;
+                    heap.push(o);
+                    open.push(o);
+                }
+                let (a, b) = (heap.pop(), open.pop(|_| true));
+                assert!(a == b, "{:?} against {:?}", a.map(|o| (o.f, o.g, o.state)), b.map(|o| (o.f, o.g, o.state)));
+                at = a.map_or(at, |o| o.f);
+            }
+            // The next search starts from an empty list, whatever the last one left.
+            assert!(round == 1 || !heap.is_empty());
+            heap.clear();
+            open.clear();
+            assert!(open.pop(|_| true).is_none());
+            open.clear();
+        }
+    }
     use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
 
     fn layout_of(nodes: &[(&str, f64, f64)], edges: &[(&str, &str)]) -> (CompiledGraph, LayoutResult) {
