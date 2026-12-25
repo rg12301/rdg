@@ -235,7 +235,18 @@ fn guard_w(guard: &str, t: &DesignTokens) -> f64 {
     t.text_width(&format!("[{guard}]"), t.edge_label_font_size, false)
 }
 
-/// A note's wrapped lines and box size.
+/// Side of a note's folded top-right corner (renderers draw it).
+const NOTE_FOLD: f64 = 8.0;
+
+impl SeqNote {
+    /// The folded corner's side: smaller on a note too low to hold it whole.
+    pub fn fold(&self) -> f64 {
+        NOTE_FOLD.min(self.h / 3.0)
+    }
+}
+
+/// A note's wrapped lines and box size. The fold has a column of its own right of the
+/// text's padding, so every line ends as far from it as it starts from the left edge.
 fn note_box(text: &str, kind: &str, t: &DesignTokens, m: &Metrics) -> (Vec<String>, f64, f64) {
     let mark = match kind {
         "info" => "ℹ ",
@@ -248,7 +259,7 @@ fn note_box(text: &str, kind: &str, t: &DesignTokens, m: &Metrics) -> (Vec<Strin
     if let Some(first) = lines.first_mut() {
         first.insert_str(0, mark);
     }
-    let w = t.widest(&lines, t.detail_font_size, false) + t.px(2.0);
+    let w = t.widest(&lines, t.detail_font_size, false) + t.px(2.0) + NOTE_FOLD;
     let h = lines.len() as f64 * m.note_lh + t.px(1.5);
     (lines, w.max(t.px(6.0)), h)
 }
@@ -1182,6 +1193,27 @@ mod tests {
         let a = &l.positions[&c.node_map["a"]];
         assert!(b.y > a.y + a.height);
         assert!((b.y + b.height / 2.0 - s.messages[0].y).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_notes_text_keeps_its_left_padding_from_the_fold() {
+        let (_, l) = layout(
+            "participants:\n  - {id: a, label: A}\n  - {id: b, label: B}\n  - {id: c, label: C}\n\
+             sequence:\n  - {from: a, to: b, label: call}\n  - {note: deduplicated for 5 min, over: b, kind: info}\n  - {note: \"held back until every one of the earlier retries is done\", over: [a, b]}\n  - {note: backoff doubles each time, right_of: b}\n  - {note: kept in the outbox, left_of: b}\n",
+        );
+        let s = l.sequence_info.unwrap();
+        let t = DesignTokens::default();
+        assert_eq!(s.notes.len(), 4);
+        for n in &s.notes {
+            let text_end = n.x + t.px(1.0) + t.widest(&n.lines, t.detail_font_size, false);
+            let gap = n.x + n.w - n.fold() - text_end;
+            assert!(gap >= t.px(1.0) - 1e-6, "{:?}: {gap} px from the fold", n.lines);
+        }
+        // The wider notes beside `b` still stop short of the lifelines either side.
+        let x = |i: usize| s.lifelines[i].x;
+        for n in &s.notes[2..] {
+            assert!(n.x > x(0) && n.x + n.w < x(2), "{:?}", n.lines);
+        }
     }
 
     #[test]

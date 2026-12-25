@@ -311,10 +311,10 @@
             <mxPoint x="0.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_note_0" value="Rate limit: 5 attempts&lt;br/&gt;/ 15 min per IP" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef9c3;strokeColor=#e2c55a;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#4a3f12;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
-          <mxGeometry x="682.0" y="338.4" width="148.0" height="39.0" as="geometry"/>
+        <mxCell id="seq_note_0" value="Rate limit: 5 attempts&lt;br/&gt;/ 15 min per IP" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef9c3;strokeColor=#e2c55a;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#4a3f12;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
+          <mxGeometry x="682.0" y="338.4" width="156.0" height="39.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_1" value="Silent refresh keeps&lt;br/&gt;the session alive" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef9c3;strokeColor=#e2c55a;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#4a3f12;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="seq_note_1" value="Silent refresh keeps&lt;br/&gt;the session alive" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef9c3;strokeColor=#e2c55a;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#4a3f12;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
           <mxGeometry x="304.0" y="1481.8" width="198.0" height="39.0" as="geometry"/>
         </mxCell>
         <mxCell id="user" value="User" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#94a3b8;strokeWidth=1.75;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=1;spacingTop=2;" vertex="1" parent="1">

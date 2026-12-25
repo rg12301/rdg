@@ -270,8 +270,16 @@ pub fn render_sequence_drawio(
     for (i, n) in seq.notes.iter().enumerate() {
         let (fill, stroke, text) = st.note.colours(&n.kind);
         let style = format!(
-            "shape=note;size=8;html=1;whiteSpace=wrap;fillColor={};strokeColor={};strokeWidth=1;fontFamily={};fontSize={};fontColor={};align=left;verticalAlign=middle;spacingLeft={};spacingRight=4;",
-            fill, stroke, f.family, f.node_detail_size, text, tokens.px(1.0) - 2.0
+            "shape=note;size={};html=1;whiteSpace=wrap;fillColor={};strokeColor={};strokeWidth=1;fontFamily={};fontSize={};fontColor={};align=left;verticalAlign=middle;spacingLeft={};spacingRight={};",
+            n.fold(),
+            fill,
+            stroke,
+            f.family,
+            f.node_detail_size,
+            text,
+            tokens.px(1.0) - 2.0,
+            // Two pixels under the padding, so a font a hair wider does not wrap again.
+            tokens.px(1.0) - 4.0 + n.fold()
         );
         let value = n.lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         write_vertex(&mut w, &format!("seq_note_{i}"), &value, &style, (n.x, n.y, n.w, n.h))?;

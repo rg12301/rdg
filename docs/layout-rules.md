@@ -9982,3 +9982,41 @@ unchanged in light.
 Tests: `no_line_runs_inside_a_hollow_head`, `interactive_a_hollow_head_can_be_pointed_at`,
 `a_leg_shorter_than_its_hollow_head_keeps_a_px_of_line` (rdg-render-svg). Example:
 `booking_domain_model`.
+
+## 426. A note's text keeps clear of its folded corner (2026-12-25)
+
+A sequence note has its top right corner folded over. The box was sized as the text plus
+8 px on each side, and the fold is 8 px wide, so it used up all of the right padding: the
+text started 8 px from the left edge and ended on the fold. In `webhook_retry_sequence`
+"backoff" touched the fold, and in `incident_response_sequence` "min" ran under it.
+
+The rule now: the fold has a column of its own. A note is as wide as its widest line, plus
+8 px on each side, plus the fold's width. The text ends as far from the fold as it starts
+from the left edge. The padding on the other sides is what it was.
+
+The room is kept for every line, not only for the first one, which is the only line beside
+the fold. The text then stands in one even block, and a note does not change its width
+because its longest line moved from the first row to the second.
+
+The lanes are spaced from the same note width, so they make room for the wider note: it
+stops as far from the next lifeline as before, and the page grows where it has to. Both
+backends take the fold's size from the layout. In draw.io the text box also stops before
+the fold (`spacingRight` 12 instead of 4), so text edited there wraps clear of it.
+
+Measured on the drawn letters of the 23 notes in the bundled examples, in all five themes:
+
+- Fifteen notes had no room to spare. Their gap to the fold was -1 to 2 px in the
+  monospaced themes and 0 to 4.5 px in classic. It is now 7 to 10 px, and 8 to 12.5 px
+  in classic. Each of these notes is 8 px wider.
+- Eight notes span several lifelines and had room to spare. They keep their size.
+- `checkout_sequence` and its interactive twin are 8 px wider (not in classic),
+  `incident_response_sequence` 16 px and `oauth_device_flow` 4 px. The other four pages
+  keep their size, and no page is taller.
+
+Limits: the text is measured, not drawn, so a mark such as "ℹ" from a fallback font that is
+wider than one letter can take a pixel of the gap. Notes do not look at group borders: in
+`oauth_device_flow` the wider "increase interval by 5s" now starts on its group's border.
+
+Tests: `a_notes_text_keeps_its_left_padding_from_the_fold` (rdg-layout),
+`a_notes_text_box_stops_before_its_fold` (rdg-render-drawio).
+Example: `webhook_retry_sequence`.

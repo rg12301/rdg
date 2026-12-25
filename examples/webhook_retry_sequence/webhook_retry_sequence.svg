@@ -99,12 +99,12 @@
   <text x="91.0" y="275.5" font-size="10" fill="#1e3a8a">ℹ transactional outbox: the</text>
   <text x="91.0" y="289.0" font-size="10" fill="#1e3a8a">event and the business</text>
   <text x="91.0" y="302.5" font-size="10" fill="#1e3a8a">write share a transaction</text>
-  <path d="M 594.0 758.9 H 776.0 L 784.0 766.9 V 784.4 H 594.0 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-  <path d="M 776.0 758.9 V 766.9 H 784.0" fill="none" stroke="#f59e0b" stroke-width="1"/>
-  <text x="602.0" y="775.0" font-size="10" fill="#78350f">⚠ retry with jittered backoff</text>
-  <path d="M 585.0 871.4 H 785.0 L 793.0 879.4 V 896.9 H 585.0 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
-  <path d="M 785.0 871.4 V 879.4 H 793.0" fill="none" stroke="#ef4444" stroke-width="1"/>
-  <text x="593.0" y="887.5" font-size="10" fill="#7f1d1d">✖ no retry on 4xx except 408/429</text>
+  <path d="M 590.0 758.9 H 780.0 L 788.0 766.9 V 784.4 H 590.0 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <path d="M 780.0 758.9 V 766.9 H 788.0" fill="none" stroke="#f59e0b" stroke-width="1"/>
+  <text x="598.0" y="775.0" font-size="10" fill="#78350f">⚠ retry with jittered backoff</text>
+  <path d="M 581.0 871.4 H 789.0 L 797.0 879.4 V 896.9 H 581.0 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+  <path d="M 789.0 871.4 V 879.4 H 797.0" fill="none" stroke="#ef4444" stroke-width="1"/>
+  <text x="589.0" y="887.5" font-size="10" fill="#7f1d1d">✖ no retry on 4xx except 408/429</text>
   <path d="M 476.0 1310.3 H 991.0 L 999.0 1318.3 V 1349.3 H 476.0 Z" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
   <path d="M 991.0 1310.3 V 1318.3 H 999.0" fill="none" stroke="#22c55e" stroke-width="1"/>
   <text x="484.0" y="1326.5" font-size="10" fill="#14532d">✔ replayed events carry the</text>

@@ -237,16 +237,16 @@
             <mxPoint x="-26.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_note_0" value="ℹ transactional outbox: the&lt;br/&gt;event and the business&lt;br/&gt;write share a transaction" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#3b82f6;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#1e3a8a;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="seq_note_0" value="ℹ transactional outbox: the&lt;br/&gt;event and the business&lt;br/&gt;write share a transaction" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#3b82f6;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#1e3a8a;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
           <mxGeometry x="83.0" y="259.4" width="238.0" height="52.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_1" value="⚠ retry with jittered backoff" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#f59e0b;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#78350f;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
-          <mxGeometry x="594.0" y="758.9" width="190.0" height="25.5" as="geometry"/>
+        <mxCell id="seq_note_1" value="⚠ retry with jittered backoff" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#f59e0b;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#78350f;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
+          <mxGeometry x="590.0" y="758.9" width="198.0" height="25.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_2" value="✖ no retry on 4xx except 408/429" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fee2e2;strokeColor=#ef4444;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7f1d1d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
-          <mxGeometry x="585.0" y="871.4" width="208.0" height="25.5" as="geometry"/>
+        <mxCell id="seq_note_2" value="✖ no retry on 4xx except 408/429" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fee2e2;strokeColor=#ef4444;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7f1d1d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
+          <mxGeometry x="581.0" y="871.4" width="216.0" height="25.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_3" value="✔ replayed events carry the&lt;br/&gt;original id for idempotency" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dcfce7;strokeColor=#22c55e;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#14532d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="seq_note_3" value="✔ replayed events carry the&lt;br/&gt;original id for idempotency" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dcfce7;strokeColor=#22c55e;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#14532d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
           <mxGeometry x="476.0" y="1310.3" width="523.0" height="39.0" as="geometry"/>
         </mxCell>
         <mxCell id="app" value="&lt;b&gt;Platform service&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#059669;fillOpacity=12;strokeColor=#059669;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingTop=4;spacingBottom=4;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">

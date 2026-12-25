@@ -135,6 +135,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     hollow triangle, a hollow diamond or the "zero" circle of a crow's foot, so an
     aggregation no longer looks like a composition. It shows in the class diagrams, the
     learning platform schema and every dashed error arrow, in all themes; docs section 425.
+  - *A note's text keeps clear of its folded corner*: the text of a sequence note used to
+    run right up to the fold, with 8 px of padding on the left and none on the right. A
+    note is now wider by the fold, so the text has the same padding on both sides, in SVG
+    and draw.io alike; docs section 426.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

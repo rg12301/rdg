@@ -254,13 +254,13 @@
             <mxPoint x="0.0" y="-10.8" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="seq_note_0" value="ℹ smoke tests hit green directly" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#3b82f6;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#1e3a8a;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="seq_note_0" value="ℹ smoke tests hit green directly" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#3b82f6;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#1e3a8a;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
           <mxGeometry x="439.0" y="572.0" width="761.0" height="25.5" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_1" value="✖ automatic rollback,&lt;br/&gt;no human in the loop" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fee2e2;strokeColor=#ef4444;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7f1d1d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
-          <mxGeometry x="384.0" y="949.0" width="142.0" height="39.0" as="geometry"/>
+        <mxCell id="seq_note_1" value="✖ automatic rollback,&lt;br/&gt;no human in the loop" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#fee2e2;strokeColor=#ef4444;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#7f1d1d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
+          <mxGeometry x="380.0" y="949.0" width="150.0" height="39.0" as="geometry"/>
         </mxCell>
-        <mxCell id="seq_note_2" value="✔ blue kept for 24h&lt;br/&gt;for instant rollback" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dcfce7;strokeColor=#22c55e;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#14532d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;" vertex="1" parent="1">
+        <mxCell id="seq_note_2" value="✔ blue kept for 24h&lt;br/&gt;for instant rollback" style="shape=note;size=8;html=1;whiteSpace=wrap;fillColor=#dcfce7;strokeColor=#22c55e;strokeWidth=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=10;fontColor=#14532d;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=12;" vertex="1" parent="1">
           <mxGeometry x="439.0" y="1358.0" width="290.0" height="39.0" as="geometry"/>
         </mxCell>
         <mxCell id="dev" value="Release engineer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#94a3b8;strokeWidth=1.75;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=1;spacingTop=2;" vertex="1" parent="1">

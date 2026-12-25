@@ -101,10 +101,10 @@
   <path d="M 439.0 572.0 H 1192.0 L 1200.0 580.0 V 597.5 H 439.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
   <path d="M 1192.0 572.0 V 580.0 H 1200.0" fill="none" stroke="#3b82f6" stroke-width="1"/>
   <text x="447.0" y="588.1" font-size="10" fill="#1e3a8a">ℹ smoke tests hit green directly</text>
-  <path d="M 384.0 949.0 H 518.0 L 526.0 957.0 V 988.0 H 384.0 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
-  <path d="M 518.0 949.0 V 957.0 H 526.0" fill="none" stroke="#ef4444" stroke-width="1"/>
-  <text x="392.0" y="965.1" font-size="10" fill="#7f1d1d">✖ automatic rollback,</text>
-  <text x="392.0" y="978.6" font-size="10" fill="#7f1d1d">no human in the loop</text>
+  <path d="M 380.0 949.0 H 522.0 L 530.0 957.0 V 988.0 H 380.0 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+  <path d="M 522.0 949.0 V 957.0 H 530.0" fill="none" stroke="#ef4444" stroke-width="1"/>
+  <text x="388.0" y="965.1" font-size="10" fill="#7f1d1d">✖ automatic rollback,</text>
+  <text x="388.0" y="978.6" font-size="10" fill="#7f1d1d">no human in the loop</text>
   <path d="M 439.0 1358.0 H 721.0 L 729.0 1366.0 V 1397.0 H 439.0 Z" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
   <path d="M 721.0 1358.0 V 1366.0 H 729.0" fill="none" stroke="#22c55e" stroke-width="1"/>
   <text x="447.0" y="1374.1" font-size="10" fill="#14532d">✔ blue kept for 24h</text>

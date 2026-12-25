@@ -1145,6 +1145,16 @@ mod tests {
     }
 
     #[test]
+    fn a_notes_text_box_stops_before_its_fold() {
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}]\n\
+            sequence: [{from: a, to: b, label: ask}, {note: deduplicated for 5 min, over: b}]\n";
+        let out = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let style = out.split("shape=note;").nth(1).and_then(|s| s.split('"').next()).expect("a note");
+        let num = |key: &str| style.split(';').find_map(|kv| kv.strip_prefix(key)).unwrap_or_else(|| panic!("no {key} in {style}")).parse::<f64>().unwrap();
+        assert!(num("spacingRight=") >= num("size=") + 4.0, "{style}");
+    }
+
+    #[test]
     fn flow_marks_exactly_the_dashed_messages_of_a_sequence_diagram() {
         // An async message is solid in a sequence diagram (docs section 87), so a dashed
         // `auth` message stands beside it: two of the four messages are dashed.

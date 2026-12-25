@@ -348,7 +348,7 @@ pub fn render_sequence_svg(
             open(&mut w, "g", &attrs)?;
         }
         let (fill, stroke, text) = st.note.colours(&n.kind);
-        let fold = 8.0_f64.min(n.h / 3.0);
+        let fold = n.fold();
         el(
             &mut w,
             "path",
