@@ -28,6 +28,26 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **Unreleased — the CLI for agents**:
+  - *Help that covers every kind*: `rdg --help` is a map of 8 KB (it was 14 KB): the
+    workflow, all 6 diagram kinds and 22 chart kinds, one small diagram, the canonical keys,
+    node types and edge styles, and which page has what. `rdg --guide` lists 39 pages, one
+    per kind and per feature, each with a minimal example that passes `--check` and renders
+    clean; `rdg --guide gant` answers "did you mean `gantt`?".
+  - *An example of any kind*: `rdg --example gantt` (or `sequence`, `donut`, `layout`,
+    `interactive`, ...) prints that page's YAML to start from; `rdg --example` alone is
+    still the long template.
+  - *Errors that say what to write*: a key in the wrong place says where it belongs
+    ("`rank` is a key of a node or of a group, not of the top level"), an unquoted comma
+    inside `{…}` is named as such, a misspelt `diagram_type` gets the nearest kind, and an
+    unknown key lists that part's own keys. New warnings: an unknown `direction`, an empty
+    document, a category written as a node `type`, a preset name written as `edge_style`.
+    `auth` is no longer reported as an unknown edge style.
+  - *The JSON report names the kind*: `"diagram_type"` says what rdg read the YAML as
+    (`flowchart`, `erd`, `gantt`, ...), so a diagram read as the wrong kind shows before
+    it is drawn. `rdg --guide output` documents every key of the report.
+  - Tests keep it so: every `diagram_type` and every schema key must be on a page, and
+    every example must validate and render. No drawing changes.
 - **v1.10.0 — fixes**:
   - *A sequence's header rule clears its legend*: in a sequence diagram with a title and no
     description, the legend's swatches touched the thin line under the header. The header
@@ -1600,9 +1620,11 @@ rdg [OPTIONS] [INPUT]
   -o, --output <FILE>        Output; extension picks the format (.drawio | .svg) [default: output.drawio]
       --check                Validate only: list every error/warning, write nothing
       --format <text|json>   Diagnostics as text on stderr, or one JSON object on stdout
-      --guide <TOPIC>        schema | nodes | edges | groups | styles | theming | sequence | typography | layout | output | all
+      --guide [TOPIC]        A kind (flowchart, sequence, gantt, ...), a feature (schema, nodes, edges, groups,
+                             styles, theming, typography, layout, interactive, output, rules) or all; no topic lists them
       --list-icons           Every icon key for icon:/language:/db_type:
-      --example / --schema   Commented YAML template / JSON Schema
+      --example [KIND]       A minimal valid YAML of a kind or feature; no name: a long commented template
+      --schema               JSON Schema of the YAML format
   -l, --layout <LAYOUT>      auto | sugiyama | force | fcose [default: auto]
   -t, --theme <NAME|FILE>    light | dark | mono-light | mono-dark | classic, or a theme YAML
       --list-themes          Built-in themes, one per line
@@ -1660,16 +1682,18 @@ cat llm_output.yaml | rdg -o diagram.drawio && open diagram.drawio
 
 ## For LLM Agents
 
-`rdg --help` is written for agents: one screen with the workflow, a minimal YAML
-example, every node/edge/top-level field, node types and edge styles, and exit codes.
-`rdg --guide <topic>` has the detail. Mistakes fail loudly instead of rendering
-something wrong: an unknown key, a typo'd node id or an undefined preset is an error
-naming its YAML path and the closest valid name, and `--format json` makes that
-machine-readable:
+`rdg --help` is written for agents: the workflow, every diagram and chart kind, a
+minimal YAML example, the canonical keys, node types and edge styles, and which
+`--guide` page has what. `rdg --guide <kind>` is one short page per kind (and per
+feature: `schema`, `nodes`, `edges`, `groups`, `styles`, `theming`, `layout`,
+`interactive`, `output`), with a minimal example that `rdg --example <kind>` prints on
+its own. Mistakes fail loudly instead of rendering something wrong: an unknown key, a
+typo'd node id or an undefined preset is an error naming its YAML path and the key,
+id or value to write, and `--format json` makes that machine-readable:
 
 ```
 $ rdg --check --format json -i diagram.yaml
-{"ok":false,"output":null,"layout":null,
+{"ok":false,"diagram_type":"architecture","output":null,"layout":null,
  "errors":[{"path":"edges[3].to","message":"unknown node id `auth_svc`","hint":"did you mean `auth_api`?"}],
  "warnings":[{"path":"nodes[1].type","message":"unknown node type `servce` renders as a plain card","hint":"did you mean `service`?"}],
  "anomalies":[]}
@@ -1690,9 +1714,9 @@ ERD, pipeline and deployment diagrams, ending in a self-check list.
 **Recommended system prompt addition:**
 
 ```
-You have access to the `rdg` CLI. To draw an architecture or flow diagram, read
-`rdg --help` once and `rdg --guide rules` for the diagram type, write the diagram as
-rdg YAML, then run
+You have access to the `rdg` CLI. To draw a diagram or chart, read `rdg --help` once
+and `rdg --guide <kind>` for the kind you need, write it as rdg YAML (start from
+`rdg --example <kind>`), then run
   rdg --check --format json -i diagram.yaml     # fix every error and warning it lists
   rdg -i diagram.yaml -o diagram.svg            # or .drawio for editing
 Never compute coordinates or write draw.io XML/SVG yourself.
