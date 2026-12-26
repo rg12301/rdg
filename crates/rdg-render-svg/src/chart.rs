@@ -1017,15 +1017,52 @@ mod tests {
             "d.row?e.row==d.row||e.col==d.col:",
             // A place must clear that as well as the mark; the corners are the places that
             // clear a row and a column at once.
-            "if(!hides(p[0],p[1],W,H,by,1))at=p",
-            "[R,u],[L,u],[R,v],[L,v]]",
+            "s.c=x==m||x==e?1e7:",
+            "r(x)?1e4:1",
+            "go(R,u);go(L,u);go(R,v);go(L,v)",
             // By the cell, not by the pointer in it.
-            "m.dataset.row?frame(m):[p.x,p.y,p.x,p.y]",
+            "m.dataset.row?0:[p.x,p.y,p.x,p.y]",
         ] {
             assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
         }
         // Every chart with panels places them so; a chart with a guide has none.
-        assert!(readout_svg(BARS).contains("by=beside(m)") && !readout_svg(GAPS).contains("beside"));
+        assert!(readout_svg(BARS).contains("r=beside(m)") && !readout_svg(GAPS).contains("beside"));
+    }
+
+    #[test]
+    fn a_panel_slides_along_its_mark_to_a_place_that_covers_nothing() {
+        let svg = readout_svg(BARS);
+        for part in [
+            // Between the places above, beside and at the corners it tries those along each side.
+            "if(x+k>L&&x+k<R){go(x+k,u);go(x+k,v)}if(y+k>u&&y+k<v){go(R,y+k);go(L,y+k)}",
+            // With no clear place, the least share covered, near before far; past 36 px only a clear
+            // one, or one that spares what the mark is read against.
+            "n=D>36?o[2]>1e3?40:1e-9:.8*o[2],c;if(D<=(o[2]>1?60:36)&&(c=D*covers(X,Y,W,H,n/D))<n)o=[X,Y,c]",
+            // The place round the mark is found once, and keyboard focus uses the same search.
+            "home=home||round(f)",
+            "mark(m,0,m)",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
+    }
+
+    #[test]
+    fn a_panel_hides_no_other_mark_and_no_label_of_the_chart() {
+        let svg = readout_svg(BARS);
+        for part in [
+            // Every text that is no mark's own: ticks, categories, titles, the legend.
+            "X=A('text').filter(s=>!s.closest('.rdg-mark,.rdg-label'))",
+            "X.forEach(s=>add(s))",
+            // Every named mark and label, but not a label's leader line.
+            "M.forEach(x=>{var e=x.dataset,k=x.matches('.rdg-mark');if(!k||e.name||e.value||e.row)",
+            "if(k||s.localName!='line'&&s.getAttribute('fill')!='none')add(s,x)",
+            // The mark's own label says what the panel says, so it is next to free.
+            "x.dataset.datum==m.dataset.datum&&x.matches('.rdg-label')?.01:",
+            // They are found once a chart, not once a mark.
+            "if(!S||o!=z){clears();B=0}",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
     }
 
     #[test]

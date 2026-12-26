@@ -260,6 +260,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     distance from that box. The border now moves in until the drawn tiles and captions stand
     as far from the left side as from the right, where nothing needs the room. It shows in
     `observability_platform`, `ml_training_pipeline` and `data_mesh_domains`; docs section 456.
+  - *A value panel covers nothing where there is room*: the panel of an interactive chart now
+    looks along each side of its mark for the nearest place that hides no other mark and no
+    label. With no room near, it stands over its own mark's label, which it repeats, or hides
+    the least it can; docs section 457.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

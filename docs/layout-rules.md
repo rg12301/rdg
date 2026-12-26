@@ -11157,3 +11157,64 @@ VPC: a straight arrow feeds it from above. So does `k8s_deployment`'s data names
 
 Tests: `a_groups_sides_are_even_to_the_tile_that_shows_not_to_the_box_it_stands_in`
 (rdg-render-core). Example: `observability_platform`.
+
+## 457. A value panel covers nothing where there is room (2026-12-26)
+
+Section 452 made a value panel leave clear what its mark is read against. Two holes were left.
+The search tried eight places only, so a wide panel by a small dot often found all eight taken
+while a place a little to one side was free. And it saw only the mark's neighbours: a panel
+could hide the label of an event, a tick or a tile that was no neighbour.
+
+Now a panel counts everything a reader could lose: every named mark, and every text of the
+chart (labels, ticks, categories, legend, title). Lines that lead to a label, grids, axes and
+the fill of an area are not counted. The search goes ring by ring, 12 to 60 px out. On each
+ring it tries above, right, left, below and the corners, then slides along the ring's four
+sides, 4 px a step. The nearest place that covers nothing is taken.
+
+With no such place within 36 px, these rules choose:
+
+- *The mark itself* is never covered.
+- *What the mark is read against* (section 452) is covered only if every place near does so.
+- *Its own label* is next to free, as the panel repeats it. So a dot on a timeline has its panel
+  over its own label, close by, and not in an empty spot far off.
+- *Any other mark or text* counts by the share of it that is hidden, times the distance. A
+  corner of a big tile is cheaper than a whole number. A slide must save a fifth to be worth it.
+- *From 36 to 60 px* a place is taken only if it covers nothing and the near one costs more
+  than the mark's own label or a sliver, or if it spares what the mark is read against and hides
+  little else. Past 36 px a panel begins to read as another mark's; past 60 px it does.
+
+A mark under 24 px has its panel by the mark, not by the pointer, so it stands still. A
+heatmap's cell and keyboard focus did this already; all use the one search. A line or area chart
+keeps its panel beside the guide line (section 308).
+
+Measured in a browser over the 533 named marks of the 33 bundled charts with such panels, both
+versions by the same count (any overlap at all; section 452 counted more coarsely):
+
+| panels that cover | natural, before | after | 400 px wide, before | after |
+|---|---|---|---|---|
+| a cell of the lit row or column | 0 | 0 | 4 | 3 |
+| another mark it is read against | 12 | 7 | 41 | 38 |
+| any other mark | 302 | 231 | 369 | 285 |
+| a label of another mark, a tick or other text | 175 | 54 | 276 | 153 |
+| the mark's own label | 0 | 21 | 0 | 21 |
+| the mark itself | 1 | 0 | 2 | 0 |
+| the canvas's edge | 0 | 0 | 0 | 0 |
+| nothing at all | 131 | 268 | 53 | 166 |
+
+Keyboard focus (514 marks), in the same order: 0 to 0, 15 to 7, 293 to 230, 203 to 56, 0 to 21,
+0 to 0, 0 to 0, and nothing at all 105 to 248; at 400 px 4 to 3, 46 to 39, 354 to 286, 268 to
+142, 0 to 19, 0 to 0, 0 to 0, 49 to 155.
+
+A move of the pointer within a mark costs 0.03 ms (median, 0.17 before), 2.0 ms at worst (4.9
+before). The first move onto a mark costs 0.4 ms (0.5 before), 7.4 ms at worst (5.2 before):
+the first one on a chart also finds what there is to cover. The script grows by 1,235 bytes.
+
+Limits: tiles, flows and heatmap cells fill their charts, so most panels there must stand on some
+mark. `treemap_cloud_costs`' Lambda tile keeps its panel over the empty foot of the tile above.
+Three tiles of `treemap_repo_size`, one flow of `sankey_cloud_cost_allocation` and one dot of
+`journey_onboarding` (by 8 px²) now touch a neighbour that a panel further off used to clear.
+
+Tests: `a_panel_hides_no_other_mark_and_no_label_of_the_chart`,
+`a_panel_slides_along_its_mark_to_a_place_that_covers_nothing`,
+`a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
+Example: `radar_database_evaluation`, `timeline_incident_vertical`, `timeline_rdg_history`.
