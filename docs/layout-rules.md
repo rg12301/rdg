@@ -259,7 +259,10 @@ up and read as members. Status ❌ (ride-hailing "Core platform services" left h
 
 **L9 A levelling hint cannot contradict the flow.** A `same_rank` list (written, or
 made by a fan arrow for its listed nodes) whose members feed one another by a chain
-of arrows is ignored, and `--check` says which pair. Before, the levelling chased
+of arrows is ignored, and `--check` says which pair. Only an arrow that pushes its
+target down is a link of such a chain: a `constraint: false` arrow between two members
+contradicts nothing, and the list holds in every layout (the plain layered layout once
+dropped it, and `--check` warned, while the container layout kept it). Before, the levelling chased
 itself: the fed member rose to the feeder's rank, the edge pushed it down again, and
 so on to the iteration cap, which put a user's data layer in a group of twenty-one
 layers, nineteen of them empty, 700 px below everything else (the fan arrow
