@@ -72,6 +72,14 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
     }
     let node_ids: Vec<&str> = payload.nodes.iter().map(|n| n.id.as_str()).collect();
     let node_set: HashSet<&str> = node_ids.iter().copied().collect();
+    if payload.nodes.is_empty() {
+        push(Level::Warning, "nodes".into(), "no nodes: there is nothing to draw".into(), Some("add `nodes:` (a diagram) or a chart's `diagram_type:`; `rdg --example` shows both".into()));
+    }
+    // Any other word is drawn top to bottom, so a typo must not pass in silence.
+    const DIRECTIONS: [&str; 10] = ["tb", "td", "top_to_bottom", "vertical", "v", "lr", "left_to_right", "horizontal", "h", ""];
+    if let Some(d) = payload.direction.as_deref().filter(|d| !DIRECTIONS.contains(&d.trim().to_ascii_lowercase().as_str())) {
+        push(Level::Warning, "direction".into(), format!("unknown direction `{d}` is drawn top to bottom"), Some("use `tb` or `lr`".into()));
+    }
 
     // --- scale ---------------------------------------------------------------
     // Above about 25 nodes or 1.5 edges per node the arrows get long and tangled
@@ -186,7 +194,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
                 Level::Warning,
                 format!("same_rank[{i}]"),
                 format!("`{a}` leads to `{b}` by a chain of arrows, so they cannot share a rank; the list is ignored"),
-                Some("level only nodes that do not feed one another".into()),
+                Some("level only nodes no arrow path joins (a `constraint: false` arrow counts too). To stand two joined nodes side by side, drop the list and set `constraint: false` on the arrow between them".into()),
             );
         }
         for (j, id) in set.iter().enumerate() {
@@ -349,18 +357,6 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
         }
         if let Some(problem) = raw.step.as_deref().and_then(rdg_schema::step_label_problem) {
             push(Level::Error, format!("edges[{i}].step"), problem.into(), None);
-        }
-        let e = payload.effective_edge(raw);
-        if let Some(style) = e.edge_style.as_deref() {
-            let s = style.to_ascii_lowercase();
-            if !rdg_render_core::style::EDGE_STYLES.contains(&s.as_str()) {
-                push(
-                    Level::Warning,
-                    format!("edges[{i}].edge_style"),
-                    format!("unknown edge_style `{style}` renders as `flow`"),
-                    did_you_mean(&s, rdg_render_core::style::EDGE_STYLES.iter().copied()),
-                );
-            }
         }
     }
 
@@ -646,9 +642,29 @@ pub fn validate_against_theme(payload: &DiagramPayload, theme: &rdg_render_core:
                 level: Level::Warning,
                 path: format!("nodes[{i}].type"),
                 message: format!("unknown node type `{}` renders as a plain card", n.node_type),
-                hint: did_you_mean(&ty, known.iter().copied()).or_else(|| Some("see `rdg --help` NODE TYPES".into())),
+                hint: if theme.categories.contains_key(&ty) {
+                    Some(format!("`{ty}` is a category: write `category: {ty}`, and a `type` that says what the node is"))
+                } else {
+                    did_you_mean(&ty, known.iter().copied()).or_else(|| Some("types: client, service, database, queue, gateway, external, … (`rdg --guide nodes`); or set `category:` for the colour".into()))
+                },
             });
         }
+    }
+    // Edge styles: the renderers' own, plus any the theme defines (`auth`).
+    for (i, raw) in payload.edges.iter().enumerate() {
+        let e = payload.effective_edge(raw);
+        let Some(style) = e.edge_style.as_deref() else { continue };
+        let s = style.to_ascii_lowercase();
+        if rdg_render_core::style::EDGE_STYLES.contains(&s.as_str()) || theme.edge_styles.contains_key(&s) {
+            continue;
+        }
+        let hint = if payload.edge_styles.contains_key(style) {
+            format!("`{style}` is an `edge_styles` preset: write `class: {style}`")
+        } else {
+            did_you_mean(&s, rdg_render_core::style::EDGE_STYLES.iter().copied().chain(theme.edge_styles.keys().map(String::as_str)))
+                .unwrap_or_else(|| "styles: flow, async, data, stream, auth, error, reply, bidirectional, … (`rdg --guide edges`); `line_style: dashed` only changes the line".into())
+        };
+        out.push(Diagnostic { level: Level::Warning, path: format!("edges[{i}].edge_style"), message: format!("unknown edge_style `{style}` renders as `flow`"), hint: Some(hint) });
     }
     // Colour means category: a hand-picked colour breaks that code (and the legend).
     if theme.custom_colors {
@@ -1018,5 +1034,26 @@ mod tests {
         assert!(d.iter().any(|m| m.starts_with("error: groups[2].parent")), "{d:#?}");
         assert!(d.iter().any(|m| m.starts_with("error: edges[0].step")), "{d:#?}");
         assert!(d.iter().any(|m| m.starts_with("warning: nodes[0].label") && m.contains("ignored")), "{d:#?}");
+    }
+
+    #[test]
+    fn a_hint_names_the_key_or_value_to_write() {
+        let d = diags(
+            "direction: rl\nedge_styles: {event: {edge_style: async}}\nsame_rank: [[a, b]]\n\
+             nodes:\n  - {id: a, title: A, type: security}\n  - {id: b, title: B, type: widget}\n\
+             edges:\n  - {from: a, to: b, edge_style: event, constraint: false}\n  - {from: a, to: b, edge_style: auth}\n  - {from: a, to: b, edge_style: dashed}\n",
+        );
+        let has = |path: &str, hint: &str| d.iter().any(|m| m.starts_with(&format!("warning: {path}: ")) && m.contains(hint));
+        assert!(has("direction", "use `tb` or `lr`"), "{d:#?}");
+        assert!(has("nodes[0].type", "write `category: security`"), "{d:#?}");
+        assert!(has("nodes[1].type", "`rdg --guide nodes`"), "{d:#?}");
+        assert!(has("edges[0].edge_style", "write `class: event`"), "{d:#?}");
+        assert!(has("edges[2].edge_style", "`line_style: dashed` only changes the line"), "{d:#?}");
+        assert!(has("same_rank[0]", "set `constraint: false` on the arrow between them"), "{d:#?}");
+        // `auth` is the theme's own style.
+        assert!(!d.iter().any(|m| m.contains("edges[1]")), "{d:#?}");
+        assert_eq!(d.len(), 6, "{d:#?}");
+        let d = diags("title: Empty\n");
+        assert!(d.len() == 1 && d[0].starts_with("warning: nodes: no nodes"), "{d:#?}");
     }
 }
