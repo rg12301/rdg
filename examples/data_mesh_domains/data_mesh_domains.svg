@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="849" height="1450" viewBox="0 0 849 1450" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="840" height="1450" viewBox="0 0 840 1450" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#7c3aed" stroke="#7c3aed" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-arrow-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
@@ -11,7 +11,7 @@
   <text x="486.0" y="317.9" font-size="11" font-weight="bold" fill="#525f73">Supply domain</text>
   <rect x="24.0" y="797.0" width="328.0" height="273.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="36.0" y="816.9" font-size="11" font-weight="bold" fill="#525f73">Finance domain</text>
-  <rect x="457.0" y="662.0" width="368.0" height="624.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="457.0" y="662.0" width="359.0" height="624.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="469.0" y="681.9" font-size="11" font-weight="bold" fill="#525f73">Platform</text>
   <rect x="489.0" y="846.0" width="157.0" height="408.0" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
   <text x="501.0" y="865.9" font-size="11" font-weight="bold" fill="#525f73">Lakehouse</text>
@@ -102,5 +102,5 @@
   <text x="518.0" y="124.1" font-size="10" fill="#5b6474">Data read/write</text>
   <line x1="628.0" y1="120.6" x2="650.0" y2="120.6" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="2 3"/>
   <text x="658.0" y="124.1" font-size="10" fill="#5b6474">Dotted line</text>
-  <line x1="24.0" y1="144.0" x2="825.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
+  <line x1="24.0" y1="144.0" x2="816.0" y2="144.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

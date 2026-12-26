@@ -255,6 +255,11 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     ring now have the same 2 px gap to their lines as an ordinary commit's dot, at the
     corners too. It shows in both git graph examples, in every theme and in draw.io; docs
     section 455.
+  - *A group's sides are even to what shows of its members*: a tile or a logo with a short
+    caption stands in a wider box that no reader sees, and the group's border kept its
+    distance from that box. The border now moves in until the drawn tiles and captions stand
+    as far from the left side as from the right, where nothing needs the room. It shows in
+    `observability_platform`, `ml_training_pipeline` and `data_mesh_domains`; docs section 456.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

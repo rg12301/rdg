@@ -11118,3 +11118,42 @@ Select both to move both.
 
 Tests: `every_line_ends_as_far_from_every_mark_shape` (rdg-chart).
 Example: `gitgraph_hotfix_vertical`.
+
+## 456. A group's sides are even to what shows of its members (2026-12-26)
+
+In `observability_platform` the Collection group stood 54 px left of its first tile's caption
+and 40 px right of its last one's, with nothing but an arrow passing through. Section 448 had
+called it even: a logo or a tile stands in a box wider than its caption (a short name, or
+room for many arrows), and the sides were taken to that box, which no reader sees.
+
+The rule of section 448 now runs twice on each group. First to the members' boxes, as before.
+Then, where the sides still differ by more than 8 px, to what is drawn: the mark and its
+caption for a logo, a tile or a flowchart marker; the box for a card; the border for a nested
+group. The second run has the same guards as the first: no arrow, label or title loses its
+room, no count of the review rises, no node or arrow moves. The border never passes into a
+member's box, though that box does not show.
+
+Three groups are centred by it, in light and in mono-light: `observability_platform`'s
+Collection (54 and 40 px to 40 and 40), `ml_training_pipeline`'s Model registry (42 and 32 to
+32 and 32) and `data_mesh_domains`' Platform (32 and 41 to 32 and 32; the canvas is 9 px
+narrower). Groups uneven by more than 8 px, of 172: light 40 to 37, mono-light 40 to 37,
+classic 4 and 4; summed, 1,215 to 1,182 px, 1,216 to 1,183, 97 and 97. Crossings, bends,
+length, close pairs and border hugs are the same in all three.
+
+Limits, the 37 left in light by what holds the border:
+
+- 16, the title: moved in by even 8 px, it would come within a caption's air of an arrow
+  from above (one of them, `signalling`, also has a label there).
+- 9, an arrow's leg runs down the wider side (`custom_style`'s SQL arrow).
+- 1, a label stands in it (`lakehouse_pipeline`'s lake).
+- 7, a nested group alone in its row: evened, its own box would stand as far, or nearly as
+  far, off the middle of the group round it (`deep_nesting`'s four subnets).
+- 2, the border is one line with a sibling's over or under it (`ride_hailing_platform`'s
+  core with its data stores, 26 px), which section 448 keeps.
+- 2, the sides differ by 8 px and a fraction, too little to move.
+
+`multi_region_aws`' public subnet is one of the 16, and stays 16 px off the middle of its
+VPC: a straight arrow feeds it from above. So does `k8s_deployment`'s data namespace, 92 px.
+
+Tests: `a_groups_sides_are_even_to_the_tile_that_shows_not_to_the_box_it_stands_in`
+(rdg-render-core). Example: `observability_platform`.

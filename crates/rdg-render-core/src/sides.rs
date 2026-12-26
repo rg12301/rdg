@@ -4,7 +4,8 @@
 //! The room left of a group's content was measured before the arrows were final: past the
 //! end of the title for an arrow from above, or for a lane that a later pass moved. Inner
 //! groups first, the border on the wider side moves in, as far as evens the two sides and
-//! as its title, the arrows and the labels leave room; nothing else moves. Then a nested
+//! as its title, the arrows and the labels leave room; nothing else moves. The sides are
+//! taken to the members' boxes, then to what shows of them (section 456). Then a nested
 //! group that stands alone in its row slides to the middle of the group round it, when its
 //! arrows only get longer or shorter by that. `RDG_DEBUG_GROUPS=1` prints the steps.
 
@@ -23,18 +24,30 @@ pub fn even_sides(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &m
         return;
     }
     for g in compiled.group_tree.outer_first().into_iter().rev() {
-        even_borders(compiled, layout, plans, g, config);
+        // The boxes first, then what shows of them where that still leaves the sides uneven.
+        even_borders(compiled, layout, plans, g, None, config);
+        even_borders(compiled, layout, plans, g, Some(&config.tokens), config);
         centre_lone_children(compiled, layout, plans, g, config);
     }
 }
 
-/// The room between the borders of `g` and its content, left and right.
-fn room(compiled: &CompiledGraph, layout: &LayoutResult, rects: &[Option<Rect>], g: usize) -> Option<(f64, f64)> {
+/// The room between the borders of `g` and its content, left and right. With `ink`, to what
+/// a node draws: a logo or a tile with a short caption stands in a box wider than both.
+fn room(compiled: &CompiledGraph, layout: &LayoutResult, rects: &[Option<Rect>], g: usize, ink: Option<&DesignTokens>) -> Option<(f64, f64)> {
     let (x, _, w, _) = rects[g]?;
-    let nodes = compiled.group_nodes[g].iter().filter_map(|n| layout.positions.get(n)).map(|nl| (nl.x, nl.x + nl.width));
+    let nodes = compiled.group_nodes[g].iter().filter_map(|n| {
+        let (nd, nl) = (&compiled.graph[*n], layout.positions.get(n)?);
+        let drawn = ink.and_then(|t| {
+            let (mark, w) = crate::style::drawn_mark(nd, nl, t).map(|m| (m.0, m.2))?;
+            let (text, tw) = crate::annotate::caption_rect(nd, nl, t).map_or((mark, w), |c| (c.0, c.2));
+            Some((mark.min(text), (mark + w).max(text + tw)))
+        });
+        drawn.or(Some((nl.x, nl.x + nl.width)))
+    });
     let inner = compiled.group_tree.children(g).filter_map(|c| rects[c]).map(|r| (r.0, r.0 + r.2));
     let (lo, hi) = nodes.chain(inner).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))?;
-    Some((lo - x, x + w - hi))
+    // A text's width is not whole pixels, a border's place is.
+    Some(((lo - x).round(), (x + w - hi).round()))
 }
 
 /// Whether `g` has its row of the group round it to itself: no other member beside it.
@@ -46,19 +59,19 @@ fn alone_in_row(compiled: &CompiledGraph, layout: &LayoutResult, rects: &[Option
 
 /// How far `g`, alone in its row and with its wider side in by `by` (the left when over 0),
 /// would stand off the middle of the content of the group round it; 0 when not alone.
-fn lone_off(compiled: &CompiledGraph, layout: &LayoutResult, rects: &[Option<Rect>], g: usize, by: f64) -> f64 {
+fn lone_off(compiled: &CompiledGraph, layout: &LayoutResult, rects: &[Option<Rect>], g: usize, by: f64, ink: Option<&DesignTokens>) -> f64 {
     let (Some(p), Some(r), true) = (compiled.group_tree.parent[g], rects[g], alone_in_row(compiled, layout, rects, g)) else { return 0.0 };
     let mut rects = rects.to_vec();
     rects[g] = Some((r.0 + by.max(0.0), r.1, r.2 - by.abs(), r.3));
-    let (Some((left, right)), Some(o), Some(g)) = (room(compiled, layout, &rects, p), rects[p], rects[g]) else { return 0.0 };
+    let (Some((left, right)), Some(o), Some(g)) = (room(compiled, layout, &rects, p, ink), rects[p], rects[g]) else { return 0.0 };
     ((g.0 + g.2 / 2.0) - (o.0 + left + o.0 + o.2 - right) / 2.0).abs()
 }
 
 /// Moves the border on the wider side of `g` in.
-fn even_borders(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &Plans, g: usize, config: &LayoutConfig) {
+fn even_borders(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &Plans, g: usize, ink: Option<&DesignTokens>, config: &LayoutConfig) {
     let tokens = &config.tokens;
     let rects = groups::group_rects(compiled, layout, tokens);
-    let (Some((left, right)), Some(r)) = (room(compiled, layout, &rects, g), rects[g]) else { return };
+    let (Some((left, right)), Some(r)) = (room(compiled, layout, &rects, g, ink), rects[g]) else { return };
     let min_w = groups::group_min_width(&compiled.groups[g], tokens, layout.group_title_wrapped.contains(&g));
     // Siblings one over the other whose borders are one line keep it.
     let line = |r: Rect| if left > right { r.0 } else { r.0 + r.2 };
@@ -69,8 +82,10 @@ fn even_borders(compiled: &CompiledGraph, layout: &mut LayoutResult, plans: &Pla
         return;
     }
     // How far off a middle the content of `g` and, alone in its row, `g` itself stand.
-    let off = |by: f64| ((left - right).abs() - by) / 2.0 + lone_off(compiled, layout, &rects, g, by * (left - right).signum());
-    let mut by = (left - right).abs().min(r.2 - min_w).floor();
+    let off = |by: f64| ((left - right).abs() - by) / 2.0 + lone_off(compiled, layout, &rects, g, by * (left - right).signum(), ink);
+    // The box round a tile stays inside, though it does not show.
+    let boxed = room(compiled, layout, &rects, g, None).map_or(0.0, |b| if left > right { b.0 } else { b.1 });
+    let mut by = (left - right).abs().min(r.2 - min_w).min(boxed).floor();
     // A move too small to see is not made, nor one that only hands the slip to `g` itself.
     while by >= tokens.px(1.0) && off(by) < off(0.0) - tokens.px(0.5) {
         let moved = (if left > right { r.0 + by } else { r.0 }, r.1, r.2 - by, r.3);
@@ -188,7 +203,9 @@ mod tests {
     /// arrows on `routes` (their sides and waypoints, ports at the middles), evened: the
     /// groups' boxes and the nodes' lefts.
     fn evened(yaml: &str, spots: &[(&str, f64, f64)], boxes: &[Rect], routes: &[Way]) -> (Vec<Rect>, Vec<f64>) {
-        let compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        // As `look::prepare_graph` does.
+        compiled.graph.node_weights_mut().for_each(|n| n.shape = n.shape_override.clone());
         let positions = spots.iter().map(|&(id, x, y)| (compiled.node_map[id], NodeLayout { x, y, width: 120.0, height: 60.0 })).collect();
         let mut layout = LayoutResult { positions, layered: Some(LayoutDirection::TopToBottom), fixed_group_rects: Some(boxes.iter().copied().map(Some).collect()), ..Default::default() };
         let plan = |&(src_side, dst_side, ways): &Way| EdgeRoutingPlan { src_side, dst_side, exit_port: 0.5, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints: ways.to_vec(), corridor_bucket_size: 1, searched: true, junction: None, start: None };
@@ -203,6 +220,20 @@ mod tests {
     fn a_groups_member_stands_centred_when_nothing_uses_the_wider_side() {
         let (boxes, lefts) = evened(ONE, &[("a", 200.0, 200.0), ("b", 200.0, 500.0)], &[(100.0, 140.0, 252.0, 152.0)], &[(Side::Bottom, Side::Top, &[])]);
         assert_eq!((boxes[0].0, boxes[0].2, lefts[0]), (168.0, 184.0, 200.0), "the room left of the card stayed, or the card moved");
+    }
+
+    #[test]
+    fn a_groups_sides_are_even_to_the_tile_that_shows_not_to_the_box_it_stands_in() {
+        // The tile and its one-letter caption, 44 px wide, stand in the middle of a box of
+        // 120; the card beside it fills its box. Both boxes are as far from a border.
+        let yaml = "groups: [{id: g, label: G, members: [a, b]}]\nnodes: [{id: a, label: A, shape: tile}, {id: b}]\nedges: [{from: a, to: b}]\n";
+        let left = |pad: f64| {
+            let (boxes, lefts) = evened(yaml, &[("a", 200.0, 200.0), ("b", 400.0, 200.0)], &[(200.0 - pad, 140.0, 320.0 + 2.0 * pad, 152.0)], &[(Side::Right, Side::Left, &[])]);
+            assert_eq!((boxes[0].0 + boxes[0].2, lefts[0]), (520.0 + pad, 200.0), "the other border or the tile moved");
+            boxes[0].0
+        };
+        assert_eq!(238.0 - left(44.0), 44.0, "the tile stands further from its border than the card");
+        assert_eq!(left(32.0), 200.0, "the border runs through the tile's box");
     }
 
     #[test]

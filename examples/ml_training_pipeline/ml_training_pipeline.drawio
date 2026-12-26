@@ -21,7 +21,7 @@
           <mxGeometry x="1050" y="132" width="664" height="311" as="geometry"/>
         </mxCell>
         <mxCell id="registry" value="Model registry" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
-          <mxGeometry x="1857" y="191" width="432" height="201" as="geometry"/>
+          <mxGeometry x="1867" y="191" width="422" height="201" as="geometry"/>
         </mxCell>
         <mxCell id="serving" value="Serving" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#94a3b8;fillOpacity=5;strokeColor=#94a3b8;strokeWidth=1.25;dashed=1;dashPattern=6 4;fixDash=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;container=1;collapsible=0;recursiveResize=0;connectable=0;html=1;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontStyle=1;fontColor=#525f73;" vertex="1" parent="1">
           <mxGeometry x="2409" y="191" width="351" height="325" as="geometry"/>
@@ -120,7 +120,7 @@
           <mxGeometry x="68" y="10" width="25" height="25" as="geometry"/>
         </mxCell>
         <mxCell id="model_registry" value="&lt;b&gt;model registry&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="registry">
-          <mxGeometry x="32" y="80" width="120" height="72" as="geometry"/>
+          <mxGeometry x="22" y="80" width="120" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="model_registry_tile" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#7c3aed;strokeColor=none;connectable=0;editable=0;" vertex="1" parent="model_registry">
           <mxGeometry x="38" y="0" width="44" height="44" as="geometry"/>
@@ -129,7 +129,7 @@
           <mxGeometry x="48" y="10" width="25" height="25" as="geometry"/>
         </mxCell>
         <mxCell id="approval" value="&lt;b&gt;approval gate&lt;/b&gt;" style="rhombus;html=1;whiteSpace=wrap;fillColor=#ffffff;fillOpacity=100;strokeColor=#94a3b8;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=12;spacingRight=12;" vertex="1" parent="registry">
-          <mxGeometry x="200" y="55" width="200" height="100" as="geometry"/>
+          <mxGeometry x="190" y="55" width="200" height="100" as="geometry"/>
         </mxCell>
         <mxCell id="deployer" value="&lt;b&gt;deployer&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#5b6474;font-weight:normal;&quot;&gt;[Go]&lt;/font&gt;" style="rounded=0;html=1;whiteSpace=wrap;fillColor=none;fillOpacity=100;strokeColor=none;strokeWidth=1.5;shadow=0;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=0;align=center;verticalAlign=top;spacingTop=54;spacingBottom=0;spacingLeft=0;spacingRight=0;" vertex="1" parent="serving">
           <mxGeometry x="34" y="80" width="76" height="84" as="geometry"/>

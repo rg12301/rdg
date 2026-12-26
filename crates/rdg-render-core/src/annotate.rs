@@ -1273,7 +1273,7 @@ pub fn place_edge_annotations(
 
 /// Where the caption under a logo, tile or flowchart mark is drawn: its name, detail
 /// and technology lines (`None` for a node with no mark or no text).
-fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &DesignTokens) -> Option<Rect> {
+pub(crate) fn caption_rect(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &DesignTokens) -> Option<Rect> {
     let t = match nd.font_size {
         Some(fs) => DesignTokens { font_size: fs, detail_font_size: fs * tokens.detail_font_size / tokens.font_size, ..*tokens },
         None => *tokens,
