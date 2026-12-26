@@ -3197,3 +3197,17 @@ fn test_the_json_report_names_the_kind_and_the_key_to_fix() {
     let (_, _, err) = rdg(&["--check"], "nodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}, {from: b, to: a}]\n");
     assert!(err.contains("— expected for a loop") && err.contains("✓ valid: architecture, 2 node(s), 2 edge(s), 0 group(s), 1 warning(s)"), "{err}");
 }
+
+#[test]
+fn test_the_cycle_warning_names_the_arrow_it_reversed() {
+    // The retry is the arrow that returns; a second loop adds its own.
+    let yaml = "nodes: [{id: build}, {id: test}, {id: fix}, {id: ship}]\nedges:\n  - {from: build, to: test}\n  - {from: test, to: fix}\n  - {from: fix, to: build, label: \"retry\\nonce\"}\n  - {from: test, to: ship}\n";
+    let (code, out, _) = rdg(&["--check", "--format", "json"], yaml);
+    assert_eq!(code, 0);
+    assert!(out.contains("\"message\":\"cycles in the graph were broken automatically: `fix` → `build` (\\\"retry once\\\") points against the flow\",\"hint\":\"expected for a loop"), "{out}");
+    let (_, out, _) = rdg(&["--check", "--format", "json"], &format!("{yaml}  - {{from: ship, to: test}}\n"));
+    assert!(out.contains("broken automatically: `fix` → `build` (\\\"retry once\\\"), `ship` → `test` point against the flow"), "{out}");
+    // An inheritance arrow is stored parent to child: it is still named as written.
+    let (_, out, _) = rdg(&["--check", "--format", "json"], "diagram_type: class\nnodes: [{id: a, type: class}, {id: b, type: class}]\nedges: [{from: a, to: b, edge_style: inheritance}, {from: b, to: a, edge_style: inheritance}]\n");
+    assert!(out.contains("broken automatically: `a` → `b` points") || out.contains("broken automatically: `b` → `a` points"), "{out}");
+}

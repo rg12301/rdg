@@ -152,6 +152,9 @@ pub struct CompiledGraph {
     pub node_map: HashMap<String, NodeIndex>,
     /// `true` when at least one cycle was detected and broken.
     pub had_cycles: bool,
+    /// The arrows reversed to break those cycles, as the author wrote them: `from`
+    /// id, `to` id and label, in the order they were reversed.
+    pub cycle_arrows: Vec<(String, String, Option<String>)>,
     /// Visual groups / swimlanes, as declared (`nodes` rewritten to the node ids each
     /// group holds directly — see [`Self::group_tree`]).
     pub groups: Vec<GroupDef>,
@@ -489,12 +492,8 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
     };
 
     // --- 3. Cycle detection & breaking (skipped for sequence diagrams) -------
-    let had_cycles = if !is_sequence && is_cyclic_directed(&graph) {
-        break_cycles(&mut graph);
-        true
-    } else {
-        false
-    };
+    let cycle_arrows = if !is_sequence && is_cyclic_directed(&graph) { break_cycles(&mut graph) } else { Vec::new() };
+    let had_cycles = !cycle_arrows.is_empty();
 
     let group_nodes = group_tree
         .nodes
@@ -505,6 +504,7 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
         graph,
         node_map,
         had_cycles,
+        cycle_arrows,
         groups: compiled_groups,
         group_tree,
         group_nodes,
@@ -619,7 +619,9 @@ fn compile_steps(
 /// its write-back before the search ever started at it had its forward edge reversed,
 /// and its container then shared a tier with the one it feeds). Then the search runs
 /// again until no cycle is left. Deterministic: only declaration order is consulted.
-fn break_cycles(graph: &mut StableDiGraph<NodeData, EdgeData>) {
+/// Returns the arrows it reversed, as written: `from` id, `to` id and label.
+fn break_cycles(graph: &mut StableDiGraph<NodeData, EdgeData>) -> Vec<(String, String, Option<String>)> {
+    let mut arrows = Vec::new();
     /// A node on the search stack, the edge that led to it, its out-edges (declaration
     /// order) and how many of them were taken.
     type Frame = (NodeIndex, Option<EdgeIndex>, Vec<(EdgeIndex, NodeIndex)>, usize);
@@ -674,8 +676,12 @@ fn break_cycles(graph: &mut StableDiGraph<NodeData, EdgeData>) {
         let best = if drop(&best) > 0 { best } else { *cycle.last().expect("a cycle has an edge") };
         let (s, t) = graph.edge_endpoints(best).expect("a cycle's edge is in the graph");
         let data = graph.remove_edge(best).expect("a cycle's edge is in the graph");
+        // An arrow stored against its drawn direction (a generalisation) was written t -> s.
+        let (from, to) = if data.reversed { (t, s) } else { (s, t) };
+        arrows.push((graph[from].id.clone(), graph[to].id.clone(), data.label.clone()));
         graph.add_edge(t, s, EdgeData { reversed: !data.reversed, set: None, ..data });
     }
+    arrows
 }
 
 // ---------------------------------------------------------------------------
@@ -747,6 +753,8 @@ mod tests {
             .collect();
         // Stored test -> flaky (so the layout ranks flaky below test) and drawn flaky -> test.
         assert_eq!(reversed, vec![("test".to_string(), "flaky".to_string())]);
+        // Reported as the author wrote it.
+        assert_eq!(compiled.cycle_arrows, vec![("flaky".to_string(), "test".to_string(), None)]);
     }
 
     #[test]

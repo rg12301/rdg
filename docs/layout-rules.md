@@ -85,7 +85,8 @@ cannot be owned (P4) is an anomaly, not a tie-break; length (0.1/px) stays the l
 **G2 Cycle breaking.** Depth-first search in declaration order; the back edge is the one that
 returns to a node still on the stack. ✅ (`rdg-graph::break_cycles`). Add: a reversed edge
 whose label reads as a forward step (not retry/again/back/loop/< n) is reported with its
-ends so the author can reorder. ⚠ (only a generic "cycles were broken" line).
+ends so the author can reorder. ⚠ (the warning names every reversed arrow with its ends
+and label, whatever the label reads).
 
 **G3 Tight loop (A→B and B→A).** Drawn as two legs one lane apart, each entering its target
 at its own port, labels on the *outer* side of each (never between the two), arrowheads at
