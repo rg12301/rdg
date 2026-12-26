@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — fixes**:
+- **v1.10.0 — fixes**:
   - *A sequence's header rule clears its legend*: in a sequence diagram with a title and no
     description, the legend's swatches touched the thin line under the header. The header
     now makes room for the legend, as it does for a description, and the diagram starts a
@@ -264,7 +264,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     looks along each side of its mark for the nearest place that hides no other mark and no
     label. With no room near, it stands over its own mark's label, which it repeats, or hides
     the least it can; docs section 457.
-- **Unreleased — speed and size**:
+- **v1.10.0 — speed and size**:
   - *Faster rendering*: the search router does the same search in less time, so every
     drawing comes out byte for byte as before in less than half the time (all 100 bundled
     drawings: 27.4 s to 12.9 s; the slowest, 6.3 s to 2.6 s); docs section 504.
