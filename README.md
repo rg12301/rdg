@@ -243,6 +243,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     interactive diagram rings it in its own shape, not a rectangle, and a click followed by
     Esc leaves no ring; the groups round anything lit, outer ones too, keep their title and
     border at full strength, also during step playback; docs section 453.
+  - *A git graph's labels all start at one place from their dots*: a commit's label no
+    longer slides left over its dot. The branch name and tags stand over the message, and
+    the steps between commits make the room, so the release flow is slightly narrower
+    (1365 to 1327 px) and one text line taller per lane; docs section 447.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

@@ -9,8 +9,9 @@
 //! of the branch that moves. A lane is taken again once its branch has merged and done
 //! nothing since. Each commit's label (its branch's name at the branch's first commit,
 //! tag pills, a muted id, the message) stands beside its dot: across, above it like a
-//! flag (hung back over the dot where that frees room), each commit at the least x where
-//! no label meets another, a dot or a connector; down, in one column right of the lanes.
+//! flag from the dot, the pills over the message so it takes little room along the lane,
+//! each commit at the least x where no label meets another, a dot or a connector; down,
+//! on one line in one column right of the lanes.
 
 use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, CommitType, Orientation, Stack};
@@ -279,7 +280,8 @@ struct Piece {
     h: f64,
 }
 
-/// A commit's label: one row of pieces, then the message's further lines.
+/// A commit's label: one row of pieces, then lines of the message. Across, the row holds
+/// the pills (none: no row) and the lines the whole message.
 struct Label {
     row: Vec<Piece>,
     /// The commit is its branch's first, so the row starts with the branch's name.
@@ -291,7 +293,7 @@ struct Label {
 }
 
 impl Label {
-    /// The label of commit `i`. Across, the message wraps and the id shows only when
+    /// The label of commit `i`. Across, the message wraps under the pills and the id shows only when
     /// there is no message (an id per commit would spread the commits far apart); down,
     /// both show on one line. `None` when there is nothing to say.
     fn new(ctx: &Ctx, h: &History, i: usize, colors: &[String], background: &str, across: bool) -> Option<Label> {
@@ -312,14 +314,16 @@ impl Label {
             row.extend(c.id.iter().map(|id| words(id, &g.id_color)));
         }
         let mut lines = c.message.as_deref().map(|m| if across { wrap_label(m, g.wrap) } else { vec![m.to_string()] }).unwrap_or_default().into_iter();
-        row.extend(lines.next().map(|l| words(&l, &g.label_color)));
-        if row.is_empty() {
-            return None;
+        if !across {
+            row.extend(lines.next().map(|l| words(&l, &g.label_color)));
         }
         let rest: Vec<String> = lines.collect();
+        if row.is_empty() && rest.is_empty() {
+            return None;
+        }
         // As tall as a pill whatever the row holds, so the rows of one band line up.
-        let row_h = (ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y).max(ctx.line_height(g.label_size));
-        let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * (row.len() - 1) as f64;
+        let row_h = if row.is_empty() { 0.0 } else { (ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y).max(ctx.line_height(g.label_size)) };
+        let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * row.len().saturating_sub(1) as f64;
         let w = rest.iter().map(|l| ctx.text_width(l, g.label_size)).fold(row_w, f64::max);
         let h = row_h + rest.len() as f64 * ctx.line_height(g.label_size);
         Some(Label { row, first, rest, row_h, w, h })
@@ -414,13 +418,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
         // Commits go left to right, each at the least x it may take: a commit gap past the
         // last, its turn clear of every band it crosses, its label clear of what its band
-        // holds. A label is a flag from its dot, but where its band is free to the left it
-        // hangs back over the dot (at most to end at it), so what follows need not wait for
-        // the whole label; a slide shorter than `label_spacing` stays a flag.
+        // holds. Every label is a flag from its dot; the steps make the room.
         let mut right = vec![f64::NEG_INFINITY; lanes];
         let mut last = vec![f64::NEG_INFINITY; lanes];
         let mut ends = vec![f64::NEG_INFINITY; lanes];
-        let mut left = vec![0.0_f64; n];
         for i in 0..n {
             let b = lane(i);
             let mut x = times.last().map_or(0.0, |x| x + g.commit_gap);
@@ -429,20 +430,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
             match &labels[i] {
                 Some(l) => {
-                    // Past the band's last label or line, the lane's last dot (as far as from a
-                    // label, so it never reads as that dot's flag), and the first dot.
-                    let low = (right[b] + g.label_spacing).max(last[b] + g.dot + g.label_spacing).max(-g.dot);
-                    let hang = low.max(x - g.dot - l.w);
-                    // A line this commit turns across its own band leaves the label no room back.
-                    let own = turns[i].iter().any(|&(lo, hi)| lo < b && b <= hi);
-                    if own || x + g.dot - hang < g.label_spacing {
-                        x = x.max(low - g.dot);
-                        left[i] = x + g.dot;
-                    } else {
-                        left[i] = hang;
-                    }
-                    right[b] = right[b].max(left[i] + l.w);
-                    ends[b] = left[i] + l.w;
+                    // Past the band's last label or line, and the lane's last dot (as far as
+                    // from a label, so it never reads as that dot's flag).
+                    x = x.max(right[b] + g.label_spacing - g.dot).max(last[b] + g.label_spacing);
+                    let left = x + g.dot;
+                    ends[b] = left + l.w;
+                    right[b] = right[b].max(ends[b]);
+                    label_at[i] = (left, at[b] - clear - l.h + l.row_h / 2.0);
                 }
                 // No dot under or against an earlier label of its lane.
                 None => x = x.max(ends[b] + g.dot + g.label_spacing),
@@ -452,26 +446,6 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
             last[b] = x;
             times.push(x);
-        }
-        // Back to front, each hanging label returns toward its flag place as far as the
-        // labels, dots and lines after it allow, the same rules seen from the right.
-        let mut limit = vec![f64::INFINITY; lanes];
-        for i in (0..n).rev() {
-            let b = lane(i);
-            if let Some(l) = &labels[i] {
-                let flag = times[i] + g.dot;
-                let mut to = flag.min(limit[b] - l.w);
-                if to < flag {
-                    to = to.min(flag - g.label_spacing);
-                }
-                left[i] = left[i].max(to);
-                limit[b] = limit[b].min(left[i] - g.label_spacing);
-                label_at[i] = (left[i], at[b] - clear - l.h + l.row_h / 2.0);
-            }
-            limit[b] = limit[b].min(times[i] - g.dot - g.label_spacing);
-            for &(lo, hi) in &turns[i] {
-                limit[lo + 1..=hi].iter_mut().for_each(|r| *r = r.min(times[i] - g.corner - g.label_gap));
-            }
         }
     } else {
         // One row per commit; the labels in one column right of the lanes.
@@ -679,21 +653,47 @@ mod tests {
     }
 
     #[test]
-    fn a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait() {
-        // feat's band is empty left of its long message: the label slides back over its dot
-        // and the merge sits closer than the label is wide (a flag would make it wait).
-        let s = scene("commits: [{branch: main}, {branch: feat}, {branch: main}, {branch: main}, {branch: main}, {branch: main}, {branch: feat, message: Rework the session cache}, {merge: feat, into: main}]");
-        let dots: Vec<f64> = s.items.iter().filter_map(|i| match &i.shape {
-            Shape::Circle(c) => Some(c.cx),
+    fn every_commit_label_starts_at_one_offset_from_its_dot() {
+        // Each label's first piece against its own dot: across along x; down, one column.
+        for (yaml, across) in [(RELEASE.to_string(), true), (format!("{RELEASE}orientation: vertical\n"), false)] {
+            let s = crate::layout(&ChartPayload::from_yaml(&yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+            let dots = s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Circle(c) => Some((c.cx, c.cy)),
+                _ => None,
+            });
+            // Dots and labels are both drawn in commit order; the three merges into develop have no label.
+            let starts = |texts: &[&str]| s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Card(c) => Some((c.x, c.lines[0].text.clone())),
+                Shape::Text(t) => Some((t.x, t.text.clone())),
+                _ => None,
+            }).filter(|(_, t)| texts.contains(&t.as_str())).map(|(x, _)| x).collect::<Vec<_>>();
+            let firsts = ["main", "develop", "feature/sso", "Map IdP groups to roles", "Upgrade Postgres driver", "feature/billing", "hotfix/2.3.1", "v2.3.1", "SSO settings page", "Invoice PDF export", "Update changelog", "v2.4.0"];
+            let labelled: Vec<f64> = dots.enumerate().filter(|(i, _)| ![8, 10, 12].contains(i)).map(|(_, d)| d.0).collect();
+            if across {
+                let x = starts(&firsts);
+                assert_eq!(x.len(), labelled.len());
+                for ((x, dot), text) in x.iter().zip(&labelled).zip(firsts) {
+                    assert!((x - dot - 6.0).abs() < 0.01, "{text} starts {} from its dot", x - dot);
+                }
+            } else {
+                let x = starts(&["main", "develop", "feature/sso", "feature/billing", "hotfix/2.3.1"]);
+                assert!(x.len() == 5 && x.iter().all(|v| *v == x[0]), "one column: {x:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn pills_stand_over_the_message_so_the_flags_stay_narrow() {
+        // Section 221's width (1365 px in light) held without hanging a label back.
+        let s = crate::layout(&ChartPayload::from_yaml(RELEASE).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+        assert!(s.width <= 1365.0, "{} wide", s.width);
+        let find = |text: &str| s.items.iter().find_map(|i| match &i.shape {
+            Shape::Card(c) if c.lines[0].text == text => Some((c.x, c.y + c.h)),
+            Shape::Text(t) if t.text == text => Some((t.x, t.y)),
             _ => None,
-        }).collect();
-        let label = s.items.iter().find_map(|i| match &i.shape {
-            Shape::Text(t) if t.text.starts_with("Rework") => Some(t),
-            _ => None,
-        }).expect("the message is drawn");
-        let (commit, merge) = (dots[6], dots[7]);
-        assert!(label.x < commit && commit < label.x + label.width, "the label stands over its dot: {} {commit} {}", label.x, label.width);
-        assert!(merge - commit < label.width, "the merge {merge} waits for the whole label from {commit} ({} wide)", label.width);
+        }).expect("drawn");
+        let (pill, message) = (find("hotfix/2.3.1"), find("Fix token refresh race"));
+        assert!(pill.0 == message.0 && pill.1 <= message.1, "{pill:?} over {message:?}");
     }
 
     #[test]
