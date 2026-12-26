@@ -333,7 +333,8 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
         compiled.interactive = compiled.interactive.union(rdg_schema::Interactive::RECOMMENDED);
     }
     rdg_render_core::look::prepare_graph(&theme, &mut compiled);
-    if compiled.had_cycles {
+    // A node's arrow to itself is a cycle too, but nothing is reversed for it.
+    if !compiled.cycle_arrows.is_empty() {
         let arrows: Vec<String> =
             compiled.cycle_arrows.iter().map(|(from, to, label)| format!("`{from}` → `{to}`{}", label.as_ref().map_or(String::new(), |l| format!(" ({:?})", l.replace('\n', " "))))).collect();
         report.warning(

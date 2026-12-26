@@ -3210,4 +3210,7 @@ fn test_the_cycle_warning_names_the_arrow_it_reversed() {
     // An inheritance arrow is stored parent to child: it is still named as written.
     let (_, out, _) = rdg(&["--check", "--format", "json"], "diagram_type: class\nnodes: [{id: a, type: class}, {id: b, type: class}]\nedges: [{from: a, to: b, edge_style: inheritance}, {from: b, to: a, edge_style: inheritance}]\n");
     assert!(out.contains("broken automatically: `a` → `b` points") || out.contains("broken automatically: `b` → `a` points"), "{out}");
+    // An arrow from a node to itself reverses nothing: no warning.
+    let (_, out, _) = rdg(&["--check", "--format", "json"], "nodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}, {from: b, to: b, label: retry}]\n");
+    assert!(out.contains("\"warnings\":[]"), "{out}");
 }
