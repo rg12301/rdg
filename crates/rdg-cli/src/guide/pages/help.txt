@@ -66,7 +66,7 @@ FEATURES → rdg --guide <topic>
   same_rank, rank, constraint, fold, direction . layout
   hover, tooltips, step playback, moving dashes  interactive
   JSON report, quality, exit codes ............. output
-  bold, code, sub/superscript in text .......... typography
+  bold, code, sub/superscript in node text ..... typography
   what makes a diagram read well ............... rules
   every page at once (60 KB; rarely needed) .... all
 

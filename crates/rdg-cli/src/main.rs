@@ -613,9 +613,12 @@ fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
     if errors > 0 {
         anyhow::bail!("{errors} error(s) in the YAML payload — fix them and re-run (nothing was written)");
     }
+    for d in validate::chart_marks(yaml) {
+        report.diagnostic(&d);
+    }
     let scene = rdg_chart::layout(&payload, &theme)?;
     if cli.check {
-        let warnings = if issues.is_empty() { String::new() } else { format!(", {} warning(s)", issues.len()) };
+        let warnings = if report.warnings() == 0 { String::new() } else { format!(", {} warning(s)", report.warnings()) };
         report.note(&format!("✓ valid: {} chart, {} item(s){warnings}", payload.diagram_type, scene.items.len()));
         return Ok(0);
     }
