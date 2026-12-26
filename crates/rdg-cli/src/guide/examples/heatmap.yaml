@@ -1,0 +1,14 @@
+diagram_type: heatmap
+title: Production deploys by weekday and hour
+rows: [Mon, Tue, Wed]                   # top to bottom
+columns: ["00", "06", "12", "18"]       # left to right; keep them short
+values:                                 # one list per row, one value per column
+  - [2, 18, 34, 12]
+  - [1, 22, null, 15]                   # null: no data
+  - [2, 21, 41, 14]
+scale: sequential                       # sequential | diverging (then `midpoint: 0`)
+min: 0                                  # optional colour domain (default: the data's)
+max: 50
+labels: auto                            # auto | true | false: the value in each cell
+format: auto                            # auto | ~s | ","
+legend_title: Deploys

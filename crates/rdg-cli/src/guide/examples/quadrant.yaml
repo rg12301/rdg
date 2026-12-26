@@ -1,0 +1,11 @@
+diagram_type: quadrant
+title: Roadmap candidates
+x: {title: Effort, low: Low, high: High}          # min/max default 0 and 1
+y: {title: Impact, low: Low, high: High}
+split: {x: 0.5, y: 0.5}                 # where the dividers cross (default: the middle)
+quadrants: {top_left: Quick wins, top_right: Big bets, bottom_left: Fill-ins, bottom_right: Money pits}
+ticks: false                            # true: numbers on both axes
+points:                                 # every point needs a label
+  - {label: SSO, x: 0.25, y: 0.82}
+  - {label: Audit log, x: 0.7, y: 0.75}
+  - {label: Dark mode, x: 0.3, y: 0.2}

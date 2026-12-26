@@ -1,0 +1,12 @@
+diagram_type: venn
+title: Services missing basics
+units: services                         # optional, after every set size
+sets:                                   # 2 or 3
+  - {id: slo, label: No SLO, size: 96}
+  - {id: runbook, label: No runbook, size: 71}
+  - {id: alert, label: No alerts, size: 50}
+overlaps:                               # size: everything those sets share
+  - {sets: [slo, runbook], size: 44, label: Both}
+  - {sets: [slo, alert], size: 20}
+  - {sets: [runbook, alert], size: 18}
+  - {sets: [slo, runbook, alert], size: 14, label: All three}

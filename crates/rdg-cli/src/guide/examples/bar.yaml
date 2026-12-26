@@ -1,0 +1,12 @@
+diagram_type: bar                       # alias: column
+title: Quarterly revenue
+categories: [Q1, Q2, Q3, Q4]            # one label per value
+series:                                 # one entry per colour, at most 8
+  - {name: North, values: [4.2, 4.8, 5.6, 6.3]}
+  - {name: South, values: [3.1, 3.5, 3.4, 4.1]}
+stack: none                             # none (grouped) | stacked | percent
+direction: tb                           # tb (columns, default) | lr (horizontal bars)
+sort: none                              # none | asc | desc (by category total)
+labels: auto                            # auto (one short series) | true | false
+x: {title: Quarter}                     # the category axis: a title only
+y: {title: Revenue ($M), min: 0, max: 8, format: auto}   # the value axis, also with lr

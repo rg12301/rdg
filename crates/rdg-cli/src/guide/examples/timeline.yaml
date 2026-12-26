@@ -1,0 +1,7 @@
+diagram_type: timeline
+title: How the product got here
+direction: lr                           # lr (time left to right, default) | tb
+events:                                 # any order; drawn by date
+  - {date: 2023-02, label: First commit, detail: A Python script, section: Releases}
+  - {date: 2023-09, end: 2024-03, label: Rust rewrite, section: Engineering}   # end: a period
+  - {date: 2024-06-11, label: "1.0", section: Releases}

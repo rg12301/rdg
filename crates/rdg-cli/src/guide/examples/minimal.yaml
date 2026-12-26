@@ -1,0 +1,15 @@
+title: Checkout
+direction: tb                           # tb (default) | lr
+groups:                                 # optional boxes
+  - {id: core, label: Core, nodes: [api, db]}
+nodes:
+  - {id: web, label: Web app, type: client}
+  - id: api
+    title: order-api                    # the name: bold, never split
+    subtitle: REST · 8080               # one muted line
+    type: service                       # what it is: sets the colour
+    language: rust                      # a logo (rdg --list-icons)
+  - {id: db, label: orders, type: database, db_type: postgres}
+edges:                                  # caller → callee
+  - {from: web, to: api, label: HTTPS}
+  - {from: api, to: db, label: SQL, edge_style: data}

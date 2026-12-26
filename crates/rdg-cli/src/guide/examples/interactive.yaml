@@ -1,0 +1,14 @@
+title: Sign in
+numbered: true                          # step badges 1, 2, … in declaration order
+interactive: {highlight: true, tooltips: true, steps: true, flow: true}   # `true`: the first three
+nodes:
+  - {id: app, label: App, type: client, metadata: iOS and Android}        # metadata: the tooltip text
+  - {id: gw, label: Gateway, type: gateway}
+  - {id: auth, label: Auth, type: auth, metadata: Issues the session token}
+  - {id: audit, label: audit.log, type: queue}
+  - {id: db, label: users, type: database, db_type: postgres}
+edges:
+  - {from: app, to: gw, label: POST /login}
+  - {from: gw, to: auth, label: verify, step: 2a}                        # 2a and 2b: one step, two branches
+  - {from: gw, to: audit, label: LoginTried, edge_style: async, step: 2b}
+  - {from: auth, to: db, label: SQL, edge_style: data}                   # continues at 3

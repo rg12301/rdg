@@ -1,0 +1,6 @@
+diagram_type: histogram
+title: Checkout API response times
+x: {title: Response time (ms)}          # no min/max: the edges come from the data
+y: {title: Requests}                    # the count axis, from 0
+bins: 6                                 # a rough count (default: Sturges); or `bin_width: 25`
+values: [132, 118, 245, 97, 160, 410, 151, 139, 188, 205, 122, 176]   # the raw numbers, one flat list

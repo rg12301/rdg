@@ -1,0 +1,14 @@
+theme:
+  extends: dark                         # light | dark | mono-light | mono-dark | classic
+  font: {family: "Inter, sans-serif", node_title_size: 13}
+  categories:
+    security: {stroke: "#f43f5e", fill: "#f43f5e1f"}   # a category has both; #rrggbb or #rrggbbaa
+  edge_styles:
+    async: {dash: "2 3"}
+nodes:
+  - {id: app, label: App, type: client}
+  - {id: auth, label: Auth, type: auth}
+  - {id: audit, label: audit.log, type: queue}
+edges:
+  - {from: app, to: auth, label: sign in}
+  - {from: auth, to: audit, label: SignedIn, edge_style: async}

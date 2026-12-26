@@ -1,0 +1,26 @@
+diagram_type: state
+title: Order
+direction: lr                           # tb (default) | lr
+nodes:
+  - {id: s, type: start}
+  - {id: placed, label: Placed, type: state}
+  - {id: check, type: choice}
+  - {id: split, type: fork}             # a bar: one transition in, parallel ones out
+  - {id: packing, label: Packing, type: state}
+  - {id: labelling, label: Printing label, type: state}
+  - {id: merge, type: join}
+  - {id: shipped, label: Shipped, type: state}
+  - {id: cancelled, label: Cancelled, type: state}
+  - {id: e, type: end}
+edges:                                  # label: event [guard] / action
+  - {from: s, to: placed}
+  - {from: placed, to: check, label: pay}
+  - {from: check, to: split, label: "[paid]"}
+  - {from: check, to: cancelled, label: "[declined]"}
+  - {from: split, to: packing}
+  - {from: split, to: labelling}
+  - {from: packing, to: merge}
+  - {from: labelling, to: merge}
+  - {from: merge, to: shipped, label: hand over}
+  - {from: shipped, to: e}
+  - {from: cancelled, to: e}

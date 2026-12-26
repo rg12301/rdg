@@ -1,0 +1,9 @@
+diagram_type: tree                      # alias: orgchart
+title: Platform engineering
+branch_colors: true                     # each top-level branch a palette tint
+root:
+  label: VP Engineering
+  detail: Priya Raman                   # a muted second line
+  children:
+    - {label: SRE Manager, detail: Jonas Berg, children: [SRE, SRE]}
+    - {label: Security Lead, detail: Mei Tan}

@@ -1,0 +1,13 @@
+diagram_type: gitgraph
+title: Release 2.4
+direction: lr                           # lr (time left to right, default) | tb
+commits:                                # in the order they happened
+  - {branch: main, message: Release 2.3, tag: v2.3.0}
+  - {branch: develop, message: Start 2.4}          # a new name: a branch starts here
+  - {branch: feature/sso, id: 0c47e8a, message: Add SAML login}
+  - {message: Map IdP groups, type: highlight}     # no branch: the one before; type: normal | highlight | reverse
+  - {branch: hotfix, from: main, message: Fix token refresh}   # from: where a NEW branch starts
+  - {merge: hotfix, into: main, tag: v2.3.1}       # into: default, the branch before
+  - {merge: feature/sso, into: develop}
+  - {cherry_pick: 0c47e8a, branch: main}           # a copy of the commit with that id
+  - Update changelog                    # a plain string: a commit with that message

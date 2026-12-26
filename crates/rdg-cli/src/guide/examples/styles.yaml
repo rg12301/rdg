@@ -1,0 +1,11 @@
+node_styles:                            # a preset fills what the node leaves unset
+  rust_service: {category: backend, language: rust, technology: Axum}
+edge_styles:
+  event: {edge_style: async, width: 1.5}
+nodes:
+  - {id: pay, label: Payments, type: service, class: rust_service}
+  - {id: ledger, label: Ledger, type: service, class: rust_service}
+  - {id: bus, label: payment.events, type: queue}
+edges:
+  - {from: pay, to: bus, label: PaymentTaken, class: event}   # class: a preset's name; edge_style: a built-in style
+  - {from: bus, to: ledger, class: event}

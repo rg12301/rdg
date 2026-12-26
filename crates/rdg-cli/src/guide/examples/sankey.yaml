@@ -1,0 +1,13 @@
+diagram_type: sankey
+title: Signup funnel
+units: users                            # written after every value
+align: justify                          # justify (sinks last) | left | right | center
+link_color: source                      # source | target | neutral
+links:                                  # nodes are named by the links
+  - {from: Visits, to: Signup, value: 1200}
+  - {from: Visits, to: Bounced, value: 3800}
+  - {from: Signup, to: Paid, value: 300}
+  - {from: Signup, to: Free, value: 900}
+nodes:                                  # optional: order within a column, labels
+  - {id: Visits, label: Site visits}
+  - Signup

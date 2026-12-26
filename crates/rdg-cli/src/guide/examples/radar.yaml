@@ -1,0 +1,9 @@
+diagram_type: radar
+title: Choosing the orders database
+max: 5                                  # the value at the rim (default: from the data)
+axes: [Read latency, Write throughput, Horizontal scaling, Operability]   # 3 to 8
+series:                                 # at most 3; one value per axis, in order
+  - {name: PostgreSQL, values: [4.5, 3.5, 2, 4.5]}
+  - {name: CockroachDB, values: [3, 3.5, 5, 3]}
+markers: auto                           # false: no dot at each value
+format: auto                            # how ring values are written

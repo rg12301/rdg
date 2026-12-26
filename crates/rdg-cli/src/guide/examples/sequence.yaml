@@ -1,0 +1,26 @@
+title: Checkout
+numbered: true                          # 1., 2., … before each message
+participants:                           # left to right
+  - {id: user, label: Shopper, type: actor}
+  - {id: web, label: Web app, type: client}
+  - {id: api, label: Orders API, type: service}
+  - {id: db, label: orders, type: database, db_type: postgres}
+groups:                                 # optional box round neighbouring participants
+  - {id: backend, label: Backend, nodes: [api, db]}
+sequence:
+  - {from: user, to: web, label: place order}
+  - {from: web, to: api, label: POST /orders}
+  - {note: idempotency key checked, right_of: api}
+  - alt: in stock                       # the value is the guard
+    steps:
+      - {from: api, to: db, label: INSERT order}
+      - {from: db, to: api, label: id, style: reply}
+      - {from: api, to: web, label: 201 Created, style: reply}
+    else:
+      label: out of stock
+      steps:
+        - {from: api, to: web, label: 409 Conflict, style: reply}
+  - divider: later
+  - loop: every 30 s
+    steps:
+      - {from: web, to: api, label: "GET /orders/:id"}

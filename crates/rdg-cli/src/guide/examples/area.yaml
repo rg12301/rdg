@@ -1,0 +1,9 @@
+diagram_type: area
+title: Traffic by client
+categories: [2026-01, 2026-02, 2026-03]
+series:
+  - {name: Web, values: [62, 58, 51]}
+  - {name: iOS, values: [23, 25, 29]}
+  - {name: Android, values: [15, 17, 20]}
+stack: percent                          # none (overlapping) | stacked | percent
+y: {title: Share of requests}
