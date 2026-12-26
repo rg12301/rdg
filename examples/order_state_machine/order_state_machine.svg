@@ -4,10 +4,10 @@
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Order lifecycle</text>
-  <path d="M 254.0 125.0 L 254.0 167.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 117.0 L 254.0 167.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 217.0 L 254.0 265.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 337.0 L 254.0 385.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 254.0 427.0 L 254.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 254.0 421.0 L 254.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 236.0 403.0 L 118.0 403.0 Q 104.0 403.0 104.0 417.0 L 104.0 469.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 72.0 469.0 L 72.0 315.0 Q 72.0 301.0 86.0 301.0 L 179.0 301.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 89.0 519.0 L 89.0 584.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -15,11 +15,11 @@
   <path d="M 254.0 625.0 L 254.0 678.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 728.0 L 254.0 776.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 826.0 L 254.0 874.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 194.0 899.0 L 167.4 899.0 Q 157.0 899.0 157.0 909.4 L 157.0 1170.0 Q 157.0 1184.0 171.0 1184.0 L 238.0 1184.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 194.0 899.0 L 171.0 899.0 Q 157.0 899.0 157.0 913.0 L 157.0 1170.0 Q 157.0 1184.0 171.0 1184.0 L 238.0 1184.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 924.0 L 254.0 972.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 1022.0 L 254.0 1070.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 254.0 1120.0 L 254.0 1168.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 314.0 192.0 L 443.0 192.0 Q 457.0 192.0 457.0 206.0 L 457.0 564.3" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
+  <path d="M 314.0 192.0 L 448.0 192.0 Q 462.0 192.0 462.0 206.0 L 462.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 329.0 301.0 L 425.0 301.0 Q 439.0 301.0 439.0 315.0 L 439.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 314.0 494.0 L 406.0 494.0 Q 420.0 494.0 420.0 508.0 L 420.0 564.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 408.0 636.0 L 408.0 1081.0 Q 408.0 1095.0 394.0 1095.0 L 314.0 1095.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -28,7 +28,7 @@
   <text x="254.0" y="135.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="167.0" width="120.0" height="50.0" rx="20.0"/>
   <text x="254.0" y="196.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Created</tspan></text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="265.0" width="150.0" height="72.0" rx="28.8"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="265.0" width="150.0" height="72.0" rx="20.0"/>
   <text x="254.0" y="305.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Awaiting payment</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 254.0 385.0 L 272.0 403.0 L 254.0 421.0 L 236.0 403.0 Z"/>
   <text x="254.0" y="437.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"></text>
@@ -44,7 +44,7 @@
   <text x="254.0" y="805.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Shipped</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="194.0" y="874.0" width="120.0" height="50.0" rx="20.0"/>
   <text x="254.0" y="903.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Delivered</tspan></text>
-  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="362.0" y="564.0" width="120.0" height="72.0" rx="28.8"/>
+  <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="362.0" y="564.0" width="120.0" height="72.0" rx="20.0"/>
   <text x="422.0" y="604.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Cancelled</tspan></text>
   <rect fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" x="179.0" y="972.0" width="150.0" height="50.0" rx="20.0"/>
   <text x="254.0" y="1001.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Return requested</tspan></text>
@@ -65,8 +65,8 @@
   <line x1="202.2" y1="403.0" x2="202.2" y2="375.0" stroke="#8b95a5" stroke-width="0.8" stroke-opacity="0.8"/>
   <rect x="169.2" y="359.5" width="66.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="202.2" y="370.8" text-anchor="middle" font-size="10" fill="#6b7380">[declined]</text>
-  <rect x="82.2" y="293.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="100.2" y="304.5" text-anchor="middle" font-size="10" fill="#6b7380">retry</text>
+  <rect x="111.0" y="293.2" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="129.0" y="304.5" text-anchor="middle" font-size="10" fill="#6b7380">retry</text>
   <rect x="38.0" y="543.8" width="102.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="89.0" y="555.0" text-anchor="middle" font-size="10" fill="#6b7380">after 3 attempts</text>
   <rect x="258.0" y="532.5" width="90.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -83,13 +83,13 @@
   <text x="309.0" y="947.1" text-anchor="middle" font-size="10" fill="#6b7380">customer returns</text>
   <rect x="258.0" y="1033.8" width="84.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="300.0" y="1045.1" text-anchor="middle" font-size="10" fill="#6b7380">item received</text>
-  <rect x="346.7" y="184.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="367.7" y="195.5" text-anchor="middle" font-size="10" fill="#6b7380">cancel</text>
+  <rect x="345.5" y="184.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="366.5" y="195.5" text-anchor="middle" font-size="10" fill="#6b7380">cancel</text>
   <rect x="360.5" y="293.2" width="42.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="381.5" y="304.5" text-anchor="middle" font-size="10" fill="#6b7380">cancel</text>
-  <rect x="338.0" y="479.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
-  <text x="374.0" y="490.2" text-anchor="middle" font-size="10" fill="#6b7380">cancel</text>
-  <text x="374.0" y="504.8" text-anchor="middle" font-size="10" fill="#6b7380">before pick</text>
+  <rect x="328.4" y="479.5" width="72.0" height="29.0" rx="2" fill="#f7f8fa"/>
+  <text x="364.4" y="490.2" text-anchor="middle" font-size="10" fill="#6b7380">cancel</text>
+  <text x="364.4" y="504.8" text-anchor="middle" font-size="10" fill="#6b7380">before pick</text>
   <rect x="356.0" y="681.9" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="380.0" y="693.2" text-anchor="middle" font-size="10" fill="#6b7380">if paid</text>
   <rect x="441.0" y="652.2" width="60.0" height="15.5" rx="2" fill="#f7f8fa"/>

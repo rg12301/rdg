@@ -371,7 +371,7 @@ mod tests {
         let s = scene(yaml);
         let Lights::Flow(joins) = &s.lights else { panic!("{:?}", s.lights) };
         let name = |d: usize| {
-            let it = s.items.iter().find(|it| it.role == Role::Mark && it.datum == Some(d)).unwrap();
+            let it = s.items.iter().find(|it| it.role == Role::Mark && it.datum == Some(d) && (it.name.is_some() || matches!(it.shape, Shape::Card(_)))).unwrap();
             let text = if let Shape::Card(c) = &it.shape { c.lines[0].text.clone() } else { it.name.as_deref().unwrap().to_string() };
             text.split([':', ' ']).next().unwrap().to_string()
         };

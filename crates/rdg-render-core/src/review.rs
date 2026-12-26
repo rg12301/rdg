@@ -135,6 +135,13 @@ pub(crate) const W_LEN: f64 = 0.1;
 /// crossings and 964 bends, at 1 1969 px for 194 and 956 with two fewer foreign
 /// crossings, at 0.5 2139 px (a group with an empty column), at 0 3031 px for 188.
 const W_TITLE_ROOM: f64 = 1.0;
+/// Per label with no seat on its own line, in the same choice, and as much again for one
+/// that stands off on a leader: what an off-centre face costs. Tight titles let a group's
+/// content climb beside its title, so groups come out smaller and the straight runs a
+/// label can sit on shorter. Over the 28 bundled bets (docs section 412) the
+/// term turns one, youtube_architecture, at 10 as at 20; from 27 it would turn
+/// multiplayer_game_backend too, whose wide drawing sends a line round the whole page.
+const W_LABEL_OFF_LINE: f64 = 20.0;
 /// How many variants of the layout bets are settled and finished before they are
 /// judged, best raw badness first (docs section 108): finishing one costs about what the
 /// rest of the review does, and over the fixtures the finished winner was the raw best
@@ -1457,7 +1464,8 @@ pub fn compute_reviewed_layout(
 ) -> Result<ReviewedLayout> {
     // Tight group titles are a bet settled on the drawing the reader sees: the same run
     // with wide titles, each compacted and finished, and the one that reads better wins
-    // (its plan score, the anomalies left, and a charge per px of room under titles).
+    // (its plan score, the anomalies left, a charge per px of room under titles and one
+    // per label with no seat on its own line).
     // Judged before compaction, the bet chose drawings that compaction then made worse.
     // Arrows are lined up (docs section 69) on the winner alone: the pass moves
     // nodes a few px, and a variant that happened to admit more such moves won bets.
@@ -1472,7 +1480,11 @@ pub fn compute_reviewed_layout(
     let judge = |r: &Routed| {
         let f = finish(compiled, r.clone(), decision, false);
         let room: f64 = f.layout.group_title_shift.values().sum();
-        badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room
+        // What the drawing's labels are left with (docs section 412): one unit per label
+        // with no seat on its own line, two when it stands off on a leader.
+        let ann = crate::annotate::place_edge_annotations(compiled, &f.layout, &f.edge_plans, &base_config.tokens, crate::annotate::Seat::OnLine);
+        let off_line: usize = ann.labels.values().map(|s| if s.leader { 2 } else { usize::from(!s.on_line) }).sum();
+        badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room + W_LABEL_OFF_LINE * off_line as f64
     };
     let (bt, bw) = (judge(&tight), judge(&wide));
     if switches::debug(Topic::Groups) {
@@ -1540,13 +1552,18 @@ fn finish(compiled: &CompiledGraph, routed: Routed, decision: &AlgorithmDecision
     if line_up {
         crate::lineup::line_up_arrows(compiled, &mut layout, &mut edge_plans, f64::from(config.node_spacing), &config.tokens);
     }
-    crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens);
+    crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens, false);
     let polish = crate::polish::polish(compiled, &mut layout, &mut edge_plans, decision.routing.algorithm, &config.tokens);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut edge_plans, &config.tokens);
-    // An end under a tile's badge slides up its face on the chosen drawing alone (docs
-    // section 131): the judge's finish leaves it be, so no bet turns on it.
+    // Two lines that read as one part, an end under a tile's badge slides up its face, and
+    // one at a corner as far in as it can, on the chosen drawing alone (docs sections 131,
+    // 414 and 443): the judge's finish leaves them be, so no bet turns on it.
     if line_up {
+        crate::spread::part_twins(compiled, &layout, &mut edge_plans, &config.tokens);
         crate::spread::slide_off_badges(compiled, &layout, &mut edge_plans, &config.tokens);
+        crate::spread::slide_corner_ends(compiled, &layout, &mut edge_plans, &config.tokens, true);
+        crate::tiers::level_tiers(compiled, &mut layout, &mut edge_plans, &config);
+        crate::sides::even_sides(compiled, &mut layout, &mut edge_plans, &config);
     }
     // The passes above move nodes and arrows a loop was placed among: it takes its
     // corner again on the finished drawing, on the snapped boxes.

@@ -35,7 +35,7 @@
         <mxCell id="chart-8" value="" style="shape=mxgraph.basic.pie;startAngle=0.8333;endAngle=1;html=1;fillColor=#9ca3af;strokeColor=#f7f8fa;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="188" y="108" width="240" height="240" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-9" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-9" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="191.13" y="200.75" as="sourcePoint"/>
             <mxPoint x="160" y="198.03" as="targetPoint"/>
@@ -44,7 +44,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-10" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#9aa3b2;strokeWidth=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="chart-10" value="" style="endArrow=none;startArrow=none;html=1;edgeStyle=none;strokeColor=#868e9b;strokeWidth=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="200.38" y="281.07" as="sourcePoint"/>
             <mxPoint x="160" y="286.38" as="targetPoint"/>
@@ -54,13 +54,13 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="chart-11" value="Bad deploy 40%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="318.62" y="201.29" width="92.4" height="14.85" as="geometry"/>
+          <mxGeometry x="320.12" y="201.29" width="92.4" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-12" value="Config change 22%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="249.02" y="308.53" width="112.2" height="14.85" as="geometry"/>
+          <mxGeometry x="247.77" y="308.53" width="112.2" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-13" value="Other 17%" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="242.3" y="158.22" width="59.4" height="14.85" as="geometry"/>
+          <mxGeometry x="231.55" y="154.76" width="59.4" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-14" value="Dependency outage 9%" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="24" y="190.6" width="132" height="14.85" as="geometry"/>

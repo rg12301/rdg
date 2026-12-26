@@ -27,7 +27,7 @@ use rdg_layout::{DesignTokens, LayoutResult, NodeLayout};
 use rdg_render_core::frame::Align;
 use rdg_render_core::annotate::End;
 use rdg_render_core::trunk;
-use rdg_render_core::look::{LegendItem, NodeLook, edge_label_color, edge_look, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
+use rdg_render_core::look::{FIELD_RULE_OPACITY, LEGEND_WORD_GAP, LegendItem, NodeLook, edge_label_color, group_look, legend_category, legend_heading_width, legend_row_width, legend_rows, legend_style, node_look};
 use rdg_render_core::routing::EdgeRoutingPlan;
 use rdg_render_core::theme::{ResolvedEdge, Theme};
 use rdg_render_core::typography::{latex_to_unicode, parse_inline_spans, to_subscript, to_superscript};
@@ -78,21 +78,66 @@ pub(crate) fn dash_attr(dash: Option<&str>) -> Option<(&'static str, String)> {
 /// A dash pattern fitted to a path `len` long that must start on a dash (`from`) and
 /// end on one (`to`): with both, the pattern is stretched to the nearest whole number
 /// of periods plus a dash; with only the end, it is laid back from there by an offset.
-fn fit_dash(dash: &str, len: f64, from: bool, to: bool) -> (String, Option<f64>) {
+/// Where a label's plate hides the path (`plate`, lengths along it), the pattern stretches
+/// a little more, until no piece of a dash shorter than a gap shows beside the plate.
+fn fit_dash(dash: &str, len: f64, from: bool, to: bool, plate: Option<(f64, f64)>) -> (String, Option<f64>) {
     let marks: Vec<f64> = dash.split_whitespace().filter_map(|v| v.parse().ok()).collect();
     // An odd list repeats to make an even one.
-    let period = marks.iter().sum::<f64>() * if marks.len() % 2 == 1 { 2.0 } else { 1.0 };
-    let Some(&first) = marks.first().filter(|_| to && period > 0.0) else {
+    let whole = if marks.len() % 2 == 1 { marks.repeat(2) } else { marks.clone() };
+    let period = whole.iter().sum::<f64>();
+    let Some(&first) = marks.first().filter(|_| (to || plate.is_some()) && period > 0.0) else {
         return (dash.to_string(), None);
     };
-    if from {
-        let k = ((len - first) / period).round().max(0.0);
-        let scale = len / (k * period + first);
-        return (marks.iter().map(|m| format!("{:.2}", m * scale)).collect::<Vec<_>>().join(" "), None);
+    let laid = |scale: f64| {
+        let text = if scale == 1.0 { dash.to_string() } else { marks.iter().map(|m| format!("{:.2}", m * scale)).collect::<Vec<_>>().join(" ") };
+        let off = if to && !from { (first * scale - len).rem_euclid(period * scale) } else { 0.0 };
+        (text, (off > 0.05 && period * scale - off > 0.05).then_some(off))
+    };
+    let k = ((len - first) / period).round().max(0.0);
+    let periods = |k: f64| len / (k * period + first);
+    let scale = if from && to { periods(k) } else { 1.0 };
+    let Some((into, out)) = plate else { return laid(scale) };
+    // The shortest piece of a dash that shows at an edge of the plate, in gaps.
+    let shortest = |scale: f64| {
+        let off = laid(scale).1.unwrap_or(0.0);
+        let piece = |at: f64, after: bool| {
+            let mut pos = ((at + off) / scale).rem_euclid(period);
+            for d in whole.chunks(2) {
+                if pos < d[0] {
+                    return if after { d[0] - pos } else { pos } / d[1];
+                }
+                pos -= d[0] + d[1];
+                if pos < 0.0 {
+                    break;
+                }
+            }
+            1.0
+        };
+        piece(into, false).min(piece(out, true)).min(1.0)
+    };
+    let steps = (1..=DASH_STEPS).flat_map(|n| [f64::from(n), -f64::from(n)]);
+    let others: Vec<f64> = if from && to {
+        steps.map(|n| k + n).filter(|&k| k >= 0.0).map(periods).filter(|s| (s - 1.0).abs() <= DASH_STRETCH).collect()
+    } else {
+        steps.map(|n| 1.0 + n * DASH_STRETCH / f64::from(DASH_STEPS)).collect()
+    };
+    let mut best = (scale, shortest(scale));
+    for s in others {
+        if best.1 >= 1.0 {
+            break;
+        }
+        let p = shortest(s);
+        if p > best.1 + 1e-6 {
+            best = (s, p);
+        }
     }
-    let off = (first - len).rem_euclid(period);
-    (dash.to_string(), (off > 0.05 && period - off > 0.05).then_some(off))
+    laid(best.0)
 }
+
+/// How far a dash pattern stretches or shrinks to clear a label's plate, and in how many
+/// steps it tries.
+const DASH_STRETCH: f64 = 0.12;
+const DASH_STEPS: i32 = 24;
 
 // ---------------------------------------------------------------------------
 // Arrowhead markers
@@ -122,13 +167,20 @@ fn er_end(kind: &str) -> Option<(ErMark, Option<ErMark>, &'static str)> {
     })
 }
 
+/// Where an ER end's max mark ends and its min mark sits, in head sizes from the entity.
+fn er_reach(max: ErMark, min: Option<ErMark>) -> (f64, f64) {
+    let outer = if max == ErMark::Crow { 1.3 } else { 0.5 };
+    (outer, outer + if min == Some(ErMark::Ring) { 0.9 } else { 0.4 })
+}
+
+/// The radius of an ER end's ring, in head sizes.
+const ER_RING: f64 = 0.45;
+
 /// An ER end's marker `(width, height, body)` for head size `s`, drawn pointing right
 /// with the entity at the right edge.
 fn er_marker(max: ErMark, min: Option<ErMark>, s: f64, color: &str) -> (f64, f64, String) {
-    // In head sizes from the entity: where the max mark ends, where the min mark sits,
-    // and how far the marker reaches.
-    let outer: f64 = if max == ErMark::Crow { 1.3 } else { 0.5 };
-    let min_at = outer + if min == Some(ErMark::Ring) { 0.9 } else { 0.4 };
+    let (outer, min_at) = er_reach(max, min);
+    // How far the marker reaches.
     let far = match min {
         Some(ErMark::Ring) => min_at + 0.6,
         Some(_) => min_at + 0.15,
@@ -137,35 +189,55 @@ fn er_marker(max: ErMark, min: Option<ErMark>, s: f64, color: &str) -> (f64, f64
     .max(1.6);
     let px = |v: f64| (v * s * 100.0).round() / 100.0;
     let (w, h, b) = (px(far), px(0.8), px(1.6));
+    // The line ends at a ring's back (`hollow_len`), so the marker carries it on from the
+    // ring's front to the entity.
+    let front = if min == Some(ErMark::Ring) { px(far - min_at + ER_RING) } else { 0.0 };
     let mark = |m: ErMark, d: f64| match m {
         // Three prongs fanning out *onto* the entity from a point one head back.
         ErMark::Crow => format!(
-            r#"<path d="M{r} {h} L{w} 0 M{r} {h} L{w} {b} M0 {h} L{w} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
+            r#"<path d="M{r} {h} L{w} 0 M{r} {h} L{w} {b} M{front} {h} L{w} {h}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
             r = px(far - outer)
         ),
+        ErMark::Bar if front > 0.0 => format!(r#"<path d="M{x} 0 V{b} M{front} {h} H{w}" fill="none" stroke="{color}" stroke-width="1.2"/>"#, x = px(far - d)),
         ErMark::Bar => format!(r#"<path d="M{x} 0 V{b}" fill="none" stroke="{color}" stroke-width="1.2"/>"#, x = px(far - d)),
         ErMark::Ring => format!(
             r#"<circle cx="{x}" cy="{h}" r="{r}" fill="none" stroke="{color}" stroke-width="1.2"/>"#,
             x = px(far - d),
-            r = px(0.45)
+            r = px(ER_RING)
         ),
     };
     let body = mark(max, 0.5) + &min.map_or_else(String::new, |m| mark(m, min_at));
     (w, b, body)
 }
 
-/// Arrowheads used, keyed by `(draw.io marker name, colour, filled)` → marker id. Ids are
+/// How far a hollow head reaches back from its tip for head size `s`: the line ends there,
+/// at the head's back, not inside it (docs section 425). 0 for a head with no inside.
+pub(crate) fn hollow_len(kind: &str, filled: bool, s: f64) -> f64 {
+    let k = kind.to_ascii_lowercase();
+    match (er_end(&k), k.as_str()) {
+        (Some((max, min @ Some(ErMark::Ring), _)), _) => (er_reach(max, min).1 + ER_RING) * s,
+        (Some(_), _) | (_, "" | "none" | "open" | "openthin") => 0.0,
+        _ if filled => 0.0,
+        (_, "diamond" | "diamondthin") => s * 2.0,
+        (_, "oval" | "circle") => s - 0.5,
+        _ => s,
+    }
+}
+
+/// Arrowheads used, keyed by `(draw.io marker name, colour, filled, how much of the line
+/// the head stands in for, in 1/100 px)` → marker id. Ids are
 /// stable per kind (`marker-er-many-…`, `marker-uml-triangle-…`) so they're greppable.
 #[derive(Default)]
-pub(crate) struct Markers(BTreeMap<(String, String, bool), String>);
+pub(crate) struct Markers(BTreeMap<(String, String, bool, u32), String>);
 
 impl Markers {
-    pub(crate) fn id(&mut self, kind: &str, color: &str, filled: bool) -> Option<String> {
+    /// The marker of a head whose line ends `cut` short of its tip ([`path::cut_end`]).
+    pub(crate) fn id(&mut self, kind: &str, color: &str, filled: bool, cut: f64) -> Option<String> {
         let k = kind.to_ascii_lowercase();
         if k == "none" || k.is_empty() {
             return None;
         }
-        let key = (k.clone(), color.to_string(), filled);
+        let key = (k.clone(), color.to_string(), filled, (cut * 100.0).round() as u32);
         let n = self.0.len();
         let family = er_end(&k).map(|(.., family)| family).unwrap_or_else(|| match k.as_str() {
             "block" | "blockthin" | "classic" | "classicthin" if !filled => "uml-triangle",
@@ -178,7 +250,7 @@ impl Markers {
     }
 
     pub(crate) fn write_defs(&self, w: &mut W, size: f64) -> Result<()> {
-        for ((kind, color, filled), id) in &self.0 {
+        for ((kind, color, filled, cut), id) in &self.0 {
             let s = size;
             let fill = if *filled { color.as_str() } else { "none" };
             // Drawn pointing right, tip at (s, s/2); `auto-start-reverse` flips tails.
@@ -199,9 +271,10 @@ impl Markers {
                 )),
             });
             let markup = format!(
-                r#"<marker id="{id}" viewBox="-1 -1 {a} {b}" refX="{vw}" refY="{ry}" markerWidth="{a}" markerHeight="{b}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">{body}</marker>"#,
+                r#"<marker id="{id}" viewBox="-1 -1 {a} {b}" refX="{rx}" refY="{ry}" markerWidth="{a}" markerHeight="{b}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">{body}</marker>"#,
                 a = vw + 2.0,
                 b = vh + 2.0,
+                rx = ((vw * 100.0).round() - f64::from(*cut)) / 100.0,
                 ry = vh / 2.0,
             );
             w.write_event(Event::Text(BytesText::from_escaped(markup)))?;
@@ -243,35 +316,50 @@ pub fn render_svg(
     let canvas_w = canvas_w.max(tokens.px(15.0));
     let canvas_h = canvas_h.max(tokens.px(12.5));
 
+    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
+    let fills = rdg_render_core::surface::Fills::new(theme, compiled, &rects);
+    let mut looks = fills.edge_looks(theme, compiled, layout, edge_plans, tokens);
     // --- Resolve edges first: their looks decide which markers exist -------------
     let mut markers = Markers::default();
     struct EdgeDraw {
         pts: Vec<(f64, f64)>,
+        /// `pts` with each end that has a hollow head cut back to the head's base, and by how much.
+        drawn: Vec<(f64, f64)>,
+        cuts: (f64, f64),
         look: ResolvedEdge,
         head: Option<String>,
         tail: Option<String>,
     }
     let mut edges: Vec<(EdgeIndex, EdgeDraw)> = Vec::new();
     for edge_idx in compiled.graph.edge_indices() {
-        let edge_data = &compiled.graph[edge_idx];
         let Some(plan) = edge_plans.get(&edge_idx) else { continue };
         let Some(mut pts) = rdg_render_core::annotate::edge_polyline(compiled, layout, edge_idx, Some(plan), tokens) else {
             continue;
         };
-        // An end on a logo with no plate runs on to the logo itself (docs section 133).
+        let Some(look) = looks.remove(&edge_idx) else { continue };
+        // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
+        let head = Some(look.head.as_str()).filter(|k| plan.junction.is_none() && !k.is_empty() && !k.eq_ignore_ascii_case("none"));
+        let tail = look.tail.as_deref().filter(|k| plan.start.is_none() && !k.is_empty() && !k.eq_ignore_ascii_case("none"));
+        // An end on a logo with no plate, a tile or a marker runs on to the drawing itself
+        // (docs sections 133, 414, 418 and 419).
         if let (Some((s_idx, d_idx, snl, dnl)), n @ 2..) = (rdg_render_core::routing::resolve_edge_layout(compiled, layout, edge_idx), pts.len()) {
             if plan.start.is_none() {
-                pts[0] = rdg_render_core::routing::run_on_to_logo(compiled, s_idx, snl, plan.src_side, pts[1], pts[0], tokens);
+                pts[0] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[s_idx], snl, plan.src_side, (pts[1], pts[0], tail.is_some()), true, theme, tokens);
             }
             if plan.junction.is_none() {
-                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(compiled, d_idx, dnl, plan.dst_side, pts[n - 2], pts[n - 1], tokens);
+                pts[n - 1] = rdg_render_core::routing::run_on_to_logo(&compiled.graph[d_idx], dnl, plan.dst_side, (pts[n - 2], pts[n - 1], head.is_some()), true, theme, tokens);
             }
         }
-        let look = edge_look(theme, edge_data);
-        // An arrow that joins a bundle's trunk ends at a junction dot, not an arrowhead.
-        let head = if plan.junction.is_some() { None } else { markers.id(&look.head, &look.color, look.head_fill) };
-        let tail = if plan.start.is_some() { None } else { look.tail.as_deref().and_then(|t| markers.id(t, &look.color, look.tail_fill)) };
-        edges.push((edge_idx, EdgeDraw { pts, look, head, tail }));
+        let mut drawn = pts.clone();
+        let mut cuts = (0.0, 0.0);
+        if let n @ 2.. = drawn.len() {
+            let len = |kind: Option<&str>, filled| kind.map_or(0.0, |k| hollow_len(k, filled, theme.edge.head_size));
+            cuts.1 = path::cut_end(&mut drawn, n - 1, n - 2, len(head, look.head_fill));
+            cuts.0 = path::cut_end(&mut drawn, 0, 1, len(tail, look.tail_fill));
+        }
+        let head = head.and_then(|k| markers.id(k, &look.color, look.head_fill, cuts.1));
+        let tail = tail.and_then(|k| markers.id(k, &look.color, look.tail_fill, cuts.0));
+        edges.push((edge_idx, EdgeDraw { pts, drawn, cuts, look, head, tail }));
     }
 
     // The interactive structure (docs section 300): ids, layers and item groups, only
@@ -322,7 +410,7 @@ pub fn render_svg(
     }
     markers.write_defs(&mut w, theme.edge.head_size)?;
     if let Some(id) = &root {
-        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps)?;
+        interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, frame.as_ref().filter(|_| steps).map(|f| (f.min_x, f.min_y)))?;
     }
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
@@ -362,7 +450,6 @@ pub fn render_svg(
     }
 
     // --- Groups: outer boxes first, so inner ones are drawn over them ---------------------
-    let rects = rdg_layout::groups::group_rects(compiled, layout, tokens);
     let (inset_x, inset_y) = rdg_layout::groups::group_title_inset(tokens);
     let (icon_size, icon_gap) = rdg_layout::groups::group_icon_size(tokens);
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
@@ -370,10 +457,21 @@ pub fn render_svg(
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let look = group_look(theme, group).on_fill(theme, group, backdrops[gi].as_deref());
+        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
+            .into_iter()
+            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
+            .collect();
+        // The title (and its icon) is the group's hit target, so a pointer crossing the
+        // box between its nodes does not flip to the group (docs section 301).
+        let titled = fx.highlight && !title_lines.is_empty();
         if let Some(id) = root.as_deref().filter(|_| on) {
             let mut attrs = vec![("class", "rdg-group".into()), ("data-group", group.id.clone())];
             if fx.highlight {
                 attrs.push(("id", format!("{id}-g{gi}")));
+            }
+            // Else the title names them.
+            if !titled && (fx.highlight || steps) {
+                attrs.push(("data-nodes", interactive::keys('n', compiled.nodes_within(gi).iter().map(|n| n.index()))));
             }
             open(&mut w, "g", &attrs)?;
         }
@@ -392,27 +490,16 @@ pub fn render_svg(
         el(&mut w, "rect", &attrs)?;
         let mut tx = gx + inset_x;
         let ty = gy + inset_y + tokens.line_height(f.group_title_size) * 0.8;
-        let title_lines: Vec<String> = rdg_layout::groups::group_title_lines(group, tokens, layout.group_title_wrapped.contains(&gi))
-            .into_iter()
-            .map(|l| if theme.group.title_uppercase { l.to_uppercase() } else { l })
-            .collect();
-        // The title (and its icon) is the group's hit target, so a pointer crossing the
-        // box between its nodes does not flip to the group (docs section 301).
-        let titled = fx.highlight && !title_lines.is_empty();
         if titled {
-            let key = |prefix: char, mut ks: Vec<usize>| {
-                ks.sort_unstable();
-                ks.iter().map(|k| format!("{prefix}{k}")).collect::<Vec<_>>().join(" ")
-            };
-            let inner: Vec<usize> = (0..compiled.groups.len()).filter(|&d| compiled.group_tree.contains(gi, d)).collect();
+            let inner = (0..compiled.groups.len()).filter(|&d| compiled.group_tree.contains(gi, d));
             open(
                 &mut w,
                 "g",
                 &[
                     ("class", "rdg-group-title".into()),
                     ("data-group", group.id.clone()),
-                    ("data-nodes", key('n', compiled.nodes_within(gi).iter().map(|n| n.index()).collect())),
-                    ("data-groups", key('g', inner)),
+                    ("data-nodes", interactive::keys('n', compiled.nodes_within(gi).iter().map(|n| n.index()))),
+                    ("data-groups", interactive::keys('g', inner)),
                     ("tabindex", "0".into()),
                     ("aria-label", format!("Group {}", interactive::plain(&group.label))),
                 ],
@@ -470,12 +557,15 @@ pub fn render_svg(
         }
     }
     let tees: Vec<(f64, f64)> = dots.iter().map(|d| d.0).collect();
-    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.pts.as_slice())).collect();
-    let head_len = |e: &EdgeDraw| (if e.tail.is_some() { theme.edge.head_size } else { 0.0 }, if e.head.is_some() { theme.edge.head_size } else { 0.0 });
+    let paths: Vec<(EdgeIndex, &[(f64, f64)])> = edges.iter().map(|(i, e)| (*i, e.drawn.as_slice())).collect();
+    // A hollow head has no line under it to be thin.
+    let under = |m: &Option<String>, cut: f64| if m.is_some() && cut <= 0.0 { theme.edge.head_size } else { 0.0 };
+    let head_len = |e: &EdgeDraw| (under(&e.tail, e.cuts.0), under(&e.head, e.cuts.1));
     let strokes = trunk::strokes(&paths, edge_plans, |i| edges.iter().find(|(o, _)| *o == i).map_or((0.0, 0.0), |(_, e)| head_len(e)));
     // Where each drawn stroke starts and ends: a junction dot belongs to every arrow
     // with a stroke ending at it.
     let mut stroke_ends: Vec<(EdgeIndex, (f64, f64))> = Vec::new();
+    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     layer(&mut w, "rdg-edges")?;
     for (k, (e_idx, e)) in edges.iter().enumerate() {
         let e_idx = *e_idx;
@@ -487,32 +577,22 @@ pub fn render_svg(
                 tooltip(&mut w, &edge_words(compiled, e_idx, " → "))?;
             }
         }
-        let jumps: Vec<path::Hop> = if jumps_on {
-            edges
-                .iter()
-                .enumerate()
-                .filter(|(o, _)| *o != k)
-                .flat_map(|(_, (_, other))| rdg_render_core::polish::crossing_points(&e.pts, &other.pts).into_iter().map(|c| (c, path::hop_room(c, &other.pts))))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let jump_radius = tokens.px(path::JUMP_RADIUS);
+        let jump_radius = tokens.px(trunk::JUMP_RADIUS);
+        let jumps = if jumps_on { trunk::hop_points(k, &listed, jump_radius) } else { Vec::new() };
         // The line is drawn once, stroke by stroke: heavier where its bundle shares it
         // (docs section 58), each stroke's dashes anchored where members meet it
         // (section 62).
-        let total: f64 = e.pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
+        let total: f64 = e.drawn.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
         let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
         let own = strokes.get(&e_idx).map_or(&whole[..], Vec::as_slice);
         // Corners as the whole line takes them, so a stroke cut near one keeps its curve.
-        let line = &e.pts;
+        let line = &e.drawn;
         let last = line.len() - 1;
-        let crossings: Vec<(f64, f64)> = jumps.iter().map(|j| j.0).collect();
-        let radii = path::fillet_radii(line, &tees, &crossings, jump_radius + 1.0);
+        let radii = trunk::corner_radii(line, &tees, &jumps, jump_radius);
         let radius_at = |p: (f64, f64)| line[1..last].iter().position(|q| (q.0 - p.0).abs() < 1e-6 && (q.1 - p.1).abs() < 1e-6).map_or(0.0, |i| radii[i]);
         for s in own {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
-            let pts = if own.len() == 1 { e.pts.clone() } else { trunk::sub_path(&e.pts, s.from, s.to) };
+            let pts = if own.len() == 1 { line.clone() } else { trunk::sub_path(line, s.from, s.to) };
             if pts.len() < 2 {
                 continue;
             }
@@ -523,9 +603,14 @@ pub fn render_svg(
             let weight = if s.heavy { theme.edge.trunk_width } else { 1.0 };
             let len = path::path_length(&d);
             // One pattern at every weight, so lines that end at one bus point and overlap
-            // there keep one dash phase (docs section 64).
+            // there keep one dash phase (docs section 64). At a hollow head's back the line
+            // ends on a whole dash.
+            let (cut_from, cut_to) = (at_start && e.cuts.0 > 0.0, at_end && e.cuts.1 > 0.0);
             let (dash, offset) = e.look.dash.as_deref().map_or((None, None), |p| {
-                let (p, o) = fit_dash(p, len, s.dash_from, s.dash_to);
+                // A label on this stroke hides a stretch of it.
+                let label = annotations.labels.get(&e_idx).filter(|l| l.on_line && !annotations.folded.contains(&e_idx));
+                let plate = label.and_then(|l| path::under(&d, l.rect()));
+                let (p, o) = fit_dash(p, len, s.dash_from || cut_from || cut_to, s.dash_to || cut_to, plate);
                 (Some(p), o)
             });
             let mut attrs = vec![("d", d), ("fill", "none".into()), ("stroke", e.look.color.clone()), ("stroke-width", f1(e.look.width * weight))];
@@ -533,7 +618,7 @@ pub fn render_svg(
             attrs.extend(offset.map(|o| ("stroke-dashoffset", f1(o))));
             // A stroke its bus shares lights with every member (docs sections 300, 303).
             if fx.highlight || steps {
-                let riders = trunk::riders(e_idx, &e.pts, edge_plans, s);
+                let riders = trunk::riders(e_idx, line, edge_plans, s);
                 if !riders.is_empty() {
                     let mut all: Vec<usize> = riders.iter().chain([&e_idx]).map(|i| i.index()).collect();
                     all.sort_unstable();
@@ -552,6 +637,13 @@ pub fn render_svg(
                 attrs.push(("marker-start", format!("url(#{m})")));
             }
             el(&mut w, "path", &attrs)?;
+            // The pointer meets a path, never its marker: an unseen one stands in for the
+            // line under a hollow head.
+            for (_, tip, base) in [(cut_from, e.pts[0], pts[0]), (cut_to, e.pts[e.pts.len() - 1], pts[n - 1])].into_iter().filter(|c| on && c.0) {
+                let mut unseen = vec![("d", format!("M {:.1} {:.1} L {:.1} {:.1}", base.0, base.1, tip.0, tip.1)), ("fill", "transparent".into())];
+                unseen.extend(attrs.iter().filter(|a| a.0 == "data-edges").cloned());
+                el(&mut w, "path", &unseen)?;
+            }
         }
         if on {
             close(&mut w, "g")?;
@@ -596,7 +688,6 @@ pub fn render_svg(
     end_layer(&mut w)?;
 
     // --- Edge labels and flow badges, on top ---------------------------------------------
-    let annotations = rdg_render_core::annotate::place_edge_annotations(compiled, layout, edge_plans, tokens, rdg_render_core::annotate::Seat::OnLine);
     layer(&mut w, "rdg-labels")?;
     for (edge_idx, e) in &edges {
         let own = annotations.labels.get(edge_idx).filter(|_| !annotations.folded.contains(edge_idx));
@@ -609,8 +700,9 @@ pub fn render_svg(
             open(&mut w, "g", &[("class", "rdg-label".into()), ("data-edge", interactive::owners(compiled, *edge_idx, &drawn, Some(&annotations.folded)))])?;
         }
         let leader = e.look.label_color.clone().unwrap_or_else(|| if theme.edge_label.use_edge_color { e.look.color.clone() } else { theme.edge_label.color.clone() });
-        let color = edge_label_color(theme, &e.look);
         for spot in spots {
+            let plate = fills.plate(theme, (spot.cx, spot.cy));
+            let color = edge_label_color(theme, &e.look, plate);
             let (x, y, pw, ph) = spot.rect();
             // A label standing off its line is tied to it by a thin leader, from the point
             // on the line to the nearest point of the box.
@@ -622,7 +714,7 @@ pub fn render_svg(
             el(
                 &mut w,
                 "rect",
-                &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", theme.edge_label.background.clone())],
+                &[("x", f1(x)), ("y", f1(y)), ("width", f1(pw)), ("height", f1(ph)), ("rx", "2".into()), ("fill", plate.to_string())],
             )?;
             let lines: Vec<&str> = spot.text.lines().collect();
             let line_h = ph / lines.len().max(1) as f64;
@@ -803,7 +895,7 @@ pub(crate) fn draw_node(
                 el(w, "path", &paint(&[("d", d)]))?;
             }
         }
-        let top = nl.y + mark + rdg_layout::caption_gap(tokens);
+        let top = nl.y + rdg_layout::caption_top(nd, tokens).unwrap_or(mark);
         return node_text(w, theme, tokens, nd, look, cx, top, None, None);
     }
     match look.shape.as_str() {
@@ -834,17 +926,13 @@ pub(crate) fn draw_node(
         }
         "cylinder" => {
             let (rx, rh) = (nl.width / 2.0, theme.node.cylinder_cap);
-            let body = format!(
-                "M {x:.1} {t:.1} L {x:.1} {b:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {b:.1} L {r:.1} {t:.1} Z",
-                x = nl.x,
-                t = nl.y + rh,
-                b = nl.y + nl.height - rh,
-                r = nl.x + nl.width
-            );
+            let (x, r, t, b) = (nl.x, nl.x + nl.width, nl.y + rh, nl.y + nl.height - rh);
+            // The body closes along the lid's back edge, so one fill covers lid and body and
+            // no stroke crosses the lid.
+            let body = format!("M {x:.1} {t:.1} L {x:.1} {b:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {b:.1} L {r:.1} {t:.1} A {rx:.1} {rh:.1} 0 0 0 {x:.1} {t:.1} Z");
             el(w, "path", &paint(&[("d", body)]))?;
-            let mut cap = vec![("cx", f1(cx)), ("cy", f1(nl.y + rh)), ("rx", f1(rx)), ("ry", f1(rh))];
-            cap.extend([("fill", look.fill.clone()), ("fill-opacity", format!("{:.3}", look.fill_opacity)), ("stroke", look.stroke.clone()), ("stroke-width", f1(look.stroke_width))]);
-            el(w, "ellipse", &cap)?;
+            let front = format!("M {x:.1} {t:.1} A {rx:.1} {rh:.1} 0 0 0 {r:.1} {t:.1}");
+            el(w, "path", &[("d", front), ("fill", "none".into()), ("stroke", look.stroke.clone()), ("stroke-width", f1(look.stroke_width))])?;
         }
         "tile" => {
             let size = tokens.tile_size;
@@ -867,7 +955,7 @@ pub(crate) fn draw_node(
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
             }
-            let top = nl.y + tokens.tile_mark() + rdg_layout::caption_gap(tokens);
+            let top = nl.y + size / 2.0 + tokens.mark_to_caption();
             return node_text(w, theme, tokens, nd, look, cx, top, None, None);
         }
         "rounded" => {
@@ -875,7 +963,7 @@ pub(crate) fn draw_node(
             el(
                 w,
                 "rect",
-                &paint(&[("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1((nl.height * 0.4).min(nl.width / 2.0)))]),
+                &paint(&[("x", f1(nl.x)), ("y", f1(nl.y)), ("width", f1(nl.width)), ("height", f1(nl.height)), ("rx", f1(rdg_render_core::style::pill_radius(nl)))]),
             )?;
         }
         "icon" => {
@@ -895,11 +983,12 @@ pub(crate) fn draw_node(
             if let Some(key) = nd.icon.as_deref() {
                 let size = tokens.icon_node_size;
                 let (dx, dy) = rdg_render_core::style::logo_offset(nl.width, size, halo);
-                if let Some(m) = rdg_icons::render_icon_svg(key, theme.icon_style(), nl.x + dx, nl.y + dy, size, &format!("n{n}-")) {
+                if let Some(doc) = rdg_icons::logo_document(key, theme.icon_style(), rdg_render_core::style::logo_corner(theme, tokens) / size) {
+                    let m = rdg_icons::nested_svg(&doc, nl.x + dx, nl.y + dy, size, &format!("n{n}-"));
                     w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                 }
             }
-            let top = nl.y + halo + rdg_layout::caption_gap(tokens);
+            let top = nl.y + halo / 2.0 + tokens.mark_to_caption();
             return node_text(w, theme, tokens, nd, look, cx, top, None, None);
         }
         _ => {
@@ -959,14 +1048,20 @@ fn node_text(
         let baseline = y + lh / 2.0 + size * 0.35;
         let mut cx = cx;
         if let (0, Some((key, n))) = (i, inline_icon) {
-            let plain: String = parse_inline_spans(&pl.text).into_iter().map(|s| s.text).collect();
-            let text_w = plain.chars().count() as f64 * tokens.char_width(size);
+            let spans = parse_inline_spans(&pl.text);
+            let (code, prose): (Vec<_>, Vec<_>) = spans.iter().partition(|s| s.style.is_code);
+            let prose: String = prose.iter().map(|s| s.text.as_str()).collect();
+            let text_w = tokens.mixed_width(&prose, code.iter().map(|s| s.text.chars().count()).sum(), size, !pl.is_subtitle && theme.node.title_bold);
             let (s, gap) = (tokens.icon_size, tokens.icon_reserve - tokens.icon_size);
             let x0 = cx - (s + gap + text_w) / 2.0;
-            if let Some(plate) = theme.icon.backdrop.as_ref().filter(|_| !rdg_icons::is_glyph(key)) {
-                el(w, "rect", &[("x", f1(x0 - 1.0)), ("y", f1(y + (lh - s) / 2.0 - 1.0)), ("width", f1(s + 2.0)), ("height", f1(s + 2.0)), ("rx", "3".into()), ("fill", plate.clone())])?;
+            let (style, plate) = look.card_icon(theme, key);
+            let mut logo = s;
+            if let Some(plate) = plate {
+                let (side, on_plate, r) = rdg_render_core::style::card_plate(s, tokens.icon_halo_circle);
+                el(w, "rect", &[("x", f1(x0 + (s - side) / 2.0)), ("y", f1(y + (lh - side) / 2.0)), ("width", f1(side)), ("height", f1(side)), ("rx", f1(r)), ("fill", plate.to_string())])?;
+                logo = on_plate;
             }
-            if let Some(m) = rdg_icons::render_icon_svg(key, theme.icon_style(), x0, y + (lh - s) / 2.0, s, &format!("n{n}-")) {
+            if let Some(m) = rdg_icons::render_icon_svg(key, style, x0 + (s - logo) / 2.0, y + (lh - logo) / 2.0, logo, &format!("n{n}-")) {
                 w.write_event(Event::Text(BytesText::from_escaped(m)))?;
             }
             cx = x0 + s + gap + text_w / 2.0;
@@ -1044,33 +1139,32 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
     let cx = nl.x + nl.width / 2.0;
     let (x_left, x_right) = (nl.x + tokens.field_side_pad(), nl.x + nl.width - tokens.field_side_pad());
     let divider = |w: &mut W, y: f64| {
-        el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", "0.4".into())])
+        el(w, "line", &[("x1", f1(nl.x)), ("y1", f1(y)), ("x2", f1(nl.x + nl.width)), ("y2", f1(y)), ("stroke", look.stroke.clone()), ("stroke-opacity", format!("{FIELD_RULE_OPACITY}"))])
     };
-    let mut y = nl.y;
+    let mut header_h = tokens.field_header_height();
+    let mut title_y = nl.y + header_h / 2.0 + f.node_title_size * 0.35;
     if let Some(st) = rdg_layout::field_stereotype(&lower) {
-        let sh = tokens.field_stereotype_height();
-        text_el(w, &[("x", f1(cx)), ("y", f1(y + sh * 0.85)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], &format!("«{st}»"))?;
-        y += sh;
+        let (stereotype_y, below) = tokens.field_stereotype_baselines();
+        header_h += tokens.field_stereotype_height();
+        title_y = nl.y + below;
+        text_el(w, &[("x", f1(cx)), ("y", f1(nl.y + stereotype_y)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_detail_size)), ("font-style", "italic".into()), ("fill", look.detail_color.clone())], &format!("«{st}»"))?;
     }
-    let header_h = tokens.field_header_height();
-    let mut title = vec![("x", f1(cx)), ("y", f1(y + header_h / 2.0 + f.node_title_size * 0.35)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_title_size)), ("font-weight", "bold".into()), ("fill", look.title_color.clone())];
+    let mut title = vec![("x", f1(cx)), ("y", f1(title_y)), ("text-anchor", "middle".into()), ("font-size", format!("{}", f.node_title_size)), ("font-weight", "bold".into()), ("fill", look.title_color.clone())];
     if lower == "abstract_class" {
         title.push(("font-style", "italic".into()));
     }
     text_el(w, &title, nd.heading())?;
-    y += header_h;
-    divider(w, y)?;
+    divider(w, nl.y + header_h)?;
     let cleaned: Vec<String> = nd.fields.iter().map(|f| rdg_layout::strip_markdown_tokens(f)).collect();
     let rows: Vec<rdg_layout::FieldRow> = cleaned.iter().map(|c| rdg_layout::field_row(c)).collect();
     let split = if rdg_layout::is_classifier(&lower) { rdg_layout::field_compartment_split(&rows) } else { None };
-    let row_h = tokens.field_row_height();
-    for (i, row) in rows.iter().enumerate() {
+    let row_top = tokens.field_row_height() / 2.0 + tokens.field_compartment_pad(split.is_some());
+    let key_color = look.key_color();
+    for (i, (row, middle)) in rows.iter().zip(rdg_layout::field_row_middles(nd, tokens)).enumerate() {
         if split == Some(i) {
-            let dh = tokens.field_divider_height();
-            divider(w, y + dh / 2.0)?;
-            y += dh;
+            divider(w, nl.y + middle - row_top)?;
         }
-        let baseline = y + row_h / 2.0 + f.node_detail_size * 0.35;
+        let baseline = nl.y + middle + f.node_detail_size * 0.35;
         let text = |w: &mut W, x: f64, anchor: &str, bold: bool, color: &str, s: &str| {
             let mut a = vec![("x", f1(x)), ("y", f1(baseline)), ("text-anchor", anchor.into()), ("font-family", f.code_family.clone()), ("font-size", format!("{}", f.node_detail_size)), ("fill", color.into())];
             if bold {
@@ -1081,14 +1175,13 @@ fn field_card(w: &mut W, theme: &Theme, tokens: &DesignTokens, nd: &NodeData, nl
         match row {
             rdg_layout::FieldRow::Attribute { name, ty } => {
                 let is_pk = cleaned[i].to_ascii_uppercase().contains("[PK]");
-                text(w, x_left, "start", is_pk, if is_pk { &look.stroke } else { &look.title_color }, name)?;
+                text(w, x_left, "start", is_pk, if is_pk { &key_color } else { &look.title_color }, name)?;
                 if !ty.is_empty() {
                     text(w, x_right, "end", false, &look.detail_color, ty)?;
                 }
             }
             rdg_layout::FieldRow::Operation(sig) => text(w, x_left, "start", false, &look.title_color, sig)?,
         }
-        y += row_h;
     }
     Ok(())
 }
@@ -1105,7 +1198,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
     let f = &theme.font;
     text_el(
         w,
-        &[("x", f1(align.line_x(x0, block_w, legend_heading_width(theme)))), ("y", f1(y0 + tokens.line_height(f.group_title_size) * 0.8)), ("font-size", format!("{}", f.group_title_size)), ("font-weight", "bold".into()), ("fill", theme.text.primary.clone())],
+        &[("x", f1(align.line_x(x0, block_w, legend_heading_width(theme, tokens)))), ("y", f1(y0 + tokens.line_height(f.group_title_size) * 0.8)), ("font-size", format!("{}", f.group_title_size)), ("font-weight", "bold".into()), ("fill", theme.text.primary.clone())],
         "Legend",
     )?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
@@ -1114,6 +1207,9 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
         let mut x = align.line_x(x0, block_w, legend_row_width(row, tokens));
         for (k, (it, width)) in row.iter().enumerate() {
             let mid = y + row_h / 2.0;
+            let (ink_x, ink_w) = it.mark_ink();
+            // Where the mark's shape goes for its ink to start at `x`.
+            let mx = x - ink_x;
             if keys {
                 let (attr, key, label) = match it {
                     LegendItem::Category { key, label, .. } => ("data-category", key, label),
@@ -1127,31 +1223,31 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
                         // Colours alone would not tell the swatches apart: a small tile
                         // with its glyph, or the glyph in the category's ink.
                         let (ink, gx, gs) = if *solid {
-                            el(w, "rect", &[("x", f1(x + 2.0)), ("y", f1(mid - 9.0)), ("width", "18".into()), ("height", "18".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
-                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                            el(w, "rect", &[("x", f1(mx)), ("y", f1(mid - 9.0)), ("width", "18".into()), ("height", "18".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                            (theme.canvas.background.as_str(), mx + 3.0, 12.0)
                         } else {
-                            (stroke.as_str(), x + 3.0, 16.0)
+                            (stroke.as_str(), mx, 16.0)
                         };
                         if let Some(m) = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Mono(ink), gx, mid - gs / 2.0, gs, &format!("legend{r}-{k}-")) {
                             w.write_event(Event::Text(BytesText::from_escaped(m)))?;
                         }
                     } else if *solid {
-                        el(w, "rect", &[("x", f1(x + 4.0)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
+                        el(w, "rect", &[("x", f1(mx)), ("y", f1(mid - 7.0)), ("width", "14".into()), ("height", "14".into()), ("rx", "4".into()), ("fill", stroke.clone())])?;
                     } else if *diamond {
                         // The category's nodes are decisions that show no glyph: their shape.
-                        let points = format!("{},{} {},{} {},{} {},{}", f1(x + 11.0), f1(mid - 8.0), f1(x + 20.0), f1(mid), f1(x + 11.0), f1(mid + 8.0), f1(x + 2.0), f1(mid));
+                        let points = format!("{},{} {},{} {},{} {},{}", f1(mx + 9.0), f1(mid - 8.0), f1(mx + 18.0), f1(mid), f1(mx + 9.0), f1(mid + 8.0), f1(mx), f1(mid));
                         el(w, "polygon", &[("points", points), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())])?;
                     } else {
                         el(
                             w,
                             "rect",
-                            &[("x", f1(x)), ("y", f1(mid - 7.0)), ("width", "22".into()), ("height", "14".into()), ("rx", "3".into()), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())],
+                            &[("x", f1(mx)), ("y", f1(mid - 6.375)), ("width", "12.75".into()), ("height", "12.75".into()), ("rx", "3".into()), ("fill", fill.clone()), ("fill-opacity", format!("{fill_opacity:.3}")), ("stroke", stroke.clone()), ("stroke-width", "1.25".into())],
                         )?;
                     }
                     label
                 }
                 LegendItem::Edge { label, look } => {
-                    let mut a = vec![("x1", f1(x)), ("y1", f1(mid)), ("x2", f1(x + 22.0)), ("y2", f1(mid)), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
+                    let mut a = vec![("x1", f1(mx)), ("y1", f1(mid)), ("x2", f1(mx + 22.0)), ("y2", f1(mid)), ("stroke", look.color.clone()), ("stroke-width", f1(look.width))];
                     a.extend(dash_attr(look.dash.as_deref()));
                     el(w, "line", &a)?;
                     label
@@ -1159,7 +1255,7 @@ pub(crate) fn draw_legend(w: &mut W, theme: &Theme, tokens: &DesignTokens, items
             };
             text_el(
                 w,
-                &[("x", f1(x + 30.0)), ("y", f1(mid + f.edge_label_size * 0.35)), ("font-size", format!("{}", f.edge_label_size)), ("fill", theme.text.muted.clone())],
+                &[("x", f1(x + ink_w + LEGEND_WORD_GAP)), ("y", f1(mid + f.edge_label_size * 0.35)), ("font-size", format!("{}", f.edge_label_size)), ("fill", theme.text.muted.clone())],
                 label,
             )?;
             if keys {
@@ -1257,6 +1353,66 @@ mod tests {
             let (cx, cy) = (nl.x + a, nl.y + b);
             let d = format!("M {cx:.1} {:.1} L {:.1} {cy:.1} L {cx:.1} {:.1} L {:.1} {cy:.1} Z", nl.y, nl.x + nl.width, nl.y + nl.height, nl.x);
             assert!(svg.contains(&d), "{id}: the drawn diamond is its box `{d}`: {svg}");
+        }
+    }
+
+    /// Docs section 434.
+    #[test]
+    fn a_key_fields_name_is_drawn_in_a_step_of_the_accent_that_reads() {
+        let mut payload = payload_with_types(&[("books", "table")]);
+        payload.nodes[0].fields = vec!["isbn: TEXT [PK]".into(), "title: TEXT".into()];
+        let svg = render(&payload, "classic");
+        let (_, key) = elements(&svg).into_iter().find(|(n, a)| n == "text" && a.get("font-weight").is_some_and(|w| w == "bold") && a.get("text-anchor").is_some_and(|t| t == "start")).unwrap();
+        assert!(contrast(&key["fill"], "#ffffff") >= 4.5, "{}", key["fill"]);
+    }
+
+    #[test]
+    fn a_cards_rows_and_its_stereotype_stand_centred_between_their_rules() {
+        // Docs section 409. Each card alone: its texts and its rules, top to bottom.
+        for (node_type, fields, compartments, stereotype) in [
+            ("table", vec!["id: UUID [PK]", "title: TEXT", "isbn: TEXT"], vec![3], false),
+            ("abstract_class", vec!["- id: UUID", "- amount: Money", "+ render(): String", "+ print()"], vec![2, 2], true),
+        ] {
+            let mut payload = payload_with_types(&[("books", node_type)]);
+            payload.nodes[0].fields = fields.iter().map(|f| f.to_string()).collect();
+            let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let mut compiled = build_graph(&payload).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+            let svg = render_svg(&compiled, &layout, &HashMap::new(), &theme, None, &tokens).unwrap();
+            let idx = compiled.node_map["books"];
+            let (nd, nl) = (&compiled.graph[idx], &layout.positions[&idx]);
+            let els = elements(&svg);
+            let num = |a: &HashMap<String, String>, k: &str| a[k].parse::<f64>().unwrap();
+            let in_card = |y: f64| y > nl.y && y < nl.y + nl.height;
+            let mut rules: Vec<f64> = els.iter().filter(|(n, a)| n == "line" && in_card(num(a, "y1"))).map(|(_, a)| num(a, "y1")).collect();
+            rules.push(nl.y + nl.height);
+            // (baseline, font size) of the header's lines and of each row's name.
+            let texts = |anchor: &str| -> Vec<(f64, f64)> {
+                els.iter().filter(|(n, a)| n == "text" && a.get("text-anchor").is_some_and(|t| t == anchor) && in_card(num(a, "y"))).map(|(_, a)| (num(a, "y"), num(a, "font-size"))).collect()
+            };
+            let (header, rows) = (texts("middle"), texts("start"));
+            assert_eq!((header.len(), rows.len(), rules.len()), (1 + usize::from(stereotype), fields.len(), compartments.len() + 1), "{node_type}");
+            let (first, last) = (header[0], header[header.len() - 1]);
+            let (above, under) = (first.0 - 0.7 * first.1 - nl.y, rules[0] - last.0);
+            assert!((above - under).abs() <= 1.0, "{node_type}: {above:.1} over the header's text, {under:.1} under it");
+            assert!(!stereotype || last.0 - first.0 < tokens.field_row_height(), "{node_type}: the stereotype and the name are {:.1} apart", last.0 - first.0);
+            let mut from = 0;
+            let mut starts = Vec::new();
+            for (c, n) in compartments.iter().enumerate() {
+                let part = &rows[from..from + n];
+                let (above, under) = (part[0].0 - 0.7 * part[0].1 - rules[c], rules[c + 1] - part[n - 1].0);
+                assert!((above - under).abs() <= 1.0, "{node_type}: {above:.1} over compartment {c}'s rows, {under:.1} under them");
+                starts.push(above);
+                from += n;
+            }
+            assert!(starts.iter().all(|s| (s - starts[0]).abs() <= 0.2), "{node_type}: the compartments start at {starts:?}");
+            // The arrows are given the rows' drawn middles.
+            for (row, middle) in rows.iter().zip(rdg_layout::field_row_middles(nd, &tokens)) {
+                assert!((row.0 - 0.35 * row.1 - (nl.y + middle)).abs() <= 0.1, "{node_type}: row at {row:?}, its port at {}", nl.y + middle);
+            }
         }
     }
 
@@ -1452,7 +1608,48 @@ mod tests {
         let xml = render(&payload_with_types(&[("n1", "database")]), "classic");
         assert!(xml.contains("url(#card-shadow)"));
         assert!(!render(&payload_with_types(&[("n1", "database")]), "light").contains("url(#card-shadow)"));
-        assert!(xml.contains("<ellipse"));
+        assert!(xml.contains(" A "), "the cylinder's curves");
+    }
+
+    #[test]
+    fn a_cylinders_lid_is_a_whole_ellipse_with_no_line_across_it() {
+        // The mono themes draw a plain database as a bare logo, so the shape is asked for.
+        let mut payload = payload_with_types(&[("n1", "database")]);
+        payload.nodes[0].shape = Some("cylinder".into());
+        for theme in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            let svg = render(&payload, theme);
+            // Every stroked path with a curve, as (is a line, from, to), a `Z` as the line it draws.
+            let mut segments = Vec::new();
+            for tag in svg.split("<path").skip(1).filter_map(|c| c.split("/>").next()) {
+                let d = attr(tag, "d").unwrap();
+                if !d.contains(" A ") || attr(tag, "stroke").is_none_or(|s| s == "none") {
+                    continue;
+                }
+                let (mut words, mut start, mut at) = (d.split_whitespace(), (0.0, 0.0), (0.0, 0.0));
+                while let Some(cmd) = words.next() {
+                    let mut take = |n: usize| -> Vec<f64> { words.by_ref().take(n).map(|v| v.parse().unwrap()).collect() };
+                    let to = match cmd {
+                        "M" | "L" => take(2),
+                        "A" => take(7)[5..].to_vec(),
+                        "Z" => vec![start.0, start.1],
+                        other => panic!("path command {other}: {d}"),
+                    };
+                    let to = (to[0], to[1]);
+                    if cmd == "M" {
+                        start = to;
+                    } else if to != at {
+                        segments.push((cmd != "A", at, to));
+                    }
+                    at = to;
+                }
+            }
+            // The lid's centre line is where the sides end at the top.
+            let lid = segments.iter().map(|s| s.1.1).fold(f64::INFINITY, f64::min);
+            let on_lid = |line: bool| segments.iter().filter(|(l, a, b)| *l == line && a.1 == lid && b.1 == lid).count();
+            assert_eq!(on_lid(true), 0, "{theme}: a line crosses the lid: {segments:?}");
+            assert_eq!(on_lid(false), 2, "{theme}: the lid's back and front edges: {segments:?}");
+            assert_eq!(svg.matches("fill-opacity=").count(), 1, "{theme}: one fill, so no tint step at the lid: {svg}");
+        }
     }
 
     #[test]
@@ -1552,6 +1749,87 @@ mod tests {
     }
 
     #[test]
+    fn what_is_drawn_on_an_authors_fill_takes_its_colours_for_that_fill() {
+        // Docs section 417: a pale `fill:` in `dark`, a dark one in `light`, on a group and
+        // on a card of its own. A label on the group's has it for a plate, the lines over it
+        // read on it, and so do a start mark and the text of both cards.
+        for (theme, fill) in [("dark", "#eef2ff"), ("light", "#1e293b")] {
+            let yaml = format!(
+                "nodes: [{{id: s, label: Begin, type: start}}, {{id: a, label: Alpha, type: service, display: card}}, {{id: b, label: Beta, type: service}}, {{id: own, label: Own, type: service, display: card, fill: '{fill}'}}]\n\
+                 edges: [{{from: s, to: a, label: opens}}, {{from: a, to: b, label: emits, edge_style: async}}, {{from: b, to: own, edge_style: data}}]\n\
+                 groups: [{{id: core, label: Core, nodes: [s, a, b], fill: '{fill}'}}]\n"
+            );
+            let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), theme);
+            let before = |content: &str, tag: &str| {
+                let at = svg.find(&format!(">{content}<")).unwrap_or_else(|| panic!("`{content}` drawn: {svg}"));
+                let start = svg[..at].rfind(tag).unwrap();
+                attr(&svg[start..at], "fill").unwrap().to_string()
+            };
+            for label in ["opens", "emits"] {
+                assert_eq!(before(label, "<rect "), fill, "{theme}: the plate of `{label}`");
+                let ink = before(label, "<text ");
+                assert!(contrast(&ink, fill) >= 4.5, "{theme}: `{label}` in {ink}: {:.2}:1", contrast(&ink, fill));
+            }
+            let own = before("Own", "<text ");
+            assert!(contrast(&own, fill) >= 4.5, "{theme}: a card's own fill under {own}");
+            let t = rdg_render_core::theme::Theme::builtin(theme).unwrap();
+            let tint = &t.category("backend").fill;
+            let (tint, alpha) = rdg_render_core::theme::split_alpha(tint);
+            let card = rdg_render_core::theme::tint_over(&tint, alpha, fill);
+            let ink = before("Alpha", "<text ");
+            assert!(contrast(&ink, &card) >= 4.5, "{theme}: `Alpha` in {ink} on the card's {card}: {:.2}:1", contrast(&ink, &card));
+            let mark = before("Begin", "<circle ");
+            assert!(contrast(&mark, fill) >= 4.5, "{theme}: the start mark in {mark}");
+            let lines: Vec<&str> = svg.split("<path d=\"").skip(1).filter(|p| p.contains("fill=\"none\"") && p.contains("marker-end")).collect();
+            assert_eq!(lines.len(), 3, "{svg}");
+            for l in lines {
+                let c = attr(&l[..l.find("/>").unwrap()], "stroke").unwrap();
+                // No line is fainter on the fill than the theme's faintest of these on its canvas.
+                assert!(contrast(c, fill) >= contrast(&t.edge.color, &t.canvas.background).min(3.0), "{theme}: a line in {c} on {fill}: {:.2}:1", contrast(c, fill));
+            }
+        }
+    }
+
+    #[test]
+    fn a_labels_plate_is_the_colour_of_the_groups_behind_it() {
+        // Docs section 423: the plate of a label on the theme's tints is the canvas under
+        // every group its centre lies in, and its ink reads there. A theme with no tint
+        // keeps the canvas colour.
+        let flow = "nodes: [{id: a, label: Alpha, type: service}, {id: b, label: Beta, type: service}, {id: c, label: Gamma, type: service}]\n\
+                    edges: [{from: a, to: b, label: deep, from_label: one}, {from: a, to: c, label: async, edge_style: async}]\n\
+                    groups: [{id: out, label: Outer, nodes: [mid]}, {id: mid, label: Middle, nodes: [in], category: security}, {id: in, label: Inner, nodes: [a, b, c]}]\n";
+        let sequence = "participants: [{id: a, label: A}, {id: b, label: B}]\nsequence: [{from: a, to: b, label: deep}, {alt: one, steps: [{from: b, to: a, label: async, style: async}]}]\ngroups: [{id: g, label: G, nodes: [a, b]}]\n";
+        for (yaml, one) in [(flow, "one"), (sequence, "[one]")] {
+            for theme in ["light", "dark", "classic", "mono-light", "mono-dark"] {
+                let svg = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+                let canvas = rdg_render_core::theme::Theme::builtin(theme).unwrap().canvas.background;
+                let num = |tag: &str, name: &str| attr(tag, name).unwrap().parse::<f64>().unwrap();
+                let ch = |hex: &str| [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()));
+                for label in ["deep", "async", one] {
+                    let at = svg.find(&format!(">{label}<")).unwrap_or_else(|| panic!("`{label}` drawn: {svg}"));
+                    let plate = &svg[svg[..at].rfind("<rect ").unwrap()..at];
+                    let (cx, cy) = (num(plate, "x") + num(plate, "width") / 2.0, num(plate, "y") + num(plate, "height") / 2.0);
+                    let mut behind = ch(&canvas);
+                    let mut groups = 0;
+                    for g in svg.split("<rect ").skip(1).map(|r| format!(" {}", &r[..r.find('>').unwrap()])).filter(|r| attr(r, "rx") == Some("10.0") && attr(r, "fill-opacity").is_some()) {
+                        if (num(&g, "x")..=num(&g, "x") + num(&g, "width")).contains(&cx) && (num(&g, "y")..=num(&g, "y") + num(&g, "height")).contains(&cy) {
+                            let (f, a) = (ch(attr(&g, "fill").unwrap()), num(&g, "fill-opacity"));
+                            behind = std::array::from_fn(|i| behind[i] + (f[i] - behind[i]) * a);
+                            groups += 1;
+                        }
+                    }
+                    assert_eq!(groups, if yaml == flow { 3 } else { 1 }, "{theme}: groups round `{label}`");
+                    let fill = attr(plate, "fill").unwrap();
+                    assert!(ch(fill).iter().zip(behind).all(|(p, b)| (p - b).abs() <= 1.0), "{theme}: the plate of `{label}` is {fill}, behind it is {behind:?}");
+                    let ink = attr(&svg[svg[..at].rfind("<text ").unwrap()..at], "fill").unwrap();
+                    assert!(contrast(ink, fill) >= 4.5, "{theme}: `{label}` in {ink} on {fill}: {:.2}:1", contrast(ink, fill));
+                    assert_eq!(theme.starts_with("mono"), fill == canvas, "{theme}: `{label}` on {fill}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn an_arrow_keeps_off_a_tiles_badge() {
         // Docs section 131: four badged tiles and a database. Through the review, as the
         // command line draws it: no arrow starts or ends within a badge's disc, nor 2 px of
@@ -1596,7 +1874,7 @@ mod tests {
         // Docs section 133: a store drawn as its logo with no plate (a `postgres` icon node in
         // `light`, a database in `mono-light`). Through the review, as the command line draws
         // it: every arrow end on the logo, head and tail, lies within 1 px of the logo's
-        // drawn square. On HEAD both ended on the empty halo, 8 px short.
+        // drawn square, or in it (docs section 419). They ended on the empty halo, 8 px short.
         for (name, display) in [("light", ", display: icon"), ("mono-light", "")] {
             let yaml = format!(
                 "direction: lr\nnodes: [{{id: api, label: api, type: service}}, {{id: db, label: orders, type: database, db_type: postgres{display}}}, {{id: report, label: report, type: service}}]\n\
@@ -1635,6 +1913,232 @@ mod tests {
             }
             assert_eq!(met, 2, "{name}: an arrow in and an arrow out meet the logo\n{svg}");
         }
+    }
+
+    #[test]
+    fn a_rows_tiles_and_logos_stand_on_one_line_and_so_do_their_titles() {
+        // Docs section 438: two tiles (one with a language line) and a logo, in one row of a
+        // group and in one tier with no group.
+        let nodes = "nodes: [{id: r, type: service}, {id: files, type: storage}, {id: orders, type: database, db_type: elasticsearch}, {id: worker, type: service, language: go}]\nedges: [{from: r, to: files}, {from: r, to: orders}, {from: r, to: worker}]\n";
+        for groups in ["", "groups: [{id: g, label: G, nodes: [files, orders, worker]}]\n"] {
+            for theme in ["light", "mono-light"] {
+                let svg = render(&DiagramPayload::from_yaml(&format!("{groups}{nodes}")).unwrap(), theme);
+                let num = |tag: &str, key: &str| tag.split_once(&format!(" {key}=\"")).and_then(|(_, r)| r.split_once('"')).and_then(|(v, _)| v.parse::<f64>().ok());
+                let lines = ["files", "orders", "worker"].map(|id| {
+                    let before = svg.split_once(&format!("<tspan>{id}</tspan>")).unwrap().0;
+                    let title = num(&before[before.rfind("<text").unwrap()..], "y").unwrap();
+                    // The last tile or logo drawn before the title.
+                    let (y, size) = before.rsplit('<').find_map(|t| num(t, "width").filter(|w| matches!(w, 44.0 | 48.0)).and_then(|w| Some((num(t, "y")?, w)))).unwrap();
+                    (y + size / 2.0, title, size)
+                });
+                assert!(lines[1].2 == 48.0 && lines[2].2 == 44.0, "a logo and a tile: {lines:?}");
+                assert!(lines.iter().all(|l| (l.0 - lines[0].0).abs() < 0.11 && (l.1 - lines[0].1).abs() < 0.11), "{theme} {groups}(mark's middle, title, size): {lines:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_arrow_meets_the_ink_of_a_logo() {
+        // Docs section 419: b is a logo in a 48 px square at (308, 208): a disc of radius 12 in
+        // the middle, and two bars 4 px apart by the right edge. From the left, one arrow at the
+        // disc's middle and one 9 px above it end on the disc; one 15 px above passes over it and
+        // stops level with its nearest part under the head. From the right, a head too wide for
+        // the gap stops between the bars instead of driving through to the disc. With a plate
+        // behind the logo (dark), every arrow still ends on the plate, a disc of radius 32.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        rdg_icons::register_icon(
+            "disc-and-bars",
+            r##"<svg viewBox="0 0 24 24"><g transform="scale(.5)" fill="#000"><circle cx="24" cy="24" r="12"/><path d="M40 14h8v8h-8zM40 26h8v8h-8z"/></g></svg>"##,
+        )
+        .unwrap();
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: disc-and-bars, display: icon}]\nedges: [{from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: a, to: b}]\n";
+        let ends = [(Side::Left, 232.0), (Side::Left, 223.0), (Side::Left, 217.0), (Side::Right, 232.0)];
+        for (name, tips) in [("light", [320.0, 324.1, 328.7, 352.0]), ("dark", [300.0, 301.3, 303.7, 364.0])] {
+            let theme = rdg_render_core::theme::Theme::builtin(name).unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+            rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+            let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+            let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0, 50.0, 80.0)), (compiled.node_map["b"], nl(300.0, 200.0, 64.0, 100.0))].into_iter().collect(), ..Default::default() };
+            let plan = |(dst_side, y): (Side, f64)| EdgeRoutingPlan {
+                src_side: Side::Bottom,
+                dst_side,
+                exit_port: 0.5,
+                entry_port: (y - 200.0) / 100.0,
+                channel_y: 0.0,
+                corridor_x: 0.0,
+                waypoints: if dst_side == Side::Left { vec![(25.0, y)] } else { vec![(25.0, 400.0), (450.0, 400.0), (450.0, y)] },
+                corridor_bucket_size: 1,
+                searched: true,
+                junction: None,
+                start: None,
+            };
+            let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip(ends.map(plan)).collect();
+            let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+            for ((_, y), tip) in ends.into_iter().zip(tips) {
+                let met = svg.split("<path d=\"").skip(1).filter_map(|p| p.split_once('"')).filter(|(_, rest)| rest.starts_with(" fill=\"none\"")).any(|(d, _)| {
+                    let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
+                    (n[n.len() - 2] - tip).abs() < 0.15 && n[n.len() - 1] == y
+                });
+                assert!(met, "{name}: no arrow ends at ({tip}, {y})\n{svg}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_arrow_meets_the_rounded_corner_of_a_tile() {
+        // Docs section 414: b is a badged 44 px tile at x 303..347, y 200..244, with corners
+        // of radius 10. One arrow drops 3 px in from its left edge, one enters its left face
+        // 5 px under its top, one its right face at the badge. Each tip lies on what is drawn:
+        // the tile's rounded outline, or the ring of the badge over it. A fourth drops 1 px in
+        // from the left edge, where the arc is nearly upright: it stops level with the top. A fifth
+        // is its mirror, leaving b: its bare tail, with no head to bury, runs on to the arc.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: service, language: java}]\nedges: [{from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: a, to: b}, {from: b, to: a}]\n";
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nl = |x, y| rdg_layout::NodeLayout { x, y, width: 50.0, height: 80.0 };
+        let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0)), (compiled.node_map["b"], nl(300.0, 200.0))].into_iter().collect(), ..Default::default() };
+        let ends = [(Side::Top, 6.0 / 50.0, (306.0, 25.0)), (Side::Left, 5.0 / 80.0, (200.0, 205.0)), (Side::Right, 30.0 / 80.0, (400.0, 230.0)), (Side::Top, 4.0 / 50.0, (304.0, 25.0))];
+        let plan = |(dst_side, entry_port, corner): (Side, f64, (f64, f64))| EdgeRoutingPlan {
+            src_side: Side::Right,
+            dst_side,
+            exit_port: 25.0 / 80.0,
+            entry_port,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: if corner.1 == 25.0 { vec![corner] } else { vec![(corner.0, 25.0), corner] },
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let mut plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip(ends.map(plan)).collect();
+        let back = EdgeRoutingPlan { src_side: Side::Top, exit_port: 46.0 / 50.0, dst_side: Side::Right, entry_port: 40.0 / 80.0, waypoints: vec![(346.0, 40.0)], ..plan(ends[3]) };
+        plans.insert(compiled.edge_order[4], back);
+        let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        assert!(svg.contains("<path d=\"M 346.0 205.6 L"), "the bare tail starts on the arc\n{svg}");
+        let tips: Vec<(f64, f64)> = svg
+            .split("<path d=\"")
+            .skip(1)
+            .filter_map(|p| p.split_once('"'))
+            .filter(|(_, rest)| rest.contains("marker-end") && rest.find("marker-end") < rest.find("/>"))
+            .map(|(d, _)| d.split(' ').filter_map(|t| t.parse().ok()).collect::<Vec<f64>>())
+            .map(|n| (n[n.len() - 2], n[n.len() - 1]))
+            .collect();
+        assert_eq!(tips.len(), 5, "{svg}");
+        assert_eq!(tips[3], (304.0, 200.0), "the grazing arrow stops level with the tile's top");
+        for &(x, y) in &tips[..3] {
+            // From the outline of the 44 px square with corners of radius 10, and from the ring.
+            let (qx, qy) = ((x - 325.0_f64).abs() - 12.0, (y - 222.0_f64).abs() - 12.0);
+            let tile = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - 10.0;
+            let ring = (x - 340.7).hypot(y - 237.7) - 11.0;
+            assert!(tile.min(ring).abs() < 0.2, "the tip ({x}, {y}) stands {:.1} px off the tile", tile.min(ring));
+        }
+    }
+
+    #[test]
+    fn a_logo_on_a_solid_square_has_a_tiles_corners_and_an_arrow_meets_them() {
+        // Docs section 435: b is DynamoDB's logo, a blue square at (308, 208), 48 px wide. A
+        // tile's radius of 10 on 44 px is 10.9 on it. An arrow into its left face 5 px under its
+        // top ends on the corner's arc, as it does on a tile; one at its middle on the side.
+        use rdg_render_core::routing::{EdgeRoutingPlan, Side};
+        let theme = rdg_render_core::theme::Theme::builtin("light").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: dynamodb, display: icon}]\nedges: [{from: a, to: b}, {from: a, to: b}]\n";
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+        let layout = LayoutResult { positions: [(compiled.node_map["a"], nl(0.0, 0.0, 50.0, 80.0)), (compiled.node_map["b"], nl(300.0, 200.0, 64.0, 100.0))].into_iter().collect(), ..Default::default() };
+        let plan = |y: f64| EdgeRoutingPlan {
+            src_side: Side::Bottom,
+            dst_side: Side::Left,
+            exit_port: 0.5,
+            entry_port: (y - 200.0) / 100.0,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(25.0, y)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let plans: HashMap<EdgeIndex, EdgeRoutingPlan> = compiled.edge_order.iter().copied().zip([213.0, 232.0].map(plan)).collect();
+        let svg = render_svg(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        // The logo is drawn in 128 units: 10.9 px is 29.1 of them.
+        assert!(svg.contains(r#"<rect x="0.000" y="0.000" width="128.000" height="128.000" rx="29.091"/>"#), "{svg}");
+        // 5.9 px above the corner's centre on a radius of 10.9: 1.7 px in from the side.
+        for end in ["309.7 213.0\"", "308.0 232.0\""] {
+            assert!(svg.contains(end), "no arrow ends at {end}\n{svg}");
+        }
+    }
+
+    #[test]
+    fn a_dashed_line_leaves_no_dot_beside_its_labels_plate() {
+        // A plate 72 px long anywhere along a line dashed 6 4: what shows of a dash beside it
+        // is a gap long or more, whichever ends of the line must meet a dash.
+        for (from, to) in [(false, false), (true, false), (false, true), (true, true)] {
+            for into in (60..90).map(f64::from) {
+                let (len, out) = (300.0, into + 72.0);
+                let (dash, off) = fit_dash("6 4", len, from, to, Some((into, out)));
+                let m: Vec<f64> = dash.split(' ').map(|v| v.parse().unwrap()).collect();
+                let at = |s: f64| (s + off.unwrap_or(0.0)).rem_euclid(m[0] + m[1]);
+                let shows = [at(into), m[0] - at(out)].into_iter().filter(|p| *p > 0.0 && *p < m[0]).fold(f64::MAX, f64::min);
+                assert!(shows > 3.0, "{shows:.1} px of a dash beside a plate at {into} ({from}, {to}): {dash} {off:?}");
+                assert!((m[0] - 6.0).abs() < 0.8, "{dash}");
+            }
+        }
+        // The plate is found on the straight run it hides, past a corner's curve and a hop.
+        let d = "M 0.0 0.0 L 0.0 86.0 Q 0.0 100.0 14.0 100.0 L 40.0 100.0 A 5.0 5.0 0 0 1 50.0 100.0 L 200.0 100.0";
+        let (into, out) = path::under(d, (80.0, 92.0, 60.0, 16.0)).unwrap();
+        let before = path::path_length("M 0.0 0.0 L 0.0 86.0 Q 0.0 100.0 14.0 100.0 L 40.0 100.0 A 5.0 5.0 0 0 1 50.0 100.0");
+        assert!((into - before - 30.0).abs() < 1e-6 && (out - into - 60.0).abs() < 1e-6, "{into} {out}");
+        assert_eq!(path::under(d, (80.0, 20.0, 60.0, 16.0)), None);
+    }
+
+    #[test]
+    fn an_arrow_leaves_the_start_dot_and_the_choice_diamond_themselves() {
+        // Docs section 418: an unnamed marker has no caption to keep clear of, so the arrow
+        // out of its bottom starts on the dot (its drawn radius, 2 px inside its box) and on
+        // the diamond's corner. A named choice's arrow still starts under the name.
+        let yaml = "diagram_type: state\nnodes: [{id: s, type: start}, {id: c, type: choice}, {id: b, label: Paid, type: state}, {id: n, label: Named, type: choice}, {id: d, label: Done, type: state}]\n\
+                    edges: [{from: s, to: c}, {from: c, to: b}, {from: n, to: d}]\n";
+        let svg = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let after = |s: &str, key: &str| s.split(key).nth(1).unwrap_or_else(|| panic!("no {key}: {svg}")).to_string();
+        let dot = after(&svg, "r=\"12.0\"");
+        let circle = &svg[svg[..svg.len() - dot.len()].rfind("<circle").unwrap()..];
+        let num = |k: &str| attr(circle, k).unwrap().parse::<f64>().unwrap();
+        assert!(svg.contains(&format!("<path d=\"M {:.1} {:.1} L", num("cx"), num("cy") + 12.0)), "no line starts on the dot\n{svg}");
+        let corners: Vec<String> = svg
+            .split("<path fill=")
+            .skip(1)
+            .filter_map(|p| attr(p, "d"))
+            .map(|d| d.split(" L ").nth(2).unwrap().to_string())
+            .collect();
+        let leaves: Vec<bool> = corners.iter().map(|c| svg.contains(&format!("<path d=\"M {c} L"))).collect();
+        assert_eq!(leaves, [true, false], "an arrow leaves the bottom corner of the unnamed diamond only\n{svg}");
+    }
+
+    #[test]
+    fn a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc() {
+        // Docs section 420: the person took a pale square, the brightest thing in its card.
+        let payload = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, title: Ann, type: user}, {id: k, title: events, type: service, icon: kafka}, {id: t, title: web, type: service, icon: typescript}]\n").unwrap();
+        let xml = render(&payload, "dark");
+        assert_eq!(xml.matches("fill=\"#e2e8f0\"").count(), 1, "one plate, under kafka's near-black mark: {xml}");
+        let plate = xml.split('<').find(|t| t.contains("fill=\"#e2e8f0\"")).unwrap();
+        let logo = &xml[xml.find(plate).unwrap()..].split('<').nth(1).unwrap();
+        let num = |tag: &str, k: &str| attr(tag, k).unwrap().parse::<f64>().unwrap();
+        assert!((num(plate, "rx") * 2.0 - num(plate, "width")).abs() < 0.11, "a disc, as behind a bare logo: {plate}");
+        for (at, side) in [("x", "width"), ("y", "height")] {
+            let (before, after) = (num(logo, at) - num(plate, at), num(plate, at) + num(plate, side) - num(logo, at) - num(logo, side));
+            assert!((before - after).abs() < 0.21 && before > 2.0, "even padding along {at}: {before} and {after}");
+        }
+        assert!(xml.contains("<circle cx=\"12\" cy=\"7\" r=\"4\" fill=\"#f8fafc\"/>"), "the person in the title's ink: {xml}");
     }
 
     #[test]
@@ -1724,6 +2228,61 @@ mod tests {
     fn legend_entries(xml: &str) -> Vec<&str> {
         let legend = &xml[xml.find(">Legend</text>").expect("a legend")..];
         legend.split("</text>").filter_map(|c| c.rsplit('>').next()).filter(|t| !t.is_empty()).skip(1).collect()
+    }
+
+    #[test]
+    fn a_legends_marks_start_on_its_left_line_and_stand_one_gap_from_their_words() {
+        // Tiles, outlined boxes, a decision's diamond, solid and dashed lines, one of them
+        // ("4 4") with a gap at its sample's end; on one row and on several.
+        let arch = KEYED.replace("{from: web, to: api}", "{from: web, to: api}, {from: q, to: api, edge_style: data}, {from: api, to: web, edge_style: return}");
+        let boxes = format!("diagram_type: flowchart\n{}", arch.replace("display: tile}", "display: tile}, {id: d, title: Paid?, type: decision}"));
+        let mut kinds = HashSet::new();
+        for (theme, yaml) in ["light", "mono-light", "classic"].into_iter().flat_map(|t| [(t, &arch), (t, &boxes)]) {
+            let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+            let mut tokens = DesignTokens::default();
+            let look = Theme::builtin(theme).unwrap();
+            look.apply_to_tokens(&mut tokens);
+            let num = |a: &HashMap<String, String>, k: &str| a.get(k).map_or(0.0, |v| v.parse::<f64>().unwrap());
+            let texts = xml.matches("<text").count() - xml[xml.find(">Legend</text>").expect("a legend")..].matches("<text").count();
+            let els = elements(&xml);
+            let head = els.iter().enumerate().filter(|(_, (n, _))| n == "text").nth(texts - 1).expect("the heading").0;
+            let left = num(&els[head].1, "x");
+            // The first shape before a word is its mark: a tile, not the glyph drawn on it.
+            let mut mark: Option<Option<(f64, f64)>> = None;
+            let (mut word_end, mut row) = (left, 0.0);
+            let mut words = legend_entries(&xml).into_iter();
+            for (name, a) in &els[head + 1..] {
+                let ink = match name.as_str() {
+                    // A bare glyph's ink is its own drawing: `mark_ink` knows it.
+                    "svg" => None,
+                    "rect" => Some((num(a, "x") - num(a, "stroke-width") / 2.0, num(a, "x") + num(a, "width") + num(a, "stroke-width") / 2.0)),
+                    "line" if words.len() > 0 => Some((num(a, "x1"), num(a, "x2") - if a.get("stroke-dasharray").is_some_and(|d| d == "4 4") { 2.0 } else { 0.0 })),
+                    "polygon" => {
+                        let xs: Vec<f64> = a["points"].split(' ').map(|p| p.split_once(',').unwrap().0.parse().unwrap()).collect();
+                        Some((xs[3] - 0.94, xs[1] + 0.94))
+                    }
+                    "text" => {
+                        let word = words.next().expect("an entry");
+                        let new_row = (num(a, "y") - row).abs() > 1.0;
+                        if let Some((x0, x1)) = mark.take().flatten() {
+                            let from = if new_row { left } else { word_end + tokens.px(2.5) };
+                            assert!((x0 - from).abs() < 0.2, "{theme}: `{word}`'s mark starts at {x0}, not {from}");
+                            assert!((num(a, "x") - x1 - 8.0).abs() < 0.2, "{theme}: `{word}` is {} from its mark", num(a, "x") - x1);
+                        }
+                        row = num(a, "y");
+                        word_end = num(a, "x") + tokens.text_width(word, look.font.edge_label_size, false);
+                        continue;
+                    }
+                    _ => continue,
+                };
+                if mark.is_none() {
+                    kinds.insert(name.clone());
+                    mark = Some(ink);
+                }
+            }
+            assert_eq!(words.len(), 0, "{theme}: every entry seen");
+        }
+        assert_eq!(kinds.len(), 4, "boxes, lines, a diamond and a glyph: {kinds:?}");
     }
 
     #[test]
@@ -1855,7 +2414,7 @@ mod tests {
         ];
         for (kind, family, bars, rings, crows) in cases {
             let mut markers = Markers::default();
-            let id = markers.id(kind, "#000", false).unwrap();
+            let id = markers.id(kind, "#000", false, 0.0).unwrap();
             assert!(id.starts_with(&format!("marker-{family}-")), "{kind}: {id}");
             let mut buf = Vec::new();
             markers.write_defs(&mut Writer::new(Cursor::new(&mut buf)), 7.0).unwrap();
@@ -1873,6 +2432,64 @@ mod tests {
                 assert!(min_x < paths[0], "{kind}: min mark at {min_x}, max at {}: {defs}", paths[0]);
             }
         }
+    }
+
+    /// The line of an arrow with a hollow head ends at the head's back, on a whole dash, and
+    /// the head's tip stays on the box (docs section 425).
+    #[test]
+    fn no_line_runs_inside_a_hollow_head() {
+        // (style, the end with the hollow head, the head's length, the first dash)
+        let cases = [
+            ("inheritance", "marker-end", 7.0, None),
+            ("realization", "marker-end", 7.0, Some(6.0)),
+            ("error", "marker-end", 7.0, Some(6.0)),
+            ("aggregation", "marker-start", 14.0, None),
+            ("zero_to_many", "marker-end", 18.55, None),
+            ("one_to_zero_or_one", "marker-end", 12.95, None),
+        ];
+        let flow = "direction: TB\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        let messages = "diagram_type: sequence\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        for (yaml, (style, end, back, dash)) in [flow, messages].into_iter().flat_map(|y| cases.map(|c| (y, c))) {
+            // A message has no head at its start.
+            if yaml == messages && end == "marker-start" {
+                continue;
+            }
+            let ends = |style: &str| {
+                let els = elements(&render(&DiagramPayload::from_yaml(&yaml.replace("STYLE", style)).unwrap(), "light"));
+                let line = els.iter().find(|(n, a)| n == "path" && a.contains_key(end)).unwrap_or_else(|| panic!("{style}: no head")).1.clone();
+                let id = line[end].trim_start_matches("url(#").trim_end_matches(')').to_string();
+                let marker = els.iter().find(|(n, a)| n == "marker" && a["id"] == id).unwrap().1.clone();
+                let n: Vec<f64> = line["d"].split(' ').filter_map(|v| v.parse().ok()).collect();
+                (line, marker["markerWidth"].parse::<f64>().unwrap() - 2.0 - marker["refX"].parse::<f64>().unwrap(), n)
+            };
+            let (line, under, n) = ends(style);
+            assert!((under - back).abs() < 0.01, "{style}: the head stands on {under} px of line, not {back}");
+            // A plain arrow between the same boxes runs from outline to outline.
+            let (_, none, whole) = ends("bidirectional");
+            assert_eq!(none, 0.0);
+            let len = (n[n.len() - 1] - n[if yaml == messages { 0 } else { 1 }]).abs();
+            let full = (whole[whole.len() - 1] - whole[if yaml == messages { 0 } else { 1 }]).abs();
+            assert!((full - len - back).abs() < 0.11, "{style}: a line of {len} and a head of {back} do not make {full}");
+            if let Some(first) = dash {
+                let marks: Vec<f64> = line["stroke-dasharray"].split(' ').map(|v| v.parse().unwrap()).collect();
+                assert!((marks[0] / first - 1.0).abs() < 0.2, "{marks:?}");
+                let over = (len - marks[0]).rem_euclid(marks[0] + marks[1]);
+                assert!(over.min(marks[0] + marks[1] - over) < 0.3, "{style}: the dash at the head's back is cut: {over} of {marks:?}");
+            }
+        }
+    }
+
+    /// The pointer meets paths only, so the stretch under a hollow head keeps an unseen one.
+    #[test]
+    fn interactive_a_hollow_head_can_be_pointed_at() {
+        let yaml = "interactive: {highlight: true}\nnodes: [{id: a, label: A}, {id: b, label: B}]\nedges: [{from: a, to: b, edge_style: STYLE}]\n";
+        let unseen = |style: &str| {
+            let paths = arrow_paths(&render(&DiagramPayload::from_yaml(&yaml.replace("STYLE", style)).unwrap(), "light"));
+            paths.into_iter().filter(|(_, a)| a["fill"] == "transparent").map(|(_, a)| path::path_length(&a["d"])).collect::<Vec<_>>()
+        };
+        assert_eq!(unseen("inheritance"), [7.0]);
+        assert_eq!(unseen("aggregation"), [14.0]);
+        assert!(unseen("sync").is_empty());
     }
 
     #[test]
@@ -2401,13 +3018,76 @@ edges:
     }
 
     #[test]
+    fn no_lifeline_is_drawn_over_a_dividers_label() {
+        // Three participants: the middle one's lifeline runs through the divider's middle.
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\n\
+            sequence:\n\
+            - {from: a, to: b, label: ask}\n\
+            - divider: later on\n\
+            - {from: b, to: c, label: tell}\n";
+        for interactive in ["", "interactive: true\n"] {
+            let svg = render(&DiagramPayload::from_yaml(&format!("{interactive}{yaml}")).unwrap(), "light");
+            let els = elements(&svg);
+            let num = |a: &HashMap<String, String>, k: &str| a.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(f64::NAN);
+            let words = svg.find(">later on<").unwrap();
+            let text = svg[..words].matches("<text").count();
+            let label = els.iter().enumerate().filter(|(_, (n, _))| n == "text").nth(text - 1).unwrap().0;
+            let (pill, rect) = els[..label].iter().enumerate().rfind(|(_, (n, _))| n == "rect").map(|(i, (_, a))| (i, a)).unwrap();
+            let (x, w) = (num(rect, "x"), num(rect, "width"));
+            let lifelines: Vec<(usize, f64)> = els.iter().enumerate().filter(|(_, (n, a))| n == "line" && a.get("x1") == a.get("x2")).map(|(i, (_, a))| (i, num(a, "x1"))).collect();
+            assert!(lifelines.iter().any(|&(_, lx)| x < lx && lx < x + w), "a lifeline crosses the label: {lifelines:?}, {x} + {w}");
+            assert!(lifelines.iter().all(|&(i, _)| i < pill), "the pill ({pill}) follows every lifeline: {lifelines:?}");
+        }
+    }
+
+    #[test]
     fn interactive_a_raised_copy_never_takes_the_pointer() {
         // `<use>` copies inherit `pointer-events: none` from their layer; a hit path that
         // set its own would take the pointer from the original and flicker.
         let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
         assert!(svg.contains("rdg-hit"), "{svg}");
-        assert_eq!(svg.matches("pointer-events").count(), 2, "the two raise layers only");
-        assert_eq!(svg.matches("'pointer-events':'none'").count(), 2, "{svg}");
+        assert_eq!(svg.matches("pointer-events").count(), 3, "the two raise layers and the focus ring's only");
+        assert_eq!(svg.matches("'pointer-events':'none'").count(), 3, "{svg}");
+    }
+
+    #[test]
+    fn interactive_a_lit_nodes_groups_keep_their_strength() {
+        // A group dims alone, unless it is marked with what is lit; no rule dims them all.
+        let nested = INTERACTIVE_YAML.replace("groups: [{id: core, label: Core, nodes: [orders, users, billing]}]", "groups: [{id: core, label: Core, nodes: [orders, users]}, {id: pay, label: Pay, parent: core, nodes: [billing]}]");
+        let people = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\ngroups: [{id: core, label: Core, nodes: [b, c]}]\nsequence:\n- {from: a, to: b, label: ask}\n- {from: b, to: c, label: tell}\n";
+        for (yaml, want) in [
+            (format!("interactive: true\n{nested}"), vec![("core", 3), ("pay", 1)]),
+            (format!("interactive: {{steps: true}}\n{nested}"), vec![("core", 3), ("pay", 1)]),
+            (format!("interactive: true\n{people}"), vec![("core", 2)]),
+        ] {
+            let svg = render(&DiagramPayload::from_yaml(&yaml).unwrap(), "light");
+            let els = elements(&svg);
+            let root = els[0].1["id"].clone();
+            assert!(!svg.contains(".rdg-groups{opacity") && !svg.contains(".rdg-groups:"), "{svg}");
+            assert!(svg.contains(".rdg-group:not(.rdg-on){opacity:.5}") || svg.contains(".rdg-group:not(.rdg-now){opacity:.5}"), "{svg}");
+            assert!(svg.contains("A('.rdg-groups [data-nodes]')"), "{svg}");
+            // Each group names every node in it, nested ones too, by the ids the nodes have.
+            let named: Vec<(&str, usize)> = els.iter().filter_map(|(_, a)| Some((a.get("data-group")?.as_str(), a.get("data-nodes")?.split(' ').count()))).collect();
+            assert_eq!(named, want, "{yaml}");
+            for key in els.iter().filter_map(|(_, a)| a.get("data-nodes")).flat_map(|n| n.split(' ')) {
+                assert!(with_class(&els, "rdg-node").iter().any(|n| n.get("id").is_some_and(|i| *i == format!("{root}-{key}"))), "{key} in {yaml}");
+            }
+        }
+    }
+
+    #[test]
+    fn interactive_only_a_keyboards_focus_is_ringed_and_in_the_nodes_shape() {
+        for name in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            let theme = Theme::builtin(name).unwrap();
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{INTERACTIVE_YAML}")).unwrap(), name);
+            let root = elements(&svg)[0].1["id"].clone();
+            // The ring is a copy of the node's shape in the text colour, not the browser's rectangle.
+            assert!(svg.contains(&format!("#{root} .rdg-ring>*{{fill:none;stroke:{};", theme.text.primary)), "{name}: {svg}");
+            assert!(svg.contains(&format!("#{root}.rdg-js .rdg-node:focus-visible{{outline:none}}")) && svg.contains("class:'rdg-ring'"), "{name}: {svg}");
+            assert!(contrast(&theme.text.primary, &theme.canvas.background) >= 3.0, "{name}");
+            // Esc after a click makes the browser call the focus a keyboard's; the root's mark says it is not.
+            assert!(svg.contains(&format!("#{root}.rdg.rdg-ptr :focus,")) && svg.contains("if(v.key!='Escape')R.classList.toggle('rdg-ptr'"), "{name}: {svg}");
+        }
     }
 
     #[test]
@@ -2416,6 +3096,79 @@ edges:
         let svg = render(&DiagramPayload::from_yaml(&format!("interactive: true\n{STEPS_YAML}")).unwrap(), "light");
         assert_eq!(svg.matches("N=Object.create(null)").count(), 2, "highlight and steps");
         assert!(!svg.contains("N={}"), "{svg}");
+    }
+
+    /// The px a path of the step control spans across: `M` and the relative `h`, `v`, `l`, `a`, `z`.
+    fn icon_span(d: &str, stroke: f64) -> (f64, f64) {
+        let (mut x, mut span) = (0.0, (f64::INFINITY, f64::NEG_INFINITY));
+        for part in d.split_inclusive(|c: char| c.is_ascii_alphabetic()).collect::<Vec<_>>().windows(2) {
+            let nums: Vec<f64> = part[1].trim_end_matches(|c: char| c.is_ascii_alphabetic()).replace('-', " -").split_whitespace().map(|v| v.parse().unwrap()).collect();
+            match part[0].chars().last().unwrap() {
+                'M' => x = nums[0],
+                'h' => x += nums[0],
+                'l' => {
+                    for step in nums.chunks(2) {
+                        span = (span.0.min(x), span.1.max(x));
+                        x += step[0];
+                    }
+                }
+                // The power icon's arc: most of a circle of radius `nums[0]`, level ends.
+                'a' => {
+                    let mid = x + nums[5] / 2.0;
+                    span = (span.0.min(mid - nums[0]), span.1.max(mid + nums[0]));
+                }
+                _ => {}
+            }
+            span = (span.0.min(x), span.1.max(x));
+        }
+        ((span.0 - stroke / 2.0) * 0.7, (span.1 + stroke / 2.0) * 0.7)
+    }
+
+    #[test]
+    fn interactive_the_step_controls_icons_stand_evenly_apart() {
+        let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{STEPS_YAML}")).unwrap(), "light");
+        let between = |a: &str, b: &str| -> &str { svg.split_once(a).unwrap_or_else(|| panic!("no {a}")).1.split_once(b).unwrap().0 };
+        let n = |a: &str, b: &str| -> f64 { between(a, b).parse().unwrap() };
+        let count = 20.0;
+        let w = n("w+=", ";ba.") + count;
+        let words = n("tx.setAttribute('x',", "+w/2)");
+        // Each button: its x, and the icons it is ever drawn as.
+        let head = format!("{}z", between("[an]+'", "'"));
+        let buttons = [
+            (n("bp=btn(", ","), vec![format!("{}z", between("'Previous step','", "z'"))], 0.0),
+            (n("bq=btn(", ","), vec![format!("{}z", between("PLAY='", "z'")), format!("{}z", between("PAUSE='", "z'"))], 0.0),
+            (n("bn=btn(", ","), vec![format!("{}z", between("'Next step','", "z')"))], 0.0),
+            (w - n("ba.setAttribute('transform','translate('+(w-", ")"), ["off:'", "dashes:'", "streaks:'"].map(|k| format!("{}{head}", between(k, "'"))).to_vec(), 2.0),
+            (w - n("bs.setAttribute('transform','translate('+(w-", ")"), vec![format!("{}z", between("'Interactivity','", "'"))], 2.0),
+        ];
+        let mut ink: Vec<(f64, f64)> = buttons
+            .iter()
+            .map(|(x, icons, stroke)| {
+                let spans: Vec<_> = icons.iter().map(|d| icon_span(d, *stroke)).collect();
+                assert!(spans.iter().all(|s| (s.0 - spans[0].0).abs() < 0.01 && (s.1 - spans[0].1).abs() < 0.01), "an icon changes in place: {spans:?}");
+                (x + spans[0].0, x + spans[0].1)
+            })
+            .collect();
+        ink.insert(3, (words, words + count));
+        let gaps: Vec<f64> = ink.windows(2).map(|p| p[1].0 - p[0].1).collect();
+        assert!(gaps.iter().all(|g| (g - gaps[0]).abs() < 0.05), "gaps {gaps:?}");
+        assert!((ink[0].0 - (w - ink[5].1)).abs() < 0.05, "left {}, right {}", ink[0].0, w - ink[5].1);
+        // The press areas are as wide as ever and do not meet.
+        assert!(svg.contains("mk(b,'rect',{width:17,height:18,rx:8})"));
+        assert!(buttons.windows(2).all(|p| p[1].0 - p[0].0 >= 17.0 - 1e-9), "{buttons:?}");
+    }
+
+    #[test]
+    fn interactive_the_step_control_keeps_the_drawings_margin() {
+        // A sequence's header starts 12 px down; a graph's drawing keeps the canvas margin.
+        let first = |yaml: &str| {
+            let svg = render(&DiagramPayload::from_yaml(&format!("interactive: {{steps: true}}\n{yaml}")).unwrap(), "light");
+            assert!(!svg.contains("%margin%"));
+            let at = svg.split_once("at=fit(1,").unwrap().1;
+            at[..at.find(')').unwrap()].to_string()
+        };
+        assert_eq!(first(SEQUENCE_YAML), "0,0,24,12");
+        assert_eq!(first(STEPS_YAML), "0,0,24,28");
     }
 
     #[test]

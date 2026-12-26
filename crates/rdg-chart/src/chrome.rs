@@ -6,13 +6,23 @@
 //! unit under them, the legend two units under that, the rule a unit and a half under
 //! the band and the drawing three units under the rule; margins are the design tokens'.
 
-use rdg_layout::{DesignTokens, wrap_label};
+use rdg_layout::{DesignTokens, fill_lines};
 use rdg_render_core::theme::Theme;
 
-use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Lights, Line, Rect, Role, Scene, Shape, Stroke, Text};
+use crate::mindmap::graphic_ink;
+use crate::scene::{Anchor, Baseline, Corners, Hatch, HatchKind, Item, Lights, Line, Rect, Role, Scene, Shape, Stroke, Text, split_alpha};
 
 /// WCAG AA contrast for small text.
 pub(crate) const MIN_CONTRAST: f64 = 4.5;
+
+/// Air between a label and the ends of the gridline broken for it, px.
+const MASK_PAD: f64 = 2.0;
+
+/// The longest piece of gridline between a label and its own mark that goes with the break, px.
+const MASK_JOIN: f64 = 8.0;
+
+/// Left, top, right, bottom.
+type Bounds = (f64, f64, f64, f64);
 
 /// Theme plus the design tokens the graph kinds size text and margins with.
 pub(crate) struct Ctx<'a> {
@@ -27,9 +37,14 @@ impl<'a> Ctx<'a> {
         Ctx { theme, tokens }
     }
 
-    /// Estimated width of `s` at `size` (characters × size × the theme's width ratio).
+    /// Width of `s` at `size` in the theme's family, regular weight.
     pub fn text_width(&self, s: &str, size: f64) -> f64 {
-        s.chars().count() as f64 * self.tokens.char_width(size)
+        self.tokens.text_width(s, size, false)
+    }
+
+    /// Width of `s` at `size` in bold.
+    pub fn bold_width(&self, s: &str, size: f64) -> f64 {
+        self.tokens.text_width(s, size, true)
     }
 
     pub fn line_height(&self, size: f64) -> f64 {
@@ -48,7 +63,7 @@ impl<'a> Ctx<'a> {
             bold,
             color: color.to_string(),
             rotate: 0.0,
-            width: self.text_width(s, size),
+            width: self.tokens.text_width(s, size, bold),
             height: self.line_height(size),
         })
     }
@@ -82,6 +97,16 @@ impl<'a> Ctx<'a> {
             best if best >= MIN_CONTRAST => if dark >= light { &v.on_dark } else { &v.on_light },
             _ => if ratio(f, 1.0) >= ratio(f, 0.0) { "#ffffff" } else { "#000000" },
         }
+    }
+
+    /// The stroke of a neutral line that carries meaning by itself (a leader from a label to
+    /// its mark, a size legend's ring, the outline of a cell with no data): the axis stroke,
+    /// its colour moved toward the text ink until it stands 3:1 off `surface` and every one of
+    /// `tints` it crosses. Axis lines, gridlines and ticks keep the theme's quiet colours.
+    pub fn telling_stroke(&self, surface: &str, tints: &[String]) -> Stroke {
+        let ax = &self.theme.chart.axis;
+        let under: Vec<&str> = std::iter::once(surface).chain(tints.iter().map(String::as_str)).collect();
+        Stroke { color: graphic_ink(&ax.color, &under, self.ink_on(surface)), width: ax.width, dash: None }
     }
 }
 
@@ -128,14 +153,9 @@ fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>
     let mut items = Vec::new();
     let mut push = |role, series, shape| items.push(Item { role, series, name: None, datum: None, shape });
     let title_lines: Vec<&str> = h.title.map(|t| t.lines().collect()).unwrap_or_default();
-    let title_w = title_lines.iter().map(|l| ctx.text_width(l, f.title_size)).fold(0.0, f64::max);
+    let title_w = title_lines.iter().map(|l| ctx.bold_width(l, f.title_size)).fold(0.0, f64::max);
     let avail = width.max(title_w);
-    let dcw = ctx.tokens.char_width(f.description_size);
-    let description: Vec<String> = match h.description {
-        Some(d) if d.chars().count() as f64 * dcw > avail => wrap_label(d, ((avail / dcw) as usize).max(24)),
-        Some(d) => d.lines().map(str::to_string).collect(),
-        None => Vec::new(),
-    };
+    let description = h.description.map_or(Vec::new(), |d| fill_lines(d, avail, |l| ctx.text_width(l, f.description_size)));
     let mut header_w = title_w;
     let mut cy = y;
     for line in &title_lines {
@@ -184,9 +204,113 @@ fn header_items(ctx: &Ctx, h: &Header, x: f64, y: f64, width: f64) -> (Vec<Item>
     (items, header_w, cy)
 }
 
+/// A pad in the surface colour under each label whose letters a gridline would run through
+/// (docs section 410). The pads belong right after the grid, under everything else, so
+/// none can hide a mark or a word, and a translucent mark tints its pad as it tints the
+/// canvas. They are part of the grid, not of their label: an interactive chart raises a
+/// lit label over the marks, and a pad raised with it would cover them.
+fn grid_masks(plot: &[Item], surface: &str) -> Vec<Item> {
+    let grid = || plot.iter().filter(|i| i.role == Role::Grid);
+    let lines: Vec<Bounds> = grid()
+        .filter_map(|i| if let Shape::Line(l) = &i.shape { Some((i.shape.bounds(), l.stroke.width / 2.0)) } else { None })
+        .map(|((x0, y0, x1, y1), half)| (x0 - half, y0 - half, x1 + half, y1 + half))
+        .collect();
+    let meet = |a: &Bounds, b: &Bounds| a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3;
+    let mut masks = Vec::new();
+    for label in plot.iter().filter(|i| i.role == Role::Label) {
+        let Shape::Text(t) = &label.shape else { continue };
+        let (x0, top, x1, bottom) = label.shape.bounds();
+        // The letters, from ascender to descender, and a pixel of air.
+        let ink = (x0 - 1.0, t.baseline_y() - 0.75 * t.size - 1.0, x1 + 1.0, t.baseline_y() + 0.22 * t.size + 1.0);
+        let crossing: Vec<_> = lines.iter().filter(|l| meet(l, &ink)).collect();
+        if crossing.is_empty() || plot.iter().any(|i| i.role == Role::Mark && hides(&i.shape, ink)) {
+            continue;
+        }
+        // The line box, and the whole width of each line it breaks.
+        let mut pad = (x0 - MASK_PAD, top, x1 + MASK_PAD, bottom);
+        let upright = |l: &Bounds| l.2 - l.0 < l.3 - l.1;
+        for l in &crossing {
+            if upright(l) {
+                (pad.0, pad.2) = (pad.0.min(l.0), pad.2.max(l.2));
+            } else {
+                (pad.1, pad.3) = (pad.1.min(l.1), pad.3.max(l.3));
+            }
+        }
+        let mut pad = (pad.0.floor(), pad.1.floor(), pad.2.ceil(), pad.3.ceil());
+        // No crumb of a broken line is left between the label and its own mark.
+        for mark in plot.iter().filter(|i| i.role == Role::Mark && i.datum.is_some() && i.datum == label.datum) {
+            for l in &crossing {
+                let Some((from, to)) = span(&mark.shape, l, upright(l)) else { continue };
+                let (lo, hi) = if upright(l) { (&mut pad.1, &mut pad.3) } else { (&mut pad.0, &mut pad.2) };
+                if (0.0..MASK_JOIN).contains(&(*lo - to)) {
+                    *lo = to;
+                }
+                if (0.0..MASK_JOIN).contains(&(from - *hi)) {
+                    *hi = from;
+                }
+            }
+        }
+        // A line that clears the letters stays whole: the pad stops short of it.
+        for l in &lines {
+            if !meet(l, &pad) {
+                continue;
+            }
+            if upright(l) && l.2 <= ink.0 {
+                pad.0 = l.2;
+            } else if upright(l) && l.0 >= ink.2 {
+                pad.2 = l.0;
+            } else if !upright(l) && l.3 <= ink.1 {
+                pad.1 = l.3;
+            } else if !upright(l) && l.1 >= ink.3 {
+                pad.3 = l.1;
+            }
+        }
+        let rect = |(x0, y0, x1, y1): Bounds, fill: &str| {
+            let r = Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0, fill: fill.to_string(), corners: Corners::default(), hatch: None };
+            Item { role: Role::Grid, series: None, name: None, datum: None, shape: Shape::Rect(r) }
+        };
+        masks.push(rect(pad, surface));
+        // Bands under the grid (a gantt's sections and weekends) go on under the label.
+        for band in grid() {
+            let Shape::Rect(b) = &band.shape else { continue };
+            let part = (pad.0.max(b.x), pad.1.max(b.y), pad.2.min(b.x + b.w), pad.3.min(b.y + b.h));
+            if part.0 < part.2 && part.1 < part.3 {
+                masks.push(rect(part, &b.fill));
+            }
+        }
+    }
+    masks
+}
+
+/// Where the line `l` enters and leaves `mark`, along itself; `None` when it misses it.
+fn span(mark: &Shape, l: &Bounds, upright: bool) -> Option<(f64, f64)> {
+    let turned = |b: Bounds| if upright { (b.1, b.0, b.3, b.2) } else { b };
+    let (from, low, to, high) = turned(mark.bounds());
+    let (_, a, _, b) = turned(*l);
+    let across = (a + b) / 2.0 - (low + high) / 2.0;
+    if across.abs() > (high - low) / 2.0 {
+        return None;
+    }
+    let Shape::Circle(c) = mark else { return Some((from, to)) };
+    let (mid, half) = ((from + to) / 2.0, (c.r * c.r - across * across).sqrt());
+    Some((mid - half, mid + half))
+}
+
+/// Whether an opaque bar or dot lies under the whole box `b`.
+fn hides(mark: &Shape, b: Bounds) -> bool {
+    match mark {
+        Shape::Rect(r) => split_alpha(&r.fill).1.is_none() && r.x <= b.0 && r.y <= b.1 && b.2 <= r.x + r.w && b.3 <= r.y + r.h,
+        Shape::Circle(c) => {
+            let reach = (c.cx - b.0).abs().max((b.2 - c.cx).abs()).hypot((c.cy - b.1).abs().max((b.3 - c.cy).abs()));
+            c.fill.as_deref().is_some_and(|f| split_alpha(f).1.is_none()) && reach <= c.r
+        }
+        _ => false,
+    }
+}
+
 /// The scene: `plot` (laid out at any origin) under the header, with the margins around
 /// everything. The canvas grows to hold whatever is widest, so nothing is clipped.
-pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Option<f64>, background: Option<&str>, notes: Vec<String>) -> Scene {
+pub(crate) fn assemble(ctx: &Ctx, mut plot: Vec<Item>, header: &Header, margin: Option<f64>, background: Option<&str>, notes: Vec<String>) -> Scene {
     let (mx, my) = margin.map_or((ctx.tokens.margin_x(), ctx.tokens.margin_y()), |m| (m, m));
     let (x0, y0, x1, y1) = plot.iter().map(|i| i.shape.bounds()).fold((f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY), |(a, b, c, d), (e, f, g, h)| (a.min(e), b.min(f), c.max(g), d.max(h)));
     let (x0, y0, content_w, content_h) = if x0.is_finite() { (x0, y0, x1 - x0, y1 - y0) } else { (0.0, 0.0, 0.0, 0.0) };
@@ -202,14 +326,20 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
         rule_y + ctx.tokens.px(3.0)
     };
     let (dx, dy) = ((mx - x0).round(), (top - y0).round());
-    // Links and arrows name plot items by index; the header now comes first.
-    let base = items.len();
+    let surface = background.unwrap_or(&ctx.theme.canvas.background);
+    let masks = grid_masks(&plot, surface);
+    let grid_end = plot.iter().rposition(|i| i.role == Role::Grid).map_or(0, |i| i + 1);
+    // Links and arrows name plot items by index; the header now comes first, and the masks
+    // after the grid.
+    let (base, inserted) = (items.len(), masks.len());
+    let moved = |i: usize| base + i + if i >= grid_end { inserted } else { 0 };
+    plot.splice(grid_end..grid_end, masks);
     for mut item in plot {
         item.shape.translate(dx, dy);
         match &mut item.shape {
-            Shape::Link(l) => (l.from, l.to) = (l.from + base, l.to + base),
-            Shape::Arrow(a) => (a.from, a.to) = (a.from.map(|i| i + base), a.to.map(|i| i + base)),
-            Shape::Frame(f) => f.members.iter_mut().for_each(|m| *m += base),
+            Shape::Link(l) => (l.from, l.to) = (moved(l.from), moved(l.to)),
+            Shape::Arrow(a) => (a.from, a.to) = (a.from.map(moved), a.to.map(moved)),
+            Shape::Frame(f) => f.members.iter_mut().for_each(|m| *m = moved(*m)),
             _ => {}
         }
         items.push(item);
@@ -217,7 +347,7 @@ pub(crate) fn assemble(ctx: &Ctx, plot: Vec<Item>, header: &Header, margin: Opti
     Scene {
         width: (mx + width + mx).ceil(),
         height: (top + content_h + my).ceil(),
-        background: background.unwrap_or(&ctx.theme.canvas.background).to_string(),
+        background: surface.to_string(),
         font_family: ctx.theme.font.family.clone(),
         items,
         notes,
@@ -250,6 +380,100 @@ mod tests {
         assert_eq!(r.stroke.color, theme.title.rule_color);
         let mark = s.items.iter().find(|i| i.role == Role::Mark).unwrap();
         assert_eq!(mark.shape.bounds().1, r.y1 + 24.0, "the drawing starts three units under the rule");
+    }
+
+    fn chart(theme: &str, yaml: &str) -> Scene {
+        crate::layout(&rdg_schema::chart::ChartPayload::from_yaml(yaml).unwrap(), &Theme::builtin(theme).unwrap()).unwrap()
+    }
+
+    /// The pads of a scene, by place.
+    fn pads(s: &Scene) -> Vec<(usize, &Rect)> {
+        s.items.iter().enumerate().filter_map(|(k, i)| match &i.shape {
+            Shape::Rect(r) if i.role == Role::Grid && r.fill == s.background => Some((k, r)),
+            _ => None,
+        }).collect()
+    }
+
+    /// The labels a gridline runs through, in letters of the chart's own size.
+    fn struck(s: &Scene) -> Vec<(usize, &Text)> {
+        let lines: Vec<_> = s.items.iter().filter(|i| i.role == Role::Grid && matches!(i.shape, Shape::Line(_))).map(|i| i.shape.bounds()).collect();
+        s.items.iter().enumerate().filter_map(|(k, i)| match &i.shape {
+            Shape::Text(t) if i.role == Role::Label => {
+                let (x0, y0, x1, y1) = (t.left(), t.baseline_y() - 0.7 * t.size, t.left() + t.width, t.baseline_y());
+                lines.iter().any(|l| l.0 < x1 && x0 < l.2 && l.1 < y1 && y0 < l.3).then_some((k, t))
+            }
+            _ => None,
+        }).collect()
+    }
+
+    #[test]
+    fn no_gridline_runs_through_a_label_on_open_plot() {
+        let charts = [
+            // The labels of 34 to 36 stand on the 40 line.
+            "diagram_type: bar\nlabels: on\ndata: {a: 34, b: 35, c: 36, d: 120}\n",
+            "diagram_type: bar\nlabels: on\norientation: horizontal\ndata: {a: 48.7, b: 27.1, c: 38, d: 100}\n",
+            // A point on a gridline's value, its name beside it.
+            "diagram_type: scatter\nlabels: on\npoints: [{x: 1, y: 10, label: Hardware resale}, {x: 9, y: 20, label: Backup}, {x: 5, y: 30, label: Mid}]\n",
+        ];
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            for yaml in charts {
+                let s = chart(name, yaml);
+                let (struck, pads) = (struck(&s), pads(&s));
+                assert!(!struck.is_empty(), "{name}: the fixture puts a label on a gridline: {yaml}");
+                let last_line = s.items.iter().rposition(|i| i.role == Role::Grid && matches!(i.shape, Shape::Line(_))).unwrap();
+                let first_mark = s.items.iter().position(|i| i.role == Role::Mark).unwrap();
+                for (_, t) in struck {
+                    let (x0, y0, x1, y1) = (t.left(), t.baseline_y() - 0.75 * t.size, t.left() + t.width, t.baseline_y() + 0.22 * t.size);
+                    let pad = pads.iter().find(|(_, r)| r.x <= x0 && r.y <= y0 && r.x + r.w >= x1 && r.y + r.h >= y1);
+                    let &(at, _) = pad.unwrap_or_else(|| panic!("{name}: a gridline runs through {:?}", t.text));
+                    assert!(last_line < at && at < first_mark, "{name}: {:?}: over the grid, under every mark", t.text);
+                    // A line that misses the letters is not shaved by the pad.
+                    let r = pad.unwrap().1;
+                    for l in s.items.iter().filter(|i| i.role == Role::Grid && matches!(i.shape, Shape::Line(_))).map(|i| i.shape.bounds()) {
+                        let part = |edge: f64, at: f64| (edge - at).abs() < 0.5 - 1e-6;
+                        assert!(l.1 != l.3 || l.0 >= r.x + r.w || !(part(r.y, l.1) || part(r.y + r.h, l.1)), "{name}: {:?} shaves a line", t.text);
+                    }
+                    assert!(contrast(&t.color, &s.background) >= MIN_CONTRAST, "{name}: {:?}", t.text);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_label_inside_a_bar_or_off_the_gridlines_gets_no_pad() {
+        // A stack's values stand on their bars, over the lines the bars already hide.
+        let stacked = chart("light", "diagram_type: bar\nstack: stacked\nlabels: on\ncategories: [a, b]\nseries: [{name: x, values: [40, 60]}, {name: y, values: [50, 40]}]\n");
+        assert!(!struck(&stacked).is_empty(), "a gridline passes behind a value");
+        assert_eq!(pads(&stacked), []);
+        let clear = chart("light", "diagram_type: bar\nlabels: on\ndata: {a: 50, b: 100}\n");
+        assert!(struck(&clear).is_empty());
+        assert_eq!(pads(&clear), []);
+    }
+
+    #[test]
+    fn a_pad_carries_the_bands_under_it_and_arrows_keep_their_marks() {
+        let line = |x: f64| Shape::Line(Line { x1: x, y1: 0.0, x2: x, y2: 100.0, stroke: Stroke { color: "#eee".into(), width: 1.0, dash: None } });
+        let rect = |x: f64, w: f64, fill: &str| Shape::Rect(Rect { x, y: 0.0, w, h: 100.0, fill: fill.into(), corners: Corners::default(), hatch: None });
+        let item = |role, shape| Item { role, series: None, name: None, datum: None, shape };
+        let theme = Theme::builtin("light").unwrap();
+        let ctx = Ctx::new(&theme);
+        let arrow = Shape::Arrow(crate::scene::Arrow { points: vec![(0.0, 0.0), (9.0, 0.0)], stroke: Stroke { color: "#000".into(), width: 1.0, dash: None }, head: 0.0, from: Some(2), to: Some(3) });
+        let plot = vec![
+            item(Role::Grid, rect(0.0, 50.0, "#00000010")),
+            item(Role::Grid, line(50.0)),
+            item(Role::Mark, rect(0.0, 5.0, "#111111")),
+            item(Role::Mark, rect(90.0, 5.0, "#222222")),
+            item(Role::Mark, arrow),
+            item(Role::Label, ctx.text(50.0, 50.0, "Apr 24", Anchor::Middle, Baseline::Middle, 11.0, false, "#000")),
+        ];
+        let s = assemble(&ctx, plot, &Header { title: None, description: None, legend: Vec::new() }, None, None, Vec::new());
+        let (at, pad) = pads(&s)[0];
+        let Shape::Rect(band) = &s.items[at + 1].shape else { panic!("the band goes on under the label") };
+        let Shape::Line(l) = &s.items[1].shape else { panic!() };
+        assert_eq!((band.fill.as_str(), band.x, band.x + band.w), ("#00000010", pad.x, l.x1), "up to where the band ends");
+        let fill = |i: Option<usize>| if let Shape::Rect(r) = &s.items[i.unwrap()].shape { r.fill.clone() } else { panic!() };
+        let Some(Shape::Arrow(a)) = s.items.iter().map(|i| &i.shape).find(|s| matches!(s, Shape::Arrow(_))) else { panic!() };
+        assert_eq!((fill(a.from), fill(a.to)), ("#111111".into(), "#222222".into()));
     }
 
     #[test]
@@ -366,6 +590,64 @@ mod tests {
                 misses.push(format!("{name}: priorities out of order, {p:.2?}"));
             }
         }
+        assert!(misses.is_empty(), "{misses:#?}");
+    }
+
+    #[test]
+    fn a_line_that_carries_meaning_reads_and_an_axis_line_stays_quiet() {
+        // (chart, picks its telling lines): pie leaders, bubble legend rings and their
+        // leaders, no-data outlines (cell and key), and the leaders of the kinds that share them.
+        type Pick = fn(&Item) -> Option<&Stroke>;
+        let leaders: Pick = |i| match &i.shape {
+            Shape::Line(l) if i.role == Role::Label => Some(&l.stroke),
+            Shape::Polyline(l) if i.role == Role::Label => Some(&l.stroke),
+            _ => None,
+        };
+        let rings: Pick = |i| match &i.shape {
+            Shape::Circle(c) if i.role == Role::Legend => c.stroke.as_ref(),
+            Shape::Polyline(l) if i.role == Role::Legend => Some(&l.stroke),
+            _ => None,
+        };
+        let outlines: Pick = |i| if let Shape::Path(p) = &i.shape { p.stroke.as_ref() } else { None };
+        let crowd = |n: usize| (0..n).map(|k| format!("{{x: {}, y: 0.5, label: A long point name {k}}}", 0.5 + k as f64 * 0.012)).collect::<Vec<_>>().join(", ");
+        let charts: [(String, Pick, usize); 6] = [
+            ("diagram_type: pie\ndata: {a: 90, b: 3, c: 3, d: 4}\n".into(), leaders, 3),
+            ("diagram_type: scatter\npoints: [{x: 1, y: 1, size: 100}, {x: 2, y: 2, size: 10}]\n".into(), rings, 6),
+            ("diagram_type: heatmap\nrows: [a, b]\ncolumns: [x, y]\nvalues: [[1, null], [3, 4]]\n".into(), outlines, 2),
+            (format!("diagram_type: scatter\nlabels: on\nx: {{min: 0, max: 1}}\npoints: [{}]\n", crowd(6)), leaders, 1),
+            (format!("diagram_type: quadrant\npoints: [{}]\n", crowd(6)), leaders, 1),
+            ("diagram_type: venn\nsets: [{id: a, label: Readers, size: 400}, {id: b, label: Writers, size: 300}]\noverlaps: [{sets: [a, b], size: 2, label: Both reviewers and authors}]\n".into(), leaders, 1),
+        ];
+        let mut misses = Vec::new();
+        for (name, _) in rdg_render_core::theme::BUILTIN {
+            // A canvas the author sets counts, not only the theme's.
+            for canvas in ["", "canvas: {background: \"#334155\"}\n", "canvas: {background: \"#dbeafe\"}\n"] {
+                for (yaml, pick, least) in &charts {
+                    let s = chart(name, &format!("{yaml}{canvas}"));
+                    // What the lines may cross: the canvas, each translucent fill on it, and all the circles at once.
+                    let over = |under: &str, fill: &str| { let (c, a) = split_alpha(fill); crate::mindmap::tint(c, under, a.unwrap_or(1.0)) };
+                    let fills: Vec<(&str, bool)> = s.items.iter().filter_map(|i| match &i.shape {
+                        Shape::Rect(r) if i.role == Role::Grid => Some((r.fill.as_str(), false)),
+                        Shape::Circle(c) if i.role == Role::Mark && yaml.contains("venn") => c.fill.as_deref().map(|f| (f, true)),
+                        _ => None,
+                    }).collect();
+                    let mut under: Vec<String> = fills.iter().map(|(f, _)| over(&s.background, f)).collect();
+                    under.push(fills.iter().filter(|f| f.1).fold(s.background.clone(), |u, (f, _)| over(&u, f)));
+                    let lines: Vec<&Stroke> = s.items.iter().filter_map(pick).collect();
+                    assert!(lines.len() >= *least, "{name}: {} lines in {yaml}", lines.len());
+                    for l in lines {
+                        // A hair under 3: a fill's alpha is rounded to 8 bits.
+                        if let Some(u) = under.iter().find(|u| contrast(&l.color, u) < 2.99) {
+                            misses.push(format!("{name}: {} is {:.2}:1 on {u} in {yaml}", l.color, contrast(&l.color, u)));
+                        }
+                    }
+                }
+            }
+            let bars = chart(name, "diagram_type: bar\ndata: {a: 1, b: 2}\n");
+            let axis = &Theme::builtin(name).unwrap().chart.axis.color;
+            assert!(bars.items.iter().any(|i| i.role == Role::Axis && matches!(&i.shape, Shape::Line(l) if &l.stroke.color == axis)), "{name}: the axis line keeps its quiet colour");
+        }
+        misses.dedup();
         assert!(misses.is_empty(), "{misses:#?}");
     }
 

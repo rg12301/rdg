@@ -68,6 +68,7 @@ struct Port {
 }
 
 /// What the pass knows about every path besides its points.
+#[derive(Clone)]
 pub(crate) struct Ends {
     /// Start and end port of each path.
     ports: Vec<[Port; 2]>,
@@ -335,12 +336,16 @@ pub(crate) fn collect_paths(compiled: &CompiledGraph, layout: &LayoutResult, pla
 /// names its edges.
 pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) -> Vec<(EdgeIndex, EdgeIndex, ClosePair)> {
     let (paths, path_edge, ends) = collect_paths(compiled, layout, plans, tokens);
-    let pitch = tokens.channel_pitch().max(10.0);
     let buses = crate::trunk::bus_points(compiled, layout, plans);
-    close_pairs(&paths, pitch, min_parallel(tokens))
+    unmeant_pairs(&paths, &path_edge, &ends, &buses, tokens.channel_pitch().max(10.0), min_parallel(tokens)).into_iter().map(|c| (path_edge[c.a], path_edge[c.b], c)).collect()
+}
+
+/// The [`close_pairs`] under `pitch` that no design explains (see [`close_pairs_of`]).
+fn unmeant_pairs(paths: &[Vec<Pt>], path_edge: &[EdgeIndex], ends: &Ends, buses: &HashMap<EdgeIndex, Pt>, pitch: f64, mp: f64) -> Vec<ClosePair> {
+    close_pairs(paths, pitch, mp)
         .into_iter()
         // Lines of one bus share their line by design.
-        .filter(|c| !crate::trunk::one_bus(&buses, path_edge[c.a], path_edge[c.b]))
+        .filter(|c| !crate::trunk::one_bus(buses, path_edge[c.a], path_edge[c.b]))
         .filter(|c| {
             let end = |pi: usize, k: usize| -> Option<(Port, f64)> {
                 let n = paths[pi].len();
@@ -357,7 +362,6 @@ pub(crate) fn close_pairs_of(compiled: &CompiledGraph, layout: &LayoutResult, pl
                 _ => true,
             }
         })
-        .map(|c| (path_edge[c.a], path_edge[c.b], c))
         .collect()
 }
 
@@ -759,6 +763,9 @@ fn obstacles(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTok
             Box2 { x0: nl.x - lane_margin, y0: nl.y - lane_margin, x1: nl.x + nl.width + lane_margin, y1: nl.y + nl.height + lane_margin }
         })
         .collect();
+    // And the boxes themselves: a leg already within a margin may not move on into the box.
+    let bare: Vec<Box2> = boxes.iter().map(|b| Box2 { x0: b.x0 + lane_margin, y0: b.y0 + lane_margin, x1: b.x1 - lane_margin, y1: b.y1 - lane_margin }).collect();
+    boxes.extend(bare);
     boxes.extend(
         crate::routing::compute_group_title_zones(compiled, layout, tokens)
             .iter()
@@ -797,8 +804,10 @@ fn write_back(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashM
 /// at the corner reads as missing the face. An end on a state pill's curve moves onto
 /// the face's straight part the same way, as far as the room allows (docs section 76).
 /// Runs once on the finished drawing, after every layout and router choice, so it
-/// moves ports and decides nothing (docs section 57).
-pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+/// moves ports and decides nothing (docs section 57). With `near`, an end whose whole
+/// move is not clear goes as far as it can: on the chosen drawing alone, since a judged
+/// candidate would score differently (docs section 414).
+pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens, near: bool) {
     if switches::no_spread() {
         return;
     }
@@ -829,16 +838,7 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
             if !l.movable() || (which == 0 && plan.start.is_some()) || (which == 1 && plan.junction.is_some()) {
                 continue;
             }
-            // Another member's junction on the legs the move reshapes would lose its line.
-            let holds_tee = tees.iter().filter(|(e, _)| *e != edge).any(|(_, t)| {
-                (l.k.saturating_sub(1)..=(l.k2 + 1).min(n - 2)).any(|k| {
-                    let (a, b) = (pts[k], pts[k + 1]);
-                    let on_x = (a.0 - b.0).abs() < 0.5 && (t.0 - a.0).abs() < 0.5 && t.1 >= a.1.min(b.1) - 0.5 && t.1 <= a.1.max(b.1) + 0.5;
-                    let on_y = (a.1 - b.1).abs() < 0.5 && (t.1 - a.1).abs() < 0.5 && t.0 >= a.0.min(b.0) - 0.5 && t.0 <= a.0.max(b.0) + 0.5;
-                    on_x || on_y
-                })
-            });
-            if holds_tee {
+            if holds_tee(&tees, edge, pts, &l) {
                 continue;
             }
             let port = ends.ports[l.path][which];
@@ -874,7 +874,9 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
             if toward_border {
                 continue;
             }
-            let Some(new_pts) = clear_move(&paths, &ls, &cur, i, vertical, want, &boxes, &borders, border_lane, pitch, mp) else { continue };
+            let tries = if near { ((want - l.at).abs() as i32).max(1) } else { 1 };
+            let moved = (0..tries).map(|k| want - f64::from(k) * (want - l.at).signum()).find_map(|at| Some((at, clear_move(&paths, &ls, &cur, i, vertical, at, &boxes, &borders, border_lane, pitch, mp)?)));
+            let Some((want, new_pts)) = moved else { continue };
             if debug {
                 eprintln!("corner: path {} leg {} ({}) {:.0} -> {want:.0}", l.path, l.k, if vertical { "x" } else { "y" }, l.at);
             }
@@ -889,96 +891,326 @@ pub fn slide_corner_ends(compiled: &CompiledGraph, layout: &LayoutResult, plans:
     }
 }
 
-/// An arrow end on a tile's right face within its badge's disc, or 2 px of it, slides up
-/// the face with its end leg, straight, to the nearest place where the disc's ring, 2 px
-/// of air and half an arrowhead stay clear of the line: no higher than a pitch under the
-/// mark's top (the corner, as in [`slide_corner_ends`]), within the leg's range, a pitch
-/// from the other ends on the faces it reaches, and only when the move is clear
-/// ([`clear_move`]); otherwise the end stays. A straight arrow between two side faces
-/// slides with both its ends. Runs on the chosen drawing alone, after every bet is
-/// settled, so it decides nothing (docs section 131).
-pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
-    // Air kept from the disc, and half an arrowhead (7 px across).
-    const AIR: f64 = 2.0;
-    const HALF_HEAD: f64 = 3.5;
+/// Whether another bus member's junction (`tees`) stands on the legs a move of leg `l` of
+/// `edge` reshapes: it would lose its line.
+fn holds_tee(tees: &[(EdgeIndex, Pt)], edge: EdgeIndex, pts: &[Pt], l: &Leg) -> bool {
+    tees.iter().filter(|(e, _)| *e != edge).any(|(_, t)| {
+        (l.k.saturating_sub(1)..=(l.k2 + 1).min(pts.len() - 2)).any(|k| {
+            let (a, b) = (pts[k], pts[k + 1]);
+            let on_x = (a.0 - b.0).abs() < 0.5 && (t.0 - a.0).abs() < 0.5 && t.1 >= a.1.min(b.1) - 0.5 && t.1 <= a.1.max(b.1) + 0.5;
+            let on_y = (a.1 - b.1).abs() < 0.5 && (t.1 - a.1).abs() < 0.5 && t.0 >= a.0.min(b.0) - 0.5 && t.0 <= a.0.max(b.0) + 0.5;
+            on_x || on_y
+        })
+    })
+}
+
+/// Two legs of different arrows closer than a tile's port pitch read as one smudged line.
+/// The passes before keep the number of close pairs from rising, not how close each is, so
+/// the few such pairs are parted here (docs section 443), first to a lane, else to that
+/// pitch: one leg drops a short jog of its own or slides alone, by as little as it can; or
+/// the two trade the lines they turn on, so that they pass and no longer run side by side;
+/// or both slide apart. A move is made only when each step is clear ([`clear_move`]) and the
+/// review counts no more of any defect, so a pair with no room stays as it is. Runs on
+/// the chosen drawing alone, after every bet is settled, so it decides nothing.
+pub fn part_twins(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
     if switches::no_spread() {
         return;
     }
-    // Each badge with the x of its tile's right face, where an arrow on it is drawn
-    // (`routing::attach_point`; a path ends on the box, as wide as the caption).
+    let mp = min_parallel(tokens);
+    let lane = tokens.channel_pitch().max(10.0);
+    let pitch = crate::style::mark_pitch(tokens.tile_mark()).floor();
+    let min_len = tokens.polish_min_jog();
+    let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
+    let buses = crate::trunk::bus_points(compiled, layout, plans);
+    let under = |gap: f64, paths: &[Vec<Pt>], ends: &Ends| unmeant_pairs(paths, &path_edge, ends, &buses, gap, mp);
+    let twins = under(pitch, &paths, &ends);
+    if twins.is_empty() {
+        return;
+    }
+    let (wide, borders) = obstacles(compiled, layout, tokens, lane + 1.0);
+    // Where that leaves no room, a leg may pass a node as near as a short run may (R3).
+    let (tight, _) = obstacles(compiled, layout, tokens, tokens.px(1.5));
+    let tees: Vec<(EdgeIndex, Pt)> = plans.iter().flat_map(|(e, p)| [p.start, p.junction].into_iter().flatten().map(move |t| (*e, t))).collect();
+    // A bus member's end on a junction holds no port.
+    let on_junction: Vec<[bool; 2]> = path_edge.iter().map(|e| [plans[e].start.is_some(), plans[e].junction.is_some()]).collect();
+    let across = |p: Pt, vertical: bool| if vertical { p.0 } else { p.1 };
+    type Drawing = (Vec<Vec<Pt>>, Ends);
+    // Leg `k` of path `pi` moved to `at`, `gap` from every leg it runs along but those of
+    // path `but`, on its way out of there.
+    let slide = |(paths, ends): &Drawing, vertical: bool, (pi, k): (usize, usize), at: f64, (gap, boxes): (f64, &[Box2]), but: Option<usize>| -> Option<Drawing> {
+        let ls = legs(paths, Some(ends), vertical, min_len, tokens.stub_clearance());
+        let i = ls.iter().position(|l| l.path == pi && l.k <= k && k <= l.k2)?;
+        let l = ls[i];
+        let pts = &paths[pi];
+        let n = pts.len();
+        // Two halves joined by a short jog may also run on as one line, wherever a single
+        // leg in the place of either could.
+        let ranges: Vec<(f64, f64)> = if l.k2 > l.k {
+            [l.k, l.k2]
+                .into_iter()
+                .filter_map(|h| {
+                    let mut one = paths.clone();
+                    let place = across(pts[h], vertical);
+                    for p in &mut one[pi][l.k..=l.k2 + 1] {
+                        *if vertical { &mut p.0 } else { &mut p.1 } = place;
+                    }
+                    one[pi].drain(l.k + 1..=l.k2);
+                    let mut e = ends.clone();
+                    if l.k == 0 {
+                        e.ports[pi][0].at = place;
+                    }
+                    if l.k2 + 2 == n {
+                        e.ports[pi][1].at = place;
+                    }
+                    legs(&one, Some(&e), vertical, min_len, tokens.stub_clearance()).iter().find(|m| m.path == pi && m.k == l.k).map(|m| m.range)
+                })
+                .collect()
+        } else {
+            vec![l.range]
+        };
+        if !ranges.iter().any(|r| at >= r.0 - 1e-6 && at <= r.1 + 1e-6) {
+            return None;
+        }
+        let held: Vec<usize> = [(l.k == 0, 0), (l.k2 + 2 == n, 1)].into_iter().filter_map(|(at_end, w)| at_end.then_some(w)).collect();
+        if held.iter().any(|&w| on_junction[pi][w]) || holds_tee(&tees, path_edge[pi], pts, &l) {
+            return None;
+        }
+        // An end leg off the same face keeps that face's pitch (`port_range`), not a lane.
+        let face = |j: usize, w: usize| (ends.ports[j][w].node, ends.ports[j][w].side);
+        let one_face = |m: &Leg| held.iter().any(|&w| (m.k == 0 && face(m.path, 0) == face(pi, w)) || (m.k2 + 2 == paths[m.path].len() && face(m.path, 1) == face(pi, w)));
+        let cur: Vec<f64> = ls.iter().map(|m| if Some(m.path) == but || one_face(m) { f64::INFINITY } else { m.at }).collect();
+        // A hair under the gap plus the px [`clear_move`] forgives.
+        let moved = clear_move(paths, &ls, &cur, i, vertical, at, boxes, &borders, (lane + 1.0) * 1.25, gap + 0.9, mp)?;
+        let (mut paths, mut ends) = (paths.clone(), ends.clone());
+        paths[pi] = moved;
+        for w in held {
+            ends.ports[pi][w].at = at;
+        }
+        Some((paths, ends))
+    };
+    let counts = |plans: &HashMap<EdgeIndex, EdgeRoutingPlan>| {
+        let m = crate::review::spacing_metrics(compiled, layout, plans, tokens);
+        // A label off its own line counts too, twice when it stands off on a leader.
+        let ann = crate::annotate::place_edge_annotations(compiled, layout, plans, tokens, crate::annotate::Seat::OnLine);
+        let off_line = ann.labels.values().map(|s| if s.leader { 2 } else { usize::from(!s.on_line) }).sum::<usize>();
+        [off_line, m.crossings, m.crossings_near_bend, m.bends, m.border_hugs, m.foreign_crossings, m.dangling_junctions, m.micro_jogs, m.diagonals, m.broken_ladders, m.detours, m.loops, m.hooks, m.zigzags, m.off_centre_faces, m.near_straight, m.off_rows, m.slanted_ends]
+    };
+    for c in twins {
+        // An earlier move may have parted this pair, or moved it.
+        let now = under(pitch, &paths, &ends);
+        let Some(c) = now.iter().find(|d| (d.a, d.b, d.ka, d.kb) == (c.a, c.b, c.ka, c.kb)) else { continue };
+        let vertical = (paths[c.a][c.ka].0 - paths[c.a][c.ka + 1].0).abs() < 0.5;
+        let at = |(pi, k): (usize, usize)| across(paths[pi][k], vertical);
+        let (one, other) = ((c.a, c.ka), (c.b, c.kb));
+        let (low, high) = if at(one) <= at(other) { (one, other) } else { (other, one) };
+        let before = counts(plans);
+        let kept = |m: Drawing| -> Option<(Drawing, HashMap<EdgeIndex, EdgeRoutingPlan>)> {
+            // Nor may another pair come under a lane for it, but for two ends on one face.
+            if under(pitch, &m.0, &m.1).len() >= now.len() || under(lane, &m.0, &m.1).len() > under(lane, &paths, &m.1).len() {
+                return None;
+            }
+            let mut trial = plans.clone();
+            write_back(compiled, layout, &mut trial, &m.0, &path_edge, &m.1);
+            counts(&trial).iter().zip(&before).all(|(a, b)| a <= b).then_some((m, trial))
+        };
+        // The last gap is what the count of close pairs forgives a pitch for rounding.
+        let parted = [(lane, &wide), (pitch, &wide), (lane, &tight), (pitch, &tight), (pitch - 1.0, &tight)].into_iter().find_map(|(gap, boxes)| {
+            let keep = (gap, boxes.as_slice());
+            // Short of a lane, ends on one face may stand the pitch of a tile's apart too.
+            let mut close_ends = ends.clone();
+            for p in close_ends.pitch.iter_mut().flatten() {
+                *p = p.min(gap.max(pitch));
+            }
+            let from: Drawing = (paths.clone(), close_ends);
+            let mut alone: Vec<((usize, usize), f64)> = Vec::new();
+            for (me, it) in [(one, other), (other, one)] {
+                let own = [me.1.checked_sub(2), Some(me.1 + 2).filter(|&k| k + 1 < paths[me.0].len())];
+                alone.extend(own.into_iter().flatten().map(|k| (me, at((me.0, k)))));
+                alone.extend([-gap, gap].map(|d| (me, at(it) + d)));
+            }
+            alone.sort_by(|p, q| (p.1 - at(p.0)).abs().total_cmp(&(q.1 - at(q.0)).abs()));
+            alone
+                .into_iter()
+                .find_map(|(me, to)| slide(&from, vertical, me, to, keep, None).and_then(kept))
+                .or_else(|| {
+                    // The legs the two turn onto within the run they share.
+                    let turn = |(pi, k): (usize, usize), (qi, q): (usize, usize)| {
+                        let line = |p: Pt| across(p, !vertical);
+                        let (a, b) = (line(paths[qi][q]), line(paths[qi][q + 1]));
+                        [(k, k.checked_sub(1)), (k + 1, Some(k + 1))].into_iter().find_map(|(corner, leg)| {
+                            let v = line(paths[pi][corner]);
+                            let leg = leg.filter(|&l| l + 1 < paths[pi].len())?;
+                            (v > a.min(b) && v < a.max(b)).then_some(((pi, leg), v))
+                        })
+                    };
+                    let ((p, x), (q, y)) = (turn(one, other)?, turn(other, one)?);
+                    // One takes the other's line or one a little to a side of it; the other
+                    // turns the gap before it.
+                    let before = (y - x).signum() * gap;
+                    let mut offs: Vec<i32> = (-(gap as i32)..=gap as i32).collect();
+                    offs.sort_by_key(|o| o.abs());
+                    offs.into_iter().map(f64::from).flat_map(|o| [(p, y + o, q, y + o - before), (q, x + o, p, x + o + before)]).find_map(|(first, to, second, back)| {
+                        let half = slide(&from, !vertical, first, to, keep, Some(second.0))?;
+                        slide(&half, !vertical, second, back, keep, None).and_then(kept)
+                    })
+                })
+                .or_else(|| {
+                    // Both, away from each other, shared as evenly as there is room.
+                    let need = (gap - (at(high) - at(low))).ceil() as i32;
+                    let mut shares: Vec<i32> = (1..need).collect();
+                    shares.sort_by_key(|s| (2 * s - need).abs());
+                    shares.into_iter().find_map(|s| {
+                        let to = at(low) - f64::from(s);
+                        let half = slide(&from, vertical, low, to, keep, Some(high.0))?;
+                        slide(&half, vertical, high, to + gap, keep, None).and_then(kept)
+                    })
+                })
+        });
+        if switches::debug(Topic::Spread) {
+            let name = |pi: usize| compiled.graph.edge_endpoints(path_edge[pi]).map_or(String::from("?"), |(s, t)| format!("{} -> {}", compiled.graph[s].id, compiled.graph[t].id));
+            eprintln!("twins: {} | {} at {:.0}px near ({:.0},{:.0}): {}", name(c.a), name(c.b), c.dist, c.at.0, c.at.1, if parted.is_some() { "parted" } else { "no room" });
+        }
+        if let Some(((p, e), trial)) = parted {
+            (paths, ends.ports) = (p, e.ports);
+            *plans = trial;
+        }
+    }
+}
+
+/// An arrow end on a tile's right face within 2 px of its badge's ring slides up the face
+/// with its end leg, straight, to the nearest place that is clear of the ring by 2 px: no
+/// higher than a pitch under the mark's top (the corner, as in [`slide_corner_ends`]),
+/// within the leg's range, a pitch from the other ends on the faces it reaches, and only
+/// when the move is clear ([`clear_move`]). When the next end up the face is all that is in
+/// the way, that end goes up first, as far as the two need and clear in the same way (docs
+/// section 429). Otherwise the end stays. A straight arrow between two side faces
+/// slides with both its ends. A side end on or under the bottom edge of the mark drawn
+/// above a caption slides up onto it the same way (docs section 411). Runs on the chosen
+/// drawing alone, after every bet is settled, so it decides nothing (docs section 131).
+pub fn slide_off_badges(compiled: &CompiledGraph, layout: &LayoutResult, plans: &mut HashMap<EdgeIndex, EdgeRoutingPlan>, tokens: &DesignTokens) {
+    // Air kept from the badge's ring.
+    const AIR: f64 = 2.0;
+    if switches::no_spread() {
+        return;
+    }
+    // Each badge with the x of its tile's right edge, where an arrow on it is drawn
+    // (docs section 414; a path ends on the box, as wide as the caption).
     let mut badges: Vec<(NodeIndex, (f64, f64, f64), f64)> = layout
         .positions
         .iter()
-        .filter_map(|(n, nl)| crate::style::tile_badge(&compiled.graph[*n], nl, tokens).map(|d| (*n, d, nl.x + (nl.width + tokens.tile_mark()) / 2.0)))
+        .filter_map(|(n, nl)| crate::style::tile_badge(&compiled.graph[*n], nl, tokens).map(|d| (*n, d, nl.x + (nl.width + tokens.tile_size) / 2.0)))
         .collect();
-    if badges.is_empty() {
-        return;
-    }
     badges.sort_by_key(|(n, ..)| *n);
-    // The disc a port's end would stand in (`at` along its face), if any.
-    let disc_at = |port: Port, at: f64| {
-        badges.iter().find(|(b, ..)| *b == port.node && port.side == Side::Right).map(|&(_, d, face)| (d, face)).filter(|&((cx, cy, r), face)| (face - cx).hypot(at - cy) <= r + AIR)
+    // The lowest place clear of the badge on a port's face, when `at` is below it. An
+    // arrowhead there widens away from the ring, so the line's own distance is enough.
+    let off_disc = |port: Port, at: f64| {
+        let &(_, (cx, cy, r), face) = badges.iter().find(|(b, ..)| *b == port.node && port.side == Side::Right)?;
+        let reach = ((r + 0.5 + AIR).powi(2) - (face - cx).powi(2)).max(0.0).sqrt();
+        Some(cy - reach).filter(|&y| at > y && at < cy + reach)
+    };
+    // The bottom edge of the mark drawn above a caption, when a side end at `at` stands
+    // on it or under it: the outline the search pins ports to is a tile and its badge.
+    let under = |port: Port, at: f64| {
+        let (_, y, size) = crate::style::drawn_mark(&compiled.graph[port.node], &layout.positions[&port.node], tokens).filter(|_| matches!(port.side, Side::Left | Side::Right))?;
+        Some(y + size).filter(|&bottom| at > bottom - 1.0)
     };
     let (mut paths, path_edge, mut ends) = collect_paths(compiled, layout, plans, tokens);
-    if !ends.ports.iter().flatten().any(|p| disc_at(*p, p.at).is_some()) {
+    if !ends.ports.iter().flatten().any(|p| off_disc(*p, p.at).is_some() || under(*p, p.at).is_some()) {
         return;
     }
     let mp = min_parallel(tokens);
     let pitch = tokens.channel_pitch().max(10.0) + 1.0;
     let (boxes, borders) = obstacles(compiled, layout, tokens, pitch);
-    let ls = legs(&paths, Some(&ends), false, tokens.polish_min_jog(), tokens.stub_clearance());
-    let mut cur: Vec<f64> = ls.iter().map(|l| l.at).collect();
     let debug = switches::debug(Topic::Spread);
-    let mut moved_any = false;
-    for i in 0..ls.len() {
+    let on_junction = |pi: usize, which: usize| {
+        let plan = &plans[&path_edge[pi]];
+        if which == 0 { plan.start.is_some() } else { plan.junction.is_some() }
+    };
+    // The drawing with end `which` of path `pi` moved up to the first of `tries` (each
+    // with the lane it keeps) that is clear. `in_from_corner` is what it keeps from the top
+    // of each face it reaches, or a pitch.
+    let slide = |paths: &[Vec<Pt>], ends: &Ends, pi: usize, which: usize, tries: &[(f64, f64)], in_from_corner: Option<f64>| -> Option<(Vec<Vec<Pt>>, Ends)> {
+        let ls = legs(paths, Some(ends), false, tokens.polish_min_jog(), tokens.stub_clearance());
+        let n = paths[pi].len();
+        let i = ls.iter().position(|l| l.path == pi && if which == 0 { l.k == 0 } else { l.k2 + 2 == n })?;
         let l = ls[i];
-        let n = paths[l.path].len();
-        let which = if l.k == 0 { 0 } else if l.k2 + 2 == n { 1 } else { continue };
-        let plan = &plans[&path_edge[l.path]];
-        if (which == 0 && plan.start.is_some()) || (which == 1 && plan.junction.is_some()) {
-            continue;
-        }
-        let port = ends.ports[l.path][which];
-        let Some(((cx, cy, r), face)) = disc_at(port, port.at) else { continue };
         // A straight arrow between two side faces is one leg: it slides with both its
         // ends, within both faces' ranges.
-        let both = n == 2 && plan.start.is_none() && plan.junction.is_none() && ends.ports[l.path].iter().all(|p| matches!(p.side, Side::Left | Side::Right));
+        let both = n == 2 && !on_junction(pi, 0) && !on_junction(pi, 1) && ends.ports[pi].iter().all(|p| matches!(p.side, Side::Left | Side::Right));
         let range = if both {
-            let (a, b) = (ends.port_range(l.path, true), ends.port_range(l.path, false));
+            let (a, b) = (ends.port_range(pi, true), ends.port_range(pi, false));
             (a.0.max(b.0), a.1.min(b.1))
         } else {
             l.range
         };
         let moved: &[usize] = if both { &[0, 1] } else { std::slice::from_ref(&which) };
-        let keep = r + 0.5 + AIR;
-        let top = cy - (keep * keep - (face - cx).powi(2)).max(0.0).sqrt() - HALF_HEAD;
-        let corner = moved.iter().map(|&w| layout.positions[&ends.ports[l.path][w].node].y + ends.pitch[l.path][w]).fold(range.0, f64::max);
-        let (lo, mut want) = (corner.ceil(), top.min(range.1).floor());
-        // A pitch from every other end on the faces the move reaches.
-        let crowded = |want: f64, ends: &Ends| {
+        // An end leg off a face the move reaches keeps that face's pitch (`crowded`), not a lane.
+        let on_face = |j: usize, w: usize| moved.iter().any(|&m| (ends.ports[j][w].node, ends.ports[j][w].side) == (ends.ports[pi][m].node, ends.ports[pi][m].side));
+        let cur: Vec<f64> = ls.iter().map(|l| if (l.k == 0 && on_face(l.path, 0)) || (l.k2 + 2 == paths[l.path].len() && on_face(l.path, 1)) { f64::INFINITY } else { l.at }).collect();
+        let corner = moved.iter().map(|&w| layout.positions[&ends.ports[pi][w].node].y + in_from_corner.unwrap_or(ends.pitch[pi][w])).fold(range.0 - 0.5, f64::max);
+        // A pitch, to the pixel, from every other end on the faces the move reaches.
+        let crowded = |want: f64| {
             moved.iter().any(|&w| {
-                let (me, pitch) = (ends.ports[l.path][w], ends.pitch[l.path][w]);
-                ends.ports.iter().enumerate().filter(|(pj, _)| *pj != l.path).flat_map(|(_, ps)| ps.iter()).any(|o| o.node == me.node && o.side == me.side && (o.at - want).abs() < pitch - 0.5)
+                let (me, pitch) = (ends.ports[pi][w], ends.pitch[pi][w]);
+                ends.ports.iter().enumerate().filter(|(pj, _)| *pj != pi).flat_map(|(_, ps)| ps.iter()).any(|o| o.node == me.node && o.side == me.side && (o.at - want).abs() < pitch - 0.5)
             })
         };
-        while want >= lo {
-            if !crowded(want, &ends)
-                && let Some(new_pts) = clear_move(&paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, pitch, mp)
-                && disc_at(ends.ports[l.path][0], new_pts[0].1).is_none()
-                && disc_at(ends.ports[l.path][1], new_pts[new_pts.len() - 1].1).is_none()
-            {
-                if debug {
-                    eprintln!("badge: path {} leg {} y {:.0} -> {want:.0}", l.path, l.k, l.at);
+        // Each goal, then every pixel above it up to the corner.
+        for &(top, lane) in tries {
+            let first = top.min(range.1).floor();
+            for want in (0..=(first - corner.ceil()).max(-1.0) as i32).map(|k| first - f64::from(k)) {
+                if !crowded(want)
+                    && let Some(new_pts) = clear_move(paths, &ls, &cur, i, false, want, &boxes, &borders, pitch * 1.25, lane, mp)
+                    && moved.iter().all(|&w| under(ends.ports[pi][w], want).is_none() && !(lane == pitch && off_disc(ends.ports[pi][w], want).is_some()))
+                {
+                    if debug {
+                        eprintln!("badge: path {pi} leg {} y {:.0} -> {want:.0}", l.k, l.at);
+                    }
+                    let (mut paths, mut ends) = (paths.to_vec(), ends.clone());
+                    for &w in moved {
+                        ends.ports[pi][w].at = want;
+                    }
+                    paths[pi] = new_pts;
+                    return Some((paths, ends));
                 }
-                for &w in moved {
-                    ends.ports[l.path][w].at = want;
-                }
-                cur[i] = want;
-                paths[l.path] = new_pts;
-                moved_any = true;
-                break;
             }
-            want -= 1.0;
+        }
+        None
+    };
+    let mut moved_any = false;
+    for pi in 0..paths.len() {
+        for which in [0, 1] {
+            let port = ends.ports[pi][which];
+            if on_junction(pi, which) {
+                continue;
+            }
+            // Clear of the badge, else at least on the mark: 2 px over its bottom edge, or 1.
+            // An end under its mark takes the closest lane `close_pairs` calls clear.
+            let clear = off_disc(port, port.at);
+            let bottom = under(port, port.at);
+            let clear_try = clear.map(|y| (y, pitch));
+            let onto_mark: Vec<(f64, f64)> = bottom.iter().flat_map(|y| [(y - AIR, pitch - 1.0), (y - 1.0, pitch - 1.0)]).collect();
+            // The next end up the face, moved up as far as this one needs. A straight arrow
+            // stays: off its middle it cost its label the place on the line.
+            let after_neighbour = |y: f64| {
+                let (pj, w) = (0..paths.len()).flat_map(|pj| [(pj, 0), (pj, 1)]).filter(|&(pj, w)| {
+                    let o = ends.ports[pj][w];
+                    pj != pi && o.node == port.node && o.side == port.side && o.at < port.at && !on_junction(pj, w)
+                }).max_by(|a, b| ends.ports[a.0][a.1].at.total_cmp(&ends.ports[b.0][b.1].at)).filter(|&(pj, _)| paths[pj].len() > 2)?;
+                let up = (y.floor() - ends.pitch[pj][w] + 0.5).floor().min(ends.ports[pj][w].at);
+                let (paths, ends) = slide(&paths, &ends, pj, w, &[(up, pitch)], Some(up - layout.positions[&port.node].y))?;
+                slide(&paths, &ends, pi, which, &[(y, pitch)], None)
+            };
+            let moved = clear_try
+                .and_then(|t| slide(&paths, &ends, pi, which, &[t], None))
+                .or_else(|| clear.and_then(after_neighbour))
+                .or_else(|| slide(&paths, &ends, pi, which, &onto_mark, None));
+            if let Some(m) = moved {
+                (paths, ends) = m;
+                moved_any = true;
+            } else if debug && clear.is_some() {
+                eprintln!("badge: path {pi} end {which} stays at y {:.0}, under a badge", port.at);
+            }
         }
     }
     if moved_any {
@@ -1292,6 +1524,159 @@ mod tests {
     }
 
     #[test]
+    fn an_arrow_end_just_under_a_tile_slides_up_onto_it() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The 44 px tile of b spans y 100..144; the arrow enters its left face at 145,
+        // the lowest port of a tile measured with its badge's overhang.
+        let payload = DiagramPayload {
+            nodes: ["a", "b"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, b) = (compiled.node_map["a"], compiled.node_map["b"]);
+        compiled.graph[b].shape = Some("tile".into());
+        let positions = HashMap::from_iter([(a, rdg_layout::NodeLayout { x: 0.0, y: 0.0, width: 120.0, height: 60.0 }), (b, rdg_layout::NodeLayout { x: 300.0, y: 100.0, width: 60.0, height: 70.0 })]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan {
+            src_side: Side::Right,
+            dst_side: Side::Left,
+            exit_port: 0.5,
+            entry_port: 45.0 / 70.0,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints: vec![(200.0, 30.0), (200.0, 145.0)],
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let y = 100.0 + plans[&edge].entry_port * 70.0;
+        assert!((y - 142.0).abs() < 0.6, "the arrow enters at y {y:.1}, the tile ends at 144");
+        assert!((plans[&edge].waypoints[1].1 - y).abs() < 0.6, "{:?}", plans[&edge].waypoints);
+    }
+
+    /// Where two arrows leave the right face of a badged tile (y 0..44) after the pass: from
+    /// 15 and 35 down it, the first to a box at `c_y` and by `bends`, the second bent.
+    fn ends_on_a_badged_face(c_y: f64, bends: Vec<Pt>) -> [f64; 2] {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let to = |id: &str| EdgeDef { from: "a".into(), to: id.into(), ..Default::default() };
+        let payload = DiagramPayload {
+            nodes: ["a", "c", "d"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![to("c"), to("d")],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, c, d) = (compiled.node_map["a"], compiled.node_map["c"], compiled.node_map["d"]);
+        compiled.graph[a].shape = Some("tile".into());
+        compiled.graph[a].icon = Some("java".into());
+        let at = |x: f64, y: f64, height: f64| rdg_layout::NodeLayout { x, y, width: 60.0, height };
+        let positions = HashMap::from_iter([(a, at(0.0, 0.0, 70.0)), (c, at(300.0, c_y, 60.0)), (d, at(300.0, 200.0, 60.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let plan = |exit: f64, waypoints: Vec<Pt>| EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Left, exit_port: exit / 70.0, entry_port: 0.5, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let (first, second) = (compiled.edge_order[0], compiled.edge_order[1]);
+        let mut plans: HashMap<_, _> = [(first, plan(15.0, bends)), (second, plan(35.0, vec![(150.0, 35.0), (150.0, 230.0)]))].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        [first, second].map(|e| plans[&e].exit_port * 70.0)
+    }
+
+    #[test]
+    fn two_arrows_on_a_badged_face_both_stand_clear_of_the_badge() {
+        // Docs section 429: the badge's disc (r 10.5) is centred 37.7 down the tile and 6.3
+        // in from its edge, so 26 is the lowest clear place. The upper arrow makes room.
+        let [upper, lower] = ends_on_a_badged_face(-200.0, vec![(200.0, 15.0), (200.0, -170.0)]);
+        assert!((lower - 37.7).hypot(6.3) >= 13.0, "the lower arrow leaves {lower:.1} down the tile, on the badge");
+        assert!(lower - upper >= 13.5 && upper >= 10.0, "the arrows leave {upper:.1} and {lower:.1} down the tile");
+    }
+
+    /// An arrow: its box, face and port at each end, then its bends.
+    type Arrow = (usize, Side, f64, usize, Side, f64, Vec<Pt>);
+
+    /// The paths of two arrows between four plain boxes (x, y, width, height), once
+    /// [`part_twins`] has run.
+    fn parted(boxes: [(f64, f64, f64, f64); 4], arrows: [Arrow; 2]) -> [Vec<Pt>; 2] {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        let ids = ["a", "b", "c", "d"];
+        let payload = DiagramPayload {
+            nodes: ids.map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: arrows.iter().map(|a| EdgeDef { from: ids[a.0].into(), to: ids[a.3].into(), ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        let compiled = rdg_graph::build_graph(&payload).unwrap();
+        let positions = ids.iter().zip(boxes).map(|(id, (x, y, width, height))| (compiled.node_map[*id], rdg_layout::NodeLayout { x, y, width, height })).collect();
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edges = [compiled.edge_order[0], compiled.edge_order[1]];
+        let mut plans: HashMap<_, _> = edges
+            .into_iter()
+            .zip(arrows)
+            .map(|(e, (_, src_side, exit_port, _, dst_side, entry_port, waypoints))| {
+                (e, EdgeRoutingPlan { src_side, dst_side, exit_port, entry_port, channel_y: 0.0, corridor_x: 0.0, waypoints, corridor_bucket_size: 1, searched: true, junction: None, start: None })
+            })
+            .collect();
+        let tokens = DesignTokens::default();
+        assert!(!close_pairs_of(&compiled, &layout, &plans, &tokens).is_empty(), "the two start as one smudged line");
+        part_twins(&compiled, &layout, &mut plans, &tokens);
+        assert!(close_pairs_of(&compiled, &layout, &plans, &tokens).is_empty(), "two legs still run under a lane apart: {plans:?}");
+        edges.map(|e| edge_full_path(&compiled, &layout, e, &plans[&e]).unwrap())
+    }
+
+    #[test]
+    fn two_arrows_never_run_side_by_side_as_one_smudged_line() {
+        // Docs section 443: a's arrow drops onto d at x 355, 5 px from b's going down at 350.
+        let boxes = [(0.0, 0.0, 120.0, 60.0), (300.0, 0.0, 100.0, 60.0), (0.0, 220.0, 120.0, 60.0), (275.0, 220.0, 160.0, 60.0)];
+        let paths = parted(boxes, [
+            (0, Side::Bottom, 0.5, 3, Side::Top, 0.5, vec![(60.0, 110.0), (355.0, 110.0)]),
+            (1, Side::Bottom, 0.5, 2, Side::Top, 0.5, vec![(350.0, 150.0), (60.0, 150.0)]),
+        ]);
+        assert!(paths.iter().all(|p| p.len() == 4), "a bend was added: {paths:?}");
+    }
+
+    #[test]
+    fn two_arrows_with_no_room_to_slide_trade_the_lines_they_turn_on() {
+        // c and d are too low for an end to slide: the runs into them stay 4 px apart, so
+        // the arrows turn where those runs end before they meet.
+        let boxes = [(0.0, 100.0, 60.0, 40.0), (300.0, 50.0, 60.0, 40.0), (0.0, 207.0, 60.0, 10.0), (300.0, 203.0, 60.0, 10.0)];
+        let [to_d, to_c] = parted(boxes, [
+            (0, Side::Right, 0.5, 3, Side::Left, 0.5, vec![(170.0, 120.0), (170.0, 208.0)]),
+            (1, Side::Left, 0.5, 2, Side::Right, 0.5, vec![(190.0, 70.0), (190.0, 212.0)]),
+        ]);
+        assert!(to_d[1].0 - to_c[1].0 >= 18.0, "turns at {:?} and {:?}", to_d[1], to_c[1]);
+    }
+
+    #[test]
+    fn a_straight_arrow_does_not_give_way_to_one_under_the_badge() {
+        let [upper, lower] = ends_on_a_badged_face(-15.0, Vec::new());
+        assert!((upper - 15.0).abs() < 0.1 && (lower - 35.0).abs() < 0.1, "the arrows leave {upper:.1} and {lower:.1} down the tile");
+    }
+
+    #[test]
+    fn an_arrow_end_never_slides_into_a_box_it_passes_under() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The arrow into b's tile (y 100..144) at 145 passes 1 px under c, already within
+        // a lane of it: up at 142 it would run through c.
+        let payload = DiagramPayload {
+            nodes: ["a", "b", "c"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: vec![EdgeDef { from: "a".into(), to: "b".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let (a, b, c) = (compiled.node_map["a"], compiled.node_map["b"], compiled.node_map["c"]);
+        compiled.graph[b].shape = Some("tile".into());
+        let at = |x: f64, y: f64, width: f64, height: f64| rdg_layout::NodeLayout { x, y, width, height };
+        let positions = HashMap::from_iter([(a, at(0.0, 0.0, 120.0, 60.0)), (b, at(400.0, 100.0, 60.0, 70.0)), (c, at(240.0, 84.0, 60.0, 60.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let edge = compiled.edge_order[0];
+        let plan = EdgeRoutingPlan { src_side: Side::Right, dst_side: Side::Left, exit_port: 0.5, entry_port: 45.0 / 70.0, channel_y: 0.0, corridor_x: 0.0, waypoints: vec![(200.0, 30.0), (200.0, 145.0)], corridor_bucket_size: 1, searched: true, junction: None, start: None };
+        let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
+        slide_off_badges(&compiled, &layout, &mut plans, &DesignTokens::default());
+        let y = plans[&edge].waypoints[1].1;
+        assert!(y >= 144.0, "the arrow runs at y {y:.1}, through c, which ends at 144");
+    }
+
+    #[test]
     fn an_arrow_end_at_a_tiles_corner_slides_a_pitch_in() {
         use rdg_graph::build_graph;
         use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
@@ -1332,13 +1717,52 @@ mod tests {
             start: None,
         };
         let mut plans: HashMap<_, _> = [(edge, plan)].into_iter().collect();
-        slide_corner_ends(&compiled, &layout, &mut plans, &tokens);
+        slide_corner_ends(&compiled, &layout, &mut plans, &tokens, false);
         let moved = &plans[&edge];
         let want = corner + crate::style::mark_pitch(mark);
         assert!((moved.entry_port * 60.0 - want.round()).abs() < 0.6, "entry at {} px, wanted {want:.1}", moved.entry_port * 60.0);
         assert_eq!(moved.exit_port, 0.5);
         assert_eq!(moved.waypoints.len(), 2);
         assert!((moved.waypoints[1].0 - want.round()).abs() < 0.6, "{:?}", moved.waypoints);
+    }
+
+    #[test]
+    fn an_arrow_end_at_a_crowded_corner_slides_in_as_far_as_it_can() {
+        use rdg_schema::{DiagramPayload, EdgeDef, NodeDef};
+        // The arrow drops onto b's top face 1 px in from the tile's left corner; c's own
+        // arrow runs down alongside, 24 px to the right of it, so the whole move (to 14 px
+        // in from the mark's corner) would come within a lane of it.
+        let payload = DiagramPayload {
+            nodes: ["a", "b", "c", "d"].map(|id| NodeDef { id: id.into(), label: id.into(), ..Default::default() }).into(),
+            edges: [("a", "b"), ("c", "d")].map(|(from, to)| EdgeDef { from: from.into(), to: to.into(), ..Default::default() }).into(),
+            ..Default::default()
+        };
+        let mut compiled = rdg_graph::build_graph(&payload).unwrap();
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|id| compiled.node_map[id]);
+        compiled.graph[b].shape = Some("tile".into());
+        let nl = |x, y, width, height| rdg_layout::NodeLayout { x, y, width, height };
+        let positions = HashMap::from_iter([(a, nl(-200.0, 0.0, 120.0, 60.0)), (b, nl(0.0, 200.0, 50.0, 70.0)), (c, nl(18.0, 50.0, 20.0, 20.0)), (d, nl(18.0, 150.0, 20.0, 20.0))]);
+        let layout = LayoutResult { positions, ..Default::default() };
+        let plan = |entry_port: f64, src_side, waypoints| EdgeRoutingPlan {
+            src_side,
+            dst_side: Side::Top,
+            exit_port: 0.5,
+            entry_port,
+            channel_y: 0.0,
+            corridor_x: 0.0,
+            waypoints,
+            corridor_bucket_size: 1,
+            searched: true,
+            junction: None,
+            start: None,
+        };
+        let edges = [compiled.edge_order[0], compiled.edge_order[1]];
+        let mut plans = HashMap::from([(edges[0], plan(4.0 / 50.0, Side::Right, vec![(4.0, 30.0)])), (edges[1], plan(0.5, Side::Bottom, vec![]))]);
+        slide_corner_ends(&compiled, &layout, &mut plans, &DesignTokens::default(), false);
+        assert_eq!(plans[&edges[0]].entry_port, 4.0 / 50.0);
+        slide_corner_ends(&compiled, &layout, &mut plans, &DesignTokens::default(), true);
+        let x = plans[&edges[0]].entry_port * 50.0;
+        assert!(x > 7.0 && x < 14.0, "the arrow enters {x:.1} px along the face");
     }
 
     #[test]

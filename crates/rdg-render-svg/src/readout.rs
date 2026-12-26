@@ -93,24 +93,46 @@ A('title').forEach(t=>t.remove());";
 // `point` answers the pointer at `p` over `e` (a mark, its label or hit shape, or nothing),
 // `focus` the keyboard on `t`; each says whether it showed something.
 //
-// `own` finds the named mark `e` belongs to. `put` tries above, right, left and below what
-// the panel stands by (the pointer, or the mark's box for keyboard focus), further out in
-// steps, for a place inside the view that covers none of the mark (`hides` samples the
-// mark's shapes); with none it stays near, over the mark.
+// `own` finds the named mark `e` belongs to. `round` looks for the panel's place round a box
+// `b`: on rings 12 to 60 px out it tries above, right, left, below and the four corners, then
+// slides along the ring's sides, and takes the first place in the view that covers nothing. What
+// it can cover (`S`, found once by `clears`) is every named mark and every text of the chart; a
+// line that leads to a label, a grid and an area's fill are no loss. Each has a cost (`s.c`): the
+// mark itself is never covered; what it is read against (`beside`: a cell's row and column, with
+// cells of no data; else the nearest mark on each side, of any series and of its own, and the
+// data before and after it, all with their labels) only when nothing else will do; its own label
+// next to nothing, as the panel says the same. With no clear place it takes the least share
+// covered times distance, a slide only for a fifth less, and stays within 36 px, where the
+// panel still reads as the mark's: a clear place further off wins only over a loss worth it
+// (`o[2]>1`), and one that covers something only over covering what the mark is read against.
+// `put` looks round the pointer, then round the mark's box; a heatmap's cell, a mark under 24 px
+// and keyboard focus use the box alone. That place, `home`, is found once a mark, and what lies
+// at each point of a 4 px grid (`hit`, kept in `G`) once a chart, so a move of the pointer only
+// adds numbers. Texts, rectangles and shapes too small for the grid count by their boxes (`B`).
 const MARKS: &str = "\
-var M=A('.rdg-mark,.rdg-label'),kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),\
+var M=A('.rdg-mark,.rdg-label'),X=A('text').filter(s=>!s.closest('.rdg-mark,.rdg-label')),S,B,G,C,g,home,kids=x=>Array.from(x.querySelectorAll('rect,path,circle,polygon,polyline,line,text')),\
 own=x=>{var d=x.dataset,l=M.filter(m=>(m.dataset.name||m.dataset.value)&&m.dataset.datum==d.datum);return l.indexOf(x)<0?l.find(m=>m.dataset.series==d.series)||l[0]:x},\
 paints=x=>{var l=kids(x).filter(s=>s.localName!='text'),of=a=>l.map(s=>s.getAttribute(a)).filter(c=>c&&c!='none'),f=of('fill');return f.length?f.slice(0,1).concat(f.slice(1).filter(c=>c.slice(0,4)=='url(').slice(0,1)):of('stroke').slice(0,1)},\
-hides=(x,y,W,H,l)=>l.some(s=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,fill=s.getAttribute('fill')!='none',i,j,q;\
-if(x>b.x+b.width+r||x+W<b.x-r||y>b.y+b.height+r||y+H<b.y-r)return false;if(!s.isPointInFill)return true;\
-for(i=0;i<9;i++)for(j=0;j<5;j++){q=new DOMPoint(x+W*i/8,y+H*j/4);if(fill&&s.isPointInFill(q)||s.isPointInStroke(q))return true}return false}),\
-put=(b,l)=>{fit();var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),near,at,d;\
-for(d=12*z;d<=96*z&&!at;d+=12*z)[[x,b[1]-d-H],[b[2]+d,y],[b[0]-d-W,y],[x,b[3]+d]].forEach(p=>{if(!at&&p[0]>3.9&&p[1]>3.9&&p[0]+W<VW-3.9&&p[1]+H<VH-3.9){near=near||p;if(!hides(p[0],p[1],W,H,l))at=p}});\
-at=at||near||[x,y];move(at[0],at[1])},\
-mark=(m,b,l)=>{var d=m.dataset,k='m'+M.indexOf(m);if(key!=k){open(k);var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;\
-(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,l);return true},\
-point=(e,p)=>{var m=e&&own(e);return m&&mark(m,[p.x,p.y,p.x,p.y],kids(m).concat(e==m?[]:kids(e)))},\
-focus=t=>{var e=pick(t),m=e&&own(e),b=m&&m.getBBox();return m&&mark(m,[b.x,b.y,b.x+b.width,b.y+b.height],kids(m))};";
+clears=()=>{g=4*z;C=Math.ceil(VW/g)+2;G=[];S=[];var add=(s,o)=>{var b=s.getBBox(),r=s.getAttribute('stroke-width')/2,W=b.width+2*r,H=b.height+2*r;S.push({s:s,o:o,x:b.x-r,y:b.y-r,X:b.x-r+W,Y:b.y-r+H,a:1/W/H,f:s.getAttribute('fill')=='none',b:/text|rect/.test(s.localName)||min(W,H)<3*g})};\
+M.forEach(x=>{var e=x.dataset,k=x.matches('.rdg-mark');if(!k||e.name||e.value||e.row)kids(x).forEach(s=>{if(k||s.localName!='line'&&s.getAttribute('fill')!='none')add(s,x)})});X.forEach(s=>add(s))},\
+hit=(i,j)=>{var n=j*C+i,x=i*g,y=j*g,q;if(!G[n]){q=new DOMPoint(x,y);G[n]=S.filter(s=>!s.b&&x>s.x&&x<s.X&&y>s.y&&y<s.Y&&(s.s.localName=='circle'?Math.hypot(x-(s.x+s.X)/2,y-(s.y+s.Y)/2)<(s.X-s.x)/2:s.s.isPointInFill(q)||s.f&&s.s.isPointInStroke(q)))}return G[n]},\
+covers=(x,y,W,H,most)=>{var c=0,s,a,b,i,j;for(s of B)if((a=min(x+W,s.X)-max(x,s.x))>0&&(b=min(y+H,s.Y)-max(y,s.y))>0){if(s.c>1e5)return 1e7;c+=a*b*s.a*s.c;if(c>=most)return c}\
+for(j=Math.ceil(y/g-1);j<=(y+H)/g+1;j++)for(i=Math.ceil(x/g-1);i<=(x+W)/g+1;i++)for(s of hit(i,j)){if(s.c>1e5)return 1e7;c+=g*g*s.a*s.c;if(c>=most)return c}return c},\
+frame=m=>{var b=m.getBBox();return[b.x,b.y,b.x+b.width,b.y+b.height]},\
+beside=m=>{var d=m.dataset,B=frame(m),n=[],q=[d.datum,d.datum-1+'',+d.datum+1+''];\
+M.forEach(x=>{var e=x.dataset,b=frame(x),g=[0,1].map(i=>max(B[i],b[i])-min(B[i+2],b[i+2])),i=g[0]<-1?1:0,k=i*2+(b[i]>B[i]);if(x!=m&&(e.name||e.value)&&g[i]>=-1&&g[1-i]<-1)[k,e.series==d.series?k+4:k].forEach(k=>{if(!n[k]||g[i]<n[k][0])n[k]=[g[i],e.datum]})});\
+n.forEach(v=>q.push(v[1]));return x=>{var e=x.dataset;return d.row?e.row==d.row||e.col==d.col:q.indexOf(e.datum)>=0}},\
+round=b=>{var W=w*z,H=h*z,x=keep((b[0]+b[2]-W)/2,W,VW),y=keep((b[1]+b[3]-H)/2,H,VH),o=[x,y,1/0],d,k,u,v,L,R,\
+go=(X,Y)=>{if(o[2]&&X>3.9&&Y>3.9&&X+W<VW-3.9&&Y+H<VH-3.9){var D=Math.hypot(max(0,b[0]-X-W,X-b[2]),max(0,b[1]-Y-H,Y-b[3]))/z,n=D>36?o[2]>1e3?40:1e-9:.8*o[2],c;if(D<=(o[2]>1?60:36)&&(c=D*covers(X,Y,W,H,n/D))<n)o=[X,Y,c]}};\
+for(d=12*z;d<=60*z&&o[2];d+=12*z){u=b[1]-d-H;v=b[3]+d;L=b[0]-d-W;R=b[2]+d;go(x,u);go(R,y);go(L,y);go(x,v);go(R,u);go(L,u);go(R,v);go(L,v);\
+for(k=4*z;k<max(R-L,v-u)&&o[2];k+=4*z)[k,-k].forEach(k=>{if(x+k>L&&x+k<R){go(x+k,u);go(x+k,v)}if(y+k>u&&y+k<v){go(R,y+k);go(L,y+k)}})}return o},\
+put=(b,m,e)=>{var o=z,f=frame(m),r;fit();if(e==m&&max(f[2]-f[0],f[3]-f[1])<24*z)b=0;if(!S||o!=z){clears();B=0}\
+if(!B){home=0;r=beside(m);S.forEach(s=>{var x=s.o;s.c=x==m||x==e?1e7:!x?1:x.dataset.datum==m.dataset.datum&&x.matches('.rdg-label')?.01:r(x)?1e4:1});B=S.filter(s=>s.b).sort((a,b)=>b.c-a.c)}\
+o=b?round(b):[0,0,1/0];if(o[2]){home=home||round(f);if(!b||home[2]<o[2])o=home}move(o[0],o[1])},\
+mark=(m,b,e)=>{var d=m.dataset,k='m'+M.indexOf(m)+' '+M.indexOf(e);if(key!=k){open(k);B=0;var f=R.dataset.lights=='series'?paints(m):[],x=f.length?26:10,y=20,W=0;\
+(d.value?[[d.value,'rdg-value']]:[]).concat(d.name?wrap(d.name).map(s=>[s,d.value?'rdg-muted':'']):[]).forEach(r=>{W=max(W,wide(text(r[0],x,y,r[1])));y+=17});swatch(f,20);size(x+W+10,y-7)}put(b,m,e);return true},\
+point=(e,p)=>{var m=e&&own(e);return m&&mark(m,m.dataset.row?0:[p.x,p.y,p.x,p.y],e)},\
+focus=t=>{var e=pick(t),m=e&&own(e);return m&&mark(m,0,m)};";
 
 // `D` is `data-guide` read. Anywhere in the plot, or on a mark, `guide` snaps to the nearest
 // stop `I`, puts a dot on each series there and lists them top to bottom, the row of the

@@ -11,6 +11,8 @@
   <line x1="652.14" y1="108" x2="652.14" y2="472" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="743.57" y1="108" x2="743.57" y2="472" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
   <line x1="835" y1="108" x2="835" y2="472" stroke="#e3e7ed" stroke-width="1" shape-rendering="crispEdges"/>
+  <rect x="642" y="200" width="31" height="16" fill="#f7f8fa"/>
+  <rect x="444" y="320" width="32" height="16" fill="#f7f8fa"/>
   <g>
     <title>JavaScript / TypeScript: 64.5</title>
     <path d="M195 112H780.71A4 4 0 0 1 784.71 116V140A4 4 0 0 1 780.71 144H195V112Z" fill="#257de0"/>

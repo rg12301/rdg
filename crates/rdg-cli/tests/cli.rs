@@ -515,11 +515,32 @@ fn test_an_arrow_with_a_listed_end_is_one_trunk_with_its_label_once() {
 }
 
 /// The tight-titles bet is settled on the drawings the reader sees, compacted and
-/// finished (docs section 65): on youtube_architecture the uncompacted drawings rated
-/// tight better (3876 against 3947), the finished ones rate wide better (3803 against
-/// 3780), so the default render is the wide one.
+/// finished (docs section 65): on custom_style in mono-light the uncompacted drawings
+/// rate tight better (860 against 915), and so do the compacted ones before finishing
+/// (761 against 851); the finished ones rate wide better (716 against 698), so the
+/// default render is the wide one.
 #[test]
 fn test_the_titles_bet_judges_the_finished_drawings() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/custom_style/custom_style.yaml");
+    let render = |titles: Option<&str>| {
+        let mut cmd = Command::new(bin());
+        if let Some(t) = titles {
+            cmd.env("RDG_TITLES", t);
+        }
+        let out = cmd.args(["-i", file.to_str().unwrap(), "-o", "/dev/stdout", "-t", "mono-light", "--svg-engine", "native"]).output().expect("run rdg");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        out.stdout
+    };
+    assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
+}
+
+/// The titles bet counts the labels each drawing leaves without a seat on their own line
+/// (docs section 412): on youtube_architecture the two finished drawings stand a point
+/// apart on arrows, page and title room (tight 3799, wide 3800), and the tight one sets
+/// seven labels off their lines where the wide one sets five, "PUT segments" on a leader
+/// between two parallel lines among them, so the default render is the wide one.
+#[test]
+fn test_the_titles_bet_counts_labels_with_no_seat_on_their_line() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/youtube_architecture/youtube_architecture.yaml");
     let render = |titles: Option<&str>| {
         let mut cmd = Command::new(bin());
@@ -530,6 +551,7 @@ fn test_the_titles_bet_judges_the_finished_drawings() {
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         out.stdout
     };
+    assert!(render(Some("tight")) != render(Some("wide")), "the two drawings are one: the bet is not put to the test");
     assert!(render(None) == render(Some("wide")), "the default render is not the wide-titles one");
 }
 
@@ -600,6 +622,45 @@ fn test_a_straight_arrow_meets_a_lone_face_at_its_middle() {
         .collect();
     assert_eq!(ends.len(), 1, "{ends:?}");
     assert!((ends[0] - (x0 + w / 2.0)).abs() <= 1.0, "the arrow meets lint's top at {} against its middle {}", ends[0], x0 + w / 2.0);
+}
+
+/// Two nodes a straight arrow joins stand on one middle when each can give way a little
+/// (docs section 424): the CDN stood 22 px right of the API Gateway above it, since
+/// neither had room to go the whole way.
+#[test]
+fn test_two_nodes_nearly_in_one_column_meet_part_way() {
+    let yaml = r#"
+direction: tb
+groups:
+  - {id: edge, label: Edge, nodes: [db, app, orders]}
+nodes:
+  - {id: partner, label: Partner integrations, type: client}
+  - {id: gateway, label: API Gateway, type: gateway}
+  - {id: cdn, label: CDN, type: proxy}
+  - {id: db, label: DB, type: client}
+  - {id: app, label: Rider app, type: gateway}
+  - {id: orders, label: order-service, type: proxy}
+edges:
+  - {from: partner, to: gateway}
+  - {from: partner, to: db}
+  - {from: gateway, to: cdn}
+  - {from: gateway, to: db}
+  - {from: gateway, to: app}
+  - {from: cdn, to: db}
+  - {from: db, to: orders}
+"#;
+    let out = std::env::temp_dir().join(format!("rdg_cli_test_near_column_{}.svg", std::process::id()));
+    let output = run_with_stdin(&["-o", out.to_str().unwrap(), "-t", "light", "--svg-engine", "native"], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let svg = std::fs::read_to_string(&out).expect("output file should exist");
+    let _ = std::fs::remove_file(&out);
+    // A name is centred under its tile.
+    let middle = |name: &str| -> f64 {
+        let head = &svg[..svg.find(&format!("<tspan>{name}<")).expect("the node's name")];
+        head.rsplit("<text x=\"").next().and_then(|t| t.split('"').next()).and_then(|v| v.parse().ok()).expect("a number")
+    };
+    let (gateway, cdn) = (middle("API Gateway"), middle("CDN"));
+    assert!((gateway - cdn).abs() <= 1.0, "the API Gateway's middle is at {gateway}, the CDN's at {cdn}");
 }
 
 /// A bent arrow meets the face it holds alone at the face's middle: on
@@ -923,10 +984,13 @@ fn test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle() {
     }
 }
 
-/// Renders example `name` to SVG with the native engine.
+/// Renders example `name` to SVG with the native engine. The file is this call's own (the
+/// process and a count): two tests render the same example, and so may another checkout's run.
 fn render_example(name: &str) -> String {
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{name}/{name}.yaml"));
-    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_ports.svg"));
+    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_{name}_ports_{}_{call}.svg", std::process::id()));
     let out = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out_path.to_str().unwrap(), "--svg-engine", "native"]).output().expect("run rdg");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let svg = std::fs::read_to_string(&out_path).unwrap();
@@ -1084,7 +1148,8 @@ fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
         .map(|t| format!(" {}", t.split('>').next().unwrap()))
         .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
         .expect("Search Index's logo");
-    // The one arrow into it, from Recommendation Service, ends on its top.
+    // The one arrow into it, from Recommendation Service, ends on its top: on the ink, which may
+    // lie anywhere down to the logo's middle (docs section 419).
     let path = svg
         .split("<path d=\"")
         .skip(1)
@@ -1092,7 +1157,7 @@ fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
         .find(|d| {
             let n: Vec<f64> = d.split(' ').filter_map(|t| t.parse().ok()).collect();
             let (ex, ey) = (n[n.len() - 2], n[n.len() - 1]);
-            (x..=x + w).contains(&ex) && (y - 8.0..=y + 1.0).contains(&ey) && n[1] < y
+            (x..=x + w).contains(&ex) && (y - 8.0..=y + w / 2.0).contains(&ey) && n[1] < y
         })
         .expect("the query arrow ends on Search Index's top");
     let bends = path.matches(" Q ").count();
@@ -1108,7 +1173,7 @@ fn test_an_arrow_end_meets_a_pill_outline() {
         let ends = path_ends(&svg);
         for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
             let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
-            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+            if (r - 20.0).abs() > 0.1 {
                 continue;
             }
             for &(ex, ey) in &ends {
@@ -1119,6 +1184,35 @@ fn test_an_arrow_end_meets_a_pill_outline() {
             }
         }
     }
+}
+
+/// Every state is one shape: a taller box keeps the corners of a one-line one, in SVG and
+/// draw.io (docs section 427). On tcp CLOSED (92 px) and SYN_SENT (72 px) were lozenges
+/// beside LISTEN (50 px).
+#[test]
+fn test_a_tall_state_has_the_corners_of_a_short_one() {
+    let svg = render_example("tcp_connection_states");
+    let mut heights = Vec::new();
+    for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
+        let (Some(w), Some(h), Some(r)) = (attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
+        // The states are the drawing's 120 px wide boxes.
+        if w == 120.0 {
+            assert_eq!(r, 20.0, "a state {h} px tall has another corner radius");
+            heights.push(h);
+        }
+    }
+    heights.sort_by(f64::total_cmp);
+    heights.dedup();
+    assert!(heights.len() >= 2, "states of one height prove nothing: {heights:?}");
+
+    let out_path = std::env::temp_dir().join(format!("rdg_cli_test_state_corners_{}.drawio", std::process::id()));
+    let yaml = "diagram_type: state\nnodes: [{id: a, title: Idle, type: state}, {id: b, title: Busy, type: state, height: 120}]\nedges: [{from: a, to: b}]\n";
+    let output = run_with_stdin(&["-o", out_path.to_str().unwrap()], yaml);
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let xml = std::fs::read_to_string(&out_path).expect("drawio written");
+    let _ = std::fs::remove_file(&out_path);
+    // An absolute `arcSize` is a diameter.
+    assert_eq!(xml.matches("rounded=1;absoluteArcSize=1;arcSize=40;").count(), 2, "{xml}");
 }
 
 /// The arrows on a crowded state face meet its outline near square (docs section 80):
@@ -1142,7 +1236,7 @@ fn test_an_arrow_meets_a_crowded_pill_face_near_square() {
             .collect();
         for tag in svg.split("<rect ").skip(1).map(|t| t.split('>').next().unwrap()) {
             let (Some(x), Some(y), Some(w), Some(h), Some(r)) = (attr(tag, "x"), attr(tag, "y"), attr(tag, "width"), attr(tag, "height"), attr(tag, "rx")) else { continue };
-            if r <= 6.0 || (r - (0.4 * h).min(w / 2.0)).abs() > 0.1 {
+            if (r - 20.0).abs() > 0.1 {
                 continue;
             }
             for &((ex, ey), (px, py)) in &ends {
@@ -2701,7 +2795,7 @@ fn test_a_relationship_meets_the_rows_its_keys_name() {
     let cell = |id: &str| drawio.split("<mxCell ").find(|c| c.starts_with(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("no cell {id}"));
     let height = |id: &str| attr(cell(id).split("<mxGeometry").nth(1).unwrap(), "height").unwrap();
     let tokens = rdg_layout::DesignTokens::default();
-    let row = |i: usize| tokens.field_header_height() + (i as f64 + 0.5) * tokens.field_row_height();
+    let row = |i: usize| tokens.field_header_height() + tokens.field_compartment_pad(false) + (i as f64 + 0.5) * tokens.field_row_height();
     for (parent, fk) in [("members", 3), ("books", 2)] {
         let edge = drawio.split("<mxCell ").find(|c| c.contains("edge=\"1\"") && c.contains(&format!("source=\"{parent}\""))).unwrap_or_else(|| panic!("no edge from {parent}"));
         let style = |key: &str| edge.split(&format!("{key}=")).nth(1).and_then(|s| s.split(';').next()).and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| panic!("{parent}: no {key}"));
@@ -2786,7 +2880,8 @@ fn test_a_stray_node_keeps_the_hierarchy_layered() {
         .collect();
     assert_eq!(heads.len(), 2, "two inheritance arrows");
     for (x, y) in heads {
-        assert_eq!(y, bottom, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
+        // The line ends at the hollow head's back, a head's 7 px from its tip (docs section 425).
+        assert_eq!(y, bottom + 7.0, "an inheritance arrow's head at ({x}, {y}) does not enter Animal from below (its bottom is y={bottom})");
     }
 }
 
@@ -2985,4 +3080,40 @@ fn test_an_unstyled_class_edge_gets_an_open_head() {
     let _ = std::fs::remove_file(&out);
     let edge = svg.split("<path d=\"M ").skip(1).map(|p| p.split('>').next().unwrap()).find(|t| t.contains("marker-end")).expect("an arrow with a head");
     assert!(edge.contains("marker-end=\"url(#marker-open-"), "{edge}");
+}
+
+/// No arrow runs through a group's title or within 6 px of its letters (docs section 421):
+/// a title in the author's own font and size, one a lined-up arrow stops beside, and one
+/// an arrow's track passes under. Each title with its drawn width.
+#[test]
+fn test_no_arrow_runs_through_or_along_a_groups_title() {
+    let cases = [
+        ("custom_style", "classic", "Core (custom look)", 138.1),
+        ("multi_region_aws", "classic", "VPC 10.1.0.0/16", 80.7),
+        ("ml_training_pipeline", "mono-light", "Monitoring", 66.0),
+        ("observability_platform", "light", "Instrumented services", 138.6),
+    ];
+    for (name, theme, title, width) in cases {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../examples/{name}/{name}.yaml"));
+        let out = std::env::temp_dir().join(format!("rdg_cli_test_title_{name}_{}.svg", std::process::id()));
+        let run = Command::new(bin()).args(["-i", file.to_str().unwrap(), "-o", out.to_str().unwrap(), "-t", theme]).output().unwrap();
+        assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        let svg = std::fs::read_to_string(&out).unwrap();
+        let _ = std::fs::remove_file(&out);
+        let attr = |tag: &str, key: &str| -> f64 { tag.split(&format!(" {key}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap() };
+        let text = svg.lines().find(|l| l.contains("<text") && l.contains(&format!(">{title}<"))).unwrap();
+        let (x, y, size) = (attr(text, "x"), attr(text, "y"), attr(text, "font-size"));
+        let (x0, y0, x1, y1) = (x - 6.0, y - 0.73 * size - 6.0, x + width + 6.0, y + 0.2 * size + 6.0);
+        for d in svg.lines().filter(|l| l.contains("<path d=\"M ") && l.contains("fill=\"none\"")).map(|l| l.split("d=\"").nth(1).unwrap().split('"').next().unwrap()) {
+            // An arrow's path is all M, L and Q; an icon's is not.
+            if d.contains(|c: char| c.is_ascii_alphabetic() && !"MLQ".contains(c)) {
+                continue;
+            }
+            let n: Vec<f64> = d.split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            for w in n.chunks_exact(2).collect::<Vec<_>>().windows(2) {
+                let clear = w[0][0].max(w[1][0]) <= x0 || w[0][0].min(w[1][0]) >= x1 || w[0][1].max(w[1][1]) <= y0 || w[0][1].min(w[1][1]) >= y1;
+                assert!(clear, "{name} ({theme}): {w:?} runs within 6 px of the title {title:?} at ({x}, {y})");
+            }
+        }
+    }
 }

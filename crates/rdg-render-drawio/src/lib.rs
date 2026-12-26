@@ -32,7 +32,7 @@ use rdg_render_core::trunk;
 use rdg_graph::CompiledGraph;
 use rdg_layout::{DesignTokens, LayoutResult};
 use rdg_render_core::routing::{EdgeRoutingPlan, Side};
-use rdg_render_core::look::{edge_look, group_look, node_look};
+use rdg_render_core::look::{edge_label_color, edge_look, group_look, node_look};
 use rdg_render_core::theme::Theme;
 
 use html::{format_html_label_with_details, format_html_table_or_class};
@@ -158,6 +158,8 @@ pub fn render_drawio(
     let cell_of = |g: usize| rects[g].map(|(x, y, _, _)| (compiled.groups[g].id.as_str(), (x.round(), y.round())));
     let parent_of = |g: Option<usize>| g.and_then(cell_of).unwrap_or(("1", (0.0, 0.0)));
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
+    let fills = rdg_render_core::surface::Fills::new(theme, compiled, &rects);
+    let mut looks = fills.edge_looks(theme, compiled, layout, edge_plans, tokens);
     for gi in compiled.group_tree.outer_first() {
         let (group, Some((gx, gy, gw, gh))) = (&compiled.groups[gi], rects[gi]) else { continue };
         let (parent_id, (px, py)) = parent_of(compiled.group_tree.parent[gi]);
@@ -218,7 +220,7 @@ pub fn render_drawio(
         let halo = tokens.icon_halo_size();
         // Logo nodes and markers: the mark on top, the caption from under it.
         let mark = rdg_layout::caption_mark(node_data, tokens);
-        let mut style = node_style(theme, &look, mark.unwrap_or(0.0) + rdg_layout::caption_gap(tokens));
+        let mut style = node_style(theme, &look, rdg_layout::caption_top(node_data, tokens).unwrap_or(0.0));
 
         // Build HTML label: title line + detail lines, typography, code spans.
         let html_value = if look.shape == "bar" {
@@ -340,8 +342,10 @@ pub fn render_drawio(
                 let x = (nl.width - halo) / 2.0;
                 write_child(&mut w, &format!("{}_plate", node_data.id), "", &plate_style, &node_data.id, (x, 0.0, halo, halo))?;
             }
-            if let Some(uri) = node_data.icon.as_deref().and_then(|k| rdg_icons::icon_as_data_uri(k, theme.icon_style())) {
-                let size = tokens.icon_node_size;
+            let size = tokens.icon_node_size;
+            // Round corners are cut in the image itself: draw.io has no style that clips one.
+            let corner = rdg_render_core::style::logo_corner(theme, tokens) / size;
+            if let Some(uri) = node_data.icon.as_deref().and_then(|k| rdg_icons::logo_document(k, theme.icon_style(), corner)).map(|d| rdg_icons::data_uri(&d)) {
                 // draw.io styles are `;`-separated, so its image URIs drop the `;base64`.
                 let logo_style = format!(
                     "shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;editable=0;",
@@ -423,12 +427,16 @@ pub fn render_drawio(
         let entry_nl = layout.positions.get(&entry_s_idx);
         let exit_pt = exit_nl.map(|nl| rdg_render_core::routing::node_attach_point(compiled, exit_s_idx, nl, src_side, port_frac, tokens));
         let entry_pt = entry_nl.map(|nl| rdg_render_core::routing::node_attach_point(compiled, entry_s_idx, nl, dst_side, entry_port_frac, tokens));
+        // Line, arrowheads and label type from the theme's look for this edge style,
+        // with the edge's own overrides; `style_extra` is appended verbatim.
+        let look = looks.remove(&edge_idx).unwrap_or_else(|| edge_look(theme, edge_data));
+        let marked = |kind: &str| !kind.is_empty() && !kind.eq_ignore_ascii_case("none");
         let exit_attr = match (exit_nl, exit_pt) {
             (Some(nl), Some(p)) => {
-                // An end on a logo with no plate runs on to the logo itself, as in the SVG
-                // (docs section 133).
+                // An end on a logo with no plate, a tile or a marker runs on to the drawing
+                // itself, as in the SVG (docs sections 133, 414, 418 and 419).
                 let next = waypoints.first().copied().or(entry_pt).unwrap_or(p);
-                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(compiled, exit_s_idx, nl, src_side, next, p, tokens));
+                let (ex, ey) = rel(exit_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[exit_s_idx], nl, src_side, (next, p, look.tail.as_deref().is_some_and(marked)), false, theme, tokens));
                 format!("exitX={ex:.5};exitY={ey:.5};exitDx=0;exitDy=0;exitPerimeter=0;")
             }
             _ => format!("exitX={port_frac:.5};exitY=1.0;exitDx=0;exitDy=0;"),
@@ -436,7 +444,7 @@ pub fn render_drawio(
         let entry_attr = match (entry_nl, entry_pt) {
             (Some(nl), Some(p)) => {
                 let prev = waypoints.last().copied().or(exit_pt).unwrap_or(p);
-                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::run_on_to_logo(compiled, entry_s_idx, nl, dst_side, prev, p, tokens));
+                let (ex, ey) = rel(entry_s_idx, nl, rdg_render_core::routing::run_on_to_logo(&compiled.graph[entry_s_idx], nl, dst_side, (prev, p, marked(&look.head)), false, theme, tokens));
                 format!("entryX={ex:.5};entryY={ey:.5};entryDx=0;entryDy=0;entryPerimeter=0;")
             }
             _ => format!("entryX={entry_port_frac:.5};entryY=0.0;entryDx=0;entryDy=0;"),
@@ -452,11 +460,9 @@ pub fn render_drawio(
             write_step_badge(&mut w, &format!("{edge_id}_end"), step, bx, by, rdg_render_core::annotate::END_BADGE_SCALE, theme, tokens)?;
         }
 
-        // Line, arrowheads and label type from the theme's look for this edge style,
-        // with the edge's own overrides; `style_extra` is appended verbatim.
-        let look = edge_look(theme, edge_data);
         let flow = compiled.interactive.flow && look.dash.is_some();
         let spot = if label.is_empty() { None } else { annotations.labels.get(&edge_idx) };
+        let plate = spot.map_or(theme.edge_label.background.as_str(), |s| fills.plate(theme, (s.cx, s.cy)));
         // The placer may have wrapped the label onto two lines to fit a gap (html=1 label);
         // a folded label (one of a fan saying the same thing) is not drawn at all.
         let label_value = if annotations.folded.contains(&edge_idx) { String::new() } else { spot.map_or_else(|| label.to_string(), |s| s.text.replace('\n', "<br>")) };
@@ -472,6 +478,13 @@ pub fn render_drawio(
         let whole = [trunk::Stroke { from: 0.0, to: total, heavy: false, dash_from: false, dash_to: false }];
         let own = strokes.get(&edge_idx).map_or(&whole[..], Vec::as_slice);
         let main = spot.and_then(|sp| own.iter().position(|s| sp.along <= s.to + 0.5)).unwrap_or(own.len() - 1);
+        // One corner radius for the whole arrow, as in the SVG (docs section 430). draw.io
+        // measures a leg between two corners from the end of the first curve, so both take
+        // the same radius only up to a third of it.
+        let hop = tokens.px(trunk::JUMP_RADIUS);
+        let hops = listed.iter().position(|(e, _)| jumps_on && *e == edge_idx).map_or(Vec::new(), |k| trunk::hop_points(k, &listed, hop));
+        let between = path.get(1..path.len().max(2) - 1).unwrap_or_default().windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1) / 3.0);
+        let corner = between.fold(trunk::corner_radii(path, &tees, &hops, hop).into_iter().fold(0.0, f64::max), f64::min);
         for (i, s) in own.iter().enumerate() {
             let (at_start, at_end) = (s.from <= 0.0, s.to >= total);
             let cut = if own.len() == 1 { Vec::new() } else { trunk::sub_path(path, s.from, s.to) };
@@ -485,7 +498,10 @@ pub fn render_drawio(
             if at_end {
                 edge_style.push_str(&entry_attr);
             }
-            edge_style.push_str(&style::edge_style_with(theme, &look, jumps_on));
+            edge_style.push_str(&style::edge_style(theme, &look, jumps_on, plate));
+            if path.len() > 2 {
+                edge_style.push_str(&format!("arcSize={:.1};", 2.0 * corner));
+            }
             edge_style.push_str(edge_data.style_extra.as_deref().unwrap_or(""));
             // Flow (docs section 302): draw.io's viewer and its SVG export march the
             // dashes of a dashed edge from the cell's source to its target.
@@ -590,9 +606,11 @@ pub fn render_drawio(
             let (Some(k), Some(&at)) = (stroke, if end == End::Tail { path.first() } else { path.last() }) else { continue };
             let parent = if k == main { edge_id.clone() } else { format!("{edge_id}_trunk{k}") };
             let label_color = look.label_color.as_deref().unwrap_or(if theme.edge_label.use_edge_color { look.color.as_str() } else { theme.edge_label.color.as_str() });
+            let plate = fills.plate(theme, (spot.cx, spot.cy));
+            let on_fill = edge_label_color(theme, &look, plate);
+            let label_color = if plate == theme.edge_label.background { label_color } else { &on_fill };
             let style = format!(
-                "edgeLabel;html=1;resizable=0;points=[];align=center;verticalAlign=middle;labelBackgroundColor={};fontFamily={};fontSize={};fontColor={label_color};",
-                theme.edge_label.background,
+                "edgeLabel;html=1;resizable=0;points=[];align=center;verticalAlign=middle;labelBackgroundColor={plate};fontFamily={};fontSize={};fontColor={label_color};",
                 look.font.as_deref().unwrap_or(&theme.font.family),
                 look.label_size,
             );
@@ -740,17 +758,17 @@ pub(crate) fn write_legend<W: std::io::Write>(
     block_w: f64,
     align: rdg_render_core::frame::Align,
 ) -> Result<()> {
-    use rdg_render_core::look::LegendItem;
+    use rdg_render_core::look::{LEGEND_WORD_GAP, LegendItem};
     let f = &theme.font;
     let text_style = |size: f64, color: &str, bold: bool| {
         format!(
-            "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily={};fontSize={size};fontColor={color};fontStyle={};",
+            "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;fontFamily={};fontSize={size};fontColor={color};fontStyle={};",
             f.family,
             u8::from(bold)
         )
     };
     let head_h = tokens.line_height(f.group_title_size);
-    let head_w = rdg_render_core::look::legend_heading_width(theme) + 4.0;
+    let head_w = rdg_render_core::look::legend_heading_width(theme, tokens);
     write_vertex(w, "legend_title", "Legend", &text_style(f.group_title_size, &theme.text.primary, true), (align.line_x(x0, block_w, head_w), y0, head_w, head_h))?;
     let row_h = f.edge_label_size * 1.35 + 10.0;
     let mut y = y0 + f.group_title_size * 1.35 + 6.0;
@@ -759,6 +777,9 @@ pub(crate) fn write_legend<W: std::io::Write>(
         for (k, (it, width)) in row.iter().enumerate() {
             let id = format!("legend_{r}_{k}");
             let mid = y + row_h / 2.0;
+            let (ink_x, ink_w) = it.mark_ink();
+            // Where the mark's shape goes for its ink to start at `x`.
+            let mx = x - ink_x;
             let label = match it {
                 LegendItem::Category { label, fill, fill_opacity, stroke, solid, glyph, diamond, .. } => {
                     if let Some(key) = glyph {
@@ -766,10 +787,10 @@ pub(crate) fn write_legend<W: std::io::Write>(
                         // with its glyph, or the glyph in the category's ink.
                         let (ink, gx, gs) = if *solid {
                             let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
-                            write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 9.0, 18.0, 18.0))?;
-                            (theme.canvas.background.as_str(), x + 5.0, 12.0)
+                            write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 9.0, 18.0, 18.0))?;
+                            (theme.canvas.background.as_str(), mx + 3.0, 12.0)
                         } else {
-                            (stroke.as_str(), x + 3.0, 16.0)
+                            (stroke.as_str(), mx, 16.0)
                         };
                         if let Some(uri) = rdg_icons::icon_as_data_uri(key, rdg_icons::IconStyle::Mono(ink)) {
                             let style = format!("shape=image;image={};imageAspect=1;aspect=fixed;fillColor=none;strokeColor=none;connectable=0;", uri.replacen(";base64,", ",", 1));
@@ -777,17 +798,17 @@ pub(crate) fn write_legend<W: std::io::Write>(
                         }
                     } else if *solid {
                         let style = format!("rounded=1;absoluteArcSize=1;arcSize=8;fillColor={stroke};strokeColor=none;connectable=0;");
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 4.0, mid - 7.0, 14.0, 14.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 7.0, 14.0, 14.0))?;
                     } else if *diamond {
                         // The category's nodes are decisions that show no glyph: their shape.
                         let style = format!("rhombus;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;", (fill_opacity * 100.0).round());
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x + 2.0, mid - 8.0, 18.0, 16.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 8.0, 18.0, 16.0))?;
                     } else {
                         let style = format!(
                             "rounded=1;absoluteArcSize=1;arcSize=6;fillColor={fill};fillOpacity={};strokeColor={stroke};strokeWidth=1.25;connectable=0;",
                             (fill_opacity * 100.0).round()
                         );
-                        write_vertex(w, &format!("{id}_swatch"), "", &style, (x, mid - 7.0, 22.0, 14.0))?;
+                        write_vertex(w, &format!("{id}_swatch"), "", &style, (mx, mid - 6.375, 12.75, 12.75))?;
                     }
                     label
                 }
@@ -806,7 +827,7 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     g.push_attribute(("relative", "1"));
                     g.push_attribute(("as", "geometry"));
                     w.write_event(Event::Start(g))?;
-                    for (k2, px) in [("sourcePoint", x), ("targetPoint", x + 22.0)] {
+                    for (k2, px) in [("sourcePoint", mx), ("targetPoint", mx + 22.0)] {
                         let mut p = BytesStart::new("mxPoint");
                         p.push_attribute(("x", format!("{px:.1}").as_str()));
                         p.push_attribute(("y", format!("{mid:.1}").as_str()));
@@ -818,7 +839,8 @@ pub(crate) fn write_legend<W: std::io::Write>(
                     label
                 }
             };
-            write_vertex(w, &format!("{id}_label"), label, &text_style(f.edge_label_size, &theme.text.muted, false), (x + 30.0, mid - row_h / 2.0, width - 30.0, row_h))?;
+            let word = ink_w + LEGEND_WORD_GAP;
+            write_vertex(w, &format!("{id}_label"), label, &text_style(f.edge_label_size, &theme.text.muted, false), (x + word, mid - row_h / 2.0, width - word, row_h))?;
             x += width;
         }
         y += row_h;
@@ -875,6 +897,66 @@ fn write_step_badge<W: std::io::Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_label_and_a_line_on_an_authors_fill_take_their_colours_for_it() {
+        // Docs section 417: as in the SVG, the label's plate is the fill and the async
+        // line's orange (2.02:1 on it in `dark`) is darkened until it reads 3:1.
+        let yaml = "nodes: [{id: a, label: A, type: service}, {id: b, label: B, type: service}]\nedges: [{from: a, to: b, label: emits, edge_style: async}]\n\
+                    groups: [{id: g, label: G, nodes: [a, b], fill: '#eef2ff'}]\n";
+        let theme = Theme::builtin("dark").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+        let plans = rdg_render_core::routing::plan_all_edge_routes(&compiled, &layout, rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic, &tokens, 0.0);
+        let xml = render_drawio(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        let cell = xml.lines().find(|l| l.contains("id=\"e_a_b\"")).expect("the arrow's cell");
+        assert!(cell.contains("labelBackgroundColor=#eef2ff;"), "{cell}");
+        assert!(cell.contains("strokeColor=") && !cell.contains(&format!("strokeColor={};", theme.edge_look(Some("async")).color)), "{cell}");
+    }
+
+    /// Docs section 434: the key's name, the rules and the outline are the SVG's colours.
+    #[test]
+    fn a_tables_key_and_rules_have_the_colours_of_the_svg() {
+        let mut payload = one_node_payload();
+        payload.nodes[0].node_type = "table".into();
+        payload.nodes[0].fields = vec!["isbn: TEXT [PK]".into()];
+        let theme = rdg_render_core::theme::Theme::builtin("classic").unwrap();
+        let mut compiled = build_graph(&payload).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let nd = compiled.graph.node_weights().next().unwrap();
+        let look = node_look(&theme, nd).on_fill(&theme, nd, &DesignTokens::default(), None);
+        let xml = render(&payload, "classic");
+        for part in [format!("font-weight:bold;color:{};", look.key_color()), format!("border-bottom:1px solid {};", look.field_rule_color()), format!("strokeColor={};", look.stroke)] {
+            assert!(xml.contains(&part), "no `{part}`");
+        }
+    }
+
+    #[test]
+    fn a_label_in_nested_groups_has_the_colour_behind_it_as_its_background() {
+        // Docs section 423: as in the SVG, two of `dark`'s 7 % tints over its canvas.
+        let yaml = "nodes: [{id: a, label: A, type: service}, {id: b, label: B, type: service}]\nedges: [{from: a, to: b, label: emits, from_label: one}]\n\
+                    groups: [{id: out, label: Out, nodes: [in]}, {id: in, label: In, nodes: [a, b]}]\n";
+        let theme = Theme::builtin("dark").unwrap();
+        let mut tokens = DesignTokens::default();
+        theme.apply_to_tokens(&mut tokens);
+        let mut compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        rdg_render_core::look::prepare_graph(&theme, &mut compiled);
+        let layout = compute_layout(&compiled, &LayoutConfig { tokens, ..LayoutConfig::default() }).unwrap();
+        let plans = rdg_render_core::routing::plan_all_edge_routes(&compiled, &layout, rdg_render_core::routing::RoutingAlgorithm::CornerHeuristic, &tokens, 0.0);
+        let xml = render_drawio(&compiled, &layout, &plans, &theme, None, &tokens).unwrap();
+        let tint = rdg_render_core::look::group_look(&theme, &compiled.groups[0]);
+        let ch = |hex: &str| [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()));
+        let over = |b: [f64; 3]| std::array::from_fn(|i| b[i] + (ch(&tint.fill)[i] - b[i]) * tint.fill_opacity);
+        let [r, g, b] = over(over(ch(&theme.canvas.background))).map(|v: f64| v.round() as u8);
+        for id in ["e_a_b", "e_a_b_from"] {
+            let cell = xml.lines().find(|l| l.contains(&format!("id=\"{id}\""))).unwrap_or_else(|| panic!("{id}: {xml}"));
+            assert!(cell.contains(&format!("labelBackgroundColor=#{r:02x}{g:02x}{b:02x};")), "{cell}");
+        }
+    }
+
     use rdg_graph::build_graph;
     use rdg_layout::{LayoutConfig, compute_layout};
     use rdg_schema::{DiagramPayload, EdgeDef, GroupDef, NodeDef};
@@ -1058,6 +1140,21 @@ mod tests {
     }
 
     #[test]
+    fn no_lifeline_is_drawn_over_a_dividers_label() {
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}, {id: c, label: C}]\n\
+            sequence:\n\
+            - {from: a, to: b, label: ask}\n\
+            - divider: later on\n\
+            - {from: b, to: c, label: tell}\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let at = |id: &str| xml.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("no cell {id}"));
+        let label = at("seq_divider_0_label");
+        for id in ["seq_divider_0", "a_lifeline", "b_lifeline", "c_lifeline"] {
+            assert!(at(id) < label, "{id} is under the label");
+        }
+    }
+
+    #[test]
     fn flow_marks_exactly_the_dashed_edges_and_nothing_else_changes() {
         // No legend: its sample lines are not arrows and stay still.
         let yaml = "legend: false\ngroups: [{id: core, label: Core, nodes: [a, b]}]\n\
@@ -1078,6 +1175,16 @@ mod tests {
         for s in &edges {
             assert_eq!(s.contains("dashed=1"), s.contains("flowAnimation=1;"), "{s}");
         }
+    }
+
+    #[test]
+    fn a_notes_text_box_stops_before_its_fold() {
+        let yaml = "participants: [{id: a, label: A}, {id: b, label: B}]\n\
+            sequence: [{from: a, to: b, label: ask}, {note: deduplicated for 5 min, over: b}]\n";
+        let out = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let style = out.split("shape=note;").nth(1).and_then(|s| s.split('"').next()).expect("a note");
+        let num = |key: &str| style.split(';').find_map(|kv| kv.strip_prefix(key)).unwrap_or_else(|| panic!("no {key} in {style}")).parse::<f64>().unwrap();
+        assert!(num("spacingRight=") >= num("size=") + 4.0, "{style}");
     }
 
     #[test]
@@ -1209,6 +1316,31 @@ mod tests {
     }
 
     #[test]
+    fn a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc() {
+        // Docs section 420, as in the SVG.
+        let payload = DiagramPayload::from_yaml("diagram_type: flowchart\nnodes: [{id: a, title: Ann, type: user}, {id: k, title: events, type: service, icon: kafka}, {id: t, title: web, type: service, icon: typescript}]\n").unwrap();
+        let xml = render(&payload, "dark");
+        assert_eq!(xml.matches("background-color:#e2e8f0;border-radius:12px;padding:4px;").count(), 1, "{xml}");
+        assert_eq!(xml.matches("background-color:").count(), 1, "one plate, under kafka's near-black mark: {xml}");
+        let person = rdg_icons::icon_as_data_uri("user", rdg_icons::IconStyle::Mono("#f8fafc")).unwrap();
+        assert!(xml.contains(&person), "the person in the title's ink: {xml}");
+    }
+
+    #[test]
+    fn a_rows_tile_and_logo_cells_start_their_titles_on_one_line() {
+        // Docs section 438: the cell's top plus its label's inset, for a tile and a logo.
+        let payload = DiagramPayload::from_yaml("groups: [{id: g, label: G, nodes: [files, orders]}]\nnodes: [{id: files, type: storage}, {id: orders, type: database, db_type: elasticsearch}]\n").unwrap();
+        let xml = render(&payload, "light");
+        assert!(xml.contains("id=\"files_tile\"") && !xml.contains("id=\"orders_tile\""), "a tile and a bare logo: {xml}");
+        let [files, orders] = ["files", "orders"].map(|id| {
+            let cell = xml.split_once(&format!("<mxCell id=\"{id}\"")).unwrap().1;
+            let num = |from: &str, end: char| cell.split_once(from).unwrap().1.split_once(end).unwrap().0.parse::<f64>().unwrap();
+            num("spacingTop=", ';') + num(" y=\"", '"')
+        });
+        assert_eq!(files, orders, "{xml}");
+    }
+
+    #[test]
     fn test_architecture_components_are_tile_cells() {
         let payload = DiagramPayload::from_yaml("nodes: [{id: api, title: orders-api, type: service, language: go}]\n").unwrap();
         let xml = render(&payload, "standard");
@@ -1270,6 +1402,48 @@ mod tests {
         assert!(style("gate").starts_with("rhombus;"), "{}", style("gate"));
         assert!(style("s_mark").starts_with("ellipse;") && style("e_mark").starts_with("shape=endState;"), "{xml}");
         assert!(xml.contains("<mxCell id=\"api_tile\""), "the components are tiles: {xml}");
+    }
+
+    #[test]
+    fn an_arrow_leaves_an_unnamed_marker_from_its_cells_edge() {
+        // Docs section 418: the bottom of an unnamed start dot or choice (their cells are as
+        // high as the marks) is where its arrow starts; a named choice's starts under the name.
+        let yaml = "diagram_type: state\nnodes: [{id: s, type: start}, {id: c, type: choice}, {id: b, label: Paid, type: state}, {id: n, label: Named, type: choice}, {id: d, label: Done, type: state}]\n\
+                    edges: [{from: s, to: c}, {from: c, to: b}, {from: n, to: d}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let exit = |id: &str| -> f64 {
+            let cell = xml.split(&format!("<mxCell id=\"{id}\"")).nth(1).unwrap_or_else(|| panic!("no cell {id}: {xml}"));
+            cell.split("exitY=").nth(1).and_then(|s| s.split(';').next()).unwrap().parse().unwrap()
+        };
+        assert_eq!((exit("e_s_c"), exit("e_c_b")), (1.0, 1.0));
+        assert!(exit("e_n_d") > 1.0, "{xml}");
+    }
+
+    #[test]
+    fn an_arrow_ends_on_a_logos_ink_and_not_on_its_square() {
+        // Docs section 419: the logo is a disc of radius 12 in the middle of its 48 px square,
+        // which starts 8 px down the cell. An arrow from above ends 20 px down, on the disc.
+        rdg_icons::register_icon("disc", r#"<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12"/></svg>"#).unwrap();
+        let yaml = "nodes: [{id: a, label: a, type: service}, {id: b, label: b, type: database, icon: disc, display: icon}]\nedges: [{from: a, to: b}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let number = |cell: &str, key: &str| -> f64 {
+            let after = xml.split(&format!("<mxCell id=\"{cell}\"")).nth(1).and_then(|s| s.split(key).nth(1)).unwrap_or_else(|| panic!("no {key} in {cell}: {xml}"));
+            after.split([';', '"']).next().unwrap().parse().unwrap()
+        };
+        let down = number("e_a_b", "entryY=") * number("b", " height=\"");
+        assert!((down - 20.0).abs() < 0.1 && number("e_a_b", "entryX=") == 0.5, "the arrow ends {down:.1} px down the cell\n{xml}");
+    }
+
+    #[test]
+    fn a_logo_on_a_solid_square_is_an_image_with_a_tiles_corners() {
+        // Docs section 435: the corners are cut in the image. Redis has a shape of its own.
+        let yaml = "nodes: [{id: d, label: d, type: database, icon: dynamodb, display: icon}, {id: r, label: r, type: database, icon: redis, display: icon}]\n";
+        let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), "light");
+        let image = |doc: Option<String>| rdg_icons::data_uri(&doc.unwrap()).replacen(";base64,", ",", 1);
+        let color = rdg_icons::IconStyle::Color;
+        assert!(xml.contains(&image(rdg_icons::logo_document("dynamodb", color, 10.0 / 44.0))), "{xml}");
+        assert!(!xml.contains(&image(rdg_icons::icon_document("dynamodb", color))), "{xml}");
+        assert!(xml.contains(&image(rdg_icons::icon_document("redis", color))), "{xml}");
     }
 
     #[test]
@@ -1351,6 +1525,26 @@ edges:
     }
 
     #[test]
+    fn a_legends_heading_marks_and_words_stand_on_the_same_lines_as_in_the_svg() {
+        let yaml = "nodes: [{id: web, title: Web, type: client}, {id: q, title: events, type: queue, display: tile}]\nedges: [{from: web, to: q, edge_style: async}]\n";
+        for theme in ["light", "classic"] {
+            let xml = render(&DiagramPayload::from_yaml(yaml).unwrap(), theme);
+            let cell = |id: &str| &xml[xml.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("{theme}: no {id}: {xml}"))..];
+            let num = |id: &str, k: &str| -> f64 { cell(id).split_once(&format!(" {k}=\"")).unwrap().1.split('"').next().unwrap().parse().unwrap() };
+            let left = num("legend_title", "x");
+            let stroke = if theme == "classic" { 0.625 } else { 0.0 };
+            assert!((num("legend_0_0_swatch", "x") - stroke - left).abs() < 0.1, "{theme}: the first mark under the heading");
+            let end = num("legend_0_0_swatch", "x") + num("legend_0_0_swatch", "width") + stroke;
+            assert!((num("legend_0_0_label", "x") - end - 8.0).abs() < 0.2, "{theme}: a swatch's word");
+            assert!((num("legend_0_2_label", "x") - num("legend_0_2_line", "x") - 30.0).abs() < 0.2, "{theme}: a line's word");
+            // draw.io sets text 2 px inside its cell unless told not to.
+            for id in ["legend_title", "legend_0_0_label"] {
+                assert!(cell(id).split("</mxCell>").next().unwrap().contains("spacing=0;"), "{theme}: {id}");
+            }
+        }
+    }
+
+    #[test]
     fn plain_arrows_are_named_in_the_legend_after_the_categories() {
         let payload = DiagramPayload::from_yaml(
             "nodes: [{id: web, title: Web, type: client}, {id: api, title: orders-api, type: service}, {id: q, title: events, type: queue, display: tile}]\n\
@@ -1360,6 +1554,15 @@ edges:
         let xml = render(&payload, "light");
         let at = |s: &str| xml.find(&format!("value=\"{s}\"")).unwrap_or_else(|| panic!("no legend entry `{s}`: {xml}"));
         assert!(at("Messaging") < at("Call / request") && at("Call / request") < at("Async / event"), "categories, then the plain arrow, then the styles");
+    }
+
+    #[test]
+    fn an_arrows_corners_have_the_radius_of_the_svg() {
+        // Docs section 430: an L between two nodes far apart takes the full 14 px, which
+        // draw.io's `arcSize` states as a diameter; its own default is 20.
+        let payload = DiagramPayload::from_yaml("direction: LR\nnodes: [{id: a, title: A}, {id: b, title: B}, {id: c, title: C}, {id: d, title: D}]\nedges: [{from: a, to: b}, {from: a, to: c}, {from: a, to: d}]\n").unwrap();
+        let xml = render(&payload, "light");
+        assert!(xml.contains("arcSize=28.0;"), "{xml}");
     }
 
     #[test]

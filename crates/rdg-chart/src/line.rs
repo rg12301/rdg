@@ -306,10 +306,10 @@ fn fit(xs: &[f64], widths: &[f64], gap: f64) -> bool {
 
 /// The x scale over `domain` and its tick positions (px) and labels: about one per
 /// `tick_spacing_x`, fewer while neighbours would touch; a category axis labels every
-/// category, or every k-th. A time axis whose data starts at most half a tick step past
-/// a tick starts on that tick ([`time::start_on_tick`]), so the first period is named;
-/// its far end stays at the data, where the names stand.
-fn x_axis(data: &Data, domain: (f64, f64), points: &Band, ctx: &Ctx, pw: f64) -> (Linear, Vec<(f64, String)>) {
+/// category, or every k-th. A time axis runs from the first datum to the last. When its
+/// data starts just past a tick ([`time::just_past_tick`]), the third value names the
+/// period it starts in, for the plot's left edge, unless that would touch the first tick's.
+fn x_axis(data: &Data, domain: (f64, f64), points: &Band, ctx: &Ctx, pw: f64) -> (Linear, Vec<(f64, String)>, Option<String>) {
     let ax = &ctx.theme.chart.axis;
     let width = |s: &String| ctx.text_width(s, ax.label_size);
     let fits = |t: &[(f64, String)]| fit(&t.iter().map(|t| t.0).collect::<Vec<_>>(), &t.iter().map(|t| width(&t.1)).collect::<Vec<_>>(), ax.label_gap);
@@ -317,27 +317,32 @@ fn x_axis(data: &Data, domain: (f64, f64), points: &Band, ctx: &Ctx, pw: f64) ->
     if data.kind == XKind::Category {
         let all: Vec<(f64, String)> = data.categories.iter().enumerate().map(|(i, c)| (points.at(i), c.clone())).collect();
         let t = (1..=all.len().max(1)).map(|k| all.iter().step_by(k).cloned().collect::<Vec<_>>()).find(|t| fits(t)).unwrap_or_default();
-        return (Linear { domain, range: (0.0, pw) }, t);
+        return (Linear { domain, range: (0.0, pw) }, t, None);
     }
     let finest = time::precision(&data.series.iter().flat_map(|s| s.xs.iter().map(|&x| x as i64)).collect::<Vec<_>>());
+    let scale = Linear { domain, range: (0.0, pw) };
     let mut count = (pw / ax.tick_spacing_x).max(2.0);
     loop {
-        let (scale, t): (Linear, Vec<(f64, String)>) = if data.kind == XKind::Time {
-            let iv = time::interval(d0 as i64, d1 as i64, count, finest);
-            let start = time::start_on_tick(d0 as i64, iv);
-            let scale = Linear { domain: (start as f64, d1), range: (0.0, pw) };
+        let t: Vec<(f64, String)> = if data.kind == XKind::Time {
+            let start = d0 as i64;
+            let iv = time::interval(start, d1 as i64, count, finest);
             let ts = time::ticks_of(start, d1 as i64, iv);
-            let t = ts.iter().map(|&t| scale.map(t as f64)).zip(time::tick_labels(&ts, iv.unit)).collect();
-            (scale, t)
+            let labelled = |ts: &[i64]| ts.iter().map(|&t| scale.map(t as f64)).zip(time::tick_labels(ts, iv.unit)).collect::<Vec<_>>();
+            if time::just_past_tick(start, iv) {
+                let mut named = labelled(&[&[start], ts.as_slice()].concat());
+                if fits(&named) {
+                    let (_, name) = named.remove(0);
+                    return (scale, named, Some(name));
+                }
+            }
+            labelled(&ts)
         } else {
-            let scale = Linear { domain, range: (0.0, pw) };
             let vs = ticks(d0, d1, count);
             let f = Format::for_ticks(tick_step(d0, d1, count).abs(), d0.abs().max(d1.abs()), rdg_schema::chart::NumberFormat::Auto, false);
-            let t = vs.iter().map(|&v| (scale.map(v), f.format(v))).collect();
-            (scale, t)
+            vs.iter().map(|&v| (scale.map(v), f.format(v))).collect()
         };
         if fits(&t) || count <= 1.0 {
-            return (scale, t);
+            return (scale, t, None);
         }
         count = (count * 0.75).max(1.0);
     }
@@ -364,7 +369,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     let (x0, x1) = xs.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
     let pad = if data.kind == XKind::Time { 86_400.0 } else { 1.0 };
     let points = Band::point(data.categories.len(), (0.0, pw), ln.point_padding);
-    let (xscale, x_ticks) = x_axis(&data, if x0 < x1 { (x0, x1) } else { (x0 - pad, x0 + pad) }, &points, ctx, pw);
+    let (xscale, x_ticks, x_start) = x_axis(&data, if x0 < x1 { (x0, x1) } else { (x0 - pad, x0 + pad) }, &points, ctx, pw);
     let xpx = |x: f64| if data.kind == XKind::Category { points.at(x as usize) } else { xscale.map(x) };
     let value_fmt = axis.format.for_values(&data.series.iter().flat_map(|s| s.ys.iter().copied().filter(|y| !y.is_nan())).collect::<Vec<_>>());
 
@@ -516,11 +521,14 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx, area: bool) -> Scene {
     }
     let ticked = data.kind != XKind::Category;
     let label_top = ph + if ticked { ax.tick_length } else { 0.0 } + ax.label_gap;
+    let x_text = |x: f64, text: &str| item(Role::Axis, None, None, ctx.text(x, label_top, text, Anchor::Middle, Baseline::Hanging, ax.label_size, false, &ax.label_color));
+    // No tick mark: the period began before the data.
+    items.extend(x_start.map(|text| x_text(0.0, &text)));
     for (x, text) in x_ticks {
         if ticked {
             items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: x, y1: ph, x2: x, y2: ph + ax.tick_length, stroke: axis_stroke.clone() })));
         }
-        items.push(item(Role::Axis, None, None, ctx.text(x, label_top, &text, Anchor::Middle, Baseline::Hanging, ax.label_size, false, &ax.label_color)));
+        items.push(x_text(x, &text));
     }
     if let Some(t) = y.title.as_deref() {
         items.push(axis.left_title(ctx, t));
@@ -750,8 +758,8 @@ mod tests {
     }
 
     #[test]
-    fn a_time_axis_starts_on_the_tick_just_before_its_data() {
-        // Weekly from Monday 5 January: monthly ticks, and January is named at the axis's start.
+    fn a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_month() {
+        // Weekly from Monday 5 January: monthly ticks, and January is named at the plot's left edge.
         let s = scene("diagram_type: line\ncategories: [2026-01-05, 2026-01-12, 2026-01-19, 2026-01-26, 2026-02-02, 2026-02-09, 2026-02-16, 2026-02-23, 2026-03-02, 2026-03-09, 2026-03-16, 2026-03-23, 2026-03-30, 2026-04-06, 2026-04-13, 2026-04-20]\nseries: [{name: p50, values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}]\n");
         // The plot's right edge is where a gridline ends.
         let right = s.items.iter().filter(|i| i.role == Role::Grid).find_map(|i| match &i.shape {
@@ -766,10 +774,22 @@ mod tests {
             Shape::Line(l) if l.x1 == l.x2 => Some(l.x1),
             _ => None,
         }).fold(f64::INFINITY, f64::min);
-        assert!((first_tick - left).abs() < 1e-9, "January's tick is the axis's start");
-        // The data starts four days in; the far end stays at the last point.
         let line = &lines(&s)[0].1;
-        assert!(line[0].0 > left + 1.0 && (line.last().unwrap().0 - right).abs() < 1e-9);
+        assert!((line[0].0 - left).abs() < 1e-9 && (line.last().unwrap().0 - right).abs() < 1e-9, "no empty plot at either end: {line:?} in {left}..{right}");
+        assert!((first.x - left).abs() < 1e-9, "January is named where the data starts");
+        // The first tick mark is February's: 1 January is before the data.
+        let feb = labels.iter().find(|t| t.text == "Feb").unwrap();
+        assert!((first_tick - feb.x).abs() < 1e-9 && first_tick > left + 1.0);
+    }
+
+    #[test]
+    fn a_first_period_with_no_room_for_its_name_leaves_the_year_to_the_first_tick() {
+        // Daily from a Thursday: weekly ticks, the next Monday too close for both dates.
+        let days: Vec<String> = (5..=31).map(|d| format!("2026-03-{d:02}")).chain((1..=26).map(|d| format!("2026-04-{d:02}"))).collect();
+        let values = vec!["1"; days.len()].join(", ");
+        let s = scene(&format!("diagram_type: line\ncategories: [{}]\nseries: [{{name: a, values: [{values}]}}]\n", days.join(", ")));
+        let labels: Vec<String> = texts(&s, Role::Axis).into_iter().map(|t| t.text).filter(|t| t.contains("Mar")).collect();
+        assert_eq!(labels, ["Mar 9, 2026", "Mar 16", "Mar 23", "Mar 30"]);
     }
 
     #[test]

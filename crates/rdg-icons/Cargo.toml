@@ -9,3 +9,4 @@ description = "Built-in flat vector icons for languages, database engines, and a
 [dependencies]
 anyhow = { workspace = true }
 base64 = { workspace = true }
+quick-xml = { workspace = true }

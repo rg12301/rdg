@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use petgraph::stable_graph::EdgeIndex;
 
 use rdg_graph::CompiledGraph;
-use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, wrap_label};
+use rdg_layout::{DesignTokens, LayoutResult, SequenceLayoutInfo, fill_lines};
 
 use crate::look::{LegendItem, legend_enabled, legend_items, legend_size};
 use crate::routing::EdgeRoutingPlan;
@@ -112,8 +112,8 @@ pub struct SequenceFrame {
 
 pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &SequenceLayoutInfo, theme: &Theme, tokens: &DesignTokens) -> SequenceFrame {
     let f = &theme.font;
-    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + t.chars().count() as f64 * tokens.char_width(f.title_size));
-    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + d.chars().count() as f64 * tokens.char_width(f.description_size));
+    let title_w = compiled.title.as_deref().map_or(0.0, |t| 24.0 + tokens.text_width(t, f.title_size, true));
+    let desc_w = compiled.description.as_deref().map_or(0.0, |d| 24.0 + tokens.text_width(d, f.description_size, false));
     let mut canvas_w = (seq.max_x + tokens.px(3.0)).max(title_w.max(desc_w) + tokens.px(3.0));
     // Under the lifelines, or under the heads repeated at their feet.
     let bottom = seq.foot.iter().map(|(_, nl)| nl.y + nl.height).fold(seq.lifeline_bottom_y, f64::max);
@@ -132,10 +132,38 @@ pub fn sequence_frame(compiled: &CompiledGraph, layout: &LayoutResult, seq: &Seq
         }
     });
     // The rule under the header: just above the first thing drawn.
-    let content_top = seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min);
+    let content_top = sequence_content_top(layout, seq);
     let rule_y = (content_top - tokens.px(1.5)).round();
     let rule = (content_top.is_finite() && rule_y > 20.0).then_some((24.0, canvas_w - 24.0, rule_y));
     SequenceFrame { canvas_w, canvas_h, legend, rule }
+}
+
+/// Top of the first thing drawn under a sequence diagram's header.
+fn sequence_content_top(layout: &LayoutResult, seq: &SequenceLayoutInfo) -> f64 {
+    seq.groups.iter().map(|g| g.y).chain(layout.positions.values().map(|n| n.y)).fold(f64::INFINITY, f64::min)
+}
+
+/// Moves a sequence diagram down when the legend in its header would meet the rule: the
+/// layout keeps room for the title and description only, as it knows no legend.
+fn make_room_for_sequence_legend(compiled: &CompiledGraph, layout: &mut LayoutResult, theme: &Theme, tokens: &DesignTokens, margin_y: f64) {
+    let Some(seq) = &layout.sequence_info else { return };
+    let top = sequence_content_top(layout, seq);
+    let Some(l) = sequence_frame(compiled, layout, seq, &theme.for_sequence(), tokens).legend.filter(|l| l.y < top) else { return };
+    // The rule sits half way: `px(1.5)` under the legend, `px(1.5)` over the content.
+    let least = l.y + l.h + tokens.px(3.0);
+    if top >= least {
+        return;
+    }
+    // As tall as a header with a description, so the rule stands as clear of either; whole
+    // pixels, as the scene is snapped to them.
+    let described = margin_y + tokens.title_band_for(true);
+    let dy = (least - top).ceil().max((described - top).floor());
+    for nl in layout.positions.values_mut() {
+        nl.y += dy;
+    }
+    if let Some(seq) = &mut layout.sequence_info {
+        seq.shift_down(dy);
+    }
 }
 
 /// Minimum clear space between a block and anything drawn.
@@ -150,49 +178,20 @@ pub fn separation(tokens: &DesignTokens) -> f64 {
 
 
 
-/// Title block shapes to try: the description on one line, then wrapped narrower.
-fn title_shapes(title: &str, description: Option<&str>, theme: &Theme, tokens: &DesignTokens) -> Vec<TitleBlock> {
+/// The narrowest a legend may make the description beside it, in average characters.
+const LEAST_DESCRIPTION_CHARS: f64 = 40.0;
+
+/// The title block with its description filling `width`, or the title where that is wider.
+fn title_shape(title: &str, description: Option<&str>, width: f64, theme: &Theme, tokens: &DesignTokens) -> TitleBlock {
     let f = &theme.font;
-    let (tcw, dcw) = (tokens.char_width(f.title_size), tokens.char_width(f.description_size));
     let title_lines: Vec<String> = title.lines().map(str::to_string).collect();
-    let title_w = title_lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * tcw;
+    let title_w = tokens.widest(&title_lines, f.title_size, true);
     let (title_lh, description_lh) = (tokens.line_height(f.title_size), tokens.line_height(f.description_size));
     let gap = tokens.px(0.25);
-    let mut out = Vec::new();
-    let widths: Vec<Option<usize>> = match description {
-        Some(d) => {
-            let n = d.chars().count();
-            // One line; as wide as the title; then progressively narrower columns.
-            let at_title = ((title_w / dcw) as usize).max(24);
-            let mut ws = vec![None, Some(at_title), Some(60), Some(44), Some(32)];
-            ws.retain(|w| w.is_none_or(|w| w < n));
-            ws.dedup();
-            ws
-        }
-        None => vec![None],
-    };
-    for wrap in widths {
-        let description_lines: Vec<String> = match (description, wrap) {
-            (Some(d), Some(w)) => wrap_label(d, w),
-            (Some(d), None) => d.lines().map(str::to_string).collect(),
-            (None, _) => Vec::new(),
-        };
-        let desc_w = description_lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * dcw;
-        let h = title_lines.len() as f64 * title_lh + if description_lines.is_empty() { 0.0 } else { gap + description_lines.len() as f64 * description_lh };
-        out.push(TitleBlock {
-            x: 0.0,
-            y: 0.0,
-            w: title_w.max(desc_w),
-            h,
-            align: Align::Left,
-            title_lines: title_lines.clone(),
-            description_lines,
-            title_lh,
-            description_lh,
-            gap,
-        });
-    }
-    out
+    let description_lines = description.map_or(Vec::new(), |d| fill_lines(d, width.max(title_w), |l| tokens.text_width(l, f.description_size, false)));
+    let desc_w = tokens.widest(&description_lines, f.description_size, false);
+    let h = title_lines.len() as f64 * title_lh + if description_lines.is_empty() { 0.0 } else { gap + description_lines.len() as f64 * description_lh };
+    TitleBlock { x: 0.0, y: 0.0, w: title_w.max(desc_w), h, align: Align::Left, title_lines, description_lines, title_lh, description_lh, gap }
 }
 
 /// Where the title and legend go, and the resulting extent. Pure: no geometry moves.
@@ -201,9 +200,6 @@ pub fn compute_frame(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Ha
     let sep = separation(tokens);
     let area: Rect = (b.min_x, b.min_y, b.max_x, b.max_y);
 
-    // Candidate shapes: the title's description on one line, then wrapped narrower; the
-    // legend in one row, then in narrower columns.
-    let titles = compiled.title.as_deref().map(|t| title_shapes(t, compiled.description.as_deref(), theme, tokens)).unwrap_or_default();
     let items = legend_enabled(theme, compiled).then(|| legend_items(theme, compiled)).filter(|v| !v.is_empty());
     // --- A header band above the diagram: title left, legend right, a rule below ----
     // The band spans the diagram's width. Title and legend share a row when both fit;
@@ -211,11 +207,21 @@ pub fn compute_frame(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Ha
     // the band from the drawing, and the drawing starts `separation` below it.
     let width = (area.2 - area.0).max(tokens.px(40.0));
     let gap = tokens.px(2.0);
-    let title_shape = titles.iter().find(|t| t.w <= width).or(titles.last()).cloned();
     let legend_shape = items.as_ref().map(|items| {
         let (w, h) = legend_size(items, theme, tokens, width);
         (width, w, h)
     });
+    let shape = |width: f64| compiled.title.as_deref().map(|t| title_shape(t, compiled.description.as_deref(), width, theme, tokens));
+    let mut title_shape = shape(width);
+    // A description too long for one line wraps beside the legend, unless that would squeeze
+    // it into a column: then it has the whole width, and the legend goes under it.
+    let wraps = |t: &TitleBlock| t.description_lines.len() > compiled.description.as_deref().map_or(0, |d| d.lines().count());
+    if let Some(l) = legend_shape.as_ref().filter(|_| title_shape.as_ref().is_some_and(wraps)) {
+        let room = width - 2.0 * gap - l.1;
+        if room >= LEAST_DESCRIPTION_CHARS * tokens.char_width(theme.font.description_size) {
+            title_shape = shape(room).filter(|t| t.w <= room).or(title_shape);
+        }
+    }
     let title_w = title_shape.as_ref().map_or(0.0, |t| t.w);
     let title_h = title_shape.as_ref().map_or(0.0, |t| t.h);
     let same_row = match (&title_shape, &legend_shape) {
@@ -261,6 +267,7 @@ pub fn compute_frame(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Ha
 
 /// Place the blocks, then translate the scene so everything — blocks included — starts
 /// at `(margin_x, margin_y)`; the canvas mirrors that margin on the right and bottom.
+/// A sequence diagram has its place already; it only makes room for its legend.
 pub fn place_frame(
     compiled: &CompiledGraph,
     layout: &mut LayoutResult,
@@ -271,6 +278,7 @@ pub fn place_frame(
     margin_y: f64,
 ) -> Option<Frame> {
     if layout.sequence_info.is_some() {
+        make_room_for_sequence_legend(compiled, layout, theme, tokens, margin_y);
         return None;
     }
     let f = compute_frame(compiled, layout, plans, theme, tokens)?;
@@ -322,5 +330,88 @@ mod tests {
         if let Some(l) = &f.legend {
             assert!(l.y + l.h <= rule_y + 0.5);
         }
+    }
+
+    /// A sequence of three kinds of participant under `header`: its content top as laid
+    /// out and once framed, and the frame drawn.
+    fn framed_sequence(header: &str) -> (f64, f64, SequenceFrame) {
+        let yaml = format!(
+            "{header}\nparticipants: [{{id: web, label: Web App, type: client}}, {{id: api, label: Orders API, type: service}}, {{id: db, label: Orders DB, type: database}}]\n\
+             sequence: [{{from: web, to: api, label: place the order}}, {{from: api, to: db, label: insert the order row}}]\n"
+        );
+        let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(&yaml).unwrap()).unwrap();
+        let theme = Theme::builtin("light").unwrap();
+        crate::look::prepare_graph(&theme, &mut compiled);
+        let config = rdg_layout::LayoutConfig::default();
+        let mut layout = rdg_layout::compute_sequence_layout(&compiled, &config).unwrap();
+        let before = sequence_content_top(&layout, layout.sequence_info.as_ref().unwrap());
+        place_frame(&compiled, &mut layout, &mut HashMap::new(), &theme, &config.tokens, config.margin_x, config.margin_y);
+        let seq = layout.sequence_info.as_ref().unwrap();
+        let frame = sequence_frame(&compiled, &layout, seq, &theme.for_sequence(), &config.tokens);
+        (before, sequence_content_top(&layout, seq), frame)
+    }
+
+    #[test]
+    fn a_sequences_header_rule_clears_the_legend_beside_its_title() {
+        let gap = DesignTokens::default().px(1.5);
+        for header in ["title: Orders", ""] {
+            let (_, top, frame) = framed_sequence(header);
+            let (l, (_, _, rule_y)) = (frame.legend.unwrap(), frame.rule.expect("a rule under the header"));
+            assert!(l.y < rule_y, "the legend is in the header");
+            assert!(l.y + l.h + gap <= rule_y && rule_y < top, "`{header}`: legend to {}, rule {rule_y}, content {top}", l.y + l.h);
+        }
+    }
+
+    #[test]
+    fn a_sequence_with_a_description_stays_where_it_was_laid_out() {
+        let (before, top, frame) = framed_sequence("title: Orders\ndescription: How an order is stored");
+        let l = frame.legend.unwrap();
+        assert!(l.y < top, "the legend is in the header");
+        assert_eq!(before, top);
+    }
+
+    /// The frame of `n` nodes in a row under one, a short title over a long description.
+    fn framed_row(n: usize, legend: bool) -> (Frame, DesignTokens) {
+        let nodes: String = (0..=n).map(|i| format!("  - {{id: n{i}, label: box {i}, type: {}}}\n", ["service", "database"][i % 2])).collect();
+        let edges: String = (1..=n).map(|i| format!("  - {{from: n0, to: n{i}}}\n")).collect();
+        let description = "Every order is written once, sent on to whoever asked for it and kept until the last reader has seen it, so a slow reader loses nothing and a new reader can start from the first order ever placed";
+        let yaml = format!("title: Orders\ndescription: {description}\nlegend: {legend}\nnodes:\n{nodes}edges:\n{edges}");
+        let theme = Theme::builtin("light").unwrap();
+        let mut compiled = rdg_graph::build_graph(&rdg_schema::DiagramPayload::from_yaml(&yaml).unwrap()).unwrap();
+        crate::look::prepare_graph(&theme, &mut compiled);
+        let config = rdg_layout::LayoutConfig::default();
+        let layout = rdg_layout::compute_layout(&compiled, &config).unwrap();
+        let plans = crate::routing::plan_all_edge_routes(&compiled, &layout, rdg_dispatch::RoutingAlgorithm::VisibilityGraphAStar, &config.tokens, 0.0);
+        (compute_frame(&compiled, &layout, &plans, &theme, &config.tokens).unwrap(), config.tokens)
+    }
+
+    #[test]
+    fn a_description_fills_its_header_and_not_the_width_of_its_title() {
+        let (f, tokens) = framed_row(6, false);
+        let (t, (x0, x1, _)) = (f.title.unwrap(), f.rule.unwrap());
+        let size = Theme::builtin("light").unwrap().font.description_size;
+        let (first, next) = (&t.description_lines[0], t.description_lines[1].split(' ').next().unwrap());
+        assert!(t.w <= x1 - x0 + 0.5, "the text is {} wide under a rule of {}", t.w, x1 - x0);
+        assert!(tokens.text_width(&format!("{first} {next}"), size, false) > x1 - x0 - 0.5, "`{next}` fits after `{first}`");
+    }
+
+    #[test]
+    fn a_long_description_stops_short_of_the_legend_or_has_the_header_to_itself() {
+        let (mut beside, mut under) = (0, 0);
+        for n in 2..=8 {
+            let (f, tokens) = framed_row(n, true);
+            let (t, l, (x0, x1, _)) = (f.title.unwrap(), f.legend.unwrap(), f.rule.unwrap());
+            let least = LEAST_DESCRIPTION_CHARS * tokens.char_width(Theme::builtin("light").unwrap().font.description_size);
+            if l.y < t.y + t.h {
+                beside += 1;
+                let gap = l.x - (t.x + t.w);
+                assert!(gap >= tokens.px(4.0) - 1.0, "{n} nodes: the description ends {gap} before the legend");
+                assert!(l.x - tokens.px(4.0) - t.x >= least - 1.0, "{n} nodes: squeezed beside the legend");
+            } else {
+                under += 1;
+                assert!(x1 - x0 - tokens.px(4.0) - l.w < least + 1.0, "{n} nodes: the legend had room beside the description");
+            }
+        }
+        assert!(beside > 0 && under > 0, "{beside} beside, {under} under");
     }
 }

@@ -16,7 +16,7 @@ use crate::html::format_html_label_with_details;
 use crate::style::{dash_style, edge_style, node_style};
 use crate::{write_legend, write_vertex};
 use rdg_layout::{actor_figure_h, message_label_lines};
-use rdg_render_core::look::{edge_look, group_look, message_label_color, node_look};
+use rdg_render_core::look::{group_look, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
 pub fn render_sequence_drawio(
@@ -106,7 +106,7 @@ pub fn render_sequence_drawio(
         let mut t_geo = BytesStart::new("mxGeometry");
         t_geo.push_attribute(("x", "24"));
         t_geo.push_attribute(("y", "12"));
-        t_geo.push_attribute(("width", format!("{:.0}", title.chars().count() as f64 * tokens.char_width(f.title_size)).as_str()));
+        t_geo.push_attribute(("width", format!("{:.0}", tokens.text_width(title, f.title_size, true)).as_str()));
         t_geo.push_attribute(("height", format!("{:.0}", tokens.title_band_for(compiled.description.is_some())).as_str()));
         t_geo.push_attribute(("as", "geometry"));
         w.write_event(Event::Empty(t_geo))?;
@@ -123,7 +123,6 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, "diagram_header_rule", "", &style, (x0, y - 1.0, x1 - x0, 2.0))?;
     }
     let lbl = f.edge_label_size;
-    let cw = tokens.char_width(lbl);
     let lh = tokens.line_height(lbl);
     let bg = bg_color.to_string();
     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
@@ -137,6 +136,7 @@ pub fn render_sequence_drawio(
 
     // Participant groups.
     let backdrops = rdg_render_core::look::fill_backdrops(theme, compiled);
+    let fills = rdg_render_core::surface::Fills::for_sequence(theme, compiled, seq);
     for g in &seq.groups {
         let gl = group_look(theme, &compiled.groups[g.group]).on_fill(theme, &compiled.groups[g.group], backdrops[g.group].as_deref());
         let style = format!(
@@ -160,7 +160,7 @@ pub fn render_sequence_drawio(
     // Fragments: a frame with the keyword in its tab, the guard beside it.
     let fs = &st.fragment;
     for (i, fr) in seq.fragments.iter().enumerate() {
-        let tab_w = fr.kind.chars().count() as f64 * cw + tokens.px(2.0);
+        let tab_w = tokens.text_width(&fr.kind, lbl, true) + tokens.px(2.0);
         let style = format!(
             "shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width={tab_w:.0};height={:.0};fillColor={};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};fontStyle=1;align=left;verticalAlign=top;spacingLeft={};spacingTop=-1;connectable=0;",
             fr.tab_h, fs.tab_fill, fs.stroke, fs.width, f.family, fs.tab_text, tokens.px(0.5)
@@ -172,20 +172,12 @@ pub fn render_sequence_drawio(
         }
     }
 
-    // Dividers.
+    // Divider rules.
     for (i, d) in seq.dividers.iter().enumerate() {
         let ds = &st.divider;
         let cy = d.y + lh / 2.0;
         let style = format!("endArrow=none;html=1;strokeColor={};strokeWidth={};{}", ds.color, ds.width, dash_style(ds.dash.as_deref()));
         write_line(&mut w, &format!("seq_divider_{i}"), "", &style, &[(seq.min_x, cy), (seq.max_x, cy)], None)?;
-        if !d.label.is_empty() {
-            let tw = d.label.chars().count() as f64 * cw + tokens.px(2.0);
-            let style = format!(
-                "rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor={bg};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};align=center;verticalAlign=middle;",
-                ds.color, ds.width, f.family, theme.text.muted
-            );
-            write_vertex(&mut w, &format!("seq_divider_{i}_label"), &esc(&d.label), &style, ((seq.min_x + seq.max_x - tw) / 2.0, d.y, tw, lh))?;
-        }
     }
 
     // Lifelines (a destroyed one ends in an ✕); a participant's later stretches, after a
@@ -214,16 +206,29 @@ pub fn render_sequence_drawio(
         write_vertex(&mut w, &format!("seq_activation_{i}"), "", &style, (a.x, a.y0, a.width, a.y1 - a.y0))?;
     }
 
+    // Divider labels, after the lifelines and bars: a lifeline through the middle would
+    // strike through the words.
+    for (i, d) in seq.dividers.iter().enumerate().filter(|(_, d)| !d.label.is_empty()) {
+        let ds = &st.divider;
+        let tw = tokens.text_width(&d.label, lbl, false) + tokens.px(2.0);
+        let style = format!(
+            "rounded=1;arcSize=50;html=1;whiteSpace=nowrap;fillColor={bg};strokeColor={};strokeWidth={};fontFamily={};fontSize={lbl};fontColor={};align=center;verticalAlign=middle;",
+            ds.color, ds.width, f.family, theme.text.muted
+        );
+        write_vertex(&mut w, &format!("seq_divider_{i}_label"), &esc(&d.label), &style, ((seq.min_x + seq.max_x - tw) / 2.0, d.y, tw, lh))?;
+    }
+
     // Fragment guards, after the lifelines and bars so they draw over them, on the label
     // background as message labels are (the layout set them clear of the bars). The cells
     // keep their old offsets from the text x: the tab guard's a quarter unit left of it.
-    let guard_style = format!("{}labelBackgroundColor={};", text_style(&fs.guard_color, lbl, false, "left"), theme.edge_label.background);
     for (i, fr) in seq.fragments.iter().enumerate() {
         let tab = fr.label.as_ref().map(|g| (format!("seq_frag_{i}_guard"), g, (fr.label_x - tokens.px(0.25), fr.y, fr.tab_h)));
         let seps = fr.separators.iter().enumerate().filter_map(|(j, (sy, g, x))| g.as_ref().map(|g| (format!("seq_frag_{i}_sep_{j}_guard"), g, (*x, *sy + 1.0, lh))));
         for (id, g, (x, y, h)) in tab.into_iter().chain(seps) {
             let text = format!("[{g}]");
-            let tw = text.chars().count() as f64 * cw + 4.0;
+            let tw = tokens.text_width(&text, lbl, false) + 4.0;
+            let (plate, ink) = fills.guard(theme, (x + tw / 2.0, y + h / 2.0));
+            let guard_style = format!("{}labelBackgroundColor={plate};", text_style(&ink, lbl, false, "left"));
             write_vertex(&mut w, &id, &esc(&text), &guard_style, (x, y, tw, h))?;
         }
     }
@@ -231,13 +236,13 @@ pub fn render_sequence_drawio(
     // Messages, their labels above the arrow (right of a self-call's loop).
     for msg in &seq.messages {
         let ed = &compiled.graph[msg.edge_idx];
-        let mut look = edge_look(theme, ed);
-        look.label_color = Some(message_label_color(theme, &look));
+        let (mut look, plate, ink) = fills.message(theme, ed, msg, tokens);
+        look.label_color = Some(ink);
         let lines = message_label_lines(compiled, msg.edge_idx);
         let value = lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
-        let label_w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * cw;
+        let label_w = tokens.widest(&lines, lbl, false);
         let label_h = lines.len() as f64 * lh;
-        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look));
+        let mut style = format!("{}rounded=0;edgeStyle=none;jumpStyle=none;", edge_style(theme, &look, theme.edge.line_jumps, &plate));
         // Flow (docs sections 302 and 304): a dashed message marches from sender to receiver.
         if compiled.interactive.flow && look.dash.is_some() {
             style.push_str("flowAnimation=1;");
@@ -265,8 +270,16 @@ pub fn render_sequence_drawio(
     for (i, n) in seq.notes.iter().enumerate() {
         let (fill, stroke, text) = st.note.colours(&n.kind);
         let style = format!(
-            "shape=note;size=8;html=1;whiteSpace=wrap;fillColor={};strokeColor={};strokeWidth=1;fontFamily={};fontSize={};fontColor={};align=left;verticalAlign=middle;spacingLeft={};spacingRight=4;",
-            fill, stroke, f.family, f.node_detail_size, text, tokens.px(1.0) - 2.0
+            "shape=note;size={};html=1;whiteSpace=wrap;fillColor={};strokeColor={};strokeWidth=1;fontFamily={};fontSize={};fontColor={};align=left;verticalAlign=middle;spacingLeft={};spacingRight={};",
+            n.fold(),
+            fill,
+            stroke,
+            f.family,
+            f.node_detail_size,
+            text,
+            tokens.px(1.0) - 2.0,
+            // Two pixels under the padding, so a font a hair wider does not wrap again.
+            tokens.px(1.0) - 4.0 + n.fold()
         );
         let value = n.lines.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br/>");
         write_vertex(&mut w, &format!("seq_note_{i}"), &value, &style, (n.x, n.y, n.w, n.h))?;
@@ -277,7 +290,7 @@ pub fn render_sequence_drawio(
     let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, format!("{}_foot", compiled.graph[*idx].id)));
     for (node_idx, nl, id) in heads.chain(feet) {
         let nd = &compiled.graph[node_idx];
-        let look = node_look(theme, nd);
+        let look = node_look(theme, nd).on_fill(theme, nd, tokens, fills.at((nl.x + nl.width / 2.0, nl.y + nl.height / 2.0)));
         if look.shape == "actor" {
             let fig = actor_figure_h(tokens) - tokens.px(0.5);
             let fw = fig * 0.62;

@@ -6,7 +6,7 @@ use rdg_graph::{CompiledGraph, EdgeData, NodeData};
 use rdg_layout::DesignTokens;
 use rdg_schema::GroupDef;
 
-use crate::theme::{ResolvedEdge, Theme, hex_rgb, split_alpha};
+use crate::theme::{ResolvedEdge, Theme, hex_rgb, split_alpha, tint_over};
 
 pub use rdg_layout::marker_shape;
 
@@ -123,6 +123,9 @@ pub struct NodeLook {
     pub shadow: bool,
     pub title_color: String,
     pub detail_color: String,
+    /// What the node's own box shows as: its fill over the canvas, or over the author's
+    /// fill it stands on.
+    pub surface: String,
     pub category: String,
 }
 
@@ -159,6 +162,7 @@ pub fn node_look(theme: &Theme, nd: &NodeData) -> NodeLook {
         font: nd.font.clone(),
         title_size,
         detail_size,
+        surface: tint_over(&fill, fill_opacity, &theme.canvas.background),
         fill,
         fill_opacity,
         stroke,
@@ -221,11 +225,22 @@ pub fn group_look(theme: &Theme, g: &GroupDef) -> GroupLook {
 /// WCAG AA contrast for small text.
 const MIN_CONTRAST: f64 = 4.5;
 
+/// WCAG contrast for a picture beside text.
+const MIN_MARK_CONTRAST: f64 = 3.0;
+
+/// How strongly a table's or class's inner rules show its outline's colour.
+pub const FIELD_RULE_OPACITY: f64 = 0.4;
+
 /// What lies under text drawn straight on each group (its title, and the captions of
 /// nodes drawn without a card of their own): the group's paint over its parents' over
 /// the canvas. `Some` only where an author's `fill:` is in that stack; on the theme's
 /// own tints `group.title_color` and the theme's inks already read (docs section 125).
 pub fn fill_backdrops(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<String>> {
+    group_surfaces(theme, compiled).into_iter().map(|s| s.filter(|&(_, authored)| authored).map(|(c, _)| c)).collect()
+}
+
+/// The solid colour each group shows as, and whether an author's `fill:` is part of it.
+pub(crate) fn group_surfaces(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<(String, bool)>> {
     let mut under: Vec<Option<([f64; 3], bool)>> = vec![None; compiled.groups.len()];
     for gi in compiled.group_tree.outer_first() {
         let g = &compiled.groups[gi];
@@ -237,7 +252,7 @@ pub fn fill_backdrops(theme: &Theme, compiled: &CompiledGraph) -> Vec<Option<Str
         let authored = g.fill.is_some() && theme.custom_colors;
         under[gi] = below.zip(rgb(&look.fill)).map(|((b, any), f)| (std::array::from_fn(|i| b[i] + (f[i] - b[i]) * look.fill_opacity), any || authored));
     }
-    under.into_iter().map(|u| u.filter(|&(_, authored)| authored).map(|(c, _)| format!("#{:02x}{:02x}{:02x}", c[0].round() as u8, c[1].round() as u8, c[2].round() as u8))).collect()
+    under.into_iter().map(|u| u.map(|(c, authored)| (format!("#{:02x}{:02x}{:02x}", c[0].round() as u8, c[1].round() as u8, c[2].round() as u8), authored))).collect()
 }
 
 impl GroupLook {
@@ -255,14 +270,70 @@ impl NodeLook {
     /// A node drawn without a card of its own (a tile, a logo, a flowchart marker, a
     /// bar) sets its caption on the canvas, which inside a group is the group's paint:
     /// on an author's `fill:` (`backdrop`) its caption and detail lines take an ink that
-    /// reads there (docs section 127). An author's `text_color` stays as written.
+    /// reads there (docs section 127), and so does a mark drawn in ink. A card's text
+    /// stands on the card: on its own `fill:`, or its tint over the group's (section 417).
+    /// An author's `text_color` stays as written.
     pub fn on_fill(mut self, theme: &Theme, nd: &NodeData, tokens: &DesignTokens, backdrop: Option<&str>) -> Self {
-        let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || self.shape == "bar";
-        if let Some(bg) = backdrop.filter(|_| on_canvas && (nd.text_color.is_none() || !theme.custom_colors)) {
-            self.title_color = ink_on(theme, &self.title_color, bg);
-            self.detail_color = ink_on(theme, &self.detail_color, bg);
+        let on_canvas = rdg_layout::caption_mark(nd, tokens).is_some() || matches!(self.shape.as_str(), "bar" | "actor");
+        let own_fill = nd.fill.is_some() && theme.custom_colors;
+        if let Some(bg) = backdrop {
+            self.surface = tint_over(&self.fill, self.fill_opacity, bg);
+        }
+        let under = if on_canvas {
+            backdrop.map(str::to_string)
+        } else if own_fill || backdrop.is_some() {
+            Some(self.surface.clone())
+        } else {
+            None
+        };
+        if let Some(bg) = under.filter(|_| nd.text_color.is_none() || !theme.custom_colors) {
+            self.title_color = ink_on(theme, &self.title_color, &bg);
+            self.detail_color = ink_on(theme, &self.detail_color, &bg);
+        }
+        // A history mark keeps its ink: it stands on a disc of the canvas colour.
+        if let Some(bg) = backdrop.filter(|_| matches!(self.shape.as_str(), "start" | "end" | "bar" | "junction" | "terminate")) {
+            self.stroke = ink_on(theme, &self.stroke, bg);
+            if !own_fill {
+                self.fill = ink_on(theme, &self.fill, bg);
+            }
+        }
+        // The outline of a table or a class box is what says where the box is (docs section
+        // 434). An author's `color:` stays as written.
+        let field_card = self.shape == "card" && (!nd.fields.is_empty() || rdg_layout::is_classifier(&nd.node_type));
+        if field_card && (nd.color.is_none() || !theme.custom_colors) {
+            let around = backdrop.unwrap_or(&theme.canvas.background);
+            let under: Vec<_> = [around, self.surface.as_str()].into_iter().filter_map(rgb).collect();
+            self.stroke = clear_of(&self.stroke, &under, MIN_MARK_CONTRAST);
         }
         self
+    }
+
+    /// A key field's name: the outline's hue, in the nearest step that reads on the card.
+    pub fn key_color(&self) -> String {
+        readable_on(&self.stroke, &self.surface)
+    }
+
+    /// The solid colour a table's or class's inner rules show on the card.
+    pub fn field_rule_color(&self) -> String {
+        tint_over(&self.stroke, FIELD_RULE_OPACITY, &self.surface)
+    }
+
+    /// How the icon beside a card's title is drawn, and the plate under it if it needs one
+    /// (docs section 420). A one-colour mark takes the title's ink where the theme's logos
+    /// need a plate, or where its own colour fails on the card, and never has a plate. A
+    /// logo keeps its colours, on the theme's plate when one of them fails on the card.
+    pub fn card_icon<'a>(&'a self, theme: &'a Theme, key: &str) -> (rdg_icons::IconStyle<'a>, Option<&'a str>) {
+        use rdg_icons::IconStyle;
+        let plate = theme.icon.backdrop.as_deref();
+        let reads = |c: &str| rgb(c).zip(rgb(&self.surface)).is_some_and(|(a, b)| contrast(a, b) >= MIN_MARK_CONTRAST);
+        match theme.icon_style() {
+            IconStyle::Mono(ink) => (IconStyle::Mono(ink), None),
+            IconStyle::Color => match rdg_icons::one_colour(key) {
+                Some(own) if plate.is_none() && reads(own) => (IconStyle::Color, None),
+                Some(_) => (IconStyle::Mono(&self.title_color), None),
+                None => (IconStyle::Color, plate.filter(|_| !rdg_icons::icon_colours(key).iter().all(|c| reads(c)))),
+            },
+        }
     }
 }
 
@@ -288,7 +359,7 @@ fn ink_on(theme: &Theme, default: &str, backdrop: &str) -> String {
 }
 
 /// `#rrggbb` or `#rgb` as 0–255 channels.
-fn rgb(c: &str) -> Option<[f64; 3]> {
+pub(crate) fn rgb(c: &str) -> Option<[f64; 3]> {
     let h = c.trim().strip_prefix('#')?;
     let ch = |s: &str| u8::from_str_radix(s, 16).ok().map(f64::from);
     match h.len() {
@@ -299,7 +370,7 @@ fn rgb(c: &str) -> Option<[f64; 3]> {
 }
 
 /// WCAG 2 contrast ratio of two 0–255 sRGB colours.
-fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     let lum = |c: [f64; 3]| {
         let lin = |v: f64| {
             let s = v / 255.0;
@@ -309,6 +380,31 @@ fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     };
     let (la, lb) = (lum(a), lum(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// `color` as written when it stands `floor` off every colour in `under`; otherwise mixed
+/// toward black or white, so it keeps its hue, by the least that does; where nothing does,
+/// the mix whose worst surface is best.
+pub(crate) fn clear_of(color: &str, under: &[[f64; 3]], floor: f64) -> String {
+    let Some(own) = rgb(color) else { return color.to_string() };
+    let worst = |c: [f64; 3]| under.iter().map(|&s| contrast(c, s)).fold(f64::INFINITY, f64::min);
+    if worst(own) >= floor {
+        return color.to_string();
+    }
+    let mut best = (worst(own), own);
+    for step in 1..=100 {
+        for end in [0.0, 255.0] {
+            let c = own.map(|v| (v + (end - v) * f64::from(step) / 100.0).round());
+            if worst(c) > best.0 {
+                best = (worst(c), c);
+            }
+        }
+        if best.0 >= floor {
+            break;
+        }
+    }
+    let [r, g, b] = best.1.map(|v| v as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
 }
 
 /// An edge's final look: its style from the theme, then its own overrides.
@@ -347,33 +443,35 @@ pub fn edge_look(theme: &Theme, ed: &EdgeData) -> ResolvedEdge {
 /// labelled in `edge_label.color`: the label is what the diagram says, and the thin
 /// line's grey is too faint for 10 px text. A message with a colour of its own (a
 /// style's or a category's) keeps its hue on its label when `use_edge_color` is on,
-/// darkened or lightened just enough to read against the label background (section 94).
-pub fn message_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
+/// darkened or lightened just enough to read against the label's `plate` (section 94).
+pub fn message_label_color(theme: &Theme, look: &ResolvedEdge, plate: &str) -> String {
     let plain = look.color == theme.edge.color || look.color == theme.edge_look(Some("reply")).color;
     if theme.edge_label.use_edge_color && !plain {
-        readable_on(&look.color, &theme.edge_label.background)
-    } else {
+        readable_on(&look.color, plate)
+    } else if plate == theme.edge_label.background {
         theme.edge_label.color.clone()
+    } else {
+        readable_on(&theme.edge_label.color, plate)
     }
 }
 
 /// The colour of a non-sequence edge's label text (docs section 99). An explicit
 /// `label_color` is the author's own and is returned as written; otherwise the edge
 /// colour (when `use_edge_color`) or `edge_label.color`, darkened or lightened just
-/// enough to read against the label background. The line and its leader keep the
+/// enough to read against the label's `plate`. The line and its leader keep the
 /// unadjusted colour.
-pub fn edge_label_color(theme: &Theme, look: &ResolvedEdge) -> String {
+pub fn edge_label_color(theme: &Theme, look: &ResolvedEdge, plate: &str) -> String {
     if let Some(c) = &look.label_color {
         return c.clone();
     }
     let base = if theme.edge_label.use_edge_color { &look.color } else { &theme.edge_label.color };
-    readable_on(base, &theme.edge_label.background)
+    readable_on(base, plate)
 }
 
 /// `fg` as written when it reaches [`MIN_CONTRAST`] against `bg`; otherwise `fg` mixed
 /// toward black (on a light `bg`) or white (on a dark one) by the least amount that
 /// does. A colour that is not `#rrggbb` is returned as written.
-fn readable_on(fg: &str, bg: &str) -> String {
+pub(crate) fn readable_on(fg: &str, bg: &str) -> String {
     let (Some(f), Some(b)) = (hex_rgb(fg), hex_rgb(bg)) else { return fg.to_string() };
     let lb = luminance(b);
     let contrast = |c: [f64; 3]| {
@@ -429,6 +527,52 @@ pub enum LegendItem {
     /// An arrow style's row; arrows whose style has this legend label share it (see
     /// [`legend_style`]).
     Edge { label: String, look: ResolvedEdge },
+}
+
+/// Space between a legend mark's ink and its word, px.
+pub const LEGEND_WORD_GAP: f64 = 8.0;
+
+impl LegendItem {
+    /// Where the ink of the entry's mark starts, from the left of the shape both writers
+    /// draw, and how wide it is: a stroke reaches past its shape, a glyph's drawing and a
+    /// dashed line stop short of theirs. Rows are set from ink to ink.
+    pub fn mark_ink(&self) -> (f64, f64) {
+        match self {
+            LegendItem::Category { glyph: Some(_), solid: true, .. } => (0.0, 18.0),
+            LegendItem::Category { glyph: Some(key), .. } => {
+                let xs = || rdg_icons::icon_outline(key, rdg_icons::IconStyle::Mono("#000000")).into_iter().flat_map(|(a, b)| [a.0, b.0]);
+                let (x0, x1) = (xs().fold(1.0, f64::min).max(0.0), xs().fold(0.0, f64::max).min(1.0));
+                if x0 < x1 { (16.0 * x0, 16.0 * (x1 - x0)) } else { (0.0, 16.0) }
+            }
+            // An 18 x 16 rhombus: its stroke's sharp corners reach furthest.
+            LegendItem::Category { diamond: true, solid: false, .. } => {
+                let out = 0.625 * 9.0_f64.hypot(8.0) / 8.0;
+                (-out, 18.0 + 2.0 * out)
+            }
+            LegendItem::Category { solid: true, .. } => (0.0, 14.0),
+            LegendItem::Category { .. } => (-0.625, 14.0),
+            LegendItem::Edge { look, .. } => (0.0, dash_ink(look.dash.as_deref(), 22.0)),
+        }
+    }
+}
+
+/// Where the last dash of a line `len` long ends.
+fn dash_ink(dash: Option<&str>, len: f64) -> f64 {
+    let marks: Vec<f64> = dash.unwrap_or_default().split_whitespace().filter_map(|v| v.parse().ok()).collect();
+    if marks.iter().sum::<f64>() <= 0.0 {
+        return len;
+    }
+    let (mut x, mut ink) = (0.0, 0.0);
+    for (i, m) in marks.iter().cycle().enumerate() {
+        x += m;
+        if i % 2 == 0 {
+            ink = x;
+        }
+        if x >= len {
+            break;
+        }
+    }
+    ink.min(len)
 }
 
 /// What an arrow drawn in the theme's plain line means in an architecture diagram: the
@@ -670,7 +814,7 @@ pub fn legend_style(theme: &Theme, ed: &EdgeData, items: &[LegendItem]) -> Optio
 pub fn legend_size(items: &[LegendItem], theme: &Theme, tokens: &DesignTokens, max_width: f64) -> (f64, f64) {
     let rows = legend_rows(items, theme, tokens, max_width);
     let row_h = theme.font.edge_label_size * 1.35 + 10.0;
-    let w = rows.iter().map(|r| legend_row_width(r, tokens)).fold(legend_heading_width(theme), f64::max);
+    let w = rows.iter().map(|r| legend_row_width(r, tokens)).fold(legend_heading_width(theme, tokens), f64::max);
     let heading = theme.font.group_title_size * 1.35 + 6.0;
     (w, heading + rows.len() as f64 * row_h)
 }
@@ -684,20 +828,19 @@ pub fn legend_row_width(row: &[(&LegendItem, f64)], tokens: &DesignTokens) -> f6
 }
 
 /// Drawn width of the legend's "Legend" heading.
-pub fn legend_heading_width(theme: &Theme) -> f64 {
-    "Legend".len() as f64 * theme.font.group_title_size * theme.font.char_width_ratio
+pub fn legend_heading_width(theme: &Theme, tokens: &DesignTokens) -> f64 {
+    tokens.text_width("Legend", theme.font.group_title_size, true)
 }
 
 /// Legend items grouped into rows, each with its drawn width.
 pub fn legend_rows<'a>(items: &'a [LegendItem], theme: &Theme, tokens: &DesignTokens, max_width: f64) -> Vec<Vec<(&'a LegendItem, f64)>> {
-    let cw = theme.font.edge_label_size * theme.font.char_width_ratio;
     let mut rows: Vec<Vec<(&LegendItem, f64)>> = vec![Vec::new()];
     let mut x = 0.0;
     for it in items {
         let label = match it {
             LegendItem::Category { label, .. } | LegendItem::Edge { label, .. } => label,
         };
-        let w = 30.0 + label.chars().count() as f64 * cw + tokens.px(LEGEND_ITEM_GAP);
+        let w = it.mark_ink().1 + LEGEND_WORD_GAP + tokens.text_width(label, theme.font.edge_label_size, false) + tokens.px(LEGEND_ITEM_GAP);
         if x + w > max_width && !rows.last().unwrap().is_empty() {
             rows.push(Vec::new());
             x = 0.0;
@@ -728,13 +871,13 @@ mod tests {
     fn an_edge_label_reaches_aa_unless_the_author_chose_its_colour() {
         let light = Theme::builtin("light").unwrap();
         let plain = light.edge_look(None);
-        let out = edge_label_color(&light, &plain);
+        let out = edge_label_color(&light, &plain, &light.edge_label.background);
         let (lc, lb) = (luminance(hex_rgb(&out).unwrap()), luminance(hex_rgb(&light.edge_label.background).unwrap()));
         assert!((lb + 0.05) / (lc + 0.05) >= MIN_CONTRAST, "{} became {out}", plain.color);
         let own = ResolvedEdge { label_color: Some("#9aa3b2".into()), ..plain.clone() };
-        assert_eq!(edge_label_color(&light, &own), "#9aa3b2", "an explicit label_color is the author's");
+        assert_eq!(edge_label_color(&light, &own, &light.edge_label.background), "#9aa3b2", "an explicit label_color is the author's");
         let dark_text = ResolvedEdge { color: "#1e293b".into(), ..plain };
-        assert_eq!(edge_label_color(&light, &dark_text), "#1e293b", "a colour that passes is unchanged");
+        assert_eq!(edge_label_color(&light, &dark_text, &light.edge_label.background), "#1e293b", "a colour that passes is unchanged");
     }
 
     #[test]
@@ -751,6 +894,117 @@ mod tests {
                 assert!(rdg_icons::is_glyph(g) && rdg_icons::has_icon(g), "{name}: {} draws `{g}`", types[i]);
                 assert!(glyphs[..i].iter().all(|o| o != g), "{name}: {} draws the same glyph as another type: {glyphs:?}", types[i]);
             }
+        }
+    }
+
+    /// Docs section 420.
+    #[test]
+    fn a_one_colour_icon_takes_an_ink_that_reads_on_its_card_and_only_a_failing_logo_a_plate() {
+        use rdg_icons::IconStyle;
+        let look = |theme: &Theme, extra: &str| {
+            let compiled = prepared(&format!("diagram_type: flowchart\nnodes: [{{id: a, type: user{extra}}}]\n"), theme);
+            let nd = compiled.graph.node_weights().next().unwrap().clone();
+            node_look(theme, &nd).on_fill(theme, &nd, &DesignTokens::default(), None)
+        };
+        let ratio = |ink: &str, look: &NodeLook| contrast(rgb(ink).unwrap(), rgb(&look.surface).unwrap());
+        let [light, dark, mono] = ["light", "dark", "mono-dark"].map(|n| Theme::builtin(n).unwrap());
+        for (theme, extra) in [(&dark, ""), (&dark, ", fill: '#fef9c3'"), (&light, ", fill: '#475569'"), (&mono, "")] {
+            let l = look(theme, extra);
+            let (IconStyle::Mono(ink), None) = l.card_icon(theme, "user") else { panic!("{extra}: {:?}", l.card_icon(theme, "user")) };
+            assert!(ratio(ink, &l) >= 4.5, "{extra}: {ink} on {}", l.surface);
+        }
+        // In light the glyph's own grey reads on the card, and stays.
+        assert_eq!(look(&light, "").card_icon(&light, "user"), (IconStyle::Color, None));
+        let on_dark = look(&dark, "");
+        assert_eq!(on_dark.card_icon(&dark, "kafka"), (IconStyle::Color, dark.icon.backdrop.as_deref()), "near-black ink");
+        assert_eq!(on_dark.card_icon(&dark, "typescript"), (IconStyle::Color, None), "its blue and white read on the card");
+        let pale = look(&dark, ", fill: '#fef9c3'");
+        assert_eq!(pale.card_icon(&dark, "kafka"), (IconStyle::Color, None), "near-black ink on a pale card");
+    }
+
+    /// Docs section 434.
+    #[test]
+    fn a_tables_and_a_classs_outline_rules_and_names_stand_off_their_card_in_every_theme() {
+        let faint = Theme::from_yaml("extends: light\nname: faint\ncategories: {database: {fill: '#fff7ed', stroke: '#fdba74'}, neutral: {fill: '#ffffff', stroke: '#e2e8f0'}}\n").unwrap();
+        let themes = crate::theme::BUILTIN.iter().map(|(name, _)| Theme::builtin(name).unwrap()).chain([faint]);
+        let mut misses = Vec::new();
+        for theme in themes {
+            let compiled = prepared("diagram_type: class\nnodes: [{id: t, type: table, fields: ['id: UUID [PK]']}, {id: c, type: class, fields: ['- id: UUID']}, {id: i, type: interface}]\n", &theme);
+            for nd in compiled.graph.node_weights() {
+                let l = node_look(&theme, nd).on_fill(&theme, nd, &DesignTokens::default(), None);
+                let ratio = |a: &str, b: &str| contrast(rgb(a).unwrap(), rgb(b).unwrap());
+                let outline = ratio(&l.stroke, &l.surface);
+                let rule = ratio(&l.field_rule_color(), &l.surface);
+                for (what, got, floor) in [
+                    ("key name", ratio(&l.key_color(), &l.surface), 4.5),
+                    ("name", ratio(&l.title_color, &l.surface), 4.5),
+                    ("type", ratio(&l.detail_color, &l.surface), 4.5),
+                    ("outline on its card", outline, 3.0),
+                    ("outline on the canvas", ratio(&l.stroke, &theme.canvas.background), 3.0),
+                    ("rule", rule, 1.4),
+                    ("outline over rule", outline / rule, 1.4),
+                ] {
+                    if got < floor {
+                        misses.push(format!("{} {}: {what} {got:.2}", theme.name, nd.id));
+                    }
+                }
+            }
+        }
+        assert!(misses.is_empty(), "{misses:#?}");
+        // The accent's hue stays, and so does an author's own colour.
+        let classic = Theme::builtin("classic").unwrap();
+        let look = |yaml: &str| {
+            let compiled = prepared(yaml, &classic);
+            let nd = compiled.graph.node_weights().next().unwrap();
+            node_look(&classic, nd).on_fill(&classic, nd, &DesignTokens::default(), None)
+        };
+        let key = rgb(&look("nodes: [{id: t, type: table, fields: ['id: UUID [PK]']}]\n").key_color()).unwrap();
+        assert!(key[2] > key[0] && key[0] > key[1], "{key:?} is no longer violet");
+        assert_eq!(look("nodes: [{id: t, type: table, color: '#fdba74', fields: ['id: UUID [PK]']}]\n").stroke, "#fdba74");
+        assert_eq!(look("nodes: [{id: s, type: service}]\n").stroke, "#34d399", "a plain card keeps its category's colour");
+    }
+
+    /// Docs section 404: a class's or table's rows are drawn in the code font, whatever
+    /// the theme's own family, and end inside the box.
+    #[test]
+    fn a_class_or_table_row_ends_inside_its_box_in_every_theme() {
+        let yaml = r#"nodes:
+  - {id: pricing, label: PricingService, type: interface, fields: ["+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money"]}
+  - {id: hotel, label: Hotel, type: class, fields: ["- policies: List<CancellationPolicy>", "+ availability(p: StayPeriod): List<Room>"]}
+  - {id: admissions, label: admissions, type: table, fields: ["id: UUID [PK]", "expected_discharge_date: TIMESTAMP WITH TIME ZONE"]}
+"#;
+        for name in ["classic", "light"] {
+            let theme = Theme::builtin(name).unwrap();
+            let mut tokens = DesignTokens::default();
+            theme.apply_to_tokens(&mut tokens);
+            let compiled = prepared(yaml, &theme);
+            let layout = rdg_layout::compute_layout(&compiled, &rdg_layout::LayoutConfig { tokens, ..Default::default() }).unwrap();
+            let advance = 0.6 * theme.font.node_detail_size;
+            for (n, nl) in &layout.positions {
+                let inner = nl.width - 2.0 * tokens.field_side_pad();
+                for field in &compiled.graph[*n].fields {
+                    // The name from the left edge, the type to the right edge, a gap between.
+                    let (chars, gap) = match rdg_layout::field_row(field) {
+                        rdg_layout::FieldRow::Operation(sig) => (sig.chars().count(), 0.0),
+                        rdg_layout::FieldRow::Attribute { name, ty } => (name.chars().count() + ty.chars().count(), tokens.px(3.0)),
+                    };
+                    let row = chars as f64 * advance + gap;
+                    assert!(row <= inner + 1e-6, "{name}: `{field}` is {row:.1} wide in {inner:.1}");
+                }
+            }
+            assert_eq!(layout.positions[&compiled.node_map["pricing"]].width, 350.0, "{name}: the box fits its one row");
+        }
+    }
+
+    /// Docs section 404: a label's `code` is measured in the code font, its prose in the
+    /// theme's family.
+    #[test]
+    fn code_in_a_label_is_measured_in_the_code_font() {
+        let mut tokens = DesignTokens::default();
+        Theme::builtin("classic").unwrap().apply_to_tokens(&mut tokens);
+        let em = |text: &str| rdg_layout::line_width(text, 100.0, false, &tokens);
+        for (text, want) in [("abcd", 216.8), ("`abcd`", 240.0), ("(`abcd`)", 306.6), ("a `b", 139.0), ("`ab` c `d`", 285.6)] {
+            assert!((em(text) - want).abs() < 1e-6, "`{text}` is {} wide, not {want}", em(text));
         }
     }
 

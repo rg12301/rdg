@@ -89,8 +89,8 @@
         <mxCell id="chart-26" value="Drinking tank 46 ML" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="362" y="160.82" width="125.4" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-27" value="Service tank 80 ML" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="362" y="335.09" width="118.8" height="14.85" as="geometry"/>
+        <mxCell id="chart-27" value="Service tank 80 ML" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="362" y="287.07" width="118.8" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-28" value="Rain harvest 27 ML" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="54" y="366.85" width="118.8" height="14.85" as="geometry"/>
@@ -104,8 +104,8 @@
         <mxCell id="chart-31" value="Kitchens 16 ML" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="541.6" y="174.61" width="92.4" height="14.85" as="geometry"/>
         </mxCell>
-        <mxCell id="chart-32" value="Taps and showers 12 ML" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="488.8" y="218.16" width="145.2" height="14.85" as="geometry"/>
+        <mxCell id="chart-32" value="Taps and showers 12 ML" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#0b0b0b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="488.8" y="214.16" width="145.2" height="14.85" as="geometry"/>
         </mxCell>
         <mxCell id="chart-33" value="Cooling 41 ML" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=11;fontColor=#111827;fontStyle=0;" vertex="1" parent="1">
           <mxGeometry x="548.2" y="293.46" width="85.8" height="14.85" as="geometry"/>
