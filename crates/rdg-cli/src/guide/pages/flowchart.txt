@@ -11,7 +11,8 @@ Edges     A decision has 2-3 exits labelled with the answers ("yes" / "no",
           "[authorized]"). The main path runs straight down, exceptions branch aside.
 Loops     Declare the edge back to an earlier step last and label it:
             - {from: fix, to: build, label: retry}
-          --check then warns that a cycle was broken: expected for a loop, keep it.
+          --check then warns that a cycle was broken and names the arrow drawn
+          against the flow: expected for a loop, keep it.
 Numbers   `numbered: true` to narrate; `step: 3a` / `3b` on branches; ≤ 25 steps.
 Long      A long top-to-bottom chain folds into columns by itself. `fold: straight`
           keeps one column, `fold: fold` always folds, `direction: lr` runs it across.

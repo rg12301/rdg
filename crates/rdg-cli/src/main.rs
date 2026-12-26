@@ -334,9 +334,11 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     }
     rdg_render_core::look::prepare_graph(&theme, &mut compiled);
     if compiled.had_cycles {
+        let arrows: Vec<String> =
+            compiled.cycle_arrows.iter().map(|(from, to, label)| format!("`{from}` → `{to}`{}", label.as_ref().map_or(String::new(), |l| format!(" ({:?})", l.replace('\n', " "))))).collect();
         report.warning(
-            "cycles in the graph were broken automatically (some arrows point against the flow)",
-            "expected for a loop (a retry, a return to an earlier state): keep it. Otherwise an edge points the wrong way; declare the edge that closes the loop last",
+            &format!("cycles in the graph were broken automatically: {} {} against the flow", arrows.join(", "), if arrows.len() == 1 { "points" } else { "point" }),
+            "expected for a loop (a retry, a return to an earlier state): keep it. Otherwise that edge points the wrong way: swap its `from` and `to`",
         );
     }
     if cli.check {
