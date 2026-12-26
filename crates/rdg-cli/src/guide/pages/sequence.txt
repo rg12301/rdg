@@ -1,0 +1,38 @@
+SEQUENCE   `participants:` + `sequence:` (`sequence:` alone makes it a sequence diagram)
+
+@example sequence
+
+A step is exactly one of
+  message   from, to, label; style: flow (default) | reply | async; color;
+            activate, deactivate, create, destroy (true | false)
+  note      note: text, placed by over: id | [id, id], left_of: id or right_of: id;
+            kind: note (default) | info | warning | error | success
+  fragment  alt | opt | loop | par | critical | break | region: "guard", with
+            steps: [...]. More branches: `else:` (alt) and `and:` (par), each
+            {label, steps} or a list of those:
+              - par: reserve stock
+                steps: [{from: api, to: stock, label: reserve}]
+                and:
+                  - {label: charge card, steps: [{from: api, to: pay, label: charge}]}
+  divider   divider: "label"   a full-width separator between phases
+
+Participants  `participants:` is `nodes:` under another name: id, label, type.
+          `type: actor` (or user, person) is a stick figure; db_type, language and
+          icon draw logos. 3-8, left to right in order of first use.
+Messages  One short line each ("POST /orders", "authorize(amount)"); 10-30 a
+          diagram. `style: reply` is a dashed return, `async` an open head. from == to
+          draws a self-call. `create: true`: the receiver's box appears at this
+          message. `destroy: true`: the receiver's lifeline ends here with an ✕;
+          put it on the last message to it (--check warns on a later one).
+Activations  Automatic: a call opens a bar on the receiver once a reply answers
+          it, and that reply closes it; bars nest. `activate: true | false` on a
+          message forces or drops the receiver's bar, `deactivate: true` ends the
+          sender's.
+Fragments  For real control flow only, nested ≤ 2 deep. Notes for invariants and
+          idempotency keys, not narration.
+Groups    A `groups:` entry boxes neighbouring participants (id, label, nodes).
+Numbers   `numbered: true` prefixes messages 1., 2., …
+Layout    Lifelines are spaced to fit every label, note and fragment header; no
+          widths needed. Split a note with \n or let it wrap.
+`interactive:` has no effect on a sequence diagram. Plain `edges:` with
+`diagram_type: sequence` also work, as a message list without notes or fragments.

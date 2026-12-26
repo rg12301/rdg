@@ -1,0 +1,19 @@
+TREE AND ORG CHART   diagram_type: tree (alias orgchart)
+A top-down hierarchy of cards: org charts, file trees, breakdowns.
+
+@example tree
+
+Or flat, one entry a card:
+
+@example tree-flat
+
+Cards     `label`, plus an optional `detail` (a muted second line) and `color`. In
+          `root`, a card with no children may be a plain label.
+Flat      `people:` entries take id (default: the label), label, detail, parent
+          and color. `parent` names an id. Exactly one entry has no parent; an
+          unknown parent, two tops, a cycle or a clashing id is an error naming the
+          entry (people[3].parent). Give `root` or `people`, not both.
+Colour    Neutral cards by default; `branch_colors: true` tints each top-level
+          branch (at most 8).
+Width     A tree wider than 960 px stacks its leaf groups under their parents, as
+          org charts draw individual contributors (the report says so).

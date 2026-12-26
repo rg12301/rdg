@@ -1,0 +1,16 @@
+GANTT   diagram_type: gantt
+
+@example gantt
+
+Tasks     Under `sections: [{name, tasks}]`, or one top-level `tasks:` list where a
+          task may name its `section:`. Task keys: label (required), id, start,
+          end, duration, after, progress (0-100), milestone, section.
+Dates     ISO dates, or date-times (2026-05-16T22:30) for a plan within a day.
+Spans     Starts at `start`, else at the latest end of every `after` id. Ends at
+          `end`, else start + `duration`: <n>h, <n>d or <n>w ("3w", "5d", "0.5h"; a
+          day is a calendar day). `end` with `duration`, an unknown id, a cycle or
+          an end before its start is an error at the task's path.
+Ids       `id` defaults to the label, slugged; set it when `after` refers to it.
+Marks     One row a task; `milestone: true` is a diamond at its date; `progress`
+          darkens the done part of the bar.
+Today     `today: <date>` draws a dashed line; the clock is never read.

@@ -1,0 +1,24 @@
+DEBUG   environment switches for tuning the layout engine; not needed to write YAML
+
+  RDG_ROUTER=channels|composite|ortho   force a router
+  RDG_SIDE=off, RDG_PASS=off            settle a layout bet (side columns, pass lanes)
+  RDG_TITLES=tight|wide                 group title room
+  RDG_NO_BUNDLE=1, RDG_NO_SPREAD=1      skip trunks, skip spreading parallel legs
+  RDG_DEBUG_SPACING=1    the measures a plan is judged by: bends, length, crossings,
+                         hugs, close pairs, detours, worst route
+  RDG_DEBUG_CHANNELS=1   the channel router's bands, lanes and routes
+  RDG_DEBUG_GROUPS=1     each group's padding and the title scores
+  RDG_DEBUG_BADGES=1     every badge spot tried
+  RDG_DEBUG_BUNDLE=1     each trunk join and why one was skipped
+  RDG_DEBUG_CORRIDORS, RDG_DEBUG_SIDE, RDG_DEBUG_SPREAD, RDG_DEBUG_ANNOTATE
+                         corridors, side columns, spreading, label placement
+  RDG_TUNE_W_BEND, W_CROSS, W_SHARE, W_CROWD, W_ALONG_BORDER, W_ALONG_NODE,
+  W_OFF_CENTRE, BORDER_LANES, NODE_ZONE   override the search weights
+  --no-polish            skip the final clean-up pass
+  --design-config FILE   YAML overriding layout constants (spacing unit, font size,
+                         thresholds)
+
+How routing works: every layered diagram is planned up to three ways (a channel
+router, an orthogonal search, and a composite of the two) and the plan that scores
+best on crossings, bends, border hugs, detours and length is kept; the layout itself
+is tried in variants judged by the same score.

@@ -1,0 +1,13 @@
+TREEMAP   diagram_type: treemap
+
+@example treemap
+
+Items     {label, value} leaves and {label, children} parents, at most 3 levels;
+          an item may set `color`. A leaf needs a value.
+Values    A parent's value is its children's sum; if stated it must equal it (else
+          an error naming both). 0 is not drawn; a negative is an error.
+Use       For a hierarchy and the rough share of each part; to rank values use bars.
+Layout    Largest first from the top-left, cells as square as possible; a parent's
+          name on a header strip, its children under it.
+Labels    Each leaf shows its name and value (with `units`); a label that does not
+          fit is left off, never clipped.

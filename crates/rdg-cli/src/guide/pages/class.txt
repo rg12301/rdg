@@ -1,0 +1,23 @@
+CLASS   diagram_type: class   (UML class diagram, LLD)
+
+@example class
+
+Nodes     type: class | interface | abstract_class | struct | enum. `fields:` lists
+          the members in UML notation, visibility first (+ public, - private,
+          # protected): "- id: UUID" is an attribute, "+ send(msg: Message): Result"
+          an operation (its `(` comes before any `:`). An enum lists bare literals.
+          2-6 members a class: the ones that explain the design.
+Relations (edge_style)
+          inheritance          child → parent; parents are drawn on top
+          realization          class → interface
+          composition          owner → part (the part cannot live alone)
+          aggregation          owner → part
+          dependency           user → used (dashed)
+          association          a plain line
+          directed_association navigable one way; the default for an edge with no style
+          One arrow per pair: for three classes realizing one interface use
+          `from: [a, b, c]` (a list on one end fans the arrow) or three edges.
+Ends      `from_label` is drawn beside the `from` class, `to_label` beside the `to`
+          class: multiplicities and roles ("1", "0..*", "0..* orders").
+Size      8-20 classes; one inheritance tree and its collaborators a diagram. No
+          getters and setters, no framework base classes. Do not number edges.

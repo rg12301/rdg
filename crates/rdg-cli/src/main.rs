@@ -34,95 +34,100 @@ use report::{Format, Report};
 #[derive(Parser, Debug)]
 #[command(
     name = "rdg",
+    bin_name = "rdg",
     version,
-    about = "Compile a YAML diagram description (nodes, edges, groups) into a laid-out .drawio or .svg file.",
-    long_about = guide::LONG_ABOUT,
-    after_help = "`rdg --help` shows the YAML format; `rdg --guide rules` says what makes a good diagram; `rdg --guide all` has every detail."
+    about = "Compile a YAML description of a diagram or chart into a laid-out .svg or .drawio file.",
+    long_about = guide::help(),
+    after_help = "`rdg --help` lists the kinds, the keys and the workflow; `rdg --guide <kind>` is one kind's page.",
+    after_long_help = "`rdg --guide` lists every topic."
 )]
 struct Cli {
-    /// Input YAML file; stdin if omitted or '-'.
+    /// Input YAML file; stdin if omitted or `-`
     #[arg(short, long, value_name = "FILE")]
     input: Option<String>,
 
-    /// Input YAML file given positionally (same as -i).
+    /// Input YAML file (same as -i)
     #[arg(value_name = "INPUT", conflicts_with = "input")]
     input_pos: Option<String>,
 
-    /// Output file; the extension picks the format (.drawio or .svg).
+    /// Output file; the extension picks the format: .svg or .drawio
     #[arg(short, long, default_value = "output.drawio", value_name = "FILE")]
     output: String,
 
-    /// Validate the YAML only: report every error and warning, write nothing.
+    /// Validate only: report every error and warning, write nothing
     #[arg(long)]
     check: bool,
 
-    /// How results and diagnostics are reported: text on stderr, or one JSON object on stdout.
+    /// Report as text on stderr, or as one JSON object on stdout
     #[arg(long, value_enum, default_value_t = Format::Text)]
     format: Format,
 
-    /// Print a detailed guide on one topic and exit.
-    #[arg(long, value_enum, value_name = "TOPIC")]
-    guide: Option<guide::Topic>,
+    /// Print a guide page: a kind (flowchart, gantt, …), a feature (schema, nodes, edges,
+    /// layout, …) or `all`; no topic lists them
+    #[arg(long, value_name = "TOPIC", num_args = 0..=1, default_missing_value = "", value_parser = guide::parse_topic)]
+    guide: Option<String>,
 
-    /// Print every icon key (for `icon:`, `language:`, `db_type:`) and exit.
+    /// Print every icon key (for `icon:`, `language:`, `db_type:`)
     #[arg(long)]
     list_icons: bool,
 
-    /// Print a complete, commented YAML template and exit.
-    #[arg(long)]
-    example: bool,
+    /// Print a minimal valid YAML for a kind or feature (`--example gantt`); no name: a
+    /// long commented architecture template
+    #[arg(long, value_name = "KIND", num_args = 0..=1, default_missing_value = "")]
+    example: Option<String>,
 
-    /// Print the JSON Schema of the YAML format and exit.
+    /// Print the JSON Schema of the YAML format (45 KB; `--guide schema` is the short form)
     #[arg(long)]
     schema: bool,
 
-    /// Layout engine; `auto` picks from the graph's shape and reports its choice.
+    /// Layout engine: auto picks layered (sugiyama) for flows and hierarchies, force for
+    /// dense webs; fcose is a spring embedder for disconnected pieces
     #[arg(short, long, value_enum, default_value_t = LayoutEngine::Auto)]
     layout: LayoutEngine,
 
-    /// Theme: a built-in name (light, dark, mono-light, mono-dark, classic) or a theme
-    /// YAML file. Wins over the YAML `theme:` name; a YAML override mapping still applies on top.
+    /// A built-in theme (light, dark, mono-light, mono-dark, classic) or a theme YAML
+    /// file; wins over the YAML's `theme:` name and keeps its overrides
     #[arg(short, long, value_name = "THEME|FILE")]
     theme: Option<String>,
 
-    /// List the built-in themes and exit.
+    /// List the built-in themes
     #[arg(long)]
     list_themes: bool,
 
-    /// Print a theme as YAML (a starting point for a custom one) and exit.
+    /// Print a theme as YAML, a starting point for a custom one (14 KB)
     #[arg(long, value_name = "THEME")]
     print_theme: Option<String>,
 
-    /// Flow direction; the YAML `direction:` wins.
+    /// Flow direction, top to bottom or left to right; the YAML's `direction:` wins
     #[arg(long, value_enum, default_value_t = CliDirection::Tb)]
     direction: CliDirection,
 
-    /// Gap between ranks in px (default: proportional to node size); YAML `rank_spacing:` wins.
+    /// Gap between ranks in px (default: scaled to node size); the YAML's wins
     #[arg(long, value_name = "PIXELS")]
     rank_spacing: Option<u32>,
 
-    /// Gap between neighbouring nodes in px (default: proportional); YAML `node_spacing:` wins.
+    /// Gap between neighbouring nodes in px (default: scaled); the YAML's wins
     #[arg(long, value_name = "PIXELS")]
     node_spacing: Option<u32>,
 
-    /// SVG engine: auto (draw.io CLI if installed, else native), drawio, native.
+    /// SVG engine: auto (the draw.io CLI if installed, else native), drawio, native
     #[arg(long, default_value = "auto")]
     svg_engine: String,
 
-    /// SVG: turn on the recommended interactive effects (highlight, tooltips, steps), in
-    /// addition to the YAML's `interactive:`; renders with the native engine.
+    /// SVG: add hover highlight, tooltips and step playback to what the YAML's
+    /// `interactive:` sets
     #[arg(long)]
     interactive: bool,
 
-    /// Exit 1 if layout anomalies (overlaps, arrows through nodes, …) remain; the file is still written.
+    /// Exit 1 if layout anomalies (overlaps, arrows through nodes) remain; the file is still written
     #[arg(long)]
     strict: bool,
 
-    /// Skip the final polish pass (small port/waypoint clean-ups).
+    /// Skip the final polish pass (small port and waypoint clean-ups)
     #[arg(long)]
     no_polish: bool,
 
-    /// YAML file overriding design tokens (spacing unit, font size, thresholds); see `rdg_layout::DesignTokens`.
+    /// YAML file overriding the layout engine's constants (spacing unit, font size, thresholds).
     #[arg(long, value_name = "FILE")]
     design_config: Option<String>,
 }
@@ -130,22 +135,22 @@ struct Cli {
 /// Diagram flow direction.
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 enum CliDirection {
-    /// Top-to-bottom flow.
+    // Top to bottom.
     Tb,
-    /// Left-to-right flow.
+    // Left to right.
     Lr,
 }
 
 /// Layout framework to use for spatial positioning.
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 enum LayoutEngine {
-    /// Pick from the graph's shape (default).
+    // Pick from the graph's shape.
     Auto,
-    /// Layered: hierarchies, flows, grouped architectures.
+    // Layered: hierarchies, flows, grouped architectures.
     Sugiyama,
-    /// Force-directed: dense webs.
+    // Force-directed: dense webs.
     Force,
-    /// Compound spring embedder: disconnected components.
+    // Compound spring embedder: disconnected components.
     #[value(name = "fcose")]
     FCose,
 }
@@ -190,16 +195,16 @@ fn main() {
 /// The whole pipeline; returns the exit code on success.
 fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     // --- Informational flags --------------------------------------------------
-    if cli.example {
-        print!("{}", DiagramPayload::example_yaml());
+    if let Some(name) = &cli.example {
+        print!("{}", if name.is_empty() { DiagramPayload::example_yaml() } else { guide::example(name).map_err(|e| anyhow::anyhow!(e))? });
         return Ok(0);
     }
     if cli.schema {
         print!("{}", DiagramPayload::json_schema());
         return Ok(0);
     }
-    if let Some(topic) = cli.guide {
-        println!("{}", guide::text(topic));
+    if let Some(topic) = &cli.guide {
+        print!("{}", guide::text(topic));
         return Ok(0);
     }
     if cli.list_themes {
@@ -242,9 +247,35 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     }
 
     // --- 2. Deserialise payload ---------------------------------------------
-    let payload = DiagramPayload::from_yaml(&yaml).context(
-        "YAML payload does not match the rdg schema — see `rdg --help` or `rdg --guide schema`",
-    )?;
+    // A `diagram_type` rdg does not know leaves the kind to the content, so it is told:
+    // as the error when the YAML then fails to parse (a chart under a misspelt kind is
+    // read as a diagram and fails on its first chart key), else as a warning.
+    let unknown_kind = stated_kind(&yaml).filter(|k| !k.is_empty() && k != "auto" && rdg_schema::graph_kind(k).is_none());
+    let kind_hint = |k: &str| match nearest_kind(k) {
+        Some(near) => format!("did you mean `{near}`?"),
+        None => "kinds: architecture, flowchart, sequence, class, erd, state, and the charts (bar, line, pie, gantt, …): `rdg --help`".into(),
+    };
+    let payload = match DiagramPayload::from_yaml(&yaml) {
+        Ok(payload) => payload,
+        Err(e) => {
+            if let Some(k) = &unknown_kind {
+                report.diagnostic(&validate::Diagnostic { level: validate::Level::Error, path: "diagram_type".into(), message: format!("unknown diagram_type `{k}`"), hint: Some(kind_hint(k)) });
+            }
+            // Under a misspelt chart kind the parse error is about a diagram's keys: noise.
+            if !unknown_kind.as_deref().and_then(nearest_kind).is_some_and(|near| rdg_schema::chart::CHART_KINDS.contains(&near)) {
+                report.parse_error(&e, true);
+            }
+            anyhow::bail!("the YAML does not match the rdg schema (nothing was written); `rdg --guide schema` lists every key");
+        }
+    };
+    let kind = match payload.resolved_diagram_type() {
+        "er" => "erd",
+        kind => kind,
+    };
+    report.kind(kind);
+    if let Some(k) = &unknown_kind {
+        report.diagnostic(&validate::Diagnostic { level: validate::Level::Warning, path: "diagram_type".into(), message: format!("unknown diagram_type `{k}`: read as {kind}"), hint: Some(kind_hint(k)) });
+    }
 
     // --- 2a. Custom icons: the `icons:` map, plus any `icon: *.svg` on a node or group,
     // registered before validation so `--check` accepts them.
@@ -303,16 +334,19 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     }
     rdg_render_core::look::prepare_graph(&theme, &mut compiled);
     if compiled.had_cycles {
-        report.warning("cycles in the graph were broken automatically (some arrows point against the flow)");
+        report.warning(
+            "cycles in the graph were broken automatically (some arrows point against the flow)",
+            "expected for a loop (a retry, a return to an earlier state): keep it. Otherwise an edge points the wrong way; declare the edge that closes the loop last",
+        );
     }
     if cli.check {
         report.note(&format!(
-            "✓ valid: {} node(s), {} {}, {} group(s){}",
+            "✓ valid: {kind}, {} node(s), {} {}, {} group(s){}",
             payload.nodes.len(),
             compiled.graph.edge_count(),
             if compiled.diagram_type == "sequence" { "message(s)" } else { "edge(s)" },
             payload.groups.len(),
-            if diagnostics.is_empty() { String::new() } else { format!(", {} warning(s)", diagnostics.len()) }
+            if report.warnings() == 0 { String::new() } else { format!(", {} warning(s)", report.warnings()) }
         ));
         return Ok(0);
     }
@@ -557,8 +591,15 @@ fn load_custom_icons(payload: &DiagramPayload, base_dir: Option<&std::path::Path
 
 /// The chart pipeline: no graph, layout passes or review; payload → scene → file.
 fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
-    let payload = rdg_schema::chart::ChartPayload::from_yaml(yaml)
-        .context("YAML payload does not match the chart schema — see `rdg --guide charts`")?;
+    let payload = match rdg_schema::chart::ChartPayload::from_yaml(yaml) {
+        Ok(payload) => payload,
+        Err(e) => {
+            report.parse_error(&e, false);
+            let kind = stated_kind(yaml).unwrap_or_default();
+            anyhow::bail!("the YAML does not match the {kind} chart's keys (nothing was written); `rdg --guide {kind}` lists them");
+        }
+    };
+    report.kind(&payload.diagram_type.trim().to_ascii_lowercase());
     let theme = resolve_theme(cli.theme.as_deref(), payload.theme.as_ref()).map_err(|e| anyhow::anyhow!("theme: {e:#}"))?;
     let issues = rdg_chart::validate(&payload, &theme);
     for i in &issues {
@@ -584,6 +625,26 @@ fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
     fs::write(&cli.output, content).with_context(|| format!("failed to write output to '{}'", cli.output))?;
     report.written(&cli.output);
     Ok(0)
+}
+
+/// The `diagram_type` the YAML states (or its aliases `type`, `kind`), trimmed and in
+/// lower case; `None` when it states none or does not parse.
+fn stated_kind(yaml: &str) -> Option<String> {
+    let serde_yaml::Value::Mapping(m) = serde_yaml::from_str(yaml).ok()? else { return None };
+    ["diagram_type", "type", "kind"].iter().find_map(|k| m.get(*k)?.as_str()).map(|k| k.trim().to_ascii_lowercase())
+}
+
+/// The kind an unknown `diagram_type` most likely means: the same letters without
+/// separators or a closing "chart" or "diagram" (`bar_chart`, `Sequence Diagram`), a
+/// kind it starts or ends with (`stacked_bar`), else the nearest spelling.
+fn nearest_kind(word: &str) -> Option<&'static str> {
+    let names = || rdg_schema::GRAPH_KINDS.iter().flat_map(|(_, names)| names.iter().copied()).chain(rdg_schema::chart::CHART_KINDS.iter().copied());
+    let squeezed: String = word.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
+    let stem = ["chart", "diagram", "graph", "plot"].iter().find_map(|s| squeezed.strip_suffix(s)).unwrap_or(&squeezed);
+    names()
+        .find(|n| *n == squeezed || *n == stem)
+        .or_else(|| names().filter(|n| n.len() >= 3 && (stem.starts_with(n) || stem.ends_with(n))).max_by_key(|n| n.len()))
+        .or_else(|| rdg_schema::closest_match(word, names()))
 }
 
 fn resolve_theme(cli: Option<&str>, yaml: Option<&serde_yaml::Value>) -> Result<rdg_render_core::theme::Theme> {

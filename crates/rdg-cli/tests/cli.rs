@@ -3118,3 +3118,82 @@ fn test_no_arrow_runs_through_or_along_a_groups_title() {
         }
     }
 }
+
+/// `rdg <args>` with `stdin`: its exit code, stdout and stderr.
+fn rdg(args: &[&str], stdin: &str) -> (i32, String, String) {
+    let out = run_with_stdin(args, stdin);
+    (out.status.code().unwrap(), String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+}
+
+#[test]
+fn test_help_is_a_map_and_every_topic_it_names_opens() {
+    let (code, help, _) = rdg(&["--help"], "");
+    assert_eq!(code, 0);
+    assert!(help.len() < 9000, "--help is {} bytes", help.len());
+    for part in ["WORKFLOW", "KINDS", "KEYS", "NODE TYPES", "EDGE STYLES", "FEATURES", "REPORT", "Usage: rdg [OPTIONS] [INPUT]"] {
+        assert!(help.contains(part), "--help has no {part}");
+    }
+    // Every `rdg --guide <topic>` the help and the pages print opens a page.
+    let (_, all, _) = rdg(&["--guide", "all"], "");
+    let text = format!("{help}{all}");
+    let mut named: Vec<&str> = text.split("rdg --guide ").skip(1).map(|t| t.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next().unwrap()).filter(|t| !t.is_empty()).collect();
+    named.sort_unstable();
+    named.dedup();
+    assert!(named.len() > 5, "{named:?}");
+    for name in named {
+        let (code, out, err) = rdg(&["--guide", name], "");
+        assert!(code == 0 && out.len() > 40, "rdg --guide {name}: {err}");
+    }
+    let (code, index, _) = rdg(&["--guide"], "");
+    assert!(code == 0 && index.contains("gantt") && index.contains("interactive") && index.len() < 4000, "{index}");
+    let (code, out, err) = rdg(&["--guide", "gant"], "");
+    assert!(code == 2 && out.is_empty() && err.contains("did you mean `gantt`?"), "{err}");
+    let (code, _, err) = rdg(&["--example", "nope"], "");
+    assert!(code == 1 && err.contains("no example named `nope`"), "{err}");
+}
+
+#[test]
+fn test_every_example_prints_yaml_that_checks_clean() {
+    let (_, help, _) = rdg(&["--help"], "");
+    for kind in ["minimal", "architecture", "flowchart", "sequence", "class", "erd", "state", "gantt", "pie", "tree", "layout", "interactive", "theming"] {
+        let (code, yaml, err) = rdg(&["--example", kind], "");
+        assert!(code == 0, "--example {kind}: {err}");
+        let (code, json, _) = rdg(&["--check", "--format", "json"], &yaml);
+        assert!(code == 0 && json.contains("\"errors\":[],\"warnings\":[]"), "--example {kind}: {json}");
+    }
+    // The YAML in --help is the minimal example.
+    let (_, minimal, _) = rdg(&["--example", "minimal"], "");
+    assert!(help.contains(minimal.lines().next().unwrap()));
+}
+
+#[test]
+fn test_the_json_report_names_the_kind_and_the_key_to_fix() {
+    let json = |yaml: &str| rdg(&["--check", "--format", "json"], yaml);
+    let (code, out, _) = json("nodes: [{id: a, type: start}, {id: b, type: end}]\nedges: [{from: a, to: b}]\n");
+    assert!(code == 0 && out.starts_with("{\"ok\":true,\"diagram_type\":\"flowchart\",\"output\":null,"), "{out}");
+    let (_, out, _) = json("diagram_type: er\nnodes: [{id: a, fields: ['id: int [PK]']}, {id: b, fields: ['a_id: int [FK]']}]\nedges: [{from: a, to: b, edge_style: one_to_many}]\n");
+    assert!(out.contains("\"diagram_type\":\"erd\""), "{out}");
+    let (_, out, _) = json("diagram_type: donut\ndata: {a: 1, b: 2}\n");
+    assert!(out.contains("\"ok\":true,\"diagram_type\":\"donut\""), "{out}");
+    // A key in the wrong place: one error, with where the key belongs.
+    let (code, out, err) = json("rank: 1\nnodes: [{id: a}]\n");
+    assert_eq!(code, 1);
+    assert!(out.contains("\"ok\":false,\"diagram_type\":null") && out.contains("\"errors\":[{\"path\":null,\"message\":\"unknown field `rank`\",\"hint\":\"`rank` is a key of a node or of a group, not of the top level\"}]"), "{out}");
+    assert!(err.is_empty(), "{err}");
+    // A chart under a misspelt kind: the kind is the error, not the chart's keys.
+    let (code, out, _) = json("diagram_type: bar_chart\ncategories: [a]\nseries: [{name: s, values: [1]}]\n");
+    assert!(code == 1 && out.contains("\"errors\":[{\"path\":\"diagram_type\",\"message\":\"unknown diagram_type `bar_chart`\",\"hint\":\"did you mean `bar`?\"}]"), "{out}");
+    // A diagram under one: drawn, with a warning.
+    let (code, out, _) = json("diagram_type: flowchartt\nnodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}]\n");
+    assert!(code == 0 && out.contains("\"warnings\":[{\"path\":\"diagram_type\",\"message\":\"unknown diagram_type `flowchartt`: read as architecture\",\"hint\":\"did you mean `flowchart`?\"}]"), "{out}");
+    // A chart's own keys.
+    let (code, out, _) = json("diagram_type: bar\ncategories: [a]\nseries: [{name: s, values: [1]}]\nstacked: true\n");
+    assert!(code == 1 && out.contains("\"message\":\"unknown field `stacked` (line 4 column 1)\",\"hint\":\"did you mean `stack`?\""), "{out}");
+    // Text mode: one line per problem, then the verdict.
+    let (code, _, err) = rdg(&["--check"], "rank: 1\nnodes: [{id: a}]\n");
+    assert_eq!(code, 1);
+    assert_eq!(err.lines().count(), 2, "{err}");
+    assert!(err.starts_with("error: unknown field `rank` — `rank` is a key of a node or of a group, not of the top level\nError: the YAML does not match the rdg schema"), "{err}");
+    let (_, _, err) = rdg(&["--check"], "nodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}, {from: b, to: a}]\n");
+    assert!(err.contains("— expected for a loop") && err.contains("✓ valid: architecture, 2 node(s), 2 edge(s), 0 group(s), 1 warning(s)"), "{err}");
+}

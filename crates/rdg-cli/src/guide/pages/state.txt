@@ -1,0 +1,20 @@
+STATE   diagram_type: state   (UML state machine)
+
+@example state
+
+Nodes     type: start (no label, or the entry event), state, choice (a guard
+          split; a label is printed beside its diamond), end. 6-15 states; one
+          diagram per entity.
+          fork / join       a bar: one transition in and parallel ones out, or the
+                            reverse; a label is printed beside the bar
+          junction          a small dot merging or splitting plain transitions
+          history, deep_history   H and H*: re-enter a group's last state
+          terminate         a cross: the machine ends
+Edges     Transitions, labelled "event [guard] / action", short. Quote a label that
+          starts with `[`. Declare the happy path first so it runs down the middle;
+          cancellations and errors branch off. Several paths may share one end.
+Composite states  A `groups:` entry (id, label, nodes) boxes the states inside it.
+Loops     An edge back to an earlier state is fine; --check warns that a cycle was
+          broken: expected, keep it.
+Checks    As a flowchart: --check warns on a fork with one branch, a join with one
+          arrival, a state no start reaches, an end with an arrow out.

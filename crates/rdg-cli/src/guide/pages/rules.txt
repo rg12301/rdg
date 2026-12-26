@@ -1,0 +1,32 @@
+RULES   what makes a diagram read well (each kind's own rules: rdg --guide <kind>)
+
+Scope    One diagram answers one question. 8-25 nodes reads well; past ~35 split it
+         (an overview with groups as single nodes, then a diagram per group). Do
+         not draw every edge: draw the ones a reader needs to follow the story.
+Names    Node titles are the real names (service, table, class, queue), written
+         whole: "payments-bank-connector-service". Role and technology go in
+         `subtitle` / `technology`, prose in `description` (1-2 short lines) or
+         `metadata` (a tooltip).
+Types    Give each node the `type` that matches it: it sets colour and glyph, and
+         the legend explains them. Never use `color:` to tell nodes apart; set
+         `category:` when no type fits.
+Edges    Every edge has a direction that means something (calls, writes, publishes,
+         inherits). Label it with the protocol or action, ≤ 22 characters a line,
+         ≤ 2 lines. `edge_style` carries the meaning: async, data, reply, error.
+Groups   One criterion a diagram; 3-7 groups; ≥ 2 members each; short titles.
+Order    Declare nodes and edges in reading order: sources first, then what they
+         call, then stores and third parties. The edge that closes a loop goes last.
+Numbers  `numbered: true` only to walk one request through; ≤ 20 steps.
+Hints    Prefer none. Content first: fewer edges, shorter labels, a split.
+Charts   One measure a chart, bars from zero, ≤ 8 series, short labels.
+
+Before rendering
+  - Every node is used by an edge, or stands alone on purpose.
+  - No edge label over 22 characters a line; no title split by hand.
+  - rdg --check -i d.yaml --format json: no errors; every warning read. Keep a
+    warning only when it states what you intend (a cycle for a retry loop, a
+    custom colour that was asked for).
+After rendering
+  - `anomalies`, `advisories`, `quality.exceeded` empty; else simplify
+    (rdg --guide layout).
+  - Look at the picture when you can.

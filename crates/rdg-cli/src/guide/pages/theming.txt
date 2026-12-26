@@ -1,0 +1,19 @@
+THEMING
+
+Themes    light (default), dark, mono-light, mono-dark (black and white: glyphs
+          and dashes carry the meaning), classic (white cards, coloured borders).
+Pick      `theme: dark` in the YAML, or --theme dark on the command line (which
+          wins over the YAML's name and keeps its overrides).
+Override  A mapping that extends a theme and changes any value:
+
+@example theme
+
+File      rdg --print-theme light > my.yaml   prints every value a theme has
+          (14 KB); edit it and pass --theme my.yaml. A theme file may `extends:`
+          a built-in. Unknown keys are errors.
+What a theme holds  Canvas, fonts and sizes, node and group borders, edge colours
+          and arrowheads, badges, icons, `categories` (label, fill, stroke, glyph),
+          `type_categories` (type → category), `shapes` (type → shape),
+          `edge_styles` (color: "#hex" or @category, width, dash, head, tail,
+          label), `sequence` and `chart` (palette) sections.
+A category's tile is drawn in its `stroke` colour and its box in `fill`: change both.

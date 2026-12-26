@@ -1,0 +1,48 @@
+NODES
+
+Types: `type` gives the category (colour) and the shape
+  client | user | person | browser | frontend            frontend
+  service | server | backend | function | lambda | faas  backend
+  database | db | storage | table | entity | record      database (a cylinder)
+  cache | redis | memcache                               database
+  queue | broker | bus                                   messagebus
+  proxy | gateway | api | cdn | load_balancer | lb | dns | nat   cloud
+  auth | firewall                                        security
+  external | third_party                                 external
+  decision | condition      a diamond          start, end, choice   small markers
+  state                     a rounded box      fork | join          a bar
+  junction, history, deep_history, terminate   UML pseudo-states
+  class | interface | abstract_class | struct | enum     a card with `fields`
+  participant | actor       sequence participants (actor: a stick figure)
+  A node with no type is a neutral card. An unknown type is one too, and --check
+  warns: a word that is a category (security, cloud, …) goes in `category:`,
+  which sets the colour and legend entry whatever the type; the type keeps the shape.
+
+Text
+  `title` is the name: bold, written whole, never split (a long name widens the
+  node). `subtitle` is one short muted line; `description` muted prose, wrapped.
+    - {id: bank, title: payments-bank-connector, subtitle: Go, description: Payouts and enquiries}
+  `label` is the short form: its first line is the title, later lines (\n) details.
+  rdg sizes every node to its text.
+
+How a node is drawn
+  Architecture: a small square tile in the category colour with the category's
+  glyph, the text beneath, a language or product logo as a badge on its corner. A
+  database, cache or queue with a logo (`db_type: postgres`) is drawn as the logo.
+  Flowchart, state, class, ERD: boxes with the text inside.
+  `display: card` keeps one node a box; `display: icon` forces the logo; the
+  `classic` theme boxes everything.
+
+Icons
+  Taken from, in order: `icon`, `language`, `db_type`, `provider`, then a language
+  or framework named in `technology` (FastAPI gives Python). `rdg --list-icons`
+  prints every key: languages, frameworks, databases, queues, tools, and the
+  clouds aws, googlecloud, azure. There are no per-service cloud icons (no s3,
+  rds, alb): use the type (database, queue, load_balancer) and name the service
+  in the label.
+  A group's `language` or `icon` puts the logo on its title.
+
+@example icons
+
+  A custom icon is a full-colour logo. A file path is relative to the YAML;
+  `icon: ./logo.svg` on a node loads a file without an `icons:` entry.

@@ -1,0 +1,42 @@
+LAYOUT   rdg places everything; hints are for when the tiers are not what you meant
+
+Defaults
+  direction: tb | lr     the main flow, top to bottom (default) or left to right
+  fold: auto | straight | fold   a long top-to-bottom chain: `auto` folds it into
+                         columns when that reads better, `straight` keeps one
+                         column, `fold` always folds
+  Tiers follow the arrows: a node sits below (lr: right of) what points to it.
+  Declaration order breaks ties, so declare in reading order.
+
+Hints (prefer none; fix content first)
+
+@example hints
+
+  same_rank   Lists of ids (nodes or groups) drawn side by side on one tier. A list
+              is dropped, with a warning, when any arrow path joins two of its
+              members, `constraint: false` arrows included. The targets of one
+              fan (`to: [a, b, c]`) share a tier without it.
+  constraint: false   On an edge: drawn and routed as usual, but it pushes its
+              target down no tier. For back references, monitoring arrows, and a
+              side link between two peers: the peers then stand side by side by
+              their other arrows, with no `same_rank` needed.
+  rank: n     On a node or group: pin it to tier n (0 the first). What it feeds
+              still moves below it.
+  source_port / target_port   On an edge: top | bottom | left | right.
+  spacing     {rank, node, group_gap_x, group_gap_y} in px; rdg scales spacing to
+              node size by itself.
+
+When the drawing is crowded
+  The report after rendering names it: `anomalies` (overlaps, an arrow through a
+  node), `advisories` (a route looping round the drawing, over five bends) and
+  `quality.exceeded` (rdg --guide output). In order: cut arrows that do not tell the
+  story, shorten labels, split the diagram, turn it (`direction: lr`), then hints.
+  The scale warning from --check names the hubs to cut.
+  `aspect` in `quality.exceeded` is a strip: tb chains want `direction: lr` or
+  `fold: fold`; a wide row wants `direction: tb`.
+
+Engines   --layout auto (default) picks layered for flows and hierarchies, force
+          for dense webs; --layout sugiyama | force | fcose forces one.
+Review    rdg checks its own layout (overlaps, arrows through nodes) and retries
+          with wider spacing; it always writes its best attempt. --strict exits 1
+          when anomalies remain.
