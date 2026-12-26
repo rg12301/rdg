@@ -7060,8 +7060,8 @@ turns along the new lane; a merge runs along its lane and turns across at the me
 commit. Each turn is a rounded elbow (`corner`, clamped to half of either leg),
 drawn as a `Link` (draw.io's curved edge through waypoints) in the colour of the
 branch that moves: the new branch at a branch-off, the merged branch at a merge.
-Longer connectors are drawn first, so where two branches leave one commit the
-nearer one's corner stays on top. A merge commit is a ring in its branch's colour;
+Connectors that would share a run stand side by side (section 454); longer ones are
+drawn first, which matters only where lines cross. A merge commit is a ring in its branch's colour;
 `highlight` is a square, `reverse` a dot crossed in the surface colour; a
 cherry-pick is a thin dashed grey line from the copied commit. In a hatching theme
 the greys repeat past slot 4, so those branches' lines are dashed (`hatch_dash`).
@@ -11042,3 +11042,41 @@ Tests: `every_commit_label_starts_at_one_offset_from_its_dot`,
 `pills_stand_over_the_message_so_the_flags_stay_narrow` (rdg-chart); they replace
 `a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait`. Example:
 `gitgraph_release_flow`.
+
+## 454. Two git graph lines that share a run stand side by side (2026-12-26)
+
+In the release flow, `develop` (orange) and `hotfix/2.3.1` (pink) both start at main's first
+commit and ran down one vertical line. The line painted last hid the other, so pink seemed
+to grow out of the orange branch where orange turned away. Later the hotfix's two merges, one
+into main and one into develop, ran along one horizontal line and then forked. In the mono
+themes both are dashed, and the dashes ran together at the fork.
+
+Now connectors that would share a run stand side by side, a line and a ring's width apart
+(`line_width` + `ring`, 4.5 px between centres, so 2 px of page shows between them). Each one
+is in sight from its dot to its turn, and each still starts at the dot, not beside it.
+
+- Across the lanes at one commit: the branches it starts and the merge that comes into it.
+  The branch to the nearest lane stands last in time, because it turns first; a merge
+  stands first. So no line crosses its neighbour.
+- Along a lane: the merges that leave one commit. The first to turn stands outermost, on the
+  side it turns to. If the branch goes on after the merge, its own line keeps the lane and
+  the merges stand beside it.
+- Lines that share a run are centred on where the one line was. Going up from a commit in the
+  across orientation, the last line keeps its place, because the commit's label starts just
+  right of it.
+
+Both orientations use the rule, and draw.io gets the same points: each edge leaves its commit
+at its own place on the dot and stays attached to it.
+
+Measured on the release flow in light: the two stems were both at x 31 for 53 px, and are now
+at x 28.75 and 33.25. The two merges were both at y 409.25 for 170 px, and are now at
+y 407 and 411.5. The canvas is as before (1327 x 445 px; classic 1154 x 445). The vertical
+hotfix example has no shared run and does not change.
+
+Limits. The outermost line must still meet the dot, so with four or more lines at one side of
+a commit they stand closer: four are 3.2 px apart, and from five on they touch, as stripes of
+at least 1.6 px each. This replaces section 213's rule that the nearer branch's corner stays
+on top of the farther one's run; the paint order now matters only where lines cross.
+
+Tests: `connectors_sharing_a_run_stand_side_by_side_and_leave_their_dot` (rdg-chart).
+Example: `gitgraph_release_flow`.

@@ -247,6 +247,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     longer slides left over its dot. The branch name and tags stand over the message, and
     the steps between commits make the room, so the release flow is slightly narrower
     (1365 to 1327 px) and one text line taller per lane; docs section 447.
+  - *Two git graph lines that share a run stand side by side*: branches that start at one
+    commit, and merges that leave one commit, no longer cover each other. Each line is in
+    sight from its dot to its turn, in both orientations and in draw.io. It shows in the
+    release flow at main's first commit and after the hotfix; docs section 454.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

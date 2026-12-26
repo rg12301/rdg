@@ -6,14 +6,17 @@
 //! take lanes and slots in the order they start. A branch-off leaves its parent across
 //! the lanes and turns along the new lane; a merge runs along its branch's lane and turns
 //! across into the merge commit, a ring; both corners are rounded and drawn in the colour
-//! of the branch that moves. A lane is taken again once its branch has merged and done
-//! nothing since. Each commit's label (its branch's name at the branch's first commit,
+//! of the branch that moves. Connectors that would share a run stand side by side.
+//! A lane is taken again once its branch has merged and done nothing since. Each commit's label (its branch's name at the branch's first commit,
 //! tag pills, a muted id, the message) stands beside its dot: across, above it like a
 //! flag from the dot, the pills over the message so it takes little room along the lane,
 //! each commit at the least x where no label meets another, a dot or a connector; down,
 //! on one line in one column right of the lanes.
 
+use std::cmp::Reverse;
+
 use rdg_layout::wrap_label;
+use rdg_render_core::theme::ChartGitgraph;
 use rdg_schema::chart::{ChartPayload, CommitType, Orientation, Stack};
 use rdg_schema::closest_match;
 
@@ -373,6 +376,16 @@ fn elbow(a: (f64, f64), b: (f64, f64), turn_first: bool, corner: f64) -> Vec<(f6
     }
 }
 
+/// How far each of `n` lines sharing a run stands from its middle, in order, so none
+/// covers another: a line and a ring's width apart, line `keep` (`None`: their middle) in
+/// place, and closer when the outermost would else leave past the dot's side.
+fn side_by_side(g: &ChartGitgraph, n: usize, keep: Option<usize>) -> impl Iterator<Item = f64> {
+    let middle = keep.map_or(n.saturating_sub(1) as f64 / 2.0, |k| k as f64);
+    let most = middle.max(n.saturating_sub(1) as f64 - middle).max(1.0);
+    let pitch = (g.line_width + g.ring).min((g.dot - g.line_width / 2.0) / most);
+    (0..n).map(move |k| (k as f64 - middle) * pitch)
+}
+
 pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let c = &ctx.theme.chart;
     let g = &c.gitgraph;
@@ -459,13 +472,50 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let point = |(t, l): (f64, f64)| if across { (t, l) } else { (l, t) };
     let place = |i: usize| (times[i], at[lane(i)]);
 
+    // Each connector's shift off its commit's time on the run across the lanes, and off its
+    // lane on the run along it; by (commit, parent).
+    let mut shift = vec![[(0.0, 0.0); 2]; n];
+    let ends = || h.commits.iter().enumerate().flat_map(|(i, cm)| cm.parents.iter().enumerate().map(move |(k, &q)| (i, k, q)));
+    // The commit a connector runs across the lanes at, then its other end.
+    let crossing = |(i, k, q): (usize, usize, usize)| if k == 0 { (q, i) } else { (i, q) };
+    for c in 0..n {
+        for up in [true, false] {
+            // Across at `c`: the branches it starts turn on in time, the nearest lane first, so
+            // the nearest stands last; its merge comes from earlier, so it stands first.
+            let mut run: Vec<(usize, usize, usize)> = ends().filter(|&e| crossing(e).0 == c && lane(crossing(e).1) != lane(c) && (lane(crossing(e).1) < lane(c)) == up).collect();
+            run.sort_by_key(|&(i, k, _)| (k == 0, Reverse(lane(i).abs_diff(lane(c)))));
+            // The commit's own label starts at the right of a line going up, so none goes there.
+            let keep = (across && up).then(|| run.len().saturating_sub(1));
+            for (&(i, k, _), s) in run.iter().zip(side_by_side(g, run.len(), keep)) {
+                shift[i][k].0 = s;
+            }
+        }
+        // Along `c`'s lane: its merges, the first to turn outermost on the side it turns to,
+        // about the lane's own line.
+        let (mut run, mut below): (Vec<_>, Vec<_>) = ends().filter(|&(i, k, q)| q == c && k == 1 && lane(i) != lane(c)).partition(|&(i, ..)| lane(i) < lane(c));
+        below.reverse();
+        let own = ends().any(|(i, _, q)| q == c && lane(i) == lane(c)).then_some(run.len());
+        run.extend(own.map(|_| (c, 0, c)));
+        run.extend(below);
+        for (&(i, k, _), s) in run.iter().zip(side_by_side(g, run.len(), own)) {
+            if i != c {
+                shift[i][k].1 = s;
+            }
+        }
+    }
+
     // Connectors under the dots they join (dot `i` is item `links + i`).
     let mut links: Vec<Item> = Vec::new();
     // A hatching theme repeats its greys past slot 4; those branches' lines are dashed.
     let line = |branch: usize| Stroke { color: colors[branch].clone(), width: g.line_width, dash: (c.hatch && branch >= 4).then(|| g.hatch_dash.clone()) };
     for (i, cm) in h.commits.iter().enumerate() {
         for (k, &q) in cm.parents.iter().enumerate() {
-            let (a, b) = (place(q), place(i));
+            let ((mut a, mut b), (time, off)) = ((place(q), place(i)), shift[i][k]);
+            if k == 0 {
+                a.0 += time;
+            } else {
+                (a.1, b.0) = (a.1 + off, b.0 + time);
+            }
             // The branch that moves: the new branch at a branch-off, the merged one at a merge.
             let (points, branch) = match (lane(q) == lane(i), k) {
                 (true, _) => (vec![a, b], cm.branch),
@@ -481,8 +531,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             links.push(Item { role: Role::Mark, series: None, name: Some("cherry-pick".into()), datum: Some(h.commits.len() + links.len()), shape: Shape::Link(Link { from: s, to: i, points, stroke }) });
         }
     }
-    // Longer connectors under shorter ones: where two branches start at one commit, the
-    // nearer one's corner stays in sight over the farther one's run.
+    // Longer connectors under shorter ones: where two cross, the shorter stays whole.
     let span = |it: &Item| match &it.shape {
         Shape::Link(l) => -(lane(l.from).abs_diff(lane(l.to)) as f64),
         _ => 0.0,
@@ -646,6 +695,56 @@ mod tests {
                             }
                         }
                         _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    /// The straight stretches of a connector: each leg up to where its corner starts.
+    fn runs(l: &Link) -> Vec<((f64, f64), (f64, f64))> {
+        let p = &l.points;
+        let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+        if p.len() == 5 { vec![(p[0], mid(p[1], p[2])), (mid(p[2], p[3]), p[4])] } else { vec![(p[0], p[1])] }
+    }
+
+    #[test]
+    fn connectors_sharing_a_run_stand_side_by_side_and_leave_their_dot() {
+        let theme = Theme::builtin("light").unwrap();
+        let g = &theme.chart.gitgraph;
+        // Two and three branches from one commit; one branch merged twice; a merge beside its
+        // branch's own line, on either side of it; a branch starting at a merge.
+        let cases = [
+            RELEASE.trim_start_matches("diagram_type: gitgraph\n"),
+            "commits: [m, {branch: a}, {branch: b, from: main}]\n",
+            "commits: [m, {branch: a}, {branch: b, from: main}, {branch: c, from: main}]\n",
+            "commits: [m, {branch: a}, {merge: a, into: main}, {branch: a}, {merge: main, into: a}, {branch: main}]\n",
+            "commits: [m, {branch: a}, {merge: a, into: main}, {branch: c}]\n",
+            "commits: [m, {branch: a}, {branch: b, from: main}, {merge: a, into: main}, {merge: a, into: b}, {branch: a}]\n",
+        ];
+        for yaml in cases {
+            for way in ["", "orientation: vertical\n"] {
+                let s = scene(&format!("{yaml}{way}"));
+                let l = links(&s);
+                for (k, a) in l.iter().enumerate() {
+                    for (end, dot) in [(a.points[0], a.from), (*a.points.last().unwrap(), a.to)] {
+                        let (x0, y0, x1, y1) = s.items[dot].shape.bounds();
+                        let off = (end.0 - (x0 + x1) / 2.0).hypot(end.1 - (y0 + y1) / 2.0);
+                        assert!(off + g.line_width / 2.0 <= g.dot + 0.01, "{way}{yaml}: a line {off} px off its dot's centre leaves beside it");
+                    }
+                    for b in &l[k + 1..] {
+                        for (p, q) in runs(a) {
+                            for (u, v) in runs(b) {
+                                let near = |a: f64, b: f64| (a - b).abs() < g.line_width + 1.0;
+                                let shared = |a: f64, b: f64, c: f64, d: f64| a.max(b).min(c.max(d)) - a.min(b).max(c.min(d));
+                                let over = match (p.0 == q.0 && u.0 == v.0 && near(p.0, u.0), p.1 == q.1 && u.1 == v.1 && near(p.1, u.1)) {
+                                    (true, _) => shared(p.1, q.1, u.1, v.1),
+                                    (_, true) => shared(p.0, q.0, u.0, v.0),
+                                    _ => 0.0,
+                                };
+                                assert!(over <= g.corner, "{way}{yaml}: {:?} and {:?} run together for {over} px", a.points, b.points);
+                            }
+                        }
                     }
                 }
             }
