@@ -264,6 +264,35 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     looks along each side of its mark for the nearest place that hides no other mark and no
     label. With no room near, it stands over its own mark's label, which it repeats, or hides
     the least it can; docs section 457.
+- **Unreleased — speed and size**:
+  - *Faster rendering*: the search router does the same search in less time, so every
+    drawing comes out byte for byte as before in less than half the time (all 100 bundled
+    drawings: 27.4 s to 12.9 s; the slowest, 6.3 s to 2.6 s); docs section 504.
+  - *Smoother arrows*: in an interactive SVG the marching dashes and the streaks are CSS
+    animations now and move on every frame of the screen, where a script moved them 30 times
+    a second; dashed arrows on one line keep their dashes together after a highlight, and a
+    streak's tail fades in a few steps, not eight; docs section 500.
+  - *Smaller SVGs*: each icon's drawing is written once per file and referenced wherever
+    it appears: about 21 % fewer bytes over the bundled drawings, up to 47 % on icon-heavy
+    ones, with the picture unchanged pixel for pixel; docs section 501.
+  - *Lighter moving arrows*: while arrows move, the browser keeps their layer apart and
+    draws only it again, not the nodes and text it crosses, which takes a third to three
+    quarters off the graphics process's work; docs section 502.
+  - *Still when out of view*: arrows stop while no part of the drawing is on screen and
+    move again when it is back, so a page of many drawings costs only what it shows; docs
+    section 503.
+  - *Lighter streaks*: a streak's tail is three layers, not four, which takes about a fifth
+    off the browser's main thread work while streaks run (62.4 to 49.5 ms a second on the core
+    banking example); docs section 505.
+  - *Lighter logos*: full-colour logos are embedded with their path data at two decimals, not
+    three: over the bundled drawings 7 % fewer gzipped bytes in a plain SVG and 8 % in a
+    draw.io file; no edge moves by more than 0.005 of a logo's 128 units; docs section 506.
+  - *Faster rendering, on every core*: the review's candidate drawings are laid out and routed
+    at the same time, on as many threads as the machine has cores, and the search, the grid and
+    label placement each do the same work in fewer steps. Every drawing is byte for byte the
+    same; all 100 bundled drawings take 4.2 s where they took 14.9 s (9.6 s on one thread), the
+    slowest 0.64 s where it took 4.2 s, for a peak of 70 MB of memory where it was 22.
+    `RDG_THREADS=<n>` sets the number of threads (1 is serial); docs section 507.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
@@ -1717,7 +1746,7 @@ cargo test --workspace
 # or, faster: cargo nextest run --workspace
 ```
 
-Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, `RDG_THREADS=<n>`, ...) are
 all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---

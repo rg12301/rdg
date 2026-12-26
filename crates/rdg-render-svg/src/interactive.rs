@@ -124,16 +124,23 @@ pub(crate) fn write_effects(w: &mut W, root: &str, theme: &Theme, bg: &str, high
     }
     if flow {
         css.push_str(FLOW);
-        if highlight {
-            css.push_str(FLOW_LIT);
-        }
-        if highlight || steps {
-            css.push_str("#@@.rdg-still .rdg-flow{animation:none}");
-        }
+    }
+    if flow || steps {
+        css.push_str(FLOW_KEYS);
+    }
+    if flow && highlight {
+        css.push_str(FLOW_LIT);
+    }
+    if flow && (highlight || steps) {
+        css.push_str("#@@.rdg-still .rdg-flow:not(.@@-m){animation:none}");
+    }
+    if steps || (flow && highlight) {
+        css.push_str(MOVE_STYLE);
     }
     if steps {
         css.push_str(&format!("#@@{{--rdg-cbg:{bg};--rdg-cline:{};--rdg-cbtn:{};--rdg-ctxt:{}}}", theme.text.muted, theme.badge.fill, theme.text.primary));
         css.push_str(STEPS_STYLE);
+        css.push_str(STREAK_STYLE);
         // Highlight's style already eases the same opacities.
         if !highlight {
             css.push_str(STEPS_EASE);
@@ -222,35 +229,72 @@ const STYLE: &str = "\
 // takes one (nothing in it may set `pointer-events` itself). The rule is scoped by
 // the root id, which the copy (a clone in its own shadow tree) has no ancestor of, so the
 // copy is drawn as at rest. Fill and stroke opacity, not `opacity`: that one eases, and
-// the original would blink back in when the copy goes.
-const RAISE: &str = "#@@ .rdg-up,#@@ .rdg-up *{fill-opacity:0;stroke-opacity:0}";
+// the original would blink back in when the copy goes. An icon's shapes stand behind a
+// `<use>`, out of the rule's reach where they set their own fill opacity, so the `<use>`
+// (which nothing eases) takes `opacity`.
+const RAISE: &str = "#@@ .rdg-up,#@@ .rdg-up *{fill-opacity:0;stroke-opacity:0}#@@ .rdg-up use{opacity:0}";
 
 // Flow: dashes march one period per 0.8 s from each stroke's anchored phase (`--o`)
 // towards its head (`--p` carries the direction). CSS only, so it plays in `<img>` too.
 const FLOW: &str = "\
-@media (prefers-reduced-motion:no-preference){#@@ .rdg-flow{animation:@@-flow .8s linear infinite}}\
-@keyframes @@-flow{from{stroke-dashoffset:calc(var(--o,0)*1px)}to{stroke-dashoffset:calc((var(--o,0) - var(--p))*1px)}}";
+@media (prefers-reduced-motion:no-preference){#@@ .rdg-flow{animation:@@-flow .8s linear infinite}}";
+const FLOW_KEYS: &str = "@keyframes @@-flow{from{stroke-dashoffset:calc(var(--o,0)*1px)}to{stroke-dashoffset:calc((var(--o,0) - var(--p))*1px)}}";
 
 // Without the script an arrow that hovering fades stops where it is.
 const FLOW_LIT: &str = "#@@:not(.rdg-js):has(:is(.rdg-node,.rdg-edge):is(:hover,:focus)) .rdg-edge:not(:hover,:focus) .rdg-flow{animation-play-state:paused}";
 
-// The arrows' animation wherever there is a script (docs section 303): the style's march
-// cannot reach a raised copy, and cannot tell a lit arrow from a faded one. `U` is every
-// stroke: its path, group and drawn dash offset, direction (`v`, -1 when only its start has a
-// head), dash period (`q`), own clock (`t`) and the strength of its streaks (`a`). While anything is lit
-// (`rdg-focus`, `rdg-step`) only the lit strokes move. A faded stroke's dashes stop where
-// they are, and later run half as fast again until they are back in step with the common
-// clock `clk`, so nothing jumps; its streaks fade out to the plain line and in again.
+// The arrows' animation wherever there is a script (docs section 500): CSS animations that
+// the script only switches, by the classes `@@-m` (a marching stroke), `@@-s` (a stroke's
+// streaks) and `@@-p` (the pale line under them). The rules that start them have no ancestor
+// selector, so they also run in a raised copy, which is always lit; the root-scoped ones,
+// which a copy does not match, stop or fade what is not lit and stop what stands hidden under
+// its copy, or a raised arrow would be animated twice. `--d` is a copy's start (minus the time
+// since the mode was switched on), which the originals ignore. While arrows move (`rdg-move`)
+// their layer is kept apart from the rest (docs section 502), or a browser paints the nodes and
+// text they cross again on every frame.
+const MOVE_STYLE: &str = "\
+.@@-m{animation:@@-flow .8s linear var(--d,0s) infinite}\
+#@@ .@@-m{animation-delay:0s}\
+#@@.rdg-focus .rdg-edge:not(.rdg-on) .@@-m:not(.rdg-on),#@@.rdg-step .@@-m:not(.rdg-now),#@@ .rdg-up.@@-m,#@@ .rdg-up .@@-m{animation-play-state:paused}\
+#@@.rdg-move>.rdg-edges{will-change:opacity}";
+// The layers of a streak carry the animation, not their group: a browser recalculates a value
+// it animates cheaply, and one that is inherited from an animated parent dearly. Streaks of
+// faded arrows fade out and stop. Under a raised copy the group is hidden and its layers keep
+// their strength, which would else ease back in when the copy goes.
+const STREAK_STYLE: &str = "\
+.@@-s>path{stroke-opacity:var(--a);animation:@@-run 1.81818s linear calc(var(--s) + var(--d,0s)) infinite}\
+.@@-p{stroke:var(--c)}\
+@keyframes @@-run{to{stroke-dashoffset:var(--t)}}\
+#@@ .rdg-edge .@@-s>path{animation-delay:var(--s);transition:stroke-opacity .3s linear,opacity .15s}\
+#@@ .rdg-edge .@@-p{transition:stroke .3s linear,opacity .15s}\
+#@@ .rdg-up .@@-s>path{stroke-opacity:var(--a)}\
+#@@ .rdg-up .@@-s,#@@ .rdg-up+.@@-s{visibility:hidden}\
+#@@ .rdg-up .@@-s>path,#@@ .rdg-up+.@@-s>path{animation-play-state:paused}\
+#@@.rdg-focus .rdg-edge:not(.rdg-on) :not(.rdg-on)+.@@-s>path,#@@.rdg-step :not(.rdg-now)+.@@-s>path{stroke-opacity:0;transition-duration:.15s;animation-play-state:paused}\
+#@@.rdg-focus .rdg-edge:not(.rdg-on) .@@-p:not(.rdg-on),#@@.rdg-step .@@-p:not(.rdg-now){stroke:var(--k);transition-duration:.15s}";
+
+// `U` is every stroke: its path, group and `style` as drawn, direction (`v`, -1 when only its
+// start has a head), dash period (`q`) and, once made, its streaks (`w`). `move` switches the
+// mode, and `t0` is when it did: the arrows' one clock runs from there. `ride` runs when a
+// layer of raised copies changes, before the next paint: it writes the clock as `--d` on the
+// strokes that were raised, raises a lone shared stroke's streaks with it (`XS`), and sets
+// every original that moves to the clock (`sync`, once more when those that start again have
+// started, which takes a frame), so that streaks meet at junctions and the dashes of arrows
+// on one line coincide. With no part of the drawing in view (`seen`) the mode is `off`, and
+// the one asked for (`want`) runs when it is back (docs section 503).
 const ARROWS: &str = "\
-var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',raf=0,last=0,clk=0,\
-U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,o=p.getAttribute('stroke-dashoffset');return{p:p,g:g,o:o,t:0,a:0,v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
-q:(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/).reduce((a,b)=>a+(+b||0),0)}});\
-function tick(t){raf=requestAnimationFrame(tick);t=Math.round(t);var D=Math.min(100,t-last),has=c=>R.classList.contains('rdg-'+c),s=has('step'),f=has('focus');if(D<30)return;last=t;\
-U.forEach(u=>{var k=u.p.classList,l=s?k.contains('rdg-now'):!f||k.contains('rdg-on')||u.g.classList.contains('rdg-on'),a;\
-if(now=='streaks'){a=Math.max(0,Math.min(1,u.a+(l?D/300:-D/150)));if(a||u.a)streak(u,a);u.a=a}\
-else if(u.q&&l){u.t+=D+Math.min(D>>1,(clk-u.t)%800);u.p.setAttribute('stroke-dashoffset',((u.o||0)-u.v*u.q*(u.t%800/800)).toFixed(2))}});clk+=D}\
-function move(m){if(m==now)return;now=m;cancelAnimationFrame(raf);clk=0;U.forEach(u=>{u.t=u.a=0;if(u.w)streak(u,0);if(u.o)u.p.setAttribute('stroke-dashoffset',u.o);else u.p.removeAttribute('stroke-dashoffset')});if(m!='off'){last=0;raf=requestAnimationFrame(tick)}}\
-R.classList.add('rdg-still');";
+var RM=matchMedia('(prefers-reduced-motion:reduce)'),now='off',want=now,seen=true,t0=0,XS=[],\
+U=A('.rdg-edge path:not(.rdg-hit)').filter(p=>p.getAttribute('fill')=='none').map(p=>{var g=p.parentNode,l=(p.getAttribute('stroke-dasharray')||'').split(/[ ,]+/);return{p:p,g:g,y:p.getAttribute('style'),v:g.querySelector('[marker-start]')&&!g.querySelector('[marker-end]')?-1:1,\
+q:l.reduce((a,b)=>a+(+b||0),0)*(1+l.length%2)}}),MO=new MutationObserver(ride);\
+var an=y=>y.getAnimations&&y.getAnimations().find(a=>a.animationName),\
+clk=()=>document.timeline.currentTime-t0,\
+sync=()=>[].concat(...U.map(u=>now=='dashes'?u.p:now=='off'?[]:Array.from(u.w.children))).map(an).filter(a=>a&&a.playState=='running').map(a=>{a.currentTime=clk();return a.ready});\
+function ride(){XS.forEach(x=>x.remove());XS=[];if(now!='off')A('.rdg-top>use,.rdg-raise>use').forEach(x=>{var e=document.getElementById(x.getAttribute('href').slice(1));if(e)U.forEach(u=>{var y=now=='dashes'?u.p:u.w,a;if(e!=u.p&&!e.contains(y)||now=='dashes'&&!u.q)return;\
+if(e==u.p&&y!=e){a=mk(x.parentNode,'use',{href:'#'+y.id});x.after(a);XS.push(a)}y.style.setProperty('--d',-clk()+'ms')})});Promise.all(sync()).then(sync,()=>{});MO.takeRecords()}\
+function move(m){want=m;if(!seen)m='off';if(m==now)return;now=m;if(m!='off')t0=document.timeline.currentTime;R.classList.toggle('rdg-move',m!='off');U.forEach(u=>{var p=u.p,c=p.classList;c.remove('@@-m','@@-p');if(u.y==null)p.removeAttribute('style');else p.setAttribute('style',u.y);if(u.w)u.w.remove();\
+if(m=='dashes'&&u.q){if(!c.contains('rdg-flow')){p.style.setProperty('--o',p.getAttribute('stroke-dashoffset')||0);p.style.setProperty('--p',u.v*u.q)}c.add('@@-m')}});if(m=='streaks')streaks();ride()}\
+A('.rdg-top,.rdg-raise').forEach(l=>MO.observe(l,{childList:true}));R.classList.add('rdg-still');\
+if(window.IntersectionObserver)new IntersectionObserver(l=>{seen=l.pop().isIntersecting;move(want)}).observe(R);";
 // With highlight and flow but no step control, the dashes march unless motion is unwanted.
 const MARCH: &str = "var run=()=>move(RM.matches?'off':'dashes');RM.addEventListener('change',run);run()";
 
@@ -456,10 +500,14 @@ const STEPS_EASE: &str = "\
 // which takes the click back; `put` keeps it in the picture). The arrows (ARROWS) stand, march
 // their dashes or carry streaks: the line goes pale (mixed with the canvas, not see-through, or
 // members that share a line would show darker there) and a full-strength stretch with a fading
-// tail runs along it, eight see-through strokes over the drawn path (`w`), each longer
-// than the last, so it follows hops and bends exactly. `chain` gives every stroke its distance
+// tail runs along it, a group (`w`) of three see-through strokes over the drawn path, each
+// shorter than the last (length and strength in the table in `chain`), so it follows hops and
+// bends exactly. Their dashes all end at one offset, so they share one animation and delay;
+// the path is cut 8 px before a head.
+// `chain`, on first use, makes them, and gives every stroke its distance
 // along its fan (`s`), by which streaks meet at a junction and go on as one; each fan starts
-// at a phase of its own, or the whole picture would blink. Switched off, the picture is as
+// at a phase of its own, or the whole picture would blink. `streaks` puts them in and
+// flushes the style before it lights them, so they fade in. Switched off, the picture is as
 // drawn without effects: the root is `rdg-off`, by which the highlight picks nothing; tab
 // stops and tooltips are taken out until it is on again; and the control is only its power
 // icon, which stays where it was. Arrow keys, Home and End
@@ -490,13 +538,14 @@ put(at[0],at[1]);\
 ", ARROWS, "\
 var modes=['off'].concat(U.some(u=>u.q)?'dashes':[],'streaks'),mode=%flow%&&modes[2]?'dashes':'off';\
 var Z=Math.sqrt(Math.max(1,z)),BG;\
-U.forEach(u=>{u.w=[1,2,3,4,5,6,7,8].map(i=>{var x=u.p.cloneNode();['id','style','marker-start','marker-end','stroke-dasharray'].forEach(a=>x.removeAttribute(a));x.setAttribute('class','rdg-streak');x.setAttribute('stroke-width',+x.getAttribute('stroke-width')+.8*Z);x.setAttribute('display','none');u.g.insertBefore(x,u.p.nextSibling);return x})});\
 function chain(){var at={},c=0,rgb=v=>v.match(/[\\d.]+/g).slice(0,3).map(Number),P=(u,l)=>{var q=u.p.getPointAtLength(l);return q.x.toFixed(1)+' '+q.y.toFixed(1)},\
 join=u=>{u.s=u.b in at?at[u.b]:u.e in at?at[u.e]-u.L:c++*124*Z;if(!(u.b in at))at[u.b]=u.s;if(!(u.e in at))at[u.e]=u.s+u.L;U.forEach(w=>{if(w.s==null&&[w.b,w.e].some(x=>x==u.b||x==u.e))join(w)})};\
-BG=rgb(getComputedStyle(pill).fill);U.forEach(u=>{u.k=u.p.getAttribute('stroke');u.c=rgb(getComputedStyle(u.p).stroke);u.L=u.p.getTotalLength();u.b=P(u,u.v>0?0:u.L);u.e=P(u,u.v>0?u.L:0);u.E=u.L-(u.p.hasAttribute(u.v>0?'marker-end':'marker-start')?8:0)});U.forEach(u=>{if(u.s==null)join(u)})}\
-function streak(u,a){if(a&&u.s==null)chain();if(u.c&&(!a||a!=u.a))u.p.setAttribute('stroke',a?'rgb('+u.c.map((v,i)=>Math.round(v+(BG[i]-v)*.55*a))+')':u.k);var T=200*Z,h0=((clk*.11*Z-u.s)%T+T)%T;u.w.forEach((x,i)=>{var n=8*Z*(i+1),l=[],h,r=[];if(a)for(h=h0;h-n<u.E;h+=T){var b=Math.max(0,h-n),e=Math.min(u.E,h);if(e>b)l.push(u.v>0?[b,e]:[u.L-e,u.L-b])}\
-if(u.v<0)l.reverse();x.setAttribute('display',l.length?'inline':'none');if(!l.length)return;l.forEach((g,j)=>r.push((g[1]-g[0]).toFixed(1),(l[j+1]?l[j+1][0]-g[1]:u.L+99).toFixed(1)));\
-x.setAttribute('stroke-dasharray',r.join(' '));x.setAttribute('stroke-dashoffset',(-l[0][0]).toFixed(1));x.setAttribute('stroke-opacity',.28*a)})}\
+BG=rgb(getComputedStyle(pill).fill);U.forEach(u=>{u.k=getComputedStyle(u.p).stroke;u.c='rgb('+rgb(u.k).map((v,i)=>Math.round(v+(BG[i]-v)*.55))+')';u.L=u.p.getTotalLength();u.b=P(u,u.v>0?0:u.L);u.e=P(u,u.v>0?u.L:0);u.E=u.L-(u.p.hasAttribute(u.v>0?'marker-end':'marker-start')?8:0)});U.forEach(u=>{if(u.s==null)join(u)});\
+U.forEach((u,i)=>{var T=200*Z,b=u.v<0,x=u.p.cloneNode(),j=1,c=x.getAttribute('d').match(/[A-Z][^A-Z]*/g),len=a=>{x.setAttribute('d',a.join(''));return x.getTotalLength()};['id','class','style','marker-start','marker-end','stroke-dashoffset','stroke-opacity','data-edges'].forEach(a=>x.removeAttribute(a));\
+if(u.E<u.L){if(b){while(j<c.length-1&&len(c.slice(0,j+1))<=8)j++;c.splice(0,j,'M'+P(u,8))}else{do c.pop();while(c.length>1&&len(c)>u.E);c.push('L'+P(u,u.E))}}x.setAttribute('d',c.join(''));x.setAttribute('stroke-width',+x.getAttribute('stroke-width')+.8*Z);\
+u.w=mk(u.g,'g',{id:R.id+'-w'+i,style:'--t:'+-T+'px;--s:'+(((u.s+(b?u.E:0))%T+T)%T-T)/.11/Z+'ms'});\
+[[64,.3],[43,.6],[21,.75]].forEach(l=>{var n=l[0]*Z,y=x.cloneNode();y.setAttribute('stroke-dasharray',b?n+' '+(T-n):'0 '+(T-n)+' '+n+' 0');y.setAttribute('stroke-opacity',0);y.setAttribute('style','--a:'+l[1]+(b?';animation-direction:reverse':''));u.w.append(y)})})}\
+function streaks(){if(!BG)chain();U.forEach(u=>{u.w.setAttribute('class','rdg-streak');u.w.style.removeProperty('--d');u.p.after(u.w)});R.getBoundingClientRect();U.forEach(u=>{u.w.classList.add('@@-s');u.p.classList.add('@@-p');u.p.style.setProperty('--c',u.c);u.p.style.setProperty('--k',u.k)})}\
 RM.addEventListener('change',()=>paint());\
 function light(L,c){var has=s=>ids(s).some(e=>e in L),G=[],ns=[],P,D,B,X,Q,on=x=>{if(x){x.classList.add(c);M.push(x)}};\
 for(var e in L){G.push(L[e]);ns.push(L[e].dataset.from,L[e].dataset.to)}\

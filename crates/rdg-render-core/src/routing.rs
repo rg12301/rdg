@@ -988,10 +988,21 @@ fn plan_all_edge_routes_unbundled(
     // planner below stays as the fallback for anything it leaves out (self-loops, a node
     // boxed in completely, an oversize grid). `RDG_LEGACY_ROUTER=1` skips the new router,
     // for A/B comparison.
-    let plans = plan_all_edge_routes_legacy(compiled, layout, algorithm, tokens);
+    let fallback = std::cell::LazyCell::new(|| plan_all_edge_routes_legacy(compiled, layout, algorithm, tokens));
     if switches::legacy_router() {
-        return plans;
+        return fallback.clone();
     }
+    // `routed` with the heuristic plan of every edge it lacks. That planner covers each
+    // edge between two placed nodes, so it runs only when one of those is missing.
+    let filled = |routed: HashMap<EdgeIndex, EdgeRoutingPlan>| {
+        let lacks = |e: EdgeIndex| !routed.contains_key(&e) && resolve_edge_layout(compiled, layout, e).is_some_and(|(s, d, _, _)| s != d);
+        if !compiled.graph.edge_indices().any(lacks) {
+            return routed;
+        }
+        let mut all = fallback.clone();
+        all.extend(routed);
+        all
+    };
     // Two routers plan every edge they can: the channel router (structural, for
     // layered diagrams) and the grid search; whatever either leaves out keeps the
     // heuristic plan. The set that reads better — fewest crossings first, then bends,
@@ -1001,8 +1012,7 @@ fn plan_all_edge_routes_unbundled(
     // px either way as well, since where the lines fall decides whole routes.
     let searched = crate::ortho::route_orthogonal_with(compiled, layout, tokens, &HashMap::new(), grid_offset);
     let forced = switches::forced_router();
-    let mut with_search = plans.clone();
-    with_search.extend(searched);
+    let with_search = filled(searched);
     // Either way, legs of different arrows end up a lane apart.
     let spread = |p: HashMap<EdgeIndex, EdgeRoutingPlan>| {
         if switches::no_spread() {
@@ -1032,10 +1042,9 @@ fn plan_all_edge_routes_unbundled(
         let (placed, failed) = crate::channels::route_channels_partial(compiled, layout, tokens);
         if failed > 0 && !placed.is_empty() {
             let rest = crate::ortho::route_orthogonal_with(compiled, layout, tokens, &placed, grid_offset);
-            let mut p = plans.clone();
-            p.extend(placed);
+            let mut p = placed;
             p.extend(rest);
-            Some(p)
+            Some(filled(p))
         } else {
             None
         }

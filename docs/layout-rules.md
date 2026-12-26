@@ -11218,3 +11218,480 @@ Tests: `a_panel_hides_no_other_mark_and_no_label_of_the_chart`,
 `a_panel_slides_along_its_mark_to_a_place_that_covers_nothing`,
 `a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
 Example: `radar_database_evaluation`, `timeline_incident_vertical`, `timeline_rdg_history`.
+
+## 500. The arrows move by CSS animations the script only switches (2026-12-25)
+
+Dashes (section 302) look as before and streaks (section 303) nearly so; what moves them has
+changed. This section replaces what those two say about how the script moves the arrows and
+how a stroke that stood still catches up.
+
+**Why.** A script moved the arrows on `requestAnimationFrame`, 30 times a second. A streak
+travels 110 px a second, so it went in jumps of 3.7 px, and on a 120 Hz screen three frames
+in four showed no movement. Each update of the streaks wrote about 1,060 attributes on 288
+strokes (core banking, 36 arrows). The script did this because the style's own march cannot
+reach a raised `<use>` copy: a rule that names the root matches nothing inside one.
+
+**What.** A rule with no ancestor selector does apply inside a copy, animations included. So
+the march for script files is `.rdg-<hash>-m{animation:rdg-<hash>-flow ..}`, and the streaks'
+is `.rdg-<hash>-s>path`, named by the root id so that two diagrams on one page do not share them.
+The script adds and removes these classes when the reader switches the mode, and writes
+nothing per frame. The rules that name the root stop or fade what is not lit; a copy matches
+none of them, which is right, since a copy is always lit. Steps without `flow` carry the
+keyframes too, and the script gives each dashed stroke its `--o` and `--p` while it marches.
+
+**Streaks.** (Four strokes then, three since section 505.)
+After each stroke stands one group with four see-through strokes, made the first
+time streaks are chosen and taken out when they are switched off. Their dashes all end at one
+common offset, so they share one animation and one delay. Their path is cut 8 px before the
+end that carries the head. A stroke's distance along its fan is a negative delay, so streaks
+still meet at a junction and go on as one. Each of the four carries the animation itself:
+with one animation on the group, inherited by its strokes, the page cost more than twice as
+much, since a browser works out an inherited value again for every stroke below it.
+
+*Four strokes, not eight.* The cost grows with the strokes, and at 60 updates a second eight
+cost too much. The four are 64, 48, 32 and 16 px long at strengths .30, .46, .53 and .61, which
+add up to .30, .62, .82 and .93 from the tail's tip to the head. Eight strokes of 8 to 64 px at
+.28 each gave .28 .48 .63 .73 .81 .86 .90 .93. So the tail is as long and the head as strong,
+but it fades in four steps of 16 px and not in eight of 8 px. The table is in the script
+(`chain`).
+
+**One clock.** All arrows run on one clock, which starts when the mode is switched on; the
+script reads it from the page's own animation time. When what is lit changes, before the next
+paint, every stroke that moves is set to it, and once more a frame later, since an animation
+that starts again takes a frame to start.
+
+**A raised copy** starts its animations at zero, so the script gives every stroke in it a
+delay, `--d`, of minus the clock. The original hidden under it stands still: with both moving,
+every lit arrow was animated twice. When the light goes out the original goes on at the clock.
+A copy starts late by the frames its first picture takes: one or two as a rule (3.7 px for
+streaks), up to seven seen on core banking (13 px). By that much a stroke moves on when its
+copy goes.
+
+**What behaves differently.**
+- A dashed stroke that stood still no longer runs half as fast again to catch up: it is set to
+  the clock. It therefore jumps by up to one dash period (10 px for most dashes) while its
+  opacity changes, and the dashes of two arrows on one line fall on each other again; six
+  bundled drawings have such a pair, up to 168 px long.
+- Streaks that faded stand still, and are put back in step the same way, while still unseen.
+- In a raised copy the pale line and the streak are there at once; they do not ease in over
+  300 ms, since a new element has nothing to ease from. On the arrows not raised the times are
+  as before: out in 150 ms, in again in 300 ms.
+
+Reduced motion, `flow` alone, a stripped script and effects off work as in section 302.
+
+**Measured** in a headless Chromium at 60 Hz, drawing 900 px wide, main thread work in ms a
+second (mean of five runs), before and after. The arrows now move on every frame, twice as
+often as before.
+
+| | core banking | checkout sequence |
+|---|---|---|
+| dashes | 12.1, 18.7 | 10.9, 15.5 |
+| dashes, one node lit | 3.0, 2.4 | 12.4, 12.3 |
+| streaks | 43.0, 47.7 | 32.2, 32.0 |
+| streaks, one node lit | 17.2, 27.5 | 16.7, 19.2 |
+
+The numbers move by a third from run to run on a busy machine. What the arrows cost more is
+paint: the browser paints a new picture 60 times a second, not 30 (with one node lit on core
+banking 15.8 ms a second, 7.7 before). The script writes nothing per frame.
+
+The head, the tail's end and the cut of the four strokes against the old script's of the same
+lengths, on four drawings (98 strokes, four of them backward): within 0.17 px. With every
+effect off all outputs are byte-identical. Highlight with flow grows by 870 bytes, steps by
+2,196.
+
+Tests: `interactive_arrows_move_by_css_animations_that_reach_raised_copies`,
+`interactive_flow_marches_every_dashed_stroke_towards_its_head`,
+`interactive_steps_play_the_badges_in_reading_order` (rdg-render-svg).
+
+## 501. An icon's drawing is written once per SVG (2026-12-25)
+
+A logo or glyph used to be copied into the SVG at every node, badge, group title, table row
+and legend row that shows it. Over the 100 bundled drawings icons were 52 % of all SVG bytes,
+and 23 % of all bytes were second and later copies of an icon already in the same file
+(marketplace_platform: 72 KB of 150).
+
+Now each distinct drawing is one `<symbol>` at the end of the file's `<defs>`, in the order
+first used, and each place that shows it is a `<use class="node-tech-icon">` with its x, y,
+width and height, referenced by `xlink:href`, which older renderers need (the root declares
+the namespace). A symbol keeps the aspect ratio the same way the nested `<svg>` did, so the
+picture is the same.
+
+The symbol's id is `rdg-` and the FNV-1a hash of the drawing (what the icon's key and style
+resolve to), so it does not depend on the order of the nodes, one icon in two inks is two
+symbols, aliases of one drawing share one, and two files inlined in one page share an id only
+for the same drawing. Ids inside the drawing (gradients, clip paths, the one-ink filter) take
+the symbol's id as prefix. An icon used once is a symbol too: one rule, for a few bytes
+(custom_style, whose icons barely repeat, grows by 486).
+
+In an interactive file the hidden original of a raised item (section 300) also gets
+`.rdg-up use{opacity:0}`: shapes behind a `<use>` that set their own fill or stroke opacity
+(elixir, memcached, argocd, firebase, supabase) are out of reach of the rule that hides the
+rest, and `opacity` keeps the pointer events, so hovering still works. The rule is 36 bytes
+in every interactive file.
+
+The draw.io output does not change.
+
+Measured on the 100 drawings: plain SVG 3,124,017 to 2,469,947 bytes (20.9 % less; gzip 4.3 %
+less), interactive 4,666,477 to 4,021,679 (13.8 % less; gzip 3.0 % less). marketplace_platform
+150,126 to 83,437, ride_hailing_platform 159,847 to 94,435, adtech_realtime_bidding 120,827 to
+63,648. Rasterised at twice the size (rsvg-convert), no pixel differs in any of the 200 files,
+light theme; dark and the one-ink themes were compared on six icon-heavy drawings, also with
+no pixel different. Every .drawio is byte-identical.
+
+Tests: `an_icon_is_drawn_once_and_shown_by_reference`, `no_two_icon_drawings_share_an_id`,
+`a_symbols_inner_ids_take_its_id`.
+
+## 502. The arrows' layer is kept apart while arrows move (2026-12-25)
+
+The arrows cross the whole drawing, so at 60 pictures a second (section 500) a browser drew
+nodes, icons and text again under and over them each time. The page's own thread shows little of
+this; the work is in the browser's graphics process.
+
+While arrows move the root has the class `rdg-move`, and the arrows' layer, `.rdg-edges`, gets
+`will-change:opacity`. The browser then keeps that layer apart, and what lies under and over it
+as pictures that stay, and draws only the arrows again. With the arrows off, by the control or
+by reduced motion, the class is gone and the file is drawn as before.
+
+With something lit, the moving arrows are the raised copies, which are not named in the rule.
+A trace shows that only the layer of the copies is drawn again: the lit arrows with their own
+nodes, labels and badges, 4 to 9 texts where it was 76 to 153. The rest of the drawing stands.
+
+**Measured** in a headless Chromium, drawing 1,300 px wide, CPU as % of one core, page process
++ graphics process, median of five runs of 4 s: the script before section 500, section 500
+alone, and now. Another program was busy on the machine throughout, so a point is noise.
+
+| | before 500 | 500 | now |
+|---|---|---|---|
+| core banking, dashes | 2.5 + 3.0 | 4.0 + 5.7 | 4.7 + 3.2 |
+| core banking, streaks | 6.5 + 6.0 | 10.0 + 10.3 | 7.5 + 5.5 |
+| core banking, streaks, one node lit | 2.7 + 7.0 | 4.7 + 12.8 | 3.5 + 3.5 |
+| checkout sequence, dashes | 2.2 + 2.7 | 3.5 + 5.7 | 3.0 + 3.7 |
+| checkout sequence, streaks | 5.5 + 5.2 | 6.0 + 9.7 | 5.5 + 4.5 |
+| checkout sequence, streaks, one node lit | 2.5 + 5.2 | 6.5 + 11.2 | 2.7 + 3.0 |
+
+**What still differs in the picture.** What is kept apart is set on the screen's grid by itself,
+so a thin line or edge can be drawn a fraction of a pixel off while arrows move. Pixels that
+differ by more than 6 of 255 levels from the same frame without the rule, streaks stopped at
+one moment, drawing 1,300 px wide; the same page taken twice differs in none:
+
+| | every still layer kept | only the arrows' layer (now) |
+|---|---|---|
+| core banking | 2,699 | 2,404 |
+| checkout sequence | 24,012 | 1,463 |
+| data mesh | 10,285 | 9,744 |
+| ad bidding | 20,248 | 19,498 |
+
+**Why only this layer.** The first form kept every layer but the arrows' (groups, lifelines,
+nodes, labels and so on) with `will-change:transform`. It saved as much, but a sequence
+diagram's lifelines and activation bars went from crisp to soft while arrows moved. With
+the present form the pixels that differ at all are 38,000 to 74,000, where the first form had
+467,000 to 771,000. The first form also needed every new layer to be named. `will-change:transform` on the arrows' layer and the raised copies
+is worse than either: core banking's streaks took 11.6 + 9.3, against 8.1 + 6.0 for `opacity`
+on the same layers in the same run.
+
+**Memory.** The browser holds 5 to 20 layers of 6 to 11 million pixels together, the page's own
+2 million included, so roughly 25 to 45 MB while arrows move, and more on a sharper screen. The
+first form held 13.1 million for the checkout sequence, now 6.2, and 12.2 for core banking, now
+11.1; for the data mesh it held less, 6.0 against 7.4.
+
+Text smoothing on Windows, where a layer kept apart may lose the coloured kind, is untested.
+
+The rule and the class add 94 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_only_the_arrows_layer_is_kept_apart_while_arrows_move` (rdg-render-svg).
+
+## 503. Arrows stand still while the drawing is out of view (2026-12-25)
+
+A page with several drawings moved the arrows of all of them, seen or not: a browser skips
+drawing what is scrolled away, but still works out every moving stroke's style on each frame.
+
+The script now watches the drawing with an `IntersectionObserver`. When no part of it is in
+view the arrows are switched off as the control's `off` does it: no animations, no streak
+strokes, no layer kept apart (section 502). When any part is back the mode the reader chose runs
+again, from its start, and streaks fade in over 300 ms as when they are switched on. The
+control shows the chosen mode all along and is not redrawn; a mode chosen, the switch turned or
+reduced motion set in between counts when the drawing is back; what is pinned stays pinned.
+
+It works for a drawing inlined in a page, in an `<object>` and opened by itself, with the step
+control and with highlight and flow alone. A browser without `IntersectionObserver` moves the
+arrows all the time, as before. An SVG with `flow` alone has no script and is not watched.
+
+**Measured** in a headless Chromium with the drawing scrolled away, main thread work in ms a
+second, median of five runs, before and after:
+
+| | arrows moving, before | arrows moving, now | arrows off |
+|---|---|---|---|
+| core banking, dashes | 8.5 | 1.6 | 1.4 |
+| core banking, streaks | 107 | 1.7 | 1.4 |
+| checkout sequence, dashes | 9.7 | 1.4 | 1.3 |
+| checkout sequence, streaks | 53 | 1.7 | 1.3 |
+| core banking, highlight and flow alone | 7.8 | 1.5 | - |
+
+The drawing was inlined in the page; in an `<object>` the numbers now are 1.5 to 2.1. The
+streaks' "before" runs spread widely on a busy machine (20 to 148 for the checkout sequence).
+
+It adds 155 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_arrows_stand_still_out_of_view` (rdg-render-svg).
+
+## 504. The search router does the same search in less time (2026-12-25)
+
+A profile of the release build on the slowest bundled drawing (`ride_hailing_platform`, 6.2 s)
+put all of the time under `review::compute_reviewed_layout`, on one thread: `Router::step_cost`
+37 %, `Router::search` 28 %, hashing 15 % (the occupancy counters were hash maps keyed by a
+dense grid id, read several times per move), `simplify_routes` 6 %. Twenty-six of the 100
+bundled drawings took over 100 ms and the ten slowest 0.8 to 6.2 s.
+
+Six changes, none of which alters a route, a cost or a tie-break:
+
+- The counters of what routed edges occupy (`Occupancy`: passes, moves and bends per grid
+  point) are dense arrays indexed by the grid id.
+- Every tuning weight is read once per routing (`W_EXCURSION` was looked up in the
+  environment inside `step_cost`).
+- One visit table serves all searches of a routing; each search resets only the states the
+  last one reached, where every search allocated three tables of `nx * ny * 4`.
+- A move is priced in full only if its length and bend alone could still improve the state it
+  leads to. The other terms are never negative, so a move dropped there could not have won.
+- When a route is simplified, a leg is sampled only against the boxes its own extent meets.
+- The open list compares its keys (cost, depth, state) in one step, in the same total order,
+  so states leave it in the same order.
+
+The pruning and the key comparison rely on no weight being negative, which holds for every
+shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+Measured: every bundled drawing renders byte for byte as before (200 SVG and draw.io files and
+the 100 interactive SVGs, compared with renders of the previous release).
+All 100 to SVG, one after another, best of three runs each on a machine other work shared:
+27.4 s before, 12.9 s after. The ten slowest:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 6252 | 2557 |
+| fintech_core_banking | 3393 | 1858 |
+| video_conferencing_platform | 2551 | 1046 |
+| marketplace_platform | 2474 | 1047 |
+| multiplayer_game_backend | 1708 | 768 |
+| healthcare_records_platform | 1476 | 650 |
+| iot_fleet_platform | 1394 | 630 |
+| adtech_realtime_bidding | 957 | 496 |
+| lakehouse_pipeline | 925 | 440 |
+| observability_platform | 666 | 311 |
+
+Peak memory is as before (17.3 MB at most before, 17.5 MB after). What is left is the search
+itself (`Router::search` half of the time, `step_cost` a sixth) and that the dozen candidate
+routings of a drawing run one after another on one thread.
+
+Tests: `no_router_weight_is_negative` (rdg-render-core) pins what the pruning and the key
+comparison rely on. That no route changed is not a unit test: it is the byte comparison of all
+300 renders, and the crate's other tests pass unchanged.
+
+## 505. A streak's tail is three layers, not four (2026-12-25)
+
+A streak is a group of see-through strokes laid over each other (section 500), and each stroke
+is animated. What a browser does per frame grows with the number of animated strokes, so a
+streak now has three where it had four.
+
+The three are 64, 43 and 21 px long at strengths .30, .60 and .75, which add up to .30 at the
+tail's tip, .72 in the middle and .93 at the head. The four gave .30, .62, .82 and .93. So the
+tail is as long and the head as strong, but it fades in three steps of about 21 px and not in
+four of 16 px. Everything else is as in section 500: speed, colour, meeting at junctions, and
+how streaks behave when lit, stepped through, raised, out of view and under reduced motion.
+
+**Measured** in a headless Chromium at 60 Hz, core banking with steps (36 arrows), drawing
+1,300 px wide, mean of three runs of 4 s; task and style are main thread work in ms a second,
+CPU is % of one core. The rows with fewer layers are the four-layer file with layers hidden,
+so they show what the number of layers costs, not these lengths and strengths:
+
+| layers per streak | animations | task | style | page process CPU | graphics process CPU |
+|---|---|---|---|---|---|
+| 4 (before) | 144 | 62.4 | 20.3 | 9.3 | 7.7 |
+| 3 (now) | 108 | 49.5 | 15.6 | 7.7 | 6.6 |
+| 2 | 72 | 39.3 | 11.0 | 6.5 | 6.1 |
+| 1 | 36 | 25.6 | 6.0 | 4.5 | 4.8 |
+| the script before section 500, 30 updates a second | 0 | 46.2 | 11.8 | 7.4 | 6.6 |
+
+Three layers take 21 % off the main thread's work, close to what the script took for half as
+many updates. The build with these three, measured against the one before it in one run of
+four passes (two other builds were compiling, so the totals swing; style work is the steady
+figure): core banking style 20.1 to 15.1 ms a second and task 58.6 to 49.8, the checkout
+sequence (27 arrows) style 14.2 to 11.8. In stills of the four layers and these three side
+by side no difference shows at the size a drawing is read at; magnified four times the tail
+shows three tones where it showed four.
+
+**Considered and not taken.**
+- *Two layers* would save more (39.3 ms a second), but magnified the streak shows as two tones.
+  Decided by the user on 2026-12-25: the tail stays at three layers.
+- *Plain numbers in the keyframes* in place of `var(--t)` measured the same, 37.4 ms a second
+  against 36.0 with the variable, within noise (four layers, in a run of its own).
+- *`steps()` timing at 30 updates a second* cut 28 % (62.4 to 44.7 ms a second, four layers),
+  but that is the update rate arrows had before section 500.
+- *The still layers under a `foreignObject`.* Part of the cost does not depend on the streaks:
+  the browser's paint pass walks the whole drawing on every frame, 9.7 of 24.9 ms a second with
+  four dashed arrows marching. Moving the still layers under a `foreignObject` at run time gave
+  them a paint layer of their own and cut that to 4.4, but it changes the document's structure
+  under the highlight script and is untested outside Chromium.
+
+Only the table in the script (`chain`) changes, so only interactive files with steps differ;
+with every effect off all outputs are byte-identical.
+
+Test: `interactive_a_streak_is_three_layers_that_stack_to_a_strong_head` (rdg-render-svg).
+
+## 506. Colour logos carry their path data at two decimals (2026-12-25)
+
+Since section 501 the icon drawings are the largest part of an SVG: 36 % of the bytes of the
+100 bundled drawings and over half of the gzipped ones. Nearly all of that is the 134
+full-colour logos, whose path data the devicon files write to three decimals: 1/128,000 of
+the logo's width, on a logo drawn 28 to 40 px wide.
+
+The build script of `rdg-icons` now embeds a copy of each file with its path data at two
+decimals. The files in `assets/color` stay as they came, and adding a logo is still adding
+the file. SVG and draw.io both get the copy.
+
+**How.** Every position is rounded as an absolute position, and each command is written
+absolute or relative, whichever is shorter. The relative form starts from the rounded current
+point, so rounding never adds up along a path: no number is more than half a hundredth of a
+unit (1/25,600 of the width) from where it was. Commands keep their kind and number. A letter
+or space that is not needed is left out, except the spaces round an arc's flags, which some
+readers need. Path data that does not parse would stay as it is; no logo has any.
+
+**The picture.** No position moves by more than 0.005 of a unit, about 0.0015 px on a logo
+drawn 40 px wide, so what can change is how a rasteriser rounds the cover of a pixel on an
+edge. Three measures, each of the drawings before against after, light theme:
+- *rsvg-convert at twice the size*, all 100 plain drawings: 32 have pixels more than 5 of 255
+  levels apart, 479 pixels in all (of about a thousand million), at most 49 in one drawing,
+  none more than 15 levels apart, every one on an edge inside a logo and 332 of them in
+  python's. The interactive files give the same numbers. The old logos moved whole by 0.004
+  of a unit, their path data untouched, differ by as much (11 to 72 pixels a drawing, up to
+  13 levels, on three drawings).
+- *Chromium, software rasteriser*, four logo-heavy drawings 1,300 px wide: 0, 3, 6 and 11
+  pixels more than 5 levels apart, every one inside an icon's box, the largest 41 levels on
+  one pixel.
+- *Chromium, GPU rasteriser* (what a screen shows), eight drawings: 0 to 74 pixels more than
+  5 levels apart per drawing, up to 64 levels, and most of them not in a logo at all (109 of
+  143 on the four drawings counted): runs of 9 to 13 pixels along the straight edges of node
+  tiles that carry a logo, drawn by a `<rect>` that did not change. A quarter of full cover is
+  one sample of four, which fits a rasteriser that antialiases a pass with four samples a
+  pixel or analytically depending on the paths in it; that reading is not proven, but the same
+  file rendered twice gives no difference and the software rasteriser shows none of these
+  runs, so it is the GPU path's choice and not the logos' shapes. An edge row a quarter step
+  lighter or darker does not show at reading size (magnified crop kept with the measurements).
+
+**Measured** over the 100 bundled drawings, bytes:
+
+| | before | now | |
+|---|---|---|---|
+| plain SVG | 2,478,617 | 2,402,593 | -3.1 % |
+| plain SVG, gzip -9 | 648,597 | 601,752 | -7.2 % |
+| interactive SVG | 4,068,644 | 3,992,620 | -1.9 % |
+| interactive SVG, gzip -9 | 1,085,922 | 1,038,276 | -4.4 % |
+| .drawio | 5,671,816 | 5,506,788 | -2.9 % |
+| .drawio, gzip -9 | 896,795 | 825,679 | -7.9 % |
+| the 134 logos | 406,295 | 356,552 | -12.2 % |
+| the `rdg` binary | 5,679,248 | 5,629,712 | -0.9 % |
+
+The 37 drawings with a colour logo change, in their symbols and the symbols' ids only (an id
+is a hash of the drawing); the other 63 are byte-identical in all three outputs. The build
+script takes 0.08 s.
+
+**Left alone.**
+- One decimal would save 26 % of the logos' bytes (37 % gzipped), but it moves edges by up to
+  0.05 of a unit, ten times as far: in a prototype 112 of the 134 logos then showed differing
+  pixels when drawn 512 px wide, against 53 at two decimals.
+- Keeping coordinates that sit on an eighth of a unit at three decimals (in case logo edges
+  drawn on a grid caused the differences) cost 0.2 % and changed no pixel count: not the cause.
+- The single-colour glyphs are drawn in 24 units, not 128, where a hundredth is five times as
+  much, and they are only 27 KB of the bundled output.
+- Icons a user registers are embedded as given: their viewBox may be one unit wide.
+- Attributes other than `d` (transforms, gradients, circles) are not touched.
+
+Tests: `a_chain_of_small_relative_steps_does_not_drift`,
+`path_data_is_read_and_written_compactly`, `only_path_data_that_parses_changes`,
+`every_embedded_logo_is_its_file_with_path_data_at_two_decimals` (rdg-icons).
+
+## 507. The review tries its drawings side by side, and each takes half the work (2026-12-25)
+
+Every bundled drawing renders byte for byte as before each of the eight changes below: 200 SVG
+and draw.io files and the 100 interactive SVGs, three times on threads and once with
+`RDG_THREADS=1`. "Serial CPU" is user plus system time of the ten slowest bundled drawings with
+`RDG_THREADS=1`, best of three, all from one run on a machine other work shared; the total was
+11.20 s before. The count of instructions, which that load does not disturb, fell from 136.7 to
+81.1 thousand million.
+
+**The candidates run at the same time**. The review lays out and routes several
+whole drawings (tight and wide titles, each layout bet, the grids two px either way) and keeps
+the one that judges best. They share nothing, so they now run on scoped threads of the standard
+library, at most as many as the machine has cores, nested tries included. The results are put
+back in listed order before they are judged, so the choice, ties included, is the serial one.
+`RDG_THREADS=<n>` sets the number, 1 is serial, and any `RDG_DEBUG_*` topic makes it serial so
+the trace keeps its order. The ten slowest: 13.53 s of waiting before, 3.95 s after; peak
+memory 22 MB before, 47 MB after. Two tests hold the order and the thread limit, a third
+compares a review on eight threads with a serial one.
+
+**The open list is a heap only where it is read**. Most states a search opens cost
+more than the route it ends with, so only the lowest band of cost (8 px wide) is a heap and the
+bands above are plain lists until their turn. A later band holds only larger costs, and no two
+entries are equal (a state is opened again only at a lower cost), so the order of the pops is
+one heap's exactly; a test compares the two. Serial CPU 11.29 to 10.00 s.
+
+**Crowding and near bends are counted as routes are laid**. Pricing a move looked
+round it for arrows within a lane and bends close by, and mostly found none. The counts are now
+kept when a route is added or taken away, as whole numbers; where there is something, the same
+terms are added in the same order. Serial CPU 10.00 to 9.20 s.
+
+**The fallback planner runs only when needed**. The face-first heuristic planned
+every edge of every candidate, and the search's routes then replaced those plans. It now runs
+only when an edge between two placed nodes has no searched route, or `RDG_LEGACY_ROUTER` asks
+for it. Serial CPU 9.20 to 8.10 s.
+
+**What a grid point holds lies together**. A move read a dozen arrays at the same two
+or three places; the grid's facts and the routes' counts are one record per point each. The
+values are the same. Serial CPU 8.10 to 7.61 s.
+
+**A label seat that has lost is not priced to the end**. No term of a seat's cost is
+negative, so once the sum reaches the best seat's cost the rest cannot change the choice. A
+segment wholly to one side of the box has no length in it, which its ends alone tell. Serial
+CPU 7.61 to 6.80 s.
+
+**The grid's rows look only at nearby boxes**. Every point was tested against every
+node, group and title. Each row first keeps the boxes its height comes near, a pixel more than
+the tests reach, and its points run the same tests on those. Serial CPU 6.80 to 6.07 s.
+
+**A target's pins are looked for only where a search can end**. The estimated
+distance left is zero exactly at a pin, so only a state whose estimate equals its cost is
+compared with the pins. Serial CPU 6.07 to 5.83 s.
+
+Stopping a seat's sum and the search's own pruning rely on no weight being negative, which holds
+for every shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+All 100 bundled drawings to SVG, one after another, best of three rounds (load 25 to 35): 17.0 s
+before, 9.7 s with `RDG_THREADS=1`, 4.5 s on threads. The ten slowest, waiting time, the two
+columns of one run:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 4030 | 740 |
+| fintech_core_banking | 2300 | 270 |
+| video_conferencing_platform | 1550 | 220 |
+| marketplace_platform | 1500 | 210 |
+| multiplayer_game_backend | 1060 | 140 |
+| healthcare_records_platform | 790 | 190 |
+| iot_fleet_platform | 750 | 120 |
+| adtech_realtime_bidding | 640 | 160 |
+| lakehouse_pipeline | 550 | 100 |
+| observability_platform | 360 | 80 |
+
+Peak memory over the ten: 22 MB before; 28 MB serial and 70 MB on threads after.
+
+A second run of the same measure on the merged branch, made apart from the first (best of
+three, load 31 falling to 15): all 100 drawings 14.9 s before, 9.6 s with `RDG_THREADS=1`,
+4.2 s on threads; CPU time 13.1, 7.9 and 9.1 s, so threads cost about a seventh more work than
+the serial run for less than half its waiting. ride_hailing_platform 4.19 s to 0.64 s.
+
+**Left alone.** A band 2 or 32 px wide for the open list (no better than 8), replacing the
+heap's top in place of a pop and a push (1 %), a mask of open directions per grid point
+(0.8 %), and the titles judge reusing the settled drawing's finish (0.9 % of the profile).
+Of the review's candidates, "stacked siblings" won none of the 6 runs that tried it over the
+bundled drawings, and the grid 2 px up won 8 of 104 settlings against 38 for 2 px down.
+Both stay: 4 bundled drawings ship on the upper grid, and that no bundled drawing is better
+with its siblings stacked does not say that none is. Dropping a candidate changes drawings,
+which is not this section's business.

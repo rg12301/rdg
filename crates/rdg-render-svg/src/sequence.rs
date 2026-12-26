@@ -14,7 +14,7 @@ use rdg_layout::{DesignTokens, LayoutResult, MESSAGE_LABEL_PAD, SequenceLayoutIn
 use rdg_render_core::look::{LegendItem, group_look, legend_category, legend_style, node_look};
 use rdg_render_core::theme::{Theme, tint_over};
 
-use crate::{Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, fit_dash, hollow_len, interactive, node_tip, open, path, text_el, tooltip};
+use crate::{Icons, Markers, W, close, dash_attr, draw_legend, draw_node, edge_attrs, edge_words, el, f1, fit_dash, hollow_len, interactive, node_tip, open, path, text_el, tooltip};
 
 pub fn render_sequence_svg(
     compiled: &CompiledGraph,
@@ -96,6 +96,7 @@ pub fn render_sequence_svg(
     if let Some(id) = &root {
         interactive::write_effects(&mut w, id, theme, &bg, fx.highlight, fx.flow, steps.then_some((24.0, 12.0)))?;
     }
+    let (mut icons, defs_end) = (Icons::default(), w.get_ref().position());
     close(&mut w, "defs")?;
     el(&mut w, "rect", &[("width", "100%".into()), ("height", "100%".into()), ("fill", bg.clone())])?;
 
@@ -376,14 +377,13 @@ pub fn render_sequence_svg(
 
     // Participants, on top: the box (or figure) is the part that takes focus.
     let shadow_attr = || theme.node.shadow.then(|| ("filter", "url(#card-shadow)".to_string()));
-    // The heads at the top, then the ones repeated at the lifelines' feet (their icon ids
-    // numbered past the top row's, so no id is used twice). A foot head is a part of its
-    // participant like its lifeline: the same `data-id`, lit with the top head, but only
-    // the top head takes focus and carries the participant's element id.
+    // The heads at the top, then the ones repeated at the lifelines' feet. A foot head is a
+    // part of its participant like its lifeline: the same `data-id`, lit with the top head,
+    // but only the top head takes focus and carries the participant's element id.
     layer(&mut w, "rdg-nodes")?;
-    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, idx.index(), true)));
-    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, compiled.graph.node_count() + idx.index(), false));
-    for (idx, nl, n, top) in heads.chain(feet) {
+    let heads = compiled.graph.node_indices().filter_map(|idx| layout.positions.get(&idx).map(|nl| (idx, nl, true)));
+    let feet = seq.foot.iter().map(|(idx, nl)| (*idx, nl, false));
+    for (idx, nl, top) in heads.chain(feet) {
         let nd = &compiled.graph[idx];
         let look = node_look(theme, nd).on_fill(theme, nd, tokens, fills.at((nl.x + nl.width / 2.0, nl.y + nl.height / 2.0)));
         if let Some(id) = root.as_deref().filter(|_| on) {
@@ -402,7 +402,7 @@ pub fn render_sequence_svg(
         if look.shape == "actor" {
             draw_actor(&mut w, theme, tokens, nd, nl.x + nl.width / 2.0, nl.y, &look.stroke, &look.title_color)?;
         } else {
-            draw_node(&mut w, theme, tokens, nd, nl, &look, n, &shadow_attr)?;
+            draw_node(&mut w, theme, tokens, nd, nl, &look, &mut icons, &shadow_attr)?;
         }
         if on {
             close(&mut w, "g")?;
@@ -412,7 +412,7 @@ pub fn render_sequence_svg(
 
     if let Some(l) = &frame.legend {
         layer(&mut w, "rdg-legend")?;
-        draw_legend(&mut w, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, legend_keys)?;
+        draw_legend(&mut w, &mut icons, theme, tokens, &l.items, l.x, l.y, l.max_w, l.w, l.align, legend_keys)?;
         end_layer(&mut w)?;
     }
     if let Some((x0, x1, y)) = frame.rule {
@@ -420,7 +420,7 @@ pub fn render_sequence_svg(
     }
 
     close(&mut w, "svg")?;
-    String::from_utf8(buf).map_err(|e| anyhow::anyhow!("invalid UTF-8 in svg output: {e}"))
+    icons.finish(buf, defs_end)
 }
 
 /// A stick figure in `ink`, its caption (title bold, details muted) underneath.

@@ -9,6 +9,8 @@
 
 use rdg_layout::switches::{self, Topic};
 use std::collections::HashMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
 use anyhow::Result;
 use petgraph::stable_graph::{EdgeIndex, NodeIndex};
@@ -1408,6 +1410,68 @@ pub fn spacing_metrics(
     m
 }
 
+/// A spawned candidate's stack: a main thread's, since layout and routing recurse
+/// (a spawned thread gets 2 MB by default).
+const CANDIDATE_STACK: usize = 8 << 20;
+
+/// The threads one review may use, shared by its nested levels (titles, variants, grids)
+/// so that they never add up to more than the limit.
+struct Threads {
+    serial: bool,
+    /// Threads that may still be started beside the ones running.
+    spare: AtomicUsize,
+}
+
+impl Threads {
+    fn new(limit: usize) -> Self {
+        Threads { serial: limit <= 1, spare: AtomicUsize::new(limit.saturating_sub(1)) }
+    }
+
+    fn take(&self) -> bool {
+        self.spare.fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1)).is_ok()
+    }
+
+    /// `work` on every item, the results in the items' order: at once on the calling
+    /// thread and as many more as are spare, or, when serial, each as it is asked for (a
+    /// debug trace then reads candidate by candidate, and an error stops the rest).
+    fn map<'a, T: Send + 'a, R: Send + 'a>(&self, items: Vec<T>, work: impl Fn(T) -> R + Sync + 'a) -> Box<dyn Iterator<Item = R> + 'a> {
+        if self.serial {
+            return Box::new(items.into_iter().map(work));
+        }
+        let count = items.len();
+        let queue = Mutex::new(items.into_iter().enumerate());
+        let done = Mutex::new(Vec::with_capacity(count));
+        let drain = || {
+            loop {
+                let next = queue.lock().expect("no panic while the queue is held").next();
+                let Some((k, item)) = next else { return };
+                let result = work(item);
+                done.lock().expect("no panic while the results are held").push((k, result));
+            }
+        };
+        std::thread::scope(|scope| {
+            for _ in 1..count {
+                if !self.take() {
+                    break;
+                }
+                let helper = std::thread::Builder::new().stack_size(CANDIDATE_STACK).spawn_scoped(scope, || {
+                    drain();
+                    self.spare.fetch_add(1, SeqCst);
+                });
+                // The system has no thread to give: this thread does the work alone.
+                if helper.is_err() {
+                    self.spare.fetch_add(1, SeqCst);
+                    break;
+                }
+            }
+            drain();
+        });
+        let mut done = done.into_inner().expect("no panic while the results are held");
+        done.sort_unstable_by_key(|&(k, _)| k);
+        Box::new(done.into_iter().map(|(_, result)| result))
+    }
+}
+
 /// One layout attempt's outcome, for the stderr diagnostic the CLI prints.
 #[derive(Debug, Clone)]
 pub struct PassReport {
@@ -1462,6 +1526,13 @@ pub fn compute_reviewed_layout(
     max_passes: u32,
     decision: &AlgorithmDecision,
 ) -> Result<ReviewedLayout> {
+    review_on(compiled, base_config, max_passes, decision, &Threads::new(switches::threads()))
+}
+
+/// [`compute_reviewed_layout`] on a given number of threads. The candidates are whole
+/// drawings that share nothing and are judged in listed order once they are in, so the
+/// result does not depend on that number.
+fn review_on(compiled: &CompiledGraph, base_config: &LayoutConfig, max_passes: u32, decision: &AlgorithmDecision, threads: &Threads) -> Result<ReviewedLayout> {
     // Tight group titles are a bet settled on the drawing the reader sees: the same run
     // with wide titles, each compacted and finished, and the one that reads better wins
     // (its plan score, the anomalies left, a charge per px of room under titles and one
@@ -1469,14 +1540,17 @@ pub fn compute_reviewed_layout(
     // Judged before compaction, the bet chose drawings that compaction then made worse.
     // Arrows are lined up (docs section 69) on the winner alone: the pass moves
     // nodes a few px, and a variant that happened to admit more such moves won bets.
-    let routed = |config: &LayoutConfig| compute_reviewed_layout_with(compiled, config, max_passes, decision);
-    let tight = routed(base_config)?;
     let forced = switches::forced_titles();
     let try_wide = base_config.tight_titles && !compiled.groups.is_empty() && compiled.diagram_type != "sequence" && forced.as_deref() != Some("tight");
-    if !try_wide {
-        return Ok(finish(compiled, tight, decision, true));
+    let mut configs = vec![base_config.clone()];
+    if try_wide {
+        configs.push(LayoutConfig { tight_titles: false, ..base_config.clone() });
     }
-    let wide = routed(&LayoutConfig { tight_titles: false, ..base_config.clone() })?;
+    let mut routed = threads.map(configs, |config| compute_reviewed_layout_with(compiled, &config, max_passes, decision, threads));
+    let tight = routed.next().expect("the tight titles are always tried")?;
+    let Some(wide) = routed.next().transpose()? else {
+        return Ok(finish(compiled, tight, decision, true));
+    };
     let judge = |r: &Routed| {
         let f = finish(compiled, r.clone(), decision, false);
         let room: f64 = f.layout.group_title_shift.values().sum();
@@ -1486,7 +1560,8 @@ pub fn compute_reviewed_layout(
         let off_line: usize = ann.labels.values().map(|s| if s.leader { 2 } else { usize::from(!s.on_line) }).sum();
         badness(compiled, &f.layout, &f.edge_plans, &base_config.tokens) + W_TITLE_ROOM * room + W_LABEL_OFF_LINE * off_line as f64
     };
-    let (bt, bw) = (judge(&tight), judge(&wide));
+    let scores: Vec<f64> = threads.map(vec![&tight, &wide], judge).collect();
+    let (bt, bw) = (scores[0], scores[1]);
     if switches::debug(Topic::Groups) {
         eprintln!("titles: tight {bt:.0} against wide {bw:.0}");
     }
@@ -1605,6 +1680,7 @@ fn compute_reviewed_layout_with(
     base_config: &LayoutConfig,
     max_passes: u32,
     decision: &AlgorithmDecision,
+    threads: &Threads,
 ) -> Result<Routed> {
     let mut config = base_config.clone();
     if switches::forced_side_columns().as_deref() == Some("off") {
@@ -1649,17 +1725,23 @@ fn compute_reviewed_layout_with(
     let debug = switches::debug(Topic::Side) || switches::debug(Topic::Corridors);
     // A variant joins the candidates unless its first drawing is one already listed
     // (a bet that changed nothing): it would settle and finish the same way.
-    let add = |cands: &mut Vec<Candidate>, seen: &mut Vec<(LayoutResult, f64)>, name: String, cfg: LayoutConfig| -> Result<()> {
-        let (l, p) = lay(compiled, &cfg, decision)?;
-        let raw = badness(compiled, &l, &p, &cfg.tokens);
-        if seen.iter().any(|(d, r)| same_drawing(d, *r, &l, raw)) {
-            if debug {
-                eprintln!("layout {name}: the drawing of an earlier variant");
+    let add = |cands: &mut Vec<Candidate>, seen: &mut Vec<(LayoutResult, f64)>, tries: Vec<(String, LayoutConfig)>| -> Result<()> {
+        let laid = threads.map(tries, |(name, cfg)| -> Result<Candidate> {
+            let (l, p) = lay(compiled, &cfg, decision)?;
+            let raw = badness(compiled, &l, &p, &cfg.tokens);
+            Ok((name, cfg, l, p, raw))
+        });
+        for candidate in laid {
+            let (name, cfg, l, p, raw) = candidate?;
+            if seen.iter().any(|(d, r)| same_drawing(d, *r, &l, raw)) {
+                if debug {
+                    eprintln!("layout {name}: the drawing of an earlier variant");
+                }
+                continue;
             }
-            return Ok(());
+            seen.push((l.clone(), raw));
+            cands.push((name, cfg, l, p, raw));
         }
-        seen.push((l.clone(), raw));
-        cands.push((name, cfg, l, p, raw));
         Ok(())
     };
     // The best candidate by its raw badness settled and finished, and the second when
@@ -1671,21 +1753,25 @@ fn compute_reviewed_layout_with(
         let best_raw = cands[order[0]].4;
         order.truncate(FINISHED_VARIANTS);
         order.retain(|&i| cands[i].4 <= best_raw * FINISH_WITHIN);
-        for (i, (name, cfg, l, p, raw)) in cands.into_iter().enumerate() {
+        let finished = threads.map(cands.into_iter().enumerate().collect(), |(i, (name, cfg, l, p, raw)): (usize, Candidate)| -> Result<Option<(f64, Routed, String)>> {
             if !order.contains(&i) {
                 if debug {
                     eprintln!("layout {name}: not finished (raw {raw:.0})");
                 }
-                continue;
+                return Ok(None);
             }
-            let routed = compacted(compiled, settled(compiled, cfg, (l, p), max_passes, decision)?, decision);
+            let routed = compacted(compiled, settled(compiled, cfg, (l, p), max_passes, decision, threads)?, decision);
             let f = finish(compiled, routed.clone(), decision, false);
             let s = badness(compiled, &f.layout, &f.edge_plans, &routed.config.tokens);
             if debug {
                 eprintln!("layout {name}: {s:.0} finished (raw {raw:.0})");
             }
-            if pick.as_ref().is_none_or(|b| s < b.0) {
-                pick = Some((s, routed, name));
+            Ok(Some((s, routed, name)))
+        });
+        for candidate in finished {
+            let Some(c) = candidate? else { continue };
+            if pick.as_ref().is_none_or(|b| c.0 < b.0) {
+                pick = Some(c);
             }
         }
         Ok(pick.expect("a candidate list is never empty"))
@@ -1693,11 +1779,12 @@ fn compute_reviewed_layout_with(
     let raw = badness(compiled, &layout, &edge_plans, &config.tokens);
     let mut seen = vec![(layout.clone(), raw)];
     let mut cands = vec![("as laid out".to_string(), config.clone(), layout, edge_plans, raw)];
-    for (off, name, _) in variants.into_iter().filter(|v| v.2) {
-        let mut cfg = config.clone();
+    let without = |off: fn(&mut LayoutConfig), from: &LayoutConfig| {
+        let mut cfg = from.clone();
         off(&mut cfg);
-        add(&mut cands, &mut seen, name.to_string(), cfg)?;
-    }
+        cfg
+    };
+    add(&mut cands, &mut seen, variants.into_iter().filter(|v| v.2).map(|(off, name, _)| (name.to_string(), without(off, &config))).collect())?;
     let pick = settle_best(cands, None)?;
     // Stacking the siblings changes the tiers the other bets are made on: when it
     // wins, the others are tried again on top of it.
@@ -1706,11 +1793,8 @@ fn compute_reviewed_layout_with(
     }
     let base = pick.1.config.clone();
     let mut cands = Vec::new();
-    for (off, name, _) in variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings") {
-        let mut cfg = base.clone();
-        off(&mut cfg);
-        add(&mut cands, &mut seen, format!("stacked siblings + {name}"), cfg)?;
-    }
+    let others = variants.into_iter().filter(|v| v.2 && v.1 != "stacked siblings");
+    add(&mut cands, &mut seen, others.map(|(off, name, _)| (format!("stacked siblings + {name}"), without(off, &base))).collect())?;
     if cands.is_empty() {
         return Ok(pick.1);
     }
@@ -1740,6 +1824,7 @@ fn settled(
     first: (LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>),
     max_passes: u32,
     decision: &AlgorithmDecision,
+    threads: &Threads,
 ) -> Result<Routed> {
     let mut passes = Vec::new();
     let mut best: Option<(LayoutResult, HashMap<EdgeIndex, EdgeRoutingPlan>, usize)> = None;
@@ -1756,11 +1841,13 @@ fn settled(
             edge_plans
         } else {
             let mut best = (badness(compiled, &layout, &edge_plans, &config.tokens), edge_plans);
-            for offset in [-2.0, 2.0] {
+            let regridded = threads.map(vec![-2.0, 2.0], |offset| {
                 let plans = plan_all_edge_routes(compiled, &layout, decision.routing.algorithm, &config.tokens, offset);
-                let s = badness(compiled, &layout, &plans, &config.tokens);
-                if s < best.0 {
-                    best = (s, plans);
+                (badness(compiled, &layout, &plans, &config.tokens), plans)
+            });
+            for grid in regridded {
+                if grid.0 < best.0 {
+                    best = grid;
                 }
             }
             best.1
@@ -1908,6 +1995,59 @@ mod tests {
     fn dispatch_for(compiled: &CompiledGraph) -> AlgorithmDecision {
         let tokens = DesignTokens::default();
         rdg_dispatch::dispatch(&rdg_dispatch::analyze(compiled, &tokens), &tokens)
+    }
+
+    #[test]
+    fn candidates_come_back_in_their_order_whichever_ends_first() {
+        // The first item ends only once the last has: results in finishing order would
+        // put it last.
+        let last_done = std::sync::Barrier::new(2);
+        let out: Vec<usize> = Threads::new(2)
+            .map(vec![0, 1, 2], |k| {
+                if k != 1 {
+                    last_done.wait();
+                }
+                k * 10
+            })
+            .collect();
+        assert_eq!(out, [0, 10, 20]);
+    }
+
+    #[test]
+    fn nested_candidates_never_run_on_more_threads_than_the_limit() {
+        let threads = Threads::new(3);
+        let (running, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let sums: Vec<usize> = threads
+            .map((0..4).collect(), |a: usize| {
+                threads
+                    .map((0..4).collect(), |b: usize| {
+                        most.fetch_max(running.fetch_add(1, SeqCst) + 1, SeqCst);
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                        running.fetch_sub(1, SeqCst);
+                        a * b
+                    })
+                    .sum()
+            })
+            .collect();
+        assert_eq!(sums, [0, 6, 12, 18]);
+        assert!((2..=3).contains(&most.load(SeqCst)), "{most:?} at once");
+    }
+
+    #[test]
+    fn a_review_on_threads_settles_on_the_serial_drawing() {
+        let yaml = include_str!("../../../examples/kubernetes_cluster/kubernetes_cluster.yaml");
+        let compiled = build_graph(&DiagramPayload::from_yaml(yaml).unwrap()).unwrap();
+        let config = LayoutConfig::default();
+        let review = |limit| {
+            let r = review_on(&compiled, &config, config.tokens.max_review_passes, &dispatch_for(&compiled), &Threads::new(limit)).unwrap();
+            let mut boxes: Vec<String> = r.layout.positions.iter().map(|(n, b)| format!("{} {b:?}", compiled.graph[*n].id)).collect();
+            boxes.sort();
+            let routes: Vec<String> = compiled.edge_order.iter().map(|e| format!("{:?}", r.edge_plans.get(e))).collect();
+            (boxes, routes, format!("{:?}", r.passes))
+        };
+        let serial = review(1);
+        assert!(!serial.1.is_empty());
+        assert_eq!(review(8), serial);
     }
 
     fn payload_two_nodes() -> DiagramPayload {

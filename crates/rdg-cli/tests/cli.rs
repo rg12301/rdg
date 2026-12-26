@@ -965,7 +965,7 @@ fn test_a_group_grows_to_let_a_straight_arrow_meet_a_face_middle() {
     let _ = std::fs::remove_file(&out_path);
     // The registry is drawn as its bare icon, the last icon before its name.
     let head = &svg[..svg.find(">Container registry<").expect("the registry's name")];
-    let icon = head.rsplit("<svg class=\"node-tech-icon\"").next().unwrap();
+    let icon = head.rsplit("<use class=\"node-tech-icon\"").next().unwrap();
     let num = |key: &str| -> f64 { icon.split(&format!(" {key}=\"")).nth(1).and_then(|s| s.split('"').next()).and_then(|v| v.parse().ok()).expect("a number") };
     let (x0, top, w) = (num("x"), num("y"), num("width"));
     // The publish arrow ends just above the icon.
@@ -1141,16 +1141,17 @@ fn test_a_bent_arrow_drops_a_step_between_legs_that_run_on() {
 #[test]
 fn test_a_label_keeps_the_air_the_lineup_holds_labels_to() {
     let svg = render_example("youtube_architecture");
-    // A logo is the last placed svg drawn before its caption (its glyph may hold more).
+    // A logo is the last icon placed before its caption.
     let head = &svg[..svg.find("<tspan>Search Index<").expect("the logo's caption")];
     let (x, y, w) = head
-        .rsplit("<svg ")
+        .rsplit("<use class=\"node-tech-icon\"")
         .map(|t| format!(" {}", t.split('>').next().unwrap()))
         .find_map(|tag| Some((attr(&tag, "x")?, attr(&tag, "y")?, attr(&tag, "width")?)))
         .expect("Search Index's logo");
     // The one arrow into it, from Recommendation Service, ends on its top: on the ink, which may
-    // lie anywhere down to the logo's middle (docs section 419).
-    let path = svg
+    // lie anywhere down to the logo's middle (docs section 419). The icons' own paths are in the
+    // defs, before the canvas.
+    let path = svg[svg.rfind("</defs>").unwrap()..]
         .split("<path d=\"")
         .skip(1)
         .map(|p| p.split('"').next().unwrap())
@@ -1269,7 +1270,7 @@ fn test_a_label_keeps_off_a_caption() {
         // line centred on its x with its baseline 0.75 down its line height.
         let mut captions = Vec::new();
         for icon in svg.split("class=\"node-tech-icon\"").skip(1) {
-            let Some((_, mut rest)) = icon.split_once("</svg>") else { continue };
+            let Some((_, mut rest)) = icon.split_once("/>") else { continue };
             let mut b = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
             while let Some(line) = rest.trim_start().strip_prefix("<text") {
                 let (tag, body) = line.split_once('>').unwrap();
@@ -2941,10 +2942,10 @@ fn test_an_unlabelled_marker_prints_no_caption() {
     assert!(svg.contains(">Idle<") && drawio.contains("&gt;Idle&lt;"), "states keep their names");
 }
 
-/// The opening of an icon's first path, which `render_icon_svg` copies into the SVG
-/// whatever the position or id prefix.
+/// The opening of an icon's first path, which the SVG holds as it is in the icon's
+/// document.
 fn icon_mark(key: &str) -> String {
-    let svg = rdg_icons::render_icon_svg(key, rdg_icons::IconStyle::Color, 0.0, 0.0, 10.0, "").expect("icon exists");
+    let svg = rdg_icons::icon_document(key, rdg_icons::IconStyle::Color).expect("icon exists");
     let d = svg.split(" d=\"").nth(1).expect("icon has a path");
     d.chars().take(40).collect()
 }
