@@ -3186,6 +3186,22 @@ fn test_the_json_report_names_the_kind_and_the_key_to_fix() {
     // A diagram under one: drawn, with a warning.
     let (code, out, _) = json("diagram_type: flowchartt\nnodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}]\n");
     assert!(code == 0 && out.contains("\"warnings\":[{\"path\":\"diagram_type\",\"message\":\"unknown diagram_type `flowchartt`: read as architecture\",\"hint\":\"did you mean `flowchart`?\"}]"), "{out}");
+    // The hint gives the kind's own name, whichever alias the word came nearest to.
+    for (word, hint) in [
+        ("flowchat", "did you mean `flowchart`?"),
+        ("flw", "did you mean `flowchart`?"),
+        ("architecure", "did you mean `architecture`?"),
+        ("arcch", "did you mean `architecture`?"),
+        ("sequnce", "did you mean `sequence`?"),
+        ("er_diagram", "did you mean `erd`?"),
+        ("databse", "did you mean `erd` (also written `database`)?"),
+        ("proces", "did you mean `flowchart` (also written `process`)?"),
+        ("state_machin", "did you mean `state`?"),
+        ("colum", "did you mean `column`?"),
+    ] {
+        let (_, out, _) = json(&format!("diagram_type: {word}\nnodes: [{{id: a}}, {{id: b}}]\nedges: [{{from: a, to: b}}]\n"));
+        assert!(out.contains(&format!("\"message\":\"unknown diagram_type `{word}`: read as architecture\",\"hint\":\"{hint}\"")), "{word}: {out}");
+    }
     // A chart's own keys.
     let (code, out, _) = json("diagram_type: bar\ncategories: [a]\nseries: [{name: s, values: [1]}]\nstacked: true\n");
     assert!(code == 1 && out.contains("\"message\":\"unknown field `stacked` (line 4 column 1)\",\"hint\":\"did you mean `stack`?\""), "{out}");

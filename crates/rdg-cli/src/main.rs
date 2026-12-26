@@ -251,8 +251,14 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     // as the error when the YAML then fails to parse (a chart under a misspelt kind is
     // read as a diagram and fails on its first chart key), else as a warning.
     let unknown_kind = stated_kind(&yaml).filter(|k| !k.is_empty() && k != "auto" && rdg_schema::graph_kind(k).is_none());
+    // The hint gives a graph kind's own name, not the alias the word came nearest to
+    // (`flowchat` is one letter from `flow`), and names the alias when it is another word.
     let kind_hint = |k: &str| match nearest_kind(k) {
-        Some(near) => format!("did you mean `{near}`?"),
+        Some(near) => match rdg_schema::graph_kind(near).map(|kind| if kind == "er" { "erd" } else { kind }) {
+            Some(kind) if !kind.starts_with(near) && !near.starts_with(kind) => format!("did you mean `{kind}` (also written `{near}`)?"),
+            Some(kind) => format!("did you mean `{kind}`?"),
+            None => format!("did you mean `{near}`?"),
+        },
         None => "kinds: architecture, flowchart, sequence, class, erd, state, and the charts (bar, line, pie, gantt, …): `rdg --help`".into(),
     };
     let payload = match DiagramPayload::from_yaml(&yaml) {
