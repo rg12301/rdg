@@ -1,0 +1,7 @@
+diagram_type: orgchart
+title: Platform engineering
+people:                                 # flat, as HR exports it; exactly one has no parent
+  - {id: vp, label: VP Engineering, detail: Priya Raman}
+  - {id: sre, label: SRE Manager, detail: Jonas Berg, parent: vp}
+  - {label: SRE, detail: Ana Ruiz, parent: sre}
+  - {label: Security Lead, detail: Mei Tan, parent: vp}

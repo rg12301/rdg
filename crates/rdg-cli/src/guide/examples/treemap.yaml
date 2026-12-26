@@ -1,0 +1,11 @@
+diagram_type: treemap
+title: Monthly cloud spend by service
+units: $K                               # written after every value
+depth: 2                                # levels drawn (default: all, at most 3)
+items:                                  # top level: at most 8, a colour each
+  - label: Compute
+    children:                           # a parent's value is its children's sum
+      - {label: EC2, value: 182}
+      - {label: Lambda, value: 21}
+  - {label: Storage, children: [{label: S3, value: 47}, {label: EBS, value: 27}]}
+  - {label: Network, value: 41}         # a leaf needs a value

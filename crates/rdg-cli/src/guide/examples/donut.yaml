@@ -1,0 +1,8 @@
+diagram_type: donut                     # or pie (no hole, no center)
+title: Cloud spend, November
+data: {Compute: 48200, Storage: 21400, Network: 12100, Support: 5800}   # label: value
+center: "$87.5K"                        # default: the total; "" for none
+center_label: per month                 # small text under it
+sort: desc                              # desc (largest first) | none (author order)
+other: 5                                # keep the 5 largest, fold the rest into Other
+labels: auto                            # false: a legend instead of slice labels

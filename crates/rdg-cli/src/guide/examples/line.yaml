@@ -1,0 +1,9 @@
+diagram_type: line
+title: Checkout API latency
+categories: [2026-01-05, 2026-01-12, 2026-01-19]   # ISO dates, numbers or labels
+series:                                 # at most 8
+  - {name: p50, values: [118, null, 131]}           # null leaves a gap
+  - {name: p99, values: [455, 480, 690]}
+markers: auto                           # auto (<= 12 points a series) | true | false
+x: {title: Week}
+y: {title: Latency (ms), min: 0, max: 900, format: auto}

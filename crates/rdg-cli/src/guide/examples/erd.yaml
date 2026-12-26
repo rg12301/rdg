@@ -1,0 +1,16 @@
+diagram_type: erd
+title: Library
+nodes:
+  - id: member
+    label: member
+    type: table
+    fields:                             # "name: TYPE", then [PK] or [FK]
+      - "id: UUID [PK]"
+      - "email: TEXT"
+  - {id: loan, label: loan, type: table, fields: ["id: UUID [PK]", "member_id: UUID [FK]", "book_id: UUID [FK]", "due: DATE"]}
+  - {id: book, label: book, type: table, fields: ["id: UUID [PK]", "title: TEXT"]}
+  - {id: card, label: library_card, type: table, fields: ["member_id: UUID [PK] [FK]", "barcode: TEXT"]}
+edges:                                  # parent → child
+  - {from: member, to: loan, edge_style: one_to_many, label: borrows}
+  - {from: book, to: loan, edge_style: zero_to_many}
+  - {from: member, to: card, edge_style: one_to_zero_or_one}

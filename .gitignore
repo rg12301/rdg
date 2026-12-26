@@ -22,6 +22,7 @@ graphify-out/
 *.drawio
 !examples/**
 !crates/rdg-render-core/themes/*.yaml
+!crates/rdg-cli/src/guide/examples/*.yaml
 !crates/rdg-icons/assets/**
 
 # Local test material, never committed.

@@ -1,0 +1,19 @@
+title: Production
+groups:                                 # a group id among another's `nodes` nests it
+  - {id: region, label: eu-west-1, nodes: [public, private]}
+  - {id: public, label: Public subnet, nodes: [lb, web]}
+  - {id: private, label: Private subnet, nodes: [api, db]}
+  - {id: jobs, label: Jobs, parent: private, nodes: [cron, worker]}   # or name the `parent:`
+nodes:
+  - {id: lb, label: Load balancer, type: load_balancer}
+  - {id: web, label: Web, type: service, language: typescript}
+  - {id: api, label: API, type: service, language: go}
+  - {id: db, label: orders, type: database, db_type: postgres}
+  - {id: cron, label: Scheduler, type: service}
+  - {id: worker, label: Worker, type: service}
+edges:
+  - {from: lb, to: web}
+  - {from: web, to: api, label: REST}
+  - {from: api, to: db, label: SQL, edge_style: data}
+  - {from: cron, to: worker, label: enqueue, edge_style: async}
+  - {from: worker, to: db, label: SQL, edge_style: data}

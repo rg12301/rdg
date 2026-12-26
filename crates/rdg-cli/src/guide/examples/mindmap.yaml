@@ -1,0 +1,10 @@
+diagram_type: mindmap
+title: v2.0 launch plan
+layout: balanced                        # balanced (left and right) | right
+root:
+  label: v2.0 launch
+  children:                             # first-level branches, at most 8
+    - label: Engineering
+      children: [Load test, {label: Runbooks, children: [Rollback]}]
+    - {label: Marketing, children: [Blog post, Demo video]}
+    - Legal                             # a topic with no children: a plain label

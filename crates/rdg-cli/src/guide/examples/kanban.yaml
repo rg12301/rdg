@@ -1,0 +1,13 @@
+diagram_type: kanban
+title: Sprint 42
+columns:
+  - To do                               # a bare label: an empty column
+  - name: In progress
+    wip: 3                              # limit; the header shows "2 / 3"
+    cards:
+      - Fix login                       # a bare label: a card with nothing else
+      - label: Retry payment calls with backoff
+        tag: [payments, infra]          # pills, one colour per tag
+        assignee: Ana Ruiz              # a muted line
+        priority: urgent                # urgent | high | medium | low
+  - {name: Done, cards: [Rotate keys]}

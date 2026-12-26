@@ -1,0 +1,14 @@
+title: Orders data
+same_rank: [[cache, primary]]           # ids (nodes or groups) drawn side by side on one tier
+nodes:
+  - {id: metrics, label: Metrics, type: service, rank: 0}   # pinned to the first tier
+  - {id: api, label: Orders API, type: service}
+  - {id: cache, label: Sessions, type: cache, db_type: redis}
+  - {id: primary, label: Primary, type: database, db_type: postgres}
+  - {id: replica, label: Replica, type: database, db_type: postgres}
+edges:
+  - {from: api, to: cache}
+  - {from: api, to: primary, label: write, edge_style: data}
+  - {from: api, to: replica, label: read, edge_style: data}
+  - {from: primary, to: replica, label: replicate, edge_style: stream, constraint: false}   # a side link: drawn, pushes nothing down
+  - {from: metrics, to: api, label: scrape, edge_style: async, constraint: false}

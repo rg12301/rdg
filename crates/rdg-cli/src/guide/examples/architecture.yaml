@@ -1,0 +1,25 @@
+title: Checkout
+description: Order path from client to store
+legend: true                            # a key of the colours and arrow styles used
+groups:                                 # optional boxes; a group id in `nodes` nests it
+  - {id: core, label: Core services, nodes: [orders, pay]}
+  - {id: data, label: Data, nodes: [db, bus]}
+nodes:
+  - {id: web, label: Web app, type: client}
+  - {id: app, label: Mobile app, type: client}
+  - {id: gw, label: API gateway, type: gateway}
+  - id: orders
+    title: order-service                # the name: bold, never split
+    subtitle: REST · x3                 # one short muted line
+    type: service
+    language: go                        # logo badge (rdg --list-icons)
+  - {id: pay, title: payment-service, type: service, language: rust}
+  - {id: db, label: orders, type: database, db_type: postgres}
+  - {id: bus, label: order.events, type: queue, db_type: kafka}
+  - {id: psp, label: Card processor, type: external}
+edges:                                  # caller → callee, in reading order
+  - {from: [web, app], to: gw, label: HTTPS}
+  - {from: gw, to: [orders, pay], label: gRPC}          # one arrow fanning out
+  - {from: orders, to: db, label: SQL, edge_style: data}
+  - {from: orders, to: bus, label: OrderPlaced, edge_style: async}
+  - {from: pay, to: psp, label: HTTPS}

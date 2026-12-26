@@ -1,0 +1,8 @@
+diagram_type: waterfall
+title: ARR bridge, Q3
+y: {title: ARR ($K)}                    # zero always shown
+steps:
+  - {label: Opening ARR, value: 12400, total: true}   # first total: the start
+  - {label: New business, value: 1850}                # a change floats
+  - {label: Churn, value: -640}
+  - {label: Closing ARR, total: true}                 # value optional: the running sum

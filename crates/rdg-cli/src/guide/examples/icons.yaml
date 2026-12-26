@@ -1,0 +1,9 @@
+icons:                                  # name: an SVG file beside the YAML, or inline markup
+  acme: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e11d48"/></svg>'
+nodes:
+  - {id: api, label: Orders API, type: service, language: python}   # a logo badge on the tile
+  - {id: db, label: orders, type: database, db_type: postgres}       # drawn as the logo
+  - {id: crm, label: Acme CRM, type: external, icon: acme}           # a custom icon, by its name
+edges:
+  - {from: api, to: db, edge_style: data}
+  - {from: api, to: crm, label: REST}

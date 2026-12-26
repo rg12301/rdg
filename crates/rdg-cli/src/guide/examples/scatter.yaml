@@ -1,0 +1,16 @@
+diagram_type: scatter                   # alias: bubble
+title: Latency against error rate
+x: {title: p50 latency (ms), log: true} # also min, max, format
+y: {title: Error rate (%)}              # no zero forced: both axes fit the data
+series:                                 # at most 3; or one top-level `points:` list
+  - name: User-facing
+    points:
+      - {x: 42, y: 0.31, label: checkout, size: 120}
+      - {x: 95, y: 0.12, label: search, size: 310}
+  - name: Internal
+    points:
+      - {x: 120, y: 1.8, label: batch, size: 40}
+      - {x: 300, y: 0.9, label: reports, size: 15}
+labels: auto                            # auto (skip crowded) | true (leaders) | false
+trend: false                            # true: a dashed least-squares line per series
+size: {title: Requests per second}      # bubbles: every point then needs a `size`

@@ -1,0 +1,13 @@
+diagram_type: gantt
+title: Mobile app launch
+today: 2026-04-08                       # a dashed Today line; never read from the clock
+weekends: true                          # shade Saturdays and Sundays
+sections:                               # each section one colour, at most 8
+  - name: Build
+    tasks:
+      - {id: api, label: Public API, start: 2026-03-16, duration: 3w, progress: 40}
+      - {id: app, label: Mobile app, start: 2026-03-23, end: 2026-04-17}
+  - name: Ship
+    tasks:
+      - {id: qa, label: QA, after: [api, app], duration: 5d}   # starts when both end
+      - {label: Beta, after: qa, milestone: true}

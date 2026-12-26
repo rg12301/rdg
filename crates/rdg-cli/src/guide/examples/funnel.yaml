@@ -1,0 +1,6 @@
+diagram_type: funnel
+title: Signup funnel
+data:                                   # stage: count, in order, widest first
+  Visited pricing page: 48200
+  Started signup: 9640
+  Upgraded to paid: 520

@@ -1,0 +1,18 @@
+diagram_type: class
+title: Notifications
+nodes:
+  - id: notifier
+    label: Notifier
+    type: abstract_class                # class | interface | abstract_class | struct | enum
+    fields:
+      - "# retries: int"                # attribute: name: Type
+      - "+ send(msg: Message): Result"  # operation: ( before any :
+  - {id: email, label: EmailNotifier, type: class, fields: ["- smtp: SmtpClient"]}
+  - {id: channel, label: Channel, type: interface, fields: ["+ deliver(to: Address)"]}
+  - {id: service, label: NotificationService, type: class, fields: ["+ notify(user: User)"]}
+  - {id: priority, label: Priority, type: enum, fields: [LOW, HIGH]}
+edges:
+  - {from: email, to: notifier, edge_style: inheritance}      # child → parent
+  - {from: email, to: channel, edge_style: realization}       # class → interface
+  - {from: service, to: notifier, edge_style: aggregation, from_label: "1", to_label: "1..*"}
+  - {from: service, to: priority, edge_style: dependency}

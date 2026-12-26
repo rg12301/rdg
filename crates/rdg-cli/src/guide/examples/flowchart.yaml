@@ -1,0 +1,17 @@
+diagram_type: flowchart
+title: Release
+nodes:
+  - {id: push, label: Push to main, type: start}
+  - {id: build, label: Build and test}          # no type: a plain step
+  - {id: green, label: Tests pass?, type: decision}
+  - {id: deploy, label: Deploy}
+  - {id: notify, label: Notify the author}
+  - {id: done, label: Released, type: end}
+  - {id: failed, label: Failed, type: end}
+edges:
+  - {from: push, to: build}
+  - {from: build, to: green}
+  - {from: green, to: deploy, label: yes}       # a decision's branches are named
+  - {from: green, to: notify, label: no}
+  - {from: deploy, to: done}
+  - {from: notify, to: failed}

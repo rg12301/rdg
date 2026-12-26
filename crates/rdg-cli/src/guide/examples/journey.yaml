@@ -1,0 +1,10 @@
+diagram_type: journey
+title: New admin onboarding
+sections:
+  - name: Sign up
+    steps:
+      - {label: Find the pricing page, score: 4, actors: [Admin]}   # score: 1 (bad) to 5 (good)
+      - {label: Verify the email address, score: 2, actors: [Admin, Mailer]}
+  - name: Set up
+    steps:
+      - {label: Connect single sign-on, score: 1, actors: [Admin, IT team]}
