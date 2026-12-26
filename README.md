@@ -251,6 +251,10 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     commit, and merges that leave one commit, no longer cover each other. Each line is in
     sight from its dot to its turn, in both orientations and in draw.io. It shows in the
     release flow at main's first commit and after the hotfix; docs section 454.
+  - *A git graph's lines end the same way at every mark*: a highlight's square and a merge's
+    ring now have the same 2 px gap to their lines as an ordinary commit's dot, at the
+    corners too. It shows in both git graph examples, in every theme and in draw.io; docs
+    section 455.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows

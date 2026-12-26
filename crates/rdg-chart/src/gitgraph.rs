@@ -540,15 +540,27 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let base = links.len();
     let mut items = links;
     let mut marks = Vec::new();
+    // The item of each commit's own mark, which its links name.
+    let mut dot_item = Vec::with_capacity(n);
+    let square = |x: f64, y: f64, half: f64, fill: &str, corner: f64| Shape::Rect(Rect { x: x - half, y: y - half, w: 2.0 * half, h: 2.0 * half, fill: fill.into(), corners: Corners::uniform(corner), hatch: None });
     for (i, cm) in h.commits.iter().enumerate() {
         let (x, y) = point(place(i));
         let color = &colors[cm.branch];
         let name = cm.message.clone().or_else(|| cm.id.clone()).map(Name::from);
+        // A dot's outline is its surface ring; a merge's is its own colour and a square has none,
+        // so theirs lies under them and every line ends as far from every mark.
+        let under = match cm.mark {
+            Mark::Dot | Mark::Reverse => None,
+            Mark::Merge => Some(dot_shape(Dot { cx: x, cy: y, r: g.dot }, background.clone(), g.ring, &background)),
+            Mark::Highlight => Some(square(x, y, knob, &background, g.dot / 3.0 + g.ring)),
+        };
+        marks.extend(under.map(|shape| Item { role: Role::Mark, series: Some(cm.branch), name: None, datum: Some(i), shape }));
+        dot_item.push(base + marks.len());
         let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), datum: Some(i), shape });
         match cm.mark {
             Mark::Dot => push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background)),
             Mark::Merge => push(Shape::Circle(Circle { cx: x, cy: y, r: g.dot - g.line_width / 2.0, fill: Some(background.clone()), stroke: Some(Stroke { dash: None, ..line(cm.branch) }) })),
-            Mark::Highlight => push(Shape::Rect(Rect { x: x - g.dot, y: y - g.dot, w: 2.0 * g.dot, h: 2.0 * g.dot, fill: color.clone(), corners: Corners::uniform(g.dot / 3.0), hatch: None })),
+            Mark::Highlight => push(square(x, y, g.dot, color, g.dot / 3.0)),
             Mark::Reverse => {
                 push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background));
                 let (d, stroke) = (g.dot * 0.5, Stroke { color: background.clone(), width: g.ring * 0.75, dash: None });
@@ -558,8 +570,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
         }
     }
-    // Links name dots by commit so far; a reverse mark's cross follows its dot.
-    let dot_item: Vec<usize> = marks.iter().enumerate().filter(|(_, it)| !matches!(it.shape, Shape::Line(_))).map(|(k, _)| base + k).collect();
+    // Links name dots by commit so far.
     for it in &mut items {
         if let Shape::Link(l) = &mut it.shape {
             (l.from, l.to) = (dot_item[l.from], dot_item[l.to]);
@@ -756,8 +767,9 @@ mod tests {
         // Each label's first piece against its own dot: across along x; down, one column.
         for (yaml, across) in [(RELEASE.to_string(), true), (format!("{RELEASE}orientation: vertical\n"), false)] {
             let s = crate::layout(&ChartPayload::from_yaml(&yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+            // A merge's surface ring is a circle of one colour under it.
             let dots = s.items.iter().filter_map(|i| match &i.shape {
-                Shape::Circle(c) => Some((c.cx, c.cy)),
+                Shape::Circle(c) if c.fill.as_ref() != c.stroke.as_ref().map(|k| &k.color) => Some((c.cx, c.cy)),
                 _ => None,
             });
             // Dots and labels are both drawn in commit order; the three merges into develop have no label.
@@ -793,6 +805,48 @@ mod tests {
         }).expect("drawn");
         let (pill, message) = (find("hotfix/2.3.1"), find("Fix token refresh race"));
         assert!(pill.0 == message.0 && pill.1 <= message.1, "{pill:?} over {message:?}");
+    }
+
+    #[test]
+    fn every_line_ends_as_far_from_every_mark_shape() {
+        let yaml = "commits: [{branch: main}, {branch: main, type: highlight}, {branch: main, type: reverse}, {branch: b, from: main}, {branch: main}, {merge: b, into: main}, {branch: b}]";
+        for name in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            // The surface the chart stands on, the theme's or its own.
+            for canvas in ["", "canvas: {background: '#fff7e6'}\n"] {
+                let theme = Theme::builtin(name).unwrap();
+                let s = crate::layout(&payload(&format!("{canvas}{yaml}")), &theme).unwrap();
+                let ring = theme.chart.gitgraph.ring;
+                // How far outside a mark's shape a point is; `seen`: of what is not in the surface's colour.
+                let outside = |shape: &Shape, (x, y): (f64, f64), seen: bool| match shape {
+                    Shape::Circle(c) => {
+                        let k = c.stroke.as_ref().unwrap();
+                        let ground = |color: &str| seen && color == s.background;
+                        let half = if ground(&k.color) { -k.width / 2.0 } else { k.width / 2.0 };
+                        if ground(&k.color) && c.fill.as_deref().is_some_and(ground) { f64::INFINITY } else { (x - c.cx).hypot(y - c.cy) - c.r - half }
+                    }
+                    Shape::Rect(b) if !(seen && b.fill == s.background) => {
+                        let r = b.corners.max();
+                        let (dx, dy) = ((x - b.x - b.w / 2.0).abs() - b.w / 2.0 + r, (y - b.y - b.h / 2.0).abs() - b.h / 2.0 + r);
+                        dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r
+                    }
+                    _ => f64::INFINITY,
+                };
+                let last_link = s.items.iter().rposition(|i| matches!(i.shape, Shape::Link(_))).unwrap();
+                for commit in 0..7 {
+                    let mark: Vec<&Shape> = s.items[last_link + 1..].iter().filter(|i| i.role == Role::Mark && i.datum == Some(commit)).map(|i| &i.shape).collect();
+                    let reach = |p: (f64, f64), seen: bool| mark.iter().map(|m| outside(m, p, seen)).fold(f64::INFINITY, f64::min);
+                    let (x0, y0, x1, y1) = mark[0].bounds();
+                    for turn in 0..24 {
+                        let (sin, cos) = (f64::from(turn) * 15.0).to_radians().sin_cos();
+                        let at = |k: i32| ((x0 + x1) / 2.0 + f64::from(k) * 0.01 * cos, (y0 + y1) / 2.0 + f64::from(k) * 0.01 * sin);
+                        // Where a line under the mark comes out from it.
+                        let out = (0..2000).map(at).find(|&p| reach(p, false) > 0.0).unwrap();
+                        let gap = reach(out, true);
+                        assert!((gap - ring).abs() < 0.02, "{name}: a line ends {gap} px from commit {commit}'s mark at {} degrees", turn * 15);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

@@ -11080,3 +11080,41 @@ on top of the farther one's run; the paint order now matters only where lines cr
 
 Tests: `connectors_sharing_a_run_stand_side_by_side_and_leave_their_dot` (rdg-chart).
 Example: `gitgraph_release_flow`.
+
+## 455. A git graph's lines end the same way at every mark (2026-12-26)
+
+A line stopped 2 px short of an ordinary commit's dot and of a reverse commit's crossed dot,
+but ran right into a highlight's square and a merge's ring. So on one lane some marks looked
+detached and others joined.
+
+The 2 px gap is a chosen rule: section 213 takes the dataviz method's surface ring, a ring in
+the page's colour round each mark (`ring`). A dot carries it as its outline. A merge's outline
+is its own colour and a square has none, so those two had no surface ring.
+
+Now they have one too, as a shape in the page's colour under the mark: a disc under the merge
+ring, and a rounded square under the highlight. The square's corners are rounded by the
+mark's radius plus the ring, so the gap is the same at its corners as on its sides. The colour
+is the surface the chart stands on: the theme's background, or the chart's own
+`canvas.background`. A cherry-pick's dashed line and the side-by-side lines of section 454
+end at the same gap.
+
+Measured from the mark's edge to where a line comes out, in 24 directions round each mark:
+
+| Mark | Before | Now |
+|---|---|---|
+| dot, reverse | 2 px | 2 px |
+| highlight (square) | 0 px | 2 px |
+| merge (ring) | 0 px | 2 px |
+
+It holds in all five themes. Both examples keep their canvas size (1327 x 445 and 442 x 333
+px in light).
+
+In draw.io the ring under a merge or a highlight is a cell of its own, and the lines stay
+attached to the mark, so dragging a commit still drags its lines.
+
+Limits. In draw.io that cell stays where it was when only the mark is dragged, as a reverse
+commit's cross already did. It has the page's colour, so it shows only where it lies on a line.
+Select both to move both.
+
+Tests: `every_line_ends_as_far_from_every_mark_shape` (rdg-chart).
+Example: `gitgraph_hotfix_vertical`.
