@@ -310,6 +310,8 @@ fn explain(msg: &str, graph: bool) -> Item {
     } else if what.contains("untagged enum Raw") && item.path.as_deref().is_some_and(|p| p.starts_with("edges[")) {
         item.message = format!("`from` and `to` each take a node id or a list of ids{at}");
         item.hint = Some("write ids as text: quote an id that is a number".into());
+    } else if what.contains("unknown escape character") {
+        item.hint = Some("inside \"…\" a backslash starts an escape: write the text in single quotes ('…'), or double the backslash".into());
     } else if item.hint.is_none() && ["while parsing", "did not find expected", "mapping values are not allowed"].iter().any(|m| what.contains(m)) {
         item.hint = Some("YAML syntax: check the brackets, quotes and indentation there; quote a value that holds `: `, or a comma inside `{…}`".into());
     }
@@ -390,6 +392,7 @@ mod tests {
         );
         assert_eq!(told("stack: unknown variant `yes`, expected one of `grouped`, `stacked` at line 4 column 8"), "stack | unknown variant `yes` (line 4 column 8) | expected one of `grouped`, `stacked`");
         assert!(told("did not find expected ',' or '}' at line 2 column 1, while parsing a flow mapping at line 1 column 9").contains("| YAML syntax: "));
+        assert!(told("found unknown escape character at line 3 column 21, while parsing a quoted scalar at line 3 column 20").contains("| inside \"…\" a backslash starts an escape"));
         // A chart's keys are not a diagram's: no key table applies.
         assert_eq!(explain("unknown field `rank`, expected one of `title`", false).hint.as_deref(), Some("expected one of `title`"));
     }

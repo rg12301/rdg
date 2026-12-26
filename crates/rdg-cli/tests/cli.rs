@@ -3215,6 +3215,25 @@ fn test_the_json_report_names_the_kind_and_the_key_to_fix() {
 }
 
 #[test]
+fn test_a_chart_that_does_not_scan_is_told_the_yaml_error_not_a_diagrams_keys() {
+    // `"\$"` is an escape YAML does not have. The kind cannot be read from a document
+    // that does not scan, so the error must be the YAML one, not the first chart key.
+    let chart = "diagram_type: bar\ncategories: [a, b]\ny: {format: \"\\$~s\"}\nseries: [{name: s, values: [1, 2]}]\n";
+    let (code, out, _) = rdg(&["--check", "--format", "json"], chart);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"message\":\"found unknown escape character at line 3 column 14, while parsing a quoted scalar (line 3 column 13)\",\"hint\":\"inside \\\"…\\\" a backslash starts an escape"), "{out}");
+    assert!(!out.contains("unknown field"), "{out}");
+    let (_, _, err) = rdg(&["--check"], chart);
+    assert_eq!(err.lines().count(), 2, "{err}");
+    assert!(err.ends_with("Error: the YAML does not parse (nothing was written)\n"), "{err}");
+    // A diagram with the same slip reads the same; one with a wrong key keeps its error.
+    let (_, out, _) = rdg(&["--check", "--format", "json"], "nodes:\n  - {id: a, title: \"\\$x\"}\n");
+    assert!(out.contains("found unknown escape character") && out.contains("single quotes"), "{out}");
+    let (_, _, err) = rdg(&["--check"], "rank: 1\nnodes: [{id: a}]\n");
+    assert!(err.contains("unknown field `rank`") && err.contains("does not match the rdg schema"), "{err}");
+}
+
+#[test]
 fn test_the_cycle_warning_names_the_arrow_it_reversed() {
     // The retry is the arrow that returns; a second loop adds its own.
     let yaml = "nodes: [{id: build}, {id: test}, {id: fix}, {id: ship}]\nedges:\n  - {from: build, to: test}\n  - {from: test, to: fix}\n  - {from: fix, to: build, label: \"retry\\nonce\"}\n  - {from: test, to: ship}\n";

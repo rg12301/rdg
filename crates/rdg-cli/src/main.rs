@@ -264,6 +264,12 @@ fn run(cli: &Cli, report: &mut Report) -> Result<i32> {
     let payload = match DiagramPayload::from_yaml(&yaml) {
         Ok(payload) => payload,
         Err(e) => {
+            // A document that does not scan is told so first: the typed read stops at the
+            // first key a diagram does not have, which in a chart is its first chart key.
+            if let Err(scan) = serde_yaml::from_str::<serde_yaml::Value>(&yaml) {
+                report.parse_error(&scan.into(), true);
+                anyhow::bail!("the YAML does not parse (nothing was written)");
+            }
             if let Some(k) = &unknown_kind {
                 report.diagnostic(&validate::Diagnostic { level: validate::Level::Error, path: "diagram_type".into(), message: format!("unknown diagram_type `{k}`"), hint: Some(kind_hint(k)) });
             }
