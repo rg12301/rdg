@@ -42,7 +42,9 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
     inside `{…}` is named as such, a misspelt `diagram_type` gets the nearest kind, and an
     unknown key lists that part's own keys. New warnings: an unknown `direction`, an empty
     document, a category written as a node `type`, a preset name written as `edge_style`.
-    `auth` is no longer reported as an unknown edge style.
+    `auth` is no longer reported as an unknown edge style. A document that does not scan
+    (a `"\$"` escape, which YAML does not have) is told the YAML error first; for a chart
+    the answer used to be `unknown field` with a diagram's key list.
   - *The JSON report names the kind*: `"diagram_type"` says what rdg read the YAML as
     (`flowchart`, `erd`, `gantt`, ...), so a diagram read as the wrong kind shows before
     it is drawn. `rdg --guide output` documents every key of the report.
