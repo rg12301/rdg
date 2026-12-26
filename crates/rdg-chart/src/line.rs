@@ -226,7 +226,7 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize, area: bool) -> Vec<Issue>
         }
     }
     if p.orientation == Some(Orientation::Horizontal) {
-        issues.push(Issue::error("orientation", &format!("a {kind} chart runs along x; only bar charts turn horizontal")));
+        issues.push(Issue::error("direction", &format!("a {kind} chart runs along x; only bar charts turn (`direction: lr`)")));
     }
     if p.sort.is_some_and(|s| s != Sort::None) {
         issues.push(Issue::error("sort", &format!("a {kind} chart keeps its x order; `sort` is for bar charts")));

@@ -613,7 +613,7 @@ fn run_chart(cli: &Cli, report: &mut Report, yaml: &str) -> Result<i32> {
     if errors > 0 {
         anyhow::bail!("{errors} error(s) in the YAML payload — fix them and re-run (nothing was written)");
     }
-    for d in validate::chart_marks(yaml) {
+    for d in validate::chart_direction_spelling(yaml).into_iter().chain(validate::chart_marks(yaml)) {
         report.diagnostic(&d);
     }
     let scene = rdg_chart::layout(&payload, &theme)?;

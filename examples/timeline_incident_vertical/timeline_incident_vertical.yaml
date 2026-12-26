@@ -1,7 +1,7 @@
 # An incident, minute by minute, down the page. Times of day name their date
 # once; the period is the time the checkout was degraded.
 diagram_type: timeline
-direction: vertical
+direction: tb
 title: Checkout outage, March 14
 description: Payment provider timeouts after a certificate rotation.
 events:

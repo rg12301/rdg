@@ -32,7 +32,7 @@ pub(crate) fn issues(p: &ChartPayload, max_series: usize) -> Vec<Issue> {
             ("center_label", p.center_label.is_some()),
             ("other", p.other.is_some()),
             ("stack", p.stack != Stack::None),
-            ("orientation", p.orientation.is_some()),
+            ("direction", p.orientation.is_some()),
             ("sort", p.sort.is_some()),
             ("labels", p.labels != Labels::Auto),
             ("root", p.root.is_some()),

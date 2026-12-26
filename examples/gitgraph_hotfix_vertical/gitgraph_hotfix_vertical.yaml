@@ -1,6 +1,6 @@
 diagram_type: gitgraph
 title: Patching 1.4 while 1.5 moves on
-orientation: vertical
+direction: tb
 commits:
   - {branch: main, id: 1d4e7a2, message: Ship 1.4}
   - {branch: release/1.4, id: 8b3f0c6, message: Freeze 1.4 for QA, tag: v1.4.0}

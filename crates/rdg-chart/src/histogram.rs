@@ -119,7 +119,7 @@ pub(crate) fn issues(p: &ChartPayload) -> Vec<Issue> {
             ("columns", !p.columns.is_empty()),
             ("items", !p.items.is_empty()),
             ("people", !p.people.is_empty()),
-            ("orientation", p.orientation.is_some()),
+            ("direction", p.orientation.is_some()),
             ("sort", p.sort.is_some()),
         ],
     );

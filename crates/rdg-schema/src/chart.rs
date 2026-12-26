@@ -130,9 +130,11 @@ pub struct ChartPayload {
     pub other: Option<usize>,
     #[serde(default)]
     pub stack: Stack,
-    /// Bars: vertical (default) or horizontal; a timeline: horizontal (default) or
-    /// vertical. Unset, each kind takes its own default.
-    #[serde(default, alias = "direction")]
+    /// Which way the chart runs, spelled as a diagram's `direction`: `tb` or `lr`.
+    /// Bars: columns (`tb`, default) or horizontal bars (`lr`); a timeline and a git
+    /// graph: time left to right (`lr`, default) or top to bottom (`tb`). Unset, each
+    /// kind takes its own default. `orientation` is the older name of the key.
+    #[serde(default, rename = "direction", alias = "orientation")]
     pub orientation: Option<Orientation>,
     /// Order (default: author order for bars, largest first for pies).
     #[serde(default)]
@@ -951,12 +953,41 @@ pub enum Stack {
     Percent,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+/// A chart's `direction`: `tb` ([`Orientation::Vertical`]) or `lr`
+/// ([`Orientation::Horizontal`]), read with every word a diagram's `direction` takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Orientation {
     #[default]
     Vertical,
     Horizontal,
+}
+
+impl Orientation {
+    /// The direction `word` names, in any case: `tb` or `lr`, or one of the older words
+    /// (`vertical`, `horizontal`, `td`, `top_to_bottom`, `left_to_right`, `v`, `h`).
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word.trim().to_ascii_lowercase().as_str() {
+            "tb" | "td" | "top_to_bottom" | "vertical" | "v" => Some(Self::Vertical),
+            "lr" | "left_to_right" | "horizontal" | "h" => Some(Self::Horizontal),
+            _ => None,
+        }
+    }
+
+    /// The canonical spelling: `tb` or `lr`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Vertical => "tb",
+            Self::Horizontal => "lr",
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Orientation {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let word = String::deserialize(d)?;
+        // The place is named here: serde gives a custom error none.
+        Self::from_word(&word).ok_or_else(|| de::Error::custom(format!("direction: unknown direction `{word}`, expected `tb` or `lr`")))
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -1174,7 +1205,6 @@ const SCHEMA_PROPERTIES: &str = r##"    "categories": {
     "center_label": { "type": "string", "description": "Donut: small text under the centre text" },
     "other": { "type": "integer", "minimum": 1, "description": "Pie and donut: keep this many slices and fold the rest into \"Other\"" },
     "stack": { "type": "string", "enum": ["none", "grouped", "stacked", "percent"], "default": "none", "description": "Bar and area charts: side by side or overlapping (none), stacked, or stacked to 100% (percent)" },
-    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Bar charts: vertical columns (default) or horizontal bars (long category labels switch to horizontal on their own). Timeline (also `direction`): horizontal (default) or vertical. Git graph: horizontal (default, time left to right) or vertical (time top to bottom)" },
     "sort": { "type": "string", "enum": ["none", "asc", "desc"], "description": "Bar charts: order categories by their total (default none = author order). Pie and donut: desc (default, largest first) or none" },
     "labels": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Bar charts: value labels at the bar ends (auto = one series and at most 12 bars). Pie and donut: name and percent on every slice (false: a legend instead). Heatmaps: the value in each cell (auto = cells at least 24 px and at most 400 of them). Scatter: point labels (auto = where they fit)" },
     "markers": { "type": ["boolean", "string"], "enum": [true, false, "auto"], "default": "auto", "description": "Line and area charts: a dot at every point (auto = at most 12 points per series)" },
@@ -1590,6 +1620,20 @@ mod tests {
         assert_eq!(t.kind().unwrap(), ChartKind::Timeline);
         assert_eq!(t.orientation, Some(Orientation::Vertical));
         assert_eq!((t.events[0].date.as_str(), t.events[1].end.as_deref()), ("2019", Some("2022-09")));
+        // One spelling for every kind, a diagram's: `direction: tb | lr`. The older key
+        // and words still read.
+        for (kind, rest) in [("timeline", "events: [{date: 2019, label: First}]"), ("bar", "data: {a: 1}"), ("gitgraph", "commits: [init]")] {
+            let way = |line: &str| ChartPayload::from_yaml(&format!("diagram_type: {kind}\n{line}\n{rest}\n")).map(|p| p.orientation).map_err(|e| format!("{:#}", e.root_cause()));
+            for line in ["direction: tb", "direction: TB", "direction: vertical", "orientation: vertical", "orientation: tb", "direction: top_to_bottom"] {
+                assert_eq!(way(line), Ok(Some(Orientation::Vertical)), "{kind}: {line}");
+            }
+            for line in ["direction: lr", "direction: horizontal", "orientation: horizontal", "orientation: lr"] {
+                assert_eq!(way(line), Ok(Some(Orientation::Horizontal)), "{kind}: {line}");
+            }
+            assert_eq!(way("title: none"), Ok(None));
+            assert!(way("direction: sideways").unwrap_err().contains("direction: unknown direction `sideways`, expected `tb` or `lr`"), "{:?}", way("direction: sideways"));
+        }
+        assert_eq!((Orientation::Vertical.word(), Orientation::Horizontal.word()), ("tb", "lr"));
         let e = format!("{:#}", ChartPayload::from_yaml("diagram_type: gantt\ntasks: [{label: a, durration: 2d}]\n").unwrap_err());
         assert!(e.contains("did you mean `duration`"), "{e}");
     }

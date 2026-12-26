@@ -1982,8 +1982,7 @@ const JSON_SCHEMA: &str = r##"{
     "direction": {
       "type": "string",
       "enum": ["tb", "lr", "TB", "LR", "horizontal", "vertical"],
-      "default": "tb",
-      "description": "Flow direction: tb (top-to-bottom) or lr (left-to-right)"
+      "description": "Diagrams: flow direction, tb (top to bottom, default) or lr (left to right). Bar charts: tb (columns, default) or lr (horizontal bars; long category labels switch to lr on their own). Timeline and git graph: lr (time left to right, default) or tb. `vertical` and `horizontal` are older words for tb and lr, and `orientation` an older name of the key on charts"
     },
     "fold": {
       "type": "string",

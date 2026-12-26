@@ -304,7 +304,7 @@ fn foreign_fields(p: &ChartPayload) -> Vec<Issue> {
         ("slices", !p.slices.is_empty()),
         ("events", !p.events.is_empty()),
         ("stack", p.stack != rdg_schema::chart::Stack::None),
-        ("orientation", p.orientation.is_some()),
+        ("direction", p.orientation.is_some()),
         ("sort", p.sort.is_some()),
         ("x", p.x.is_some()),
         ("y", p.y.is_some()),

@@ -81,7 +81,7 @@ pub(crate) fn issues(p: &ChartPayload, kind: ChartKind, palette: usize) -> Vec<I
             issues.push(Issue { hint: Some("write the slices as `data: {label: value, …}`".into()), ..Issue::error(name, "a pie draws one series of slices") });
         }
     }
-    for (name, set) in [("stack", p.stack != Stack::None), ("orientation", p.orientation == Some(Orientation::Horizontal)), ("x", p.x.is_some()), ("y", p.y.is_some())] {
+    for (name, set) in [("stack", p.stack != Stack::None), ("direction", p.orientation == Some(Orientation::Horizontal)), ("x", p.x.is_some()), ("y", p.y.is_some())] {
         if set {
             issues.push(Issue::error(name, &format!("`{name}` is a bar chart field; a pie has no axes")));
         }

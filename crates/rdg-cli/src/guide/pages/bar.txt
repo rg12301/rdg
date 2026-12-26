@@ -6,9 +6,9 @@ Short     One series: `data: {Python: 51.2, Go: 13.8, Rust: 12.6}` in place of
           `categories` + `series`.
 Zero      Bars start at zero: `y.min` above 0 or `y.max` below 0 is an error.
           Negative values grow down (or left); in a stack they stack below zero.
-Axes      `y` is always the value axis and `x` the category axis, also when
-          `orientation: horizontal`. `x` takes only `title`.
+Axes      `y` is always the value axis and `x` the category axis, also with
+          `direction: lr` (horizontal bars). `x` takes only `title`.
 Stack     `stacked` adds the series up; `percent` shows shares of 100% (values ≥ 0).
 Labels    Keep category labels short. When the longest is wider than its column
-          the chart turns horizontal by itself (and says so).
+          the chart turns to `lr` by itself (and says so).
 Series    At most 8; a series may set `color`. Colours follow series order.
