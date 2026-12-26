@@ -28,7 +28,7 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
-- **Unreleased — the CLI for agents**:
+- **v1.11.0 — the CLI for agents**:
   - *Help that covers every kind*: `rdg --help` is a map of 8 KB (it was 14 KB): the
     workflow, all 6 diagram kinds and 22 chart kinds, one small diagram, the canonical keys,
     node types and edge styles, and which page has what. `rdg --guide` lists 39 pages, one
