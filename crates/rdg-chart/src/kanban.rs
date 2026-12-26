@@ -64,7 +64,11 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
     }
     let tags = tag_order(&p.columns);
     if tags.len() > palette {
-        issues.push(Issue::warning("columns", &format!("{} distinct tags, but the theme's palette has {palette} colours: tags after the first {palette} share the neutral grey", tags.len())));
+        let grey: Vec<String> = tags[palette..].iter().map(|t| format!("`{t}`")).collect();
+        issues.push(Issue {
+            hint: Some(format!("keep {palette} tags: give the cards tagged {} one of the first {palette} (`{}`, …), or no tag", grey.join(", "), tags[0])),
+            ..Issue::warning("columns", &format!("{} distinct tags, but the theme's palette has {palette} colours: tags after the first {palette} share the neutral grey", tags.len()))
+        });
     }
     issues
 }
@@ -304,6 +308,17 @@ mod tests {
 
     fn frames(s: &Scene) -> Vec<(usize, &Frame)> {
         s.items.iter().enumerate().filter_map(|(i, it)| if let Shape::Frame(f) = &it.shape { Some((i, f)) } else { None }).collect()
+    }
+
+    #[test]
+    fn more_tags_than_colours_names_the_tags_drawn_grey() {
+        let cards: Vec<String> = (1..=10).map(|i| format!("{{label: C{i}, tag: t{i}}}")).collect();
+        let board = |n: usize| ChartPayload::from_yaml(&format!("diagram_type: kanban\ncolumns:\n  - name: To do\n    cards: [{}]\n", cards[..n].join(", "))).unwrap();
+        assert!(issues(&board(8), 8).is_empty());
+        let found = issues(&board(10), 8);
+        assert_eq!(found.len(), 1);
+        assert!(!found[0].error && found[0].path == "columns" && found[0].message.starts_with("10 distinct tags, but the theme's palette has 8 colours"));
+        assert_eq!(found[0].hint.as_deref(), Some("keep 8 tags: give the cards tagged `t9`, `t10` one of the first 8 (`t1`, …), or no tag"));
     }
 
     #[test]
