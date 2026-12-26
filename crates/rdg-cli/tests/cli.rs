@@ -3133,6 +3133,11 @@ fn test_help_is_a_map_and_every_topic_it_names_opens() {
     for part in ["WORKFLOW", "KINDS", "KEYS", "NODE TYPES", "EDGE STYLES", "FEATURES", "REPORT", "Usage: rdg [OPTIONS] [INPUT]"] {
         assert!(help.contains(part), "--help has no {part}");
     }
+    // A type drawn with a glyph of its own is one an agent must be able to find here.
+    let types = help.split("NODE TYPES").nth(1).unwrap().split("EDGE STYLES").next().unwrap();
+    for ty in ["user", "load_balancer", "cdn", "dns", "nat"] {
+        assert!(types.split_whitespace().any(|w| w == ty), "NODE TYPES has no {ty}");
+    }
     // Every `rdg --guide <topic>` the help and the pages print opens a page.
     let (_, all, _) = rdg(&["--guide", "all"], "");
     let text = format!("{help}{all}");
