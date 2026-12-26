@@ -45,5 +45,6 @@ Shared rules
   One measure a chart: no dual axes; two scales are two charts.
   Quote a value with `: `, ` #`, a leading `[`, `{`, `%`, `*`, `&`, `!`, or, inside
   `{…}`, a comma.
---check reports "✓ valid: <kind> chart"; a rendered chart has no `quality` in the
-JSON report, and its notes come back in `advisories`.
+--check reports "✓ valid: <kind> chart", with --format json `"ok": true` and
+`"diagram_type": "<kind>"`. A rendered chart has no `quality` in the JSON report,
+and its notes come back in `advisories`.
