@@ -1,4 +1,4 @@
-TYPOGRAPHY   inline marks in node, edge and group text
+TYPOGRAPHY   inline marks in a node's text
 
   `code`       monospace        **bold**     bold
   *italic*     italic           __under__    underline
@@ -6,5 +6,8 @@ TYPOGRAPHY   inline marks in node, edge and group text
   O(N^2^)      superscript      $\alpha$     LaTeX math (drawn by draw.io)
   \n           a line break (in a node `label`: line 1 the title, the rest details)
 
-A node's title is bold already, so **bold** shows there as no change; use it in
-a subtitle, a description or an edge label.
+Marks are drawn in a node's (or participant's) `title`, `subtitle`, `description`
+and `label`, nowhere else: in an edge or group label, the diagram's title, a
+sequence message or note, or a chart they are printed as written, and --check
+warns. A node's name is bold already, so **bold** changes nothing there: use it in
+a subtitle or a description.

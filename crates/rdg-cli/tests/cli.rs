@@ -3214,3 +3214,15 @@ fn test_the_cycle_warning_names_the_arrow_it_reversed() {
     let (_, out, _) = rdg(&["--check", "--format", "json"], "nodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}, {from: b, to: b, label: retry}]\n");
     assert!(out.contains("\"warnings\":[]"), "{out}");
 }
+
+#[test]
+fn test_check_warns_on_an_inline_mark_that_is_not_drawn() {
+    let (code, out, _) = rdg(&["--check", "--format", "json"], "nodes: [{id: a, title: \"**API**\"}, {id: b, title: DB, subtitle: \"the **source**\"}]\nedges: [{from: a, to: b, label: \"**writes**\"}]\n");
+    assert_eq!(code, 0);
+    assert!(out.contains("{\"path\":\"edges[0].label\",\"message\":\"`**writes**` is printed as written: inline marks are not drawn in an edge's text\",\"hint\":\"write plain text here; marks are drawn only in a node's `title`, `subtitle`, `description` and `label`\"}"), "{out}");
+    assert!(out.contains("{\"path\":\"nodes[0].title\",\"message\":\"`**API**` changes nothing: a node's name is bold already\""), "{out}");
+    assert_eq!(out.matches("\"path\"").count(), 2, "the subtitle's mark is drawn: {out}");
+    // A chart draws no marks at all.
+    let (code, _, err) = rdg(&["--check"], "diagram_type: pie\ntitle: \"**Share**\"\ndata: {a: 1, b: 2}\n");
+    assert!(code == 0 && err.contains("warning: title: `**Share**` is printed as written: inline marks are not drawn in a chart") && err.contains("✓ valid: pie chart, ") && err.contains(", 1 warning(s)"), "{err}");
+}

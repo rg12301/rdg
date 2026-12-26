@@ -363,7 +363,120 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
     if matches!(payload.resolved_diagram_type(), "flowchart" | "state") {
         check_flow(payload, &mut push);
     }
+    for d in check_marks(payload) {
+        push(d.level, d.path, d.message, d.hint);
+    }
 
+    out
+}
+
+/// The first inline mark in `text` as written: `**bold**`, `~~strike~~`, `` `code` `` or
+/// `*italic*`. A mark hugs its text, so `2 ** 3 ** 4` and `*.yaml, *.svg` are none;
+/// underline, sub- and superscript and math are left out, since `__init__`, `~5 ms`
+/// and `$5` are ordinary text far more often.
+fn inline_mark(text: &str) -> Option<&str> {
+    let first = |d: &str| {
+        let mut from = 0;
+        while let Some(open) = text[from..].find(d).map(|i| i + from) {
+            let body = open + d.len();
+            let len = text[body..].find(d)?;
+            let inner = &text[body..body + len];
+            let hugs = |c: Option<char>| c.is_some_and(|c| if d == "*" { c.is_alphanumeric() } else { !c.is_whitespace() });
+            if hugs(inner.chars().next()) && hugs(inner.chars().last()) && !inner.contains('\n') {
+                return Some((open, &text[open..body + len + d.len()]));
+            }
+            from = body;
+        }
+        None
+    };
+    ["**", "~~", "`", "*"].into_iter().filter_map(first).min_by_key(|&(open, _)| open).map(|(_, mark)| mark)
+}
+
+/// A warning for an inline mark in text that is drawn as plain characters.
+fn printed_mark(path: String, text: &str, place: &str) -> Option<Diagnostic> {
+    let mark = inline_mark(text)?;
+    let quoted = if mark.contains('`') { format!("\"{mark}\"") } else { format!("`{mark}`") };
+    Some(Diagnostic {
+        level: Level::Warning,
+        path,
+        message: format!("{quoted} is printed as written: inline marks are not drawn in {place}"),
+        hint: Some("write plain text here; marks are drawn only in a node's `title`, `subtitle`, `description` and `label`".into()),
+    })
+}
+
+/// Inline marks where they do nothing (`**bold**` in a node's name, which is bold
+/// already) or are printed as written (every text but a node's own).
+fn check_marks(payload: &DiagramPayload) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    let mut printed = |path: String, text: Option<&str>, place: &str| out.extend(text.and_then(|t| printed_mark(path, t, place)));
+    printed("title".into(), payload.title.as_deref(), "the diagram's title");
+    printed("description".into(), payload.description.as_deref(), "the diagram's description");
+    for (i, g) in payload.groups.iter().enumerate() {
+        printed(format!("groups[{i}].label"), Some(&g.label), "a group's label");
+    }
+    for (i, e) in payload.edges.iter().enumerate() {
+        for (key, text) in [("label", &e.label), ("from_label", &e.from_label), ("to_label", &e.to_label)] {
+            printed(format!("edges[{i}].{key}"), text.as_deref(), "an edge's text");
+        }
+    }
+    fn walk(steps: &[rdg_schema::SeqStep], at: &str, printed: &mut dyn FnMut(String, Option<&str>, &str)) {
+        for (i, s) in steps.iter().enumerate() {
+            let at = format!("{at}[{i}]");
+            let texts = [("label", &s.label), ("note", &s.note), ("alt", &s.alt), ("opt", &s.opt), ("loop", &s.loop_), ("par", &s.par), ("critical", &s.critical), ("break", &s.break_), ("region", &s.region), ("divider", &s.divider)];
+            for (key, text) in texts {
+                printed(format!("{at}.{key}"), text.as_deref(), "a sequence's messages, notes and fragments");
+            }
+            walk(&s.steps, &format!("{at}.steps"), printed);
+            for (key, branches) in [("else", &s.else_), ("and", &s.and)] {
+                for (j, b) in branches.iter().enumerate() {
+                    printed(format!("{at}.{key}[{j}].label"), b.label.as_deref(), "a sequence's messages, notes and fragments");
+                    walk(&b.steps, &format!("{at}.{key}[{j}].steps"), printed);
+                }
+            }
+        }
+    }
+    walk(&payload.sequence, "sequence", &mut printed);
+    for (i, n) in payload.nodes.iter().enumerate() {
+        printed(format!("nodes[{i}].technology"), n.technology.as_deref(), "a node's technology line");
+    }
+    for (i, n) in payload.nodes.iter().enumerate() {
+        // The name: `title`, else the first line of `label`.
+        let (key, name) = match &n.title {
+            Some(title) => ("title", title.as_str()),
+            None => ("label", n.label.lines().next().unwrap_or("")),
+        };
+        if let Some(mark) = inline_mark(name).filter(|m| m.starts_with("**")) {
+            out.push(Diagnostic {
+                level: Level::Warning,
+                path: format!("nodes[{i}].{key}"),
+                message: format!("`{mark}` changes nothing: a node's name is bold already"),
+                hint: Some("drop the `**`, or put the emphasis in `subtitle:` or `description:` (`code` and *italic* do show in a name)".into()),
+            });
+        }
+    }
+    out
+}
+
+/// Inline marks anywhere in a chart's YAML: a chart draws every text as plain characters.
+pub fn chart_marks(yaml: &str) -> Vec<Diagnostic> {
+    fn walk(v: &serde_yaml::Value, path: &str, out: &mut Vec<Diagnostic>) {
+        match v {
+            serde_yaml::Value::String(text) => out.extend(printed_mark(path.to_string(), text, "a chart")),
+            serde_yaml::Value::Sequence(items) => items.iter().enumerate().for_each(|(i, item)| walk(item, &format!("{path}[{i}]"), out)),
+            serde_yaml::Value::Mapping(m) => {
+                for (k, item) in m {
+                    let key = k.as_str().map_or_else(|| "?".to_string(), str::to_string);
+                    out.extend(printed_mark(format!("{path}{}{key}", if path.is_empty() { "" } else { "." }), &key, "a chart"));
+                    walk(item, &format!("{path}{}{key}", if path.is_empty() { "" } else { "." }), out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    if let Ok(v) = serde_yaml::from_str::<serde_yaml::Value>(yaml) {
+        walk(&v, "", &mut out);
+    }
     out
 }
 
@@ -1055,5 +1168,38 @@ mod tests {
         assert_eq!(d.len(), 6, "{d:#?}");
         let d = diags("title: Empty\n");
         assert!(d.len() == 1 && d[0].starts_with("warning: nodes: no nodes"), "{d:#?}");
+    }
+
+    #[test]
+    fn a_mark_that_is_not_drawn_is_reported() {
+        assert_eq!(inline_mark("see **this** and `that`"), Some("**this**"));
+        assert_eq!(inline_mark("run `cargo test` twice"), Some("`cargo test`"));
+        assert_eq!(inline_mark("~~old~~ new"), Some("~~old~~"));
+        assert_eq!(inline_mark("an *aside* here"), Some("*aside*"));
+        // Ordinary text: arithmetic, globs, a lone backtick, a dunder name, a price.
+        for plain in ["2 ** 3 ** 4", "*.yaml, *.svg", "SELECT * FROM a, b WHERE *", "it`s", "__init__", "~5 ms to ~9 ms", "$5 to $9"] {
+            assert_eq!(inline_mark(plain), None, "{plain}");
+        }
+        let d = diags(
+            "title: The **new** flow\ngroups:\n  - {id: g, label: \"Core `v2`\", nodes: [a, b]}\n\
+             nodes:\n  - {id: a, title: \"**Order** API\", subtitle: \"**fast** path\", technology: \"`axum`\"}\n  - {id: b, label: \"**Ledger**\\nthe **source** of truth\"}\n  - {id: c, title: \"`orders` table\"}\n\
+             edges:\n  - {from: a, to: b, label: \"POST **/pay**\", to_label: \"*one*\"}\n  - {from: b, to: c, label: plain}\n",
+        );
+        let has = |path: &str, text: &str| d.iter().any(|m| m.starts_with(&format!("warning: {path}: ")) && m.contains(text));
+        assert!(has("title", "`**new**` is printed as written: inline marks are not drawn in the diagram's title"), "{d:#?}");
+        assert!(has("groups[0].label", "\"`v2`\" is printed as written: inline marks are not drawn in a group's label"), "{d:#?}");
+        assert!(has("nodes[0].technology", "a node's technology line"), "{d:#?}");
+        assert!(has("edges[0].label", "marks are drawn only in a node's `title`, `subtitle`, `description` and `label`"), "{d:#?}");
+        assert!(has("edges[0].to_label", "`*one*`"), "{d:#?}");
+        // A name is bold already; its other lines, and other marks in it, are drawn.
+        assert!(has("nodes[0].title", "`**Order**` changes nothing: a node's name is bold already"), "{d:#?}");
+        assert!(has("nodes[1].label", "`**Ledger**` changes nothing"), "{d:#?}");
+        assert_eq!(d.len(), 7, "{d:#?}");
+        let d = diags("participants: [{id: a}, {id: b}]\nsequence:\n  - {from: a, to: b, label: \"call `pay()`\"}\n  - alt: \"**ok**\"\n    steps:\n      - {note: \"a **note**\", over: [a]}\n    else:\n      - {label: \"~~no~~\", steps: [{from: b, to: a, label: fine}]}\n");
+        let paths: Vec<&str> = d.iter().map(|m| m.split(": ").nth(1).unwrap()).collect();
+        assert_eq!(paths, ["sequence[0].label", "sequence[1].alt", "sequence[1].steps[0].note", "sequence[1].else[0].label"], "{d:#?}");
+        let d: Vec<String> = chart_marks("diagram_type: bar\ntitle: \"**Cost**\"\nx: {title: Month}\nseries:\n  - {name: \"`api`\", values: [1, 2]}\ndata: {\"*a*\": 1}\n").iter().map(ToString::to_string).collect();
+        assert_eq!(d.len(), 3, "{d:#?}");
+        assert!(d[0].starts_with("warning: title: `**Cost**` is printed as written: inline marks are not drawn in a chart") && d[1].starts_with("warning: series[0].name: ") && d[2].starts_with("warning: data.*a*: "), "{d:#?}");
     }
 }
