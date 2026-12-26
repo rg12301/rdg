@@ -45,7 +45,7 @@ KEYS (canonical names; unknown keys are errors with a did-you-mean)
   group   id label nodes parent category language icon rank color fill text_color
           font font_size stroke_width line_style
 NODE TYPES   client user browser | service function | database table cache | queue |
-          gateway proxy api cdn load_balancer dns | auth firewall | external |
+          gateway proxy api cdn load_balancer dns nat | auth firewall | external |
           decision start end choice state fork join | class interface
           abstract_class struct enum | actor participant   (rdg --guide nodes)
           `type` sets the colour. A word like security or cloud is a `category:`.
