@@ -1,0 +1,12 @@
+HISTOGRAM   diagram_type: histogram
+
+@example histogram
+
+Values    The raw numbers in one flat list; rdg counts them into bins.
+Bins      `bins: n` is a rough count: edges are rounded to 1, 2 or 5 times a power
+          of ten, so 10 may give 8 or 12. `bin_width: w` sets the width exactly.
+          Give one of them, or neither (Sturges' rule).
+Axes      `x` and `y` take a `title` (and `format`); the x range comes from the
+          data, the count axis starts at 0.
+Labels    Counts sit over the bars when there are 12 bins or fewer and they fit;
+          a top-level `labels: true` forces them, `false` hides them.

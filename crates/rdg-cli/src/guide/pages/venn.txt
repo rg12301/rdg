@@ -1,0 +1,13 @@
+VENN   diagram_type: venn
+
+@example venn
+
+Sets      2 or 3 ({id, label, size, color}); 4 or more is an error: use bars. A set
+          may be a plain label, and then no set has a size.
+Overlaps  {sets: [ids], size, label}: `size` is everything those sets share. An
+          overlap larger than one of its sets, or naming an unknown set, is an error.
+Sizes     With a size on every set the circles are area-proportional (two sets
+          exactly, three as close as circles allow; a note says when a region is
+          off by more than 1%). With no sizes the classic symmetric drawing is used.
+Labels    Each region shows its label and its own count (a pair's size less what
+          all three share).

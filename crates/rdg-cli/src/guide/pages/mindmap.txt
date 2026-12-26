@@ -1,0 +1,12 @@
+MINDMAP   diagram_type: mindmap
+
+@example mindmap
+
+Tree      Nested `children` under `root`; a topic is a plain label or
+          {label, children, color}. Never indent inside a string.
+Sides     `layout: balanced` puts the first branches on the right and the rest on
+          the left, each side read top to bottom; `right` puts them all on the right.
+Colour    Each first-level branch takes the next palette colour and its subtree
+          inherits it. More than 8 first-level branches is an error: group some.
+Labels    A few words a topic; a long label wraps onto two lines.
+Depth     More than 4 levels below the root warns: move detail to a second map.

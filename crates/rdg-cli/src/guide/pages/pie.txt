@@ -1,0 +1,14 @@
+PIE AND DONUT   diagram_type: pie | donut
+
+@example donut
+
+Data      `data: {label: value}` or, to colour a slice,
+          `slices: [{label: Compute, value: 48200, color: "#257de0"}, …]`.
+Pie       The same keys without `center` and `center_label`.
+Whole     The parts of one whole: values ≥ 0 (a negative is an error, a zero slice
+          draws nothing). To compare close values, draw bars.
+Slices    Six at most reads well; more warns. Past 8 the smallest fold into "Other"
+          by themselves; `other: n` keeps the n largest. "Other" is last, in grey.
+Order     From 12 o'clock, clockwise, largest first (`sort: none` keeps your order).
+Labels    Every slice says its name and percent, inside when it fits, else outside
+          on a leader. `labels: false` gives a legend instead.

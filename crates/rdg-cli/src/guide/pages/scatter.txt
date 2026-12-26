@@ -1,0 +1,16 @@
+SCATTER AND BUBBLE   diagram_type: scatter (alias bubble)
+
+@example scatter
+
+Points    {x, y} plus optional label, size, color; or the short form [x, y].
+          Under `series: [{name, points}]` (at most 3), or one top-level `points:`
+          list for a single unnamed series.
+Bubbles   Give every point a `size` and name the measure in `size: {title}`: area
+          is proportional to it and a size legend is drawn. Leave both out for a
+          plain scatter.
+Axes      `x` and `y`: title, min, max, log, format (auto | ~s | ","; a unit such as
+          $ goes in the title). Neither is forced to include 0.
+          `log: true` needs every value above 0.
+Labels    `auto` drops labels that would collide; `true` keeps all, on leaders.
+Trend     `trend: true` adds a dashed least-squares line per series.
+Series    More than 3 is an error: use small multiples or an "Other" series.

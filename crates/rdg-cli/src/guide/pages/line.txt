@@ -1,0 +1,20 @@
+LINE AND AREA   diagram_type: line | area
+
+@example line
+
+@example area
+
+Points    In place of `categories` + `values`, a series may give its own x values:
+            - {name: gzip, points: [[256, 910], [1024, 820]]}
+          x all numbers or all ISO dates.
+X axis    ISO dates (2026, 2026-03, 2026-03-02, 2026-03-02T14:30) give a time axis;
+          numbers a linear axis; anything else evenly spaced labels.
+Zero      A line's axis need not include 0; an area's does (`y.min` above 0 is an
+          error).
+Stack     Area only (`stack` on a line is an error): stacked areas need the same x
+          values in every series and values ≥ 0. `percent` takes raw values and
+          draws each as its share of that x's total.
+Names     Two to four named series are labelled at their line ends; more (or
+          `legend: true`) take a legend. At most 8 series; a series may set `color`.
+Gaps      `null` in `values` leaves a gap. Lines are straight between points.
+Markers   `markers: auto | true | false`: a dot at each value.

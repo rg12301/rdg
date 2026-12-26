@@ -1,0 +1,21 @@
+GROUPS   boxes round nodes
+
+@example groups
+
+Nesting   List a group's id among another group's `nodes`, or set its `parent:`.
+          Any depth works; past 3 levels a diagram stops reading.
+Members   A node belongs to one group, the innermost that lists it; listed by two
+          groups that do not nest, it stays in the first (--check warns). A group
+          with no members is dropped. An id in `nodes` that is no node or group is
+          an error.
+Criterion Group by one thing a diagram (domain, tier, deployment boundary); 3-7
+          groups, ≥ 2 members each, titles ≤ 32 characters (longer ones wrap).
+Colour    Boxes are neutral so the nodes inside keep their colours. `category:`
+          tints a group when everything in it is one kind; `color:` makes --check
+          warn.
+Logo      `language` or `icon` on a group shows the logo on its title.
+Look      fill, text_color, font, font_size, stroke_width, line_style.
+Layout    Each box is sized round its content. Groups are placed in tiers by the
+          arrows between them, like nodes; `rank` and `same_rank` take group ids
+          (rdg --guide layout).
+A sequence diagram's groups box neighbouring participants.

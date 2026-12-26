@@ -1,0 +1,9 @@
+QUADRANT   diagram_type: quadrant
+
+@example quadrant
+
+Axes      `x` and `y`: title, the words at each end (`low`, `high`), and `min` /
+          `max` (default 0 and 1). `split: {x, y}` moves the dividers.
+Points    {label, x, y}, `color` optional. A point outside [min, max] is an error
+          naming it (points[3].x).
+Labels    Every point is labelled; labels move (on a leader if far), points never do.

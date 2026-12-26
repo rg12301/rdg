@@ -1,0 +1,11 @@
+WATERFALL   diagram_type: waterfall
+
+@example waterfall
+
+Steps     {label, value}: a rise (positive) or a fall (negative) floating from the
+          running total. `total: true` stands on zero: the first one is the start
+          (give its value), a later one is the running sum (its value is optional,
+          and if stated must equal the sum, else an error naming both).
+Colour    Rises, falls and totals each have a colour; the legend names them.
+Labels    Each bar shows its signed change, a total its value. `y` takes `title`
+          and `format`; zero is always shown.

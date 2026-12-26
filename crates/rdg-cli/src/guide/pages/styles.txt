@@ -1,0 +1,21 @@
+STYLES   presets, and the look of one node, edge or group
+
+@example styles
+
+Presets   `class: <name>` on a node or edge fills in what it leaves unset; a key
+          the node sets itself wins. An undefined name is an error.
+          node_styles take: category, technology, language, db_type, icon,
+          provider, color, fill, text_color, font, font_size, stroke_width, shape,
+          width, height, style_extra.
+          edge_styles take: edge_style, color, width, line_style, head, tail,
+          label_color, font, font_size, style_extra.
+Look keys (on a node, a group, or in a preset)
+          fill, text_color   "#rrggbb", "#rrggbbaa", or @category (@security)
+          font, font_size    the node is sized to fit
+          stroke_width       px
+          shape              card | rounded | cylinder | ellipse | diamond | tile | icon
+          line_style         groups and edges: solid | dashed | dotted
+Colour is meaning  A node's colour says its category, an arrow's its edge_style,
+          and the legend explains both. A custom `color` breaks that and --check
+          warns; set `category:` or `edge_style:` first, and keep a custom colour
+          for the one thing that must stand out. Mono themes ignore colours.

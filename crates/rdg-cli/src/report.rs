@@ -4,6 +4,7 @@
 
 use std::fmt::Write as _;
 
+use crate::guide;
 use crate::validate::{Diagnostic, Level};
 
 #[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +30,8 @@ pub struct Report {
     advisories: Vec<(String, String)>,
     layout: Option<String>,
     output: Option<String>,
+    /// The kind rdg read the YAML as (`flowchart`, `gantt`, …).
+    kind: Option<String>,
     quality: Option<Quality>,
 }
 
@@ -118,7 +121,7 @@ impl Quality {
 
 impl Report {
     pub fn new(format: Format) -> Self {
-        Report { format, errors: Vec::new(), warnings: Vec::new(), anomalies: Vec::new(), advisories: Vec::new(), layout: None, output: None, quality: None }
+        Report { format, errors: Vec::new(), warnings: Vec::new(), anomalies: Vec::new(), advisories: Vec::new(), layout: None, output: None, kind: None, quality: None }
     }
 
     /// The routed diagram's measure (see [`Quality`]); in text mode one line names what
@@ -168,11 +171,38 @@ impl Report {
         }
     }
 
-    pub fn warning(&mut self, message: &str) {
+    pub fn warning(&mut self, message: &str, hint: &str) {
         if self.format == Format::Text {
-            eprintln!("⚠  {message}");
+            eprintln!("⚠  {message} — {hint}");
         }
-        self.warnings.push(Item { message: message.into(), ..Default::default() });
+        self.warnings.push(Item { path: None, message: message.into(), hint: Some(hint.into()) });
+    }
+
+    /// The YAML did not parse: one error saying where, what, and which key or value to
+    /// write instead (see [`explain`]).
+    pub fn parse_error(&mut self, error: &anyhow::Error, graph: bool) {
+        let item = explain(&error.root_cause().to_string(), graph);
+        if self.format == Format::Text {
+            let place = item.path.as_deref().map_or(String::new(), |p| format!("{p}: "));
+            let hint = item.hint.as_deref().map_or(String::new(), |h| format!(" — {h}"));
+            eprintln!("error: {place}{}{hint}", item.message);
+        }
+        self.errors.push(item);
+    }
+
+    pub fn warnings(&self) -> usize {
+        self.warnings.len()
+    }
+
+    /// Every error, warning, anomaly and advisory reported so far, one line each.
+    #[cfg(test)]
+    pub fn problems(&self) -> Vec<String> {
+        let items = self.errors.iter().chain(&self.warnings).map(|i| format!("{}: {}", i.path.as_deref().unwrap_or("-"), i.message));
+        items.chain(self.anomalies.iter().chain(&self.advisories).map(|(kind, message)| format!("{kind}: {message}"))).collect()
+    }
+
+    pub fn kind(&mut self, kind: &str) {
+        self.kind = Some(kind.into());
     }
 
     pub fn anomaly(&mut self, kind: &str, message: &str) {
@@ -202,21 +232,11 @@ impl Report {
         // Validation errors are already listed; otherwise the error that ended the run
         // (a parse error, an unreadable file, …) is the one to report.
         if let (Some(e), true) = (error, self.errors.is_empty()) {
-            // A parse error names its location as "nodes[0]: unknown field …".
-            let msg = e.root_cause().to_string();
-            let (path, message) = match msg.split_once(": ") {
-                Some((p, m)) if !p.contains(' ') && (p.contains('[') || p.contains('.')) => (Some(p.to_string()), m.to_string()),
-                _ => (None, msg.clone()),
-            };
-            let (message, hint) = match message.split_once(" — ") {
-                Some((m, h)) => (m.to_string(), Some(h.to_string())),
-                None => (message, None),
-            };
-            self.errors.push(Item { path, message, hint });
+            self.errors.push(explain(&e.root_cause().to_string(), false));
         }
         let ok = error.is_none();
         let mut s = String::from("{");
-        let _ = write!(s, "\"ok\":{ok},\"output\":{}", opt(&self.output));
+        let _ = write!(s, "\"ok\":{ok},\"diagram_type\":{},\"output\":{}", opt(&self.kind), opt(&self.output));
         let _ = write!(s, ",\"layout\":{}", opt(&self.layout));
         for (name, items) in [("errors", &self.errors), ("warnings", &self.warnings)] {
             let _ = write!(s, ",\"{name}\":[");
@@ -246,6 +266,72 @@ impl Report {
     }
 }
 
+/// An error message as `path`, `message` and `hint`. serde says "nodes[0]: unknown field
+/// `x`, expected one of … at line 3 column 5"; an agent needs the place, what is wrong,
+/// and the key or value to write. With `graph`, an unknown key is answered from
+/// [`guide::KEYS`]: where that key does belong, else the keys of the part it is in
+/// (serde's own list mixes in every alias).
+fn explain(msg: &str, graph: bool) -> Item {
+    let is_path = |p: &str| p.starts_with(|c: char| c.is_ascii_alphabetic()) && p.chars().all(|c| c.is_ascii_alphanumeric() || "_[].".contains(c));
+    let (path, rest) = match msg.split_once(": ") {
+        Some((p, m)) if is_path(p) => (Some(p.to_string()), m),
+        _ => (None, msg),
+    };
+    let (rest, hint) = match rest.split_once(" — ") {
+        Some((m, h)) => (m, Some(h.to_string())),
+        None => (rest, None),
+    };
+    // serde closes with "… at line 3 column 5"; the schema's own hints say "(at line 3 column 5)".
+    let (rest, at) = match (rest.strip_suffix(')').and_then(|r| r.rsplit_once(" (at line ")), rest.rfind(" at line ")) {
+        (Some((r, at)), _) => (r, format!(" (line {at})")),
+        (None, Some(i)) => (&rest[..i], format!(" ({})", &rest[i + 4..])),
+        (None, None) => (rest, String::new()),
+    };
+    let (what, expected) = match rest.split_once(", expected ") {
+        Some((w, e)) if hint.is_none() => (w, Some(format!("expected {e}"))),
+        _ => (rest, None),
+    };
+    let mut item = Item { path, message: format!("{what}{at}"), hint: hint.or(expected) };
+    let last = item.path.as_deref().and_then(|p| p.rsplit('.').next()).unwrap_or("");
+    if let Some(field) = what.strip_prefix("unknown field `").and_then(|f| f.strip_suffix('`')) {
+        let here = part(item.path.as_deref()).filter(|_| graph);
+        let homes: Vec<&str> = guide::KEYS.iter().filter(|(_, _, keys)| keys.contains(&field)).map(|&(_, name, _)| name).collect();
+        if !field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            item.hint = Some(format!("`{field}` is no key: it is part of a value. Inside `{{…}}` quote a value that holds a comma or `: `"));
+        } else if let Some((_, name, keys)) = here.map(|h| guide::KEYS[h]) {
+            if !homes.is_empty() {
+                item.hint = Some(format!("`{field}` is a key of {}, not of {name}", homes.join(" or of ")));
+            } else if !item.hint.as_deref().is_some_and(|h| h.starts_with("did you mean")) {
+                item.hint = Some(format!("keys of {name}: {}", keys.join(", ")));
+            }
+        }
+    } else if what.starts_with("invalid type") && ["alt", "opt", "loop", "par", "critical", "break", "region"].contains(&last) {
+        item.hint = Some(format!("`{last}:` takes the fragment's label as text; its messages go in `steps:` beside it, further branches in `else:` (alt) or `and:` (par)"));
+    } else if what.contains("untagged enum Raw") && item.path.as_deref().is_some_and(|p| p.starts_with("edges[")) {
+        item.message = format!("`from` and `to` each take a node id or a list of ids{at}");
+        item.hint = Some("write ids as text: quote an id that is a number".into());
+    } else if item.hint.is_none() && ["while parsing", "did not find expected", "mapping values are not allowed"].iter().any(|m| what.contains(m)) {
+        item.hint = Some("YAML syntax: check the brackets, quotes and indentation there; quote a value that holds `: `, or a comma inside `{…}`".into());
+    }
+    item
+}
+
+/// Which part of a diagram ([`guide::KEYS`]) a parse error's path is in: the top level,
+/// or one node, edge, group or sequence step. `None` for anything nested deeper.
+fn part(path: Option<&str>) -> Option<usize> {
+    let Some(path) = path else { return Some(0) };
+    let (head, index) = path.strip_suffix(']')?.rsplit_once('[')?;
+    if !index.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let head = match head {
+        "participants" => "nodes",
+        h if h.ends_with(".steps") => "sequence",
+        h => h,
+    };
+    guide::KEYS.iter().position(|&(h, _, _)| h == head)
+}
+
 fn opt(v: &Option<String>) -> String {
     v.as_deref().map_or("null".into(), esc)
 }
@@ -269,4 +355,42 @@ pub fn esc(v: &str) -> String {
     }
     out.push('"');
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::explain;
+
+    /// A parse error as an agent reads it: `path | message | hint`.
+    fn told(msg: &str) -> String {
+        let item = explain(msg, true);
+        format!("{} | {} | {}", item.path.as_deref().unwrap_or("-"), item.message, item.hint.as_deref().unwrap_or("-"))
+    }
+
+    #[test]
+    fn a_parse_error_names_the_place_and_the_key_to_write() {
+        // A key of another part of the diagram: where it belongs.
+        assert_eq!(told("unknown field `rank`, expected one of `title`, `name`"), "- | unknown field `rank` | `rank` is a key of a node or of a group, not of the top level");
+        assert_eq!(
+            told("sequence[0].steps[1]: unknown field `rank`, expected one of `from` at line 2 column 46"),
+            "sequence[0].steps[1] | unknown field `rank` (line 2 column 46) | `rank` is a key of a node or of a group, not of a sequence step"
+        );
+        // A misspelling keeps the schema's own suggestion; anything else gets the keys, without the aliases.
+        assert_eq!(told("nodes[0]: unknown field `lable` (at line 1 column 17) — did you mean `label`?"), "nodes[0] | unknown field `lable` (line 1 column 17) | did you mean `label`?");
+        let keys = told("edges[3]: unknown field `colour_scheme`, expected one of `from`, `source`, `to`, `target` at line 9 column 5");
+        assert!(keys.starts_with("edges[3] | unknown field `colour_scheme` (line 9 column 5) | keys of an edge: from, to, label, "), "{keys}");
+        assert!(!keys.contains(" source,") && !keys.contains("target,"), "{keys}");
+        // An unquoted comma inside `{…}` makes a "key" of the rest of the value.
+        assert!(told("nodes[0]: unknown field `audit logs`, expected one of `id` at line 1 column 29").ends_with("quote a value that holds a comma or `: `"));
+        // A fragment's messages given as its label.
+        assert!(told("sequence[2].par: invalid type: map, expected a string at line 4 column 7").contains("| `par:` takes the fragment's label as text; its messages go in `steps:`"));
+        assert_eq!(
+            told("edges[0]: data did not match any variant of untagged enum Raw at line 2 column 9"),
+            "edges[0] | `from` and `to` each take a node id or a list of ids (line 2 column 9) | write ids as text: quote an id that is a number"
+        );
+        assert_eq!(told("stack: unknown variant `yes`, expected one of `grouped`, `stacked` at line 4 column 8"), "stack | unknown variant `yes` (line 4 column 8) | expected one of `grouped`, `stacked`");
+        assert!(told("did not find expected ',' or '}' at line 2 column 1, while parsing a flow mapping at line 1 column 9").contains("| YAML syntax: "));
+        // A chart's keys are not a diagram's: no key table applies.
+        assert_eq!(explain("unknown field `rank`, expected one of `title`", false).hint.as_deref(), Some("expected one of `title`"));
+    }
 }

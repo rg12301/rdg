@@ -1,0 +1,75 @@
+rdg compiles a YAML description of a diagram or chart into a laid-out SVG (.svg) or
+editable draw.io (.drawio) file. You say WHAT to draw; rdg decides where: positions,
+sizes, arrow routes, labels. Never write coordinates. This help is for an LLM agent.
+
+WORKFLOW
+  1. Pick the kind (KINDS) and read its page:    rdg --guide <kind>
+     A page is short: a minimal valid example, the keys, the rules of that kind.
+  2. Write the YAML, starting from:              rdg --example <kind>
+  3. Validate:    rdg --check -i d.yaml --format json     (no layout is run)
+     Fix every error: `path` is the place, `hint` the key, id or value to use.
+     Read every warning; keep one only when it states what you intend.
+  4. Render:      rdg -i d.yaml -o d.svg         (d.drawio to edit by hand)
+     `anomalies`, `advisories` or `quality.exceeded` in the report mean a crowded
+     drawing: cut edges, shorten labels or split it before adding layout hints.
+
+KINDS   `diagram_type: <kind>`; every kind is a --guide and an --example topic
+  Diagrams (nodes, edges, groups)
+    architecture   components and what calls what: HLD, deployment, pipeline
+    flowchart      steps, decisions, start and end
+    sequence       participants and ordered messages (`participants:` + `sequence:`)
+    class          UML classes, members, inheritance
+    erd            tables, columns, crow's-foot relations
+    state          states and transitions, choice, fork and join
+  Charts (data; no nodes or edges; shared keys: rdg --guide charts)
+    bar (column)  line  area  pie  donut  scatter (bubble)  histogram  waterfall
+    funnel  radar  heatmap  treemap  sankey  quadrant  venn  gantt  timeline
+    gitgraph  kanban  journey  mindmap  tree (orgchart)
+  State the kind. With none, `sequence:` makes a sequence and any other diagram is
+  guessed from its node types, architecture or flowchart: the report's
+  `diagram_type` says which.
+
+A DIAGRAM
+@example minimal
+
+KEYS (canonical names; unknown keys are errors with a did-you-mean)
+  top     title description diagram_type direction fold theme legend numbered
+          interactive nodes edges groups sequence same_rank node_styles edge_styles
+          icons canvas {margin, background} spacing
+  node    id label title subtitle description type category display technology
+          language db_type icon provider fields metadata link class rank width
+          height color fill text_color font font_size stroke_width shape
+  edge    from to label from_label to_label edge_style bidirectional step
+          constraint source_port target_port class color width line_style head tail
+          label_color font font_size
+  group   id label nodes parent category language icon rank color fill text_color
+          font font_size stroke_width line_style
+NODE TYPES   client user browser | service function | database table cache | queue |
+          gateway proxy api cdn load_balancer dns | auth firewall | external |
+          decision start end choice state fork join | class interface
+          abstract_class struct enum | actor participant   (rdg --guide nodes)
+          `type` sets the colour. A word like security or cloud is a `category:`.
+EDGE STYLES  flow (default) async data stream auth error reply bidirectional |
+          one_to_many zero_to_many one_to_one one_to_zero_or_one many_to_many |
+          inheritance realization composition aggregation dependency association
+          (rdg --guide edges)
+YAML      Quote a value that holds `: ` or ` #` or starts with `[` or `{`; inside
+          `{…}` also one that holds a comma: {label: "Paid, shipped"}.
+
+FEATURES → rdg --guide <topic>
+  legend, numbered steps, every key ............ schema
+  node text, types, logos, custom icons ........ nodes
+  arrow styles, fans (one arrow to a list), step badges ... edges
+  nested boxes ................................. groups
+  presets (class:), fill, font, shape .......... styles
+  themes, overriding colours and fonts ......... theming
+  same_rank, rank, constraint, fold, direction . layout
+  hover, tooltips, step playback, moving dashes  interactive
+  JSON report, quality, exit codes ............. output
+  bold, code, sub/superscript in text .......... typography
+  what makes a diagram read well ............... rules
+  every page at once (60 KB; rarely needed) .... all
+
+REPORT    --format json prints {ok, diagram_type, output, layout, errors, warnings,
+          anomalies, advisories, quality}. Exit 0: written or valid. 1: an error
+          (and, with --strict, anomalies left). 2: a bad command line.

@@ -1,0 +1,48 @@
+OUTPUT   files, the report, exit codes
+
+Files
+  -o d.svg      SVG. Drawn by the draw.io CLI when it is installed, else by the
+                built-in renderer; --svg-engine native | drawio forces one.
+  -o d.drawio   editable draw.io XML (the default: output.drawio)
+  Input: -i d.yaml, a bare path, or stdin.
+
+--check   validates only and writes nothing:
+  rdg --check -i d.yaml --format json
+  It runs no layout: a hint the layout cannot keep (`same_rank`, a missing id) is
+  still reported, but `quality` and `anomalies` come only with a render.
+
+Report (--format json: one JSON object on stdout, always these keys)
+  ok            false when nothing was written (--check: when there is an error)
+  diagram_type  the kind rdg understood: architecture, flowchart, sequence, class,
+                erd, state or a chart kind; null when the YAML did not parse
+  output        the file written; null with --check or on failure
+  layout        the engine used; null with --check, for a sequence and for a chart
+  errors        [{path, message, hint}]: nothing is written until these are fixed
+  warnings      [{path, message, hint}]: it renders, maybe not as you meant
+  anomalies     [{kind, message}]: defects left in the drawing (overlaps, an arrow
+                through a node); only after rendering
+  advisories    [{kind, message}]: a route looping round the drawing or over five
+                bends, and a chart's notes; only after rendering
+  quality       only after rendering a diagram (not a sequence, not a chart):
+                {edges, crossings, crossing_ceiling, bends, bend_ceiling, max_bends,
+                close_parallels, foreign_crossings, crossings_near_bend, detours,
+                floating_labels, width, height, aspect, exceeded: [names]}
+  `path` is a YAML location (edges[2].to) or null; `hint`, when not null, names
+  the key, id or value to use. `quality.exceeded` lists the ceilings a readable
+  diagram keeps and this one breaks: crossings (over half the edge count), bends
+  (over two an edge), max_bends (a route over five), close_parallels,
+  foreign_crossings (through a group neither end is in), crossings_near_bend,
+  detours, floating_labels, aspect (canvas width / height outside 0.5-2.5).
+  Empty `anomalies` and `exceeded` and no `advisories`: the drawing is clean.
+
+Text mode (the default) prints the same to stderr, one line each:
+  error: <path>: <message> — <hint>      warning: …      ⚠ / ℹ notes
+  ✓ valid: …  (--check)                  ✓ Diagram written to <file>
+
+Exit codes   0 written or valid (warnings do not fail)
+             1 invalid YAML, an error, or a failure; with --strict also when
+               anomalies remain (the file is still written)
+             2 a bad command line
+
+Other listings   --list-icons (--format json: an array), --list-themes,
+                 --print-theme <name>, --schema (JSON Schema), --example [kind]

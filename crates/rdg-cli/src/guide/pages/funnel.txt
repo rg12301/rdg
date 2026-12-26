@@ -1,0 +1,9 @@
+FUNNEL   diagram_type: funnel
+
+@example funnel
+
+Stages    In order under `data:` (stage: count), or as
+          `steps: [{label: Visited, value: 48200}, …]`.
+Drawing   Centred bars as wide as their counts. Each row shows its count, its % of
+          the first stage and its % of the stage before.
+A stage larger than the one before warns.

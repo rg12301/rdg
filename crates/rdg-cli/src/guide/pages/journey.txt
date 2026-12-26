@@ -1,0 +1,10 @@
+JOURNEY   diagram_type: journey
+
+@example journey
+
+Sections  `sections: [{name, steps}]`, left to right.
+Steps     {label, score, actors}. `score` is a whole number 1 (bad) to 5 (good), 3
+          neutral; missing or outside 1-5 is an error naming the step
+          (sections[1].steps[0].score). `actors` is one name or a list: a chip per
+          actor on the card, named in the legend (at most 8).
+A track above the cards joins the scores.

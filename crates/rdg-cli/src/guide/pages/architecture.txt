@@ -1,0 +1,31 @@
+ARCHITECTURE   diagram_type: architecture (what a diagram of components is by default)
+For HLD, system, deployment and pipeline diagrams: components and what calls what.
+
+@example architecture
+
+Nodes     One per deployable component; replicas are one node ("x3" in `subtitle`).
+          `type` says what it is and sets its colour and glyph: client, gateway,
+          service, database, cache, queue, external, … (rdg --guide nodes). A
+          component is a coloured tile with its text beneath; a store or queue with
+          `db_type:` (postgres, redis, kafka, …) is drawn as that logo.
+Edges     Caller → callee, writer → store; a reply is not an edge. Plain for a
+          call, `edge_style: async` for events, `data` for reads and writes,
+          `stream` for replication, `auth`, `error` for a failure path. Label with
+          the protocol or action, ≤ 22 characters a line, ≤ 2 lines. More than 3-4
+          arrows out of one service makes a map, not a design: split.
+Order     Declare in reading order: clients, edge (CDN, gateway, auth), services,
+          messaging, stores, third parties. Tiers follow the arrows, top to bottom.
+Groups    One criterion (domain, tier or boundary): 3-7 groups of ≥ 2 members,
+          titles ≤ 32 characters (rdg --guide groups).
+Size      8-25 nodes reads well; past ~35 split: an overview with each group as
+          one node, then a diagram per group.
+Pipeline  `direction: lr`, stages left to right (sources, ingestion, storage,
+          compute, serving), grouped by stage, `data` and `stream` edges.
+Deployment  Groups are the boundaries (account, region, VPC, subnet, namespace),
+          nested; nodes are instances and managed services; edges only for
+          traffic and replication.
+Side concerns  Observability, auth, config, schedulers: join them with
+          `constraint: false` edges so they push nothing down (rdg --guide layout),
+          or leave them out.
+Walkthrough  `numbered: true` badges the edges 1, 2, 3 in declaration order
+          (rdg --guide edges); `interactive: true` plays them (rdg --guide interactive).

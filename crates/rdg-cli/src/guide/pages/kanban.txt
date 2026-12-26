@@ -1,0 +1,12 @@
+KANBAN   diagram_type: kanban
+
+@example kanban
+
+Columns   A plain label (an empty column) or {name, wip, cards}. `wip` is the
+          work-in-progress limit: the header shows "count / wip" and flags a
+          column over it.
+Cards     A plain label, or {label, tag, assignee, priority}. `tag` is one name or
+          a list (a pill each), coloured by name: at most 8 distinct tags, the
+          rest are grey. `priority` is urgent | high | medium | low and colours the
+          card's left edge.
+Columns are equal in width and never wrap; tall columns are fine.

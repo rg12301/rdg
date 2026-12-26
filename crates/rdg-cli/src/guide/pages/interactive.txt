@@ -1,0 +1,28 @@
+INTERACTIVE SVG   `interactive:` in the YAML, or --interactive on the command line
+
+@example interactive
+
+Effects (`interactive: true` turns on the first three; a mapping turns on only
+the effects it sets true)
+  highlight  Hover, tab to or click a node: it, its arrows and its neighbours stay,
+             the rest fades. Click, Enter or Space pins; holding a node (or
+             Shift+Enter) pins everything that leads to it and from it; Esc
+             clears. A legend row lights its nodes or arrows, a group title its
+             members.
+  tooltips   A panel with the node's title, technology and `metadata`.
+  steps      Needs step badges (`numbered: true` or `step:` on edges): a small
+             control (previous, play, next, "2/7") and the arrow keys light one
+             step at a time; clicking a badge jumps to it.
+  flow       Marching dashes along every dashed arrow (async, stream, auth, error,
+             reply, dependency, realization, `line_style: dashed`). Motion, so only
+             on request: `interactive: {flow: true}`.
+Output    SVG only, drawn by the built-in renderer; the picture at rest is the
+          same. It needs a viewer that runs the SVG's script: a browser opening the
+          file, inline HTML, <object>. In <img> (a README) nothing moves but `flow`.
+          The .drawio file stays static. --interactive adds highlight, tooltips and
+          steps to whatever the YAML sets.
+Charts    `interactive: true` or {highlight, tooltips}: pointing at a mark lights
+          its series (or the one bar, cell or card) and a panel gives its name and
+          value; a line or area chart shows every series at the nearest x. `steps`
+          and `flow` do nothing on a chart (--check warns).
+Sequence diagrams are not interactive.

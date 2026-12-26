@@ -1,0 +1,13 @@
+SANKEY   diagram_type: sankey
+
+@example sankey
+
+Links     {from, to, value}; the nodes are named by the links. Declare `nodes:`
+          only to fix their order in a column, a label ({id, label}) or a color.
+Flow      One way: a cycle or a link to itself is an error naming its path.
+          Values ≥ 0; a node is as tall as the larger of its inflow and outflow.
+Columns   A node's column is its longest path from a source; `align: justify`
+          puts every sink in the last column.
+Colour    Nodes take palette colours in order; past 8, the later columns are grey.
+          `link_color`: each band takes its source's colour, its target's, or grey.
+Labels    Every node says its name and value (with `units`).

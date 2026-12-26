@@ -1,0 +1,82 @@
+SCHEMA   every key of a diagram (a chart's keys: rdg --guide <kind>)
+Unknown keys are errors. Most keys have aliases (name for title, style for
+edge_style, …); the names below are the ones to write.
+
+Top level
+  title, description     the heading and a line under it
+  diagram_type           architecture | flowchart | sequence | class | erd | state, or
+                         a chart kind; left out, the content decides (rdg --help)
+  direction              tb (top to bottom, default) | lr
+  fold                   auto (default) | straight | fold: whether a long top-to-bottom
+                         chain folds into columns
+  theme                  light | dark | mono-light | mono-dark | classic, or
+                         {extends: <name>, …overrides} (rdg --guide theming)
+  legend                 true | false: the key of the colours and arrow styles used;
+                         left out, it is drawn when there are two things to explain
+  numbered               true: badge the edges 1, 2, 3 in declaration order
+  interactive            true | {highlight, tooltips, steps, flow}
+                         (rdg --guide interactive)
+  nodes, edges, groups   the lists below (`participants` is another name for nodes)
+  sequence               a sequence diagram's steps (rdg --guide sequence)
+  same_rank              [[id, id], …]: ids drawn side by side (rdg --guide layout)
+  node_styles, edge_styles   named presets (rdg --guide styles)
+  icons                  {name: file.svg or "<svg …>"}: custom icons (rdg --guide nodes)
+  canvas                 {margin: px, background: "#hex"}
+  spacing                {rank, node, group_gap_x, group_gap_y} in px
+  rank_spacing, node_spacing   px; the same as spacing.rank and spacing.node
+
+Node
+  id                     required; unique among nodes and groups; quote a number
+  label                  the text: line 1 is the title, later lines (\n) details
+  title, subtitle, description   or say each part: the name (bold, never split), one
+                         muted line, wrapped prose
+  type                   what it is: sets colour, glyph and shape (rdg --guide nodes)
+  category               colour by meaning when no type fits: frontend | backend |
+                         database | messagebus | cloud | security | external | neutral
+  display                card (a box) | icon (the logo, label beneath)
+  technology             a [bracketed] detail line
+  language, db_type, icon, provider   logos (keys: rdg --list-icons; provider: aws | gcp)
+  fields                 the rows of a table or class card
+  metadata               tooltip text, not drawn
+  link                   a URL the node opens
+  class                  a node_styles preset
+  rank                   layout hint: pin to tier n, 0 the first
+  width, height          px; left out, rdg sizes the node to its text
+  color                  border "#hex" in place of the category colour (--check warns)
+  fill, text_color, font, font_size, stroke_width, shape   look (rdg --guide styles)
+  style_extra            raw draw.io style, appended as written
+
+Edge
+  from, to               node ids (required); ONE end may be a list (rdg --guide edges)
+  label                  ≤ 22 characters a line; \n for a second line
+  from_label, to_label   small text at that end: a multiplicity, a role
+  edge_style             what the arrow means: async, data, … (rdg --guide edges)
+  bidirectional          true: a head at both ends
+  step                   badge text: 3, 3a, 3.1 (rdg --guide edges)
+  constraint             false: drawn, but pushes its target down no tier
+  source_port, target_port   top | bottom | left | right: pin an end to a face
+  class                  an edge_styles preset
+  color, width, line_style (solid | dashed | dotted), head, tail   the line; head and
+                         tail are draw.io marker names (open, block, none, …)
+  label_color, font, font_size   the label
+  style_extra            raw draw.io style
+
+Group
+  id, label, nodes       `nodes`: ids of its nodes and of groups nested inside it
+  parent                 the enclosing group's id (in place of being listed there)
+  category               tints the box; only when everything inside is one kind
+  language, icon         a logo on the title
+  rank                   layout hint, as for a node
+  color, fill, text_color, font, font_size, stroke_width, line_style   look
+
+Sequence step: exactly one kind a step (rdg --guide sequence)
+  message    from, to, label, edge_style (also written `style`), color, activate,
+             deactivate, create, destroy
+  note       note, and over | left_of | right_of; kind
+  fragment   alt | opt | loop | par | critical | break | region, with steps, and
+             else (alt) or and (par)
+  divider    divider
+
+YAML   Quote a value that holds `: ` or ` #`, or starts with `[`, `{`, `*`, `&`,
+       `!`, `%`, `@` or a backtick; inside `{…}` or `[…]` also one that holds a
+       comma. The machine-readable form of this page: rdg --schema (JSON Schema, 45 KB).

@@ -1,0 +1,47 @@
+EDGES
+
+Styles: `edge_style` says what the arrow means and sets its look
+  flow (default)   a call or request: solid, filled head (also sync, call)
+  async            an event or message: dashed, open head
+  data             a read or write: thicker, in the data colour
+  stream           a stream or replication: thicker, long dashes
+  auth             an auth flow: dashed, in the security colour
+  error | fallback a failure path: dashed red, hollow head
+  reply | return   a return: dashed grey, open head
+  bidirectional    a head at both ends
+  one_to_many, zero_to_many, one_to_one, one_to_zero_or_one, many_to_many
+                   ERD crow's feet, parent → child (rdg --guide erd)
+  inheritance, realization, composition, aggregation, dependency, association,
+  directed_association     UML (rdg --guide class)
+  An unknown style draws as `flow`, and --check warns. A preset's name goes in
+  `class:`, not here (rdg --guide styles). The legend names each style used.
+
+Direction  Caller → callee, writer → store, child → parent class, parent → child
+  table. Declare edges in reading order; the layout follows it on ties.
+
+Labels  The protocol or action ("gRPC", "publish OrderPaid"); ≤ 22 characters a
+  line, ≤ 2 lines (\n). Do not label the obvious. `from_label` and `to_label` are
+  small text beside the `from` node and the `to` node.
+
+Fans: one arrow, several nodes at one end
+    - {from: gateway, to: [orders, users, billing], label: gRPC}
+    - {from: [orders, users, billing], to: metrics, edge_style: async}
+  The arrow branches off one trunk, labelled once; the listed nodes stand side by
+  side on one tier. A list on both ends is an error.
+
+Numbering  `numbered: true` badges every edge 1, 2, 3 in declaration order: for one
+  walkthrough, ≤ 20 steps, not for a structural diagram (class, ERD, deployment).
+  `step:` sets a badge by hand: a number, or a branch of one (3a, 3b, 3.1) for
+  parallel or alternative paths; the edges after it continue from its number (after
+  3b comes 4). `step:` works without `numbered`.
+
+Hints  `constraint: false`: the edge is drawn but pushes its target down no tier
+  (rdg --guide layout). `source_port` / `target_port`: top | bottom | left | right
+  pins an end to a face; rarely needed.
+
+Look  color, width, line_style (solid | dashed | dotted), head, tail; label_color,
+  font, font_size. A custom `color` hides the meaning and --check warns: prefer
+  an `edge_style`.
+
+Routing is automatic: orthogonal, round every node and group title, parallel arrows
+a lane apart, labels beside a clear stretch of their own arrow.

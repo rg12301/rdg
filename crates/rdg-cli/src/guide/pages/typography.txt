@@ -1,0 +1,10 @@
+TYPOGRAPHY   inline marks in node, edge and group text
+
+  `code`       monospace        **bold**     bold
+  *italic*     italic           __under__    underline
+  ~~strike~~   strikethrough    H~2~O        subscript
+  O(N^2^)      superscript      $\alpha$     LaTeX math (drawn by draw.io)
+  \n           a line break (in a node `label`: line 1 the title, the rest details)
+
+A node's title is bold already, so **bold** shows there as no change; use it in
+a subtitle, a description or an edge label.

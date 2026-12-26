@@ -1,0 +1,16 @@
+ERD   diagram_type: erd   (entity-relationship diagram; alias er)
+
+@example erd
+
+Tables    `type: table`, the table's name as `label`, columns in `fields:` as
+          "name: TYPE", then [PK] and/or [FK]: "id: UUID [PK]", "user_id: UUID [FK]",
+          "member_id: UUID [PK] [FK]". The colon splits name from type; a [PK] row is
+          drawn bold. 6-15 tables; leave out columns that explain nothing.
+Relations Parent → child, `edge_style:`
+          one_to_many         one parent, many children
+          zero_to_many        one parent, zero or many children
+          one_to_one          exactly one at both ends
+          one_to_zero_or_one  one parent, zero or one child
+          many_to_many        many at both ends (or draw the junction table)
+          Label with the verb ("places", "holds") when it adds meaning.
+Do not number edges. A junction table is a table.

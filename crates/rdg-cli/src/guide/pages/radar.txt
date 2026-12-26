@@ -1,0 +1,11 @@
+RADAR   diagram_type: radar
+
+@example radar
+
+Axes      3 to 8 measures, clockwise from 12 o'clock. Fewer than 3 is an error
+          (draw bars); more than 8 warns.
+Scale     The centre is 0 on every spoke: values ≥ 0, and `min` is an error. `max`
+          is the rim; a value past it is an error naming it. A spoke with its own
+          scale is written {name: Cost, max: 9000} in `axes`.
+Series    At most 3 polygons, one value per axis in order; more is an error. Two
+          or more take a legend.

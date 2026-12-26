@@ -1,0 +1,16 @@
+GITGRAPH   diagram_type: gitgraph
+
+@example gitgraph
+
+Commits   In the order they happened. Keys: branch, message, id, tag (one or a
+          list), type (normal | highlight: a square | reverse: a crossed dot).
+Branches  A branch exists once a commit names it. It starts at the head of `from`
+          (default: the branch of the entry before). `from` is only for the first
+          commit of a new branch: on a branch that has started it is an error.
+          At most 8 branches; the first is lane 0.
+Merges    {merge: <branch>, into: <branch>}; `into` defaults to the branch of the
+          entry before. Merging an unknown branch, a branch into itself or nothing
+          new is an error naming the entry (commits[5].merge).
+Cherry-pick  {cherry_pick: <commit id>, branch: <target>}: give the picked commit
+          an `id`.
+Labels    The branch name at its first commit, tags, then the message.

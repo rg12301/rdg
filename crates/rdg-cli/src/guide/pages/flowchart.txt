@@ -1,0 +1,23 @@
+FLOWCHART   diagram_type: flowchart
+
+@example flowchart
+
+Nodes     `type: start` and `end` are the terminals (label them), `decision` is a
+          question (label it as one); a node with no type is a plain step. Another
+          type (service, database, …) only colours the step. Text sits inside boxes:
+          a `label` line over 30 characters warns; split it with \n, or give
+          `title:` (the step) and `subtitle:` (the detail).
+Edges     A decision has 2-3 exits labelled with the answers ("yes" / "no",
+          "[authorized]"). The main path runs straight down, exceptions branch aside.
+Loops     Declare the edge back to an earlier step last and label it:
+            - {from: fix, to: build, label: retry}
+          --check then warns that a cycle was broken: expected for a loop, keep it.
+Numbers   `numbered: true` to narrate; `step: 3a` / `3b` on branches; ≤ 25 steps.
+Long      A long top-to-bottom chain folds into columns by itself. `fold: straight`
+          keeps one column, `fold: fold` always folds, `direction: lr` runs it across.
+Checks    --check warns on an end with an arrow out, an arrow into a start, a
+          decision with one exit or two exits saying the same, a fork with one
+          branch, a join with one arrival, a node no start reaches, a step nothing
+          leaves.
+Without `diagram_type`, a diagram with flow nodes (start, end, decision, …) is a
+flowchart unless components (service, database, …) outnumber them two to one.
