@@ -187,36 +187,112 @@ pub fn node_attach_point(
     attach_point(nl, crate::style::outline_of(&compiled.graph[idx], tokens), side, port_frac, caption_clearance(tokens))
 }
 
-/// Where a drawn arrow end meets the ink (docs section 133). A logo drawn with no plate
-/// stands in an empty halo, the outline the layout routes to, so the end leg runs on,
-/// straight, to the logo's square when it is headed into it. `end` is the end on the
-/// halo ([`node_attach_point`]) and `from` the leg's other end. An end under the caption
-/// (the bottom face) stays put, as does an end on any other node. Drawing only: the
-/// layout and its bets keep the halo.
-pub fn run_on_to_logo(compiled: &CompiledGraph, idx: NodeIndex, nl: &NodeLayout, side: Side, from: (f64, f64), end: (f64, f64), tokens: &DesignTokens) -> (f64, f64) {
-    let nd = &compiled.graph[idx];
-    let logo = nd.icon.is_some() && nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) == Some("icon");
-    if !logo || tokens.icon_halo_drawn || side == Side::Bottom {
-        return end;
-    }
-    let s = tokens.icon_node_size;
-    let (dx, dy) = crate::style::logo_offset(nl.width, s, tokens.icon_halo_size());
+/// Where a drawn arrow end meets the ink. A logo drawn with no plate stands in an empty
+/// halo, and a tile in a box as wide as its badge's overhang: the outline the layout
+/// routes to. The end leg runs on, straight, to what is drawn there: the logo's ink
+/// (docs sections 133 and 419), or the tile's, its rounded corners and its badge's disc included
+/// (docs section 414). A marker is met on its own shape too: a dot or a diamond with no
+/// caption has nothing under it, so an arrow on its bottom face reaches it (docs section
+/// 418). `inset_marks`: the SVG draws a dot 2 px, and a cross 30 %, inside its box; a
+/// draw.io cell fills it. `end` is the end on the outline ([`node_attach_point`]) and `from`
+/// the leg's other end; `marked`, whether the end carries a head of any kind. An end under
+/// a caption (the bottom face) stays put, as does an end on any other node. Drawing only: the layout and its bets keep the outline.
+pub fn run_on_to_logo(nd: &rdg_graph::NodeData, nl: &NodeLayout, side: Side, (from, end, marked): ((f64, f64), (f64, f64), bool), inset_marks: bool, theme: &crate::theme::Theme, tokens: &DesignTokens) -> (f64, f64) {
+    let shape = nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type));
+    let captioned = nd.technology.is_some() || rdg_layout::node_lines(nd, tokens.wrap_chars_normal).iter().any(|l| !l.text.trim().is_empty());
+    let Some((left, top, s)) = crate::style::drawn_mark(nd, nl, tokens).filter(|_| side != Side::Bottom || !captioned) else { return end };
+    let mid = (left + s / 2.0, top + s / 2.0);
+    // Half the drawn square's side, and its corners' radius: a disc is all corner.
+    let (half, radius) = match shape {
+        // A logo on a solid square has a tile's corners (docs section 435).
+        Some("icon") if nd.icon.is_some() && !tokens.icon_halo_drawn => match nd.icon.as_deref().and_then(|k| rdg_icons::square_inset(k, theme.icon_style())) {
+            Some(inset) => (s / 2.0 - inset * s, crate::style::logo_corner(theme, tokens)),
+            None => (s / 2.0, 0.0),
+        },
+        Some("tile") => (s / 2.0, theme.icon.tile.radius.min(s / 2.0)),
+        Some("choice") => (s / 2.0, 0.0),
+        Some("start" | "junction") if inset_marks => (s / 2.0 - 2.0, s / 2.0 - 2.0),
+        Some("terminate") => (if inset_marks { 0.35 * s } else { s / 2.0 }, 0.0),
+        Some("start" | "junction" | "end" | "history" | "deep_history") => (s / 2.0, s / 2.0),
+        _ => return end,
+    };
     let u = (end.0 - from.0, end.1 - from.1);
+    let w = (end.0 - mid.0, end.1 - mid.1);
+    // A diamond is a square on the diagonal axes.
+    let axes = if shape == Some("choice") { [(w.0 + w.1, u.0 + u.1), (w.0 - w.1, u.0 - u.1)] } else { [(w.0, u.0), (w.1, u.1)] };
     // Where the ray `end + t u` (t >= 0) enters the square, slab by slab.
     let (mut t_in, mut t_out) = (0.0_f64, f64::INFINITY);
-    for (p, u, lo) in [(end.0, u.0, nl.x + dx), (end.1, u.1, nl.y + dy)] {
+    for (p, u) in axes {
         if u.abs() < 1e-9 {
-            if p < lo || p > lo + s {
+            if p.abs() > half {
                 return end;
             }
             continue;
         }
-        let (a, b) = ((lo - p) / u, (lo + s - p) / u);
+        let (a, b) = ((-half - p) / u, (half - p) / u);
         t_in = t_in.max(a.min(b));
         t_out = t_out.min(a.max(b));
     }
     if t_in > t_out {
         return end;
+    }
+    // A logo is met on its ink, not on its square, and no deeper than its middle (docs section
+    // 419). A side of the head may meet it before the tip does, so a head never drives in
+    // between two parts of the drawing.
+    if let (Some("icon"), Some(key)) = (shape, nd.icon.as_deref()) {
+        let len = u.0.hypot(u.1);
+        let half_head = if marked { theme.edge.head_size / 2.0 } else { 0.0 };
+        // A point of the outline as (how far ahead of the end, how far off the arrow's line).
+        let ahead = |p: (f64, f64)| {
+            let p = (left + p.0 * s - end.0, top + p.1 * s - end.1);
+            ((p.0 * u.0 + p.1 * u.1) / len, (p.0 * u.1 - p.1 * u.0) / len)
+        };
+        // How far the tip can go until the arrow's line meets the ink, until the head does,
+        // until it is level with ink beside the head, and until it is level with any ink.
+        let [mut line, mut head, mut beside, mut level] = [f64::INFINITY; 4];
+        for (a, b) in rdg_icons::icon_outline(key, theme.icon_style()) {
+            let (a, b) = (ahead(a), ahead(b));
+            level = level.min(a.0).min(b.0);
+            let (lo, hi) = (a.1.min(b.1).max(-half_head), a.1.max(b.1).min(half_head));
+            if lo > hi {
+                continue;
+            }
+            for off in [lo, hi, 0.0_f64.clamp(lo, hi)] {
+                let along = if a.1 == b.1 { a.0.min(b.0) } else { a.0 + (off - a.1) / (b.1 - a.1) * (b.0 - a.0) };
+                beside = beside.min(along);
+                // A head is as long as it is wide, so its side falls back two for one.
+                head = head.min(along + 2.0 * off.abs());
+                if off == 0.0 {
+                    line = line.min(along);
+                }
+            }
+        }
+        let middle = -(w.0 * u.0 + w.1 * u.1) / len;
+        let stop = if line <= middle { head } else { [beside, level].into_iter().find(|t| *t <= middle).unwrap_or(0.0) };
+        t_in = t_in.max(stop / len);
+    }
+    // Where the ray enters a circle.
+    let enters = |c: (f64, f64), r: f64| {
+        let w = (end.0 - c.0, end.1 - c.1);
+        let (a, b) = (u.0 * u.0 + u.1 * u.1, w.0 * u.0 + w.1 * u.1);
+        let d = b * b - a * (w.0 * w.0 + w.1 * w.1 - r * r);
+        (d > -1e-6 && a > 0.0).then(|| (-b - d.max(0.0).sqrt()) / a)
+    };
+    // In a corner's square the outline is the corner's arc, where it faces the arrow
+    // (within 45 degrees); past that a head would lie along the side, half behind it, so
+    // it stops level with the face. A bare end has nothing to hide and runs on.
+    let off = (w.0 + t_in * u.0, w.1 + t_in * u.1);
+    if off.0.abs() > half - radius && off.1.abs() > half - radius {
+        let c = (mid.0 + (half - radius).copysign(off.0), mid.1 + (half - radius).copysign(off.1));
+        let facing = |t: &f64| {
+            let n = (c.0 - end.0 - t * u.0, c.1 - end.1 - t * u.1);
+            n.0 * u.0 + n.1 * u.1 >= radius * u.0.hypot(u.1) * std::f64::consts::FRAC_1_SQRT_2
+        };
+        t_in = enters(c, radius).filter(|t| !marked || facing(t)).unwrap_or(t_in);
+    }
+    // The badge's ring, 1 px wide, stands over the tile's corner.
+    if let Some(t) = crate::style::tile_badge(nd, nl, tokens).and_then(|(x, y, r)| enters((x, y), r + 0.5)) {
+        t_in = t_in.min(t.max(0.0));
     }
     (end.0 + t_in * u.0, end.1 + t_in * u.1)
 }
@@ -912,10 +988,21 @@ fn plan_all_edge_routes_unbundled(
     // planner below stays as the fallback for anything it leaves out (self-loops, a node
     // boxed in completely, an oversize grid). `RDG_LEGACY_ROUTER=1` skips the new router,
     // for A/B comparison.
-    let plans = plan_all_edge_routes_legacy(compiled, layout, algorithm, tokens);
+    let fallback = std::cell::LazyCell::new(|| plan_all_edge_routes_legacy(compiled, layout, algorithm, tokens));
     if switches::legacy_router() {
-        return plans;
+        return fallback.clone();
     }
+    // `routed` with the heuristic plan of every edge it lacks. That planner covers each
+    // edge between two placed nodes, so it runs only when one of those is missing.
+    let filled = |routed: HashMap<EdgeIndex, EdgeRoutingPlan>| {
+        let lacks = |e: EdgeIndex| !routed.contains_key(&e) && resolve_edge_layout(compiled, layout, e).is_some_and(|(s, d, _, _)| s != d);
+        if !compiled.graph.edge_indices().any(lacks) {
+            return routed;
+        }
+        let mut all = fallback.clone();
+        all.extend(routed);
+        all
+    };
     // Two routers plan every edge they can: the channel router (structural, for
     // layered diagrams) and the grid search; whatever either leaves out keeps the
     // heuristic plan. The set that reads better — fewest crossings first, then bends,
@@ -925,8 +1012,7 @@ fn plan_all_edge_routes_unbundled(
     // px either way as well, since where the lines fall decides whole routes.
     let searched = crate::ortho::route_orthogonal_with(compiled, layout, tokens, &HashMap::new(), grid_offset);
     let forced = switches::forced_router();
-    let mut with_search = plans.clone();
-    with_search.extend(searched);
+    let with_search = filled(searched);
     // Either way, legs of different arrows end up a lane apart.
     let spread = |p: HashMap<EdgeIndex, EdgeRoutingPlan>| {
         if switches::no_spread() {
@@ -956,10 +1042,9 @@ fn plan_all_edge_routes_unbundled(
         let (placed, failed) = crate::channels::route_channels_partial(compiled, layout, tokens);
         if failed > 0 && !placed.is_empty() {
             let rest = crate::ortho::route_orthogonal_with(compiled, layout, tokens, &placed, grid_offset);
-            let mut p = plans.clone();
-            p.extend(placed);
+            let mut p = placed;
             p.extend(rest);
-            Some(p)
+            Some(filled(p))
         } else {
             None
         }

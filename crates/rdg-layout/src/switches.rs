@@ -82,6 +82,24 @@ pub fn debug_is(topic: Topic, value: &str) -> bool {
     std::env::var(topic.var()).is_ok_and(|v| v == value)
 }
 
+/// Whether any `RDG_DEBUG_<TOPIC>` is set.
+fn any_debug() -> bool {
+    std::env::vars_os().any(|(name, _)| name.to_string_lossy().starts_with("RDG_DEBUG_"))
+}
+
+/// `RDG_THREADS=<n>`: how many threads may route candidate drawings at once (`1` is
+/// serial); without it, as many as the machine runs. Any debug topic makes it 1, so a
+/// trace reads in order. Changes the run time only, never the drawing.
+pub fn threads() -> usize {
+    if any_debug() {
+        return 1;
+    }
+    value("RDG_THREADS")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, std::num::NonZero::get))
+        .max(1)
+}
+
 fn set(name: &str) -> bool {
     std::env::var_os(name).is_some()
 }

@@ -1,160 +1,168 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1311" height="1540" viewBox="0 0 1311 1540" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  <defs><marker id="marker-arrow-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-open-2" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#9aa3b2" stroke-width="1.3" stroke-linejoin="round"/></marker><marker id="marker-open-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#ea580c" stroke-width="1.3" stroke-linejoin="round"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1327" height="1563" viewBox="0 0 1327 1563" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <defs><marker id="marker-arrow-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-open-2" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#9aa3b2" stroke-width="1.3" stroke-linejoin="round"/></marker><marker id="marker-open-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#ea580c" stroke-width="1.3" stroke-linejoin="round"/></marker><symbol id="rdg-7c2ba31b" viewBox="0 0 128 128"><path fill="#e75225" d="m64.13.51c35.1.01 63.91 28.62 63.87 63.44-.04 35.34-28.74 63.57-64.61 63.54C28.33 127.47-.03 98.82 0 63.43.02 28.83 28.9.5 64.13.51zM44.72 22.79c.8 3.96.03 7.66-1.17 11.29-.82 2.52-1.96 4.94-2.64 7.49-1.12 4.21-2.39 8.43-2.86 12.73-.67 6.18 1.76 11.63 5.92 17.04l-19.11-4.02c.03.6 0 .83.07 1.02 1.81 5.32 4.99 9.8 8.57 14.03.37.45 1.23.68 1.87.68 19.05.03 38.1.03 57.15.01.59 0 1.39-.11 1.75-.49 4.08-4.3 7.2-9.19 9.16-15.35L83.2 71.19c1.33-2.62 2.85-4.92 3.73-7.45 2.99-8.64 1.75-17-2.54-24.88-3.45-6.32-6.64-12.62-4.91-20.24-3.65 3.6-5.05 8.18-5.94 12.9-.87 4.65-1.39 9.36-2.06 14.08-.1-.14-.22-.25-.24-.37a13.96 13.96 0 0 1-.18-1.49c-.41-7.73-1.92-15.17-5.11-22.28-1.87-4.18-3.94-8.46-2-13.46-1.31.69-2.49 1.38-3.34 2.36-2.53 2.92-3.57 6.43-3.84 10.27-.23 3.28-.55 6.58-1.16 9.8-.64 3.39-1.65 6.72-3.93 9.83-.92-6.65-1.02-13.24-6.96-17.47zm49.12 66.09H34.09v10.38h59.75zm-47.9 15.75c-.05 8.64 8.75 15.08 19.63 14.61 9.02-.39 17-7.48 16.32-14.61zm0 0"/></symbol><symbol id="rdg-59df086f" viewBox="0 0 128 128"><linearGradient id="rdg-59df086f-python-original-a" gradientUnits="userSpaceOnUse" x1="70.252" y1="1237.476" x2="170.659" y2="1151.089" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#5A9FD4"/><stop offset="1" stop-color="#306998"/></linearGradient><linearGradient id="rdg-59df086f-python-original-b" gradientUnits="userSpaceOnUse" x1="209.474" y1="1098.811" x2="173.62" y2="1149.537" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FFE873"/></linearGradient><path fill="url(#rdg-59df086f-python-original-a)" d="m63.39 1.99c-4.22.02-8.25.38-11.8 1.01-10.45 1.84-12.35 5.71-12.35 12.83v9.41h24.7v3.14H29.98c-7.18 0-13.46 4.31-15.43 12.52-2.27 9.41-2.37 15.28 0 25.1 1.76 7.31 5.95 12.52 13.13 12.52h8.49V67.23c0-8.15 7.05-15.34 15.42-15.34h24.67c6.86 0 12.34-5.65 12.34-12.54V15.83C88.6 9.14 82.96 4.11 76.26 3c-4.25-.71-8.65-1.03-12.87-1.01zM50.04 9.56c2.55 0 4.63 2.11 4.63 4.72 0 2.59-2.08 4.69-4.63 4.69-2.56 0-4.64-2.1-4.64-4.69 0-2.61 2.08-4.72 4.64-4.72z" transform="translate(0 10.26)"/><path fill="url(#rdg-59df086f-python-original-b)" d="m91.68 28.38v10.97c0 8.5-7.21 15.65-15.42 15.65H51.59c-6.75 0-12.34 5.78-12.34 12.55v23.52c0 6.69 5.81 10.62 12.34 12.54 7.82 2.3 15.31 2.71 24.67 0 6.21-1.8 12.34-5.42 12.34-12.54v-9.42H63.94v-3.14h37.01c7.18 0 9.85-5 12.35-12.51 2.58-7.74 2.47-15.18 0-25.1-1.78-7.15-5.16-12.52-12.35-12.52h-9.27zM77.81 87.93c2.56 0 4.63 2.09 4.63 4.69 0 2.6-2.07 4.72-4.63 4.72-2.55 0-4.63-2.12-4.63-4.72 0-2.6 2.08-4.69 4.63-4.69z" transform="translate(0 10.26)"/><radialGradient id="rdg-59df086f-python-original-c" cx="1825.678" cy="444.45" r="26.743" gradientTransform="matrix(0 -.24 -1.055 0 532.979 557.576)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8B8B8" stop-opacity=".498"/><stop offset="1" stop-color="#7F7F7F" stop-opacity="0"/></radialGradient><path opacity=".444" fill="url(#rdg-59df086f-python-original-c)" d="m97.31 119.6c0 3.54-14.82 6.41-33.09 6.41-18.28 0-33.09-2.87-33.09-6.41 0-3.55 14.81-6.42 33.09-6.42 18.27 0 33.09 2.87 33.09 6.42z"/></symbol></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="33.6" font-size="20" font-weight="bold" fill="#111827">Incident response</text>
-  <rect x="229.0" y="64.0" width="330.0" height="1463.8" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <text x="237.0" y="80.8" font-size="11" font-weight="bold" fill="#525f73">Automation</text>
-  <rect x="244.0" y="285.9" width="1034.6" height="124.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 244.0 285.9 H 278.0 V 301.4 L 272.0 307.4 H 244.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="250.0" y="300.1" font-size="10" font-weight="bold" fill="#111827">par</text>
-  <line x1="244.0" y1="356.9" x2="1278.6" y2="356.9" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <rect x="41.0" y="512.9" width="844.6" height="327.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 41.0 512.9 H 81.0 V 528.4 L 75.0 534.4 H 41.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="47.0" y="527.1" font-size="10" font-weight="bold" fill="#111827">loop</text>
-  <rect x="423.0" y="767.4" width="315.0" height="61.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 423.0 767.4 H 469.0 V 782.9 L 463.0 788.9 H 423.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="429.0" y="781.6" font-size="10" font-weight="bold" fill="#111827">break</text>
-  <rect x="616.0" y="864.4" width="662.6" height="437.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 616.0 864.4 H 650.0 V 879.9 L 644.0 885.9 H 616.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="622.0" y="878.6" font-size="10" font-weight="bold" fill="#111827">alt</text>
-  <line x1="616.0" y1="1198.8" x2="1278.6" y2="1198.8" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
-  <rect x="765.6" y="1076.3" width="357.0" height="100.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
-  <path d="M 765.6 1076.3 H 829.6 V 1091.8 L 823.6 1097.8 H 765.6 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
-  <text x="771.6" y="1090.6" font-size="10" font-weight="bold" fill="#111827">critical</text>
-  <line x1="24.0" y1="1332.1" x2="1286.6" y2="1332.1" stroke="#c3c9d3" stroke-width="1.0"/>
-  <rect x="617.3" y="1325.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
-  <text x="655.3" y="1335.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
-  <line x1="89.0" y1="148.8" x2="89.0" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="291.0" y1="138.8" x2="291.0" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="477.0" y1="168.8" x2="477.0" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="679.0" y1="151.1" x2="679.0" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="837.6" y1="138.8" x2="837.6" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="1045.6" y1="151.1" x2="1045.6" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <line x1="1231.6" y1="138.8" x2="1231.6" y2="1445.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
-  <rect x="472.0" y="488.9" width="10.0" height="327.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
-  <rect x="832.6" y="561.9" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
-  <rect x="84.0" y="640.9" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
-  <rect x="832.6" y="1125.3" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
-  <rect x="674.0" y="1378.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
-  <rect x="284.0" y="289.9" width="52.0" height="13.5" fill="#f7f8fa"/>
-  <text x="286.0" y="300.1" font-size="10" fill="#5b6474">[notify]</text>
-  <rect x="87.0" y="516.9" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="89.0" y="527.1" font-size="10" fill="#5b6474">[up to 3 attempts]</text>
-  <rect x="484.0" y="771.4" width="70.0" height="13.5" fill="#f7f8fa"/>
-  <text x="486.0" y="781.6" font-size="10" fill="#5b6474">[rate &lt; 1%]</text>
-  <rect x="656.0" y="868.4" width="94.0" height="13.5" fill="#f7f8fa"/>
-  <text x="658.0" y="878.6" font-size="10" fill="#5b6474">[still failing]</text>
-  <rect x="622.0" y="1200.1" width="70.0" height="13.5" fill="#f7f8fa"/>
-  <text x="624.0" y="1210.3" font-size="10" fill="#5b6474">[mitigated]</text>
-  <rect x="835.6" y="1080.3" width="64.0" height="13.5" fill="#f7f8fa"/>
-  <text x="837.6" y="1090.6" font-size="10" fill="#5b6474">[rollback]</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 89.0 212.3 H 291.0"/>
-  <rect x="113.0" y="194.8" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="190.0" y="205.7" text-anchor="middle" font-size="10" fill="#c64a0a">1. alert: error rate &gt; 5%</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 334.9 H 679.0"/>
-  <rect x="495.0" y="317.4" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="518.0" y="328.2" text-anchor="middle" font-size="10" fill="#c64a0a">2. page</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 397.9 H 1231.6"/>
-  <rect x="690.3" y="380.4" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="761.3" y="391.2" text-anchor="middle" font-size="10" fill="#c64a0a">3. post &apos;investigating&apos;</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 449.4 H 291.0"/>
-  <rect x="340.0" y="431.9" width="88.0" height="13.5" fill="#f7f8fa"/>
-  <text x="384.0" y="442.7" text-anchor="middle" font-size="10" fill="#5b6474">4. acknowledge</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 679.0 488.9 H 482.0"/>
-  <rect x="503.5" y="471.4" width="154.0" height="13.5" fill="#f7f8fa"/>
-  <text x="580.5" y="482.2" text-anchor="middle" font-size="10" fill="#5b6474">5. /mitigate checkout-api</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 482.0 561.9 H 832.6"/>
-  <rect x="563.0" y="544.4" width="112.0" height="13.5" fill="#f7f8fa"/>
-  <text x="619.0" y="555.1" text-anchor="middle" font-size="10" fill="#5b6474">6. rollout restart</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 832.6 601.4 H 482.0"/>
-  <rect x="640.3" y="583.9" width="34.0" height="13.5" fill="#f7f8fa"/>
-  <text x="657.3" y="594.6" text-anchor="middle" font-size="10" fill="#5b6474">7. ok</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 472.0 640.9 H 94.0"/>
-  <rect x="322.5" y="623.4" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="381.5" y="634.1" text-anchor="middle" font-size="10" fill="#5b6474">8. query error rate</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 94.0 680.4 H 472.0"/>
-  <rect x="237.0" y="662.9" width="46.0" height="13.5" fill="#f7f8fa"/>
-  <text x="260.0" y="673.6" text-anchor="middle" font-size="10" fill="#5b6474">9. rate</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 482.0 816.4 H 679.0"/>
-  <rect x="578.0" y="798.9" width="82.0" height="13.5" fill="#f7f8fa"/>
-  <text x="619.0" y="809.6" text-anchor="middle" font-size="10" fill="#5b6474">10. mitigated</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 913.4 H 1045.6"/>
-  <rect x="903.6" y="895.9" width="76.0" height="13.5" fill="#f7f8fa"/>
-  <text x="941.6" y="906.6" text-anchor="middle" font-size="10" fill="#c64a0a">11. escalate</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 939.4 H 1073.6 V 963.4 H 1045.6"/>
-  <text x="1079.6" y="954.7" font-size="10" fill="#5b6474">12. declare SEV-1</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1045.6 1052.3 H 1231.6"/>
-  <rect x="1073.6" y="1034.8" width="130.0" height="13.5" fill="#f7f8fa"/>
-  <text x="1138.6" y="1045.6" text-anchor="middle" font-size="10" fill="#c64a0a">13. post &apos;identified&apos;</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1125.3 H 842.6"/>
-  <rect x="873.1" y="1107.8" width="142.0" height="13.5" fill="#f7f8fa"/>
-  <text x="944.1" y="1118.6" text-anchor="middle" font-size="10" fill="#5b6474">14. rollback deployment</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 842.6 1164.8 H 1045.6"/>
-  <rect x="864.1" y="1147.3" width="160.0" height="13.5" fill="#f7f8fa"/>
-  <text x="944.1" y="1158.1" text-anchor="middle" font-size="10" fill="#5b6474">15. previous revision live</text>
-  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 679.0 1239.8 H 1231.6"/>
-  <rect x="896.3" y="1222.3" width="118.0" height="13.5" fill="#f7f8fa"/>
-  <text x="955.3" y="1233.1" text-anchor="middle" font-size="10" fill="#c64a0a">16. post &apos;resolved&apos;</text>
-  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1045.6 1378.3 H 684.0"/>
-  <rect x="879.6" y="1360.8" width="124.0" height="13.5" fill="#f7f8fa"/>
-  <text x="941.6" y="1371.6" text-anchor="middle" font-size="10" fill="#5b6474">17. timeline request</text>
-  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 684.0 1417.8 H 1045.6"/>
-  <rect x="858.6" y="1400.3" width="166.0" height="13.5" fill="#f7f8fa"/>
-  <text x="941.6" y="1411.1" text-anchor="middle" font-size="10" fill="#5b6474">18. timeline + action items</text>
-  <path d="M 309.0 236.3 H 461.0 L 469.0 244.3 V 261.9 H 309.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
-  <path d="M 461.0 236.3 V 244.3 H 469.0" fill="none" stroke="#3b82f6" stroke-width="1"/>
-  <text x="317.0" y="252.5" font-size="10" fill="#1e3a8a">ℹ deduplicated for 5 min</text>
-  <path d="M 461.0 704.4 H 687.0 L 695.0 712.4 V 743.4 H 461.0 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-  <path d="M 687.0 704.4 V 712.4 H 695.0" fill="none" stroke="#f59e0b" stroke-width="1"/>
-  <text x="469.0" y="720.5" font-size="10" fill="#78350f">⚠ a third failed attempt</text>
-  <text x="469.0" y="734.0" font-size="10" fill="#78350f">pages the incident lead</text>
-  <path d="M 1063.6 987.4 H 1215.6 L 1223.6 995.4 V 1012.9 H 1063.6 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
-  <path d="M 1215.6 987.4 V 995.4 H 1223.6" fill="none" stroke="#ef4444" stroke-width="1"/>
-  <text x="1071.6" y="1003.5" font-size="10" fill="#7f1d1d">✖ customer-facing outage</text>
-  <path d="M 663.0 1263.8 H 845.6 L 853.6 1271.8 V 1289.3 H 663.0 Z" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
-  <path d="M 845.6 1263.8 V 1271.8 H 853.6" fill="none" stroke="#22c55e" stroke-width="1"/>
-  <text x="671.0" y="1280.0" font-size="10" fill="#14532d">✔ error rate back under 1%</text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="98.8" width="130.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="40.0" y="113.8" width="20.0" height="20.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#e75225" d="M64.125.51C99.229.517 128.045 29.133 128 63.951c-.045 35.342-28.742 63.564-64.608 63.539C28.325 127.466-.025 98.818 0 63.434.023 28.834 28.898.503 64.125.51ZM44.72 22.793c.803 3.96.025 7.655-1.167 11.289-.823 2.515-1.962 4.94-2.642 7.492-1.122 4.203-2.391 8.43-2.859 12.726-.671 6.181 1.758 11.625 5.914 17.04L24.86 67.318c.033.602 0 .83.065 1.024 1.811 5.32 4.998 9.802 8.57 14.03.377.446 1.237.674 1.877.674 19.05.038 38.101.034 57.152.009.59 0 1.381-.11 1.741-.49 4.084-4.294 7.205-9.185 9.16-15.342l-20.228 3.962c1.336-2.618 2.855-4.916 3.733-7.443 2.994-8.643 1.752-16.998-2.545-24.88-3.449-6.324-6.631-12.62-4.91-20.243-3.642 3.6-5.043 8.179-5.932 12.898-.872 4.65-1.389 9.364-2.065 14.083-.098-.143-.22-.25-.242-.373a13.964 13.964 0 0 1-.176-1.49c-.413-7.726-1.92-15.17-5.106-22.28-1.873-4.182-3.941-8.462-2.008-13.456-1.307.693-2.49 1.377-3.338 2.356-2.527 2.92-3.573 6.428-3.842 10.269-.231 3.282-.546 6.579-1.156 9.806-.64 3.392-1.65 6.714-3.932 9.831-.918-6.656-1.02-13.244-6.956-17.47ZM93.842 88.88H34.088v10.38h59.754Zm-47.904 15.746c-.049 8.642 8.753 15.081 19.633 14.614 9.02-.389 16.999-7.484 16.315-14.614zm0 0"/></svg><text x="102.0" y="128.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Monitoring</tspan></text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="241.0" y="98.8" width="100.0" height="40.0" rx="6.0"/>
-  <text x="291.0" y="123.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pager</tspan></text>
-  <circle cx="679.0" cy="104.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
-  <path d="M 679.0 109.1 V 120.6 M 669.4 113.2 H 688.6 M 679.0 120.6 L 670.7 130.8 M 679.0 120.6 L 687.3 130.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
-  <text x="679.0" y="147.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">On-call engineer</text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="407.0" y="98.8" width="140.0" height="70.0" rx="6.0"/><svg class="node-tech-icon" x="424.4" y="117.1" width="20.0" height="20.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><linearGradient id="n3-python-original-a" gradientUnits="userSpaceOnUse" x1="70.252" y1="1237.476" x2="170.659" y2="1151.089" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#5A9FD4"/><stop offset="1" stop-color="#306998"/></linearGradient><linearGradient id="n3-python-original-b" gradientUnits="userSpaceOnUse" x1="209.474" y1="1098.811" x2="173.62" y2="1149.537" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FFE873"/></linearGradient><path fill="url(#n3-python-original-a)" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z" transform="translate(0 10.26)"/><path fill="url(#n3-python-original-b)" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z" transform="translate(0 10.26)"/><radialGradient id="n3-python-original-c" cx="1825.678" cy="444.45" r="26.743" gradientTransform="matrix(0 -.24 -1.055 0 532.979 557.576)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8B8B8" stop-opacity=".498"/><stop offset="1" stop-color="#7F7F7F" stop-opacity="0"/></radialGradient><path opacity=".444" fill="url(#n3-python-original-c)" d="M97.309 119.597c0 3.543-14.816 6.416-33.091 6.416-18.276 0-33.092-2.873-33.092-6.416 0-3.544 14.815-6.417 33.092-6.417 18.275 0 33.091 2.872 33.091 6.417z"/></svg><text x="490.0" y="131.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Runbook bot</tspan></text>
-  <text x="477.0" y="149.2" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
-  <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="772.6" y="98.8" width="130.0" height="40.0" rx="6.0"/>
-  <text x="837.6" y="123.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Kubernetes API</tspan></text>
-  <circle cx="1045.6" cy="104.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
-  <path d="M 1045.6 109.1 V 120.6 M 1036.0 113.2 H 1055.2 M 1045.6 120.6 L 1037.3 130.8 M 1045.6 120.6 L 1053.9 130.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
-  <text x="1045.6" y="147.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Incident lead</text>
-  <rect fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.5" x="1176.6" y="98.8" width="110.0" height="40.0" rx="6.0"/>
-  <text x="1231.6" y="123.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Status page</tspan></text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="1445.8" width="130.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="40.0" y="1460.8" width="20.0" height="20.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><path fill="#e75225" d="M64.125.51C99.229.517 128.045 29.133 128 63.951c-.045 35.342-28.742 63.564-64.608 63.539C28.325 127.466-.025 98.818 0 63.434.023 28.834 28.898.503 64.125.51ZM44.72 22.793c.803 3.96.025 7.655-1.167 11.289-.823 2.515-1.962 4.94-2.642 7.492-1.122 4.203-2.391 8.43-2.859 12.726-.671 6.181 1.758 11.625 5.914 17.04L24.86 67.318c.033.602 0 .83.065 1.024 1.811 5.32 4.998 9.802 8.57 14.03.377.446 1.237.674 1.877.674 19.05.038 38.101.034 57.152.009.59 0 1.381-.11 1.741-.49 4.084-4.294 7.205-9.185 9.16-15.342l-20.228 3.962c1.336-2.618 2.855-4.916 3.733-7.443 2.994-8.643 1.752-16.998-2.545-24.88-3.449-6.324-6.631-12.62-4.91-20.243-3.642 3.6-5.043 8.179-5.932 12.898-.872 4.65-1.389 9.364-2.065 14.083-.098-.143-.22-.25-.242-.373a13.964 13.964 0 0 1-.176-1.49c-.413-7.726-1.92-15.17-5.106-22.28-1.873-4.182-3.941-8.462-2.008-13.456-1.307.693-2.49 1.377-3.338 2.356-2.527 2.92-3.573 6.428-3.842 10.269-.231 3.282-.546 6.579-1.156 9.806-.64 3.392-1.65 6.714-3.932 9.831-.918-6.656-1.02-13.244-6.956-17.47ZM93.842 88.88H34.088v10.38h59.754Zm-47.904 15.746c-.049 8.642 8.753 15.081 19.633 14.614 9.02-.389 16.999-7.484 16.315-14.614zm0 0"/></svg><text x="102.0" y="1475.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Monitoring</tspan></text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="241.0" y="1445.8" width="100.0" height="40.0" rx="6.0"/>
-  <text x="291.0" y="1470.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pager</tspan></text>
-  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="407.0" y="1445.8" width="140.0" height="70.0" rx="6.0"/><svg class="node-tech-icon" x="424.4" y="1464.1" width="20.0" height="20.0" viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet"><linearGradient id="n10-python-original-a" gradientUnits="userSpaceOnUse" x1="70.252" y1="1237.476" x2="170.659" y2="1151.089" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#5A9FD4"/><stop offset="1" stop-color="#306998"/></linearGradient><linearGradient id="n10-python-original-b" gradientUnits="userSpaceOnUse" x1="209.474" y1="1098.811" x2="173.62" y2="1149.537" gradientTransform="matrix(.563 0 0 -.568 -29.215 707.817)"><stop offset="0" stop-color="#FFD43B"/><stop offset="1" stop-color="#FFE873"/></linearGradient><path fill="url(#n10-python-original-a)" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z" transform="translate(0 10.26)"/><path fill="url(#n10-python-original-b)" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z" transform="translate(0 10.26)"/><radialGradient id="n10-python-original-c" cx="1825.678" cy="444.45" r="26.743" gradientTransform="matrix(0 -.24 -1.055 0 532.979 557.576)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8B8B8" stop-opacity=".498"/><stop offset="1" stop-color="#7F7F7F" stop-opacity="0"/></radialGradient><path opacity=".444" fill="url(#n10-python-original-c)" d="M97.309 119.597c0 3.543-14.816 6.416-33.091 6.416-18.276 0-33.092-2.873-33.092-6.416 0-3.544 14.815-6.417 33.092-6.417 18.275 0 33.091 2.872 33.091 6.417z"/></svg><text x="490.0" y="1478.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Runbook bot</tspan></text>
-  <text x="477.0" y="1496.2" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
-  <circle cx="679.0" cy="1451.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
-  <path d="M 679.0 1456.1 V 1467.6 M 669.4 1460.2 H 688.6 M 679.0 1467.6 L 670.7 1477.8 M 679.0 1467.6 L 687.3 1477.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
-  <text x="679.0" y="1494.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">On-call engineer</text>
-  <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="772.6" y="1445.8" width="130.0" height="40.0" rx="6.0"/>
-  <text x="837.6" y="1470.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Kubernetes API</tspan></text>
-  <circle cx="1045.6" cy="1451.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
-  <path d="M 1045.6 1456.1 V 1467.6 M 1036.0 1460.2 H 1055.2 M 1045.6 1467.6 L 1037.3 1477.8 M 1045.6 1467.6 L 1053.9 1477.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
-  <text x="1045.6" y="1494.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Incident lead</text>
-  <rect fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.5" x="1176.6" y="1445.8" width="110.0" height="40.0" rx="6.0"/>
-  <text x="1231.6" y="1470.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Status page</tspan></text>
-  <text x="1247.0" y="23.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="786.6" y="37.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
-  <text x="816.6" y="48.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="878.6" y="37.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
-  <text x="908.6" y="48.1" font-size="10" fill="#5b6474">Other</text>
-  <rect x="958.6" y="37.6" width="22" height="14" rx="3" fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.25"/>
-  <text x="988.6" y="48.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
-  <rect x="1080.6" y="37.6" width="22" height="14" rx="3" fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.25"/>
-  <text x="1110.6" y="48.1" font-size="10" fill="#5b6474">External</text>
-  <line x1="1178.6" y1="44.6" x2="1200.6" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
-  <text x="1208.6" y="48.1" font-size="10" fill="#5b6474">Async message</text>
-  <line x1="24" y1="52.0" x2="1286.6" y2="52.0" stroke="#d0d5de" stroke-width="1"/>
+  <rect x="229.0" y="87.0" width="338.0" height="1463.8" rx="10.0" fill="#94a3b8" fill-opacity="0.050" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="237.0" y="103.8" font-size="11" font-weight="bold" fill="#525f73">Automation</text>
+  <rect x="244.0" y="308.9" width="1050.6" height="124.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 244.0 308.9 H 278.0 V 324.4 L 272.0 330.4 H 244.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="250.0" y="323.1" font-size="10" font-weight="bold" fill="#111827">par</text>
+  <line x1="244.0" y1="379.9" x2="1294.6" y2="379.9" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="41.0" y="535.9" width="852.6" height="327.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 41.0 535.9 H 81.0 V 551.4 L 75.0 557.4 H 41.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="47.0" y="550.1" font-size="10" font-weight="bold" fill="#111827">loop</text>
+  <rect x="431.0" y="790.4" width="315.0" height="61.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 431.0 790.4 H 477.0 V 805.9 L 471.0 811.9 H 431.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="437.0" y="804.6" font-size="10" font-weight="bold" fill="#111827">break</text>
+  <rect x="624.0" y="887.4" width="670.6" height="437.0" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 624.0 887.4 H 658.0 V 902.9 L 652.0 908.9 H 624.0 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="630.0" y="901.6" font-size="10" font-weight="bold" fill="#111827">alt</text>
+  <line x1="624.0" y1="1221.8" x2="1294.6" y2="1221.8" stroke="#8b95a5" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="773.6" y="1099.3" width="357.0" height="100.5" fill="none" stroke="#8b95a5" stroke-width="1.2"/>
+  <path d="M 773.6 1099.3 H 837.6 V 1114.8 L 831.6 1120.8 H 773.6 Z" fill="#eef1f5" stroke="#8b95a5" stroke-width="1.2"/>
+  <text x="779.6" y="1113.6" font-size="10" font-weight="bold" fill="#111827">critical</text>
+  <line x1="24.0" y1="1355.1" x2="1302.6" y2="1355.1" stroke="#c3c9d3" stroke-width="1.0"/>
+  <line x1="89.0" y1="191.8" x2="89.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="291.0" y1="191.8" x2="291.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="485.0" y1="191.8" x2="485.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="687.0" y1="191.8" x2="687.0" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="845.6" y1="191.8" x2="845.6" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="1053.6" y1="191.8" x2="1053.6" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <line x1="1247.6" y1="191.8" x2="1247.6" y2="1468.8" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="6 6"/>
+  <rect x="480.0" y="511.9" width="10.0" height="327.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="840.6" y="584.9" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="84.0" y="663.9" width="10.0" height="39.5" fill="#b3ddd1" stroke="#059669" stroke-width="1.25"/>
+  <rect x="840.6" y="1148.3" width="10.0" height="39.5" fill="#b4dbe6" stroke="#0891b2" stroke-width="1.25"/>
+  <rect x="682.0" y="1401.3" width="10.0" height="39.5" fill="#dbe0e8" stroke="#94a3b8" stroke-width="1.25"/>
+  <rect x="625.3" y="1348.3" width="76.0" height="13.5" rx="6.8" fill="#f7f8fa" stroke="#c3c9d3" stroke-width="1.0"/>
+  <text x="663.3" y="1358.6" text-anchor="middle" font-size="10" fill="#5b6474">postmortem</text>
+  <rect x="284.0" y="312.9" width="52.0" height="13.5" fill="#f2f4f7"/>
+  <text x="286.0" y="323.1" font-size="10" fill="#5b6474">[notify]</text>
+  <rect x="87.0" y="539.9" width="112.0" height="13.5" fill="#f7f8fa"/>
+  <text x="89.0" y="550.1" font-size="10" fill="#5b6474">[up to 3 attempts]</text>
+  <rect x="492.0" y="794.4" width="70.0" height="13.5" fill="#f2f4f7"/>
+  <text x="494.0" y="804.6" font-size="10" fill="#5b6474">[rate &lt; 1%]</text>
+  <rect x="664.0" y="891.4" width="94.0" height="13.5" fill="#f7f8fa"/>
+  <text x="666.0" y="901.6" font-size="10" fill="#5b6474">[still failing]</text>
+  <rect x="630.0" y="1223.1" width="70.0" height="13.5" fill="#f7f8fa"/>
+  <text x="632.0" y="1233.3" font-size="10" fill="#5b6474">[mitigated]</text>
+  <rect x="843.6" y="1103.3" width="64.0" height="13.5" fill="#f7f8fa"/>
+  <text x="845.6" y="1113.6" font-size="10" fill="#5b6474">[rollback]</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 89.0 235.3 H 291.0"/>
+  <rect x="113.0" y="217.8" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <text x="190.0" y="228.7" text-anchor="middle" font-size="10" fill="#c64a0a">1. alert: error rate &gt; 5%</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 357.9 H 687.0"/>
+  <rect x="503.0" y="340.4" width="46.0" height="13.5" fill="#f2f4f7"/>
+  <text x="526.0" y="351.2" text-anchor="middle" font-size="10" fill="#c1490a">2. page</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 291.0 420.9 H 1247.6"/>
+  <rect x="698.3" y="403.4" width="142.0" height="13.5" fill="#f7f8fa"/>
+  <text x="769.3" y="414.2" text-anchor="middle" font-size="10" fill="#c64a0a">3. post &apos;investigating&apos;</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 687.0 472.4 H 291.0"/>
+  <rect x="344.0" y="454.9" width="88.0" height="13.5" fill="#f2f4f7"/>
+  <text x="388.0" y="465.7" text-anchor="middle" font-size="10" fill="#5b6474">4. acknowledge</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 687.0 511.9 H 490.0"/>
+  <rect x="511.5" y="494.4" width="154.0" height="13.5" fill="#f7f8fa"/>
+  <text x="588.5" y="505.2" text-anchor="middle" font-size="10" fill="#5b6474">5. /mitigate checkout-api</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 490.0 584.9 H 840.6"/>
+  <rect x="571.0" y="567.4" width="112.0" height="13.5" fill="#f7f8fa"/>
+  <text x="627.0" y="578.1" text-anchor="middle" font-size="10" fill="#5b6474">6. rollout restart</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 840.6 624.4 H 490.0"/>
+  <rect x="648.3" y="606.9" width="34.0" height="13.5" fill="#f7f8fa"/>
+  <text x="665.3" y="617.6" text-anchor="middle" font-size="10" fill="#5b6474">7. ok</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 480.0 663.9 H 94.0"/>
+  <rect x="326.5" y="646.4" width="118.0" height="13.5" fill="#f2f4f7"/>
+  <text x="385.5" y="657.1" text-anchor="middle" font-size="10" fill="#5b6474">8. query error rate</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 94.0 703.4 H 480.0"/>
+  <rect x="237.0" y="685.9" width="46.0" height="13.5" fill="#f2f4f7"/>
+  <text x="260.0" y="696.6" text-anchor="middle" font-size="10" fill="#5b6474">9. rate</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 490.0 839.4 H 687.0"/>
+  <rect x="586.0" y="821.9" width="82.0" height="13.5" fill="#f7f8fa"/>
+  <text x="627.0" y="832.6" text-anchor="middle" font-size="10" fill="#5b6474">10. mitigated</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 687.0 936.4 H 1053.6"/>
+  <rect x="911.6" y="918.9" width="76.0" height="13.5" fill="#f7f8fa"/>
+  <text x="949.6" y="929.6" text-anchor="middle" font-size="10" fill="#c64a0a">11. escalate</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1053.6 962.4 H 1081.6 V 986.4 H 1053.6"/>
+  <text x="1087.6" y="977.7" font-size="10" fill="#5b6474">12. declare SEV-1</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 1053.6 1075.3 H 1247.6"/>
+  <rect x="1085.6" y="1057.8" width="130.0" height="13.5" fill="#f7f8fa"/>
+  <text x="1150.6" y="1068.6" text-anchor="middle" font-size="10" fill="#c64a0a">13. post &apos;identified&apos;</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1053.6 1148.3 H 850.6"/>
+  <rect x="881.1" y="1130.8" width="142.0" height="13.5" fill="#f7f8fa"/>
+  <text x="952.1" y="1141.6" text-anchor="middle" font-size="10" fill="#5b6474">14. rollback deployment</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 850.6 1187.8 H 1053.6"/>
+  <rect x="872.1" y="1170.3" width="160.0" height="13.5" fill="#f7f8fa"/>
+  <text x="952.1" y="1181.1" text-anchor="middle" font-size="10" fill="#5b6474">15. previous revision live</text>
+  <path fill="none" stroke="#ea580c" stroke-width="1.2" marker-end="url(#marker-open-0)" d="M 687.0 1262.8 H 1247.6"/>
+  <rect x="908.3" y="1245.3" width="118.0" height="13.5" fill="#f7f8fa"/>
+  <text x="967.3" y="1256.1" text-anchor="middle" font-size="10" fill="#c64a0a">16. post &apos;resolved&apos;</text>
+  <path fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-1)" d="M 1053.6 1401.3 H 692.0"/>
+  <rect x="887.6" y="1383.8" width="124.0" height="13.5" fill="#f7f8fa"/>
+  <text x="949.6" y="1394.6" text-anchor="middle" font-size="10" fill="#5b6474">17. timeline request</text>
+  <path fill="none" stroke="#9aa3b2" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#marker-open-2)" d="M 692.0 1440.8 H 1053.6"/>
+  <rect x="866.6" y="1423.3" width="166.0" height="13.5" fill="#f7f8fa"/>
+  <text x="949.6" y="1434.1" text-anchor="middle" font-size="10" fill="#5b6474">18. timeline + action items</text>
+  <path d="M 309.0 259.4 H 469.0 L 477.0 267.4 V 284.9 H 309.0 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <path d="M 469.0 259.4 V 267.4 H 477.0" fill="none" stroke="#3b82f6" stroke-width="1"/>
+  <text x="317.0" y="275.5" font-size="10" fill="#1e3a8a">ℹ deduplicated for 5 min</text>
+  <path d="M 469.0 727.4 H 695.0 L 703.0 735.4 V 766.4 H 469.0 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <path d="M 695.0 727.4 V 735.4 H 703.0" fill="none" stroke="#f59e0b" stroke-width="1"/>
+  <text x="477.0" y="743.5" font-size="10" fill="#78350f">⚠ a third failed attempt</text>
+  <text x="477.0" y="757.0" font-size="10" fill="#78350f">pages the incident lead</text>
+  <path d="M 1071.6 1010.4 H 1231.6 L 1239.6 1018.4 V 1035.8 H 1071.6 Z" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+  <path d="M 1231.6 1010.4 V 1018.4 H 1239.6" fill="none" stroke="#ef4444" stroke-width="1"/>
+  <text x="1079.6" y="1026.5" font-size="10" fill="#7f1d1d">✖ customer-facing outage</text>
+  <path d="M 671.0 1286.8 H 853.6 L 861.6 1294.8 V 1312.3 H 671.0 Z" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <path d="M 853.6 1286.8 V 1294.8 H 861.6" fill="none" stroke="#22c55e" stroke-width="1"/>
+  <text x="679.0" y="1303.0" font-size="10" fill="#14532d">✔ error rate back under 1%</text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="121.8" width="130.0" height="70.0" rx="6.0"/>
+  <use class="node-tech-icon" x="40.0" y="146.8" width="20.0" height="20.0" xlink:href="#rdg-7c2ba31b"/>
+  <text x="102.0" y="161.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Monitoring</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="241.0" y="121.8" width="100.0" height="70.0" rx="6.0"/>
+  <text x="291.0" y="161.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pager</tspan></text>
+  <circle cx="687.0" cy="144.8" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
+  <path d="M 687.0 149.9 V 161.4 M 677.4 154.0 H 696.6 M 687.0 161.4 L 678.7 171.6 M 687.0 161.4 L 695.3 171.6" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
+  <text x="687.0" y="187.8" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">On-call engineer</text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="415.0" y="121.8" width="140.0" height="70.0" rx="6.0"/>
+  <use class="node-tech-icon" x="432.4" y="140.1" width="20.0" height="20.0" xlink:href="#rdg-59df086f"/>
+  <text x="498.0" y="154.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Runbook bot</tspan></text>
+  <text x="485.0" y="172.2" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
+  <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="780.6" y="121.8" width="130.0" height="70.0" rx="6.0"/>
+  <text x="845.6" y="161.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Kubernetes API</tspan></text>
+  <circle cx="1053.6" cy="144.8" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
+  <path d="M 1053.6 149.9 V 161.4 M 1044.0 154.0 H 1063.2 M 1053.6 161.4 L 1045.3 171.6 M 1053.6 161.4 L 1061.9 171.6" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
+  <text x="1053.6" y="187.8" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Incident lead</text>
+  <rect fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.5" x="1192.6" y="121.8" width="110.0" height="70.0" rx="6.0"/>
+  <text x="1247.6" y="161.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Status page</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="24.0" y="1468.8" width="130.0" height="70.0" rx="6.0"/>
+  <use class="node-tech-icon" x="40.0" y="1493.8" width="20.0" height="20.0" xlink:href="#rdg-7c2ba31b"/>
+  <text x="102.0" y="1508.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Monitoring</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="241.0" y="1468.8" width="100.0" height="70.0" rx="6.0"/>
+  <text x="291.0" y="1508.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Pager</tspan></text>
+  <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="415.0" y="1468.8" width="140.0" height="70.0" rx="6.0"/>
+  <use class="node-tech-icon" x="432.4" y="1487.1" width="20.0" height="20.0" xlink:href="#rdg-59df086f"/>
+  <text x="498.0" y="1501.3" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Runbook bot</tspan></text>
+  <text x="485.0" y="1519.2" text-anchor="middle" font-size="10" fill="#5b6474">[Python]</text>
+  <circle cx="687.0" cy="1474.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
+  <path d="M 687.0 1479.1 V 1490.6 M 677.4 1483.2 H 696.6 M 687.0 1490.6 L 678.7 1500.8 M 687.0 1490.6 L 695.3 1500.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
+  <text x="687.0" y="1517.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">On-call engineer</text>
+  <rect fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.5" x="780.6" y="1468.8" width="130.0" height="70.0" rx="6.0"/>
+  <text x="845.6" y="1508.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Kubernetes API</tspan></text>
+  <circle cx="1053.6" cy="1474.0" r="5.1" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
+  <path d="M 1053.6 1479.1 V 1490.6 M 1044.0 1483.2 H 1063.2 M 1053.6 1490.6 L 1045.3 1500.8 M 1053.6 1490.6 L 1061.9 1500.8" fill="none" stroke="#94a3b8" stroke-width="1.75" stroke-linecap="round"/>
+  <text x="1053.6" y="1517.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">Incident lead</text>
+  <rect fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.5" x="1192.6" y="1468.8" width="110.0" height="70.0" rx="6.0"/>
+  <text x="1247.6" y="1508.0" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Status page</tspan></text>
+  <text x="1263.0" y="23.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
+  <rect x="835.2" y="38.2" width="12.75" height="12.75" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
+  <text x="856.6" y="48.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="919.2" y="38.2" width="12.75" height="12.75" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="940.6" y="48.1" font-size="10" fill="#5b6474">Other</text>
+  <rect x="991.2" y="38.2" width="12.75" height="12.75" rx="3" fill="#0891b2" fill-opacity="0.122" stroke="#0891b2" stroke-width="1.25"/>
+  <text x="1012.6" y="48.1" font-size="10" fill="#5b6474">Edge &amp; cloud</text>
+  <rect x="1105.2" y="38.2" width="12.75" height="12.75" rx="3" fill="#64748b" fill-opacity="0.078" stroke="#64748b" stroke-width="1.25"/>
+  <text x="1126.6" y="48.1" font-size="10" fill="#5b6474">External</text>
+  <line x1="1194.6" y1="44.6" x2="1216.6" y2="44.6" stroke="#ea580c" stroke-width="1.2"/>
+  <text x="1224.6" y="48.1" font-size="10" fill="#5b6474">Async message</text>
+  <line x1="24" y1="75.0" x2="1302.6" y2="75.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

@@ -6,13 +6,17 @@
 //! take lanes and slots in the order they start. A branch-off leaves its parent across
 //! the lanes and turns along the new lane; a merge runs along its branch's lane and turns
 //! across into the merge commit, a ring; both corners are rounded and drawn in the colour
-//! of the branch that moves. A lane is taken again once its branch has merged and done
-//! nothing since. Each commit's label (its branch's name at the branch's first commit,
+//! of the branch that moves. Connectors that would share a run stand side by side.
+//! A lane is taken again once its branch has merged and done nothing since. Each commit's label (its branch's name at the branch's first commit,
 //! tag pills, a muted id, the message) stands beside its dot: across, above it like a
-//! flag (hung back over the dot where that frees room), each commit at the least x where
-//! no label meets another, a dot or a connector; down, in one column right of the lanes.
+//! flag from the dot, the pills over the message so it takes little room along the lane,
+//! each commit at the least x where no label meets another, a dot or a connector; down,
+//! on one line in one column right of the lanes.
+
+use std::cmp::Reverse;
 
 use rdg_layout::wrap_label;
+use rdg_render_core::theme::ChartGitgraph;
 use rdg_schema::chart::{ChartPayload, CommitType, Orientation, Stack};
 use rdg_schema::closest_match;
 
@@ -279,7 +283,8 @@ struct Piece {
     h: f64,
 }
 
-/// A commit's label: one row of pieces, then the message's further lines.
+/// A commit's label: one row of pieces, then lines of the message. Across, the row holds
+/// the pills (none: no row) and the lines the whole message.
 struct Label {
     row: Vec<Piece>,
     /// The commit is its branch's first, so the row starts with the branch's name.
@@ -291,14 +296,14 @@ struct Label {
 }
 
 impl Label {
-    /// The label of commit `i`. Across, the message wraps and the id shows only when
+    /// The label of commit `i`. Across, the message wraps under the pills and the id shows only when
     /// there is no message (an id per commit would spread the commits far apart); down,
     /// both show on one line. `None` when there is nothing to say.
     fn new(ctx: &Ctx, h: &History, i: usize, colors: &[String], background: &str, across: bool) -> Option<Label> {
         let g = &ctx.theme.chart.gitgraph;
         let c = &h.commits[i];
         let pill = |text: &str, fill: String, bold: bool, color: &str| {
-            let w = ctx.text_width(text, g.pill_size) + 2.0 * g.pill_pad_x;
+            let w = ctx.tokens.text_width(text, g.pill_size, bold) + 2.0 * g.pill_pad_x;
             Piece { text: text.into(), size: g.pill_size, bold, color: color.into(), pill: Some(fill), w, h: ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y }
         };
         let words = |text: &str, color: &str| Piece { text: text.into(), size: g.label_size, bold: false, color: color.into(), pill: None, w: ctx.text_width(text, g.label_size), h: ctx.line_height(g.label_size) };
@@ -312,14 +317,16 @@ impl Label {
             row.extend(c.id.iter().map(|id| words(id, &g.id_color)));
         }
         let mut lines = c.message.as_deref().map(|m| if across { wrap_label(m, g.wrap) } else { vec![m.to_string()] }).unwrap_or_default().into_iter();
-        row.extend(lines.next().map(|l| words(&l, &g.label_color)));
-        if row.is_empty() {
-            return None;
+        if !across {
+            row.extend(lines.next().map(|l| words(&l, &g.label_color)));
         }
         let rest: Vec<String> = lines.collect();
+        if row.is_empty() && rest.is_empty() {
+            return None;
+        }
         // As tall as a pill whatever the row holds, so the rows of one band line up.
-        let row_h = (ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y).max(ctx.line_height(g.label_size));
-        let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * (row.len() - 1) as f64;
+        let row_h = if row.is_empty() { 0.0 } else { (ctx.line_height(g.pill_size) + 2.0 * g.pill_pad_y).max(ctx.line_height(g.label_size)) };
+        let row_w = row.iter().map(|p| p.w).sum::<f64>() + g.pill_gap * row.len().saturating_sub(1) as f64;
         let w = rest.iter().map(|l| ctx.text_width(l, g.label_size)).fold(row_w, f64::max);
         let h = row_h + rest.len() as f64 * ctx.line_height(g.label_size);
         Some(Label { row, first, rest, row_h, w, h })
@@ -369,6 +376,16 @@ fn elbow(a: (f64, f64), b: (f64, f64), turn_first: bool, corner: f64) -> Vec<(f6
     }
 }
 
+/// How far each of `n` lines sharing a run stands from its middle, in order, so none
+/// covers another: a line and a ring's width apart, line `keep` (`None`: their middle) in
+/// place, and closer when the outermost would else leave past the dot's side.
+fn side_by_side(g: &ChartGitgraph, n: usize, keep: Option<usize>) -> impl Iterator<Item = f64> {
+    let middle = keep.map_or(n.saturating_sub(1) as f64 / 2.0, |k| k as f64);
+    let most = middle.max(n.saturating_sub(1) as f64 - middle).max(1.0);
+    let pitch = (g.line_width + g.ring).min((g.dot - g.line_width / 2.0) / most);
+    (0..n).map(move |k| (k as f64 - middle) * pitch)
+}
+
 pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let c = &ctx.theme.chart;
     let g = &c.gitgraph;
@@ -414,13 +431,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         }
         // Commits go left to right, each at the least x it may take: a commit gap past the
         // last, its turn clear of every band it crosses, its label clear of what its band
-        // holds. A label is a flag from its dot, but where its band is free to the left it
-        // hangs back over the dot (at most to end at it), so what follows need not wait for
-        // the whole label; a slide shorter than `label_spacing` stays a flag.
+        // holds. Every label is a flag from its dot; the steps make the room.
         let mut right = vec![f64::NEG_INFINITY; lanes];
         let mut last = vec![f64::NEG_INFINITY; lanes];
         let mut ends = vec![f64::NEG_INFINITY; lanes];
-        let mut left = vec![0.0_f64; n];
         for i in 0..n {
             let b = lane(i);
             let mut x = times.last().map_or(0.0, |x| x + g.commit_gap);
@@ -429,20 +443,13 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
             match &labels[i] {
                 Some(l) => {
-                    // Past the band's last label or line, the lane's last dot (as far as from a
-                    // label, so it never reads as that dot's flag), and the first dot.
-                    let low = (right[b] + g.label_spacing).max(last[b] + g.dot + g.label_spacing).max(-g.dot);
-                    let hang = low.max(x - g.dot - l.w);
-                    // A line this commit turns across its own band leaves the label no room back.
-                    let own = turns[i].iter().any(|&(lo, hi)| lo < b && b <= hi);
-                    if own || x + g.dot - hang < g.label_spacing {
-                        x = x.max(low - g.dot);
-                        left[i] = x + g.dot;
-                    } else {
-                        left[i] = hang;
-                    }
-                    right[b] = right[b].max(left[i] + l.w);
-                    ends[b] = left[i] + l.w;
+                    // Past the band's last label or line, and the lane's last dot (as far as
+                    // from a label, so it never reads as that dot's flag).
+                    x = x.max(right[b] + g.label_spacing - g.dot).max(last[b] + g.label_spacing);
+                    let left = x + g.dot;
+                    ends[b] = left + l.w;
+                    right[b] = right[b].max(ends[b]);
+                    label_at[i] = (left, at[b] - clear - l.h + l.row_h / 2.0);
                 }
                 // No dot under or against an earlier label of its lane.
                 None => x = x.max(ends[b] + g.dot + g.label_spacing),
@@ -452,26 +459,6 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
             last[b] = x;
             times.push(x);
-        }
-        // Back to front, each hanging label returns toward its flag place as far as the
-        // labels, dots and lines after it allow, the same rules seen from the right.
-        let mut limit = vec![f64::INFINITY; lanes];
-        for i in (0..n).rev() {
-            let b = lane(i);
-            if let Some(l) = &labels[i] {
-                let flag = times[i] + g.dot;
-                let mut to = flag.min(limit[b] - l.w);
-                if to < flag {
-                    to = to.min(flag - g.label_spacing);
-                }
-                left[i] = left[i].max(to);
-                limit[b] = limit[b].min(left[i] - g.label_spacing);
-                label_at[i] = (left[i], at[b] - clear - l.h + l.row_h / 2.0);
-            }
-            limit[b] = limit[b].min(times[i] - g.dot - g.label_spacing);
-            for &(lo, hi) in &turns[i] {
-                limit[lo + 1..=hi].iter_mut().for_each(|r| *r = r.min(times[i] - g.corner - g.label_gap));
-            }
         }
     } else {
         // One row per commit; the labels in one column right of the lanes.
@@ -485,13 +472,50 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let point = |(t, l): (f64, f64)| if across { (t, l) } else { (l, t) };
     let place = |i: usize| (times[i], at[lane(i)]);
 
+    // Each connector's shift off its commit's time on the run across the lanes, and off its
+    // lane on the run along it; by (commit, parent).
+    let mut shift = vec![[(0.0, 0.0); 2]; n];
+    let ends = || h.commits.iter().enumerate().flat_map(|(i, cm)| cm.parents.iter().enumerate().map(move |(k, &q)| (i, k, q)));
+    // The commit a connector runs across the lanes at, then its other end.
+    let crossing = |(i, k, q): (usize, usize, usize)| if k == 0 { (q, i) } else { (i, q) };
+    for c in 0..n {
+        for up in [true, false] {
+            // Across at `c`: the branches it starts turn on in time, the nearest lane first, so
+            // the nearest stands last; its merge comes from earlier, so it stands first.
+            let mut run: Vec<(usize, usize, usize)> = ends().filter(|&e| crossing(e).0 == c && lane(crossing(e).1) != lane(c) && (lane(crossing(e).1) < lane(c)) == up).collect();
+            run.sort_by_key(|&(i, k, _)| (k == 0, Reverse(lane(i).abs_diff(lane(c)))));
+            // The commit's own label starts at the right of a line going up, so none goes there.
+            let keep = (across && up).then(|| run.len().saturating_sub(1));
+            for (&(i, k, _), s) in run.iter().zip(side_by_side(g, run.len(), keep)) {
+                shift[i][k].0 = s;
+            }
+        }
+        // Along `c`'s lane: its merges, the first to turn outermost on the side it turns to,
+        // about the lane's own line.
+        let (mut run, mut below): (Vec<_>, Vec<_>) = ends().filter(|&(i, k, q)| q == c && k == 1 && lane(i) != lane(c)).partition(|&(i, ..)| lane(i) < lane(c));
+        below.reverse();
+        let own = ends().any(|(i, _, q)| q == c && lane(i) == lane(c)).then_some(run.len());
+        run.extend(own.map(|_| (c, 0, c)));
+        run.extend(below);
+        for (&(i, k, _), s) in run.iter().zip(side_by_side(g, run.len(), own)) {
+            if i != c {
+                shift[i][k].1 = s;
+            }
+        }
+    }
+
     // Connectors under the dots they join (dot `i` is item `links + i`).
     let mut links: Vec<Item> = Vec::new();
     // A hatching theme repeats its greys past slot 4; those branches' lines are dashed.
     let line = |branch: usize| Stroke { color: colors[branch].clone(), width: g.line_width, dash: (c.hatch && branch >= 4).then(|| g.hatch_dash.clone()) };
     for (i, cm) in h.commits.iter().enumerate() {
         for (k, &q) in cm.parents.iter().enumerate() {
-            let (a, b) = (place(q), place(i));
+            let ((mut a, mut b), (time, off)) = ((place(q), place(i)), shift[i][k]);
+            if k == 0 {
+                a.0 += time;
+            } else {
+                (a.1, b.0) = (a.1 + off, b.0 + time);
+            }
             // The branch that moves: the new branch at a branch-off, the merged one at a merge.
             let (points, branch) = match (lane(q) == lane(i), k) {
                 (true, _) => (vec![a, b], cm.branch),
@@ -507,8 +531,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             links.push(Item { role: Role::Mark, series: None, name: Some("cherry-pick".into()), datum: Some(h.commits.len() + links.len()), shape: Shape::Link(Link { from: s, to: i, points, stroke }) });
         }
     }
-    // Longer connectors under shorter ones: where two branches start at one commit, the
-    // nearer one's corner stays in sight over the farther one's run.
+    // Longer connectors under shorter ones: where two cross, the shorter stays whole.
     let span = |it: &Item| match &it.shape {
         Shape::Link(l) => -(lane(l.from).abs_diff(lane(l.to)) as f64),
         _ => 0.0,
@@ -517,15 +540,27 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let base = links.len();
     let mut items = links;
     let mut marks = Vec::new();
+    // The item of each commit's own mark, which its links name.
+    let mut dot_item = Vec::with_capacity(n);
+    let square = |x: f64, y: f64, half: f64, fill: &str, corner: f64| Shape::Rect(Rect { x: x - half, y: y - half, w: 2.0 * half, h: 2.0 * half, fill: fill.into(), corners: Corners::uniform(corner), hatch: None });
     for (i, cm) in h.commits.iter().enumerate() {
         let (x, y) = point(place(i));
         let color = &colors[cm.branch];
         let name = cm.message.clone().or_else(|| cm.id.clone()).map(Name::from);
+        // A dot's outline is its surface ring; a merge's is its own colour and a square has none,
+        // so theirs lies under them and every line ends as far from every mark.
+        let under = match cm.mark {
+            Mark::Dot | Mark::Reverse => None,
+            Mark::Merge => Some(dot_shape(Dot { cx: x, cy: y, r: g.dot }, background.clone(), g.ring, &background)),
+            Mark::Highlight => Some(square(x, y, knob, &background, g.dot / 3.0 + g.ring)),
+        };
+        marks.extend(under.map(|shape| Item { role: Role::Mark, series: Some(cm.branch), name: None, datum: Some(i), shape }));
+        dot_item.push(base + marks.len());
         let mut push = |shape| marks.push(Item { role: Role::Mark, series: Some(cm.branch), name: name.clone(), datum: Some(i), shape });
         match cm.mark {
             Mark::Dot => push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background)),
             Mark::Merge => push(Shape::Circle(Circle { cx: x, cy: y, r: g.dot - g.line_width / 2.0, fill: Some(background.clone()), stroke: Some(Stroke { dash: None, ..line(cm.branch) }) })),
-            Mark::Highlight => push(Shape::Rect(Rect { x: x - g.dot, y: y - g.dot, w: 2.0 * g.dot, h: 2.0 * g.dot, fill: color.clone(), corners: Corners::uniform(g.dot / 3.0), hatch: None })),
+            Mark::Highlight => push(square(x, y, g.dot, color, g.dot / 3.0)),
             Mark::Reverse => {
                 push(dot_shape(Dot { cx: x, cy: y, r: g.dot }, color.clone(), g.ring, &background));
                 let (d, stroke) = (g.dot * 0.5, Stroke { color: background.clone(), width: g.ring * 0.75, dash: None });
@@ -535,8 +570,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             }
         }
     }
-    // Links name dots by commit so far; a reverse mark's cross follows its dot.
-    let dot_item: Vec<usize> = marks.iter().enumerate().filter(|(_, it)| !matches!(it.shape, Shape::Line(_))).map(|(k, _)| base + k).collect();
+    // Links name dots by commit so far.
     for it in &mut items {
         if let Shape::Link(l) = &mut it.shape {
             (l.from, l.to) = (dot_item[l.from], dot_item[l.to]);
@@ -678,22 +712,141 @@ mod tests {
         }
     }
 
+    /// The straight stretches of a connector: each leg up to where its corner starts.
+    fn runs(l: &Link) -> Vec<((f64, f64), (f64, f64))> {
+        let p = &l.points;
+        let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+        if p.len() == 5 { vec![(p[0], mid(p[1], p[2])), (mid(p[2], p[3]), p[4])] } else { vec![(p[0], p[1])] }
+    }
+
     #[test]
-    fn a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait() {
-        // feat's band is empty left of its long message: the label slides back over its dot
-        // and the merge sits closer than the label is wide (a flag would make it wait).
-        let s = scene("commits: [{branch: main}, {branch: feat}, {branch: main}, {branch: main}, {branch: main}, {branch: main}, {branch: feat, message: Rework the session cache}, {merge: feat, into: main}]");
-        let dots: Vec<f64> = s.items.iter().filter_map(|i| match &i.shape {
-            Shape::Circle(c) => Some(c.cx),
+    fn connectors_sharing_a_run_stand_side_by_side_and_leave_their_dot() {
+        let theme = Theme::builtin("light").unwrap();
+        let g = &theme.chart.gitgraph;
+        // Two and three branches from one commit; one branch merged twice; a merge beside its
+        // branch's own line, on either side of it; a branch starting at a merge.
+        let cases = [
+            RELEASE.trim_start_matches("diagram_type: gitgraph\n"),
+            "commits: [m, {branch: a}, {branch: b, from: main}]\n",
+            "commits: [m, {branch: a}, {branch: b, from: main}, {branch: c, from: main}]\n",
+            "commits: [m, {branch: a}, {merge: a, into: main}, {branch: a}, {merge: main, into: a}, {branch: main}]\n",
+            "commits: [m, {branch: a}, {merge: a, into: main}, {branch: c}]\n",
+            "commits: [m, {branch: a}, {branch: b, from: main}, {merge: a, into: main}, {merge: a, into: b}, {branch: a}]\n",
+        ];
+        for yaml in cases {
+            for way in ["", "orientation: vertical\n"] {
+                let s = scene(&format!("{yaml}{way}"));
+                let l = links(&s);
+                for (k, a) in l.iter().enumerate() {
+                    for (end, dot) in [(a.points[0], a.from), (*a.points.last().unwrap(), a.to)] {
+                        let (x0, y0, x1, y1) = s.items[dot].shape.bounds();
+                        let off = (end.0 - (x0 + x1) / 2.0).hypot(end.1 - (y0 + y1) / 2.0);
+                        assert!(off + g.line_width / 2.0 <= g.dot + 0.01, "{way}{yaml}: a line {off} px off its dot's centre leaves beside it");
+                    }
+                    for b in &l[k + 1..] {
+                        for (p, q) in runs(a) {
+                            for (u, v) in runs(b) {
+                                let near = |a: f64, b: f64| (a - b).abs() < g.line_width + 1.0;
+                                let shared = |a: f64, b: f64, c: f64, d: f64| a.max(b).min(c.max(d)) - a.min(b).max(c.min(d));
+                                let over = match (p.0 == q.0 && u.0 == v.0 && near(p.0, u.0), p.1 == q.1 && u.1 == v.1 && near(p.1, u.1)) {
+                                    (true, _) => shared(p.1, q.1, u.1, v.1),
+                                    (_, true) => shared(p.0, q.0, u.0, v.0),
+                                    _ => 0.0,
+                                };
+                                assert!(over <= g.corner, "{way}{yaml}: {:?} and {:?} run together for {over} px", a.points, b.points);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_commit_label_starts_at_one_offset_from_its_dot() {
+        // Each label's first piece against its own dot: across along x; down, one column.
+        for (yaml, across) in [(RELEASE.to_string(), true), (format!("{RELEASE}orientation: vertical\n"), false)] {
+            let s = crate::layout(&ChartPayload::from_yaml(&yaml).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+            // A merge's surface ring is a circle of one colour under it.
+            let dots = s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Circle(c) if c.fill.as_ref() != c.stroke.as_ref().map(|k| &k.color) => Some((c.cx, c.cy)),
+                _ => None,
+            });
+            // Dots and labels are both drawn in commit order; the three merges into develop have no label.
+            let starts = |texts: &[&str]| s.items.iter().filter_map(|i| match &i.shape {
+                Shape::Card(c) => Some((c.x, c.lines[0].text.clone())),
+                Shape::Text(t) => Some((t.x, t.text.clone())),
+                _ => None,
+            }).filter(|(_, t)| texts.contains(&t.as_str())).map(|(x, _)| x).collect::<Vec<_>>();
+            let firsts = ["main", "develop", "feature/sso", "Map IdP groups to roles", "Upgrade Postgres driver", "feature/billing", "hotfix/2.3.1", "v2.3.1", "SSO settings page", "Invoice PDF export", "Update changelog", "v2.4.0"];
+            let labelled: Vec<f64> = dots.enumerate().filter(|(i, _)| ![8, 10, 12].contains(i)).map(|(_, d)| d.0).collect();
+            if across {
+                let x = starts(&firsts);
+                assert_eq!(x.len(), labelled.len());
+                for ((x, dot), text) in x.iter().zip(&labelled).zip(firsts) {
+                    assert!((x - dot - 6.0).abs() < 0.01, "{text} starts {} from its dot", x - dot);
+                }
+            } else {
+                let x = starts(&["main", "develop", "feature/sso", "feature/billing", "hotfix/2.3.1"]);
+                assert!(x.len() == 5 && x.iter().all(|v| *v == x[0]), "one column: {x:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn pills_stand_over_the_message_so_the_flags_stay_narrow() {
+        // Section 221's width (1365 px in light) held without hanging a label back.
+        let s = crate::layout(&ChartPayload::from_yaml(RELEASE).unwrap(), &Theme::builtin("light").unwrap()).unwrap();
+        assert!(s.width <= 1365.0, "{} wide", s.width);
+        let find = |text: &str| s.items.iter().find_map(|i| match &i.shape {
+            Shape::Card(c) if c.lines[0].text == text => Some((c.x, c.y + c.h)),
+            Shape::Text(t) if t.text == text => Some((t.x, t.y)),
             _ => None,
-        }).collect();
-        let label = s.items.iter().find_map(|i| match &i.shape {
-            Shape::Text(t) if t.text.starts_with("Rework") => Some(t),
-            _ => None,
-        }).expect("the message is drawn");
-        let (commit, merge) = (dots[6], dots[7]);
-        assert!(label.x < commit && commit < label.x + label.width, "the label stands over its dot: {} {commit} {}", label.x, label.width);
-        assert!(merge - commit < label.width, "the merge {merge} waits for the whole label from {commit} ({} wide)", label.width);
+        }).expect("drawn");
+        let (pill, message) = (find("hotfix/2.3.1"), find("Fix token refresh race"));
+        assert!(pill.0 == message.0 && pill.1 <= message.1, "{pill:?} over {message:?}");
+    }
+
+    #[test]
+    fn every_line_ends_as_far_from_every_mark_shape() {
+        let yaml = "commits: [{branch: main}, {branch: main, type: highlight}, {branch: main, type: reverse}, {branch: b, from: main}, {branch: main}, {merge: b, into: main}, {branch: b}]";
+        for name in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            // The surface the chart stands on, the theme's or its own.
+            for canvas in ["", "canvas: {background: '#fff7e6'}\n"] {
+                let theme = Theme::builtin(name).unwrap();
+                let s = crate::layout(&payload(&format!("{canvas}{yaml}")), &theme).unwrap();
+                let ring = theme.chart.gitgraph.ring;
+                // How far outside a mark's shape a point is; `seen`: of what is not in the surface's colour.
+                let outside = |shape: &Shape, (x, y): (f64, f64), seen: bool| match shape {
+                    Shape::Circle(c) => {
+                        let k = c.stroke.as_ref().unwrap();
+                        let ground = |color: &str| seen && color == s.background;
+                        let half = if ground(&k.color) { -k.width / 2.0 } else { k.width / 2.0 };
+                        if ground(&k.color) && c.fill.as_deref().is_some_and(ground) { f64::INFINITY } else { (x - c.cx).hypot(y - c.cy) - c.r - half }
+                    }
+                    Shape::Rect(b) if !(seen && b.fill == s.background) => {
+                        let r = b.corners.max();
+                        let (dx, dy) = ((x - b.x - b.w / 2.0).abs() - b.w / 2.0 + r, (y - b.y - b.h / 2.0).abs() - b.h / 2.0 + r);
+                        dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r
+                    }
+                    _ => f64::INFINITY,
+                };
+                let last_link = s.items.iter().rposition(|i| matches!(i.shape, Shape::Link(_))).unwrap();
+                for commit in 0..7 {
+                    let mark: Vec<&Shape> = s.items[last_link + 1..].iter().filter(|i| i.role == Role::Mark && i.datum == Some(commit)).map(|i| &i.shape).collect();
+                    let reach = |p: (f64, f64), seen: bool| mark.iter().map(|m| outside(m, p, seen)).fold(f64::INFINITY, f64::min);
+                    let (x0, y0, x1, y1) = mark[0].bounds();
+                    for turn in 0..24 {
+                        let (sin, cos) = (f64::from(turn) * 15.0).to_radians().sin_cos();
+                        let at = |k: i32| ((x0 + x1) / 2.0 + f64::from(k) * 0.01 * cos, (y0 + y1) / 2.0 + f64::from(k) * 0.01 * sin);
+                        // Where a line under the mark comes out from it.
+                        let out = (0..2000).map(at).find(|&p| reach(p, false) > 0.0).unwrap();
+                        let gap = reach(out, true);
+                        assert!((gap - ring).abs() < 0.02, "{name}: a line ends {gap} px from commit {commit}'s mark at {} degrees", turn * 15);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

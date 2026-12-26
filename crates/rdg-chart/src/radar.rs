@@ -13,11 +13,12 @@ use rdg_layout::wrap_label;
 use rdg_schema::chart::{ChartPayload, ColorScale, Labels, NumberFormat, Stack};
 
 use crate::Issue;
-use crate::chrome::{Ctx, Header, LegendEntry, assemble};
+use crate::chrome::{Ctx, Header, LegendEntry, MIN_CONTRAST, assemble, contrast};
 use crate::format::Format;
 use crate::labels::spread;
+use crate::mindmap::tint;
 use crate::scale::{nice, tick_step, ticks};
-use crate::scene::{Anchor, Baseline, Card, Circle, Item, Line, Path, Role, Scene, Seg, Shape, Stroke, Text, with_alpha};
+use crate::scene::{Anchor, Baseline, Card, Circle, Item, Line, Path, Role, Scene, Seg, Shape, Stroke, Text, split_alpha, with_alpha};
 
 /// Every problem with a radar payload; `max_series` is the theme's series limit (the
 /// scatter's: the palette slots that stay apart pairwise).
@@ -153,6 +154,11 @@ fn polygon(pts: &[(f64, f64)]) -> Vec<Seg> {
 /// Twice the area a polygon encloses (shoelace).
 fn area(pts: &[(f64, f64)]) -> f64 {
     pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>().abs()
+}
+
+/// Whether `p` lies inside the polygon through `pts` (even-odd).
+fn inside(pts: &[(f64, f64)], p: (f64, f64)) -> bool {
+    pts.iter().zip(pts.iter().cycle().skip(1)).filter(|(a, b)| (a.1 > p.1) != (b.1 > p.1) && p.0 < a.0 + (p.1 - a.1) * (b.0 - a.0) / (b.1 - a.1)).count() % 2 == 1
 }
 
 /// Where each series' dots stand: on its values, except where dots of two or more series
@@ -595,7 +601,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Ring values, in the gap the data leaves clear -----------------------------------------
     // One column of chips, each on its ring's edge in one gap between neighbouring spokes,
-    // at the point with equal room from both, on a chip of the surface colour drawn over
+    // at the point with equal room from both, on a chip of the colour behind it drawn over
     // the series. Every gap is tried; the one whose chips hide the fewest dots wins, then
     // the one whose chips meet the fewest outlines, dots, spokes and names, then the one
     // whose chips all keep a dot's reach from the spokes, then the straightest column,
@@ -630,7 +636,32 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             .map(|g| values.in_gap(g))
             .min_by(|a, b| (a.hidden, a.met, a.compromises).cmp(&(b.hidden, b.met, b.compromises)).then(a.slid.total_cmp(&b.slid)))
             .expect("a radar has at least 3 spokes");
-        items.extend(best.chips.into_iter().map(|chip| item(Role::Axis, None, None, Shape::Card(chip))));
+        let mut chips = best.chips;
+        // One padding for the column: the least any of its chips had to shrink to.
+        let pad = chips.iter().map(|c| c.radius).fold(f64::INFINITY, f64::min);
+        for chip in &mut chips {
+            let trim = chip.radius - pad;
+            (chip.x, chip.w, chip.radius) = (chip.x + trim, chip.w - 2.0 * trim, pad);
+            // The canvas under every series' fill that covers the chip's centre, so the chip
+            // hides its ring's line and cuts no hole in a tinted shape.
+            let at = (chip.x + chip.w / 2.0, chip.y + chip.h / 2.0);
+            let under = order.iter().filter(|&&s| inside(&shapes[s], at)).fold(surface.clone(), |under, &s| {
+                let fill = with_alpha(&fills[s], rd.fill_opacity);
+                let (color, alpha) = split_alpha(&fill);
+                tint(color, &under, alpha.unwrap_or(1.0))
+            });
+            chip.fill = Some(under);
+        }
+        // One ink for the column: the axis ink, moved toward the text ink until it reads on
+        // every chip.
+        let grounds: Vec<String> = chips.iter().filter_map(|c| c.fill.clone()).collect();
+        let reads = |ink: &str| grounds.iter().all(|g| contrast(ink, g) >= MIN_CONTRAST);
+        if !reads(&ax.label_color) {
+            let strong = ctx.ink_on(&surface);
+            let ink = (1..=50).map(|k| tint(strong, &ax.label_color, f64::from(k) / 50.0)).find(|c| reads(c)).unwrap_or_else(|| strong.to_string());
+            chips.iter_mut().flat_map(|c| &mut c.lines).for_each(|t| t.color.clone_from(&ink));
+        }
+        items.extend(chips.into_iter().map(|chip| item(Role::Axis, None, None, Shape::Card(chip))));
     }
 
     let mut notes = Vec::new();
@@ -899,6 +930,36 @@ mod tests {
                     })
                 });
                 assert!(under, "{n} spokes, {max}: chip {} is off its ring (radius {r})", c.lines[0].text);
+            }
+        }
+    }
+
+    #[test]
+    fn ring_values_share_one_pad_in_the_colour_behind_it_and_read_on_it() {
+        let database = include_str!("../../../examples/radar_database_evaluation/radar_database_evaluation.yaml");
+        let maturity = include_str!("../../../examples/radar_service_maturity/radar_service_maturity.yaml");
+        for (theme, _) in rdg_render_core::theme::BUILTIN {
+            let theme = Theme::builtin(theme).unwrap();
+            let c = &theme.chart;
+            // How many series' fills lie under each value, from the centre out.
+            for (yaml, covered) in [(database, [2, 2, 1, 1, 0]), (maturity, [1, 1, 0, 0, 0])] {
+                let s = crate::layout(&ChartPayload::from_yaml(yaml).unwrap(), &theme).unwrap();
+                let cards = chips(&s);
+                assert_eq!(cards.len(), covered.len());
+                let pad = |c: &Card| ((c.w - c.lines[0].width) / 2.0, c.h, c.radius);
+                for (chip, n) in cards.iter().zip(covered) {
+                    let (a, b) = (pad(chip), pad(&cards[0]));
+                    assert!((a.0 - b.0).abs() < 1e-9 && (a.1, a.2) == (b.1, b.2), "{}: {a:?} against {b:?}", chip.lines[0].text);
+                    let fill = chip.fill.as_deref().unwrap();
+                    let behind = c.palette[..n].iter().fold(s.background.clone(), |under, p| {
+                        let shown = with_alpha(p, c.radar.fill_opacity);
+                        let (color, alpha) = split_alpha(&shown);
+                        tint(color, &under, alpha.unwrap())
+                    });
+                    assert_eq!(fill, behind, "{}", chip.lines[0].text);
+                    assert!(contrast(&chip.lines[0].color, fill) >= MIN_CONTRAST, "{} on {fill}", chip.lines[0].text);
+                    assert_eq!(chip.lines[0].color, cards[0].lines[0].color, "one ink for the column");
+                }
             }
         }
     }

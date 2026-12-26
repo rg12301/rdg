@@ -11,7 +11,7 @@ title: {color: "#0f172a", description_color: "#475569"}
 node: {style: card, shadow: true, corner_radius: 8, detail_color: "#475569"}
 group: {fill_opacity: 0.1}
 edge: {color: "#64748b", width: 1.5}
-edge_label: {color: "#475569", background: "#ffffff", use_edge_color: false}
+edge_label: {color: "#475569", background: "#f8fafc", use_edge_color: false}
 badge: {fill: "#0f172a", text: "#ffffff"}
 icon: {node_types: [], category_glyphs: false}
 categories:

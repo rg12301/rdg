@@ -10,14 +10,15 @@
 //! a column. Nodes are bars in their palette colour, bands are filled ribbons beneath
 //! them in a tint of one end's colour, and each node is named with its value outside
 //! the bar, toward the middle of the chart. A name that would push the columns apart
-//! moves inside one of its node's bands instead, where the band holds it.
+//! moves inside one of its node's bands instead, where the band holds it, and so does one
+//! that would lie across a band's edge; failing that it stands off the flow.
 
 use std::collections::HashMap;
 
 use rdg_schema::chart::{ChartPayload, LinkColor, SankeyAlign};
 
 use crate::Issue;
-use crate::chrome::{Ctx, Header, assemble};
+use crate::chrome::{Ctx, Header, MIN_CONTRAST, assemble, contrast};
 use crate::format::Format;
 use crate::labels::spread;
 use crate::mindmap::{graphic_ink, rgb, tint};
@@ -495,28 +496,28 @@ fn slots(s: &Sankey, palette: usize) -> (Vec<Option<usize>>, Option<String>) {
     (slots, note)
 }
 
-/// Where a node's label sits: right of the node or left of it, and, when inside one of
-/// the node's bands on that side, the band and the label's middle y.
+/// Where a node's label sits: right of the node or left of it, and its middle y when it
+/// was put somewhere (inside a band, or off the flow) rather than at its node's middle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Spot {
     right: bool,
-    band: Option<(usize, f64)>,
+    at: Option<f64>,
 }
 
-/// Each label's middle y: a label inside a band where it was put; the rest of a column's
+/// Each label's middle y: a label with a place of its own there; the rest of a column's
 /// side at their nodes' middles, spread `step` apart. `None` when one of the rest would
-/// come within `step` of a label inside a band.
+/// come within `step` of a label with its own place.
 fn label_ys(s: &Sankey, spots: &[Spot], step: f64) -> Option<Vec<f64>> {
     let mut ys = vec![0.0; s.nodes.len()];
     for column in &s.columns {
         for side in [true, false] {
             let all: Vec<usize> = column.iter().copied().filter(|&i| spots[i].right == side).collect();
-            let mut free: Vec<usize> = all.iter().copied().filter(|&i| spots[i].band.is_none()).collect();
+            let mut free: Vec<usize> = all.iter().copied().filter(|&i| spots[i].at.is_none()).collect();
             let mid = |i: usize| (s.nodes[i].y0 + s.nodes[i].y1) / 2.0;
             free.sort_by(|&a, &b| mid(a).total_cmp(&mid(b)));
             let spread_ys = spread(&free.iter().map(|&i| mid(i)).collect::<Vec<_>>(), step, f64::NEG_INFINITY, f64::INFINITY);
             free.iter().zip(spread_ys).for_each(|(&i, y)| ys[i] = y);
-            all.iter().for_each(|&i| if let Some((_, y)) = spots[i].band { ys[i] = y });
+            all.iter().for_each(|&i| if let Some(y) = spots[i].at { ys[i] = y });
             let mut side_ys: Vec<f64> = all.iter().map(|&i| ys[i]).collect();
             side_ys.sort_by(f64::total_cmp);
             if side_ys.windows(2).any(|w| w[1] - w[0] < step - 1e-9) {
@@ -543,8 +544,7 @@ impl Room {
         if w + 2.0 * self.gap > kx - self.dx {
             return None;
         }
-        let face = s.nodes[i].layer as f64 * kx + if right { self.dx } else { 0.0 };
-        let (a, b) = if right { (face + self.gap, face + self.gap + w) } else { (face - self.gap - w, face - self.gap) };
+        let (a, b) = self.span(s, i, right, w, kx);
         let band = &s.links[l];
         let (lo, hi) = sweep(s, band, kx, self.dx, a, b)?;
         let (top, bottom) = (hi - band.width / 2.0, lo + band.width / 2.0);
@@ -555,6 +555,27 @@ impl Room {
         let (y0, y1) = (y - self.line / 2.0, y + self.line / 2.0);
         let crossed = s.links.iter().enumerate().filter(|&(k, o)| k != l && o.width > 0.0).any(|(_, o)| sweep(s, o, kx, self.dx, a, b).is_some_and(|(lo, hi)| lo - o.width / 2.0 < y1 && hi + o.width / 2.0 > y0));
         (!crossed).then_some(y)
+    }
+
+    /// The x range of node `i`'s label, `w` wide, right or left of it.
+    fn span(&self, s: &Sankey, i: usize, right: bool, w: f64, kx: f64) -> (f64, f64) {
+        let face = s.nodes[i].layer as f64 * kx + if right { self.dx } else { 0.0 };
+        if right { (face + self.gap, face + self.gap + w) } else { (face - self.gap - w, face - self.gap) }
+    }
+
+    /// The middle ys at which node `i`'s label stands just above and just below the node
+    /// and its bands on that side, no further than a line from the node and beside no
+    /// other node of its column.
+    fn off_flow(&self, s: &Sankey, i: usize, right: bool, w: f64, kx: f64) -> Vec<f64> {
+        let node = &s.nodes[i];
+        let (a, b) = self.span(s, i, right, w, kx);
+        let bands = if right { &node.out } else { &node.inn };
+        let (top, bottom) = bands.iter().filter_map(|&l| sweep(s, &s.links[l], kx, self.dx, a, b).map(|(lo, hi)| (lo - s.links[l].width / 2.0, hi + s.links[l].width / 2.0))).fold((node.y0, node.y1), |(t, u), (lo, hi)| (t.min(lo), u.max(hi)));
+        [(top - self.line / 2.0, node.y0 - top), (bottom + self.line / 2.0, bottom - node.y1)]
+            .into_iter()
+            .filter(|&(y, away)| away <= self.line && s.columns[node.layer].iter().all(|&o| o == i || s.nodes[o].y1 <= y - self.line / 2.0 || s.nodes[o].y0 >= y + self.line / 2.0))
+            .map(|(y, _)| y)
+            .collect()
     }
 }
 
@@ -598,6 +619,20 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         })
         .collect();
 
+    // A node's hatch, when the theme hatches and the node is tall enough to show two of
+    // its periods; a shorter one is a smudge, so it is drawn plain.
+    let hatches: Vec<Option<Hatch>> = s.nodes.iter().zip(&slots).zip(&fills).map(|((n, k), fill)| k.filter(|_| n.y1 - n.y0 >= 2.0 * c.hatch_spacing).and_then(|k| ctx.hatch(k, fill))).collect();
+    let band_end = |l: &Link| match p.link_color.unwrap_or_default() {
+        LinkColor::Source => Some(l.source),
+        LinkColor::Target => Some(l.target),
+        LinkColor::Neutral => None,
+    };
+    // Where the theme hatches its greys alone cannot tell the bands apart: a band carries
+    // its end node's hatch, in lines that clear 3:1 on its tint, and an outline that
+    // clears 3:1 on the surface, which a light tint does not.
+    let band_hatch = |l: &Link| band_end(l).and_then(|e| hatches[e].clone());
+    let hatched = |l: &Link| l.width > 0.0 && band_hatch(l).is_some();
+
     // --- Labels: toward the middle, stacked apart where a column's nodes are close ------
     let values: Vec<f64> = s.nodes.iter().map(|n| n.value).collect();
     let most = values.iter().copied().fold(0.0, f64::max);
@@ -612,11 +647,21 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     let step = lh + sk.label_spacing;
     let dx = sk.node_width;
     let kx0 = (c.plot.width - dx) / (cols as f64 - 1.0);
-    // The left half's labels go right of their node, the right half's left of it.
-    let mut spots: Vec<Spot> = s.nodes.iter().map(|n| Spot { right: 2 * n.layer < cols, band: None }).collect();
-    let mut ys = label_ys(&s, &spots, step).expect("labels beside their nodes spread apart");
+    let room = |line: f64| Room { dx, gap: sk.label_gap, line };
+    let label_span = |i: usize, right: bool, kx: f64| room(lh).span(&s, i, right, widths[i], kx);
+    let covers = |l: &Link, a: f64, b: f64, top: f64, bottom: f64, kx: f64| sweep(&s, l, kx, dx, a, b).is_some_and(|(lo, hi)| lo - l.width / 2.0 < bottom && hi + l.width / 2.0 > top);
+    let on_hatch = |i: usize, right: bool, y: f64, kx: f64| {
+        let (a, b) = label_span(i, right, kx);
+        s.links.iter().any(|l| hatched(l) && covers(l, a, b, y - lh / 2.0, y + lh / 2.0, kx))
+    };
+    // Across a band's edge: some band runs behind a part of the label only.
+    let split = |i: usize, right: bool, y: f64, kx: f64| {
+        let (a, b) = label_span(i, right, kx);
+        let (top, bottom) = (y - lh / 2.0, y + lh / 2.0);
+        let holds = |l: &Link| sweep(&s, l, kx, dx, a, b).is_some_and(|(lo, hi)| hi - l.width / 2.0 <= top + 1e-6 && lo + l.width / 2.0 >= bottom - 1e-6);
+        s.links.iter().any(|l| l.width > 0.0 && covers(l, a, b, top + 1e-6, bottom - 1e-6, kx) && !holds(l))
+    };
 
-    // --- Columns spaced so every label fits its gap, beside one facing it --------------
     // A gap holds the right-side labels of the column before it and the left-side labels
     // of the one after; each must clear the far column, and two at one height each other.
     let gap_needs = |g: usize, spots: &[Spot], ys: &[f64]| {
@@ -631,54 +676,91 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         dx + alone.max(facing) + sk.label_gap
     };
     let pitch = |spots: &[Spot], ys: &[f64]| (0..cols - 1).map(|g| gap_needs(g, spots, ys)).fold(kx0, f64::max);
-    // A label that widens its gap moves inside one of its node's bands that holds it, the
-    // move that narrows the chart most first, then the one nearest the node's middle.
-    let mut kx = pitch(&spots, &ys);
-    let room = Room { dx, gap: sk.label_gap, line: lh + 2.0 * vl.padding };
-    while kx > kx0 + 1e-9 {
-        let over: Vec<usize> = (0..cols - 1).filter(|&g| gap_needs(g, &spots, &ys) > kx0 + 1e-9).collect();
-        let mut best: Option<(f64, f64, usize, Spot, Vec<f64>)> = None;
-        for (i, node) in s.nodes.iter().enumerate() {
-            let widens = over.iter().any(|&g| (node.layer == g && spots[i].right) || (node.layer == g + 1 && !spots[i].right));
-            if spots[i].band.is_some() || !widens {
-                continue;
+
+    // The left half's labels go right of their node, the right half's left of it. An end
+    // column has its labels outside, over the bare canvas, when a band there is hatched or
+    // when one of its labels finds no single ground inside.
+    let ends = [0, cols - 1];
+    let mut outside = ends.map(|e| s.links.iter().any(|l| hatched(l) && [l.source, l.target].iter().any(|&n| s.nodes[n].layer == e)));
+    let (spots, ys, kx) = loop {
+        let is_out = |layer: usize| ends.iter().zip(outside).any(|(&e, out)| out && e == layer);
+        let mut spots: Vec<Spot> = s.nodes.iter().map(|n| Spot { right: (2 * n.layer < cols) != is_out(n.layer), at: None }).collect();
+        let mut ys = label_ys(&s, &spots, step).expect("labels beside their nodes spread apart");
+        // Columns spaced so every label fits its gap, beside one facing it. A label that
+        // widens its gap moves inside one of its node's bands that holds it, the move that
+        // narrows the chart most first, then the one nearest the node's middle.
+        let mut kx = pitch(&spots, &ys);
+        while kx > kx0 + 1e-9 {
+            let over: Vec<usize> = (0..cols - 1).filter(|&g| gap_needs(g, &spots, &ys) > kx0 + 1e-9).collect();
+            let mut best: Option<(f64, f64, usize, Spot, Vec<f64>)> = None;
+            for (i, node) in s.nodes.iter().enumerate() {
+                let widens = over.iter().any(|&g| (node.layer == g && spots[i].right) || (node.layer == g + 1 && !spots[i].right));
+                if spots[i].at.is_some() || !widens {
+                    continue;
+                }
+                for (right, bands) in [(true, &node.out), (false, &node.inn)] {
+                    for &l in bands {
+                        let Some(y) = room(lh + 2.0 * vl.padding).inside(&s, i, l, right, widths[i], kx0) else { continue };
+                        let mut tried = spots.clone();
+                        tried[i] = Spot { right, at: Some(y) };
+                        let Some(tried_ys) = label_ys(&s, &tried, step) else { continue };
+                        let (k, drift) = (pitch(&tried, &tried_ys), (y - (node.y0 + node.y1) / 2.0).abs());
+                        if k < kx - 1e-9 && best.as_ref().is_none_or(|b| (k, drift) < (b.0, b.1)) {
+                            best = Some((k, drift, i, tried[i], tried_ys));
+                        }
+                    }
+                }
             }
-            for (right, bands) in [(true, &node.out), (false, &node.inn)] {
-                for &l in bands {
-                    let Some(y) = room.inside(&s, i, l, right, widths[i], kx0) else { continue };
-                    let mut tried = spots.clone();
-                    tried[i] = Spot { right, band: Some((l, y)) };
-                    let Some(tried_ys) = label_ys(&s, &tried, step) else { continue };
-                    let (k, drift) = (pitch(&tried, &tried_ys), (y - (node.y0 + node.y1) / 2.0).abs());
-                    if k < kx - 1e-9 && best.as_ref().is_none_or(|b| (k, drift) < (b.0, b.1)) {
-                        best = Some((k, drift, i, tried[i], tried_ys));
+            let Some((k, _, i, spot, tried_ys)) = best else { break };
+            (kx, spots[i], ys) = (k, spot, tried_ys);
+        }
+        // A label on a hatch or across a band's edge moves inside the thickest plain band
+        // of its node that holds it, on either side, or off the flow beside its node, where
+        // that widens no gap. When one is on a hatch or changes side, its column follows.
+        for (layer, column) in s.columns.iter().enumerate() {
+            let hatch = column.iter().any(|&i| on_hatch(i, spots[i].right, ys[i], kx));
+            let (first, rest): (Vec<usize>, Vec<usize>) = column.iter().partition(|&&i| hatch || split(i, spots[i].right, ys[i], kx));
+            let before: Vec<bool> = first.iter().map(|&i| spots[i].right).collect();
+            for (follows, group) in [(false, &first), (true, &rest)] {
+                if follows && first.iter().zip(&before).all(|(&i, &b)| spots[i].right == b) {
+                    break;
+                }
+                for &i in group {
+                    let node = &s.nodes[i];
+                    let mid = (node.y0 + node.y1) / 2.0;
+                    let mut bands: Vec<(bool, usize)> = [(true, &node.out), (false, &node.inn)].into_iter().flat_map(|(right, bands)| bands.iter().map(move |&l| (right, l))).filter(|&(_, l)| !hatched(&s.links[l])).collect();
+                    let drift = |&(right, l): &(bool, usize)| ((if right { s.links[l].y0 } else { s.links[l].y1 }) - mid).abs();
+                    bands.sort_by(|a, b| s.links[b.1].width.total_cmp(&s.links[a.1].width).then(drift(a).total_cmp(&drift(b))));
+                    let inside = [lh + 2.0 * vl.padding, lh].into_iter().flat_map(|line| bands.iter().map(move |&(right, l)| (line, right, l))).filter_map(|(line, right, l)| room(line).inside(&s, i, l, right, widths[i], kx).map(|y| (right, y)));
+                    let off = [spots[i].right, !spots[i].right].into_iter().filter(|_| !follows && !ends.contains(&layer)).flat_map(|right| room(lh).off_flow(&s, i, right, widths[i], kx).into_iter().map(move |y| (right, y))).filter(|&(right, y)| {
+                        let (a, b) = label_span(i, right, kx);
+                        !s.links.iter().any(|l| l.width > 0.0 && covers(l, a, b, y - lh / 2.0 + 1e-6, y + lh / 2.0 - 1e-6, kx))
+                    });
+                    let moved = inside.chain(off).find_map(|(right, y)| {
+                        let mut tried = spots.clone();
+                        tried[i] = Spot { right, at: Some(y) };
+                        label_ys(&s, &tried, step).filter(|t| pitch(&tried, t) <= kx + 1e-9).map(|t| (tried, t))
+                    });
+                    if let Some(moved) = moved {
+                        (spots, ys) = moved;
                     }
                 }
             }
         }
-        let Some((k, _, i, spot, tried_ys)) = best else { break };
-        (kx, spots[i], ys) = (k, spot, tried_ys);
-    }
+        let crowded = ends.map(|e| s.columns[e].iter().any(|&i| split(i, spots[i].right, ys[i], kx)));
+        if crowded == [false; 2] {
+            break (spots, ys, kx);
+        }
+        (0..2).for_each(|k| outside[k] |= crowded[k]);
+    };
     let x0 = |i: usize| s.nodes[i].layer as f64 * kx;
 
-    // A node's hatch, when the theme hatches and the node is tall enough to show two of
-    // its periods; a shorter one is a smudge, so it is drawn plain.
-    let hatches: Vec<Option<Hatch>> = s.nodes.iter().zip(&slots).zip(&fills).map(|((n, k), fill)| k.filter(|_| n.y1 - n.y0 >= 2.0 * c.hatch_spacing).and_then(|k| ctx.hatch(k, fill))).collect();
     let canvas = p.canvas.as_ref();
     let surface = canvas.and_then(|c| c.background.as_deref()).unwrap_or(&ctx.theme.canvas.background);
 
     // --- Bands, beneath the nodes --------------------------------------------------------
     let mut items = Vec::new();
-    let band_end = |l: &Link| match p.link_color.unwrap_or_default() {
-        LinkColor::Source => Some(l.source),
-        LinkColor::Target => Some(l.target),
-        LinkColor::Neutral => None,
-    };
     let band_fill = |l: &Link| band_end(l).map_or_else(|| c.other.clone(), |e| fills[e].clone());
-    // Where the theme hatches its greys alone cannot tell the bands apart: a band carries
-    // its end node's hatch, in lines that clear 3:1 on its tint, and an outline that
-    // clears 3:1 on the surface, which a light tint does not.
-    let band_hatch = |l: &Link| band_end(l).and_then(|e| hatches[e].clone());
     let mut joins = Vec::new();
     for (b, l) in s.links.iter().filter(|l| l.width > 0.0).enumerate() {
         joins.push(Join { link: s.nodes.len() + b, from: l.source, to: l.target, aside: false });
@@ -710,23 +792,26 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     // --- Labels -------------------------------------------------------------------------
-    // Inside a band, the ink that contrasts with the band as drawn over the canvas. A label
-    // over a hatched band stands on a chip of what most of it would sit on unhatched (at
-    // each point of a grid over it, every band there tinted over the canvas in drawing
-    // order), so no hatch line runs through the letters and the band reads on through it.
+    // The value labels' ink, or the one that contrasts with the bands behind a label where
+    // it was put inside one or the usual ink does not read. A label still over a hatched
+    // band or across a band's edge stands on a chip of what most of it would sit on unhatched
+    // (at each point of a grid over it, every band there tinted over the canvas in drawing
+    // order), so no hatch line runs through the letters. The chip is the line of text, as
+    // far past its ends as the line reaches past the letters, so the hatch runs up to them.
+    let chip_pad = (lh - vl.size) / 2.0;
     let drawn = s.links.iter().filter(|l| l.width > 0.0);
-    let covers = |l: &Link, a: f64, b: f64, top: f64, bottom: f64| sweep(&s, l, kx, dx, a, b).is_some_and(|(lo, hi)| lo - l.width / 2.0 < bottom && hi + l.width / 2.0 > top);
-    let unhatched = |x: f64, y: f64| drawn.clone().filter(|l| covers(l, x - 0.5, x + 0.5, y, y)).fold(surface.to_string(), |under, l| tint(&band_fill(l), &under, sk.link_opacity));
+    let unhatched = |x: f64, y: f64| drawn.clone().filter(|l| covers(l, x - 0.5, x + 0.5, y, y, kx)).fold(surface.to_string(), |under, l| tint(&band_fill(l), &under, sk.link_opacity));
     for (i, spot) in spots.iter().enumerate() {
         let (x, anchor) = if spot.right { (x0(i) + dx + sk.label_gap, Anchor::Start) } else { (x0(i) - sk.label_gap, Anchor::End) };
-        let left = if spot.right { x } else { x - widths[i] };
-        let (top, bottom) = (ys[i] - room.line / 2.0, ys[i] + room.line / 2.0);
-        let mut ink = spot.band.map_or_else(|| vl.color.clone(), |(l, _)| ctx.ink_on(&tint(&band_fill(&s.links[l]), surface, sk.link_opacity)).to_string());
-        if drawn.clone().any(|l| band_hatch(l).is_some() && covers(l, left, left + widths[i], top, bottom)) {
+        let (left, top) = (label_span(i, spot.right, kx).0, ys[i] - lh / 2.0);
+        let ground = unhatched(left + widths[i] / 2.0, ys[i]);
+        let usual = ground == *surface || (spot.at.is_none() && contrast(&vl.color, &ground) >= MIN_CONTRAST);
+        let mut ink = if usual { vl.color.clone() } else { ctx.ink_on(&ground).to_string() };
+        if on_hatch(i, spot.right, ys[i], kx) || split(i, spot.right, ys[i], kx) {
             let mut seen: Vec<(String, usize)> = Vec::new();
             for (u, v) in (0..CHIP_GRID.0).flat_map(|u| (0..CHIP_GRID.1).map(move |v| (u, v))) {
                 let (fx, fy) = ((u as f64 + 0.5) / CHIP_GRID.0 as f64, (v as f64 + 0.5) / CHIP_GRID.1 as f64);
-                let at = unhatched(left + fx * widths[i], top + fy * room.line);
+                let at = unhatched(left + fx * widths[i], top + fy * lh);
                 match seen.iter_mut().find(|(c, _)| *c == at) {
                     Some((_, n)) => *n += 1,
                     None => seen.push((at, 1)),
@@ -735,7 +820,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             // The most points; on a tie the first seen, from the top-left.
             let under = seen.iter().rev().max_by_key(|(_, n)| *n).map(|(c, _)| c.clone()).expect("a grid point");
             ink = ctx.ink_on(&under).to_string();
-            let chip = Rect { x: left - vl.padding, y: top, w: widths[i] + 2.0 * vl.padding, h: room.line, fill: under, corners: Corners::default(), hatch: None };
+            let chip = Rect { x: left - chip_pad, y: top, w: widths[i] + 2.0 * chip_pad, h: lh, fill: under, corners: Corners::default(), hatch: None };
             items.push(Item { role: Role::Label, series: slots[i], name: None, datum: Some(i), shape: Shape::Rect(chip) });
         }
         items.push(Item { role: Role::Label, series: slots[i], name: None, datum: Some(i), shape: ctx.text(x, ys[i], &texts[i], anchor, Baseline::Middle, vl.size, false, &ink) });
@@ -969,6 +1054,8 @@ mod tests {
     const CLOUD: &str = include_str!("../../../examples/sankey_cloud_cost_allocation/sankey_cloud_cost_allocation.yaml");
     const SIGNUP: &str = include_str!("../../../examples/sankey_signup_funnel/sankey_signup_funnel.yaml");
 
+    const WATER: &str = include_str!("../../../examples/interactive_sankey_water_use/interactive_sankey_water_use.yaml");
+
     /// A band as drawn: its source's label, its path and its hatch.
     type Band = (String, Path, Option<Hatch>);
 
@@ -1025,7 +1112,9 @@ mod tests {
     fn a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers() {
         let theme = Theme::builtin("mono-light").unwrap();
         let (bg, op) = (&theme.canvas.background, theme.chart.sankey.link_opacity);
-        let scene = crate::layout(&payload(SIGNUP), &theme).unwrap();
+        // Trials between two others, its bands hatched on both sides: no bare ground beside it.
+        let yaml = "diagram_type: sankey\nnodes: [Visits, Signups, Demos, Trials, Calls, Paid]\nlinks:\n  - {from: Visits, to: Signups, value: 90}\n  - {from: Signups, to: Demos, value: 30}\n  - {from: Signups, to: Trials, value: 30}\n  - {from: Signups, to: Calls, value: 30}\n  - {from: Demos, to: Paid, value: 30}\n  - {from: Trials, to: Paid, value: 30}\n  - {from: Calls, to: Paid, value: 30}\n";
+        let scene = crate::layout(&payload(yaml), &theme).unwrap();
         let (nodes, _) = marks(&scene);
         let chip = |label: &str| {
             let k = scene.items.iter().position(|i| matches!(&i.shape, Shape::Text(t) if t.text.starts_with(label))).unwrap();
@@ -1042,12 +1131,112 @@ mod tests {
             }
             chip
         };
-        // Beside its node, mostly over the hatched band in from Signed up: that band's tint.
-        assert_eq!(chip("Started trial").expect("a chip").fill, tint(&nodes["Signed up"].fill, bg, op));
-        // Over a 7 px band but mostly over the canvas: the canvas.
-        assert_eq!(chip("Paid").expect("a chip").fill, *bg);
-        // Site visits' bands carry no hatch: no chip.
-        assert!(chip("Site visits").is_none());
+        // Beside its node, mostly over the hatched band in from Signups: that band's tint.
+        assert_eq!(chip("Trials").expect("a chip").fill, tint(&nodes["Signups"].fill, bg, op));
+        // Outside its bar, and over bands that carry no hatch: no chip.
+        assert!(chip("Paid").is_none() && chip("Visits").is_none());
+    }
+
+    /// Whether a band as drawn covers a point.
+    fn covers(path: &Path, x: f64, y: f64) -> bool {
+        let (Seg::Move(sx, top), Seg::Cubic(.., tx, end), Seg::Line(_, low)) = (path.segs[0], path.segs[1], path.segs[2]) else { panic!("{path:?}") };
+        if x < sx || x > tx {
+            return false;
+        }
+        let (mut lo, mut hi) = (0.0, 1.0);
+        for _ in 0..40 {
+            let t: f64 = (lo + hi) / 2.0;
+            if 1.5 * t * (1.0 - t) + t * t * t < (x - sx) / (tx - sx) { lo = t } else { hi = t }
+        }
+        let y0 = top + (end - top) * lo * lo * (3.0 - 2.0 * lo);
+        (y0..=y0 + low - end).contains(&y)
+    }
+
+    #[test]
+    fn in_mono_a_sankeys_labels_leave_its_hatched_bands_in_sight() {
+        for name in ["mono-light", "mono-dark"] {
+            let theme = Theme::builtin(name).unwrap();
+            let (ctx, size, bg) = (Ctx::new(&theme), theme.chart.value_label.size, &theme.canvas.background);
+            let (line, pad) = (ctx.line_height(size), (ctx.line_height(size) - size) / 2.0);
+            for (example, yaml) in [("cloud", CLOUD), ("signup", SIGNUP), ("water", WATER)] {
+                let scene = crate::layout(&payload(yaml), &theme).unwrap();
+                let (nodes, bands) = marks(&scene);
+                let grid = |x0: f64, y0: f64, x1: f64, y1: f64| (0..200).flat_map(move |u| (0..20).map(move |v| (x0 + (x1 - x0) * (f64::from(u) + 0.5) / 200.0, y0 + (y1 - y0) * (f64::from(v) + 0.5) / 20.0)));
+                let mut hidden = 0.0;
+                for (k, item) in scene.items.iter().enumerate() {
+                    let Shape::Text(t) = &item.shape else { continue };
+                    if item.role != Role::Label {
+                        continue;
+                    }
+                    let (x0, y0, x1, y1) = item.shape.bounds();
+                    assert!(nodes.values().all(|n| x1 <= n.x || x0 >= n.x + n.w || y1 <= n.y || y0 >= n.y + n.h), "{name} {example}: {} is off every bar", t.text);
+                    if let (Role::Label, Shape::Rect(chip)) = (scene.items[k - 1].role, &scene.items[k - 1].shape) {
+                        assert!(chip.w <= ctx.text_width(&t.text, size) + 2.0 * pad + 1e-6 && chip.h <= line + 1e-6, "{name} {example}: {} has a {} x {} chip", t.text, chip.w, chip.h);
+                        assert!(crate::chrome::contrast(&t.color, &chip.fill) >= 4.5, "{name} {example}: {}", t.text);
+                        let on_band = grid(chip.x, chip.y, chip.x + chip.w, chip.y + chip.h).filter(|&(x, y)| bands.iter().any(|(_, p, _)| covers(p, x, y))).count();
+                        hidden += chip.w * chip.h * on_band as f64 / 4000.0;
+                        continue;
+                    }
+                    for (x, y) in grid(x0, y0, x1, y1) {
+                        let under = bands.iter().filter(|(_, p, _)| covers(p, x, y)).fold(bg.clone(), |under, (source, _, hatch)| {
+                            assert!(hatch.is_none(), "{name} {example}: a hatch runs through {}", t.text);
+                            tint(&nodes[source].fill, &under, theme.chart.sankey.link_opacity)
+                        });
+                        assert!(crate::chrome::contrast(&t.color, &under) >= 4.5, "{name} {example}: {} on {under}", t.text);
+                    }
+                }
+                // At most one label here (Started trial) has hatched bands on both sides:
+                // one line of text, 30 characters long.
+                let most = line * (ctx.text_width(&"x".repeat(30), size) + 2.0 * pad);
+                assert!(hidden <= most, "{name} {example}: chips hide {hidden:.0} square px of the bands, over {most:.0}");
+            }
+        }
+    }
+
+    /// Each label of a scene with its text and bounds, after checking that one set of bands
+    /// runs behind all of it, that its ink reads there, and that no two labels meet.
+    fn grounded_labels(scene: &Scene, theme: &Theme, what: &str) -> HashMap<String, (f64, f64, f64, f64)> {
+        let (nodes, bands) = marks(scene);
+        let labels: Vec<_> = scene.items.iter().filter_map(|i| match &i.shape {
+            Shape::Text(t) if i.role == Role::Label => Some((t, i.shape.bounds())),
+            _ => None,
+        }).collect();
+        for (k, (t, (x0, y0, x1, y1))) in labels.iter().enumerate() {
+            let behind = |u: i32, v: i32| -> Vec<usize> {
+                let (x, y) = (x0 + (x1 - x0) * (f64::from(u) + 0.5) / 100.0, y0 + (y1 - y0) * (f64::from(v) + 0.5) / 20.0);
+                (0..bands.len()).filter(|&b| covers(&bands[b].1, x, y)).collect()
+            };
+            let ground = behind(0, 0);
+            assert!((0..100).all(|u| (0..20).all(|v| behind(u, v) == ground)), "{what}: {} lies across a band's edge", t.text);
+            let under = ground.iter().fold(theme.canvas.background.clone(), |under, &b| tint(&nodes[&bands[b].0].fill, &under, theme.chart.sankey.link_opacity));
+            assert!(contrast(&t.color, &under) >= MIN_CONTRAST, "{what}: {} on {under}", t.text);
+            for (o, (a0, b0, a1, b1)) in &labels[k + 1..] {
+                assert!(x1 <= a0 || a1 <= x0 || y1 <= b0 || b1 <= y0, "{what}: {} meets {}", t.text, o.text);
+            }
+        }
+        labels.into_iter().map(|(t, b)| (t.text.clone(), b)).collect()
+    }
+
+    #[test]
+    fn a_sankeys_label_never_lies_across_a_bands_edge() {
+        for name in ["light", "dark", "classic"] {
+            let theme = Theme::builtin(name).unwrap();
+            for (example, yaml) in [("cloud", CLOUD), ("signup", SIGNUP), ("water", WATER)] {
+                grounded_labels(&crate::layout(&payload(yaml), &theme).unwrap(), &theme, &format!("{name} {example}"));
+            }
+        }
+    }
+
+    #[test]
+    fn a_middle_node_thinner_than_its_name_is_named_off_its_bands() {
+        // "Sliver" is 7 px tall, with a thin band on each side: no band holds its name.
+        let theme = Theme::builtin("light").unwrap();
+        let yaml = "diagram_type: sankey\nnodes: [Source, Bulk, Sliver, Rest]\nlinks: [{from: Source, to: Bulk, value: 98}, {from: Source, to: Sliver, value: 2}, {from: Bulk, to: Rest, value: 98}, {from: Sliver, to: Rest, value: 2}]\n";
+        let scene = crate::layout(&payload(yaml), &theme).unwrap();
+        let labels = grounded_labels(&scene, &theme, "sliver");
+        let (_, y0, _, _) = labels["Sliver 2"];
+        let sliver = &marks(&scene).0["Sliver"];
+        assert!(y0 >= sliver.y + sliver.h - 1e-6 && y0 <= sliver.y + sliver.h + 15.0, "its name stands just below it: {y0} against {}", sliver.y + sliver.h);
     }
 
     #[test]

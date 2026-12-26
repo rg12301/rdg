@@ -241,7 +241,7 @@ chart:
     wrap_width: 192
   sankey: {node_width: 24, node_padding: 8, link_opacity: 0.35, label_gap: 6, label_spacing: 2, link_edge: 1}
   heatmap: {max_cell: 56, gap: 2, radius: 0, label_min_cell: 24, label_max_cells: 400, empty_dash: "3 2", legend_width: 200, legend_height: 10, legend_ticks: 5, legend_label_gap: 2}
-  treemap: {header: 18, gap: 2, padding: 4, label_size: 11, header_size: 11, leaf_tint: 0.6, inner_tint: 0.8}
+  treemap: {header: 18, gap: 2, padding: 5, label_size: 11, header_size: 11, leaf_tint: 0.6, inner_tint: 0.8}
   point: {radius: 4, ring: 2, opacity: 0.85, bubble_max: 28, bubble_opacity: 0.7, max_series: 3, label_gap: 4, trend_width: 1.5, trend_dash: "6 4"}
   quadrant: {size: 440, tint: 0.05, divider_width: 1.5, name_size: 12, name_color: "#5b6474", name_inset: 10}
   tree: {fill: "#e8ecf1", tint: 0.18, radius: 6, padding_x: 12, padding_y: 8, min_width: 112, wrap_width: 192, label_size: 12, detail_size: 11, line_color: "#9aa3b2", line_width: 1.25, level_gap: 36, sibling_gap: 12, cousin_gap: 20, indent: 14, stack_gap: 8, max_width: 960, band: 6}

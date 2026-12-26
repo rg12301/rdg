@@ -224,7 +224,7 @@ pub struct ChartLine {
 }
 
 /// Pie and donut charts. Slice labels use the value-label tokens; leaders the axis
-/// colour; the donut's centre the title and description colours.
+/// colour, made to read 3:1; the donut's centre the title and description colours.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChartPie {
@@ -744,7 +744,7 @@ pub struct ChartTreemap {
     pub header: f64,
     /// Surface gap between cells, px.
     pub gap: f64,
-    /// Text inset from a cell's edges, px.
+    /// From a cell's edges to its text's start and to its capitals' top, px.
     pub padding: f64,
     /// Leaf labels (name, then value), px.
     pub label_size: f64,
@@ -880,8 +880,9 @@ pub struct Fonts {
     pub edge_label_size: f64,
     pub group_title_size: f64,
     pub badge_size: f64,
-    /// Proportional glyph width as a fraction of the font size (0.6 for monospace) — how
-    /// wide rdg assumes text is when sizing boxes and placing labels.
+    /// Average glyph width as a fraction of the font size: 0.6 for monospace, 0.55 for a
+    /// Helvetica-class sans (a proportional `family` is measured glyph by glyph, wider
+    /// or narrower as this is above or below 0.55).
     pub char_width_ratio: f64,
 }
 
@@ -1315,6 +1316,7 @@ impl Theme {
     pub fn apply_to_tokens(&self, t: &mut rdg_layout::DesignTokens) {
         t.font_size = self.font.node_title_size;
         t.char_width_ratio = self.font.char_width_ratio;
+        t.proportional = !is_monospace(&self.font.family);
         t.detail_font_size = self.font.node_detail_size;
         t.edge_label_font_size = self.font.edge_label_size;
         t.title_font_size = self.font.title_size;
@@ -1338,6 +1340,13 @@ impl Theme {
         t.cylinder_cap = self.node.cylinder_cap;
         t.node_corner_radius = self.node.corner_radius;
     }
+}
+
+/// Whether a CSS font stack names a monospace family: the generic `monospace`, or a face
+/// whose name says so.
+fn is_monospace(stack: &str) -> bool {
+    let stack = stack.to_ascii_lowercase();
+    ["mono", "courier", "consolas", "menlo", " code"].iter().any(|name| stack.contains(name))
 }
 
 impl Default for Theme {
@@ -1366,6 +1375,22 @@ pub struct ResolvedEdge {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_is_measured_by_its_letters_only_in_a_proportional_family() {
+        // Docs section 413.
+        let by_letters = |theme: &Theme| {
+            let mut t = rdg_layout::DesignTokens::default();
+            theme.apply_to_tokens(&mut t);
+            t.text_width("WWW", 10.0, false) > t.text_width("iii", 10.0, false)
+        };
+        for (name, want) in [("light", false), ("dark", false), ("mono-light", false), ("mono-dark", false), ("classic", true)] {
+            assert_eq!(by_letters(&Theme::builtin(name).unwrap()), want, "{name}");
+        }
+        for (family, want) in [("Inter", true), ("Lucida Sans Unicode, sans-serif", true), ("Courier New, Courier", false), ("Fira Code", false)] {
+            assert_eq!(by_letters(&Theme::from_yaml(&format!("extends: dark\nfont: {{family: \"{family}\"}}\n")).unwrap()), want, "{family}");
+        }
+    }
 
     #[test]
     fn every_builtin_theme_loads() {
@@ -1446,6 +1471,16 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_label_on_the_open_canvas_sits_on_a_plate_of_the_canvas_colour() {
+        for (name, _) in BUILTIN {
+            let t = Theme::builtin(name).unwrap();
+            let rgb = |c: &str| hex_rgb(c).unwrap_or_else(|| panic!("{name}: {c} is not #rrggbb"));
+            let (plate, canvas) = (&t.edge_label.background, &t.canvas.background);
+            assert_eq!(rgb(plate), rgb(canvas), "{name}: label plate {plate} on canvas {canvas}");
         }
     }
 

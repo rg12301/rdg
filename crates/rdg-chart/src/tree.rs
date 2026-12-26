@@ -499,7 +499,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         };
         let label = wrap(ctx, &node.label, t.label_size, t.wrap_width);
         let detail = node.detail.as_deref().map(|d| wrap(ctx, d, t.detail_size, t.wrap_width)).unwrap_or_default();
-        let text_w = label.iter().map(|l| ctx.text_width(l, t.label_size)).chain(detail.iter().map(|l| ctx.text_width(l, t.detail_size))).fold(0.0, f64::max);
+        let text_w = ctx.tokens.widest(&label, t.label_size, bold(depth)).max(ctx.tokens.widest(&detail, t.detail_size, false));
         // Whole pixels, and an even width, so a card's centre (where its connectors
         // meet it) is a whole pixel too.
         let w = 2.0 * ((text_w + 2.0 * t.padding_x).max(t.min_width) / 2.0).ceil();

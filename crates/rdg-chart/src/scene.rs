@@ -267,18 +267,15 @@ pub struct Rect {
     pub hatch: Option<Hatch>,
 }
 
-/// A rectangle filled left to right from one colour to another (a piece of a colour
-/// legend).
+/// A rectangle filled left to right through its colour stops (a colour legend's bar).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gradient {
     pub x: f64,
     pub y: f64,
     pub w: f64,
     pub h: f64,
-    /// Colour at the left edge.
-    pub from: String,
-    /// Colour at the right edge.
-    pub to: String,
+    /// Each colour and where it stands, from 0 at the left edge to 1 at the right.
+    pub stops: Vec<(f64, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -1375,6 +1375,63 @@ fn non_blank(s: &Option<String>) -> Option<String> {
     s.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
+/// The proper name of a language, from its key or a common spelling in any case
+/// (`scala`, `SCALA`, `golang`); `None` for a word the table does not know.
+fn language_name(typed: &str) -> Option<&'static str> {
+    let lower = typed.trim().to_ascii_lowercase();
+    // Node.js wears the JavaScript logo but keeps its own name.
+    let key = match lower.as_str() {
+        "node" | "nodejs" | "node.js" => "node",
+        other => rdg_icons::detect_language(Some(other), None).unwrap_or(other),
+    };
+    Some(match key {
+        "rust" => "Rust",
+        "go" => "Go",
+        "python" => "Python",
+        "typescript" => "TypeScript",
+        "javascript" => "JavaScript",
+        "java" => "Java",
+        "kotlin" => "Kotlin",
+        "csharp" => "C#",
+        "cpp" => "C++",
+        "ruby" => "Ruby",
+        "swift" => "Swift",
+        "node" => "Node.js",
+        "php" => "PHP",
+        "scala" => "Scala",
+        "elixir" => "Elixir",
+        "dart" => "Dart",
+        "r" => "R",
+        "perl" => "Perl",
+        "lua" => "Lua",
+        // `language:` puts no logo on these, only a name.
+        "bun" => "Bun",
+        "deno" => "Deno",
+        "c" => "C",
+        "objective-c" | "objectivec" | "objc" => "Objective-C",
+        "fsharp" | "f#" => "F#",
+        "erlang" | "erl" => "Erlang",
+        "haskell" | "hs" => "Haskell",
+        "ocaml" => "OCaml",
+        "clojure" | "clj" => "Clojure",
+        "julia" | "jl" => "Julia",
+        "zig" => "Zig",
+        "nim" => "Nim",
+        "crystal" => "Crystal",
+        "elm" => "Elm",
+        "groovy" => "Groovy",
+        "solidity" => "Solidity",
+        "cobol" => "COBOL",
+        "fortran" => "Fortran",
+        "sql" => "SQL",
+        "plsql" | "pl/sql" => "PL/SQL",
+        "bash" => "Bash",
+        "shell" | "sh" => "Shell",
+        "powershell" | "pwsh" => "PowerShell",
+        _ => return None,
+    })
+}
+
 impl NodeDef {
     /// The node's text as one string (lines joined by `\n`): the explicit title,
     /// subtitle and description when used, else `label`, else the id. Used where only
@@ -1451,24 +1508,7 @@ impl NodeDef {
                 return Some(t.trim().to_string());
             }
         }
-        if let Some(lang) = self.resolved_language() {
-            return Some(match lang.as_str() {
-                "rust" => "Rust".to_string(),
-                "go" => "Go".to_string(),
-                "python" => "Python".to_string(),
-                "typescript" => "TypeScript".to_string(),
-                "javascript" => "JavaScript".to_string(),
-                "java" => "Java".to_string(),
-                "kotlin" => "Kotlin".to_string(),
-                "csharp" => "C#".to_string(),
-                "cpp" => "C++".to_string(),
-                "ruby" => "Ruby".to_string(),
-                "swift" => "Swift".to_string(),
-                "node" => "Node.js".to_string(),
-                _ => lang,
-            });
-        }
-        None
+        non_blank(&self.language).map(|typed| language_name(&typed).map_or(typed, str::to_string))
     }
 
     /// Resolves the icon key to render (language, database, user, or custom icon).
@@ -2798,6 +2838,24 @@ edges: []
         let yaml = "nodes:\n  - {id: a, label: A, db_type: postgres, language: go}\n";
         let p = DiagramPayload::from_yaml(yaml).unwrap();
         assert_eq!(p.nodes[0].resolved_icon().as_deref(), Some("go"));
+    }
+
+    #[test]
+    fn a_language_is_shown_under_its_proper_name_and_an_unknown_one_as_typed() {
+        let shown = |typed: &str| NodeDef { language: Some(typed.into()), ..Default::default() }.resolved_technology();
+        for (typed, name) in [
+            ("scala", "Scala"), ("SCALA", "Scala"), ("elixir", "Elixir"), ("ex", "Elixir"), ("php", "PHP"), ("dart", "Dart"),
+            ("r", "R"), ("perl", "Perl"), ("lua", "Lua"), ("golang", "Go"), ("ts", "TypeScript"), ("js", "JavaScript"),
+            ("py", "Python"), ("cpp", "C++"), ("csharp", "C#"), ("node", "Node.js"), ("nodejs", "Node.js"), ("deno", "Deno"),
+            ("c", "C"), ("fsharp", "F#"), ("objc", "Objective-C"), ("ocaml", "OCaml"), ("Haskell", "Haskell"), ("erlang", "Erlang"),
+            ("cobol", "COBOL"), ("pl/sql", "PL/SQL"), ("powershell", "PowerShell"), (" zig ", "Zig"),
+            ("myLang", "myLang"), ("gleam", "gleam"),
+        ] {
+            assert_eq!(shown(typed).as_deref(), Some(name), "language: {typed}");
+        }
+        assert_eq!(shown("  "), None);
+        let both = NodeDef { language: Some("scala".into()), technology: Some("akka 2.9".into()), ..Default::default() };
+        assert_eq!(both.resolved_technology().as_deref(), Some("akka 2.9"), "a stated technology is the author's own text");
     }
 
     #[test]

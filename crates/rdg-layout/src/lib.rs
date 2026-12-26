@@ -3,6 +3,7 @@
 //! A deterministic, pure-Rust layered layout: topological ranking, barycentric
 //! crossing minimisation, and a compound 2D grid placement for visual groups.
 
+mod advances;
 mod compound;
 mod fold;
 mod fcose;
@@ -28,7 +29,7 @@ pub use tokens::DesignTokens;
 pub use wrap::{
     estimate_node_box, estimate_node_size, estimate_node_size_with_details, estimate_node_size_with_fields,
     explicit_lines, field_compartment_split, field_row, field_row_middles, field_stereotype, is_classifier, marker_shape, node_lines, wrap_chars_for, FieldRow, LabelLine, SUBTITLE_WRAP_FACTOR, classify_label,
-    strip_markdown_tokens, wrap_label,
+    fill_lines, line_width, strip_markdown_tokens, wrap_label,
 };
 
 use anyhow::Result;
@@ -452,19 +453,42 @@ pub fn is_field_card(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> bool {
     !nd.fields.is_empty() && caption_mark(nd, tokens).is_none()
 }
 
-/// Gap between a mark and the caption under it.
-pub fn caption_gap(tokens: &DesignTokens) -> f64 {
-    tokens.px(0.5)
+/// From the top of a captioned node's box to the middle of the mark as it is drawn: a
+/// tile's own middle, without its badge's overhang. `None` for any other node.
+pub fn mark_middle(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f64> {
+    let mark = caption_mark(nd, tokens)?;
+    Some(if nd.shape.as_deref() == Some("tile") { tokens.tile_size } else { mark } / 2.0)
+}
+
+/// The slot each item of a row takes along a top-to-bottom flow, as (where its box starts
+/// in the slot, the slot's depth), from each item's [`mark_middle`] and height. Captioned
+/// nodes share one depth, with their marks' middles on one line in it, so their titles are
+/// level too (docs section 438); any other item is its own slot.
+pub(crate) fn mark_slots(row: &[(Option<f64>, f64)]) -> Vec<(f64, f64)> {
+    let above = row.iter().filter_map(|r| r.0).fold(0.0, f64::max);
+    let below = row.iter().filter_map(|&(middle, h)| Some(h - middle?)).fold(0.0, f64::max);
+    row.iter().map(|&(middle, h)| middle.map_or((0.0, h), |m| (above - m, above + below))).collect()
+}
+
+/// From the top of a node's box to its caption: close under a flowchart marker,
+/// and level with its neighbours' under a tile or a logo
+/// ([`DesignTokens::mark_to_caption`]). `None` for a node whose text sits inside its shape.
+pub fn caption_top(nd: &rdg_graph::NodeData, tokens: &DesignTokens) -> Option<f64> {
+    let mark = caption_mark(nd, tokens)?;
+    Some(match nd.shape.as_deref() {
+        Some("icon" | "tile") => mark_middle(nd, tokens)? + tokens.mark_to_caption(),
+        _ => mark + tokens.px(0.5),
+    })
 }
 
 /// Width and height of a node's caption lines (and technology line), unrounded.
 fn caption_text_size(data: &rdg_graph::NodeData, t: &DesignTokens) -> (f64, f64) {
     let lines: Vec<LabelLine> = node_lines(data, t.wrap_chars_normal).into_iter().filter(|l| !l.text.trim().is_empty()).collect();
     let font = |l: &LabelLine| if l.is_subtitle { t.detail_font_size } else { t.font_size };
-    let mut text_w = lines.iter().map(|l| strip_markdown_tokens(&l.text).chars().count() as f64 * t.char_width(font(l))).fold(0.0, f64::max);
+    let mut text_w = lines.iter().map(|l| wrap::line_width(&l.text, font(l), !l.is_subtitle, t)).fold(0.0, f64::max);
     let mut text_h: f64 = lines.iter().map(|l| t.line_height(font(l))).sum();
     if let Some(tech) = data.technology.as_deref().filter(|tech| !data.label.contains(tech)) {
-        text_w = text_w.max((tech.chars().count() + 2) as f64 * t.char_width(t.detail_font_size));
+        text_w = text_w.max(t.text_width(&format!("[{tech}]"), t.detail_font_size, false));
         text_h += t.line_height(t.detail_font_size);
     }
     (text_w, text_h)
@@ -476,7 +500,9 @@ fn captioned_size(data: &rdg_graph::NodeData, mark: f64, t: &DesignTokens) -> (f
     let (text_w, text_h) = caption_text_size(data, t);
     let w = (text_w + t.px(2.0)).max(mark + t.px(2.0));
     // No caption (an unlabelled start or end dot): the box is the mark.
-    let h = if text_h > 0.0 { mark + caption_gap(t) + text_h } else { mark };
+    // The air under a caption that starts less than its gap below the mark (a logo's, at
+    // its halo) goes under the text.
+    let h = if text_h > 0.0 { caption_top(data, t).unwrap_or(mark).max(mark + t.px(0.5)) + text_h } else { mark };
     ((w / 4.0).ceil() * 4.0, (h / 4.0).ceil() * 4.0)
 }
 
@@ -523,10 +549,9 @@ pub(crate) fn grow_for_degree(
 /// Size of an edge label's box (text plus the thin background pad both backends draw).
 pub fn edge_label_size(text: &str, tokens: &DesignTokens) -> (f64, f64) {
     let lines: Vec<&str> = text.lines().collect();
-    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f64;
     // Text width at the theme's edge-label size and glyph width, plus the background pad.
     let font = tokens.edge_label_font_size;
-    let w = longest * tokens.char_width(font) + 6.0;
+    let w = tokens.widest(&lines, font, false) + 6.0;
     let h = lines.len().max(1) as f64 * tokens.line_height(font) + 2.0;
     (w.max(tokens.px(2.5)), h)
 }

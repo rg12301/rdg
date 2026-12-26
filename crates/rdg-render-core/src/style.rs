@@ -47,9 +47,13 @@ pub enum Outline {
     Bar { thick: f64, label: Option<(f64, f64)> },
 }
 
-/// Corner radius of the pill both renderers draw for a state (draw.io's `arcSize=40`).
+/// Corner radius of a state's box, px: one for every height, so a taller state is the
+/// same shape (docs section 427).
+pub const PILL_RADIUS: f64 = 20.0;
+
+/// [`PILL_RADIUS`] as drawn on a box: a smaller box caps it, as SVG and draw.io do.
 pub fn pill_radius(nl: &rdg_layout::NodeLayout) -> f64 {
-    (nl.height * 0.4).min(nl.width / 2.0)
+    PILL_RADIUS.min(nl.height / 2.0).min(nl.width / 2.0)
 }
 
 /// How far apart the ports on a [`Outline::Captioned`] mark's face sit: three across
@@ -68,6 +72,26 @@ pub fn tile_badge(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens:
         let size = tokens.tile_size;
         (nl.x + (nl.width + size) / 2.0 - 0.35 * b, nl.y + size - 0.35 * b, b / 2.0 + 1.5)
     })
+}
+
+/// The square a captioned node draws above its caption (top-left corner and size): a
+/// logo inside its halo, a tile without its badge's overhang, a marker whole. `None` for
+/// a node whose text sits inside its shape.
+pub fn drawn_mark(nd: &rdg_graph::NodeData, nl: &rdg_layout::NodeLayout, tokens: &rdg_layout::DesignTokens) -> Option<(f64, f64, f64)> {
+    let mark = rdg_layout::caption_mark(nd, tokens)?;
+    let (size, top) = match nd.shape.as_deref().or_else(|| rdg_layout::marker_shape(&nd.node_type)) {
+        Some("icon") => (tokens.icon_node_size, (mark - tokens.icon_node_size) / 2.0),
+        Some("tile") => (tokens.tile_size, 0.0),
+        _ => (mark, 0.0),
+    };
+    Some((nl.x + (nl.width - size) / 2.0, nl.y + top, size))
+}
+
+/// Corner radius of a bare logo drawn on a solid square: a tile's, at the logo's size
+/// (docs section 435).
+pub fn logo_corner(theme: &crate::theme::Theme, tokens: &rdg_layout::DesignTokens) -> f64 {
+    let size = tokens.icon_node_size;
+    (theme.icon.tile.radius * size / tokens.tile_size).min(size / 2.0)
 }
 
 /// Shape of a [`Outline::Captioned`] mark.
@@ -112,6 +136,14 @@ pub fn outline_for(node_type: &str, cylinder_cap: f64) -> Outline {
         "decision" | "condition" => Outline::Diamond,
         _ => Outline::Rect,
     }
+}
+
+/// A card icon's plate and the logo on it, both square and centred on the icon's own
+/// `size` box: `(plate, logo, plate's corner radius)`. The plate has the shape of a logo
+/// node's halo, and is as high as the title line beside it, so nothing moves for it.
+pub fn card_plate(size: f64, circle: bool) -> (f64, f64, f64) {
+    let (plate, logo) = (size + 4.0, size * 0.8);
+    (plate, logo, if circle { plate / 2.0 } else { (plate - logo) / 2.0 })
 }
 
 /// Top-left of a logo node's logo, relative to the node's own top-left: centred in its

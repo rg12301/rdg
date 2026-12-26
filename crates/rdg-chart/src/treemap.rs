@@ -22,13 +22,17 @@ use crate::Issue;
 use crate::chrome::{Ctx, Header, LegendEntry, assemble};
 use crate::format::Format;
 use crate::mindmap::{rgb, tint};
-use crate::scene::{Anchor, Baseline, Card, Item, Name, Rect, Role, Scene, Shape, Text};
+use crate::scene::{Anchor, BASELINE, Baseline, Card, Item, Name, Rect, Role, Scene, Shape, Text};
 
 /// Most levels a treemap draws.
 const MAX_DEPTH: usize = 3;
 
 /// The row aspect d3's `treemapSquarify` aims at: the golden ratio.
 const PHI: f64 = 1.618_033_988_749_895;
+
+/// The least air past a label's far ends, px. The corner a label sits in keeps the
+/// theme's whole padding; a line that just fits may run closer to the edge it ends at.
+const FAR_PAD: f64 = 3.0;
 
 /// An axis-aligned box, corner to corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -317,6 +321,12 @@ enum Shows {
     NameValue,
 }
 
+/// How far under a cell's top edge a label's first line box starts, so that its capitals
+/// (0.7 em tall, as everywhere text is placed by its baseline) are `padding` from it.
+fn text_top(ctx: &Ctx, padding: f64, size: f64) -> f64 {
+    padding - (BASELINE * ctx.line_height(size) - 0.7 * size)
+}
+
 /// The lines a leaf of `w` × `h` px shows, level, and how much they show: the most label
 /// that fits inside its padding, never clipped or shrunk. In order: its name (wrapped at
 /// spaces, else also at `-`, `_` and capitals) over its value; the name alone; the name
@@ -324,10 +334,10 @@ enum Shows {
 /// nothing, the cell's tooltip naming it.
 fn leaf_text(ctx: &Ctx, label: &str, value: &str, labels: &[String], w: f64, h: f64) -> (Vec<String>, Shows) {
     let tm = &ctx.theme.chart.treemap;
-    let (room, lh) = (w - 2.0 * tm.padding, ctx.line_height(tm.label_size));
+    let (room, lh) = (w - tm.padding - FAR_PAD, ctx.line_height(tm.label_size));
     let chars = (room / ctx.tokens.char_width(tm.label_size)).floor().max(1.0) as usize;
     let wide = |lines: &[String]| lines.iter().any(|l| ctx.text_width(l, tm.label_size) > room);
-    let fits = |lines: &[String]| !wide(lines) && lines.len() as f64 * lh + 2.0 * tm.padding <= h;
+    let fits = |lines: &[String]| !wide(lines) && text_top(ctx, tm.padding, tm.label_size) + lines.len() as f64 * lh + FAR_PAD <= h;
     let spaced = wrap_label(label, chars);
     let name = if wide(&spaced) { break_name(label, chars) } else { spaced };
     let value = wrap_label(value, chars);
@@ -415,7 +425,7 @@ impl Draw<'_, '_> {
         let fill = if depth == 1 { color.clone() } else { tint(color, &self.background, tm.inner_tint) };
         let ink = self.ctx.ink_on(&fill).to_string();
         let lh = self.ctx.line_height(tm.header_size);
-        let fits = self.ctx.text_width(c.label, tm.header_size) + 2.0 * tm.padding <= b.w() && lh <= tm.header;
+        let fits = self.ctx.bold_width(c.label, tm.header_size) + tm.padding + FAR_PAD <= b.w() && lh <= tm.header;
         let lines = if fits { vec![self.line(b.x0 + tm.padding, b.y0 + (tm.header - lh) / 2.0, c.label, tm.header_size, true, &ink)] } else { Vec::new() };
         if !fits && depth == 1 {
             self.unnamed.push(c.slot);
@@ -437,13 +447,14 @@ impl Draw<'_, '_> {
         let value = (self.value_text)(c.value);
         let lh = ctx.line_height(tm.label_size);
         let (text, turned) = leaf_label(ctx, c.label, &value, &self.labels, b.w(), b.h());
+        let top = text_top(ctx, tm.padding, tm.label_size);
         // Level, the lines run down from the top-left; turned a quarter to read bottom to
         // top, from the bottom-left rightwards, each line turned about its own start.
         let lines: Vec<Text> = text
             .iter()
             .enumerate()
             .map(|(k, l)| {
-                let step = tm.padding + k as f64 * lh;
+                let step = top + k as f64 * lh;
                 if turned { Text { rotate: -90.0, ..self.line(b.x0 + step, b.y1 - tm.padding, l, tm.label_size, false, &ink) } } else { self.line(b.x0 + tm.padding, b.y0 + step, l, tm.label_size, false, &ink) }
             })
             .collect();
@@ -467,8 +478,8 @@ impl Draw<'_, '_> {
         // never runs through it; a turned label's chip is turned with it, at the bottom-left.
         self.items.push(item(Role::Mark, Shape::Rect(Rect { x: b.x0, y: b.y0, w: b.w(), h: b.h(), fill: fill.clone(), corners: Default::default(), hatch })));
         if !lines.is_empty() {
-            let along = lines.iter().map(|t| t.width).fold(0.0, f64::max) + 2.0 * tm.padding;
-            let across = lines.len() as f64 * lh + 2.0 * tm.padding;
+            let along = (lines.iter().map(|t| t.width).fold(0.0, f64::max) + 2.0 * tm.padding).min(if turned { b.h() } else { b.w() });
+            let across = top + lines.len() as f64 * lh + FAR_PAD;
             let (y, w, h) = if turned { (b.y1 - along, across, along) } else { (b.y0, along, across) };
             let chip = Card { x: b.x0, y, w, h, fill: Some(fill), radius: 0.0, underline: None, lines };
             self.items.push(item(Role::Label, Shape::Card(chip)));
@@ -673,8 +684,32 @@ items:
         let Shape::Card(c) = &ec2.shape else { panic!("a leaf is one card") };
         let texts: Vec<&str> = c.lines.iter().map(|t| t.text.as_str()).collect();
         assert_eq!(texts, ["EC2", "40 $K"]);
-        assert_eq!((c.lines[0].left(), c.lines[0].top()), (c.x + tm.padding, c.y + tm.padding));
+        assert_eq!((c.lines[0].left(), c.lines[0].top()), (c.x + tm.padding, c.y + text_top(&Ctx::new(&theme), tm.padding, tm.label_size)));
         assert_eq!(c.lines[0].color, theme.chart.value_label.on_light, "near-black on a light tint");
+    }
+
+    #[test]
+    fn a_labels_capitals_are_as_far_from_the_tiles_edge_as_its_first_letter() {
+        for theme in ["light", "dark", "mono-light", "mono-dark", "classic"] {
+            let (mut level, mut turned) = (0, 0);
+            for yaml in [CLOUD_COSTS, REPO_SIZE] {
+                // The cell a label sits in: its own card, or the hatched tile its chip lies on.
+                let mut cell = (0.0, 0.0, 0.0, 0.0);
+                for i in &scene_in(yaml, theme).items {
+                    if i.role == Role::Mark {
+                        cell = i.shape.bounds();
+                    }
+                    let Shape::Card(Card { lines, .. }) = &i.shape else { continue };
+                    let Some(t) = lines.first() else { continue };
+                    // A capital is 0.7 em tall; turned, it points at the tile's left edge.
+                    let caps = t.baseline_y() - 0.7 * t.size;
+                    let (start, over) = if t.rotate == 0.0 { (t.x - cell.0, caps - cell.1) } else { (cell.3 - t.y, t.x + caps - t.y - cell.0) };
+                    assert!((start - over).abs() <= 0.5, "{theme}: {:?} is {start} from its start edge, {over} under its top edge", t.text);
+                    *if t.rotate == 0.0 { &mut level } else { &mut turned } += 1;
+                }
+            }
+            assert!(level > 0 && turned > 0, "{theme}: both ways are checked");
+        }
     }
 
     #[test]
@@ -774,7 +809,7 @@ items:
         // A square tile shows as much either way: a tie stays level.
         assert_eq!(leaf_label(&ctx, "sugiyama", "977", &all, 44.0, 44.0), (vec!["sugi…".to_string(), "977".to_string()], false));
         // A tile that showed only its value level (one line of room turned) gets its name.
-        assert_eq!(leaf_label(&ctx, "sequence", "819", &all, 37.0, 88.0), (vec!["sequence".to_string()], true));
+        assert_eq!(leaf_label(&ctx, "sequence", "819", &all, 33.0, 88.0), (vec!["sequence".to_string()], true));
 
         // In a chart: the turned lines read bottom to top from the tile's bottom-left,
         // the name nearest the left edge and the value to its right.
@@ -784,7 +819,8 @@ items:
         assert!(c.h > c.w, "a tall tile: {} × {}", c.w, c.h);
         let texts: Vec<(&str, f64, f64, f64)> = c.lines.iter().map(|t| (t.text.as_str(), t.x, t.y, t.rotate)).collect();
         let lh = ctx.line_height(tm.label_size);
-        assert_eq!(texts, [("sugiyama", c.x + tm.padding, c.y + c.h - tm.padding, -90.0), ("9", c.x + tm.padding + lh, c.y + c.h - tm.padding, -90.0)]);
+        let left = c.x + text_top(&ctx, tm.padding, tm.label_size);
+        assert_eq!(texts, [("sugiyama", left, c.y + c.h - tm.padding, -90.0), ("9", left + lh, c.y + c.h - tm.padding, -90.0)]);
     }
 
     #[test]

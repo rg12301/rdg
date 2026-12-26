@@ -87,22 +87,22 @@ use rdg_layout::{DesignTokens, LayoutDirection, LayoutResult, NodeLayout, groups
 
 use crate::routing::{EdgeRoutingPlan, Side, edge_full_path, resolve_edge_layout};
 
-type Pt = (f64, f64);
-type Plans = HashMap<EdgeIndex, EdgeRoutingPlan>;
+pub(crate) type Pt = (f64, f64);
+pub(crate) type Plans = HashMap<EdgeIndex, EdgeRoutingPlan>;
 
 /// Two coordinates closer than this are one line (the routers' own tolerance).
-const TOL: f64 = 0.5;
+pub(crate) const TOL: f64 = 0.5;
 
 /// A route as the pass reads it: its edge's two nodes, the faces it meets them on,
 /// whether each end holds a port there (a bus member's end on its trunk does not), and
 /// its points.
 #[derive(Clone, Debug)]
-struct Route {
-    edge: EdgeIndex,
-    ends: [NodeIndex; 2],
-    sides: [Side; 2],
-    port: [bool; 2],
-    pts: Vec<Pt>,
+pub(crate) struct Route {
+    pub(crate) edge: EdgeIndex,
+    pub(crate) ends: [NodeIndex; 2],
+    pub(crate) sides: [Side; 2],
+    pub(crate) port: [bool; 2],
+    pub(crate) pts: Vec<Pt>,
 }
 
 fn at(p: Pt, ax: usize) -> f64 {
@@ -141,9 +141,14 @@ fn face_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayou
 }
 
 /// The part of `face_range` an arrow meets square: clear of a rounded corner's curve
-/// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner.
+/// by a quarter pitch, since an arrowhead on the curve reads as hitting the corner. A
+/// table's side runs on to its last row, which on a tall card is under the port range.
 pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLayout, tokens: &DesignTokens) -> (f64, f64) {
-    let (lo, hi) = face_range(compiled, n, side, nl, tokens);
+    let (lo, mut hi) = face_range(compiled, n, side, nl, tokens);
+    let nd = &compiled.graph[n];
+    if rdg_layout::is_field_card(nd, tokens) && matches!(side, Side::Left | Side::Right) {
+        hi = rdg_layout::field_row_middles(nd, tokens).last().map_or(hi, |m| hi.max(nl.y + m));
+    }
     let r = match crate::style::outline_of(&compiled.graph[n], tokens) {
         crate::style::Outline::Pill => crate::style::pill_radius(nl),
         crate::style::Outline::Rect => tokens.node_corner_radius,
@@ -158,7 +163,7 @@ pub(crate) fn straight_range(compiled: &CompiledGraph, n: NodeIndex, side: Side,
     (lo.max(start + clear), hi.min(start + len - clear))
 }
 
-fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
+pub(crate) fn rect_gap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
     let dx = (a.0 - b.2).max(b.0 - a.2).max(0.0);
     let dy = (a.1 - b.3).max(b.1 - a.3).max(0.0);
     dx.hypot(dy)
@@ -176,7 +181,7 @@ fn seg_bounds(a: Pt, b: Pt) -> (f64, f64, f64, f64) {
     (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1))
 }
 
-fn routes_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans) -> Vec<Route> {
+pub(crate) fn routes_of(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans) -> Vec<Route> {
     let mut ids: Vec<EdgeIndex> = plans.keys().copied().collect();
     ids.sort_by_key(|e| e.index());
     ids.into_iter()
@@ -327,8 +332,11 @@ fn misalignment(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, 
     sum
 }
 
+/// The place of the nearly straight arrows among the counts of [`defects`].
+pub(crate) const NEAR_STRAIGHT: usize = 15;
+
 /// What the review counts against a drawing, for the no-worse test of a move.
-fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> (Vec<usize>, f64) {
+pub(crate) fn defects(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> (Vec<usize>, f64) {
     let m = crate::review::spacing_metrics(compiled, layout, plans, tokens);
     let (w, h) = crate::review::estimate_canvas_bounds(layout);
     let anomalies = crate::review::detect_anomalies(compiled, layout, plans, w, h, tokens).len();
@@ -415,6 +423,20 @@ pub fn line_up_arrows(compiled: &CompiledGraph, layout: &mut LayoutResult, plans
                     off = off2;
                     continue 'search;
                 }
+            }
+            let shared = shared_moves(compiled, &start, layout, plans, &routes, i, &ports, node_spacing, tokens)
+                .map(|(l2, p2)| (defects(compiled, &l2, &p2, tokens), misalignment(compiled, &l2, &p2, tokens), l2, p2))
+                .find(|(after, off2, ..)| better(after, *off2, &score, off));
+            if let Some((after, off2, l2, p2)) = shared {
+                if switches::debug(Topic::Spread) {
+                    let r = &routes[i];
+                    eprintln!("lineup: {} -> {} share the move", compiled.graph[r.ends[0]].id, compiled.graph[r.ends[1]].id);
+                }
+                *layout = l2;
+                *plans = p2;
+                score = after;
+                off = off2;
+                continue 'search;
             }
         }
         break;
@@ -728,13 +750,13 @@ fn straight_lines(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Rou
 /// Where the drawing's edge labels would go: how many stand off their line on a leader,
 /// and how near each comes to a node box, to another label, to its own line and to the
 /// nearest other line.
-fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> Air {
+pub(crate) fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> Air {
     // As the finished drawing will have them: its corner ends slid and its boxes on
     // whole pixels, which can send a label to another spot.
     let (mut layout, mut plans) = (layout.clone(), plans.clone());
-    crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens);
+    crate::spread::slide_corner_ends(compiled, &layout, &mut plans, tokens, false);
     crate::polish::snap_to_pixels(compiled, &mut layout, &mut plans, tokens);
-    let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::OnLine);
+    let ann = crate::annotate::place_edge_annotations(compiled, &layout, &plans, tokens, crate::annotate::Seat::Judged);
     let routes = routes_of(compiled, &layout, &plans);
     let ext = |(x, y, w, h): (f64, f64, f64, f64)| (x, y, x + w, y + h);
     let gaps = ann
@@ -752,13 +774,13 @@ fn label_air(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tok
 
 /// Per drawing, the labels on a leader or floating; per label, its gaps to the nearest
 /// node box, other label, its own line and other line ([`label_air`]).
-type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
+pub(crate) type Air = (usize, HashMap<(EdgeIndex, Option<crate::annotate::End>), [f64; 4]>);
 
 /// Whether the labels of `after` keep what those of `before` had: no more on a leader or
 /// floating; none more than a quarter pitch nearer a node box, another label or another
 /// line than it was, or than a stub's clearance; and none nearer another line than its
 /// own that was not so already, since a reader could not tell which line it names.
-fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
+pub(crate) fn labels_keep(before: &Air, after: &Air, tokens: &DesignTokens) -> bool {
     // A label moves a little whenever its line does: only a quarter pitch nearer counts.
     let (room, slack) = (tokens.stub_clearance(), tokens.min_port_pitch() / 4.0);
     let keeps = |a: &[f64; 4], b: &[f64; 4]| [0, 1, 3].iter().all(|&k| a[k] >= b[k].min(room) - slack) && (a[3] >= a[2] || b[3] < b[2]);
@@ -898,7 +920,7 @@ fn onto_straight(compiled: &CompiledGraph, n: NodeIndex, side: Side, nl: &NodeLa
 }
 
 /// How far, summed over the faces several ports share, the middle of each face's ports
-/// stands off the face's middle.
+/// stands off the face's middle, or on a table's side, each port off its row.
 fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, tokens: &DesignTokens) -> f64 {
     let routes = routes_of(compiled, layout, plans);
     face_ports(&routes)
@@ -908,11 +930,16 @@ fn lopsided(compiled: &CompiledGraph, layout: &LayoutResult, plans: &Plans, toke
             let nl = &layout.positions[&n];
             let (lo, hi) = face_range(compiled, n, side, nl, tokens);
             let ps = shared_ports(&routes, n, side);
-            // A table's side holding a relationship's end: how far its ports stand off
-            // the rows they name.
-            match row_middles(compiled, n, side, nl, tokens).and_then(|_| row_targets(compiled, nl, &routes, n, side, &ps, tokens)) {
+            // A table's side: how far its ports stand off the rows they name, or name
+            // none, off the rows nearest an even spread round the face's middle.
+            let mid = (lo + hi) / 2.0;
+            let gap = (ps[ps.len() - 1].0 - ps[0].0) / (ps.len() - 1) as f64;
+            let even: Vec<f64> = (0..ps.len()).map(|k| mid + (k as f64 - (ps.len() - 1) as f64 / 2.0) * gap).collect();
+            let on_rows = row_middles(compiled, n, side, nl, tokens)
+                .and_then(|rows| row_targets(compiled, nl, &routes, n, side, &ps, tokens).or_else(|| snap_to_rows(&even, &rows, tokens.min_port_pitch())));
+            match on_rows {
                 Some(to) => ps.iter().zip(&to).map(|(p, t)| (p.0 - t).abs()).sum(),
-                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - (lo + hi) / 2.0).abs(),
+                None => (ps.iter().map(|p| p.0).sum::<f64>() / ps.len() as f64 - mid).abs(),
             }
         })
         .sum()
@@ -944,6 +971,10 @@ fn balanced(compiled: &CompiledGraph, start: &LayoutResult, layout: &LayoutResul
                 let o = 1 - j;
                 let mid = centres(compiled, &l, r, tokens)[o];
                 if ports.get(&(r.ends[o], r.sides[o])) == Some(&1) && (to[k] - mid).abs() > (from - mid).abs() + TOL {
+                    // Under a pixel off its row it stays, and the table's other ports may move.
+                    if (to[k] - from).abs() < 1.0 && row_middles(compiled, r.ends[j], r.sides[j], &l.positions[&r.ends[j]], tokens).is_some() {
+                        continue;
+                    }
                     return None;
                 }
                 Shift::Line(to[k])
@@ -1013,6 +1044,40 @@ fn options(compiled: &CompiledGraph, layout: &LayoutResult, routes: &[Route], i:
     // alone when the face at its other end, which holds other ports too, reaches there.
     let slide = (0..2).find(|&j| alone[j] && !alone[1 - j]).map(|j| (j, 0.0, centre[j]));
     out.into_iter().map(|(m, d, to, _)| (m, d, to)).chain(slide).collect()
+}
+
+/// The drawings in which the two nodes of straight route `i`, each holding its face alone
+/// and their middles under half a tile apart, each move part of the way, a pixel at a
+/// time, onto one middle: tried when neither can go the whole way (docs section 424).
+#[allow(clippy::too_many_arguments)]
+fn shared_moves<'a>(
+    compiled: &'a CompiledGraph,
+    start: &'a LayoutResult,
+    layout: &'a LayoutResult,
+    plans: &'a Plans,
+    routes: &'a [Route],
+    i: usize,
+    ports: &'a HashMap<(NodeIndex, Side), usize>,
+    node_spacing: f64,
+    tokens: &'a DesignTokens,
+) -> impl Iterator<Item = (LayoutResult, Plans)> + 'a {
+    let r = &routes[i];
+    let c = centres(compiled, layout, r, tokens);
+    let d = c[1] - c[0];
+    let whole = [0, 1].iter().all(|&j| r.port[j] && ports.get(&(r.ends[j], r.sides[j])) == Some(&1));
+    let across = match (straight_axis(&r.pts), &layout.layered) {
+        (Some(ax), Some(dir)) => (ax == 0) == (*dir == LayoutDirection::TopToBottom),
+        (ax, None) => ax.is_some(),
+        _ => false,
+    };
+    let steps = if whole && across && d.abs() < tokens.tile_size / 2.0 { d.abs().ceil() as usize } else { 0 };
+    (1..steps).filter_map(move |k| {
+        let part = k as f64 * d.signum();
+        let (l, p) = moved(compiled, start, layout, plans, routes, ports, i, 0, part, c[0] + part, node_spacing, tokens)?;
+        let then = routes_of(compiled, &l, &p);
+        let i = then.iter().position(|q| q.edge == r.edge)?;
+        moved(compiled, start, &l, &p, &then, &face_ports(&then), i, 1, part - d, c[0] + part, node_spacing, tokens)
+    })
 }
 
 /// Moves end `j` of `pts` by `d` along axis `ax`, the rest of the route keeping its
@@ -1134,7 +1199,7 @@ fn on_segment(t: Pt, a: Pt, b: Pt) -> bool {
 }
 
 /// Whether `t` lies on the route through `pts`.
-fn on_route(t: Pt, pts: &[Pt]) -> bool {
+pub(crate) fn on_route(t: Pt, pts: &[Pt]) -> bool {
     pts.windows(2).any(|w| on_segment(t, w[0], w[1]))
 }
 
@@ -1438,7 +1503,7 @@ fn moved_with(
     }
     // And comes onto no group title it kept off.
     let (z1, z2) = (title_texts(compiled, layout, tokens), title_texts(compiled, &l2, tokens));
-    let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| ps.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1));
+    let crosses = |ps: &[Pt], z: &Option<(f64, f64, f64, f64)>| z.is_some_and(|z| crosses(ps, z));
     for (k, r) in routes.iter().enumerate().filter(|(k, _)| changed[*k]) {
         if z1.iter().zip(&z2).any(|(a, b)| crosses(&pts[k], b) && !crosses(&r.pts, a)) {
             return Err(None);
@@ -1474,9 +1539,14 @@ fn moved_with(
     Ok((l2, p2))
 }
 
+/// Whether a leg of `pts` comes into the box `z` (`(x0, y0, x1, y1)`).
+pub(crate) fn crosses(pts: &[Pt], z: (f64, f64, f64, f64)) -> bool {
+    pts.windows(2).map(|w| seg_bounds(w[0], w[1])).any(|b| b.0 < z.2 && b.2 > z.0 && b.1 < z.3 && b.3 > z.1)
+}
+
 /// How near a leg of `pts` running along a border of the group box `(x, y, w, h)`, and
 /// beside it for more than a point, comes to that border.
-fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
+pub(crate) fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
     let lines = [(1, y, x, x + w), (1, y + h, x, x + w), (0, x, y, y + h), (0, x + w, y, y + h)];
     let mut gap = f64::INFINITY;
     for s in pts.windows(2) {
@@ -1492,11 +1562,12 @@ fn border_gap(pts: &[Pt], (x, y, w, h): (f64, f64, f64, f64)) -> f64 {
 }
 
 /// Each group's title text as the renderer draws it (its icon first, when it has one),
-/// widened by the air an edge label keeps from its line: what a moved route keeps off.
-/// The router's title zone (`routing::compute_group_title_zones`) reaches a unit further
-/// past the text, which would refuse lines that clear the text.
-fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<(f64, f64, f64, f64)>> {
-    let ((ix, iy), air, lh) = (groups::group_title_inset(tokens), tokens.px(0.5), tokens.line_height(tokens.group_title_font_size));
+/// widened all round by the air an arrow keeps from a node's caption (docs section 421):
+/// what a moved route keeps off. The router's title zone
+/// (`routing::compute_group_title_zones`) reaches further, which would refuse lines that
+/// clear the text.
+pub(crate) fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignTokens) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let ((ix, iy), air, lh) = (groups::group_title_inset(tokens), crate::routing::caption_clearance(tokens), tokens.line_height(tokens.group_title_font_size));
     groups::group_rects(compiled, layout, tokens)
         .into_iter()
         .enumerate()
@@ -1516,7 +1587,7 @@ fn title_texts(compiled: &CompiledGraph, layout: &LayoutResult, tokens: &DesignT
 /// room the layout left for the title (`group_title_shift`) is kept only left of a node
 /// an arrow from outside the group enters over its top face, past the title (`fed`: each
 /// top-face port's node and the arrow's other end).
-fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, fed: &[(NodeIndex, NodeIndex)], tokens: &DesignTokens) {
+pub(crate) fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut LayoutResult, fed: &[(NodeIndex, NodeIndex)], tokens: &DesignTokens) {
     let Some(mut fixed) = after.fixed_group_rects.clone() else { return };
     let rects = groups::group_rects(compiled, before, tokens);
     let ext = |r: (f64, f64, f64, f64)| (r.0, r.1, r.0 + r.2, r.1 + r.3);
@@ -1561,7 +1632,7 @@ fn grow_groups(compiled: &CompiledGraph, before: &LayoutResult, after: &mut Layo
 /// comes onto its title; a group of fixed size keeps the node within its padding (or as
 /// far as its content already reaches).
 #[allow(clippy::too_many_arguments)]
-fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, moving: &[NodeIndex], ax: usize, d: f64, node_spacing: f64, tokens: &DesignTokens) -> Result<(), Option<NodeIndex>> {
+pub(crate) fn box_fits(compiled: &CompiledGraph, before: &LayoutResult, after: &LayoutResult, moving: &[NodeIndex], ax: usize, d: f64, node_spacing: f64, tokens: &DesignTokens) -> Result<(), Option<NodeIndex>> {
     let rects = groups::group_rects(compiled, before, tokens);
     let rects2 = groups::group_rects(compiled, after, tokens);
     let rect = |r: &Option<(f64, f64, f64, f64)>| r.map(|(x, y, w, h)| (x, y, x + w, y + h));

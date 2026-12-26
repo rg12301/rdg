@@ -282,10 +282,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="chart-55" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=5;strokeColor=#8792a2;strokeWidth=1;exitX=1;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="chart-42" target="chart-43">
+        <mxCell id="chart-55" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=5;strokeColor=#8792a2;strokeWidth=1;exitX=0.4816;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="chart-42" target="chart-43">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="831" y="538.8" as="sourcePoint"/>
-            <mxPoint x="831" y="549.2" as="targetPoint"/>
+            <mxPoint x="815.2" y="538.8" as="sourcePoint"/>
+            <mxPoint x="823.2" y="557" as="targetPoint"/>
+            <Array as="points">
+              <mxPoint x="815.2" y="557"/>
+            </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="chart-56" value="Premises" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;fontFamily=JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;fontSize=12;fontColor=#111827;fontStyle=1;" vertex="1" parent="1">

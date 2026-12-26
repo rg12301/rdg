@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="561" height="1374" viewBox="0 0 561 1374" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker></defs>
+  <defs><pattern id="canvas-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#e3e7ed"/></pattern><marker id="marker-arrow-0" viewBox="-1 -1 9 9" refX="7" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8b95a5" stroke="#8b95a5" stroke-width="1" stroke-linejoin="round"/></marker><marker id="marker-uml-triangle-1" viewBox="-1 -1 9 9" refX="0" refY="3.5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="none" stroke="#dc2626" stroke-width="1" stroke-linejoin="round"/></marker><symbol id="rdg-09731d33" viewBox="0 0 24 24"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></symbol></defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <rect width="100%" height="100%" fill="url(#canvas-grid)"/>
   <text x="24.0" y="49.1" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">CI pipeline with retries</text>
   <path d="M 114.0 209.0 L 114.0 251.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 301.0 L 114.0 349.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 439.0 L 114.0 487.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 199.0 394.0 L 523.0 394.0 Q 537.0 394.0 537.0 408.0 L 537.0 1205.0 Q 537.0 1219.0 523.0 1219.0 L 391.0 1219.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 199.0 394.0 L 523.0 394.0 Q 537.0 394.0 537.0 408.0 L 537.0 1205.0 Q 537.0 1219.0 523.0 1219.0 L 398.0 1219.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.99 3.00" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 537.0 L 114.0 585.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 675.0 L 114.0 730.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 204.0 630.0 L 347.0 630.0 Q 361.0 630.0 361.0 644.0 L 361.0 695.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 476.0 755.0 L 493.3 755.0 Q 500.0 755.0 500.0 748.3 L 500.0 526.0 Q 500.0 512.0 486.0 512.0 L 174.0 512.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 361.0 815.0 L 361.0 857.0 Q 361.0 871.0 375.0 871.0 L 403.8 871.0 Q 415.0 871.0 415.0 882.2 L 415.0 1185.3 Q 415.0 1192.0 408.3 1192.0 L 391.0 1192.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 476.0 755.0 L 488.0 755.0 Q 500.0 755.0 500.0 743.0 L 500.0 524.0 Q 500.0 512.0 488.0 512.0 L 181.0 512.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.86 2.93" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 361.0 815.0 L 361.0 862.5 Q 361.0 871.0 369.5 871.0 L 406.5 871.0 Q 415.0 871.0 415.0 879.5 L 415.0 1183.5 Q 415.0 1192.0 406.5 1192.0 L 398.0 1192.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6.01 3.00" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 780.0 L 114.0 836.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 886.0 L 114.0 934.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 1024.0 L 114.0 1072.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
-  <path d="M 199.0 979.0 L 297.0 979.0 Q 311.0 979.0 311.0 993.0 L 311.0 1072.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
-  <path d="M 311.0 1122.0 L 311.0 1170.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 199.0 979.0 L 297.0 979.0 Q 311.0 979.0 311.0 993.0 L 311.0 1065.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.93 2.96" marker-end="url(#marker-uml-triangle-1)"/>
+  <path d="M 311.0 1122.0 L 311.0 1163.0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5.86 2.93" marker-end="url(#marker-uml-triangle-1)"/>
   <path d="M 114.0 1122.0 L 114.0 1181.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 114.0 1231.0 L 114.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
   <path d="M 311.0 1242.0 L 311.0 1290.0" fill="none" stroke="#8b95a5" stroke-width="1.2" marker-end="url(#marker-arrow-0)"/>
@@ -40,7 +40,9 @@
   <text x="114.0" y="865.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Smoke tests</tspan></text>
   <path fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.5" d="M 114.0 934.0 L 199.0 979.0 L 114.0 1024.0 L 29.0 979.0 Z"/>
   <text x="114.0" y="983.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Smoke OK?</tspan></text>
-  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="29.0" y="1072.0" width="170.0" height="50.0" rx="6.0"/><svg class="node-tech-icon" x="47.0" y="1087.0" width="20.0" height="20.0" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><g><circle cx="12" cy="7" r="4" fill="#64748b"/><path fill="#64748b" d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2H4z"/></g></svg><text x="127.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Manual approval</tspan></text>
+  <rect fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.5" x="29.0" y="1072.0" width="170.0" height="50.0" rx="6.0"/>
+  <use class="node-tech-icon" x="47.0" y="1087.0" width="20.0" height="20.0" xlink:href="#rdg-09731d33"/>
+  <text x="127.0" y="1101.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Manual approval</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="49.0" y="1181.0" width="130.0" height="50.0" rx="6.0"/>
   <text x="114.0" y="1210.2" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827"><tspan>Deploy to prod</tspan></text>
   <rect fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.5" x="251.0" y="1072.0" width="120.0" height="50.0" rx="6.0"/>
@@ -61,8 +63,8 @@
   <text x="130.0" y="699.5" text-anchor="middle" font-size="10" fill="#6b7380">yes</text>
   <rect x="218.0" y="610.5" width="20.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="228.0" y="621.8" text-anchor="middle" font-size="10" fill="#6b7380">no</text>
-  <rect x="482.0" y="727.6" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
-  <text x="500.0" y="738.8" text-anchor="middle" font-size="10" fill="#dc2626">retry</text>
+  <rect x="482.0" y="715.5" width="36.0" height="15.5" rx="2" fill="#f7f8fa"/>
+  <text x="500.0" y="726.8" text-anchor="middle" font-size="10" fill="#dc2626">retry</text>
   <rect x="365.0" y="831.2" width="48.0" height="15.5" rx="2" fill="#f7f8fa"/>
   <text x="389.0" y="842.5" text-anchor="middle" font-size="10" fill="#dc2626">give up</text>
   <rect x="118.0" y="1035.8" width="24.0" height="15.5" rx="2" fill="#f7f8fa"/>
@@ -108,13 +110,13 @@
   <rect x="286.0" y="1255.0" width="20.0" height="18.0" rx="9.0" fill="#111827"/>
   <text x="296.0" y="1267.2" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">17</text>
   <text x="24.0" y="82.9" font-size="11" font-weight="bold" fill="#111827">Legend</text>
-  <rect x="24.0" y="96.6" width="22" height="14" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
-  <text x="54.0" y="107.1" font-size="10" fill="#5b6474">Backend</text>
-  <rect x="116.0" y="96.6" width="22" height="14" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
-  <text x="146.0" y="107.1" font-size="10" fill="#5b6474">Other</text>
-  <rect x="196.0" y="96.6" width="22" height="14" rx="3" fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.25"/>
-  <text x="226.0" y="107.1" font-size="10" fill="#5b6474">Frontend</text>
-  <line x1="294.0" y1="103.6" x2="316.0" y2="103.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
-  <text x="324.0" y="107.1" font-size="10" fill="#5b6474">Error / fallback</text>
+  <rect x="24.6" y="97.2" width="12.75" height="12.75" rx="3" fill="#059669" fill-opacity="0.122" stroke="#059669" stroke-width="1.25"/>
+  <text x="46.0" y="107.1" font-size="10" fill="#5b6474">Backend</text>
+  <rect x="108.6" y="97.2" width="12.75" height="12.75" rx="3" fill="#ffffff" fill-opacity="1.000" stroke="#94a3b8" stroke-width="1.25"/>
+  <text x="130.0" y="107.1" font-size="10" fill="#5b6474">Other</text>
+  <rect x="180.6" y="97.2" width="12.75" height="12.75" rx="3" fill="#2563eb" fill-opacity="0.122" stroke="#2563eb" stroke-width="1.25"/>
+  <text x="202.0" y="107.1" font-size="10" fill="#5b6474">Frontend</text>
+  <line x1="270.0" y1="103.6" x2="292.0" y2="103.6" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="6 3"/>
+  <text x="300.0" y="107.1" font-size="10" fill="#5b6474">Error / fallback</text>
   <line x1="24.0" y1="127.0" x2="537.0" y2="127.0" stroke="#d0d5de" stroke-width="1"/>
 </svg>

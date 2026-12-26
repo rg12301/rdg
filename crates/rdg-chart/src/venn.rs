@@ -487,7 +487,7 @@ fn best_spot(d: &[Disc], mask: u8, w: f64, h: f64) -> Option<((f64, f64), f64)> 
 
 /// A block of text lines `(text, size, bold, colour)`: its size.
 fn block_size(ctx: &Ctx, lines: &[(String, f64, bool, String)]) -> (f64, f64) {
-    lines.iter().fold((0.0, 0.0), |(w, h), (t, size, ..)| (w.max(ctx.text_width(t, *size)), h + ctx.line_height(*size)))
+    lines.iter().fold((0.0, 0.0), |(w, h), (t, size, bold, _)| (w.max(ctx.tokens.text_width(t, *size, *bold)), h + ctx.line_height(*size)))
 }
 
 /// The text items of a block centred on `(cx, cy)`, each line aligned by `anchor`
@@ -628,7 +628,9 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     // Region labels inside their regions, else outside on a leader.
-    let leader = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+    // It leaves a region and may cross any other, so it reads on every overlap of the fills.
+    let fills: Vec<String> = (1..1u32 << n).map(|mask| colors.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).fold(surface.clone(), |under, (_, col)| tint(col, &under, v.opacity))).collect();
+    let leader = ctx.telling_stroke(&surface, &fills);
     let mut missing = Vec::new();
     for (datum, r) in (n..).zip(&m.regions) {
         let mut texts: Vec<String> = r.label.iter().cloned().collect();

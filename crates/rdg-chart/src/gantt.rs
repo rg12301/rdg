@@ -19,6 +19,9 @@ use crate::scale::Linear;
 use crate::scene::{Anchor, Arrow, Baseline, Corners, Diamond, Item, Line, Name, Rect, Role, Scene, Shape, Stroke, num, with_alpha};
 use crate::time::{self, DAY, HOUR, Unit, WEEK};
 
+/// From the baseline of "Today" to the top of its line.
+const TODAY_GAP: f64 = 4.0;
+
 const DATE_HINT: &str = "write dates as YYYY-MM-DD or YYYY-MM-DDTHH:MM";
 
 /// A task as resolved: in row order within its section.
@@ -338,6 +341,8 @@ struct Geo {
     mid: f64,
     /// Half the mark's height.
     half: f64,
+    /// The corner radius: an arrow meets the top or bottom edge at least this far in.
+    r: f64,
     milestone: bool,
 }
 
@@ -450,15 +455,22 @@ fn route(p: Geo, s: Geo, room: &Room) -> Vec<(f64, f64)> {
     // The gap past the predecessor's row, and the gap before the successor's.
     let (p_gap, s_gap) = (p.mid + dir * row_h / 2.0, s.mid - dir * row_h / 2.0);
     let entry_x = if s.milestone { s.x0 - s.half } else { s.x0 };
-    let exit_x = if p.milestone { p.x0 } else { p.x1 - stub.min(p.half_w()) };
+    let exit_x = if p.milestone { p.x0 } else { p.x1 - stub.max(p.r).min(p.half_w()) };
+    let flat = |x: f64| x >= p.x0 + p.r - 1e-6 && x <= p.x1 - p.r + 1e-6;
     let mut routes = Vec::new();
-    // A milestone within the predecessor's span: straight down onto its top corner.
-    if s.milestone && s.x0 >= p.x0 - 1e-6 && s.x0 <= p.x1 + 1e-6 {
+    // A milestone within the predecessor's span: straight down onto its top corner, where
+    // that leaves the flat of the edge and is long enough to read as an arrow…
+    if s.milestone && flat(s.x0) && (s_in - p_out).abs() >= head + stub {
         routes.push(vec![(s.x0, p_out), (s.x0, s_in)]);
+    }
+    // …else down a stub before its left corner, and right into that.
+    if s.milestone && s.x0 <= p.x1 + 1e-6 && flat(entry_x - stub.max(head)) {
+        let x = entry_x - stub.max(head);
+        routes.push(vec![(x, p_out), (x, s.mid), (entry_x, s.mid)]);
     }
     // Starting later: right along the predecessor's row, then down onto the successor.
     if !p.milestone && s.x0 > p.x1 + 1e-6 {
-        let x = if s.milestone { s.x0 } else { s.x0 + stub.min(s.half_w()) };
+        let x = if s.milestone { s.x0 } else { s.x0 + stub.max(s.r).min(s.half_w()) };
         routes.push(vec![(p.x1, p.mid), (x, p.mid), (x, s_in)]);
     }
     // Starting at its end: down, then right into the successor's start.
@@ -559,7 +571,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
 
     // --- Label column -----------------------------------------------------------------
     let task_w = plan.tasks.iter().map(|t| ctx.text_width(&t.label, g.label_size)).fold(0.0, f64::max);
-    let section_w = plan.sections.iter().map(|s| ctx.text_width(s, g.label_size)).fold(0.0, f64::max);
+    let section_w = plan.sections.iter().map(|s| ctx.bold_width(s, g.label_size)).fold(0.0, f64::max);
     let column = if plan.sections.is_empty() { task_w } else { section_w.max(g.indent + task_w) };
     let left = -g.label_gap - column;
 
@@ -591,27 +603,39 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             day += DAY;
         }
     }
+    // "Today" stands on its line in a row of its own between the plot and the dates, so
+    // the line never runs through a date, wherever the day falls.
+    let tier = ctx.line_height(ax.label_size) + ax.label_gap;
+    let today = p.today.as_deref().and_then(time::parse).filter(|&t| t >= lo && t <= hi).map(|t| {
+        let word = ctx.text(x(t), -ax.tick_length - ax.label_gap, "Today", Anchor::Middle, Baseline::Alphabetic, ax.label_size, true, &g.today_color);
+        (x(t), word)
+    });
+    let lift = if today.is_some() { tier } else { 0.0 };
+    let dates = -lift - ax.tick_length;
     for &t in &ticks {
-        items.push(item(Role::Grid, None, None, Shape::Line(Line { x1: x(t), y1: -ax.tick_length, x2: x(t), y2: rows_h, stroke: grid.clone() })));
+        // A tick reaches up to its date, but not through the word.
+        let under_word = today.as_ref().is_some_and(|(_, word)| {
+            let (x0, _, x1, _) = word.bounds();
+            x(t) > x0 - ax.label_gap / 2.0 && x(t) < x1 + ax.label_gap / 2.0
+        });
+        let top = if under_word { -ax.tick_length } else { dates };
+        items.push(item(Role::Grid, None, None, Shape::Line(Line { x1: x(t), y1: top, x2: x(t), y2: rows_h, stroke: grid.clone() })));
     }
 
     // --- Axis -------------------------------------------------------------------------
-    let tier = ctx.line_height(ax.label_size) + ax.label_gap;
     items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: 0.0, y1: 0.0, x2: pw, y2: 0.0, stroke: axis_stroke.clone() })));
     for (&t, label) in ticks.iter().zip(&lower) {
-        items.push(item(Role::Axis, None, None, ctx.text(x(t), -ax.tick_length - ax.label_gap, label, Anchor::Middle, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
+        items.push(item(Role::Axis, None, None, ctx.text(x(t), dates - ax.label_gap, label, Anchor::Middle, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
     }
-    let mut tiers = 1.0;
     if let Some(unit) = upper {
         // The coarser unit's spans, each named at its left where the name fits.
-        tiers = 2.0;
         let bounds = time::boundaries(d0, d1, unit);
         let pad = ax.label_gap / 2.0;
         let mut kept = Vec::new();
         for (i, &b) in bounds.iter().enumerate().filter(|&(_, &b)| b < d1) {
             let (from, to) = (x(b.max(d0)), bounds.get(i + 1).map_or(pw, |&n| x(n.min(d1))));
             if from > 0.0 {
-                items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: from, y1: -2.0 * tier - ax.tick_length, x2: from, y2: -tier - ax.tick_length, stroke: axis_stroke.clone() })));
+                items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: from, y1: dates - 2.0 * tier, x2: from, y2: dates - tier, stroke: axis_stroke.clone() })));
             }
             kept.push((b, from, to));
         }
@@ -627,7 +651,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
             .collect();
         let names = time::tick_labels(&fitting.iter().map(|k| k.0).collect::<Vec<_>>(), unit);
         for ((_, from), name) in fitting.iter().zip(names) {
-            items.push(item(Role::Axis, None, None, ctx.text(from + pad, -tier - ax.tick_length - ax.label_gap, &name, Anchor::Start, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
+            items.push(item(Role::Axis, None, None, ctx.text(from + pad, dates - tier - ax.label_gap, &name, Anchor::Start, Baseline::Alphabetic, ax.label_size, false, &ax.label_color)));
         }
     }
 
@@ -643,7 +667,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let series = t.section;
         if t.milestone {
             let cx = x(t.start);
-            geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, milestone: true });
+            geo.push(Geo { x0: cx, x1: cx, mid: m, half: bh / 2.0, r: 0.0, milestone: true });
             mark_of.push(items.len());
             let d = Diamond { cx, cy: m, w: bh, h: bh, fill: g.milestone.clone(), stroke: None };
             items.push(item(Role::Mark, series, Some(Name::new(&t.label, " · ", &when(t.start))), Shape::Diamond(d)).of(k));
@@ -655,7 +679,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let (x0, x1) = (x(t.start), x(t.end));
         let w = x1 - x0;
         let r = radius.min(bh / 2.0).min(w / 2.0);
-        geo.push(Geo { x0, x1, mid: m, half: bh / 2.0, milestone: false });
+        geo.push(Geo { x0, x1, mid: m, half: bh / 2.0, r, milestone: false });
         let span = format!("{}, {}{}", when(t.start), duration_text(t.end - t.start), t.progress.map(|pc| format!(", {}% done", num(pc * 100.0))).unwrap_or_default());
         let name = Name::new(&t.label, " · ", &span);
         let hatch = ctx.hatch(t.section.unwrap_or(0), fill);
@@ -690,12 +714,10 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
     }
 
     // --- Today --------------------------------------------------------------------------
-    if let Some(today) = p.today.as_deref().and_then(time::parse).filter(|&t| t >= lo && t <= hi) {
-        let tx = x(today);
+    if let Some((tx, word)) = today {
         let stroke = Stroke { color: g.today_color.clone(), width: g.today_width, dash: Some(g.today_dash.clone()) };
-        items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: tx, y1: 0.0, x2: tx, y2: rows_h, stroke })));
-        let y = -tiers * tier - ax.tick_length - ax.label_gap;
-        labels.push(item(Role::Axis, None, None, ctx.text(tx, y, "Today", Anchor::Middle, Baseline::Alphabetic, ax.label_size, true, &g.today_color)));
+        items.push(item(Role::Axis, None, None, Shape::Line(Line { x1: tx, y1: -ax.tick_length - ax.label_gap + TODAY_GAP, x2: tx, y2: rows_h, stroke })));
+        labels.push(item(Role::Axis, None, None, word));
     }
 
     // --- Names --------------------------------------------------------------------------
@@ -844,9 +866,15 @@ sections:
         assert_eq!(spec_review.points.len(), 3);
         assert_eq!(spec_review.points[1].0, spec_review.points[0].0, "the first leg drops");
         // The UI starts after the review ends?  No: at its end too, so it also drops.
-        // The beta starts after the UI ends: right along the UI's row, then down.
+        // The beta starts after the UI ends, but the API's arrow comes down across the UI's
+        // row: the UI's drops too and joins it at the diamond's left corner.
         let ui_beta = arrows.iter().find(|a| a.from.is_some_and(|f| s.items[f].name.as_deref().is_some_and(|n| n.starts_with("Build UI")))).unwrap();
-        assert_eq!(ui_beta.points[0].1, ui_beta.points[1].1, "the first leg runs right");
+        assert_eq!(ui_beta.points[0].0, ui_beta.points[1].0, "the first leg drops");
+        assert_eq!(ui_beta.points.last(), arrows[3].points.last(), "one way in");
+        // With nothing in the way, right along the predecessor's row, then down.
+        let s = scene("diagram_type: gantt\ntasks:\n  - {id: a, label: A, start: 2026-03-02, duration: 4d}\n  - {id: b, label: B, start: 2026-03-10, after: a, duration: 4d}\n");
+        let a = s.items.iter().find_map(|i| if let Shape::Arrow(a) = &i.shape { Some(a) } else { None }).unwrap();
+        assert_eq!(a.points[0].1, a.points[1].1, "the first leg runs right");
     }
 
     #[test]
@@ -877,7 +905,7 @@ sections:
     #[test]
     fn with_no_clear_route_an_arrow_takes_the_fewest_crossings() {
         // A box across the whole plot between the two rows: no column gets round it.
-        let (p, s) = (Geo { x0: 100.0, x1: 200.0, mid: 13.0, half: 8.0, milestone: false }, Geo { x0: 200.0, x1: 260.0, mid: 65.0, half: 8.0, milestone: false });
+        let (p, s) = (Geo { x0: 100.0, x1: 200.0, mid: 13.0, half: 8.0, r: 4.0, milestone: false }, Geo { x0: 200.0, x1: 260.0, mid: 65.0, half: 8.0, r: 4.0, milestone: false });
         let wall = [(-10.0, 31.0, 650.0, 47.0)];
         let r = route(p, s, &Room { row_h: 26.0, width: 640.0, stub: 8.0, head: 5.0, avoid: &wall, drawn: &[] });
         // Down then right crosses it once; the detours are all blocked.
@@ -916,6 +944,34 @@ sections:
     }
 
     #[test]
+    fn an_arrow_meets_the_flat_of_a_bars_edge_or_a_corner_of_a_diamond() {
+        let g = Theme::builtin("light").unwrap().chart.gantt;
+        // A milestone at the end of the bar above, of one two rows up, of a bar too short to
+        // leave a stub before the diamond, and of another milestone.
+        let ends = "diagram_type: gantt\ntasks:\n  - {id: a, label: A, start: 2026-03-02, duration: 20d}\n  - {id: m, label: M, after: a, milestone: true}\n  - {id: n, label: N, after: a, milestone: true}\n  - {id: b, label: B, after: n, duration: 1d}\n  - {id: o, label: O, after: b, milestone: true}\n  - {id: q, label: Q, after: o, milestone: true}\n  - {id: z, label: Z, after: q, duration: 60d}\n";
+        for yaml in [ends, include_str!("../../../examples/gantt_product_launch/gantt_product_launch.yaml"), include_str!("../../../examples/gantt_migration_plan/gantt_migration_plan.yaml"), include_str!("../../../examples/interactive_gantt_store_opening/interactive_gantt_store_opening.yaml")] {
+            let s = scene(yaml);
+            let joined = |k: usize, (x, y): (f64, f64)| {
+                let (x0, y0, x1, y1) = s.items[k].shape.bounds();
+                let (near, on) = (|a: f64, b: f64| (a - b).abs() < 1e-6, |v: f64, lo: f64, hi: f64| v >= lo - 1e-6 && v <= hi + 1e-6);
+                let r = match &s.items[k].shape {
+                    Shape::Rect(b) => b.corners.tl,
+                    _ => return (near(x, (x0 + x1) / 2.0) && (near(y, y0) || near(y, y1))) || (near(y, (y0 + y1) / 2.0) && (near(x, x0) || near(x, x1))),
+                };
+                ((near(y, y0) || near(y, y1)) && on(x, x0 + r, x1 - r)) || ((near(x, x0) || near(x, x1)) && on(y, y0 + r, y1 - r))
+            };
+            for a in s.items.iter().filter_map(|i| if let Shape::Arrow(a) = &i.shape { Some(a) } else { None }) {
+                let name = |k: usize| s.items[k].name.as_deref().unwrap_or_default();
+                let (from, to) = (a.from.unwrap(), a.to.unwrap());
+                assert!(joined(from, a.points[0]), "{:?} starts off {}", a.points, name(from));
+                assert!(joined(to, *a.points.last().unwrap()), "{:?} ends off {}", a.points, name(to));
+                let length: f64 = a.points.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum();
+                assert!(length >= g.arrow_head + g.arrow_stub, "{:?} is all head", a.points);
+            }
+        }
+    }
+
+    #[test]
     fn no_label_overlaps_a_bar() {
         let s = scene(PLAN);
         let boxes: Vec<(f64, f64, f64, f64)> = s.items.iter().filter(|i| i.role == Role::Mark && matches!(i.shape, Shape::Rect(_) | Shape::Diamond(_))).map(|i| i.shape.bounds()).collect();
@@ -935,6 +991,34 @@ sections:
         assert_eq!(dashed(&a), 1, "the today line");
         assert_eq!(dashed(&scene(&PLAN.replace("today: 2026-03-10\n", ""))), 0, "no today line without `today`");
         assert!(a.items.iter().any(|i| matches!(&i.shape, Shape::Text(t) if t.text == "Today")));
+    }
+
+    #[test]
+    fn today_stands_on_its_line_clear_of_every_date_on_any_day() {
+        // Every day of a one-month plan (one tier of dates) and of one into April (two).
+        let march = (2..=31).map(|d| format!("2026-03-{d:02}"));
+        let days: Vec<String> = march.chain((1..=20).map(|d| format!("2026-04-{d:02}"))).collect();
+        let plans = [("2026-03-27", 26), ("2026-04-20", days.len())];
+        for (end, date) in plans.iter().flat_map(|&(end, n)| days[..n].iter().map(move |d| (end, d))) {
+            let s = scene(&PLAN.replace("today: 2026-03-10", &format!("today: {date}")).replace("end: 2026-03-27", &format!("end: {end}")));
+            let texts: Vec<&crate::scene::Text> = s.items.iter().filter_map(|i| if let Shape::Text(t) = &i.shape { Some(t) } else { None }).collect();
+            let word = *texts.iter().find(|t| t.text == "Today").unwrap();
+            let line = s.items.iter().find_map(|i| match &i.shape {
+                Shape::Line(l) if l.stroke.dash.is_some() => Some(l),
+                _ => None,
+            }).unwrap();
+            let gap = line.y1.min(line.y2) - word.y;
+            assert!(gap > 0.0 && gap < 8.0 && (word.x - line.x1).abs() < 1e-6, "{date}: the line ends {gap} under the word");
+            let b = Shape::Text(word.clone()).bounds();
+            assert!(b.0 >= 0.0 && b.1 >= 0.0 && b.2 <= s.width && b.3 <= s.height, "{date}: {b:?} leaves the canvas");
+            // The dates over the plot: "Mar 2026", "Mar 9"; a milestone's own date is a label.
+            let dates: Vec<_> = s.items.iter().filter(|i| i.role == Role::Axis && matches!(&i.shape, Shape::Text(t) if t.text.starts_with("Mar") || t.text.starts_with("Apr"))).map(|i| i.shape.bounds()).collect();
+            assert!(dates.len() > 2, "{date}: {dates:?}");
+            for d in dates {
+                assert!(b.2 <= d.0 || b.0 >= d.2 || b.3 <= d.1 || b.1 >= d.3, "{date}: the word meets a date {d:?}");
+                assert!(!hits((line.x1, line.y1), (line.x2, line.y2), d), "{date}: the line meets a date {d:?}");
+            }
+        }
     }
 
     #[test]

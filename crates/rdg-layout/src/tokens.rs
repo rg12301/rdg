@@ -49,12 +49,13 @@ pub struct DesignTokens {
     /// (subtitle, group title, table field, badge) is a ratio of this one, not an
     /// independent literal — see [`DesignTokens::font_size_for`].
     pub font_size: f64,
-    /// Average glyph advance width as a fraction of font size, for a proportionally
-    /// spaced UI sans font at normal weight (Inter/Helvetica). Used to *estimate*
-    /// box width from character count before any text is actually shaped — this is
-    /// necessarily an approximation (real glyph widths vary), tuned against this
-    /// font family rather than derived from first principles.
+    /// Average glyph advance width as a fraction of font size: every glyph's in a
+    /// monospace family, and what turns a width into a character limit in any family.
+    /// A string's own width is [`DesignTokens::text_width`].
     pub char_width_ratio: f64,
+    /// The theme's family is proportional: a string is as wide as its own glyphs (docs
+    /// section 413). Set from the theme's font stack.
+    pub proportional: bool,
     /// Line height as a multiple of font size.
     pub line_height_ratio: f64,
     /// Max characters per wrapped line for diamond/rhombus shapes (narrower than
@@ -292,11 +293,15 @@ pub struct DesignTokens {
     pub excessive_bend_slack: usize,
 }
 
+/// A monospace glyph's advance as a fraction of the font size (JetBrains Mono, Menlo).
+const CODE_ADVANCE_RATIO: f64 = 0.6;
+
 impl Default for DesignTokens {
     fn default() -> Self {
         Self {
             font_size: 12.0,
             char_width_ratio: 0.6,
+            proportional: false,
             line_height_ratio: 1.35,
             wrap_chars_diamond: 14,
             wrap_chars_normal: 22,
@@ -377,12 +382,50 @@ impl Default for DesignTokens {
 }
 
 impl DesignTokens {
-    /// Estimated advance width of one character at `font_size`, in pixels — the
-    /// single proportional replacement for what used to be five unrelated
-    /// "pixels-per-character" literals (6.2, 6.5, 7.0, 7.5, 8.5) scattered across the
-    /// sizing and rendering code, one per call site that happened to need it.
+    /// Average advance of one character at `font_size`, in pixels: for character limits,
+    /// not for the width of a string (see [`Self::text_width`]).
     pub fn char_width(&self, font_size: f64) -> f64 {
         font_size * self.char_width_ratio
+    }
+
+    /// Advance of one character in the theme's code font at `font_size`. That font is
+    /// monospace in every theme, so the theme's own ratio says nothing about it.
+    pub fn code_char_width(&self, font_size: f64) -> f64 {
+        font_size * CODE_ADVANCE_RATIO
+    }
+
+    /// Width of `text` drawn at `font_size` in the theme's family: its glyphs' own advances
+    /// in a proportional family, characters times one advance in a monospace one.
+    pub fn text_width(&self, text: &str, font_size: f64, bold: bool) -> f64 {
+        if self.proportional {
+            // A theme that states a wider average than Helvetica's keeps its extra room.
+            crate::advances::em_width(text, bold) * font_size * (self.char_width_ratio / crate::advances::AVERAGE)
+        } else {
+            text.chars().count() as f64 * self.char_width(font_size)
+        }
+    }
+
+    /// Room for `text` in a font an author names, whose glyphs are not known here: its
+    /// letters in a Helvetica-class sans and a fifth more (Georgia and Tahoma run up to a
+    /// sixth wider), or a monospace face's advances where those are wider.
+    pub fn any_font_width(&self, text: &str, font_size: f64, bold: bool) -> f64 {
+        (crate::advances::em_width(text, bold) * 1.2 * font_size).max(text.chars().count() as f64 * self.code_char_width(font_size))
+    }
+
+    /// The widest of `lines`; see [`Self::text_width`].
+    pub fn widest<S: AsRef<str>>(&self, lines: impl IntoIterator<Item = S>, font_size: f64, bold: bool) -> f64 {
+        lines.into_iter().map(|l| self.text_width(l.as_ref(), font_size, bold)).fold(0.0, f64::max)
+    }
+
+    /// Width of a line of `prose` in the theme's family and `code_chars` characters in the
+    /// code font.
+    pub fn mixed_width(&self, prose: &str, code_chars: usize, font_size: f64, bold: bool) -> f64 {
+        if self.proportional {
+            self.text_width(prose, font_size, bold) + code_chars as f64 * self.code_char_width(font_size)
+        } else {
+            let chars = prose.chars().count() + code_chars;
+            chars as f64 * self.char_width(font_size) + code_chars as f64 * (self.code_char_width(font_size) - self.char_width(font_size))
+        }
     }
 
     /// Line height at `font_size`, in pixels.
@@ -452,6 +495,13 @@ impl DesignTokens {
         self.tile_size + self.tile_badge_overhang()
     }
 
+    /// From the middle of a tile or a logo down to the top of its caption: one distance
+    /// for both, so marks on one line have their titles on one line (docs section 438).
+    /// The caption clears the logo's halo, and the tile's badge by a caption gap.
+    pub fn mark_to_caption(&self) -> f64 {
+        (self.icon_halo_size() / 2.0).max(self.tile_size / 2.0 + self.tile_badge_overhang() + self.px(0.5))
+    }
+
     /// Height of a card's title line: the title text, or the inline icon if taller.
     pub fn title_line_height(&self, has_icon: bool) -> f64 {
         let lh = self.line_height(self.font_size);
@@ -471,19 +521,34 @@ impl DesignTokens {
     pub fn field_stereotype_height(&self) -> f64 {
         self.line_height(self.detail_font_size).round()
     }
+    /// Baselines of the «stereotype» line and of the title under it, from the card's top:
+    /// one line apart at the two fonts' mean size, and centred as a pair in the header
+    /// (a capital is 0.7 em tall, as everywhere text is centred by its baseline).
+    pub fn field_stereotype_baselines(&self) -> (f64, f64) {
+        let header = self.field_header_height() + self.field_stereotype_height();
+        let step = self.line_height((self.font_size + self.detail_font_size) / 2.0);
+        let cap = self.detail_font_size * 0.7;
+        let air = (header - cap - step) / 2.0;
+        (air + cap, air + cap + step)
+    }
     /// Height of one field row.
     pub fn field_row_height(&self) -> f64 {
         (self.line_height(self.detail_font_size) + self.px(0.5)).round()
     }
-    /// Padding under the last row.
+    /// Room above and under the rows of a card's compartment, together.
     pub fn field_bottom_pad(&self) -> f64 {
         self.px(1.0)
+    }
+    /// Padding above a compartment's first row, and the same under its last: a card's
+    /// spare height shared equally, with the divider's when its rows are in `two` compartments.
+    pub fn field_compartment_pad(&self, two: bool) -> f64 {
+        if two { (self.field_bottom_pad() + self.field_divider_height()) / 4.0 } else { self.field_bottom_pad() / 2.0 }
     }
     /// Padding between a row's text and the card's side.
     pub fn field_side_pad(&self) -> f64 {
         self.px(1.5)
     }
-    /// Height of the divider between a class's attributes and its operations.
+    /// Height the divider adds between a class's attributes and its operations.
     pub fn field_divider_height(&self) -> f64 {
         self.px(0.75)
     }

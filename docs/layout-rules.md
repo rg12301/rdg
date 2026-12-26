@@ -2875,7 +2875,7 @@ The SVG path starts (`M from Q tee to`) or ends (`Q tee to`) with the curve and
 the circle is left out when a merge exists; the draw.io edge gets `sourcePoint` /
 `targetPoint` at the curve's far end, the tee as a waypoint, and `endArrow=none`
 instead of the oval. The fillet rule (section 7) moved into render-core
-(`trunk::fillet`) so the merge room and the path builder agree. The trunk overlay
+(`trunk::fillet`; `trunk::corner_radii` since section 430) so the merge room and the path builder agree. The trunk overlay
 (section 58) scales the dash with its weight (`6 4` × 1.6) so the heavier line
 keeps the same rhythm. Nothing in the routes changes: dots over the fixtures 61 →
 0, every count identical.
@@ -2924,7 +2924,7 @@ stretch before the first join ends on a whole dash, and the thin piece left unde
 arrowhead ends on a dash at the tip. A stroke that must both start and end on a dash
 has its pattern stretched to a whole number of periods plus one dash (a small change
 on a long stroke; a short curve becomes one solid stroke). Corners keep the radius
-the whole line gives them (`path::fillet_radii`), so a cut beside a corner does not
+the whole line gives them (`path::fillet_radii`; `trunk::corner_radii` since section 430), so a cut beside a corner does not
 tighten its curve. The SVG writes `stroke-dashoffset` for the anchoring
 (`fit_dash`, with `path::path_length` measuring the curves and jumps); draw.io
 cannot offset a dash, so each piece's pattern starts at its beginning, which is the
@@ -3048,8 +3048,15 @@ lapping the page's right edge; its border hug, close pair and both zigzags gone,
 bends fewer; it flips at every weight on this basis). Totals: crossings 193 → 194,
 bends 967 → 956, foreign 8 → 6, hugs 14 → 11, zigzags 38 → 34. Cost: both variants are
 finished, about 9 % more time over the fixtures (18.4 → 20.1 s). Test:
-`test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube is the fixture
-whose choice depends on the basis alone).
+`test_the_titles_bet_judges_the_finished_drawings` (rdg-cli; youtube was the fixture
+whose choice depended on the basis alone, uncompacted 3876 tight against 3947 wide,
+finished 3803 against 3780).
+Section 411 took out the bad arrow end that had made
+youtube's wide drawing cheap, and its finished drawings now tie (3799 tight against
+3800 wide), so the test moved to custom_style. Section 421 measures that example's group
+title in its own font, and in `light` tight now wins at every stage (finished 677 against
+700), so the test renders it in `mono-light`: uncompacted 860 tight against 915 wide,
+compacted 761 against 851, finished 716 against 698.
 
 ## 66. A bus's label is drawn on its shared stretch; draw.io dashes in px (2026-12-07)
 
@@ -5480,6 +5487,10 @@ request", "Async / event", then "Dotted line", with a dotted sample in draw.io; 
 arrow given `line_style: dashed` and a plain one given `line_style: solid` add nothing;
 on HEAD there is no "Dotted line").
 
+Kept on review (2026-12-25): a pixel audit flagged these entries as naming a look, not a
+meaning, and proposed dropping them. The user chose to keep the legend as it is: the entry
+is what stops a dotted arrow passing for "Async / event". Do not remove them as noise.
+
 ## 123. Separate parts keep the order they were written in (2026-12-24)
 
 A diagram of several parts with no arrow between them (two class hierarchies, a flow
@@ -5677,6 +5688,10 @@ polygon, no box between them; on HEAD both are plain rects) and
 (rdg-render-drawio: the Backend swatch is a glyph cell and Other a `rhombus`; on HEAD
 neither).
 
+Kept on review (2026-12-25): the same audit flagged rule 3's entries (a category drawn only
+as logos, listed with its glyph in one ink) as explaining tiles that are not in the
+picture. The user chose to keep them (see the note in section 122).
+
 ## 127. Text on an author's fill reads on that fill (2026-12-24)
 
 A group's `fill:` is drawn as the author wrote it, opaque and in any theme, but the text
@@ -5833,6 +5848,9 @@ the flowchart lists no arrow but "Async / event") and
 `stream` arrow draw different strokes and list "Data read/write" and "Stream", in
 `light` and `mono-light`; on HEAD both draw `stroke="#7c3aed" stroke-width="1.8"`).
 
+Kept on review (2026-12-25): see the note in section 122; the user chose to keep every
+line in the key.
+
 ## 130. Every crossing hops (2026-12-24)
 
 Where one arrow crosses another, the horizontal line hops over the vertical one in a
@@ -5882,6 +5900,10 @@ on HEAD it draws no hop under a 14 px fillet) and
 `path::tests::a_crossing_too_near_a_bend_takes_a_smaller_hop` (rdg-render-svg: crossed
 4 px before the bend, the corner is square and the hop's radius 3, and a crossing line
 that turns 4 px above leaves the same room; on HEAD no hop).
+
+Changed by section 430: a hop is always 5 px, and a crossing less than 10 px from a bend is
+drawn plain where this section gave it a smaller hop on a square corner (2 crossings in
+`light`, 5 in `mono-light`). The second test went with that rule; the first still holds.
 
 ## 131. An arrow keeps off a tile's badge (2026-12-24)
 
@@ -6280,12 +6302,18 @@ keep the theme's 644 × 360 size (1.8 : 1). Every existing harness drawing is
 byte-identical. Test: `spans_of_hours_take_d3s_hour_and_minute_steps`,
 `spans_of_days_take_days_and_monday_weeks`, `spans_of_months_and_years`,
 `ticks_are_never_finer_than_the_data`, `labels_name_the_coarser_unit_where_it_changes`,
-`a_start_just_past_a_tick_moves_onto_it` (time), `colliding_labels_share_the_move_and_keep_their_order` (labels),
+`a_start_just_past_a_tick_moves_onto_it` (time; now
+`a_start_is_just_past_a_tick_up_to_half_a_step`, section 445), `colliding_labels_share_the_move_and_keep_their_order` (labels),
 `a_null_breaks_the_line`, `a_line_need_not_hold_zero_but_an_area_must`,
 `stacked_bands_are_contiguous_and_percent_fills_the_plot`,
 `end_labels_keep_their_order_apart_and_lead_back_when_moved`,
-`a_time_axis_starts_on_the_tick_just_before_its_data` (line),
+`a_time_axis_starts_on_the_tick_just_before_its_data` (line; now
+`a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_month`, section 445),
 `test_line_and_area_charts_render_to_svg_and_drawio` (cli).
+
+Since section 445 the axis no longer moves back to the tick before its data: the plot
+runs from the first point to the last, and the left edge names the first point's period
+with no tick mark.
 
 Sources: d3-time and d3-scale `scaleTime` (the tick interval ladder and multi-scale
 format); d3-scale `scalePoint`; Barlow, Bartholomew, Bremner and Brunk, *Statistical
@@ -6377,7 +6405,9 @@ date (`Apr 24`, or `03:30` on an hour axis) right of it; its name is in the colu
 every task's. A dependency is an orthogonal elbow in the muted arrow colour, 1 px, with
 a 5 px head, tried in this order and taking the first route that touches no other
 bar, diamond or milestone date: onto a milestone that falls within the predecessor's
-span, straight down to its top corner; to a successor that starts later, right along
+span, straight down to its top corner (since section 440 only where that drop leaves the
+flat of the bar's edge and is 13 px or longer; else down and right into the diamond's left
+corner); to a successor that starts later, right along
 the predecessor's row and down onto the successor 8 px in from its start (`arrow_stub`);
 to one that starts at the end, down from 8 px inside the predecessor's end and right
 into the successor's start; otherwise down into the gap under the predecessor's row,
@@ -6449,7 +6479,8 @@ every placed label it would cover (its own box and the label spacing), so no two
 on a level overlap and no stem, rising to its own level, crosses a lower label; it goes
 to the side where that level is lower, alternating on a tie, and above wherever a stem
 below would cross a period's bar or label. A tick label a stem below would meet
-steps aside instead (section 229). Down (`direction: vertical`), the axis runs
+steps aside instead (section 229; since section 450 the label stays on its tick and the
+event's flag goes above the axis). Down (`direction: vertical`), the axis runs
 down the left with its tick labels left of it, periods on lanes right of it, and every
 label stands in one column right of the lanes, as near its date as the others allow:
 isotonic regression on the targets less the heights above them (`labels::spread` with
@@ -6698,7 +6729,8 @@ The legend sits over the matrix, under the header: its title (`legend_title`), a
 (the most that d3's `ticks` gives without exceeding five). The first tick label starts
 at the title's edge. The bar is cut into one piece per ramp interval, each a two-stop
 gradient, so draw.io draws it with its own `gradientColor`/`gradientDirection=east`
-cells; the SVG uses one `linearGradient` per piece. In draw.io every cell is a rect
+cells; the SVG uses one `linearGradient` per piece (since section 439 the SVG draws one bar
+with a stop per ramp colour, and each draw.io cell reaches 1 px under the next). In draw.io every cell is a rect
 vertex, the empty ones too (no fill, dashed outline).
 
 Mono themes hatch the upper arm of a diverging scale, so the sign does not rest on
@@ -6721,7 +6753,8 @@ for "eu-central-1", its −31 % to +41 % on a symmetric −50 to 50 domain (tick
 `a_matrix_of_the_wrong_shape_names_the_row`,
 `cells_are_square_and_parted_by_the_surface_gap`,
 `column_labels_sit_on_top_and_row_labels_right_aligned_at_the_left`,
-`the_legend_is_one_gradient_piece_per_ramp_interval`,
+`the_legend_is_one_gradient_piece_per_ramp_interval` (now
+`the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour`, section 439),
 `values_are_left_off_cells_too_small_to_hold_them`,
 `column_labels_too_wide_for_the_plot_warn`, `a_dark_theme_starts_the_ramp_from_the_canvas`
 (rdg-chart), `test_heatmap_renders_to_svg_and_drawio`,
@@ -7027,27 +7060,22 @@ turns along the new lane; a merge runs along its lane and turns across at the me
 commit. Each turn is a rounded elbow (`corner`, clamped to half of either leg),
 drawn as a `Link` (draw.io's curved edge through waypoints) in the colour of the
 branch that moves: the new branch at a branch-off, the merged branch at a merge.
-Longer connectors are drawn first, so where two branches leave one commit the
-nearer one's corner stays on top. A merge commit is a ring in its branch's colour;
+Connectors that would share a run stand side by side (section 454); longer ones are
+drawn first, which matters only where lines cross. A merge commit is a ring in its branch's colour;
 `highlight` is a square, `reverse` a dot crossed in the surface colour; a
 cherry-pick is a thin dashed grey line from the copied commit. In a hatching theme
 the greys repeat past slot 4, so those branches' lines are dashed (`hatch_dash`).
 
 **Labels.** A label is the branch's name in a pill tinted from its colour (at the
-branch's first commit), tag pills, then the message. Across, it stands above its
-dot like a flag, left edge at the dot, in the band over its lane; each band is as
+branch's first commit) and tag pills on one row, with the message under them. Across,
+it stands above its dot like a flag, left edge at the dot's right edge, in the band
+over its lane (section 447); each band is as
 tall as its tallest label and the lanes move apart for it. The commits are then
 placed left to right, each at the least x it may take: `commit_gap` past the last,
 and a commit where a line turns across lanes `corner + label_gap` past every label in
 the bands it crosses. A label keeps `label_spacing` from the previous label or line
 in its band and from every other dot of its lane, so it never reads as that dot's
-flag, and no dot of its lane sits under it. Where its band is free to the left, a
-label hangs back over its own dot (at most until it ends at the dot) instead of
-pushing what follows: a merge then waits only for the label's part right of its dot,
-not the whole label. A slide shorter than `label_spacing` stays a flag, since it
-would only read as a misplaced one. A second pass, back to front, returns each
-hanging label toward its flag place as far as the labels, dots and lines after it
-allow, so only labels that buy room hang back. No label meets another label, a dot
+flag, and no dot of its lane sits under it. No label meets another label, a dot
 or a line, and each commit takes only the room its label needs (section 221). The
 message wraps at `wrap` characters; the id shows only when there
 is no message, since seven characters per commit widened the release example by a
@@ -7060,7 +7088,7 @@ highlight square a rounded rect) and every connector an edge whose `source` and
 and pill vertices.
 
 Measured on the examples: the release flow (15 entries, 5 branches, 5 lanes, 3 tags)
-is 1365 × 364 px (1511 before section 221); no lane is reused because every branch starts before the first
+is 1327 × 445 px (1511 wide before section 221); no lane is reused because every branch starts before the first
 merge. The vertical hotfix example (8 entries, 3 branches, a cherry-pick, a
 highlight and a reverse commit) is 3 lanes wide with every label on its row.
 Sources: Mermaid gitGraph syntax (`commit id/type/tag`, `branch`, `checkout`,
@@ -7071,7 +7099,8 @@ inks. Test: `errors_name_the_entry`,
 `lanes_go_main_first_then_by_start_and_free_once_merged`,
 `connectors_join_dots_in_the_colour_of_the_branch_that_moves`,
 `labels_meet_no_label_dot_or_connector`,
-`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait`,
+`every_commit_label_starts_at_one_offset_from_its_dot`,
+`pills_stand_over_the_message_so_the_flags_stay_narrow`,
 `vertical_runs_time_down_and_lanes_across` (rdg-chart), `git_commits_parse_as_maps_or_plain_messages` (rdg-schema),
 `test_gitgraph_chart_renders_and_rejects_a_merge_of_an_unknown_branch` (cli).
 
@@ -7287,7 +7316,8 @@ The grid is concentric polygons, not circles, at the nice ticks of one scale fro
 `radar.ring_spacing` of radius), so a value between spokes lies on a straight ring
 line as the series' own edges do. Every ring's value is written once, on its ring,
 in the gap between two neighbouring spokes that the outlines, dots and names leave
-clear (sections 224 and 225), each on a small chip of the surface colour drawn over
+clear (sections 224 and 225), each on a small chip of the surface colour (since section
+449: the colour seen behind it, and one chip size per chart) drawn over
 the series so the fills never hide a number. A spoke
 may carry its own scale (`{name: Cost, max: 9000}`): then the rings mark shares of
 each rim, no ring carries a value, every spoke names its rim value in a muted line
@@ -7441,31 +7471,30 @@ waited for "Usage-based invoices" (259 px) and "Fix token refresh race" (254 px)
 the billing merge waited for "Invoice PDF export"; and everything after a merge moved
 along with it, because commits keep their written order.
 
-Now a label may hang back over its own dot when its band is free to the left: from
-the flag place (starting at the dot) to, at most, ending at the dot. In the first
-pass, left to right, a label hangs back as far as its band allows, because a label
-further left never blocks anything that comes after it. A slide shorter than
-`label_spacing` stays a flag: a label a few pixels off its flag place reads as
-misplaced. In the second pass, back to front, each hanging label returns toward its
-flag place as far as the labels, dots and lines after it allow, so only labels that
-buy room hang back. A label keeps `label_spacing` from every other dot of its lane,
-in both directions, and no dot sits under or against an earlier label of its lane.
-A label beside a ring or a dot that is not its own would read as that dot's flag:
-the first try kept only `label_gap` there, and "Update changelog" started 6 px from
-develop's merge ring, so the rule was widened. A commit whose own line turns across
-its band keeps its flag, since the line leaves no room back. The vertical orientation
-is unchanged.
+This section first answered that by letting a label hang back over its own dot, as far
+as ending at it, which took the example from 1511 to 1365 px wide. That rule is gone
+(2026-12-26, section 447): a label lying left of its dot no longer said which dot it
+belongs to.
 
-On the release flow two labels hang back: "Fix token refresh race", whose pill now
-stands over its dot, and "Invoice PDF export", which ends just past its dot. The
-merges after them follow within a commit gap or two. The example goes from 1511 to
-1365 px wide (-10 %), still 364 px tall, with no label meeting another label, a dot
-or a line. The long runs that remain are forced. Develop's "Upgrade Postgres driver"
-starts the billing branch, and that line crosses the feature/sso band after "Map IdP
-groups to roles". The merges into main cross every band, because lanes go in start
-order. Labels centred over their dots were tried in a simulation and measured
-1452 px: each merge still waits for half of every label. Test:
-`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait` (rdg-chart);
+Now every label across starts at its dot's right edge (dot centre + `dot`), and the
+label itself takes less of the lane. Its pills (branch name, tags) stand on one row and
+the message goes under them, wrapped at `wrap`, so a label is as wide as its pills or
+its message, whichever is wider, where before it was both end to end. A merge still
+waits for the whole label of the commit before it on each band it crosses; that label
+is now the narrower one. Each commit takes the least step its labels need. A label
+keeps `label_spacing` from every other label and from every other dot of its lane, so
+it never reads as that dot's flag, and no dot sits under or against an earlier label of
+its lane. The vertical orientation is unchanged.
+
+On the release flow all 12 labels start 6 px from their dots, and the example is
+1327 x 445 px in light (1365 x 364 with hanging labels, 1511 wide before this
+section), with no label meeting another label, a dot or a line. The long runs that
+remain are forced. Develop's "Upgrade Postgres driver" starts the billing branch, and
+that line crosses the feature/sso band after "Map IdP groups to roles". The merges
+into main cross every band, because lanes go in start order. Labels centred over their
+dots were tried in a simulation and measured 1452 px: each merge still waits for half
+of every label. Tests: `every_commit_label_starts_at_one_offset_from_its_dot`,
+`pills_stand_over_the_message_so_the_flags_stay_narrow` (rdg-chart);
 `labels_meet_no_label_dot_or_connector` still holds on both orientations.
 
 ## 222. A wide tree stacks its leaf runs until it fits (2026-12-24)
@@ -7571,7 +7600,7 @@ A chip must keep a dot's reach (`line.marker_radius` plus half the surface ring)
 touch it, whatever the data. Near the centre the wedge narrows, and a chip that does
 not fit is left out rather than pushed onto a spoke: the rings are evenly spaced, so
 the next value out still reads the scale. The chips keep the axis ink on a chip of the
-surface colour, drawn over the series, so the numbers read where the translucent
+surface colour (since section 449 the colour seen behind it, fills included), drawn over the series, so the numbers read where the translucent
 fills cover them, in the dark theme as in the light; an outline crossing the wedge
 passes under a chip for a few pixels, as it passed under the old chips at the spoke.
 
@@ -7876,7 +7905,9 @@ those stems' flags go above, and the flags are placed again. The knock-out is go
 "2026" moves 11.4 px left, its box ending 3 px short of the stem and 2 px past its
 tick, so it still reads as that tick's; nothing else in the picture moves.
 Sending the flag above instead (the first cut) re-stacked the chart, from 722 to
-778 px with the below side four levels deep, and was dropped. Test:
+778 px with the below side four levels deep, and was dropped. (Section 450 takes that
+cut after all, with a second placement that keeps the height: the label never leaves its
+tick.) Test:
 `a_dense_vertical_timeline_keeps_each_name_near_its_dot_on_a_page_and_a_half` (every
 name within three lines of its dot, the page under 1.5 plot heights plus 200 px, a tick
 either side of the break and none inside; the old layout fails at 100 px) and
@@ -9057,3 +9088,2610 @@ Tests: `a_marks_name_knows_where_its_value_starts`,
 `a_line_chart_carries_its_values_by_x_for_the_guide`,
 `the_readouts_layer_takes_no_pointer` (rdg-render-svg). Examples: `interactive_bar_revenue`,
 `interactive_line_latency`, `interactive_area_signups`.
+
+## 400. A sequence's header rule clears its legend (2026-12-25)
+
+A sequence diagram puts its legend beside the title when one row of it fits there. The
+layout kept room above the participants for the title and the description only, because it
+knows no legend. The legend is two lines tall: its heading, then the row of swatches. Under
+a title with no description it was taller than the room, and the swatches touched the thin
+rule under the header.
+
+The rule now: the header is tall enough for everything in it. When the legend beside the
+title ends less than `px(1.5)` above the rule, the whole scene moves down. It moves to where
+a description would have put it, so the header has one height whether it holds a
+description or a legend. If the legend needs more than that, it moves further. The legend
+itself keeps its place and its size.
+
+The move happens in `place_frame`, where the graph kinds get their header too: it is the
+first step that knows both the theme's legend and the finished layout. It shifts the heads
+and every other part of the sequence by the same whole number of pixels, before either
+writer runs, so the SVG and the draw.io file agree.
+
+Measured in the bundled sequences, in all five themes:
+
+- lowest edge of a swatch: 52.2 (light theme), before and after;
+- the rule: 52 before, 75 after. The clear gap goes from none to 22.8 px;
+- a sequence with a description had its rule at 75 already, and does not move.
+
+Limits: a legend too wide for the header still goes under the lifelines, and then nothing
+moves. A sequence with no title but with a legend is covered too: its legend used to be
+drawn over the participants' row, and now has a header of its own, with a rule.
+
+Tests: `a_sequences_header_rule_clears_the_legend_beside_its_title`,
+`a_sequence_with_a_description_stays_where_it_was_laid_out` (rdg-render-core).
+Example: `checkout_sequence`.
+
+## 401. In mono, a sankey's labels stand clear of the hatched ribbons (2026-12-25)
+
+In `mono-light` and `mono-dark` a sankey's ribbons carry their source's hatch, and every
+label over a hatched ribbon stood on an opaque chip (section 228). The chip was the line
+of text plus 4 px on every side, 22.85 px tall. On a real chart that made a row of grey
+boxes over the places where ribbons leave and arrive. In `sankey_signup_funnel` the chip
+under "Paid" was 107 px wide over a ribbon 7.7 px thick, so that much of the ribbon was
+gone.
+
+Now a label first looks for a place with no hatch:
+
+- *An end column* (the first or the last) with a hatched ribbon has all its labels on the
+  outer side of its bars, over the bare canvas. The chart grows by their width.
+- *A middle column* with a label on a hatch moves its labels inside plain ribbons of their
+  own nodes, on either side. A ribbon must hold the whole line of text with no other
+  ribbon crossing it, and the move may not widen a gap between columns. Of several, the
+  one nearest the node's middle wins.
+- *A label with no such place* keeps a chip, now one line of text tall (14.85 px) and as
+  far past the text's ends as the line reaches past the letters (1.9 px), so the hatch
+  runs up to the words.
+
+The ribbon area hidden by chips, in square px, before and after (the same in both mono
+themes): cloud costs 20,283 and 0; signup funnel 10,034 and 2,409; campus water 22,493
+and 0. The one chip left is under "Started trial", whose ribbons are hatched on both
+sides. Text keeps at least 4.5:1 on what is behind it.
+
+The cost is width: cloud costs go from 688 to 840 px, the signup funnel from 695 to 866,
+campus water from 688 to 964. The columns stay as far apart as before (the funnel's come
+about 2 px closer). A kept chip can still cross a ribbon's edge when its node's middle
+falls between two ribbons. Light, dark and classic have no hatch, so they draw as before,
+byte for byte. Both writers draw the same scene, so draw.io shows the same places.
+
+Tests: `in_mono_a_sankeys_labels_leave_its_hatched_bands_in_sight`,
+`a_label_over_a_hatched_band_stands_on_a_chip_of_what_it_mostly_covers` (rdg-chart).
+Example: `sankey_cloud_cost_allocation`.
+
+## 402. A cylinder's lid is a whole ellipse with no line across it (2026-12-25)
+
+A database drawn as a cylinder had a straight stroke across the middle of its lid, so the
+lid looked like a coin with a line through it. The lower half of the lid was also darker
+than the upper half. Both showed in the light and dark themes.
+
+The body was a closed path whose top edge ran straight from side to side, at the height of
+the lid's centre. Closing the path stroked that edge. The lid was a second shape drawn over
+it with the same see-through fill, so the stroke showed through, and the half of the lid
+that lay over the body took the tint twice.
+
+The rule now: a cylinder strokes only what a real one shows, which is its two sides, its
+bottom curve and the whole lid. The body's path closes along the back edge of the lid, so
+one fill covers the lid and the body in one even tint. The front edge of the lid is a
+second path with a stroke and no fill. draw.io's own cylinder shape is built the same way,
+so the two outputs now match.
+
+| One cylinder | before | after |
+|---|---|---|
+| straight strokes across the lid | 1 | 0 |
+| filled shapes | 2 | 1 |
+| tints inside the lid (light, dark) | 2 | 1 |
+
+The classic theme had the same stroke, hidden by its solid lid. The mono themes draw a plain
+database as a bare logo; with `shape: cylinder` they draw a solid one, which hid the stroke
+too. All five themes now follow the rule, so a custom theme with a see-through fill is safe.
+
+Limits: the lid has the same tint as the body, so only its outline sets it apart. The
+node's size, its outline for arrow ends and the depth of the lid (`node.cylinder_cap`) are
+unchanged: every arrow ends where it did. The draw.io file is unchanged.
+
+Tests: `a_cylinders_lid_is_a_whole_ellipse_with_no_line_across_it` (rdg-render-svg).
+Example: `hld`.
+
+## 403. "Today" stands on its line (2026-12-25)
+
+A Gantt chart with `today:` draws a dashed line through the rows and the bold word "Today".
+The word stood above both rows of dates and the line began under them. In
+`gantt_product_launch` 51.7 units lay between the two, with the month and the day names in
+the gap, so the word read as a stray heading.
+
+The word and its line are now one mark. The word has a row of its own, directly over the
+rows of bars, and the dates stand one row higher. The word is centred on the line, and the
+line runs unbroken from the bottom of the rows to 4 units under the word's baseline.
+
+The word's row used to be the top row of the header, so the header keeps the same number
+of rows. Because the dates are all above the word, the line can never strike one. The rule
+is the same for the first day, the last day, the first of a month and a day with a date
+label. No label has to move aside.
+
+The gridlines reach up through the word's row to their dates. A gridline that would run
+through the word, or within 3 units of it, stops under it.
+
+Measured on `gantt_product_launch`: the gap goes from 51.7 to 4. The drawing is 3 units
+taller (590 to 593), because the month divider is now the topmost mark.
+
+Limits: on the last day the word is still centred, so half of it stands right of the plot.
+It stays inside the canvas, since the canvas is sized to its contents. A chart without
+`today`, or with a `today` outside its plan, keeps its header as it was.
+
+Tests: `today_stands_on_its_line_clear_of_every_date_on_any_day` (rdg-chart).
+Example: `gantt_product_launch`.
+
+## 404. Text in the code font is measured in the code font (2026-12-25)
+
+**What the reader saw.** In `classic`, a class box was narrower than its methods.
+`+ quote(h: Hotel, p: StayPeriod, rt: RoomType): Money` in `booking_domain_model` ended
+11.1 px past the right border. Of the 599 rows in the six bundled class diagrams and four
+ERDs, 17 passed the border, all of them in class boxes.
+
+**Why.** Every width was characters x size x the theme's `font.char_width_ratio`. Classic
+sets 0.55 for its proportional family. Member rows and table columns are drawn in the
+code font, which is monospace and takes 0.6 em a character in every theme.
+
+**The rule.** Text drawn in the code font is measured at 0.6 em a character
+(`DesignTokens::code_char_width`). Text drawn in the theme's family keeps the theme's
+ratio. The code font draws two things, and both follow the rule:
+
+- the rows of a class, table or other field card (`estimate_from_lines`);
+- a `` `code` `` span in a node's label (`line_width`), for the card's width, for a caption
+  under a logo or tile, and for the place of an icon beside the first line.
+
+The header of a field card is in the theme's family and is measured as before. Both
+writers draw the box the layout sized, so draw.io has the same boxes as the SVG.
+
+**Measured** at 6.02 px a character (Menlo at 10 px), in `classic`: rows past the border
+17 before, 0 after; the least room right of a row -11.1 px before, 11.2 px after, the same
+as in `light`. The `PricingService` box went from 320 to 350 px. Wider boxes move their
+neighbours, so nine of these ten classic drawings were laid out again (all but
+`learning_platform_schema`, whose rows are short). In the four
+monospace themes, whose ratio is already 0.6, the ten come out byte for byte the same.
+
+**Limits.** A field card is still at most 360 px wide (45 units), in every theme. A row of
+more than 57 characters passes its border there. No bundled example has one. Classic's
+flat width per character for its own proportional family is unchanged.
+
+Tests: `a_class_or_table_row_ends_inside_its_box_in_every_theme`,
+`code_in_a_label_is_measured_in_the_code_font` (rdg-render-core). Example:
+`booking_domain_model`.
+
+## 405. In every theme a label's plate is the canvas colour (2026-12-25)
+
+An arrow label has a small plate behind it, so a line does not run through the letters. In
+`classic` the plate was `#ffffff` on a `#f8fafc` canvas, so every label showed as a white box.
+The other four themes already used the canvas colour (rule A6). Now `classic` does too:
+`edge_label.background` is `#f8fafc`. On the open canvas the plate reads as a gap in the line.
+This covers arrow labels, sequence messages and guards, in SVG and in draw.io. The label text
+`#475569` goes from 7.58:1 to 7.24:1 on its plate.
+
+Limits: inside a tinted group the plate keeps the canvas colour, so a faint edge stays
+(`#f8fafc` on `#f4f6f9`; it was `#ffffff`). A theme that extends `classic` with its own canvas
+colour must set `edge_label.background` as well.
+
+Tests: `a_label_on_the_open_canvas_sits_on_a_plate_of_the_canvas_colour` (rdg-render-core).
+Example: `kubernetes_cluster` with `--theme classic`.
+
+## 407. No lifeline runs through a divider's label (2026-12-25)
+
+A sequence diagram's divider is a line across the lifelines, with its words in a pill at the
+middle. The pill was drawn before the lifelines. When a participant stood near the middle, its
+dashed lifeline ran over the pill and through the letters: the "e" of "postmortem", the "r" of
+"later". The draw.io file stacked its cells the same way.
+
+Now the pill and its words are drawn after the lifelines and the activation bars, in SVG and in
+draw.io. The pill is filled with the canvas colour, so it hides what is behind it. The
+divider's own line stays under the lifelines: it is background, and a lifeline should read as
+one line across it. In an interactive SVG the pill is in the same layer as the fragment guards
+(`rdg-frames rdg-guards`), so it still fades with the frames and does nothing on a click.
+
+**Measured** in the bundled sequences: pills with a lifeline over them, 10 of 30 before (two
+examples in five themes), 0 after. No position or size changes, only the drawing order. A
+sequence with no labelled divider comes out byte for byte the same.
+
+Tests: `no_lifeline_is_drawn_over_a_dividers_label` (rdg-render-svg, rdg-render-drawio).
+Example: `incident_response_sequence`.
+
+## 408. The participants of a sequence stand in one row of equal boxes (2026-12-25)
+
+Each participant's box was as tall as its own content: 40 px for a name alone, 50 with a
+logo, 70 with a logo and a technology line. All hung from one top line, so the row's
+bottom edge was ragged, the names sat at different heights, and the lifelines started at
+different places. The foot row of a long diagram repeated the same unevenness.
+
+The rule now: every participant's box has the height of the tallest participant. The
+content stays centred in its box. All heads stand on one line, and every lifeline in the
+head row starts from that line. The feet have the same height and hang from the line
+where the lifelines end.
+
+- **An actor** drawn as a stick figure keeps its own size. In the head row it stands on
+  the common line, so its lifeline starts right under its name. In the foot row it hangs
+  from the line above it, like the boxes.
+- **A participant created by a message** still sits lower, at that message, and the arrow
+  still meets the middle of its side. Its box has the row's height too. What follows
+  moves down by the height the box gained.
+- **A group box** keeps its padding: the row it holds is no taller than before.
+
+In `login_sequence` the boxes were 40, 50 and 70 px and the lifelines started at 161.8,
+171.8, 174.1 (the actor) and 191.8. Now every box is 70 px and they all start at 191.8.
+Widths do not change. Nothing else moves in the seven bundled sequences without a
+`create` message. In `login_sequence` and `blue_green_rollout_sequence` the created box
+grows from 40 to 70 px, so its message moves down 15 px, what follows moves down 30 px,
+and the canvas is 30 px taller.
+
+Limits: the tallest participant sets the row, so one very tall label makes every box
+tall. If a created participant or an actor is the tallest, it sets the row too.
+
+Tests: `participant_boxes_are_of_one_height_and_their_lifelines_start_on_one_line`
+(rdg-layout). Example: `login_sequence`.
+
+## 409. A card's rows and its stereotype stand centred between their rules (2026-12-25)
+
+In a table or a class box the rows rode high. The first row's capitals stood 5.5 px under
+the header's rule and the last row's baseline 13.5 px over the bottom border. In a class box
+the operations started 3 px further under their divider than the attributes under theirs. A
+`«interface»` or `«abstract»` line was jammed against the top border, far from its name.
+
+Now a card's spare height is shared equally: every compartment has the same padding above
+its first row and under its last (`field_compartment_pad`). The card is exactly as high as
+before. A stereotype and its name are one pair. Their baselines are one line apart at the
+mean of the two font sizes (`field_stereotype_baselines`), and the pair is centred in the
+header.
+
+Measured in the light theme, in px (a capital counted as 0.7 em; before, then after):
+
+- table, air over the first row and under the last: 5.5 and 13.5, then 9.5 and 9.5;
+- class, attributes: 5.5 and 8.5, then 9 and 9;
+- class, operations: 8.5 and 13.5, then 9 and 9;
+- header with a stereotype, air over and under the pair: 4.9 and 9.8, then 10.1 and 10.1;
+- stereotype to name, baseline to baseline: 20.3, then 14.9.
+
+The draw.io file's HTML table uses the same numbers. Its stereotype is now set at the detail
+size, and a rule's own width comes off the padding of the row it is drawn on. In a browser
+its baselines stand within about 1 px of the SVG's.
+
+Arrows move with the rows (sections 76 and 107). A tall card's port range used to stop short
+of the last row; it now runs on to it. When a card's side holds several arrows and none
+names a row, they are judged by how far each stands off its row, not by how far their middle
+is from the face's middle. The old measure left three arrows of `Room` off their rows. When
+one straight arrow of a side is under a pixel off its row and cannot move without leaving
+the middle of the box at its other end, it stays, and the side's other arrows still go to
+theirs.
+
+Limits: a class has 14 px of spare height for four paddings and a table 8 px for two, so a
+class's compartment has 0.5 px less at each end. An arrow of a class names no particular
+row, so it may meet the row next to the one it met before.
+
+Tests: `a_cards_rows_and_its_stereotype_stand_centred_between_their_rules` (rdg-render-svg),
+`a_cards_rows_have_the_same_air_above_and_under_them` and
+`a_stereotype_and_its_name_are_centred_as_a_pair` (rdg-layout),
+`test_a_table_side_port_sits_on_a_row` and
+`test_a_relationship_meets_the_rows_its_keys_name` (rdg-cli). Example:
+`booking_domain_model`.
+
+## 410. A gridline breaks for a label (2026-12-25)
+
+A value over a bar, or a point's name beside its dot, is drawn straight on the plot. A
+gridline ran through its letters. A point on a gridline's own value always got it: "Hardware
+resale" in `scatter_bubble_markets` has its baseline at y 380.16, and the line at y 376 struck
+it through from end to end.
+
+Rule: where a gridline would run through a label's letters, a pad in the canvas colour lies
+under the label and the line breaks there. The label does not move and the grid keeps every
+line.
+
+- The pad is painted right after the grid and before everything else, so it can never cover a
+  mark, an axis or another label. A translucent bubble or area tints it as it tints the canvas.
+- The pad is the label's line box plus 2 px at each end. It reaches the label's own mark when
+  at most 8 px of the line would be left between them, so no crumb of line stands there.
+- A gridline that clears the letters by a pixel stays whole. The pad stops short of it.
+- A label that lies on an opaque bar or dot gets no pad: the mark already hides the grid.
+- Over a Gantt chart's section bands and weekends, the pad carries the bands on, so only the
+  line is gone.
+
+It is one rule for all kinds, in `assemble` (`rdg-chart/src/chrome.rs`). It acts in bar,
+histogram, scatter, bubble, waterfall and Gantt charts. Line and area charts name their
+series right of the plot, and a quadrant chart has no gridlines, so theirs do not change.
+
+A pad is a plain rectangle, so the SVG and draw.io draw the same thing. A halo would need an
+outline on the letters, which draw.io text does not have. In an interactive chart the pad is
+part of the grid and has no class of its own. It does not dim, and it is not raised with a lit
+label, where it would cover the marks beside it.
+
+Measured: in the eight charts that change, the SVG grows by 64 to 926 bytes and the draw.io
+file by 218 to 3082.
+
+Limit: a pad is as wide as the label's estimated width. In classic, whose font is
+proportional, the estimate is wide, so a break can run up to about 25 px past the last letter.
+
+Tests: `no_gridline_runs_through_a_label_on_open_plot`,
+`a_label_inside_a_bar_or_off_the_gridlines_gets_no_pad`,
+`a_pad_carries_the_bands_under_it_and_arrows_keep_their_marks` (rdg-chart).
+Example: `scatter_bubble_markets`.
+
+## 411. An arrow meets the picture, never the gap over its name (2026-12-25)
+
+A node drawn as a picture has its name under it. In `youtube_architecture` the "PUT
+segments" arrow ran straight past the side of the `video_blobs` logo and stopped 11 px
+below it, just over the name. Marketplace's `ledger` and observability's "remote write"
+did the same in the mono themes. Many more arrows ended 1 px under a tile's bottom edge.
+
+There were two causes. `ortho::remove_jogs` turns a small jog into one straight line by
+sliding an end along its face, and it allowed any place on 80 % of the node's whole box,
+name included. And the search measures a tile with its badge's overhang (50 px), so its
+lowest side port lies 1 px under the 44 px tile that is drawn.
+
+The rule now: a jog is taken out only when the end still meets the mark. On a logo or a
+marker, and on a tile's top edge, the end may slide across the drawn square
+(`style::drawn_mark`) or as far as the search puts its own ports, and no further. If one
+leg may not move, the other is tried; if neither may, the jog stays. A tile's side end is
+lifted onto the tile on the finished drawing, by the pass that clears badges
+(`spread::slide_off_badges`): 2 px over the bottom edge, or 1 where a neighbour is close.
+That pass runs after every layout has been judged, so it changes no layout.
+
+Ends in the gap or beside the mark, over 100 graph examples: light 19 to 0, mono-light 23
+to 2. Crossings stay at 197 and 196. Bends go from 984 to 985 and from 986 to 989. Close
+parallels stay at 14 and 11. One drawing is laid out afresh in light (youtube) and two in
+mono (youtube, observability); the others move an end and its label by a few pixels.
+Youtube's titles bet flips with it, from wide to tight by one point (3799 against 3800),
+so the guard of section 65 moved to `custom_style` (tight 676 against wide 635).
+
+Limits. Two ends in `ml_training_pipeline`, mono, stay 1 to 2 px under their tiles: each
+is a straight arrow whose other end cannot follow. Bounding a tile's sides in
+`remove_jogs` as well was tried: it re-routed observability in light, from 3 crossings to
+5, to gain 1 px. Ends under a caption on the bottom face are as before (sections 57, 112).
+
+Tests: `a_jog_is_not_removed_onto_the_gap_under_a_logo` and
+`an_arrow_end_just_under_a_tile_slides_up_onto_it` (rdg-render-core). Example:
+`youtube_architecture`.
+
+## 412. The titles bet counts the labels with no seat on their own line (2026-12-25)
+
+Symptom: after section 411 `youtube_architecture` came out in its tight-titles layout,
+and it read worse than the wide one it replaced. "PUT segments" stood on a leader
+between two parallel lines, and "PUT thumbnail" and "consume" beside their lines.
+
+Cause: the bet between tight and wide titles (section 65) judged arrows, page and the
+room under titles, and no label. Tight titles let a group's content climb beside its
+title, so the groups come out smaller (the processing group 228 wide for 292) and the
+straight runs a label can sit on shorter. On youtube the two finished drawings stood a point apart (tight 3799,
+wide 3800): wide better on arrows by 149 (a bend, 277 px of line, two off-centre
+faces), worse by 128 for room under titles and by 21 for the page. The tight drawing
+set seven labels off their lines, the wide one five, and the judge did not see it. The
+one point had been 23 the other way before section 411 took a bad arrow end out of
+the wide drawing.
+
+Rule: the bet's judge places each finished drawing's labels and charges 20 per label
+with no seat on its own line, and 20 more when it stands off on a leader
+(`W_LABEL_OFF_LINE` in `review.rs`; 20 is what an off-centre face costs). The term is
+in this bet alone: it is the one whose two drawings differ by the room inside groups.
+No drawing is named in the code.
+
+Measured on the 28 bundled bets: one turns, `youtube_architecture`, back to wide
+(3959 tight against 3920 wide), and it turns at 10 as at 20. `custom_style` keeps its
+choice and its margin (696 against 655), so section 65's test stands as it is. From 27
+`multiplayer_game_backend` would turn too (tight by 25 at 20); its wide drawing sends
+a line round the whole page and reads worse, so the weight stays under that. Run time
+over all 100 examples is unchanged (27 to 28 s before and after): the labels are
+placed once more per variant.
+
+Limits: the judge's drawings are finished without the lining-up pass (section 69), so
+it counts labels a few px from where the winner's will stand. Labels are not yet in
+the other layout bets (section 108).
+
+Tests: `test_the_titles_bet_counts_labels_with_no_seat_on_their_line` (rdg-cli; fails
+without the term). Example: `youtube_architecture`.
+
+## 413. Text in a proportional font is measured by its letters (2026-12-25)
+
+In the `classic` theme a label's plate was too narrow for its word ("MMR" stuck out of it) or up
+to 12.5 px too wide, a logo touched its title or stood 15 px away from it, and the gaps in a
+legend varied. Every width was the number of characters times one average (0.55 em). That is
+exact in the monospace themes. `classic` asks for Inter or Helvetica, where an "M" is almost four
+times as wide as an "i".
+
+The rule: when a theme's UI font is proportional, a string is as wide as its letters. The widths
+come from one table, `crates/rdg-layout/src/advances.rs`: Helvetica's own, which Arial shares,
+regular and bold, for ASCII and Latin-1. Other alphabets count 0.65 em, and symbols, CJK and
+emoji a full em. Plates, titles, logos, legends, node sizes, sequence diagrams and charts all
+measure through it, and text drawn bold is measured bold. `char_width_ratio` still scales the
+result (0.55 is the table as it is). Code spans keep the code font's width (section 404).
+
+No theme key was added: a family stack that names a monospace font (`mono`, `courier`,
+`consolas`, `menlo` or a name like `Fira Code`) is monospace, and any other is proportional.
+The four monospace themes keep their arithmetic and their output.
+
+Measured at 100 px against `rsvg-convert`, which draws `classic` in Helvetica here:
+
+| text | drawn | before | now |
+|---|---|---|---|
+| MMR | 239 | 165 | 238.8 |
+| win notice | 445 | 550 | 444.6 |
+| GeoDNS (bold) | 406 | 330 | 405.6 |
+| AVAILABILITY ZONE A (bold) | 1075 | 1045 | 1094.5 |
+
+Limits. Kerning is not modelled, so a kerned word is measured up to 2 % wide. The
+number of characters at which text wraps still comes from the average, so a line of wide
+capitals can pass its limit. A `font:` set on one node is measured as the theme's family. Inter
+is not installed here, so its widths were not compared.
+
+Tests: `a_label_in_a_proportional_family_is_as_wide_as_its_letters` (rdg-layout),
+`text_is_measured_by_its_letters_only_in_a_proportional_family` (rdg-render-core).
+Example: `multi_region_aws` in `classic`.
+
+## 414. An arrow meets the tile that is drawn, corners included (2026-12-25)
+
+A tile is a 44 px square with corners of radius 10. The routers see a box 50 px wide,
+which leaves room for the badge. So every arrow on a tile's side stopped 3 px short of
+it, and an arrow near a corner stopped up to 6 px short, beside the curve. Marketplace's
+`orders-service` had four such ends. In `adtech_realtime_bidding` and `custom_style` an
+arrowhead hung over the empty corner of a tile.
+
+There are two rules now. The first is drawing only. An arrow end on a tile's side or top
+runs on, straight, to what is drawn there: the straight edge, the corner's arc, or the
+ring of the badge, whichever the line meets first. This extends section 133's run-on to a
+logo, in the same function (`routing::run_on_to_logo`), so the SVG and draw.io files
+agree. The layout, its labels and its bets still see the box.
+
+An end with a head of any kind stops at the arc only where the arc faces the arrow, within
+45 degrees. Nearer the tile's edge line than that (2.9 px for a radius of 10) the arc is
+almost upright. A head taken there lay along the tile's side, half behind it. Such an end
+stops level with the face instead, beside the corner. A bare end has nothing to hide, so it
+always runs on to the arc. The badge's ring needs no such rule: it only ever stops a
+line before the tile's own face.
+
+The second moves ends a little. Section 57's slide takes an end to a pitch in from the
+corner, but only if the whole move is clear. One line nearby was enough to leave the end
+at the corner. On the chosen drawing, after every bet, the slide now runs once more and
+goes as far as it can, a pixel at a time (`spread::slide_corner_ends`, `near`). It keeps
+the same guards: no new crossing, no box touched, a lane from its neighbours.
+
+Measured over the 100 bundled examples (a tip more than half a stroke off the outline):
+
+- in a corner's zone: light 89 of 118 to 11 of 116, mono-light 90 of 114 to
+  16 of 114. All 11, and 14 of the 16, are heads held level with the face, 2.8 to 4.1 px
+  from the curve;
+- on the straight part of a side: light 321 to 0, mono-light 290 to 0;
+- less than 4 px from a tile's edge line: light 41 to 33, mono-light 46 to 35.
+
+Crossings (197 and 196), bends (984 and 988) and close parallels (14 and 11) are the
+same. Arrow length grows by 48 and 41 px in all. No drawing is laid out afresh.
+
+Limits. The heads held level with the face still hang beside the corner, as before, but 3 px
+nearer on a side. Freeing them needs another port or a bend. Two ends in
+`ml_training_pipeline`, mono-light, still stop 7 px off. They run 1 px under their tiles, so
+a straight line misses the tile (section 411). About 115 ends still stand in a corner's zone
+in each theme: most now touch the curve, but they are not a radius in from the corner.
+
+Tests: `an_arrow_meets_the_rounded_corner_of_a_tile` (rdg-render-svg) and
+`an_arrow_end_at_a_crowded_corner_slides_in_as_far_as_it_can` (rdg-render-core).
+Example: `marketplace_platform`.
+
+## 415. A label never cuts a line it does not name (2026-12-25)
+
+In `hospital_schema`, "covers" names the short arrow from insurers to patients. Its plate
+stood on the departments to wards line and hid 42 px of it, so the text read as that line's
+name. In `multiplayer_game_backend`, the plate of "reserve" hid half the width of the purple
+line above it.
+
+Both arrows are short (53 and 50 px) and another line crosses them near the middle. The
+placer keeps a label a bend's room (10 px) from each end of a leg, on top of the room for the
+arrowhead. On a short arrow that left about 12 px of the line to try, and every spot there
+lay on the crossing line. The placer saw the overlap and charged for it, but it had no clean
+spot to choose. Both labels were on leaders, and the floating check skips those, so it
+printed 0.
+
+The rule now:
+
+- A drawn label's plate keeps 3 px or more from the centre of every line it does not name.
+- When the best spot breaks that, the placer looks again. This time the arrow's own two ends
+  do not count as bends: the label may stand up to 14 px from either end.
+- A bus's shared stretch counts as clean only when the plate cuts no other line there. If it
+  has no clean spot, the label goes anywhere on the line that carries it, as it already did
+  for a group border.
+- An arrow folded into the label (same text, said once) is not another arrow.
+
+Measured over the bundled drawings (716 labels a theme), plates that cut another line: light
+and dark 2 to 0, both mono themes 3 to 0, classic 2 to 0. No label beside its line was nearer
+another line, before or after. Labels on leaders: 25 before and after in light and dark, 23 to
+22 in the mono themes, 16 to 15 in classic, where `youtube_architecture`'s "HTTPS video
+playback" now sits on its own arrow. "covers" is 4.6 px from the edge of the stroke it used to
+cover, and "reserve" 5.3 px.
+
+Limits: when no spot on the whole arrow is clear, the label stays where it was. The room the
+layout holds for labels is unchanged, so no box moves for this rule. A bus label that leaves
+the shared stretch stands on one member's line (`edge_cdn_delivery`, mono themes).
+
+Tests: `a_short_arrows_label_never_cuts_the_line_that_crosses_it`,
+`a_bus_label_leaves_a_shared_stretch_that_another_line_cuts` (rdg-render-core).
+Example: `hospital_schema`.
+
+## 416. A node keeps the group gap from a group nested beside it (2026-12-25)
+
+In `multi_region_aws` the second line of Route 53's name, "latency routing", stood on the
+dashed top border of `us-east-1`. The baseline was at 439.4 and the border at 443, so the
+tails of the letters touched it. In classic the bottom edge of the Route 53 card lay exactly
+on that border.
+
+The layout had left room there. The compaction pass, which closes empty space after the
+arrows are routed, took it away. That pass keeps a group gap between a border and a node
+outside the group, but it counted any two things in nested groups as related, with no gap to
+keep. Route 53 is in `aws` and `us-east-1` is nested in `aws`, so the border was free to rise
+until it met the node.
+
+The rule now: a border is related to a node only when its group holds the node, directly or
+through a group nested in it. Every other border keeps the group gap (`group_gap_x` or
+`group_gap_y`, 64 px by default) from the node's whole box: the card, or the picture with all
+its caption lines. Two borders of nested groups are still related both ways.
+
+Measured over the 100 bundled examples in each theme:
+
+- Route 53 to `us-east-1`: 0 px before, 65 px after, in all five themes.
+- Nodes nearer than the group gap to a group they are not in: light and dark 21 to 18,
+  both mono themes 20 to 17, classic 19 to 17.
+- Crossings, bends and foreign crossings: the same totals in every theme. Arrow length grows
+  by less than 0.1 %.
+- `multi_region_aws` is 64 px taller. `data_mesh_domains` is 12 px taller in all but classic,
+  where "data catalog" now stands 64 px over "Lakehouse" instead of 52. Nothing else moves.
+
+Limits: the pass keeps a gap, it does not open one the layout never gave. The nodes still
+under 64 px are sequence diagram participants beside a lane box (24 px or more, another
+layout), "feature_flags" in `observability_platform` (48 px to the side, light and dark), and
+"policy engine" in `data_mesh_domains`, which stands diagonally off the box (35 px across and
+52 px down).
+
+Tests: `a_node_keeps_the_group_gap_from_a_group_nested_beside_it` (rdg-render-core).
+Example: `multi_region_aws`.
+
+## 417. What is drawn on an author's fill takes its colours for that fill (2026-12-25)
+
+A `fill:` of the author's own is drawn as written in every theme (section 127). Titles and
+captions on it already took an ink that reads there. The rest kept colours chosen for the
+theme's canvas. In `custom_style` with `--theme dark`, on the group's pale `#eef2ff`, the label
+"SOAP" sat in a black box, and the orange and purple lines were faint. On other diagrams the
+text of a card inside such a group, or of a card with a pale `fill:`, vanished, and so did a
+start, end or fork mark.
+
+The fill still never changes. The rule now, for groups and nodes, light and dark themes, SVG
+and draw.io, sequence diagrams too:
+
+- A label whose centre is on the fill has the fill as its plate, and ink that reads 4.5:1.
+- A line that runs over the fill is as clear there as on the canvas, or 3:1 where the canvas
+  gives more. It is darkened or lightened by the least that does, so it keeps its hue. It has
+  one colour from end to end, clear on every surface it crosses. A bundle's arrows share one.
+- A card's text reads on its own `fill:`, or on its tint laid over the group's fill.
+- A start, end, junction, terminate or bar mark takes an ink that reads on the fill.
+
+An author's `color:`, `label_color:` or `text_color:` stays as written. Section 405 still holds:
+on the canvas and on the theme's own tints a plate is the canvas colour. The black-and-white
+themes ignore `fill:`, so nothing changes there.
+
+| `custom_style`, against `#eef2ff` | dark before | dark after | after, on the canvas |
+|---|---|---|---|
+| "SOAP" | 3.97:1 (in a `#020617` box) | 4.50:1, no box | - |
+| orange line | 2.02:1 (`#fb923c`) | 3.04:1 (`#cb7631`) | 5.93:1 |
+| purple line | 2.43:1 (`#a78bfa`) | 3.02:1 (`#957cdf`) | 5.98:1 |
+| grey line | 4.26:1 (`#64748b`) | unchanged | 4.24:1 |
+
+In `light` and `classic` the same drawing loses its label box, and three lines darken slightly
+(`light` grey 2.71 to 2.85:1; `classic` orange 2.02 to 2.20:1, purple 2.43 to 2.64:1).
+
+Limits: the legend shows the theme's colour, so a recoloured line is a little darker than its
+row. A label across a fill's edge has one plate, so a corner of it shows on the other side. When
+a line crosses surfaces that no one colour can clear, it takes the best for the worst of them.
+A key's name in a table card, a tile's colour and the canvas `background:` are not covered.
+
+Tests: `what_is_drawn_on_an_authors_fill_takes_its_colours_for_that_fill` (rdg-render-svg),
+`a_label_and_a_line_on_an_authors_fill_take_their_colours_for_it` (rdg-render-drawio),
+`a_line_over_an_authors_fill_reads_on_every_surface_it_crosses` and
+`the_arrows_of_a_bundle_keep_one_colour_when_one_of_them_meets_a_fill` (rdg-render-core).
+Example: `custom_style` with `--theme dark`.
+
+## 418. An arrow meets a marker on its own shape (2026-12-25)
+
+In a state diagram the arrow out of the start dot began 8 px below it, and the arrow out
+of the bottom of a choice diamond began 6 px below its corner. Both lines hung in the air,
+while the diamond's side exits and top arrival did touch.
+
+There were two causes. An arrow on the bottom face of a node drawn over its name stops
+6 px short, so that it does not grow out of the text (sections 57 and 112). A marker with
+no name has no text there (section 106), and the gap was kept all the same. The start dot
+is also drawn 2 px inside its box, so it missed by 2 px on every side.
+
+The rule now: an arrow end on a marker runs on, straight, to the shape that is drawn. That
+is a circle for the start dot, the end's ring, a junction and a history ring, the slanted
+sides for a choice, and the square around its ink for a terminate cross. On the bottom
+face this holds only for a marker with no name. A named one keeps its gap, since its arrow
+starts under the words. This extends the run-on of sections 133 and 414, in the same
+function (`routing::run_on_to_logo`), and it is drawing only: the layout, its labels and
+its bets see the same ends as before. The SVG and the draw.io file both use it. A draw.io
+dot fills its cell where the SVG's is 2 px smaller, so each file meets its own dot.
+
+Measured over the 100 bundled examples, from each arrow's first and last point along its
+end leg to the drawn outline (off means more than 0.8 px), the same in light and
+mono-light:
+
+- start dot: 3 of 3 off, by 8 px, to 0;
+- choice diamond: 2 of 6 off, by 6 px, to 0;
+- end ring (19 ends), decision diamond (50), state pill (97), card (474) and cylinder,
+  lid and bottom included (13 and 9): none off, before or after.
+
+No example has a junction, a history ring or a terminate cross. On two probes, junctions
+went from 8 px (bottom) and 2 px (elsewhere) to 0, the cross from 3.6 to 0, and an arrow
+out of an end's bottom from 6 to 0. Crossings, bends and arrow length do not change.
+
+Limits. Two arrows out of the bottom of one junction stand 11 px apart, and its dot is
+12 px wide, so the second passes beside the dot and still starts in the air. That needs
+another port, which is the layout's to choose.
+
+Tests: `an_arrow_leaves_the_start_dot_and_the_choice_diamond_themselves` (rdg-render-svg)
+and `an_arrow_leaves_an_unnamed_marker_from_its_cells_edge` (rdg-render-drawio).
+Example: `document_approval_states`.
+
+## 419. An arrow meets the ink of a logo, not its square (2026-12-25)
+
+A bare logo is drawn in a 48 px square that nobody sees. Section 133 ran arrows on to that
+square. MongoDB's leaf is 20 px wide, so two arrowheads in `iot_fleet_platform` stopped in
+the air, 14 and 21 px short of it, while Redis below was touched. The side arrow into the
+Postgres replica of `hybrid_cloud_deployment` stopped 23 px short of the trunk.
+
+The rule now: an arrow on a bare logo runs on, straight, until it meets the drawing.
+`rdg_icons::icon_outline` reads the logo's own SVG into short lines, custom icons included,
+and `routing::run_on_to_logo` finds the first one ahead. The gap is 0, as on a tile, a
+card or a marker (sections 414 and 418). There are three details:
+
+- A head is 7 px wide, so its side can meet the ink before its tip does. The head stops
+  there. Without this, heads drove in between Kafka's rings.
+- No arrow goes deeper than the logo's middle.
+- A line that meets nothing before the middle stops level with the nearest ink under the
+  head's width. If there is none, it stops level with the nearest edge of the drawing.
+
+This is drawing only. The SVG and the draw.io file share the function. Where a plate is
+drawn (dark), the arrow still ends on the plate.
+
+Measured over the 100 bundled examples: each end on a bare logo, from the end to the first
+ink pixel, for the whole head (its tip or its side) or for a bare line:
+
+- light, 118 ends: within 1 px 19 to 112; more than 6 px off 46 to 5; mean 7.2 to 0.7 px;
+- mono-light, 160 ends: within 1 px 19 to 146; more than 6 px off 87 to 9; mean 7.8 to
+  0.7 px, with 2 ends that meet no ink at all, before and after.
+
+In light 24 drawings change and in mono-light 28, only in arrow ends. Dark is identical.
+Crossings, bends and arrow length are the same, and so is the run time.
+
+Limits. Four ends per theme pass beside Kafka's right rings and would first meet ink just
+past the middle. They stop level with the rings, 9 px nearer than before but still beside
+them. A few more pass a corner of a logo in the same way. Those need another port. The
+outline leaves out `<use>` copies and does not apply clip paths, and it counts white ink
+as ink.
+
+Tests: `an_arrow_meets_the_ink_of_a_logo` (rdg-render-svg),
+`an_arrow_ends_on_a_logos_ink_and_not_on_its_square` (rdg-render-drawio),
+`an_outline_follows_groups_strokes_and_every_path_command` and
+`every_icon_has_an_outline_that_fills_most_of_its_box` (rdg-icons).
+Example: `iot_fleet_platform`.
+
+## 420. A one-colour icon in a card has no plate (2026-12-25)
+
+In `dark`, every icon beside a card's title stood on a pale square, 22 px, `#e2e8f0`. The
+plate is there for brand logos with dark ink (section 124). But a plain grey person or a
+database shape had it too, and the square was the brightest thing in its card
+(`social_graph_dense`: eight people on eight white squares).
+
+The rule for the icon beside a card's title, in every theme:
+
+- A one-colour mark takes the ink of the card's title and has no plate. A mark is one-colour
+  when `rdg-icons` holds a drawing of it to tint and no full-colour logo: the glyphs, the
+  person, the database, and three brands it has only as a flat shape.
+- Where the theme has no plate colour (`light`, `classic`), the mark keeps its own colour as
+  long as that reads 3:1 on the card. On an author's `fill:` where it does not, it takes the
+  title's ink.
+- A logo keeps its colours. It has a plate only when one of its colours (a fill, a stroke, a
+  gradient stop, or black where a shape sets no fill) is under 3:1 on the card.
+- That plate has the shape of a bare logo's halo: a disc in `dark`, 24 px, with the logo at
+  16 px in the middle of it. No text moves.
+
+draw.io draws the same: both writers ask `NodeLook::card_icon` and `style::card_plate`.
+
+Measured over the bundled drawings in `dark`: 87 card icons, 87 plates before, 46 after. The 25
+one-colour marks (21 people, 4 databases) go from 3.9:1 or less on their plate to 15.8:1 or more
+on the card. 16 logos (TypeScript, Kotlin, Prometheus) lose the plate; their weakest colour is
+3.59:1. Go, Kafka, Postgres, Python, Redis and Rust keep it, as a disc. `mono-dark` had no
+plates: its 196 card icons read 17:1 or more. `light`, `mono-light`, `mono-dark` and `classic`
+are byte-identical over the 100 drawings.
+
+Limits: logos with and without a disc can stand in one row (`checkout_sequence`). A colour not
+written as `#rgb` or `#rrggbb` counts as failing, so the logo keeps its plate. The logo before a
+group's caption, a tile's badge and a bare logo's halo are as they were (section 124).
+
+Tests: `a_one_colour_icon_takes_an_ink_that_reads_on_its_card_and_only_a_failing_logo_a_plate`
+(rdg-render-core), `a_one_colour_icon_in_a_dark_card_has_no_plate_and_a_dark_logo_a_disc`
+(rdg-render-svg and rdg-render-drawio),
+`a_logos_colours_are_read_from_its_drawing_and_a_glyph_has_one` (rdg-icons).
+Example: `social_graph_dense` with `--theme dark`.
+
+## 421. An arrow keeps off a group's title as it is drawn (2026-12-25)
+
+In classic `custom_style` the arrow into orders-api ran through the last letter of "Core
+(custom look)". In `ml_training_pipeline` (mono) and `multi_region_aws` (classic) an arrow
+came down 4 to 5 px beside a title, and in `observability_platform` a dashed line ran just
+under one. The router keeps off titles. The faults came from three other places:
+
+- **The title was measured in the wrong font.** A group's own `font:` and `font_size:` were
+  ignored. The title is now measured in its own size. A font the author names has no letter
+  table here, so its text is given a fifth more than the same letters in Helvetica (or a
+  monospace face's width, when that is wider). Georgia Bold needs up to 16 % more over the
+  152 bundled titles, Tahoma 15 %. Verdana needs up to 27 % and can still come up short.
+- **The line-up pass allowed 4 px.** An arrow it moves now keeps the 6 px an arrow keeps
+  from a node's caption (`caption_clearance`), on all four sides of the title.
+- **The track pass did not know about titles.** When it spreads parallel arrows it now keeps
+  each leg, and the two legs joined to it, out of the same box.
+
+One more fix came with it. A leg that already stood within a lane of a node could be slid on
+into the node, through its caption. It may still slide within that margin, but not into the
+node's box.
+
+Over the 100 bundled drawings (184 titles, 181 in classic), arrows through a title or nearer
+than 6 px went from 2 to 0 in light and dark, 1 to 0 in the mono themes and 3 to 0 in
+classic. No crossing total rises by more than one.
+
+**Limits.** The clearance is 6 px, not 8. At 8 px eight more drawings moved in light and
+dark, for lines that already read as clear. Between 6 and 8 px there are still 15 legs in
+light and dark, 17 in the mono themes and 1 in classic. In classic `multi_region_aws` the
+arrow into the ALB now lands 9 px right of the box's middle.
+
+Tests: `test_no_arrow_runs_through_or_along_a_groups_title` (rdg-cli),
+`a_title_in_an_authors_font_and_size_has_room_for_its_letters` (rdg-layout),
+`a_track_never_runs_along_a_groups_title`,
+`an_arrow_end_never_slides_into_a_box_it_passes_under` (rdg-render-core). Example:
+`custom_style`.
+
+## 422. A sankey's label has one colour behind it (2026-12-25)
+
+A sankey's name stood beside the middle of its node, whatever ran there. Where a node's
+ribbons split near its middle, the split ran through the words. In
+`sankey_cloud_cost_allocation` 9 of 12 labels had more than one colour behind them. In
+`sankey_signup_funnel` "Paid 1.1K users" was taller than its 7.7 px ribbon, whose edges
+ran through the letters.
+
+A label now keeps its place only when every ribbon there runs behind all of its line of
+text, or behind none of it. One that does not is moved, in this order:
+
+- *Inside a ribbon of its own node*, on either side, the thickest that holds the line of
+  text over the label's whole width with no other ribbon crossing it. It stands in the
+  middle of that ribbon. When a label changes side, the rest of its column follows where
+  it can, so a column reads as one.
+- *Outside the flow.* When a label of the first or last column has no such ribbon, the
+  whole column goes to the outer side of its bars, over the bare canvas.
+- *Just above or below its node*, for a middle column, where the canvas there is clear and
+  no other node of the column stands beside it.
+- *On a chip*, when there is none of these: one line of text tall, in the colour most of
+  the label sits on (section 401).
+
+No move may widen a gap between columns. The usual ink stays where it reads at 4.5:1; a
+moved label takes the ink that contrasts with its ribbon.
+
+Labels on more than one colour, before and after (the same in light, dark and classic):
+cloud costs 9 and 0 of 12; signup funnel 2 and 0 of 7; campus water 1 and 0 of 11. The
+lowest contrast is 10.8:1. On 300 random sankeys, 1,895 of 3,733 labels were cut before;
+none is now, and 392 of them stand on a chip.
+
+The cost is width, as in mono: in light, cloud costs go from 688 to 840 px and the signup
+funnel from 695 to 866. Campus water keeps its 688. In a dense chart a chip can hide a
+short piece of a thin ribbon. In mono, "Started trial" now stands above its ribbon, so
+the last chip of section 401 is gone; the other two mono charts draw as before.
+
+Tests: `a_sankeys_label_never_lies_across_a_bands_edge`,
+`a_middle_node_thinner_than_its_name_is_named_off_its_bands` (rdg-chart). Example:
+`sankey_cloud_cost_allocation`.
+
+## 423. A label's plate is the colour of the groups behind it (2026-12-25)
+
+An arrow label has a small plate behind it, so a line does not run through the letters. The
+plate was the canvas colour everywhere (section 405). A group lays a faint tint over what is
+under it, 5 % in `light`, 7 % in `dark`, 10 % in `classic`, and nested groups add up. So inside
+a group each label sat in a box: pale in `light`, black in `dark`. It was worst four groups
+deep, in `hybrid_cloud_deployment`: `#f7f8fa` on `#e5e8ee`, and `#020617` on `#131a2c`.
+
+The rule now: the plate is the canvas with the tint of every group round the label's centre
+laid over it, outer first. An author's `fill:` counts too, as before (section 417). The ink is
+checked against that plate and keeps its hue: where it reads under 4.5:1 it is darkened or
+lightened by the least that does. This holds for arrow labels, end labels, sequence messages
+and guards, in SVG and draw.io. Lines keep their colours. On the open canvas nothing changes.
+
+The plate was left alone until now because label inks were only checked against the canvas
+colour. Section 417 checks them against the plate itself, so the plate can follow the tint.
+
+Over all bundled drawings, 792 labels per theme (17 of them name git branches or commits):
+
+| | `light` | `dark` | `classic` |
+|---|---|---|---|
+| plates off the colour behind their centre, before | 314 | 314 | 300 |
+| after | 0 | 0 | 0 |
+| label inks changed | 192 | 166 | 0 |
+| the faintest of those on the new plate, old ink | 3.90:1 | 3.91:1 | - |
+| the same, new ink | 4.51:1 | 4.50:1 | - |
+
+Most changes are one small step of the plain grey: `#6b7380` to `#69707d` in `light`,
+`#69798f` to `#6b7b90` in `dark`. Nothing moves: only plate and label text colours differ. The
+black-and-white themes have no tint and are byte-identical.
+
+Limits: a plate across a group's border takes the side its centre is on, so a corner of it can
+show on the other side. A viewer rounds each tint it lays, so four groups deep the plate can be
+up to 3 levels of 255 off the drawn tint (it was 21). An author's `label_color:` stays as
+written. The hollow step badge near an arrowhead keeps the canvas colour inside.
+
+Tests: `a_labels_plate_is_the_colour_of_the_groups_behind_it` (rdg-render-svg),
+`a_label_in_nested_groups_has_the_colour_behind_it_as_its_background` (rdg-render-drawio).
+Example: `hybrid_cloud_deployment`.
+
+## 424. Two nodes nearly in one column meet part way (2026-12-25)
+
+In `ride_hailing_platform` the API Gateway stood 12 px right of the WAF above it. The
+arrow between them was straight, but it left the WAF 13 px off its middle, so the pair read
+as a mistake: neither one column nor two.
+
+The pass that lines arrows up already tried to close such a gap. It moved one of the two
+nodes the whole way and left the other alone. Here both moves were refused. The gateway
+could not go 12 px left without one more line hugging a border, and the WAF could not go
+12 px right without pushing the CDN too close to its own arrow's turn.
+
+The rule now: when neither node can go the whole way, both may move part of the way and
+meet on one middle (`lineup::shared_moves`). The parts are tried a pixel at a time. It
+applies to a straight arrow that runs along the flow, when each node holds that side for
+this arrow alone and the middles are less than half a tile (22 px) apart. The result must
+pass the same test as any other move of the pass: no count of the review may rise.
+
+In ride the WAF moves 1 px and the gateway 11, and Identity below follows, so the three
+stand in one column. The CDN moves 1 px and the group grows by a few pixels.
+
+**The rule gains one bundled drawing today**: ride, in light and mono-light. No other
+drawing's geometry changes. Straight vertical arrows more than 2 px off a side's middle,
+between nodes less than 22 px apart: 13 to 12 in light, 10 to 9 in mono-light, 13 and 13 in
+classic. Crossings, bends, close pairs, border hugs and `off_centre` do not change in any
+of the three; arrow length grows by 10 px in light and in mono-light. In 1,200 random
+diagrams of 5 to 8 nodes, 6 use the rule, and all 6 look better.
+
+**Limits.** The other light drawings keep their offset, for these reasons:
+
+- *a spacing rule refuses every move*: `marketplace_platform`, `multiplayer_game_backend`,
+  `kubernetes_cluster`, `booking_domain_model`. In marketplace the gateway's move brings a
+  cart line within 8.7 px of Identity. Leaving the review's `near_straight` count out of
+  the test was tried: it frees none of them;
+- *the middles are equal already* and the line keeps off a group's title: `hld`, `lld`,
+  `hybrid_cloud_deployment`; or off another arrow on that side: `hospital_schema`;
+- *not looked into*: `learning_platform_schema` and the links of two gantt charts.
+
+Test: `test_two_nodes_nearly_in_one_column_meet_part_way` (cli). Example:
+`ride_hailing_platform`.
+
+## 425. No line runs inside a hollow arrowhead (2026-12-25)
+
+A hollow head has a meaning of its own: a hollow diamond is an aggregation and a filled one
+a composition, a circle at a crow's foot says "zero". The SVG drew each hollow head with
+nothing inside and ran the arrow's line on to its tip, so the line cut the triangle, the
+diamond and the circle in two. A split hollow diamond read close to a filled one, and a
+dashed error arrow left a loose red dash in its triangle.
+
+The rule: the line of an arrow ends at the back of its hollow head. That is the base of a
+triangle, the back point of a diamond, the far edge of a circle. It holds at either end of
+an arrow, for solid and dashed lines, in flow, class, ER and sequence diagrams and in every
+theme. The tip stays where it was, on the outline of the box (sections 133, 414, 418, 419).
+
+- The line gives up the length of the head: 7 px for a triangle, 14 for a diamond, 18.55
+  for zero-or-many and 12.95 for zero-or-one. The marker is anchored that much further back.
+- At a crow's foot or a bar with a circle, the marker itself draws the short line from the
+  circle to the table.
+- A dashed line ends at the head's back on a whole dash. Its pattern stretches or shrinks a
+  little to fit, as it does between two bus points (section 62): 6 3 became 5.96 2.98.
+- A shared trunk keeps its heavier line up to the head's back.
+- A last leg shorter than its head keeps 1 px of line, so the head still points along the
+  leg. The line may then show beside or inside the head; no bundled example has this.
+- In an interactive drawing an unseen path covers the stretch under the head, so the
+  pointer still finds the arrow there. The moving streaks still stop 8 px before the end of
+  the line, so they now stop 8 px before the head's back.
+
+Filled heads, open heads, bars and crow's feet without a circle are drawn as before. Filling
+the head with the colour behind it was not used: that colour is not one colour over a tinted
+group, a grid dot or another line. The draw.io file is unchanged; it names the same heads
+with `endFill=0` and `startFill=0`, and draw.io draws them itself.
+
+Over the bundled examples, in each of the five themes, 73 of 73 hollow heads had a line
+inside (46 triangles, 24 diamonds, 3 circles); now 0 do. Fifteen drawings change, and the
+other 85 are byte for byte the same. No tip moved, and crossings (198) and bends (981) are
+unchanged in light.
+
+Tests: `no_line_runs_inside_a_hollow_head`, `interactive_a_hollow_head_can_be_pointed_at`,
+`a_leg_shorter_than_its_hollow_head_keeps_a_px_of_line` (rdg-render-svg). Example:
+`booking_domain_model`.
+
+## 426. A note's text keeps clear of its folded corner (2026-12-25)
+
+A sequence note has its top right corner folded over. The box was sized as the text plus
+8 px on each side, and the fold is 8 px wide, so it used up all of the right padding: the
+text started 8 px from the left edge and ended on the fold. In `webhook_retry_sequence`
+"backoff" touched the fold, and in `incident_response_sequence` "min" ran under it.
+
+The rule now: the fold has a column of its own. A note is as wide as its widest line, plus
+8 px on each side, plus the fold's width. The text ends as far from the fold as it starts
+from the left edge. The padding on the other sides is what it was.
+
+The room is kept for every line, not only for the first one, which is the only line beside
+the fold. The text then stands in one even block, and a note does not change its width
+because its longest line moved from the first row to the second.
+
+The lanes are spaced from the same note width, so they make room for the wider note: it
+stops as far from the next lifeline as before, and the page grows where it has to. Both
+backends take the fold's size from the layout. In draw.io the text box also stops before
+the fold (`spacingRight` 12 instead of 4), so text edited there wraps clear of it.
+
+Measured on the drawn letters of the 23 notes in the bundled examples, in all five themes:
+
+- Fifteen notes had no room to spare. Their gap to the fold was -1 to 2 px in the
+  monospaced themes and 0 to 4.5 px in classic. It is now 7 to 10 px, and 8 to 12.5 px
+  in classic. Each of these notes is 8 px wider.
+- Eight notes span several lifelines and had room to spare. They keep their size.
+- `checkout_sequence` and its interactive twin are 8 px wider (not in classic),
+  `incident_response_sequence` 16 px and `oauth_device_flow` 4 px. The other four pages
+  keep their size, and no page is taller.
+
+Limits: the text is measured, not drawn, so a mark such as "ℹ" from a fallback font that is
+wider than one letter can take a pixel of the gap. Notes do not look at group borders: in
+`oauth_device_flow` the wider "increase interval by 5s" now starts on its group's border.
+
+Tests: `a_notes_text_keeps_its_left_padding_from_the_fold` (rdg-layout),
+`a_notes_text_box_stops_before_its_fold` (rdg-render-drawio).
+Example: `webhook_retry_sequence`.
+
+## 427. A tall state has the corners of a short one (2026-12-25)
+
+A state's corner radius was 0.4 of its box's height. A box grows with the number of
+arrows on it, so in one diagram the states had several shapes. In `tcp_connection_states`
+all boxes are 120 px wide, and LISTEN (50 px tall) had a radius of 20, SYN_SENT (72 px)
+28.8 and CLOSED (92 px) 36.8. The tall ones read as lozenges, as if they were another
+kind of thing.
+
+The rule now: one kind of shape has one radius. A `rounded` box, which is what a state is
+drawn as, has corners of 20 px at any height (`style::PILL_RADIUS`). That is what a
+one-line state had already, so the common case looks the same. Only a box under 40 px in
+height or width gets less: half its shorter side. The SVG file and the draw.io file both
+read this number; draw.io's `arcSize` is now absolute.
+
+The line between a rounded box and a full pill has not moved. Fork and join bars, step
+badges, sequence dividers and chart tags still have fully round ends, each with its own
+radius. `shape: rounded` on any node (the "Mainframe bridge" in `custom_style`) is the same
+box as a state, so it follows the new rule. There is no fully round node shape.
+
+Everything that asks where the curve is reads the same function (`style::pill_radius`):
+where an arrow end meets the outline, the corner slide of section 76 and the shared faces
+of section 80. A tall box now has a longer straight side, so its arrows spread out more.
+CLOSED's left side is straight for 52 px, where it was 18.
+
+Measured in light and in mono-light, on the three state examples:
+
+- radii in use: 20, 28.8 and 36.8 px, to 20 px alone;
+- arrow ends more than 1 px off the outline: 0 of 96 before and after;
+- arrow ends on a curve: 5 to 1. The one left is "close / timeout" on SYN_SENT's top,
+  5 px on to the curve and about 14 degrees off square, inside section 80's limit of 20;
+- crossings and bends do not change. Arrow length: tcp +3 px, order +5, document -8.
+
+One layout moves. In tcp everything below CLOSED stands 3 px lower. SYN_SENT's outline
+under the "close / timeout" arrow is now 3 px higher, because the corner is smaller, and
+the compaction keeps the arrow the same room. That label also breaks into two lines, and
+CLOSED's two right-hand arrows stand 35 px apart instead of 18.
+
+Tests: `test_a_tall_state_has_the_corners_of_a_short_one`,
+`test_an_arrow_end_meets_a_pill_outline`,
+`test_an_arrow_meets_a_crowded_pill_face_near_square` (cli). Example:
+`tcp_connection_states`.
+
+## 428. A legend's entries are set from ink to ink (2026-12-25)
+
+A legend's marks did not line up. Each mark sat somewhere inside a slot 22 px wide, and the
+word began 30 px from the slot's start. A square swatch is 14 px wide, so it began 4 px to
+the right of the "Legend" heading and ended 12 px before its word. A line sample fills the
+slot, so it began under the heading and ended 8 px before its word. An outlined swatch, for
+a category drawn as cards, was 22 px wide beside the 14 px filled ones.
+
+The rule now: a row is set from the ink of its marks, not from slots.
+
+- The first mark of a row starts on the legend's left line, under the heading.
+- Every word starts 8 px after its mark's ink ends.
+- Every mark starts 20 px (`px(2.5)`) after the word before it.
+- An outlined swatch is 14 px square with its stroke, the size of a filled one.
+
+The row layout and both writers read `LegendItem::mark_ink`. It counts the stroke round a
+swatch or a diamond, the margin of a bare glyph, and a dash pattern that ends on a gap.
+
+In draw.io, text also stood 2 px too far right, as draw.io pads it unless told not to, and a
+heading on the right stopped short of the rule's end. Both now stand where the SVG has them.
+
+Measured in the 45 bundled drawings with a legend, in `light`, `mono-light` and `classic`:
+
+- first mark from the heading's line: 0, 2, 4 or 5 px before, 0 now;
+- mark to word: 7.5 to 13.5 px before (draw.io 9.5 to 15.5), 8 now;
+- word to next mark: 19.5 to 25.5 px before (draw.io 17.5 to 23.5), 20 now.
+
+Legends are a little narrower. In three drawings that saves a row or puts the legend beside
+the title, and all below it moves up: `multi_region_aws` (`classic`) and `swiggy_order_flow`
+(`light`) by 43 px, `cicd_environments` (`light`) by 24 px. Elsewhere only the legend moves.
+
+Limits: a bare glyph's ink is exact to about half a pixel. Chart legends have a layout of
+their own and are not touched.
+
+Tests: `a_legends_marks_start_on_its_left_line_and_stand_one_gap_from_their_words`
+(rdg-render-svg), `a_legends_heading_marks_and_words_stand_on_the_same_lines_as_in_the_svg`
+(rdg-render-drawio). Example: `custom_style`.
+
+## 429. Two arrows on a badged face both clear the badge (2026-12-25)
+
+A tile's language badge covers the lower part of its right face and sticks out 4 px beyond
+it. In `healthcare_records_platform` an arrowhead stopped on the Java badge, and in
+`adtech_realtime_bidding` a purple line grew out of the Kotlin badge. The arrow seemed to
+belong to the logo, not to the service. Section 131 slides such an end up the face, but it
+gave up when another arrow stood above. That is the usual case: a face with two arrows holds
+them 15 and 35 px down a 44 px tile, and the lower one needs the place of the upper one.
+
+The rule now: when the next end up the face is in the way, it goes up first, just as far as
+the two need. The pair then stands 12 and 26 px down the tile, 14 px apart. Each move must be
+clear in the way section 131 asks: no new crossing, no box touched, no bend added. If either
+move is not clear, both ends stay. The two lines keep the pitch of their face between them,
+not a full lane, as the count of close pairs already allows. A straight arrow never gives
+way. Moved off its middle, `clickstream_pipeline`'s "lookup" lost its label's place and had
+to hang it on a leader.
+
+The clear place is now measured from the tile that is drawn (section 414), not from the
+wider box round it: the line stands 2 px off the badge's ring, 26 px down instead of 25.
+The pass still runs on the chosen drawing alone (`spread::slide_off_badges`), so no layout or
+titles bet turns on it. The SVG and the draw.io file share it.
+
+Measured over the 100 bundled examples, 221 badges per theme, ends on the ring or less than
+2 px from it: light 25 to 11, mono-light 19 to 6. No line of another node comes within 2 px
+of a badge, before or after. Crossings (198 and 196), bends (981 and 988) and close pairs
+(14 and 11) are the same. Arrow length grows by 60 and 44 px in all. No label loses its place
+on its line. One label beside its line, marketplace's "OrderCreated" in mono, gains a leader.
+
+Limits. Of the 11 ends left in light, five are the lowest of three on one face: 44 px does
+not hold three ends above the badge. Two share the face with a straight arrow. The other four
+are held by another line, a caption or a junction. Barring the badge's stretch to the router
+frees all of them, but it was measured and dropped: crossings go from 198 to 223 in light and
+from 196 to 220 in mono-light, bends rise by 10 and 8, and more lines cross foreign groups.
+
+Tests: `two_arrows_on_a_badged_face_both_stand_clear_of_the_badge`,
+`a_straight_arrow_does_not_give_way_to_one_under_the_badge` (rdg-render-core).
+Example: `healthcare_records_platform`.
+
+## 430. An arrow has one corner radius, and no hop sits on a bend (2026-12-25)
+
+One arrow could turn with a round corner, then with two tight ones: adtech's path to its
+events had radii of 14, 6.7 and 4.8. Each corner took 28 % of its own shorter leg, up to 14
+px, and shrank again beside a crossing. In mono healthcare_records_platform one call line
+had corners of 2 and 0. Hops were squeezed too: one of radius 1 stood on that line's square
+corner, and others of 4 and 3 on corners of netflix_architecture and social_graph_dense.
+
+The rule:
+
+- Every corner of an arrow has the same radius: the largest that all of them can take, at
+  most 14 px. A corner takes at most half of each leg beside it, so the two corners of a
+  jog share the jog. It ends 1 px short of a hop, and never reaches a junction dot.
+- A round corner is never tighter than 4 px. A leg under 8 px has square
+  corners, both ends of a jog alike, and the arrow's other corners keep their radius.
+- A hop is always 5 px. It is drawn only where it clears a corner of 4 px at every bend
+  beside it (10 px from the bend). That holds for the line that hops, the line it hops
+  over, and a line it runs along. Any other crossing is drawn plain. This replaces the
+  smaller hops and the square corners beside them of section 130.
+- draw.io gets the same radius as `arcSize`; its own default is 10 px. It measures a leg
+  between two corners from the end of the first curve, so there the radius is also at most
+  a third of such a leg, which keeps both of its corners alike.
+
+One radius for the whole arrow was chosen over a smaller one for the jog alone. Half a leg
+is far more than 28 % of it, so the common radius stays large: 423 of the 563 arrows with a
+bend have the full 14 px in `light`, and the smallest radius is 5.2.
+
+Over the bundled examples in `light`, arrows with more than one radius go from 145 to 0,
+square corners without a dot from 2 to 0, small hops from 2 to 0 and hops by a bend from 2
+to 0. In `mono-light` they go from 144, 3, 3 and 5 to 0. 47 drawings change in each theme.
+No arrow moves: the points of all 943 arrows are the same, and so are crossings and bends.
+
+Limits: a few crossings beside a bend have no hop (netflix_architecture,
+social_graph_dense, mono healthcare_records_platform). Lines 2 to 5 px apart cause them,
+which only the routing can part. draw.io places and sizes its own hops.
+
+Tests: `every_corner_of_an_arrow_has_one_radius`, `no_hop_sits_on_a_bend`
+(rdg-render-svg), `an_arrows_corners_have_the_radius_of_the_svg` (rdg-render-drawio).
+Example: `adtech_realtime_bidding`.
+
+## 432. A description fills its header (2026-12-25)
+
+`interactive_event_flow` set its 76-character description on three lines of about 27
+characters, under a rule 501 px long. One line needs 501.6 px, so it missed by a hair. The
+next width the layout tried was the title's, so the text became a narrow column at the left.
+
+The rule now: a description that does not fit on one line fills the width its header has.
+
+- With no legend, or with the legend under it, that is the whole header, margin to margin.
+- With the legend at the right of the title, it is the room up to the legend, less a gap of
+  four units. If that room is under 40 average characters, the legend goes under the
+  description and the description takes the whole header.
+- The last line is not one stray word when the line before it can spare another.
+- A word longer than the room keeps a line to itself. Only then can text widen the canvas.
+
+A description that fits on one line is set as before, and so is the legend with it.
+Charts wrapped at the right width but then evened their lines out, so two lines filled about
+half of the header. They now use the same function, `fill_lines` in rdg-layout.
+
+Measured over the 55 examples with a description, in five themes, before and after:
+
+- `interactive_event_flow` (all but `classic`): 3 lines to 2, longest line 27 to 64
+  characters. Its drawing moves up 14 px, and nothing in it changes.
+- `hld` (`mono-light`, `mono-dark`): 2 lines still, longest 31 to 39. One line needs 376 px
+  and the header has 371.
+- `heatmap_latency_change` 45 to 73, `scatter_service_latency` 53 to 96, `treemap_repo_size`
+  53 to 91, `venn_service_safeguards` 38 to 59, `interactive_heatmap_library_visits` 35 to
+  54: 2 lines still, so nothing moves.
+
+Limits: a sequence diagram keeps its description on one line and grows its canvas for it.
+
+Tests: `a_description_fills_its_header_and_not_the_width_of_its_title`,
+`a_long_description_stops_short_of_the_legend_or_has_the_header_to_itself`
+(rdg-render-core), `a_filled_paragraph_leaves_no_stray_word_and_breaks_no_long_one`
+(rdg-layout). Example: `interactive_event_flow`.
+
+## 433. A language is shown under its proper name (2026-12-25)
+
+Some languages stood in lower case under a node: "[scala]" and "[elixir]" beside "[Go]",
+"[TypeScript]" and "[Kotlin]". The table that turns a key into a name had only twelve
+entries. Scala, Elixir, PHP, Dart, R, Perl and Lua have a logo, but they were not in it, so
+the raw key was printed. A language `language:` has no logo for, such as Haskell, printed
+nothing at all.
+
+The rule now: `language:` is looked up in one table, whatever case it is typed in.
+
+- A known key or a common spelling shows the proper name: `scala`, `SCALA` and `Scala` give
+  "[Scala]", `golang` gives "[Go]", `cpp` gives "[C++]", `fsharp` gives "[F#]".
+- The table's name wins over the author's own capitals when the key matches.
+- A runtime keeps its own name: `node` and `nodejs` give "[Node.js]", where they gave
+  "[JavaScript]". The logo is still JavaScript's.
+- A word the table does not know is shown exactly as typed: `myLang` gives "[myLang]".
+- `technology:` is the author's own text. It is never changed, and it still wins over
+  `language:`.
+
+The same text goes to the SVG, to draw.io and to the tooltip of an interactive drawing.
+`rdg` still warns when a language gets no logo. The warning now says that no icon is drawn,
+not that the language is left out.
+
+Measured over all 100 bundled diagrams, SVG in five themes and draw.io in two:
+
+- lower-case captions: 11 nodes in 8 diagrams before (8 Scala, 3 Elixir), 0 now;
+- no other bracketed caption changes;
+- no layout moves: in those 8 diagrams only the name itself differs, in `classic` too.
+
+Limits: a caption is left out when the node's label already contains it, letter for letter.
+A one-letter name is easily found there, so "Cache" with `language: c` shows no "[C]".
+Some languages have a logo for `icon:` that `language:` does not pick, such as Haskell.
+
+Tests: `a_language_is_shown_under_its_proper_name_and_an_unknown_one_as_typed` (rdg-schema).
+Example: `multiplayer_game_backend`.
+
+## 434. A key's name and a box's outline read in every theme (2026-12-25)
+
+In `classic` the most important row of a table was the hardest to read. The name of a
+`[PK]` field took the table's outline colour as it was, `#a78bfa`, 2.72:1 on white. Class
+boxes had a `#cbd5e1` outline, 1.42:1 on the canvas, and their inner rules were 1.17:1.
+No contrast test looked at key names or outlines. With one in place, `light` and `dark`
+fail too: their class outlines were 2.41:1 and 2.36:1, and `light`'s key name 4.49:1.
+
+The rule now, for tables and class boxes (`NodeLook`, so SVG and draw.io agree):
+
+- The outline stands 3:1 off the canvas and off the box's own fill. A fainter colour is
+  mixed toward black or white, so it keeps its hue, by the least that does.
+- A key's name is the outline's hue, taken on by the least that reads 4.5:1 on the fill.
+- The rules inside a box show the outline at 40 %, so they are always quieter than it. No
+  floor existed for such a rule. `light` drew 1.41:1, a hairline like the one under the
+  title (section 227), so the test asks for 1.4:1.
+
+It works on the theme's own colours, so a custom theme gets it too. No theme file changed.
+
+| theme, box | outline on canvas | outline on fill | rule | key name |
+|---|---|---|---|---|
+| `classic` table | 2.60 → 3.04 | 2.72 → 3.18 | 1.44 → 1.52 | 2.72 → 4.50 |
+| `classic` class | 1.42 → 3.05 | 1.48 → 3.19 | 1.17 → 1.50 | - |
+| `light` table | 5.36 | 4.49 | 1.77 | 4.49 → 4.51 |
+| `light` class | 2.41 → 3.01 | 2.56 → 3.20 | 1.41 → 1.50 | - |
+| `dark` table | 7.41 | 6.29 | 2.08 | 6.29 |
+| `dark` class | 2.66 → 3.45 | 2.36 → 3.06 | 1.35 → 1.49 | - |
+
+The black-and-white themes passed (4.74:1 at worst) and their SVGs keep their colours. Names
+and types already read 4.7:1 or more everywhere. draw.io used to draw the inner rules in
+`text.dim`; it now uses the SVG's colour, so they change there in all five themes.
+
+Limits: an author's `color:` stays as written on the outline; the key name still takes a step
+of it that reads. Other cards keep their category's colour (`classic`'s green service is
+1.9:1), so a table's violet is a shade darker than a cache's beside it or the legend's. The
+outline is checked against the canvas, not a group's faint tint: 2.94:1 in a `classic` group.
+
+Tests: `a_tables_and_a_classs_outline_rules_and_names_stand_off_their_card_in_every_theme`
+(rdg-render-core), `a_key_fields_name_is_drawn_in_a_step_of_the_accent_that_reads`
+(rdg-render-svg), `a_tables_key_and_rules_have_the_colours_of_the_svg` (rdg-render-drawio).
+Examples: `ecommerce_erd`, `booking_domain_model`.
+
+## 435. A logo drawn on a solid square has a tile's corners (2026-12-25)
+
+A store drawn as its logo is a bare drawing: Redis, Kafka and Postgres have a shape of their
+own. DynamoDB's logo is a blue square with a drawing on it. It stood as a hard 48 px block
+with sharp corners in diagrams where every tile, card and group is rounded (`video_blobs` in
+`youtube_architecture`, `inventory` in `multiplayer_game_backend`). In `dark` the four
+corners also stuck out of the light disc behind the logo, by 2 px.
+
+The rule now: a logo node whose artwork is a solid square gets a tile's round corners. The
+radius is the theme's `icon.tile.radius` scaled from the tile's size to the logo's: 10 on
+44 px is 10.9 on 48 px. In `dark` the logo now stays inside its disc.
+
+The artwork decides, not a list of names. `rdg_icons::square_inset` looks for one filled
+shape with a corner within 2 % of each corner of the icon's box. A frame does not count,
+nor does a square that is already rounded. Of all bundled icons four are such a square in
+colour: ClickHouse, DynamoDB, JavaScript and TypeScript. The last two stand 1 % in from
+their box, and the corners are cut from the square itself. In the one-ink themes DynamoDB is
+a drawing with no square, so it is untouched; ClickHouse and JavaScript are still squares
+there, and are rounded. A custom icon follows the same rule.
+
+The logo keeps its 48 px. At a tile's 44 px it stood smaller than the logos beside it and
+2 px off its arrows, and the router reads that size.
+
+Arrows follow the new shape. `routing::run_on_to_logo` gives such a logo the corners it
+gives a tile (section 414), so an end near a corner runs on to the curve.
+
+The corners are cut in the logo's own SVG (`rdg_icons::logo_document`), and draw.io gets
+that document as its image. No draw.io style clips an image to round corners.
+
+Measured on all 100 bundled examples in five themes, SVG and .drawio, with the rule on and
+off: only the two examples above change, in `light` and `dark`. In `light` three arrow ends
+of `youtube_architecture` move, by 0.2, 1.7 and 2.5 px, onto the curve. Every other point of
+every route is the same, and so are the totals (crossings, bends, length).
+
+Limits. Only a node drawn as its logo is rounded. The small logos in a card, on a tile's
+badge and before a group's caption keep TypeScript's sharp square, at 13 to 20 px. A solid
+rectangle that is not square is not rounded. The draw.io image was checked as an SVG, not in
+draw.io itself.
+
+Tests: `a_logo_drawn_on_a_solid_square_gets_round_corners_and_no_other_logo_does` (rdg-icons),
+`a_logo_on_a_solid_square_has_a_tiles_corners_and_an_arrow_meets_them` (rdg-render-svg),
+`a_logo_on_a_solid_square_is_an_image_with_a_tiles_corners` (rdg-render-drawio).
+Example: `youtube_architecture`.
+
+## 436. In one ink, an author's icon keeps its drawing (2026-12-25)
+
+In `mono-light` and `mono-dark` the Storefront badge of `custom_style` was a flat disc. The
+author's icon is an amber circle with a white triangle on it, and every `#` colour in a custom
+icon was painted in the theme's ink, so the triangle had the circle's colour (1:1). Colours
+written another way (`orange`, a gradient's stops) were not touched at all and stayed in colour.
+
+An author's icon now maps its colours to tones by lightness. The darkest colour takes the ink.
+Near-white (luma over 0.9) takes the paper: white in a dark ink, black in a light one. The
+colours between take even steps, up to 0.6 of the way to the paper, so the lightest of them
+still shows on the paper. The steps go by order and not by amount, so a red ground and a green
+figure of nearly the same lightness come apart too. An icon of one colour is all ink, as
+before. A shape that sets no fill counts as black, unless it is a line that sets its stroke.
+
+| Icon | Before | mono-light | mono-dark |
+|---|---|---|---|
+| white triangle on amber | 1:1 | 19.8:1 | 20.1:1 |
+| green triangle on red, near one lightness | 1:1 | 7.3:1 | 5.7:1 |
+
+Bundled icons do not lose their drawing. The marks with a one-ink glyph are drawn for one
+colour, with real holes. The logos with only a colour form are drawn in greys (section 124)
+and stay byte-identical, except three. `argocd`, `grpc` and `memcached` link their own parts
+with `xlink:href`, and their grey form did not declare that prefix. An SVG page declares it,
+so they showed there; draw.io embeds each icon as its own image, and that image did not parse.
+The prefix is now declared.
+
+Both writers take the icon from `icon_document`, so SVG and draw.io agree. The colour form of
+all bundled icons is byte-identical to before.
+
+Limits: colour names other than black and white, and `rgb()` or `hsl()`, count as middle
+lightness. They stay apart, but their order may be wrong, and `rgba()` loses its transparency
+(`#rrggbbaa` keeps it). Values in single quotes and pictures inside an icon keep their colours.
+
+Tests: `a_custom_icons_figure_still_shows_on_its_ground_in_one_ink`,
+`a_line_with_no_fill_of_its_own_does_not_grey_a_custom_icons_ground`,
+`a_one_ink_logo_that_links_its_parts_parses_alone` (rdg-icons). Example: `custom_style`.
+
+## 437. A label on its line shows straight line on both sides (2026-12-25)
+
+A label that sits on its arrow often began exactly where a corner's curve ended, or a few
+px inside the curve. The reader could not see where the line turned, and the text looked
+pushed against the bend. In `ride_hailing_platform`, "ETA" and "request driver" did this
+though each had 100 px of free line below. The old rule measured 10 px from the corner
+point. Since section 430 the curve reaches up to 14 px from that point, and the pull
+towards the source put the label at the very start of its leg.
+
+A label on its line now keeps 12 px of straight line between its plate and a corner's
+curve, or the back of an arrowhead. When its first seat lacks that, it looks once more:
+
+- it takes the middle of its leg, but no more than 80 px down the leg, so it stays near its
+  source;
+- a leg that cannot give the 12 px loses to another leg of the same arrow that can;
+- the new seat is at most 160 px along the arrow from the old one. Without this limit, two
+  labels went to the far end of their arrows and read worse;
+- it cuts no other line, and every earlier rule on nodes, titles, captions, other labels
+  and a fan's shared stretch still holds. If nothing fits, the label stays where it was.
+
+This look comes last, on the drawing only. The compactor and the lineup still judge the
+first seat, so no box, route or titles bet changes.
+
+In the SVG, a dashed line leaves no dot beside a plate. Its dashes stretch or shrink by up
+to 12 % until each piece that shows beside the plate is a gap long or more.
+
+Labels with under 12 px on a side: light 114 to 10, mono-light 111 to 7, classic 112 to 11.
+Dash pieces under 3 px: light 34 to 1, mono-light 24 to 2. No label left its line, went
+onto a leader or cut another line, and all routing totals are the same.
+
+Limits: a leg too short for text and clearance, with no other leg in reach, keeps its label
+as it was. draw.io moves the labels too, but cannot shift a dash, so a dot can still show
+there. Labels on their line next to siblings beside theirs (3 fans in light, 4 in mono)
+are unchanged.
+
+Tests: `a_label_on_its_line_stands_clear_of_the_bends_curve`,
+`a_label_leaves_a_leg_it_fills_for_one_with_straight_line_on_both_sides` (rdg-render-core),
+`a_dashed_line_leaves_no_dot_beside_its_labels_plate` (rdg-render-svg). Example:
+`ride_hailing_platform`.
+
+## 438. Titles in one row stand on one line, under tiles and logos alike (2026-12-25)
+
+In `marketplace_platform` the title "search", under a brand logo, stood 7 px below "media"
+and "warehouse", under tiles in the same row. Four other large drawings had it.
+
+A row was already lined up by its marks, but by the slot each mark takes, not by the mark
+as drawn. A tile is 44 px in a slot of 50 (its badge hangs 6 px over the corner); a logo is
+48 px in a slot of 64 (its halo). With the slots' middles level, the drawn middles were 3
+px apart and the slots' feet, where the titles hang, were 7 px apart. A row of nodes
+outside any group was placed by the boxes' tops or centres instead, which put titles up to
+20 px apart (`fan_arrows`).
+
+The rule now:
+- The caption starts one distance below the middle of a tile or a logo, 32 px: right at the
+  halo's foot, and a caption gap below a badge. A tile's caption stays where it was; a
+  logo's comes up 4 px. A logo's box keeps its height, so its arrows and ports do not move
+  and sections 414 and 419 hold as they were.
+- In a top-to-bottom row the drawn middles of the marks are on one line, in a group, in a
+  tier of loose nodes, and in a drawing with no groups. Their tops are 2 px apart, half the
+  difference in size. The lines under the titles hang free at the foot.
+
+Light: neighbouring titles 1 to 16 px apart, 26 pairs to 17, none of them left inside one
+top-to-bottom row; mono-light 20 to 17. Crossings 198 to 199, bends 981 to 989, length
++0.3 %; mono-light 196 to 196, 988 to 987, +0.1 %; classic (no such marks) does not move.
+A trial shift of 1 or 2 px gave 199 to 202 crossings, so this is noise. The dearest are
+`video_conferencing_platform` (light: length +4 %, crossings 17 to 19) and
+`data_mesh_domains` (mono-light: length +5 %, crossings 9 to 8).
+
+Limits. Left to right, an arrow meets a tile 3 px below its drawn middle (the middle of its
+slot), so a tile's title is 2 to 3 px above that of a logo it is joined to
+(`iot_fleet_platform`). Moving the tile's port closes that, but re-routed 27 drawings and
+made the video one 31 % longer. Nodes in different groups side by side can still differ.
+
+Tests: `a_rows_tiles_and_logos_stand_on_one_line_and_so_do_their_titles` (rdg-render-svg),
+`a_rows_tile_and_logo_cells_start_their_titles_on_one_line` (rdg-render-drawio). Example:
+`marketplace_platform`.
+
+## 439. A heatmap's colour scale is one bar, flush with its title (2026-12-25)
+
+The colour scale over a heatmap showed thin lines across it, light on a light canvas and
+dark on a dark one. They were not in the data. The bar was drawn as one rect per pair of
+ramp colours, set edge to edge. At a zoom such as 150 % some of those edges fall on half a
+pixel, both neighbours are drawn half clear there, and the canvas shows through. On the
+deploys heatmap four of the five joins (x = 61, 95, 161 and 195) showed at 1.5x.
+
+Now the scale is one shape. In the SVG it is one rect filled by one `linearGradient` with a
+stop per ramp colour, each stop where its value lies, so a midpoint off the middle takes
+its neutral stop with it. There is no join left to show, at any zoom. The gradient keeps
+its id, `ramp-0`, with the chart's own prefix when the chart is interactive (section 300).
+
+draw.io's gradients have two colours, so there the bar is still one cell per pair of stops.
+Each cell now reaches 1 px under the next one, so no two of them only touch.
+
+The scale also starts on one line in every bundled heatmap: the left edge of its title and
+of the header. A scale whose first tick stands at its very start (0 on the deploys and
+library heatmaps) used to move in by half of that tick's label, to x = 28 under a title at
+24, while the diverging scale stood at 24. The reason still holds: the first label must not
+stick out left of the title (section 209). So now the label gives way, not the bar: it is
+drawn off its tick's centre and starts at the title's edge. Every other label stays
+centred on its tick.
+
+| | Before | After |
+|---|---|---|
+| Shapes in the bar, sequential / diverging (SVG) | 6 / 2 | 1 / 1 |
+| Seams seen at 1.5x, deploys and library | 4 each | 0 |
+| Bar's left edge, sequential / diverging | 28 / 24 | 24 / 24 |
+
+Limits: the first label gives way only as far as it stays a label gap (6 px) clear of the
+second. Where wide labels stand close (1,000 to 3,000 in steps of 500), the bar still moves
+in by what is left over (6 px there). In the mono themes the stripes over a diverging bar's
+upper arm (section 233) are still pieces side by side; no line was seen between them at
+1.5x. The draw.io overlap is checked in the file, not in a draw.io window. This replaces
+section 209's "one piece per ramp interval" for the SVG.
+
+Tests: `the_colour_scale_is_one_bar_with_a_stop_per_ramp_colour`,
+`the_colour_scale_and_its_first_label_start_under_the_legend_title` (rdg-chart),
+`a_colour_scale_is_a_cell_per_pair_of_stops_each_reaching_under_the_next`
+(rdg-render-drawio). Example: `heatmap_deploys_by_hour`.
+
+## 440. A gantt arrow starts on the bar, not in the air at its corner (2026-12-25)
+
+A milestone usually falls exactly where the task before it ends. Section 204 sent that
+arrow straight down from the bar's end onto the diamond's top corner. But a bar has round
+corners (radius 4): at its very end the edge stops 4 px above its bottom line, so the
+arrow began in the air beside the corner, joined to nothing. When the diamond was on the
+next row the whole arrow was 10.4 px long, 5.4 of line and 5 of head, and read as a blob.
+
+Now an arrow leaves or enters a bar's top or bottom edge only on its flat part, at least
+the corner radius in from either end. At the sides it still meets the middle of the end
+face, and at a diamond it meets a corner. The drop straight onto a milestone stays, but
+only where the milestone lies over the flat part of the bar and the drop is at least a
+head and a stub long (5 + 8 = 13 px). Otherwise the arrow goes down from the bar a stub
+(8 px) before the diamond's left corner, then right into that corner: the same "down, then
+right" as between two bars. This changes the first of section 204's plain routes; the
+others, their order and the clearances of section 231 are as they were.
+
+A bar too short for that keeps the old way out: 8 px before its end, or its middle when it
+is under 16 px wide, then back left through the gap, down, and right into the diamond. Two
+milestones on one date in neighbouring rows are joined the same way, since the straight
+drop between them is 10.4 px. No bar, diamond, label or date moves.
+
+Measured over the three gantt examples in five themes (155 arrows): starts off the flat of
+the edge 25 before (5 in each theme), 0 now; ends 0 and 0; arrows under 13 px long 20
+before, 0 now. In the migration plan "Verify row counts" ends at x 591: its arrow left at
+591 and now leaves at 575.2 and enters the diamond at 583.2. The other 26 arrows of each
+theme are unchanged. The draw.io edges carry the same points.
+
+Limits: such an arrow leaves 15.8 px before the bar's end, where one to a following bar
+leaves 8 before it. When a second task runs into the same milestone, its arrow may now
+join the first at the left corner instead of coming down onto the top one.
+
+Tests: `an_arrow_meets_the_flat_of_a_bars_edge_or_a_corner_of_a_diamond`,
+`an_arrow_runs_from_the_predecessors_end_to_the_successors_start` (rdg-chart). Example:
+`gantt_migration_plan`.
+
+## 441. A treemap label stands as far from the top of its tile as from the side (2026-12-25)
+
+A treemap label sat 4 px from the left edge of its tile, but its capitals stood 7.9 px under
+the top edge, nearly twice as far. A turned label had the same fault on its side: 4 px from
+the bottom edge, 7.9 px from the left one. The 4 px padding was measured to the line's box,
+and a line's box has almost 4 px of air over its capitals.
+
+Now the padding is measured to the letters. `chart.treemap.padding` is 5 px (it was 4), and it
+is the distance from the tile's edge to the start of the text and to the top of its capitals
+(0.7 em tall, as in section 409). A turned label has the same two distances in its own
+direction. It still starts at the tile's bottom-left and reads upward, as section 239 decided.
+A group header's name also starts 5 px in, so it lines up with the names under it.
+
+The far ends of a label need less air than its corner: 3 px past the longest line, and 3 px
+under the last line's box (`FAR_PAD`). So a line has exactly the room it had before
+(4 + 4 = 5 + 3), and no name is cut that was whole. Down the tile a label now needs 3.9 px
+less, so some tiles gain their value. The order of what a tile shows (sections 230, 237 and
+239) is unchanged: a tight tile still shows its full name alone.
+
+Measured on both examples in all five themes, start edge and capitals, before then after:
+
+- level labels: 4 and 7.9, then 5 and 5;
+- turned labels: 4 and 7.9, then 5 and 5;
+- headers: 4 and 5.5, then 5 and 5.5 (the name stays centred in its strip).
+
+Labels that changed form, the same in every theme: Backups (cloud bill), sequence, mindmap,
+scene and cli's other (rdg lines) showed the name alone and now show the value too. In classic,
+cli's other already had both but turned, and is now level. No label lost anything.
+
+Limits: a name in small letters with no tall first letter looks a little lower than one with a
+capital. "Load balance…", "heatm…", "timel…", "dispa…" and "Cloud / Front" are as they were. In
+the mono themes the strip of hatch left beside a label that nearly fills its tile is up to
+2 px narrower, and a tile that gained its value (mindmap, scene, Backups) keeps only a rim.
+
+Tests: `a_labels_capitals_are_as_far_from_the_tiles_edge_as_its_first_letter` (rdg-chart);
+`a_turned_treemap_label_is_a_vertical_label_from_the_tiles_bottom_left` (rdg-render-drawio).
+Example: `treemap_cloud_costs`, `treemap_repo_size`.
+
+## 442. What almost lines up in one tier lines up (2026-12-25)
+
+In `adtech_realtime_bidding` the Event pipeline group stood beside Reporting with its top
+border 8 px lower, and so did its tiles. The two boxes ended on the same line below. The
+same slip of 5 to 16 px showed in most of the large drawings: compaction closes each
+group up by its own rows, and a group centred in its tier is off by half of what its
+content is shorter.
+
+A last pass on the chosen drawing (`tiers.rs`) now levels the tier. A slip is a
+difference of at most two units (16 px); more is a real difference and stays.
+
+- **Rows.** In a top-to-bottom drawing, a row of nodes that misses the row beside it, in
+  another group or its own, slides up or down onto its line. Arrows into its top or
+  bottom faces get longer or shorter; an arrow into a side face takes its leg along.
+- **Borders.** Of two sibling groups side by side, the one whose top or bottom stops
+  short grows to the other's line. No content moves, and no border grows more than 16 px.
+
+A step is kept only when it brings no group or node nearer than the group gap (a padding
+when they stand side by side), sweeps over no arrow and hugs none, keeps the group's
+title clear, keeps the edge labels their room, makes the page no taller, and leaves every
+count of the review as low as it was. The pass runs after all bets, so it flips none.
+
+Sibling groups a slip apart, before and after: tops 12 to 1 and bottoms 15 to 2 in light,
+12 to 3 and 12 to 1 in mono-light, 12 to 1 and 13 to 2 in classic. Neighbouring nodes a
+slip apart: 54 to 42, 53 to 39, 41 to 23. Crossings, bends, close pairs, border hugs and
+canvas sizes are the same in all three themes; arrow length grows by 0.03 % at most.
+
+Limits: a row stays where a label would lose its room. In `healthcare_records_platform`
+API edge and Interoperability share their borders now, but the FHIR gateway is still
+12 px low, since "FHIR R4" would touch a node. The same holds for two rows of
+`fintech_core_banking` (9 px). Rows of a left-to-right drawing do not move
+(`iot_fleet_platform`: marks 1 to 3 px apart), as their arrows run along the row.
+
+Tests: `rows_a_few_px_apart_in_two_groups_side_by_side_stand_on_one_line`,
+`the_shorter_of_two_groups_side_by_side_grows_to_the_others_line` (rdg-render-core).
+Example: `adtech_realtime_bidding`, `multiplayer_game_backend`.
+
+## 443. Two arrows never run side by side as one smudged line (2026-12-25)
+
+In `netflix_architecture` the billing service's SQL arrow came down 5 px beside the dunning
+worker's retry arrow; in `social_graph_dense` two arrows ran 4 px apart between Erin and Frank;
+in `kubernetes_cluster` (mono) two calls came down 5 px apart for 159 px. At normal size each
+pair read as one thick line, and it was hard to see which arrow went where. The passes that
+set the arrows (spread, line-up) keep the number of close pairs from rising, but did not look
+at how close each pair is.
+
+**Rule.** After every layout choice is made, any two legs of different arrows that run side by
+side for 12 px or more under a tile's port pitch (14 px) are parted: to a lane (18 px) where
+there is room, else to that pitch. The gentlest move that works is taken:
+one arrow drops a short jog of its own or slides over; or the two trade the lines they turn
+on, so they cross and never run side by side; or both slide apart.
+A move is kept only when it passes no closer to a box, a border or another arrow than the
+spacing rules allow, and when no count of the review rises: crossings, bends, jogs, border
+hugs, labels off their line and the rest. Lines that share a trunk or a bus stay one line.
+
+**Numbers**, before and after, over all examples. Pairs drawn within 7 px of each other: light
+2 to 0, mono-light 4 to 0, classic 3 to 2. The review's own close pairs (under a lane): light
+14 to 12, mono-light 12 to 9, classic 14 to 15. Crossings stay at 199, 196 and 184; bends 989,
+987 to 985, and 872. No title placement changes. Six examples move; the rest are the same to
+the byte.
+
+**Limits.** Two pairs within 7 px stay, both in classic, because the gap they run in cannot
+hold both lines and their stubs: `adtech_realtime_bidding` (7 px) and
+`healthcare_records_platform` (6 px). Some 8 to 12 px pairs stay for the same reason or because
+parting them would push a label off its line (`fintech_core_banking`, `hospital_schema`,
+`kubernetes_cluster` light, `youtube_architecture`). In `social_graph_dense` the 4 px pair is
+now 13 px, and the arrow that moved leaves Erin 14 px below its neighbour, which the review
+counts as one more close pair.
+
+Tests: `two_arrows_never_run_side_by_side_as_one_smudged_line`,
+`two_arrows_with_no_room_to_slide_trade_the_lines_they_turn_on` (rdg-render-core). Example:
+`netflix_architecture`.
+
+## 444. A thin chart line that carries meaning reads in every theme (2026-12-25)
+
+A pie's leader lines, the rings of a bubble chart's size legend and the dashed outline of a
+heatmap cell with no data almost vanished. They were drawn in the axis colour, which is
+quiet on purpose (section 227): 1.9:1 on mono-dark's canvas, 2.1:1 in mono-light, 2.4:1 in
+light and classic. But an axis line only frames the plot. These lines say something no other
+mark says: which slice a label names, how big a bubble is, which cell is missing.
+
+Now such a line takes the axis colour moved toward the text ink by the least step that
+reaches 3:1 (WCAG 1.4.11) on everything it crosses: the canvas (the author's
+`canvas.background` when set), a quadrant's four tints, and a venn's fills and their
+overlaps. It is worked out at draw time (`Ctx::telling_stroke`, with the `graphic_ink` step
+of section 228), so a custom theme gets it too and there is no new theme key. A colour that
+already passes is kept. The width stays the axis width.
+
+On the canvas, before and after (pie and donut leaders, legend rings, no-data outlines, and
+a scatter's leaders):
+
+| theme | before | after |
+|---|---|---|
+| light | `#9aa3b2` 2.39:1 | `#868e9b` 3.11:1 |
+| dark | `#64748b` 4.24:1 | the same |
+| mono-light | `#b3b3b3` 2.10:1 | `#919191` 3.15:1 |
+| mono-dark | `#404040` 1.91:1 | `#5f5f5f` 3.10:1 |
+| classic | `#94a3b8` 2.45:1 | `#8491a3` 3.06:1 |
+
+A quadrant's leader goes from 1.75 to 2.31:1 on its worst tint to at least 3:1 (dark already
+passed). A venn's leader starts on an overlap, where it was 1.08 to 1.80:1, and is now at
+least 3:1 there, so it stands well off the canvas (`#646973` in light, `#c6c6c6` in
+mono-dark). Draw.io draws the same colours.
+
+What stays quiet: axis lines, ticks, gridlines, a quadrant's dividers, and the two that
+section 236 calls furniture, a timeline's stems and a waterfall's connectors. Light's and
+classic's gantt arrows, cherry-pick arrows and tree and journey lines also stay as they
+are (2.4 to 3:1): the user chose that in section 236.
+
+Limits: in the mono themes the new grey is the palette's faintest grey or next to it
+(`#919191`, `#606060`); a 1 px line is not mistaken for a hatched wedge or a bubble.
+
+Tests: `a_line_that_carries_meaning_reads_and_an_axis_line_stays_quiet` (rdg-chart).
+Example: `pie_incident_causes`, `donut_cloud_spend`, `scatter_bubble_markets`,
+`heatmap_latency_change`, `interactive_heatmap_library_visits`.
+
+## 445. A chart over time runs from its first point to its last (2026-12-25)
+
+A weekly area chart that began on 5 January had 29 px of empty plot on its left and none
+on its right. The gridlines and the axis ran on past the sheer left edge of the fill,
+which looked like missing data. The cause was a rule of section 202: when the data starts
+at most half a tick step past a tick, the axis started on that tick, so that the first
+month was named. The far end always stayed at the last point.
+
+The plot of a line or area chart over time now spans the data exactly, at both ends. Tick
+marks stand only at round times inside that span. The purpose of the old rule is kept:
+when the data starts just past a tick, the plot's left edge carries the name of the
+period the data starts in (`Jan 2026`), and the ticks after it read `Feb`, `Mar`, `Apr`.
+That name has no tick mark, because no month starts there. It is always the first
+point's own period: quarterly ticks over data from 10 February open with `Feb 2026`, not
+with January.
+
+Measured, left edge of the plot to the first point: `interactive_area_signups` 29.1 px
+before, 0 now (light, dark and both mono themes); `line_api_latency` 23.5 px before, 0
+now (all five themes). The last point is on the right edge before and after. In classic
+the signups chart fits weekly ticks, starts on one, and does not change. The readout of
+an interactive chart takes its stops from the same positions, so it follows.
+
+Limits: a name that would touch the first tick's label is left out, and the first tick
+carries the year instead (daily data from a Thursday on weekly ticks opens with
+`Mar 9, 2026`). Data that starts more than half a step past a tick gets no name at the
+edge, as before. Number axes, gantt charts and timelines are unchanged: the last two
+still widen both ends to whole ticks (`time::nice`).
+
+Tests: `a_time_axis_runs_from_its_first_point_to_its_last_and_names_the_first_month`,
+`a_first_period_with_no_room_for_its_name_leaves_the_year_to_the_first_tick`,
+`a_start_is_just_past_a_tick_up_to_half_a_step` (rdg-chart).
+Example: `interactive_area_signups`, `line_api_latency`.
+
+## 446. A label inside a pie slice stands in the middle of its width (2026-12-25)
+
+"Other 17%" in the incident pie stood 5 px from the divider on its right and 28 px from
+the edge on its left. An inside label was centred on the slice's bisector (section 203),
+at the first radius where its padded box fitted. The bisector halves the angle, not the
+width: in a slice with one upright and one slanted edge, a level line of text on it is
+pushed against the upright one.
+
+Now the label takes the middle of the room it has. At each radius from the middle of the
+band outward (4 px steps, as before) the box slides left and right at that height for as
+long as it keeps the same clearance (the 4 px padding and half the separator) from both
+dividers, the rim and a donut's inner edge. It stands in the middle of that run. Of the
+radii, the one with the longest run wins, and the first one on a tie. So the labels of
+one pie stay near the middle of the band, and one moves outward only when that gives it
+more room.
+
+The rules of section 203 are kept: the same clearance, the same 4.5:1 ink on an
+unhatched fill, and a leader for a label that fits nowhere. "Fits" now means anywhere
+across the slice at that height, not only on the bisector, so a few labels come inside
+that had a leader before. None can go the other way.
+
+Measured on `pie_incident_causes`, free px left / right of the label at its height:
+
+| label             | light, before | light, now  | classic, before | classic, now |
+|-------------------|---------------|-------------|-----------------|--------------|
+| Other 17%         | 28.0 / 5.4    | 17.9 / 16.1 | 23.4 / 4.8      | 21.3 / 19.5  |
+| Bad deploy 40%    | 9.7 / 13.1    | 11.2 / 11.6 | 15.8 / 19.2     | 17.3 / 17.7  |
+| Config change 22% | 11.0 / 7.9    | 9.7 / 9.1   | 8.9 / 6.4       | 17.6 / 17.5  |
+| Capacity 12%      | leader        | leader      | leader          | 6.8 / 8.4    |
+
+Dark reads as light; the mono themes do too, but hatch Config change, which keeps its
+leader. Over 60 generated pies and donuts the mean difference between the two sides went
+from 19.5 to 0.9 px, and 15 of 114 leaders became inside labels.
+
+Limits: the clearance is measured square to each edge, so beside a slanted or curved edge
+the two level gaps can differ by a few px (11 px at most, in a donut's ring). In a donut a
+label can stand away from the ring's bisector, where the ring runs level enough to hold
+it. The bundled donut's labels all stay outside.
+
+Tests: `a_label_inside_its_slice_stands_in_the_middle_of_the_width_there` (rdg-chart).
+Example: `pie_incident_causes`.
+
+## 448. A group's members stand centred between its sides (2026-12-25)
+
+In `docs/lld` the cards of `rdg-layout` stood 84 px from the group's left border and 32 px
+from its right one, with nothing on the left but an arrow passing through. In `deep_nesting`
+the two regions hold the same things, yet AZ eu-1b stood 12 px and AZ us-1b 26 px off the
+middle of its region. The layout sets room aside left of a group's content before the arrows
+are final, for a lane or for an arrow that comes in past the end of the title. Later passes
+move the arrow and leave the room.
+
+A last pass on the chosen drawing (`sides.rs`, after section 442's), inner groups first:
+
+- **Borders.** Where the sides differ by more than 8 px, the border on the wider side moves
+  in, all the way if it can, else as far as it can. No node or arrow moves.
+- **A nested group alone in its row** slides, with all in it, to the middle of the group
+  round it, when its arrows leave by a side face and only get longer or shorter. A straight
+  arrow is never bent for it.
+
+An arrow, a self-loop, a label or the title that uses the wider side keeps its room. A border
+in one line with a sibling's stays, and so do section 442's shared lines. No count of the
+review may rise, except that a slide does not count "nearly straight" arrows.
+
+Groups uneven by more than 8 px, of 172: light 73 to 40, mono-light 74 to 40, classic 54 to
+4; summed, 2,607 to 1,215 px, 2,899 to 1,216 and 1,633 to 97. Crossings, bends and close
+pairs are the same; arrows are 24 px longer in all in light and mono-light. Seven canvases
+get narrower in light (`edge_cdn_delivery` 1204 to 1098) and none grows. No titles bet flips.
+
+Limits: most groups left have an arrow, a label or the title in the way. In `custom_style`
+the SQL arrow runs down the wide side. A nested group fed straight from above stays off the
+middle (`k8s_deployment`'s data namespace, 92 px).
+
+Tests: `a_groups_member_stands_centred_when_nothing_uses_the_wider_side`,
+`a_groups_border_keeps_off_an_arrow_that_runs_down_its_wider_side`,
+`a_groups_border_brings_its_title_onto_no_arrow_from_above`,
+`a_nested_group_alone_in_its_row_stands_in_the_middle_of_the_group_round_it`
+(rdg-render-core). Example: `lld`, `deep_nesting`.
+
+## 449. A radar's ring values share one pad, in the colour behind it (2026-12-25)
+
+*Replaces one part of sections 218, 224 and 225: the backing of a ring value is no longer
+always the surface colour. Where the values stand is unchanged.*
+
+Each ring value stands on a small pad that hides its ring's line. The pads were painted in
+the canvas colour over the series, so inside a tinted shape they showed as bright boxes
+(dark ones in the dark themes). They also differed in one column: a value that had no room
+near the centre kept 1 px of padding and a 1 px corner (section 225), the others 2 px and
+2 px, so "1" and "20" looked like another kind of label.
+
+Now, once section 225 has placed the column:
+
+- **One pad per chart.** Every pad takes the least padding any value of the column had to
+  shrink to, and the same corner radius and height. A pad only ever gets smaller, about
+  its own centre, so nothing section 225 cleared can touch it again.
+- **The colour behind it.** A pad is the canvas with the fill of every series that covers
+  its centre laid over it, in drawing order. It hides the ring's line and nothing else shows.
+- **One ink that reads.** The values keep the axis ink. When it falls under 4.5:1 on any
+  pad of the column, the ink of all of them moves toward the text ink just until it passes.
+
+Measured on both radar examples in the five themes. Pad against what lies behind it: up to
+53 levels of 255 apart before, at most 1 now (rounding, classic only). Padding either side
+of the text: 1 or 2 px before, 1 px everywhere now. Lowest contrast: 4.55:1. The ink moved
+in the database chart only, in light (`#5b6474` to `#555d6c`) and mono-dark (`#a3a3a3` to
+`#a5a5a5`). draw.io gets the same pads and inks, as one cell per value.
+
+Kept on purpose from section 225: "1" stands 1.5 px and "20" 6 px outside their rings
+(5.5 px in classic), to keep a dot's reach from the spokes, and "60" is slid along its ring
+to clear an outline. Every other value is centred on its ring's line to 0.01 px.
+
+Limits. When a profile crosses the column in every gap, a pad still covers a few pixels of
+an outline, as before, and takes the colour at its centre, so part of it can differ from
+the fill on the far side of that outline. In an interactive radar a faded series fades
+away from under its pads, which keep their colour while the other series is lit.
+Tests: `ring_values_share_one_pad_in_the_colour_behind_it_and_read_on_it` (rdg-chart).
+Examples: `radar_database_evaluation`, `radar_service_maturity`.
+
+## 450. A timeline's tick labels stand on their ticks, and ticks show past the dots (2026-12-25)
+
+On the project history, "2026" stood 11 px left of its tick, 3 px from v2.0's stem, and
+all but 0.4 px of the tick was hidden under v2.0's dot. The reader could not tell what
+the label marked. The shift was section 229's: a tick label that a stem below would cross
+stepped aside. Its purpose stays (no stem crosses a tick label); its means change.
+
+A tick label is always centred on its tick. Across, a stem below that would come within
+half a flag gap of a tick label is not drawn: that event's flag goes above the axis, as
+it already did over a period. The tick labels are all below, so above is always free.
+
+Section 229 had tried this and dropped it, since the flags left of the turned one stacked
+again and the history grew from 722 to 778 px. So after a flag is kept above for a tick
+label, each flag still free to stand below is tried above too, from the left, and stays
+there where that makes the chart shorter. In the history "SVG output" goes above with
+v2.0: six levels above and two below, where it was five and three, on the same height.
+A timeline where no dot is near a tick label is stacked as before.
+
+A tick is as long as a dot's radius, half its ring and the theme's `tick_length` together
+(10 px in the bundled themes, from 4), across and down. So a tick under a dot still shows
+its 4 px beyond the dot's ring, and one just beside a dot is no longer a sliver.
+
+Measured in all five themes, SVG and draw.io alike: the worst label offset is 0 (from
+11.4 px, 10.4 in classic); the shortest visible tick is 4 px (from none: "2025", "02:05"
+and "03:20" were wholly hidden). The history is 728 px tall (from 722) and the incident
+437 px wide (from 431), both from the longer ticks. On 60 random timelines of 10 events
+the mean height is within 11 px of the old one for years, months and days alike.
+
+Limits: single timelines can come out taller or shorter (-106 to +118 px on the random
+sets), and where dates crowd the tick labels most flags stand above. This replaces the
+last paragraph of section 229 and "steps aside instead" in section 205.
+
+Tests: `a_tick_label_stands_centred_on_its_tick_and_the_tick_shows_past_every_dot`,
+`a_flag_kept_off_a_tick_label_leaves_the_history_as_short_as_before` and, unchanged,
+`no_stem_or_leader_crosses_a_tick_label` (rdg-chart). Examples: `timeline_rdg_history`,
+`timeline_incident_vertical`.
+
+## 451. The step control is evenly spaced and keeps the drawing's margin (2026-12-26)
+
+The step control (section 303) looked uneven. Its buttons stood at equal steps, but an icon
+does not fill its button: a play triangle is 5.6 px wide, the arrow 11. So the gaps one sees,
+from the ink of one icon to the ink of the next, were 12.1, 10, 6.3, 4.3 and 7.1 px, with
+7.6 px of padding on the left and 4.4 on the right. The pill also sat 8 px from the canvas's edges,
+where everything else keeps 24.
+
+**Spacing.** Now every gap is the same, measured on the ink. The count is one item, in a slot
+as wide as its widest value (`17/17`). The gap is 11.4 px, the least at which the narrowest icons
+still get a press area 17 px wide with none overlapping. Both ends have 7.5 px of padding. An
+icon that changes in place (play and pause; the arrow standing, marching, streaking) keeps the
+same ink width, so nothing shifts when it is pressed.
+
+**Place.** The control first looks for a free spot on the drawing's own margin: 24 px from the
+sides and at the height where the header starts (28 px in a graph with a header, 12 px in a
+sequence diagram). There it must also be clear of the boxes round the arrows, the group borders and
+the header's rule, because so far inside the canvas it is among the drawing. With no free spot
+it goes where it went before: 8 px from the edge, then 4 px, then smaller, then the bottom
+edge (section 303), clear of nodes, labels, badges, titles and the legend.
+
+Measured in a browser at natural size:
+
+| | before | after |
+|---|---|---|
+| gaps between inks | 12.1, 10, 6.3, 4.3, 7.1 | 11.4 each, at the widest count |
+| padding, left and right | 7.6 and 4.4 | 7.5 and 7.5 |
+| from the canvas's side | 8 | 24 |
+| press areas | 17 wide | 17 wide, none overlap |
+| pill, one- and two-digit counts | 109 and 120 wide | 130 and 141 wide |
+
+Limits: a count narrower than the widest leaves its slot's spare room on both sides (`0/17`
+stands 14.4 px from its neighbours). `layout_hints`, `loan_approval_flow` and
+`swiggy_order_flow` have no free spot on the margin and keep the control 4 px from the edge.
+
+Tests: `interactive_the_step_controls_icons_stand_evenly_apart`,
+`interactive_the_step_control_keeps_the_drawings_margin` (rdg-render-svg).
+Example: `interactive_ci_pipeline`, `interactive_checkout_sequence`, `interactive_fan_services`.
+
+## 452. A value panel leaves clear what its mark is read against (2026-12-26)
+
+Pointing at a heatmap cell lights its row and its column, so the reader can compare it with
+them. The value panel (section 308) then covered one or two of those very cells. Its place only had to
+clear the cell itself.
+
+Now a place must also clear what the mark is read against:
+
+- *a heatmap cell*: every cell and label in its row and column, cells with no data included;
+- *any other mark*: the nearest mark on each of its four sides, the nearest one there of its
+  own series, and the data before and after it, each with its labels.
+
+The panel tries the same distances as before, 12 to 96 px, now at eight places: above, right,
+left, below, and the four corners. A corner clears a row and a column at once, so that is where
+a heatmap's panel goes: above right, or flipped to another corner near an edge of the picture.
+It stands by the cell, not by the pointer, so it does not move while the pointer crosses the
+cell. If the pointer's own surroundings have no such place, the same search runs round the
+mark's box. If that finds none, the old rule holds: a place that clears the mark itself.
+
+A line or area chart keeps its panel beside the guide line (section 308). There the values
+compared are on the guide, and the panel lists them all.
+
+Measured in a browser, pointing at each of the 524 named marks of the 33 bundled charts with
+such panels, at natural size:
+
+| panels that cover | before | after |
+|---|---|---|
+| a cell of the lit row or column (132 cells, three heatmaps) | 111 | 0 |
+| a neighbour as defined above | 243 | 10 |
+| the mark itself | 9 | 1 |
+| the canvas's edge | 0 | 0 |
+
+By keyboard, all 49 cells of `interactive_heatmap_library_visits` keep their row and column clear.
+
+Limits: ten marks in six charts have no clear place and cover a neighbour (`gantt_migration_plan` 1,
+`radar_database_evaluation` 2, `radar_service_maturity` 2, `timeline_incident_vertical` 2,
+`timeline_rdg_history` 2, `treemap_cloud_costs` 1), and `gitgraph_hotfix_vertical`'s cherry-pick is
+still covered by its own panel. With the chart shrunk to 400 px the panel is larger beside
+the marks, and 43 marks cover a neighbour (298 before) and 3 heatmap cells a cell of their row or column
+(111 before). On a crowded chart the panel can hide axis or category labels.
+
+Tests: `a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
+Example: `interactive_heatmap_library_visits`, `heatmap_deploys_by_hour`, `interactive_bar_revenue`.
+
+## 453. A focus ring follows the node, and a lit node's groups stay strong (2026-12-26)
+
+**The ring.** A click on a node and then Esc left a square ring round it. A click alone
+does not draw the ring (`:focus-visible`), but the browser takes any key pressed later, Esc
+too, as a sign that the keyboard is in use, and draws it then. The ring was also a plain rectangle
+round tile and caption together, whatever the node's shape.
+
+Now the script marks the root (`rdg-ptr`) while the focus came from a pointer, and no ring shows
+then. Esc keeps the mark; any other key removes it, so someone who goes on with Tab sees where they are.
+For the keyboard the ring is a copy of the node's own first shape, 4 px out: rounded round a
+tile, a circle round a start dot, a diamond round a decision. A bare logo has no box and a person's first shape is only
+the head, so those get a rounded ring round logo or figure and caption. It is 2 px at any zoom, in
+the theme's text colour as before (section 300), which is at least 3:1 on the canvas in all five
+themes. Arrows, legend rows, group titles and chart marks keep the outline they had, and lose it
+after a click in the same way. Without the script a node keeps the plain outline.
+
+**The groups.** While a node was lit, every group faded to half, the one round the node too.
+Now each group fades alone, and a group with anything lit in it does not, nor does any group
+round that one. This holds for highlighting and for step playback, in graphs and in sequence
+diagrams. A group with nothing lit in it fades to half as before.
+
+Measured in a browser over every bundled diagram with groups that the check covered, with a
+small nested one added: pointing at 395 nodes, a group round a lit node was faded 387 times,
+now 0; over 201 steps, 164 times, now 0. A group with nothing lit is at 0.5 in every case, before and after.
+
+Tests: `interactive_a_lit_nodes_groups_keep_their_strength`,
+`interactive_only_a_keyboards_focus_is_ringed_and_in_the_nodes_shape` (rdg-render-svg).
+Example: `interactive_event_flow`, `interactive_fan_services`, `interactive_checkout_sequence`.
+
+## 447. A git graph's labels all start at one place from their dots (2026-12-26)
+
+In the release flow, "Invoice PDF export" lay almost wholly left of its dot: it started
+109.6 px before the dot's centre, where other labels start 6 px after it. The
+"hotfix/2.3.1" pill started 24.6 px before its dot. Both came from section 221, which let
+a label hang back over its dot so that the merge after it need not wait for the whole
+label. That kept the chart narrow, but the label no longer said which dot it belongs to.
+
+Now every label across starts at its dot's right edge (dot centre + `dot`, 6 px), and
+the steps between commits make the room. This replaces section 221's hanging back and
+its second pass. The rest of that section stands: each commit still takes the least step
+its labels need, and a label keeps `label_spacing` from other labels and dots.
+
+To keep section 221's purpose, a narrow chart, the label itself takes less of the lane.
+Its pills (branch name, tags) stand on one row and the whole message goes under them,
+where before the message ran on after the pills. The messages of one lane share one line
+just over it, whether or not a label has pills. The message still wraps at `wrap`.
+
+Measured on the release flow, before and after:
+
+- light, dark, mono-light, mono-dark: 1365 x 364 to 1327 x 445 px;
+- classic: 1195 x 364 to 1154 x 445 px (its two labels were 18 and 82 px before the dot);
+- all 12 labels start 6 px from their dot in all five themes (10 of 12 before);
+- no label meets a line, a dot or another label.
+
+The vertical orientation already had one column for all labels, 14 px right of the last
+lane, on one line each. It is unchanged: the hotfix example is byte-identical.
+
+Limits. A lane that has a label with both pills and a message is one text line (16.2 px)
+taller, so the release flow is 81 px taller. A long message with no pill before a merge
+has nothing to stack, so the merge now waits for all of it. The small chart that tested
+section 221's rule goes from 353 to 473 px wide.
+
+Tests: `every_commit_label_starts_at_one_offset_from_its_dot`,
+`pills_stand_over_the_message_so_the_flags_stay_narrow` (rdg-chart); they replace
+`a_label_hangs_back_over_its_dot_so_the_merge_after_it_need_not_wait`. Example:
+`gitgraph_release_flow`.
+
+## 454. Two git graph lines that share a run stand side by side (2026-12-26)
+
+In the release flow, `develop` (orange) and `hotfix/2.3.1` (pink) both start at main's first
+commit and ran down one vertical line. The line painted last hid the other, so pink seemed
+to grow out of the orange branch where orange turned away. Later the hotfix's two merges, one
+into main and one into develop, ran along one horizontal line and then forked. In the mono
+themes both are dashed, and the dashes ran together at the fork.
+
+Now connectors that would share a run stand side by side, a line and a ring's width apart
+(`line_width` + `ring`, 4.5 px between centres, so 2 px of page shows between them). Each one
+is in sight from its dot to its turn, and each still starts at the dot, not beside it.
+
+- Across the lanes at one commit: the branches it starts and the merge that comes into it.
+  The branch to the nearest lane stands last in time, because it turns first; a merge
+  stands first. So no line crosses its neighbour.
+- Along a lane: the merges that leave one commit. The first to turn stands outermost, on the
+  side it turns to. If the branch goes on after the merge, its own line keeps the lane and
+  the merges stand beside it.
+- Lines that share a run are centred on where the one line was. Going up from a commit in the
+  across orientation, the last line keeps its place, because the commit's label starts just
+  right of it.
+
+Both orientations use the rule, and draw.io gets the same points: each edge leaves its commit
+at its own place on the dot and stays attached to it.
+
+Measured on the release flow in light: the two stems were both at x 31 for 53 px, and are now
+at x 28.75 and 33.25. The two merges were both at y 409.25 for 170 px, and are now at
+y 407 and 411.5. The canvas is as before (1327 x 445 px; classic 1154 x 445). The vertical
+hotfix example has no shared run and does not change.
+
+Limits. The outermost line must still meet the dot, so with four or more lines at one side of
+a commit they stand closer: four are 3.2 px apart, and from five on they touch, as stripes of
+at least 1.6 px each. This replaces section 213's rule that the nearer branch's corner stays
+on top of the farther one's run; the paint order now matters only where lines cross.
+
+Tests: `connectors_sharing_a_run_stand_side_by_side_and_leave_their_dot` (rdg-chart).
+Example: `gitgraph_release_flow`.
+
+## 455. A git graph's lines end the same way at every mark (2026-12-26)
+
+A line stopped 2 px short of an ordinary commit's dot and of a reverse commit's crossed dot,
+but ran right into a highlight's square and a merge's ring. So on one lane some marks looked
+detached and others joined.
+
+The 2 px gap is a chosen rule: section 213 takes the dataviz method's surface ring, a ring in
+the page's colour round each mark (`ring`). A dot carries it as its outline. A merge's outline
+is its own colour and a square has none, so those two had no surface ring.
+
+Now they have one too, as a shape in the page's colour under the mark: a disc under the merge
+ring, and a rounded square under the highlight. The square's corners are rounded by the
+mark's radius plus the ring, so the gap is the same at its corners as on its sides. The colour
+is the surface the chart stands on: the theme's background, or the chart's own
+`canvas.background`. A cherry-pick's dashed line and the side-by-side lines of section 454
+end at the same gap.
+
+Measured from the mark's edge to where a line comes out, in 24 directions round each mark:
+
+| Mark | Before | Now |
+|---|---|---|
+| dot, reverse | 2 px | 2 px |
+| highlight (square) | 0 px | 2 px |
+| merge (ring) | 0 px | 2 px |
+
+It holds in all five themes. Both examples keep their canvas size (1327 x 445 and 442 x 333
+px in light).
+
+In draw.io the ring under a merge or a highlight is a cell of its own, and the lines stay
+attached to the mark, so dragging a commit still drags its lines.
+
+Limits. In draw.io that cell stays where it was when only the mark is dragged, as a reverse
+commit's cross already did. It has the page's colour, so it shows only where it lies on a line.
+Select both to move both.
+
+Tests: `every_line_ends_as_far_from_every_mark_shape` (rdg-chart).
+Example: `gitgraph_hotfix_vertical`.
+
+## 456. A group's sides are even to what shows of its members (2026-12-26)
+
+In `observability_platform` the Collection group stood 54 px left of its first tile's caption
+and 40 px right of its last one's, with nothing but an arrow passing through. Section 448 had
+called it even: a logo or a tile stands in a box wider than its caption (a short name, or
+room for many arrows), and the sides were taken to that box, which no reader sees.
+
+The rule of section 448 now runs twice on each group. First to the members' boxes, as before.
+Then, where the sides still differ by more than 8 px, to what is drawn: the mark and its
+caption for a logo, a tile or a flowchart marker; the box for a card; the border for a nested
+group. The second run has the same guards as the first: no arrow, label or title loses its
+room, no count of the review rises, no node or arrow moves. The border never passes into a
+member's box, though that box does not show.
+
+Three groups are centred by it, in light and in mono-light: `observability_platform`'s
+Collection (54 and 40 px to 40 and 40), `ml_training_pipeline`'s Model registry (42 and 32 to
+32 and 32) and `data_mesh_domains`' Platform (32 and 41 to 32 and 32; the canvas is 9 px
+narrower). Groups uneven by more than 8 px, of 172: light 40 to 37, mono-light 40 to 37,
+classic 4 and 4; summed, 1,215 to 1,182 px, 1,216 to 1,183, 97 and 97. Crossings, bends,
+length, close pairs and border hugs are the same in all three.
+
+Limits, the 37 left in light by what holds the border:
+
+- 16, the title: moved in by even 8 px, it would come within a caption's air of an arrow
+  from above (one of them, `signalling`, also has a label there).
+- 9, an arrow's leg runs down the wider side (`custom_style`'s SQL arrow).
+- 1, a label stands in it (`lakehouse_pipeline`'s lake).
+- 7, a nested group alone in its row: evened, its own box would stand as far, or nearly as
+  far, off the middle of the group round it (`deep_nesting`'s four subnets).
+- 2, the border is one line with a sibling's over or under it (`ride_hailing_platform`'s
+  core with its data stores, 26 px), which section 448 keeps.
+- 2, the sides differ by 8 px and a fraction, too little to move.
+
+`multi_region_aws`' public subnet is one of the 16, and stays 16 px off the middle of its
+VPC: a straight arrow feeds it from above. So does `k8s_deployment`'s data namespace, 92 px.
+
+Tests: `a_groups_sides_are_even_to_the_tile_that_shows_not_to_the_box_it_stands_in`
+(rdg-render-core). Example: `observability_platform`.
+
+## 457. A value panel covers nothing where there is room (2026-12-26)
+
+Section 452 made a value panel leave clear what its mark is read against. Two holes were left.
+The search tried eight places only, so a wide panel by a small dot often found all eight taken
+while a place a little to one side was free. And it saw only the mark's neighbours: a panel
+could hide the label of an event, a tick or a tile that was no neighbour.
+
+Now a panel counts everything a reader could lose: every named mark, and every text of the
+chart (labels, ticks, categories, legend, title). Lines that lead to a label, grids, axes and
+the fill of an area are not counted. The search goes ring by ring, 12 to 60 px out. On each
+ring it tries above, right, left, below and the corners, then slides along the ring's four
+sides, 4 px a step. The nearest place that covers nothing is taken.
+
+With no such place within 36 px, these rules choose:
+
+- *The mark itself* is never covered.
+- *What the mark is read against* (section 452) is covered only if every place near does so.
+- *Its own label* is next to free, as the panel repeats it. So a dot on a timeline has its panel
+  over its own label, close by, and not in an empty spot far off.
+- *Any other mark or text* counts by the share of it that is hidden, times the distance. A
+  corner of a big tile is cheaper than a whole number. A slide must save a fifth to be worth it.
+- *From 36 to 60 px* a place is taken only if it covers nothing and the near one costs more
+  than the mark's own label or a sliver, or if it spares what the mark is read against and hides
+  little else. Past 36 px a panel begins to read as another mark's; past 60 px it does.
+
+A mark under 24 px has its panel by the mark, not by the pointer, so it stands still. A
+heatmap's cell and keyboard focus did this already; all use the one search. A line or area chart
+keeps its panel beside the guide line (section 308).
+
+Measured in a browser over the 533 named marks of the 33 bundled charts with such panels, both
+versions by the same count (any overlap at all; section 452 counted more coarsely):
+
+| panels that cover | natural, before | after | 400 px wide, before | after |
+|---|---|---|---|---|
+| a cell of the lit row or column | 0 | 0 | 4 | 3 |
+| another mark it is read against | 12 | 7 | 41 | 38 |
+| any other mark | 302 | 231 | 369 | 285 |
+| a label of another mark, a tick or other text | 175 | 54 | 276 | 153 |
+| the mark's own label | 0 | 21 | 0 | 21 |
+| the mark itself | 1 | 0 | 2 | 0 |
+| the canvas's edge | 0 | 0 | 0 | 0 |
+| nothing at all | 131 | 268 | 53 | 166 |
+
+Keyboard focus (514 marks), in the same order: 0 to 0, 15 to 7, 293 to 230, 203 to 56, 0 to 21,
+0 to 0, 0 to 0, and nothing at all 105 to 248; at 400 px 4 to 3, 46 to 39, 354 to 286, 268 to
+142, 0 to 19, 0 to 0, 0 to 0, 49 to 155.
+
+A move of the pointer within a mark costs 0.03 ms (median, 0.17 before), 2.0 ms at worst (4.9
+before). The first move onto a mark costs 0.4 ms (0.5 before), 7.4 ms at worst (5.2 before):
+the first one on a chart also finds what there is to cover. The script grows by 1,235 bytes.
+
+Limits: tiles, flows and heatmap cells fill their charts, so most panels there must stand on some
+mark. `treemap_cloud_costs`' Lambda tile keeps its panel over the empty foot of the tile above.
+Three tiles of `treemap_repo_size`, one flow of `sankey_cloud_cost_allocation` and one dot of
+`journey_onboarding` (by 8 px²) now touch a neighbour that a panel further off used to clear.
+
+Tests: `a_panel_hides_no_other_mark_and_no_label_of_the_chart`,
+`a_panel_slides_along_its_mark_to_a_place_that_covers_nothing`,
+`a_panel_stands_clear_of_what_its_mark_is_read_against` (rdg-render-svg).
+Example: `radar_database_evaluation`, `timeline_incident_vertical`, `timeline_rdg_history`.
+
+## 500. The arrows move by CSS animations the script only switches (2026-12-25)
+
+Dashes (section 302) look as before and streaks (section 303) nearly so; what moves them has
+changed. This section replaces what those two say about how the script moves the arrows and
+how a stroke that stood still catches up.
+
+**Why.** A script moved the arrows on `requestAnimationFrame`, 30 times a second. A streak
+travels 110 px a second, so it went in jumps of 3.7 px, and on a 120 Hz screen three frames
+in four showed no movement. Each update of the streaks wrote about 1,060 attributes on 288
+strokes (core banking, 36 arrows). The script did this because the style's own march cannot
+reach a raised `<use>` copy: a rule that names the root matches nothing inside one.
+
+**What.** A rule with no ancestor selector does apply inside a copy, animations included. So
+the march for script files is `.rdg-<hash>-m{animation:rdg-<hash>-flow ..}`, and the streaks'
+is `.rdg-<hash>-s>path`, named by the root id so that two diagrams on one page do not share them.
+The script adds and removes these classes when the reader switches the mode, and writes
+nothing per frame. The rules that name the root stop or fade what is not lit; a copy matches
+none of them, which is right, since a copy is always lit. Steps without `flow` carry the
+keyframes too, and the script gives each dashed stroke its `--o` and `--p` while it marches.
+
+**Streaks.** (Four strokes then, three since section 505.)
+After each stroke stands one group with four see-through strokes, made the first
+time streaks are chosen and taken out when they are switched off. Their dashes all end at one
+common offset, so they share one animation and one delay. Their path is cut 8 px before the
+end that carries the head. A stroke's distance along its fan is a negative delay, so streaks
+still meet at a junction and go on as one. Each of the four carries the animation itself:
+with one animation on the group, inherited by its strokes, the page cost more than twice as
+much, since a browser works out an inherited value again for every stroke below it.
+
+*Four strokes, not eight.* The cost grows with the strokes, and at 60 updates a second eight
+cost too much. The four are 64, 48, 32 and 16 px long at strengths .30, .46, .53 and .61, which
+add up to .30, .62, .82 and .93 from the tail's tip to the head. Eight strokes of 8 to 64 px at
+.28 each gave .28 .48 .63 .73 .81 .86 .90 .93. So the tail is as long and the head as strong,
+but it fades in four steps of 16 px and not in eight of 8 px. The table is in the script
+(`chain`).
+
+**One clock.** All arrows run on one clock, which starts when the mode is switched on; the
+script reads it from the page's own animation time. When what is lit changes, before the next
+paint, every stroke that moves is set to it, and once more a frame later, since an animation
+that starts again takes a frame to start.
+
+**A raised copy** starts its animations at zero, so the script gives every stroke in it a
+delay, `--d`, of minus the clock. The original hidden under it stands still: with both moving,
+every lit arrow was animated twice. When the light goes out the original goes on at the clock.
+A copy starts late by the frames its first picture takes: one or two as a rule (3.7 px for
+streaks), up to seven seen on core banking (13 px). By that much a stroke moves on when its
+copy goes.
+
+**What behaves differently.**
+- A dashed stroke that stood still no longer runs half as fast again to catch up: it is set to
+  the clock. It therefore jumps by up to one dash period (10 px for most dashes) while its
+  opacity changes, and the dashes of two arrows on one line fall on each other again; six
+  bundled drawings have such a pair, up to 168 px long.
+- Streaks that faded stand still, and are put back in step the same way, while still unseen.
+- In a raised copy the pale line and the streak are there at once; they do not ease in over
+  300 ms, since a new element has nothing to ease from. On the arrows not raised the times are
+  as before: out in 150 ms, in again in 300 ms.
+
+Reduced motion, `flow` alone, a stripped script and effects off work as in section 302.
+
+**Measured** in a headless Chromium at 60 Hz, drawing 900 px wide, main thread work in ms a
+second (mean of five runs), before and after. The arrows now move on every frame, twice as
+often as before.
+
+| | core banking | checkout sequence |
+|---|---|---|
+| dashes | 12.1, 18.7 | 10.9, 15.5 |
+| dashes, one node lit | 3.0, 2.4 | 12.4, 12.3 |
+| streaks | 43.0, 47.7 | 32.2, 32.0 |
+| streaks, one node lit | 17.2, 27.5 | 16.7, 19.2 |
+
+The numbers move by a third from run to run on a busy machine. What the arrows cost more is
+paint: the browser paints a new picture 60 times a second, not 30 (with one node lit on core
+banking 15.8 ms a second, 7.7 before). The script writes nothing per frame.
+
+The head, the tail's end and the cut of the four strokes against the old script's of the same
+lengths, on four drawings (98 strokes, four of them backward): within 0.17 px. With every
+effect off all outputs are byte-identical. Highlight with flow grows by 870 bytes, steps by
+2,196.
+
+Tests: `interactive_arrows_move_by_css_animations_that_reach_raised_copies`,
+`interactive_flow_marches_every_dashed_stroke_towards_its_head`,
+`interactive_steps_play_the_badges_in_reading_order` (rdg-render-svg).
+
+## 501. An icon's drawing is written once per SVG (2026-12-25)
+
+A logo or glyph used to be copied into the SVG at every node, badge, group title, table row
+and legend row that shows it. Over the 100 bundled drawings icons were 52 % of all SVG bytes,
+and 23 % of all bytes were second and later copies of an icon already in the same file
+(marketplace_platform: 72 KB of 150).
+
+Now each distinct drawing is one `<symbol>` at the end of the file's `<defs>`, in the order
+first used, and each place that shows it is a `<use class="node-tech-icon">` with its x, y,
+width and height, referenced by `xlink:href`, which older renderers need (the root declares
+the namespace). A symbol keeps the aspect ratio the same way the nested `<svg>` did, so the
+picture is the same.
+
+The symbol's id is `rdg-` and the FNV-1a hash of the drawing (what the icon's key and style
+resolve to), so it does not depend on the order of the nodes, one icon in two inks is two
+symbols, aliases of one drawing share one, and two files inlined in one page share an id only
+for the same drawing. Ids inside the drawing (gradients, clip paths, the one-ink filter) take
+the symbol's id as prefix. An icon used once is a symbol too: one rule, for a few bytes
+(custom_style, whose icons barely repeat, grows by 486).
+
+In an interactive file the hidden original of a raised item (section 300) also gets
+`.rdg-up use{opacity:0}`: shapes behind a `<use>` that set their own fill or stroke opacity
+(elixir, memcached, argocd, firebase, supabase) are out of reach of the rule that hides the
+rest, and `opacity` keeps the pointer events, so hovering still works. The rule is 36 bytes
+in every interactive file.
+
+The draw.io output does not change.
+
+Measured on the 100 drawings: plain SVG 3,124,017 to 2,469,947 bytes (20.9 % less; gzip 4.3 %
+less), interactive 4,666,477 to 4,021,679 (13.8 % less; gzip 3.0 % less). marketplace_platform
+150,126 to 83,437, ride_hailing_platform 159,847 to 94,435, adtech_realtime_bidding 120,827 to
+63,648. Rasterised at twice the size (rsvg-convert), no pixel differs in any of the 200 files,
+light theme; dark and the one-ink themes were compared on six icon-heavy drawings, also with
+no pixel different. Every .drawio is byte-identical.
+
+Tests: `an_icon_is_drawn_once_and_shown_by_reference`, `no_two_icon_drawings_share_an_id`,
+`a_symbols_inner_ids_take_its_id`.
+
+## 502. The arrows' layer is kept apart while arrows move (2026-12-25)
+
+The arrows cross the whole drawing, so at 60 pictures a second (section 500) a browser drew
+nodes, icons and text again under and over them each time. The page's own thread shows little of
+this; the work is in the browser's graphics process.
+
+While arrows move the root has the class `rdg-move`, and the arrows' layer, `.rdg-edges`, gets
+`will-change:opacity`. The browser then keeps that layer apart, and what lies under and over it
+as pictures that stay, and draws only the arrows again. With the arrows off, by the control or
+by reduced motion, the class is gone and the file is drawn as before.
+
+With something lit, the moving arrows are the raised copies, which are not named in the rule.
+A trace shows that only the layer of the copies is drawn again: the lit arrows with their own
+nodes, labels and badges, 4 to 9 texts where it was 76 to 153. The rest of the drawing stands.
+
+**Measured** in a headless Chromium, drawing 1,300 px wide, CPU as % of one core, page process
++ graphics process, median of five runs of 4 s: the script before section 500, section 500
+alone, and now. Another program was busy on the machine throughout, so a point is noise.
+
+| | before 500 | 500 | now |
+|---|---|---|---|
+| core banking, dashes | 2.5 + 3.0 | 4.0 + 5.7 | 4.7 + 3.2 |
+| core banking, streaks | 6.5 + 6.0 | 10.0 + 10.3 | 7.5 + 5.5 |
+| core banking, streaks, one node lit | 2.7 + 7.0 | 4.7 + 12.8 | 3.5 + 3.5 |
+| checkout sequence, dashes | 2.2 + 2.7 | 3.5 + 5.7 | 3.0 + 3.7 |
+| checkout sequence, streaks | 5.5 + 5.2 | 6.0 + 9.7 | 5.5 + 4.5 |
+| checkout sequence, streaks, one node lit | 2.5 + 5.2 | 6.5 + 11.2 | 2.7 + 3.0 |
+
+**What still differs in the picture.** What is kept apart is set on the screen's grid by itself,
+so a thin line or edge can be drawn a fraction of a pixel off while arrows move. Pixels that
+differ by more than 6 of 255 levels from the same frame without the rule, streaks stopped at
+one moment, drawing 1,300 px wide; the same page taken twice differs in none:
+
+| | every still layer kept | only the arrows' layer (now) |
+|---|---|---|
+| core banking | 2,699 | 2,404 |
+| checkout sequence | 24,012 | 1,463 |
+| data mesh | 10,285 | 9,744 |
+| ad bidding | 20,248 | 19,498 |
+
+**Why only this layer.** The first form kept every layer but the arrows' (groups, lifelines,
+nodes, labels and so on) with `will-change:transform`. It saved as much, but a sequence
+diagram's lifelines and activation bars went from crisp to soft while arrows moved. With
+the present form the pixels that differ at all are 38,000 to 74,000, where the first form had
+467,000 to 771,000. The first form also needed every new layer to be named. `will-change:transform` on the arrows' layer and the raised copies
+is worse than either: core banking's streaks took 11.6 + 9.3, against 8.1 + 6.0 for `opacity`
+on the same layers in the same run.
+
+**Memory.** The browser holds 5 to 20 layers of 6 to 11 million pixels together, the page's own
+2 million included, so roughly 25 to 45 MB while arrows move, and more on a sharper screen. The
+first form held 13.1 million for the checkout sequence, now 6.2, and 12.2 for core banking, now
+11.1; for the data mesh it held less, 6.0 against 7.4.
+
+Text smoothing on Windows, where a layer kept apart may lose the coloured kind, is untested.
+
+The rule and the class add 94 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_only_the_arrows_layer_is_kept_apart_while_arrows_move` (rdg-render-svg).
+
+## 503. Arrows stand still while the drawing is out of view (2026-12-25)
+
+A page with several drawings moved the arrows of all of them, seen or not: a browser skips
+drawing what is scrolled away, but still works out every moving stroke's style on each frame.
+
+The script now watches the drawing with an `IntersectionObserver`. When no part of it is in
+view the arrows are switched off as the control's `off` does it: no animations, no streak
+strokes, no layer kept apart (section 502). When any part is back the mode the reader chose runs
+again, from its start, and streaks fade in over 300 ms as when they are switched on. The
+control shows the chosen mode all along and is not redrawn; a mode chosen, the switch turned or
+reduced motion set in between counts when the drawing is back; what is pinned stays pinned.
+
+It works for a drawing inlined in a page, in an `<object>` and opened by itself, with the step
+control and with highlight and flow alone. A browser without `IntersectionObserver` moves the
+arrows all the time, as before. An SVG with `flow` alone has no script and is not watched.
+
+**Measured** in a headless Chromium with the drawing scrolled away, main thread work in ms a
+second, median of five runs, before and after:
+
+| | arrows moving, before | arrows moving, now | arrows off |
+|---|---|---|---|
+| core banking, dashes | 8.5 | 1.6 | 1.4 |
+| core banking, streaks | 107 | 1.7 | 1.4 |
+| checkout sequence, dashes | 9.7 | 1.4 | 1.3 |
+| checkout sequence, streaks | 53 | 1.7 | 1.3 |
+| core banking, highlight and flow alone | 7.8 | 1.5 | - |
+
+The drawing was inlined in the page; in an `<object>` the numbers now are 1.5 to 2.1. The
+streaks' "before" runs spread widely on a busy machine (20 to 148 for the checkout sequence).
+
+It adds 155 bytes to a file whose script moves arrows; no other file changes.
+
+Test: `interactive_arrows_stand_still_out_of_view` (rdg-render-svg).
+
+## 504. The search router does the same search in less time (2026-12-25)
+
+A profile of the release build on the slowest bundled drawing (`ride_hailing_platform`, 6.2 s)
+put all of the time under `review::compute_reviewed_layout`, on one thread: `Router::step_cost`
+37 %, `Router::search` 28 %, hashing 15 % (the occupancy counters were hash maps keyed by a
+dense grid id, read several times per move), `simplify_routes` 6 %. Twenty-six of the 100
+bundled drawings took over 100 ms and the ten slowest 0.8 to 6.2 s.
+
+Six changes, none of which alters a route, a cost or a tie-break:
+
+- The counters of what routed edges occupy (`Occupancy`: passes, moves and bends per grid
+  point) are dense arrays indexed by the grid id.
+- Every tuning weight is read once per routing (`W_EXCURSION` was looked up in the
+  environment inside `step_cost`).
+- One visit table serves all searches of a routing; each search resets only the states the
+  last one reached, where every search allocated three tables of `nx * ny * 4`.
+- A move is priced in full only if its length and bend alone could still improve the state it
+  leads to. The other terms are never negative, so a move dropped there could not have won.
+- When a route is simplified, a leg is sampled only against the boxes its own extent meets.
+- The open list compares its keys (cost, depth, state) in one step, in the same total order,
+  so states leave it in the same order.
+
+The pruning and the key comparison rely on no weight being negative, which holds for every
+shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+Measured: every bundled drawing renders byte for byte as before (200 SVG and draw.io files and
+the 100 interactive SVGs, compared with renders of the previous release).
+All 100 to SVG, one after another, best of three runs each on a machine other work shared:
+27.4 s before, 12.9 s after. The ten slowest:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 6252 | 2557 |
+| fintech_core_banking | 3393 | 1858 |
+| video_conferencing_platform | 2551 | 1046 |
+| marketplace_platform | 2474 | 1047 |
+| multiplayer_game_backend | 1708 | 768 |
+| healthcare_records_platform | 1476 | 650 |
+| iot_fleet_platform | 1394 | 630 |
+| adtech_realtime_bidding | 957 | 496 |
+| lakehouse_pipeline | 925 | 440 |
+| observability_platform | 666 | 311 |
+
+Peak memory is as before (17.3 MB at most before, 17.5 MB after). What is left is the search
+itself (`Router::search` half of the time, `step_cost` a sixth) and that the dozen candidate
+routings of a drawing run one after another on one thread.
+
+Tests: `no_router_weight_is_negative` (rdg-render-core) pins what the pruning and the key
+comparison rely on. That no route changed is not a unit test: it is the byte comparison of all
+300 renders, and the crate's other tests pass unchanged.
+
+## 505. A streak's tail is three layers, not four (2026-12-25)
+
+A streak is a group of see-through strokes laid over each other (section 500), and each stroke
+is animated. What a browser does per frame grows with the number of animated strokes, so a
+streak now has three where it had four.
+
+The three are 64, 43 and 21 px long at strengths .30, .60 and .75, which add up to .30 at the
+tail's tip, .72 in the middle and .93 at the head. The four gave .30, .62, .82 and .93. So the
+tail is as long and the head as strong, but it fades in three steps of about 21 px and not in
+four of 16 px. Everything else is as in section 500: speed, colour, meeting at junctions, and
+how streaks behave when lit, stepped through, raised, out of view and under reduced motion.
+
+**Measured** in a headless Chromium at 60 Hz, core banking with steps (36 arrows), drawing
+1,300 px wide, mean of three runs of 4 s; task and style are main thread work in ms a second,
+CPU is % of one core. The rows with fewer layers are the four-layer file with layers hidden,
+so they show what the number of layers costs, not these lengths and strengths:
+
+| layers per streak | animations | task | style | page process CPU | graphics process CPU |
+|---|---|---|---|---|---|
+| 4 (before) | 144 | 62.4 | 20.3 | 9.3 | 7.7 |
+| 3 (now) | 108 | 49.5 | 15.6 | 7.7 | 6.6 |
+| 2 | 72 | 39.3 | 11.0 | 6.5 | 6.1 |
+| 1 | 36 | 25.6 | 6.0 | 4.5 | 4.8 |
+| the script before section 500, 30 updates a second | 0 | 46.2 | 11.8 | 7.4 | 6.6 |
+
+Three layers take 21 % off the main thread's work, close to what the script took for half as
+many updates. The build with these three, measured against the one before it in one run of
+four passes (two other builds were compiling, so the totals swing; style work is the steady
+figure): core banking style 20.1 to 15.1 ms a second and task 58.6 to 49.8, the checkout
+sequence (27 arrows) style 14.2 to 11.8. In stills of the four layers and these three side
+by side no difference shows at the size a drawing is read at; magnified four times the tail
+shows three tones where it showed four.
+
+**Considered and not taken.**
+- *Two layers* would save more (39.3 ms a second), but magnified the streak shows as two tones.
+  Decided by the user on 2026-12-25: the tail stays at three layers.
+- *Plain numbers in the keyframes* in place of `var(--t)` measured the same, 37.4 ms a second
+  against 36.0 with the variable, within noise (four layers, in a run of its own).
+- *`steps()` timing at 30 updates a second* cut 28 % (62.4 to 44.7 ms a second, four layers),
+  but that is the update rate arrows had before section 500.
+- *The still layers under a `foreignObject`.* Part of the cost does not depend on the streaks:
+  the browser's paint pass walks the whole drawing on every frame, 9.7 of 24.9 ms a second with
+  four dashed arrows marching. Moving the still layers under a `foreignObject` at run time gave
+  them a paint layer of their own and cut that to 4.4, but it changes the document's structure
+  under the highlight script and is untested outside Chromium.
+
+Only the table in the script (`chain`) changes, so only interactive files with steps differ;
+with every effect off all outputs are byte-identical.
+
+Test: `interactive_a_streak_is_three_layers_that_stack_to_a_strong_head` (rdg-render-svg).
+
+## 506. Colour logos carry their path data at two decimals (2026-12-25)
+
+Since section 501 the icon drawings are the largest part of an SVG: 36 % of the bytes of the
+100 bundled drawings and over half of the gzipped ones. Nearly all of that is the 134
+full-colour logos, whose path data the devicon files write to three decimals: 1/128,000 of
+the logo's width, on a logo drawn 28 to 40 px wide.
+
+The build script of `rdg-icons` now embeds a copy of each file with its path data at two
+decimals. The files in `assets/color` stay as they came, and adding a logo is still adding
+the file. SVG and draw.io both get the copy.
+
+**How.** Every position is rounded as an absolute position, and each command is written
+absolute or relative, whichever is shorter. The relative form starts from the rounded current
+point, so rounding never adds up along a path: no number is more than half a hundredth of a
+unit (1/25,600 of the width) from where it was. Commands keep their kind and number. A letter
+or space that is not needed is left out, except the spaces round an arc's flags, which some
+readers need. Path data that does not parse would stay as it is; no logo has any.
+
+**The picture.** No position moves by more than 0.005 of a unit, about 0.0015 px on a logo
+drawn 40 px wide, so what can change is how a rasteriser rounds the cover of a pixel on an
+edge. Three measures, each of the drawings before against after, light theme:
+- *rsvg-convert at twice the size*, all 100 plain drawings: 32 have pixels more than 5 of 255
+  levels apart, 479 pixels in all (of about a thousand million), at most 49 in one drawing,
+  none more than 15 levels apart, every one on an edge inside a logo and 332 of them in
+  python's. The interactive files give the same numbers. The old logos moved whole by 0.004
+  of a unit, their path data untouched, differ by as much (11 to 72 pixels a drawing, up to
+  13 levels, on three drawings).
+- *Chromium, software rasteriser*, four logo-heavy drawings 1,300 px wide: 0, 3, 6 and 11
+  pixels more than 5 levels apart, every one inside an icon's box, the largest 41 levels on
+  one pixel.
+- *Chromium, GPU rasteriser* (what a screen shows), eight drawings: 0 to 74 pixels more than
+  5 levels apart per drawing, up to 64 levels, and most of them not in a logo at all (109 of
+  143 on the four drawings counted): runs of 9 to 13 pixels along the straight edges of node
+  tiles that carry a logo, drawn by a `<rect>` that did not change. A quarter of full cover is
+  one sample of four, which fits a rasteriser that antialiases a pass with four samples a
+  pixel or analytically depending on the paths in it; that reading is not proven, but the same
+  file rendered twice gives no difference and the software rasteriser shows none of these
+  runs, so it is the GPU path's choice and not the logos' shapes. An edge row a quarter step
+  lighter or darker does not show at reading size (magnified crop kept with the measurements).
+
+**Measured** over the 100 bundled drawings, bytes:
+
+| | before | now | |
+|---|---|---|---|
+| plain SVG | 2,478,617 | 2,402,593 | -3.1 % |
+| plain SVG, gzip -9 | 648,597 | 601,752 | -7.2 % |
+| interactive SVG | 4,068,644 | 3,992,620 | -1.9 % |
+| interactive SVG, gzip -9 | 1,085,922 | 1,038,276 | -4.4 % |
+| .drawio | 5,671,816 | 5,506,788 | -2.9 % |
+| .drawio, gzip -9 | 896,795 | 825,679 | -7.9 % |
+| the 134 logos | 406,295 | 356,552 | -12.2 % |
+| the `rdg` binary | 5,679,248 | 5,629,712 | -0.9 % |
+
+The 37 drawings with a colour logo change, in their symbols and the symbols' ids only (an id
+is a hash of the drawing); the other 63 are byte-identical in all three outputs. The build
+script takes 0.08 s.
+
+**Left alone.**
+- One decimal would save 26 % of the logos' bytes (37 % gzipped), but it moves edges by up to
+  0.05 of a unit, ten times as far: in a prototype 112 of the 134 logos then showed differing
+  pixels when drawn 512 px wide, against 53 at two decimals.
+- Keeping coordinates that sit on an eighth of a unit at three decimals (in case logo edges
+  drawn on a grid caused the differences) cost 0.2 % and changed no pixel count: not the cause.
+- The single-colour glyphs are drawn in 24 units, not 128, where a hundredth is five times as
+  much, and they are only 27 KB of the bundled output.
+- Icons a user registers are embedded as given: their viewBox may be one unit wide.
+- Attributes other than `d` (transforms, gradients, circles) are not touched.
+
+Tests: `a_chain_of_small_relative_steps_does_not_drift`,
+`path_data_is_read_and_written_compactly`, `only_path_data_that_parses_changes`,
+`every_embedded_logo_is_its_file_with_path_data_at_two_decimals` (rdg-icons).
+
+## 507. The review tries its drawings side by side, and each takes half the work (2026-12-25)
+
+Every bundled drawing renders byte for byte as before each of the eight changes below: 200 SVG
+and draw.io files and the 100 interactive SVGs, three times on threads and once with
+`RDG_THREADS=1`. "Serial CPU" is user plus system time of the ten slowest bundled drawings with
+`RDG_THREADS=1`, best of three, all from one run on a machine other work shared; the total was
+11.20 s before. The count of instructions, which that load does not disturb, fell from 136.7 to
+81.1 thousand million.
+
+**The candidates run at the same time**. The review lays out and routes several
+whole drawings (tight and wide titles, each layout bet, the grids two px either way) and keeps
+the one that judges best. They share nothing, so they now run on scoped threads of the standard
+library, at most as many as the machine has cores, nested tries included. The results are put
+back in listed order before they are judged, so the choice, ties included, is the serial one.
+`RDG_THREADS=<n>` sets the number, 1 is serial, and any `RDG_DEBUG_*` topic makes it serial so
+the trace keeps its order. The ten slowest: 13.53 s of waiting before, 3.95 s after; peak
+memory 22 MB before, 47 MB after. Two tests hold the order and the thread limit, a third
+compares a review on eight threads with a serial one.
+
+**The open list is a heap only where it is read**. Most states a search opens cost
+more than the route it ends with, so only the lowest band of cost (8 px wide) is a heap and the
+bands above are plain lists until their turn. A later band holds only larger costs, and no two
+entries are equal (a state is opened again only at a lower cost), so the order of the pops is
+one heap's exactly; a test compares the two. Serial CPU 11.29 to 10.00 s.
+
+**Crowding and near bends are counted as routes are laid**. Pricing a move looked
+round it for arrows within a lane and bends close by, and mostly found none. The counts are now
+kept when a route is added or taken away, as whole numbers; where there is something, the same
+terms are added in the same order. Serial CPU 10.00 to 9.20 s.
+
+**The fallback planner runs only when needed**. The face-first heuristic planned
+every edge of every candidate, and the search's routes then replaced those plans. It now runs
+only when an edge between two placed nodes has no searched route, or `RDG_LEGACY_ROUTER` asks
+for it. Serial CPU 9.20 to 8.10 s.
+
+**What a grid point holds lies together**. A move read a dozen arrays at the same two
+or three places; the grid's facts and the routes' counts are one record per point each. The
+values are the same. Serial CPU 8.10 to 7.61 s.
+
+**A label seat that has lost is not priced to the end**. No term of a seat's cost is
+negative, so once the sum reaches the best seat's cost the rest cannot change the choice. A
+segment wholly to one side of the box has no length in it, which its ends alone tell. Serial
+CPU 7.61 to 6.80 s.
+
+**The grid's rows look only at nearby boxes**. Every point was tested against every
+node, group and title. Each row first keeps the boxes its height comes near, a pixel more than
+the tests reach, and its points run the same tests on those. Serial CPU 6.80 to 6.07 s.
+
+**A target's pins are looked for only where a search can end**. The estimated
+distance left is zero exactly at a pin, so only a state whose estimate equals its cost is
+compared with the pins. Serial CPU 6.07 to 5.83 s.
+
+Stopping a seat's sum and the search's own pruning rely on no weight being negative, which holds
+for every shipped weight; an `RDG_TUNE_W_*` override must not be negative.
+
+All 100 bundled drawings to SVG, one after another, best of three rounds (load 25 to 35): 17.0 s
+before, 9.7 s with `RDG_THREADS=1`, 4.5 s on threads. The ten slowest, waiting time, the two
+columns of one run:
+
+| drawing | before (ms) | after (ms) |
+|---|---|---|
+| ride_hailing_platform | 4030 | 740 |
+| fintech_core_banking | 2300 | 270 |
+| video_conferencing_platform | 1550 | 220 |
+| marketplace_platform | 1500 | 210 |
+| multiplayer_game_backend | 1060 | 140 |
+| healthcare_records_platform | 790 | 190 |
+| iot_fleet_platform | 750 | 120 |
+| adtech_realtime_bidding | 640 | 160 |
+| lakehouse_pipeline | 550 | 100 |
+| observability_platform | 360 | 80 |
+
+Peak memory over the ten: 22 MB before; 28 MB serial and 70 MB on threads after.
+
+A second run of the same measure on the merged branch, made apart from the first (best of
+three, load 31 falling to 15): all 100 drawings 14.9 s before, 9.6 s with `RDG_THREADS=1`,
+4.2 s on threads; CPU time 13.1, 7.9 and 9.1 s, so threads cost about a seventh more work than
+the serial run for less than half its waiting. ride_hailing_platform 4.19 s to 0.64 s.
+
+**Left alone.** A band 2 or 32 px wide for the open list (no better than 8), replacing the
+heap's top in place of a pop and a push (1 %), a mask of open directions per grid point
+(0.8 %), and the titles judge reusing the settled drawing's finish (0.9 % of the profile).
+Of the review's candidates, "stacked siblings" won none of the 6 runs that tried it over the
+bundled drawings, and the grid 2 px up won 8 of 104 settlings against 38 for 2 px down.
+Both stay: 4 bundled drawings ship on the upper grid, and that no bundled drawing is better
+with its siblings stacked does not say that none is. Dropping a candidate changes drawings,
+which is not this section's business.

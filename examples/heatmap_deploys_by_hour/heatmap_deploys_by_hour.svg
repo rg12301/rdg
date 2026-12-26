@@ -2,28 +2,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="504" height="581" viewBox="0 0 504 581" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <defs>
     <linearGradient id="ramp-0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#cce3fd"/>
-      <stop offset="1" stop-color="#9dc8f7"/>
-    </linearGradient>
-    <linearGradient id="ramp-1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#9dc8f7"/>
-      <stop offset="1" stop-color="#6aabf1"/>
-    </linearGradient>
-    <linearGradient id="ramp-2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#6aabf1"/>
-      <stop offset="1" stop-color="#338ced"/>
-    </linearGradient>
-    <linearGradient id="ramp-3" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#338ced"/>
-      <stop offset="1" stop-color="#2370cd"/>
-    </linearGradient>
-    <linearGradient id="ramp-4" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2370cd"/>
-      <stop offset="1" stop-color="#1757ac"/>
-    </linearGradient>
-    <linearGradient id="ramp-5" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#1757ac"/>
-      <stop offset="1" stop-color="#0e3d7e"/>
+      <stop offset="0%" stop-color="#cce3fd"/>
+      <stop offset="16.67%" stop-color="#9dc8f7"/>
+      <stop offset="33.33%" stop-color="#6aabf1"/>
+      <stop offset="50%" stop-color="#338ced"/>
+      <stop offset="66.67%" stop-color="#2370cd"/>
+      <stop offset="83.33%" stop-color="#1757ac"/>
+      <stop offset="100%" stop-color="#0e3d7e"/>
     </linearGradient>
   </defs>
   <rect width="100%" height="100%" fill="#f7f8fa"/>
@@ -31,18 +16,13 @@
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Deploys started in Q4 2026, by weekday and 3-hour slot (UTC).</text>
   <line x1="24" y1="84" x2="480" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="24.2" y="119.58" text-anchor="start" font-size="11" fill="#5b6474">Deploys</text>
-  <rect x="28" y="125.85" width="33" height="10" fill="url(#ramp-0)"/>
-  <rect x="61" y="125.85" width="34" height="10" fill="url(#ramp-1)"/>
-  <rect x="95" y="125.85" width="33" height="10" fill="url(#ramp-2)"/>
-  <rect x="128" y="125.85" width="33" height="10" fill="url(#ramp-3)"/>
-  <rect x="161" y="125.85" width="34" height="10" fill="url(#ramp-4)"/>
-  <rect x="195" y="125.85" width="33" height="10" fill="url(#ramp-5)"/>
-  <line x1="28" y1="135.85" x2="28" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
-  <text x="28" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">0</text>
-  <line x1="108" y1="135.85" x2="108" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
-  <text x="108" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
-  <line x1="188" y1="135.85" x2="188" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
-  <text x="188" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">40</text>
+  <rect x="24" y="125.85" width="200" height="10" fill="url(#ramp-0)"/>
+  <line x1="24" y1="135.85" x2="24" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="27.3" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">0</text>
+  <line x1="104" y1="135.85" x2="104" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="104" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">20</text>
+  <line x1="184" y1="135.85" x2="184" y2="139.85" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <text x="184" y="153.43" text-anchor="middle" font-size="11" fill="#5b6474">40</text>
   <text x="75.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">00</text>
   <text x="127" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">03</text>
   <text x="178.5" y="184.58" text-anchor="middle" font-size="11" fill="#5b6474">06</text>

@@ -206,16 +206,16 @@ pub fn nice(start: i64, stop: i64, iv: Interval) -> (i64, i64) {
     (lo, hi)
 }
 
-/// `start` moved down to the last boundary `iv` keeps at or before it, when it lies at
-/// most half a step past that boundary: weekly data from Monday 5 January starts a
-/// monthly axis at 1 January, so January gets a tick and its name.
-pub fn start_on_tick(start: i64, iv: Interval) -> i64 {
+/// Whether `start` lies past the last boundary `iv` keeps before it, by at most half a
+/// step: weekly data from Monday 5 January on a monthly axis, whose January would go
+/// unnamed because its tick falls before the data.
+pub fn just_past_tick(start: i64, iv: Interval) -> bool {
     let (lo, _) = nice(start, start, iv);
     let mut next = iv.next(lo);
     while !iv.keeps(next) {
         next = iv.next(next);
     }
-    if 2 * (start - lo) <= next - lo { lo } else { start }
+    start > lo && 2 * (start - lo) <= next - lo
 }
 
 /// The day of the week, Monday 0 to Sunday 6.
@@ -473,19 +473,19 @@ mod tests {
     }
 
     #[test]
-    fn a_start_just_past_a_tick_moves_onto_it() {
+    fn a_start_is_just_past_a_tick_up_to_half_a_step() {
         let month = Interval { unit: Unit::Month, step: 1 };
-        // Four days into January: within half a month, so the axis starts on Jan 1.
-        assert_eq!(start_on_tick(at("2026-01-05"), month), at("2026-01-01"));
-        // On a boundary: unchanged. Past the middle of the month: unchanged.
-        assert_eq!(start_on_tick(at("2026-02-01"), month), at("2026-02-01"));
-        assert_eq!(start_on_tick(at("2026-01-20"), month), at("2026-01-20"));
+        // Four days into January: within half a month.
+        assert!(just_past_tick(at("2026-01-05"), month));
+        // On a boundary, and past the middle of the month: not.
+        assert!(!just_past_tick(at("2026-02-01"), month));
+        assert!(!just_past_tick(at("2026-01-20"), month));
         // Half a step counts by the kept boundaries: a quarter from Jan 1 to Apr 1.
         let quarter = Interval { unit: Unit::Month, step: 3 };
-        assert_eq!(start_on_tick(at("2026-02-10"), quarter), at("2026-01-01"));
-        assert_eq!(start_on_tick(at("2026-03-01"), quarter), at("2026-03-01"));
-        // A Wednesday on a weekly axis goes back to its Monday.
-        assert_eq!(start_on_tick(at("2026-03-04"), Interval { unit: Unit::Week, step: 1 }), at("2026-03-02"));
+        assert!(just_past_tick(at("2026-02-10"), quarter));
+        assert!(!just_past_tick(at("2026-03-01"), quarter));
+        // A Wednesday on a weekly axis is two days past its Monday.
+        assert!(just_past_tick(at("2026-03-04"), Interval { unit: Unit::Week, step: 1 }));
     }
 
     #[test]

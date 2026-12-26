@@ -44,8 +44,9 @@ defined directly in `src/lib.rs`. There is currently no icon at all for Azure.
 
 The `.svg` files in [`color/`](color/) are the full-colour ("original", or "plain" where no
 original exists) variants from the [devicon](https://devicon.dev) project
-(https://github.com/devicons/devicon), used unmodified. devicon is distributed under the
-MIT License:
+(https://github.com/devicons/devicon). The files are unmodified; the copies embedded in rdg
+have their path data rounded to two decimals at build time (`build.rs`). devicon is
+distributed under the MIT License:
 
 > The MIT License (MIT)
 >

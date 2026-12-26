@@ -1,107 +1,107 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="431" height="722" viewBox="0 0 431 722" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="437" height="722" viewBox="0 0 437 722" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
   <rect width="100%" height="100%" fill="#f7f8fa"/>
   <text x="24" y="49.06" text-anchor="start" font-size="20" font-weight="bold" fill="#111827">Checkout outage, March 14</text>
   <text x="24" y="68.58" text-anchor="start" font-size="11" fill="#5b6474">Payment provider timeouts after a certificate rotation.</text>
-  <line x1="24" y1="84" x2="407" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
-  <line x1="110" y1="131" x2="110" y2="604.81" stroke="#9aa3b2" stroke-width="2" shape-rendering="crispEdges"/>
-  <line x1="104" y1="606.81" x2="116" y2="602.81" stroke="#9aa3b2" stroke-width="2"/>
-  <line x1="104" y1="616.71" x2="116" y2="612.71" stroke="#9aa3b2" stroke-width="2"/>
-  <line x1="110" y1="614.71" x2="110" y2="671" stroke="#9aa3b2" stroke-width="2" shape-rendering="crispEdges"/>
-  <line x1="106" y1="131" x2="110" y2="131" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="24" y1="84" x2="413" y2="84" stroke="#d0d5de" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="116" y1="131" x2="116" y2="604.81" stroke="#9aa3b2" stroke-width="2" shape-rendering="crispEdges"/>
+  <line x1="110" y1="606.81" x2="122" y2="602.81" stroke="#9aa3b2" stroke-width="2"/>
+  <line x1="110" y1="616.71" x2="122" y2="612.71" stroke="#9aa3b2" stroke-width="2"/>
+  <line x1="116" y1="614.71" x2="116" y2="671" stroke="#9aa3b2" stroke-width="2" shape-rendering="crispEdges"/>
+  <line x1="106" y1="131" x2="116" y2="131" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="135.16" text-anchor="end" font-size="11" fill="#5b6474">Mar 14 02:05</text>
-  <line x1="106" y1="177.39" x2="110" y2="177.39" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="177.39" x2="116" y2="177.39" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="181.55" text-anchor="end" font-size="11" fill="#5b6474">02:10</text>
-  <line x1="106" y1="223.78" x2="110" y2="223.78" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="223.78" x2="116" y2="223.78" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="227.94" text-anchor="end" font-size="11" fill="#5b6474">02:15</text>
-  <line x1="106" y1="270.17" x2="110" y2="270.17" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="270.17" x2="116" y2="270.17" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="274.33" text-anchor="end" font-size="11" fill="#5b6474">02:20</text>
-  <line x1="106" y1="316.56" x2="110" y2="316.56" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="316.56" x2="116" y2="316.56" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="320.72" text-anchor="end" font-size="11" fill="#5b6474">02:25</text>
-  <line x1="106" y1="362.95" x2="110" y2="362.95" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="362.95" x2="116" y2="362.95" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="367.11" text-anchor="end" font-size="11" fill="#5b6474">02:30</text>
-  <line x1="106" y1="409.35" x2="110" y2="409.35" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="409.35" x2="116" y2="409.35" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="413.5" text-anchor="end" font-size="11" fill="#5b6474">02:35</text>
-  <line x1="106" y1="455.74" x2="110" y2="455.74" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="455.74" x2="116" y2="455.74" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="459.89" text-anchor="end" font-size="11" fill="#5b6474">02:40</text>
-  <line x1="106" y1="502.13" x2="110" y2="502.13" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="502.13" x2="116" y2="502.13" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="506.29" text-anchor="end" font-size="11" fill="#5b6474">02:45</text>
-  <line x1="106" y1="548.52" x2="110" y2="548.52" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="548.52" x2="116" y2="548.52" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="552.68" text-anchor="end" font-size="11" fill="#5b6474">02:50</text>
-  <line x1="106" y1="594.91" x2="110" y2="594.91" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="594.91" x2="116" y2="594.91" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="599.07" text-anchor="end" font-size="11" fill="#5b6474">02:55</text>
-  <line x1="106" y1="624.61" x2="110" y2="624.61" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="624.61" x2="116" y2="624.61" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="628.77" text-anchor="end" font-size="11" fill="#5b6474">03:15</text>
-  <line x1="106" y1="671" x2="110" y2="671" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="106" y1="671" x2="116" y2="671" stroke="#9aa3b2" stroke-width="1" shape-rendering="crispEdges"/>
   <text x="103" y="675.16" text-anchor="end" font-size="11" fill="#5b6474">03:20</text>
   <g>
     <title>Checkout degraded · 02:10 – 02:52</title>
-    <rect x="122" y="177.39" width="8" height="389.68" rx="4" fill="#257de0"/>
+    <rect x="128" y="177.39" width="8" height="389.68" rx="4" fill="#257de0"/>
   </g>
-  <polyline points="115,131 162.82,131" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,168.11 144,168.11 162.82,205.75" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="130,502.13 162.82,502.13" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,233.06 144,233.06 162.82,250.8" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,307.29 144,307.29 162.82,310.7" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,372.23 144,372.23 162.82,385.45" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,437.18 162.82,437.18" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,567.07 162.82,567.07" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-  <polyline points="115,671 162.82,671" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,131 168.82,131" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,168.11 150,168.11 168.82,205.75" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="136,502.13 168.82,502.13" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,233.06 150,233.06 168.82,250.8" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,307.29 150,307.29 168.82,310.7" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,372.23 150,372.23 168.82,385.45" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,437.18 168.82,437.18" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,567.07 168.82,567.07" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="121,671 168.82,671" fill="none" stroke="#c3c9d3" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
   <g>
     <title>Error rate alert fires · Mar 14 02:05</title>
-    <circle cx="110" cy="131" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="131" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>On-call acknowledges · 02:09</title>
-    <circle cx="110" cy="168.11" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="168.11" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Incident declared · 02:16</title>
-    <circle cx="110" cy="233.06" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="233.06" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Cause found · 02:24</title>
-    <circle cx="110" cy="307.29" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="307.29" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Trust store patched on one canary · 02:31</title>
-    <circle cx="110" cy="372.23" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="372.23" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Rollout to every pod · 02:38</title>
-    <circle cx="110" cy="437.18" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="437.18" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Error rate back to normal · 02:52</title>
-    <circle cx="110" cy="567.07" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="567.07" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
   <g>
     <title>Incident resolved · 03:20</title>
-    <circle cx="110" cy="671" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
+    <circle cx="116" cy="671" r="5" fill="#257de0" stroke="#f7f8fa" stroke-width="2"/>
   </g>
-  <text x="168.82" y="119.63" text-anchor="start" font-size="11" fill="#5b6474">Mar 14 02:05</text>
-  <text x="168.82" y="135.54" text-anchor="start" font-size="12" fill="#111827">Error rate alert fires</text>
-  <text x="168.82" y="150.68" text-anchor="start" font-size="11" fill="#5b6474">5xx on /checkout above</text>
-  <text x="168.82" y="165.53" text-anchor="start" font-size="11" fill="#5b6474">2% for 3 minutes</text>
-  <text x="168.82" y="194.38" text-anchor="start" font-size="11" fill="#5b6474">02:09</text>
-  <text x="168.82" y="210.29" text-anchor="start" font-size="12" fill="#111827">On-call acknowledges</text>
-  <text x="168.82" y="490.76" text-anchor="start" font-size="11" fill="#5b6474">02:10 – 02:52</text>
-  <text x="168.82" y="506.66" text-anchor="start" font-size="12" fill="#111827">Checkout degraded</text>
-  <text x="168.82" y="521.81" text-anchor="start" font-size="11" fill="#5b6474">About one payment in four failed</text>
-  <text x="168.82" y="239.43" text-anchor="start" font-size="11" fill="#5b6474">02:16</text>
-  <text x="168.82" y="255.34" text-anchor="start" font-size="12" fill="#111827">Incident declared</text>
-  <text x="168.82" y="270.48" text-anchor="start" font-size="11" fill="#5b6474">SEV-2, incident channel opened</text>
-  <text x="168.82" y="299.33" text-anchor="start" font-size="11" fill="#5b6474">02:24</text>
-  <text x="168.82" y="315.24" text-anchor="start" font-size="12" fill="#111827">Cause found</text>
-  <text x="168.82" y="330.38" text-anchor="start" font-size="11" fill="#5b6474">The provider&apos;s new certificate</text>
-  <text x="168.82" y="345.23" text-anchor="start" font-size="11" fill="#5b6474">chain was not trusted</text>
-  <text x="168.82" y="374.08" text-anchor="start" font-size="11" fill="#5b6474">02:31</text>
-  <text x="168.82" y="389.99" text-anchor="start" font-size="12" fill="#111827">Trust store patched on one canary</text>
-  <text x="168.82" y="425.81" text-anchor="start" font-size="11" fill="#5b6474">02:38</text>
-  <text x="168.82" y="441.72" text-anchor="start" font-size="12" fill="#111827">Rollout to every pod</text>
-  <text x="168.82" y="555.71" text-anchor="start" font-size="11" fill="#5b6474">02:52</text>
-  <text x="168.82" y="571.61" text-anchor="start" font-size="12" fill="#111827">Error rate back to normal</text>
-  <text x="168.82" y="659.63" text-anchor="start" font-size="11" fill="#5b6474">03:20</text>
-  <text x="168.82" y="675.54" text-anchor="start" font-size="12" fill="#111827">Incident resolved</text>
-  <text x="168.82" y="690.68" text-anchor="start" font-size="11" fill="#5b6474">Postmortem scheduled for Monday</text>
+  <text x="174.82" y="119.63" text-anchor="start" font-size="11" fill="#5b6474">Mar 14 02:05</text>
+  <text x="174.82" y="135.54" text-anchor="start" font-size="12" fill="#111827">Error rate alert fires</text>
+  <text x="174.82" y="150.68" text-anchor="start" font-size="11" fill="#5b6474">5xx on /checkout above</text>
+  <text x="174.82" y="165.53" text-anchor="start" font-size="11" fill="#5b6474">2% for 3 minutes</text>
+  <text x="174.82" y="194.38" text-anchor="start" font-size="11" fill="#5b6474">02:09</text>
+  <text x="174.82" y="210.29" text-anchor="start" font-size="12" fill="#111827">On-call acknowledges</text>
+  <text x="174.82" y="490.76" text-anchor="start" font-size="11" fill="#5b6474">02:10 – 02:52</text>
+  <text x="174.82" y="506.66" text-anchor="start" font-size="12" fill="#111827">Checkout degraded</text>
+  <text x="174.82" y="521.81" text-anchor="start" font-size="11" fill="#5b6474">About one payment in four failed</text>
+  <text x="174.82" y="239.43" text-anchor="start" font-size="11" fill="#5b6474">02:16</text>
+  <text x="174.82" y="255.34" text-anchor="start" font-size="12" fill="#111827">Incident declared</text>
+  <text x="174.82" y="270.48" text-anchor="start" font-size="11" fill="#5b6474">SEV-2, incident channel opened</text>
+  <text x="174.82" y="299.33" text-anchor="start" font-size="11" fill="#5b6474">02:24</text>
+  <text x="174.82" y="315.24" text-anchor="start" font-size="12" fill="#111827">Cause found</text>
+  <text x="174.82" y="330.38" text-anchor="start" font-size="11" fill="#5b6474">The provider&apos;s new certificate</text>
+  <text x="174.82" y="345.23" text-anchor="start" font-size="11" fill="#5b6474">chain was not trusted</text>
+  <text x="174.82" y="374.08" text-anchor="start" font-size="11" fill="#5b6474">02:31</text>
+  <text x="174.82" y="389.99" text-anchor="start" font-size="12" fill="#111827">Trust store patched on one canary</text>
+  <text x="174.82" y="425.81" text-anchor="start" font-size="11" fill="#5b6474">02:38</text>
+  <text x="174.82" y="441.72" text-anchor="start" font-size="12" fill="#111827">Rollout to every pod</text>
+  <text x="174.82" y="555.71" text-anchor="start" font-size="11" fill="#5b6474">02:52</text>
+  <text x="174.82" y="571.61" text-anchor="start" font-size="12" fill="#111827">Error rate back to normal</text>
+  <text x="174.82" y="659.63" text-anchor="start" font-size="11" fill="#5b6474">03:20</text>
+  <text x="174.82" y="675.54" text-anchor="start" font-size="12" fill="#111827">Incident resolved</text>
+  <text x="174.82" y="690.68" text-anchor="start" font-size="11" fill="#5b6474">Postmortem scheduled for Monday</text>
 </svg>

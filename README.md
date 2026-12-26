@@ -28,6 +28,271 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
 
 ### What's new
 
+- **v1.10.0 — fixes**:
+  - *A sequence's header rule clears its legend*: in a sequence diagram with a title and no
+    description, the legend's swatches touched the thin line under the header. The header
+    now makes room for the legend, as it does for a description, and the diagram starts a
+    little lower. It shows in eight bundled sequences, `checkout_sequence` among them, in
+    every theme, in SVG and draw.io; docs section 400.
+  - *In black and white, a sankey's labels stand clear of the hatched ribbons*: labels of
+    the end columns sit outside their bars and middle ones inside a plain ribbon, in place
+    of grey plates over the flow; a label with no such place keeps a plate one line tall.
+    It shows in `mono-light` and `mono-dark`, where these charts get wider; docs section 401.
+  - *A cylinder's lid is a whole ellipse with no line across it*: a database's cylinder no
+    longer shows a straight stroke through the middle of its lid, nor a lid that is half
+    darker than the other half. Seen in the light and dark themes, for example in
+    `docs/hld.yaml`; docs section 402.
+  - *"Today" stands on its line*: in a Gantt chart with `today:`, the word now sits
+    directly on top of its dashed line, under the dates, instead of floating above the
+    month names. It holds for any day of the plan, and the line never crosses a date.
+    See `gantt_product_launch`; docs section 403.
+  - *Class and table rows stay inside their box in every theme*: rows and `code` in labels
+    are measured in the code font they are drawn in, not in the theme's own family. In
+    `classic`, 17 method rows of the bundled class diagrams ran past the right border and
+    none does now; the monospace themes are unchanged; docs section 404.
+  - *In every theme a label's plate is the canvas colour*: in the `classic` theme, arrow
+    labels, sequence messages and guards no longer sit in white boxes on the open canvas; the
+    plate now reads as a gap in the line, as in the other themes. SVG and draw.io; docs
+    section 405.
+  - *No lifeline runs through a divider's label*: in a sequence diagram, the pill that names a
+    divider ("later", "postmortem") is drawn over the lifelines and activation bars, so no
+    dashed line crosses its words. It shows in `incident_response_sequence` and
+    `oauth_device_flow`, in SVG and draw.io; docs section 407.
+  - *The participants of a sequence stand in one row of equal boxes*: every participant's
+    box, at the head, at the foot or created on the way, is as tall as the tallest one,
+    with its name centred. The lifelines all start from one line, and an actor's figure
+    stands on it too. It shows in every sequence diagram; docs section 408.
+  - *A card's rows and its stereotype stand centred between their rules*: the rows of a
+    table or class box have the same air above the first and under the last, in each
+    compartment, and `«interface»` sits close over its name with the pair centred in the
+    header. It shows in every ERD and class diagram; no box changes size; docs section 409.
+  - *A gridline breaks for a label*: a value over a bar, a point's name or a milestone's date
+    is no longer struck through by the grid. The line stops either side of the words, and
+    bars, dots and bands stay as they were. It shows in bar, histogram, scatter, bubble,
+    waterfall and Gantt charts, in SVG and draw.io; docs section 410.
+  - *An arrow meets the picture, never the gap over its name*: an arrow into a logo or a
+    tile from the side could stop under the picture, just above the name, pointing at
+    nothing. It now ends on the picture itself. It shows most at `video_blobs` in
+    `youtube_architecture`, and at `ledger` and Mimir in the mono themes of
+    `marketplace_platform` and `observability_platform`; docs section 411.
+  - *The titles bet counts the labels with no seat on their own line*: when rdg chooses
+    between a layout with tight group titles and one with wide titles, it now also counts
+    the labels each drawing has to set beside their arrows or on a leader. It shows in
+    `youtube_architecture`, which keeps the wider layout where "PUT segments" and "PUT
+    thumbnail" sit on their own lines; docs section 412.
+  - *Text in a proportional font is measured by its letters*: in the `classic` theme a label's
+    plate now fits its word, a logo stands the same distance from every title, and legend gaps
+    are even, in diagrams and charts alike. Custom themes with a proportional `font.family` get
+    the same. The monospace themes do not change; docs section 413.
+  - *An arrow meets the tile that is drawn, corners included*: arrows used to stop 3 px
+    short of a tile's side, and up to 6 px short beside a rounded corner. They now run on to
+    the edge, the curve or the badge's ring, in SVG and draw.io. A head at the very edge
+    of a corner stops level with the face, and an end at a crowded corner moves in as far as
+    it can. It shows in every diagram with tiles, for example `marketplace_platform`; docs
+    section 414.
+  - *A label never cuts a line it does not name*: on a short arrow crossed by another line,
+    the label moves towards an end of its own arrow instead of covering the crossing line, and
+    a bus's label leaves the shared stretch when another line runs through it. Shows in
+    `hospital_schema` ("covers") and `multiplayer_game_backend` ("reserve"); docs section 415.
+  - *A node keeps the group gap from a group nested beside it*: closing up empty space no
+    longer pulls a group's border against a node that stands outside it in the same parent
+    group. In `multi_region_aws`, "latency routing" stood on the top border of `us-east-1`
+    and now has 65 px of clear air under it, in every theme; docs section 416.
+  - *What is drawn on your own fill reads on it*: a group or node `fill:` keeps the colour you
+    wrote in every theme. A label on it has no box of the canvas colour, lines over it keep
+    their hue but darken or lighten until they are clear, and card text and start, end and
+    fork marks no longer vanish. `custom_style` in `dark` shows it; docs section 417.
+  - *An arrow meets a marker on its own shape*: in a state diagram, the arrow out of the
+    start dot or out of the bottom of an unnamed choice diamond starts on the shape. It
+    began 6 to 8 px away before. The same holds for end, junction, history and terminate
+    marks, in SVG and draw.io (`document_approval_states`); docs section 418.
+  - *An arrow meets the ink of a logo, not its square*: arrows into a logo with no plate
+    behind it, such as MongoDB's narrow leaf or the Postgres elephant's trunk, now touch the
+    drawing. They used to stop at an invisible 48 px square, up to 24 px away. It holds for
+    custom icons too, in SVG and draw.io, in the light and mono-light themes; docs section
+    419.
+  - *A one-colour icon in a card has no plate*: in the dark theme a person or a database shape
+    beside a card's title takes the title's ink, where it was grey or blue on a pale square. A
+    brand logo stands on a light disc only when one of its colours would fail on the card.
+    Shows in `social_graph_dense` and the sequence diagrams; docs section 420.
+  - *An arrow keeps off a group's title as it is drawn*: no arrow runs through a group's
+    title or closer than 6 px to its letters, in every theme. A title with its own `font:`
+    or `font_size:` is measured in them. It shows in `custom_style`, `multi_region_aws`,
+    `ml_training_pipeline` and `observability_platform`; docs section 421.
+  - *A sankey's label has one colour behind it*: a name no longer lies across the edge
+    between two ribbons. It stands inside its node's thickest ribbon that holds it, or
+    outside the flow when none does, so the chart may be wider. See
+    `sankey_cloud_cost_allocation` and `sankey_signup_funnel`; docs section 422.
+  - *A label's plate is the colour of the groups behind it*: an arrow label inside a tinted
+    group no longer sits in a pale box (`light`, `classic`) or a black one (`dark`). The plate
+    takes the tint of every group around it, and the text still reads at 4.5:1 there. Arrow
+    labels, sequence messages and guards, SVG and draw.io; docs section 423.
+  - *Two nodes nearly in one column meet part way*: when a straight arrow joins two nodes
+    whose middles are a few pixels apart and neither has room to move the whole way, both
+    now move a little and share one middle. It shows in the ride-hailing platform, where
+    the WAF, API Gateway and Identity stand in one column; docs section 424.
+  - *No line runs inside a hollow arrowhead*: the arrow's line now stops at the back of a
+    hollow triangle, a hollow diamond or the "zero" circle of a crow's foot, so an
+    aggregation no longer looks like a composition. It shows in the class diagrams, the
+    learning platform schema and every dashed error arrow, in all themes; docs section 425.
+  - *A note's text keeps clear of its folded corner*: the text of a sequence note used to
+    run right up to the fold, with 8 px of padding on the left and none on the right. A
+    note is now wider by the fold, so the text has the same padding on both sides, in SVG
+    and draw.io alike; docs section 426.
+  - *A tall state has the corners of a short one*: every state in a diagram now has the same
+    20 px corners, where a taller box used to get rounder ones and turn into a lozenge. It
+    shows in the TCP, order and document approval state diagrams, and on any node with
+    `shape: rounded`, in SVG and draw.io alike; docs section 427.
+  - *A legend's entries are evenly set*: swatches started a little to the right of the
+    "Legend" heading and stood further from their words than the line samples did. Every
+    mark now starts on the heading's line, every word is 8 px from its mark, and an outlined
+    swatch is as wide as a filled one, in the SVG and in draw.io; docs section 428.
+  - *Two arrows on a badged face both clear the badge*: the lower of two arrows on a tile's
+    right side often ended on the language badge, as if it belonged to the logo. The upper
+    arrow now makes room, and both meet the tile's clean side. It shows in ad tech, healthcare,
+    ride hailing and seven more, with no new crossing or bend. A side with three arrows still
+    has one at the badge; docs section 429.
+  - *An arrow has one corner radius, and no hop sits on a bend*: every corner of an arrow
+    turns alike, with the largest radius its shortest leg allows, up to 14 px, where a small
+    jog used to have tight corners under a round one. A hop is always full size, and a
+    crossing right beside a bend is drawn plain. draw.io files carry the same radius; docs
+    section 430.
+  - *A description fills its header*: a description too long for one line runs to the right
+    margin, or to the legend beside it, where it used to wrap at the title's width. If a
+    legend would leave it under 40 characters, the legend goes below. Charts follow the same
+    rule. Seen in `interactive_event_flow`; docs section 432.
+  - *A language is shown under its proper name*: a node with `language: scala` or `elixir`
+    now reads "[Scala]" or "[Elixir]", like "[Go]" and "[TypeScript]" beside it, whatever
+    case the key is typed in. Languages without a logo get their name too, and an unknown
+    one is shown as typed; it shows in `multiplayer_game_backend`; docs section 433.
+  - *A key's name and a box's outline read in every theme*: in tables and class boxes the
+    outline is at least 3:1 on the canvas and on the box, and a `[PK]` name at least 4.5:1,
+    each in the nearest step of the theme's own colour. Most visible in `classic`, where
+    both were faint; `light` and `dark` class outlines are a little stronger; docs section 434.
+  - *A logo on a solid square has round corners*: DynamoDB's logo was a hard blue block
+    among rounded tiles (`youtube_architecture`, `multiplayer_game_backend`). A logo node
+    whose artwork fills its square now has a tile's corners, in the SVG and in draw.io, and
+    an arrow near a corner meets the curve; docs section 435.
+  - *An author's icon keeps its drawing in one ink*: in `mono-light` and `mono-dark` a custom
+    icon's colours become tones by lightness (darkest in the ink, white in the paper), so a
+    white triangle on an amber disc no longer turns into a plain disc. The `argocd`, `grpc`
+    and `memcached` logos now also show in mono draw.io files; docs section 436.
+  - *A label on its line shows straight line on both sides*: a label no longer starts where
+    its arrow's corner ends. It keeps 12 px of straight line on each side, in the middle of
+    its leg or on another leg nearby, and a dashed line leaves no dot beside it. It shows in
+    most large diagrams, such as "ETA" and "request driver" in `ride_hailing_platform`; docs
+    section 437.
+  - *Titles in one row stand on one line*: a node drawn as a tile and one drawn as a brand
+    logo, side by side in a top-to-bottom row, now have their marks centred on one line and
+    their titles level, however many lines hang below (they were 7 px apart in
+    `marketplace_platform`, up to 20 in `fan_arrows`); docs section 438.
+  - *A heatmap's colour scale is one bar, flush with its title*: the scale is drawn as one
+    shape with one gradient, so no thin lines cross it at 150 % zoom, and it starts at the
+    title's left edge where its tick labels leave room (it stood 4 px in on some); docs
+    section 439.
+  - *A gantt arrow starts on the bar, not in the air at its corner*: the arrow from a task
+    to the milestone at its end used to begin beside the bar's rounded corner, touching
+    nothing. It now leaves from the flat of the bar's bottom edge and goes right into the
+    diamond's left corner, and no arrow is shorter than 13 px. It shows in all three gantt
+    examples; docs section 440.
+  - *A treemap label stands as far from the top of its tile as from the side*: the capitals
+    are 5 px under the top edge and the text starts 5 px from the side, where it was 7.9 and
+    4; turned labels follow the same rule. Five tiles in the two examples gain their value
+    and no label loses anything; docs section 441.
+  - *What almost lines up in one tier lines up*: groups side by side whose top or bottom
+    borders missed each other by a few px now share one line, and so do their rows of
+    tiles where the arrows and labels leave room. Shows in `adtech_realtime_bidding`,
+    `multiplayer_game_backend` and most large diagrams; docs section 442.
+  - *Two arrows never run side by side as one smudged line*: arrows that ran 4 or 5 px apart
+    now keep a lane between them, or a tile's port pitch where room is short; or they trade
+    the lines they turn on and simply cross. Shows in `netflix_architecture`,
+    `social_graph_dense` and `kubernetes_cluster` (mono); docs section 443.
+  - *A thin chart line that carries meaning reads in every theme*: a pie's leader lines, the
+    rings of a bubble chart's size legend and the dashed outline of a cell with no data now
+    stand at least 3:1 off what is behind them (they were 1.9 to 2.5:1 in every theme but
+    dark), and so do the leaders of a scatter, a quadrant and a venn. Axis lines, ticks and
+    gridlines stay as quiet as they were; docs section 444.
+  - *A chart over time runs from its first point to its last*: a line or area chart whose
+    data starts just after a month begins no longer has an empty strip on its left. The
+    month is still named at the plot's left edge, without a tick mark. Shows in
+    `interactive_area_signups` and `line_api_latency`; docs section 445.
+  - *A label inside a pie slice stands in the middle of its width*: "Other 17%" had 5 px
+    on its right and 28 px on its left; it now has 16 and 18. An inside label is centred
+    in the room its slice has at that height, and a label that fits there no longer needs
+    a leader ("Capacity 12%" in the classic theme); docs section 446.
+  - *A group's members stand centred between its sides*: empty room that nothing uses on
+    one side of a group is taken away, and a nested group alone in its row stands in the
+    middle, so mirrored halves match. Room an arrow, a label or the title needs stays. It
+    shows in `docs/lld`, `deep_nesting` and most large drawings; docs section 448.
+  - *A radar's ring values share one pad, in the colour behind it*: the numbers on a
+    radar's rings no longer sit in bright boxes cut into the tinted shapes. Every pad in a
+    chart has the same padding and corners, takes the colour of the fills under it, and its
+    number reads at 4.5:1 or better, in the SVG and in draw.io; docs section 449.
+  - *A timeline's tick labels stand on their ticks*: a year or time label is always
+    centred on its tick, and an event whose stem would cross it goes above the axis
+    instead. Ticks are long enough to show past an event's dot. It shows on "2026" in
+    `timeline_rdg_history`; docs section 450.
+  - *The step control is evenly spaced and keeps the drawing's margin*: its icons and the count
+    stand the same distance apart by what is drawn (they were 4 to 12 px), the pill has equal
+    padding at both ends, and it sits on the margin the drawing keeps from the canvas edge
+    where there is room, not 8 px from it; press areas are as large as before; docs section 451.
+  - *A value panel leaves clear what its mark is read against*: in an interactive heatmap the
+    panel stands off the lit cell's row and column (it covered two cells of them), and in the
+    other charts with panels it also avoids the nearest marks on each side; docs section 452.
+  - *Focus rings follow the node, and a lit node's groups stay strong*: tabbing to a node of an
+    interactive diagram rings it in its own shape, not a rectangle, and a click followed by
+    Esc leaves no ring; the groups round anything lit, outer ones too, keep their title and
+    border at full strength, also during step playback; docs section 453.
+  - *A git graph's labels all start at one place from their dots*: a commit's label no
+    longer slides left over its dot. The branch name and tags stand over the message, and
+    the steps between commits make the room, so the release flow is slightly narrower
+    (1365 to 1327 px) and one text line taller per lane; docs section 447.
+  - *Two git graph lines that share a run stand side by side*: branches that start at one
+    commit, and merges that leave one commit, no longer cover each other. Each line is in
+    sight from its dot to its turn, in both orientations and in draw.io. It shows in the
+    release flow at main's first commit and after the hotfix; docs section 454.
+  - *A git graph's lines end the same way at every mark*: a highlight's square and a merge's
+    ring now have the same 2 px gap to their lines as an ordinary commit's dot, at the
+    corners too. It shows in both git graph examples, in every theme and in draw.io; docs
+    section 455.
+  - *A group's sides are even to what shows of its members*: a tile or a logo with a short
+    caption stands in a wider box that no reader sees, and the group's border kept its
+    distance from that box. The border now moves in until the drawn tiles and captions stand
+    as far from the left side as from the right, where nothing needs the room. It shows in
+    `observability_platform`, `ml_training_pipeline` and `data_mesh_domains`; docs section 456.
+  - *A value panel covers nothing where there is room*: the panel of an interactive chart now
+    looks along each side of its mark for the nearest place that hides no other mark and no
+    label. With no room near, it stands over its own mark's label, which it repeats, or hides
+    the least it can; docs section 457.
+- **v1.10.0 — speed and size**:
+  - *Faster rendering*: the search router does the same search in less time, so every
+    drawing comes out byte for byte as before in less than half the time (all 100 bundled
+    drawings: 27.4 s to 12.9 s; the slowest, 6.3 s to 2.6 s); docs section 504.
+  - *Smoother arrows*: in an interactive SVG the marching dashes and the streaks are CSS
+    animations now and move on every frame of the screen, where a script moved them 30 times
+    a second; dashed arrows on one line keep their dashes together after a highlight, and a
+    streak's tail fades in a few steps, not eight; docs section 500.
+  - *Smaller SVGs*: each icon's drawing is written once per file and referenced wherever
+    it appears: about 21 % fewer bytes over the bundled drawings, up to 47 % on icon-heavy
+    ones, with the picture unchanged pixel for pixel; docs section 501.
+  - *Lighter moving arrows*: while arrows move, the browser keeps their layer apart and
+    draws only it again, not the nodes and text it crosses, which takes a third to three
+    quarters off the graphics process's work; docs section 502.
+  - *Still when out of view*: arrows stop while no part of the drawing is on screen and
+    move again when it is back, so a page of many drawings costs only what it shows; docs
+    section 503.
+  - *Lighter streaks*: a streak's tail is three layers, not four, which takes about a fifth
+    off the browser's main thread work while streaks run (62.4 to 49.5 ms a second on the core
+    banking example); docs section 505.
+  - *Lighter logos*: full-colour logos are embedded with their path data at two decimals, not
+    three: over the bundled drawings 7 % fewer gzipped bytes in a plain SVG and 8 % in a
+    draw.io file; no edge moves by more than 0.005 of a logo's 128 units; docs section 506.
+  - *Faster rendering, on every core*: the review's candidate drawings are laid out and routed
+    at the same time, on as many threads as the machine has cores, and the search, the grid and
+    label placement each do the same work in fewer steps. Every drawing is byte for byte the
+    same; all 100 bundled drawings take 4.2 s where they took 14.9 s (9.6 s on one thread), the
+    slowest 0.64 s where it took 4.2 s, for a peak of 70 MB of memory where it was 22.
+    `RDG_THREADS=<n>` sets the number of threads (1 is serial); docs section 507.
 - **v1.9.0 — features**:
   - *Interactive SVG*: `interactive: true` (or `--interactive`) makes the SVG answer
     "what talks to this?": hover, tab to or click a node or arrow and it, its arrows
@@ -1481,7 +1746,7 @@ cargo test --workspace
 # or, faster: cargo nextest run --workspace
 ```
 
-Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, ...) are
+Debug and A/B switches (`RDG_DEBUG_<TOPIC>=1`, `RDG_ROUTER=...`, `RDG_LEGACY_ROUTER=1`, `RDG_THREADS=<n>`, ...) are
 all read in `crates/rdg-layout/src/switches.rs`, which documents each one.
 
 ---

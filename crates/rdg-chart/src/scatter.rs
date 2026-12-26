@@ -591,7 +591,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let texts: Vec<(usize, &str)> = marks.iter().enumerate().filter_map(|(i, m)| m.point.label.as_deref().map(|l| (i, l))).collect();
         let wanted: Vec<Wanted> = texts.iter().map(|&(i, l)| Wanted { dot: i, w: ctx.text_width(l, vl.size), h: ctx.line_height(vl.size) }).collect();
         let placed = place_labels(&dots, &wanted, (0.0, 0.0, pw, ph), &[], pt.label_gap, p.labels == Labels::On);
-        let leader_stroke = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+        let leader_stroke = ctx.telling_stroke(&surface, &[]);
         let mut skipped = Vec::new();
         for ((&(i, l), w), spot) in texts.iter().zip(&wanted).zip(&placed) {
             let Some(at) = spot else {
@@ -637,7 +637,7 @@ pub(crate) fn layout(p: &ChartPayload, ctx: &Ctx) -> Scene {
         let fmt = size_fmt.for_values(&values);
         let big = radius(values[0]);
         let base = top + 2.0 * big;
-        let ring = Stroke { color: ax.color.clone(), width: ax.width, dash: None };
+        let ring = ctx.telling_stroke(&surface, &[]);
         // Nested circles on one base; each value's label level with its circle's top,
         // spread a line and the legend's gap apart where small circles' tops crowd.
         let tops: Vec<f64> = values.iter().map(|&v| base - 2.0 * radius(v)).collect();

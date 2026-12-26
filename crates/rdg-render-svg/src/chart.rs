@@ -66,13 +66,12 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
             hatches.push(h);
         }
     }
-    // Each distinct pair of gradient ends becomes one linear gradient.
-    let mut ramps: Vec<(&str, &str)> = Vec::new();
+    // Each distinct run of colour stops becomes one linear gradient.
+    let mut ramps: Vec<&[(f64, String)]> = Vec::new();
     for item in &scene.items {
         if let Shape::Gradient(g) = &item.shape {
-            let ends = (g.from.as_str(), g.to.as_str());
-            if !ramps.contains(&ends) {
-                ramps.push(ends);
+            if !ramps.contains(&g.stops.as_slice()) {
+                ramps.push(&g.stops);
             }
         }
     }
@@ -84,10 +83,12 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
         if let Some(id) = &root {
             interactive::write_chart_effects(&mut w, id, theme, &scene.lights, fx, guide.is_some())?;
         }
-        for (i, (from, to)) in ramps.iter().enumerate() {
+        for (i, stops) in ramps.iter().enumerate() {
             open(&mut w, "linearGradient", &[("id", format!("{prefix}ramp-{i}")), ("x1", "0".into()), ("y1", "0".into()), ("x2", "1".into()), ("y2", "0".into())])?;
-            el(&mut w, "stop", &[("offset", "0".into()), ("stop-color", (*from).to_string())])?;
-            el(&mut w, "stop", &[("offset", "1".into()), ("stop-color", (*to).to_string())])?;
+            for (at, color) in *stops {
+                // Two decimals of a percent: two of the plain offset would be a px off on the bar.
+                el(&mut w, "stop", &[("offset", format!("{}%", num(at * 100.0))), ("stop-color", color.clone())])?;
+            }
             close(&mut w, "linearGradient")?;
         }
         for (i, h) in hatches.iter().enumerate() {
@@ -175,7 +176,7 @@ pub fn render_chart_svg(scene: &Scene, theme: &Theme, fx: Interactive) -> Result
 struct Defs<'a> {
     prefix: String,
     hatches: Vec<&'a Hatch>,
-    ramps: Vec<(&'a str, &'a str)>,
+    ramps: Vec<&'a [(f64, String)]>,
 }
 
 impl Defs<'_> {
@@ -447,8 +448,8 @@ fn path_data(segs: &[Seg]) -> String {
 fn shape(w: &mut W, item: &Item, defs: &Defs) -> Result<()> {
     let Defs { hatches, ramps, .. } = defs;
     match &item.shape {
-        Shape::Gradient(Gradient { x, y, w: gw, h, from, to }) => {
-            let i = ramps.iter().position(|r| *r == (from.as_str(), to.as_str())).expect("every gradient's ends are in the defs");
+        Shape::Gradient(Gradient { x, y, w: gw, h, stops }) => {
+            let i = ramps.iter().position(|r| r == stops).expect("every gradient's stops are in the defs");
             el(w, "rect", &[("x", num(*x)), ("y", num(*y)), ("width", num(*gw)), ("height", num(*h)), ("fill", defs.ramp(i))])?;
         }
         Shape::Rect(r) => {
@@ -1003,6 +1004,65 @@ mod tests {
         assert_eq!(marks.iter().filter(|m| m.contains_key("tabindex")).count(), 2);
         assert!(marks.iter().all(|m| !m.contains_key("data-name")));
         assert!(!interactive_svg(GAPS, "light").contains("data-guide"));
+    }
+
+    #[test]
+    fn a_panel_stands_clear_of_what_its_mark_is_read_against() {
+        let svg = readout_svg("diagram_type: heatmap\nrows: [x, y]\ncolumns: [a, b]\nvalues: [[1, 2], [3, null]]\n");
+        // A cell with no data has its place in its row and column too.
+        let cells = elements(&svg);
+        assert_eq!(with_class(&cells, "rdg-mark").iter().filter(|m| m.contains_key("data-row") && m.contains_key("data-col")).count(), 4);
+        for part in [
+            // What a cell is read against: its row and its column.
+            "d.row?e.row==d.row||e.col==d.col:",
+            // A place must clear that as well as the mark; the corners are the places that
+            // clear a row and a column at once.
+            "s.c=x==m||x==e?1e7:",
+            "r(x)?1e4:1",
+            "go(R,u);go(L,u);go(R,v);go(L,v)",
+            // By the cell, not by the pointer in it.
+            "m.dataset.row?0:[p.x,p.y,p.x,p.y]",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
+        // Every chart with panels places them so; a chart with a guide has none.
+        assert!(readout_svg(BARS).contains("r=beside(m)") && !readout_svg(GAPS).contains("beside"));
+    }
+
+    #[test]
+    fn a_panel_slides_along_its_mark_to_a_place_that_covers_nothing() {
+        let svg = readout_svg(BARS);
+        for part in [
+            // Between the places above, beside and at the corners it tries those along each side.
+            "if(x+k>L&&x+k<R){go(x+k,u);go(x+k,v)}if(y+k>u&&y+k<v){go(R,y+k);go(L,y+k)}",
+            // With no clear place, the least share covered, near before far; past 36 px only a clear
+            // one, or one that spares what the mark is read against.
+            "n=D>36?o[2]>1e3?40:1e-9:.8*o[2],c;if(D<=(o[2]>1?60:36)&&(c=D*covers(X,Y,W,H,n/D))<n)o=[X,Y,c]",
+            // The place round the mark is found once, and keyboard focus uses the same search.
+            "home=home||round(f)",
+            "mark(m,0,m)",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
+    }
+
+    #[test]
+    fn a_panel_hides_no_other_mark_and_no_label_of_the_chart() {
+        let svg = readout_svg(BARS);
+        for part in [
+            // Every text that is no mark's own: ticks, categories, titles, the legend.
+            "X=A('text').filter(s=>!s.closest('.rdg-mark,.rdg-label'))",
+            "X.forEach(s=>add(s))",
+            // Every named mark and label, but not a label's leader line.
+            "M.forEach(x=>{var e=x.dataset,k=x.matches('.rdg-mark');if(!k||e.name||e.value||e.row)",
+            "if(k||s.localName!='line'&&s.getAttribute('fill')!='none')add(s,x)",
+            // The mark's own label says what the panel says, so it is next to free.
+            "x.dataset.datum==m.dataset.datum&&x.matches('.rdg-label')?.01:",
+            // They are found once a chart, not once a mark.
+            "if(!S||o!=z){clears();B=0}",
+        ] {
+            assert_eq!(svg.matches(part).count(), 1, "`{part}` in {svg}");
+        }
     }
 
     #[test]

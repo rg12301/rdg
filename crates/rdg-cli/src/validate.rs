@@ -251,7 +251,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
                 push(
                     Level::Warning,
                     format!("nodes[{i}].language"),
-                    format!("no icon for language `{lang}`; it will be omitted"),
+                    format!("no icon for language `{lang}`; none is drawn"),
                     did_you_mean(lang, icon_keys.iter().copied()),
                 );
             }
