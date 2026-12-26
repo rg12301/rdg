@@ -28,7 +28,8 @@ Text
 How a node is drawn
   Architecture: a small square tile in the category colour with the category's
   glyph, the text beneath, a language or product logo as a badge on its corner. A
-  database, cache or queue with a logo (`db_type: postgres`) is drawn as the logo.
+  database, cache or queue with a logo from any icon key (`db_type: postgres`,
+  `icon: kafka`) is drawn as the logo alone, its text beneath.
   Flowchart, state, class, ERD: boxes with the text inside.
   `display: card` keeps one node a box; `display: icon` forces the logo; the
   `classic` theme boxes everything.

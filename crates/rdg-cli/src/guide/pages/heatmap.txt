@@ -5,8 +5,8 @@ HEATMAP   diagram_type: heatmap
 Shape     `values` holds one list per row, one value per column; a mismatch is an
           error naming the row (`values[3]`). `null` is an empty, outlined cell.
 Colour    `scale: sequential` (one hue, light to dark) for how much; `diverging`
-          (two hues through grey) for above or below a baseline, with
-          `midpoint: 0` the value drawn in grey.
+          (two hues through grey) for above or below a baseline: `midpoint` is
+          the value drawn in grey, any number from `min` to `max` (default 0).
 Domain    `min` / `max` fix the colour range; default the data's, rounded.
 Labels    `auto` prints values when cells are at least 24 px and at most 400;
           column labels never rotate: shorten them when --check warns.
