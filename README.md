@@ -46,8 +46,22 @@ Large Language Models are excellent at semantic reasoning but fail at 2D spatial
   - *The JSON report names the kind*: `"diagram_type"` says what rdg read the YAML as
     (`flowchart`, `erd`, `gantt`, ...), so a diagram read as the wrong kind shows before
     it is drawn. `rdg --guide output` documents every key of the report.
+  - *One spelling for the way a chart runs*: bar charts, timelines and git graphs take
+    `direction: tb | lr`, as diagrams do. `orientation:` and the words `vertical` and
+    `horizontal` still read and draw the same chart; `--check` answers them with the one
+    spelling ("write `direction: lr`").
+  - *Warnings that name the thing*: the cycle warning names each arrow it drew against the
+    flow, with its ends and label ("`flaky` → `test` ("retry") points against the flow"),
+    and is no longer given for a node's arrow to itself. An inline mark that is not drawn
+    (`**bold**` in a diagram title, an edge label, any chart text) is reported with where
+    marks do work: a node's `title`, `subtitle`, `description` and `label`. The kanban
+    warning for more tags than colours names the tags drawn grey. A misspelt `diagram_type`
+    is answered with the kind's own name (`flowchat`: "did you mean `flowchart`?").
+  - *`same_rank` holds across an arrow that pushes nothing down*: a list whose members are
+    joined only by a `constraint: false` arrow is levelled in every layout; the plain
+    layered layout dropped it, and `--check` warned. No bundled drawing has the case.
   - Tests keep it so: every `diagram_type` and every schema key must be on a page, and
-    every example must validate and render. No drawing changes.
+    every example must validate and render. No bundled drawing changes.
 - **v1.10.0 — fixes**:
   - *A sequence's header rule clears its legend*: in a sequence diagram with a title and no
     description, the legend's swatches touched the thin line under the header. The header
