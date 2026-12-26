@@ -32,7 +32,7 @@ pub(crate) fn issues(p: &ChartPayload) -> Vec<Issue> {
             ("categories", !p.categories.is_empty()),
             ("data", p.data.is_some()),
             ("stack", p.stack != Stack::None),
-            ("orientation", p.orientation.is_some_and(|o| o != Orientation::Vertical)),
+            ("direction", p.orientation.is_some_and(|o| o != Orientation::Vertical)),
             ("sort", p.sort.is_some_and(|s| s != Sort::None)),
             ("labels", p.labels != Labels::Auto),
             ("trend", p.trend),

@@ -1,7 +1,7 @@
 CHARTS   a chart kind draws data: no nodes, edges or groups
 
 Kinds (`diagram_type:`), each with its own page: rdg --guide <kind>
-  bar (column)       bars, grouped or stacked, vertical or horizontal
+  bar (column)       bars, grouped or stacked, upright or lying
   line, area         series over dates, numbers or labels
   pie, donut         parts of one whole
   scatter (bubble)   points on two numeric axes; bubbles with a size
@@ -27,6 +27,9 @@ Keys every chart takes
   theme                a built-in name or {extends: …} (rdg --guide theming)
   legend               true | false; by default drawn only when needed
   canvas               {margin: px, background: "#hex"}
+  direction            tb | lr, as on a diagram, where a chart can turn: bar,
+                       timeline, gitgraph (`orientation`, `vertical` and
+                       `horizontal` are older spellings: --check gives the new one)
   interactive          true, or {highlight: bool, tooltips: bool}: the SVG answers
                        hover, focus and click (rdg --guide interactive)
 A key of another kind is an error ("`slices` does not apply to a bar chart"), so

@@ -44,7 +44,7 @@ pub(crate) fn issues(p: &ChartPayload, max_series: usize) -> Vec<Issue> {
             ("categories", !p.categories.is_empty()),
             ("data", p.data.is_some()),
             ("stack", p.stack != Stack::None),
-            ("orientation", p.orientation.is_some_and(|o| o != Orientation::Vertical)),
+            ("direction", p.orientation.is_some_and(|o| o != Orientation::Vertical)),
             ("sort", p.sort.is_some_and(|s| s != Sort::None)),
             ("split", p.split.is_some()),
             ("quadrants", p.quadrants.is_some()),

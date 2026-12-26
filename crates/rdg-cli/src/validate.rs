@@ -457,6 +457,21 @@ fn check_marks(payload: &DiagramPayload) -> Vec<Diagnostic> {
     out
 }
 
+/// A chart's `direction` written the older way: under the key `orientation`, or as
+/// `vertical` / `horizontal`. It reads the same; the warning gives the one spelling
+/// every kind shares with a diagram.
+pub fn chart_direction_spelling(yaml: &str) -> Option<Diagnostic> {
+    let serde_yaml::Value::Mapping(m) = serde_yaml::from_str(yaml).ok()? else { return None };
+    let (key, word) = ["direction", "orientation"].into_iter().find_map(|k| Some((k, m.get(k)?.as_str()?)))?;
+    let canonical = rdg_schema::chart::Orientation::from_word(word)?.word();
+    (key != "direction" || !word.trim().eq_ignore_ascii_case(canonical)).then(|| Diagnostic {
+        level: Level::Warning,
+        path: key.into(),
+        message: format!("`{key}: {word}` is an older spelling"),
+        hint: Some(format!("write `direction: {canonical}`")),
+    })
+}
+
 /// Inline marks anywhere in a chart's YAML: a chart draws every text as plain characters.
 pub fn chart_marks(yaml: &str) -> Vec<Diagnostic> {
     fn walk(v: &serde_yaml::Value, path: &str, out: &mut Vec<Diagnostic>) {

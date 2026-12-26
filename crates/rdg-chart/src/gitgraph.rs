@@ -1,7 +1,7 @@
 //! Git graphs: commits in order along a time axis, one lane per branch.
 //!
 //! Every entry of `commits` takes its own step along the time axis (left to right, or
-//! top to bottom with `orientation: vertical`). A branch's commits are dots on its lane,
+//! top to bottom with `direction: tb`). A branch's commits are dots on its lane,
 //! joined by a line in its palette colour; main is lane 0 and slot 0, later branches
 //! take lanes and slots in the order they start. A branch-off leaves its parent across
 //! the lanes and turns along the new lane; a merge runs along its branch's lane and turns
@@ -264,7 +264,7 @@ pub(crate) fn issues(p: &ChartPayload, palette: usize) -> Vec<Issue> {
         ("rows", !p.rows.is_empty()),
         ("columns", !p.columns.is_empty()),
     ];
-    issues.extend(set.into_iter().filter(|s| s.1).map(|(f, _)| Issue::error(f, &format!("a git graph has no `{f}`: it reads `commits` and `orientation`"))));
+    issues.extend(set.into_iter().filter(|s| s.1).map(|(f, _)| Issue::error(f, &format!("a git graph has no `{f}`: it reads `commits` and `direction`"))));
     if p.legend == Some(true) {
         issues.push(Issue::warning("legend", "a git graph names each branch at its first commit; `legend` is ignored"));
     }

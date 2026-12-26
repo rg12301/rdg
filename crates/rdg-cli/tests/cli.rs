@@ -3226,3 +3226,34 @@ fn test_check_warns_on_an_inline_mark_that_is_not_drawn() {
     let (code, _, err) = rdg(&["--check"], "diagram_type: pie\ntitle: \"**Share**\"\ndata: {a: 1, b: 2}\n");
     assert!(code == 0 && err.contains("warning: title: `**Share**` is printed as written: inline marks are not drawn in a chart") && err.contains("✓ valid: pie chart, ") && err.contains(", 1 warning(s)"), "{err}");
 }
+
+#[test]
+fn test_a_chart_turns_with_direction_and_check_gives_the_one_spelling() {
+    let bar = |line: &str| format!("diagram_type: bar\n{line}\ncategories: [A, B]\nseries: [{{name: s, values: [3, 5]}}]\n");
+    let check = |yaml: &str| rdg(&["--check", "--format", "json"], yaml).1;
+    assert!(check(&bar("direction: lr")).contains("\"warnings\":[]"));
+    assert!(check(&bar("direction: TB")).contains("\"warnings\":[]"));
+    assert!(check(&bar("orientation: horizontal")).contains("\"warnings\":[{\"path\":\"orientation\",\"message\":\"`orientation: horizontal` is an older spelling\",\"hint\":\"write `direction: lr`\"}]"));
+    assert!(check("diagram_type: timeline\ndirection: vertical\nevents: [{date: 2020, label: A}, {date: 2021, label: B}]\n").contains("{\"path\":\"direction\",\"message\":\"`direction: vertical` is an older spelling\",\"hint\":\"write `direction: tb`\"}"));
+    assert!(check("diagram_type: gitgraph\norientation: tb\ncommits: [init, next]\n").contains("\"hint\":\"write `direction: tb`\""));
+    let out = check(&bar("direction: sideways"));
+    assert!(out.contains("\"ok\":false") && out.contains("{\"path\":\"direction\",\"message\":\"unknown direction `sideways`\",\"hint\":\"expected `tb` or `lr`\"}"), "{out}");
+    assert!(check("diagram_type: radar\ndirection: lr\naxes: [a, b, c]\nseries: [{name: s, values: [1, 2, 3]}]\n").contains("`direction` does not apply to a radar chart"));
+    // Every spelling draws the same chart.
+    let dir = std::env::temp_dir().join(format!("rdg_cli_direction_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let draw = |name: &str, yaml: &str| {
+        let out = dir.join(format!("{name}.svg"));
+        let (code, _, err) = rdg(&["-o", out.to_str().unwrap()], yaml);
+        assert_eq!(code, 0, "{err}");
+        std::fs::read(&out).unwrap()
+    };
+    assert_eq!(draw("a", &bar("direction: lr")), draw("b", &bar("orientation: horizontal")));
+    assert_ne!(draw("a", &bar("direction: lr")), draw("c", &bar("direction: tb")));
+    for (kind, rest) in [("timeline", "events: [{date: 2020, label: A}, {date: 2021, label: B}]"), ("gitgraph", "commits: [init, {branch: dev, msg: work}]")] {
+        let with = |line: &str| format!("diagram_type: {kind}\n{line}\n{rest}\n");
+        assert_eq!(draw("d", &with("direction: tb")), draw("e", &with("orientation: vertical")), "{kind}");
+        assert_eq!(draw("f", &with("direction: lr")), draw("g", &with("")), "{kind}: lr is the default");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

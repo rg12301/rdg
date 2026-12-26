@@ -78,7 +78,7 @@ pub(crate) fn issues(p: &ChartPayload) -> Vec<Issue> {
             ("people", !p.people.is_empty()),
             ("x", p.x.is_some()),
             ("y", p.y.is_some()),
-            ("orientation", p.orientation.is_some()),
+            ("direction", p.orientation.is_some()),
             ("sort", p.sort.is_some()),
         ],
     );

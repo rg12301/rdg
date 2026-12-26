@@ -8,7 +8,7 @@ Dates     ISO, written to their precision and printed so: 2019, 2019-06 (Jun 201
           2021-03-14, 2026-03-14T02:05 (a time of day).
 Marks     A point is a dot with a stem to its label; a period a bar on its own lane
           under the axis.
-Direction `horizontal`: labels above or below the axis, stacked to avoid each
-          other. `vertical`: the axis on the left, labels in one column; long empty
-          stretches are cut and marked with a break.
+Direction `lr`: labels above or below the axis, stacked to avoid each other. `tb`:
+          the axis on the left, labels in one column; long empty stretches are cut
+          and marked with a break.
 Sections  Each a palette colour (at most 8); two or more take a legend.
