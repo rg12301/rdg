@@ -3257,3 +3257,31 @@ fn test_a_chart_turns_with_direction_and_check_gives_the_one_spelling() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn test_same_rank_holds_across_an_arrow_that_pushes_nothing_down() {
+    // primary feeds replica by a `constraint: false` arrow only. Nothing contradicts
+    // the list, so --check is quiet and the drawing differs from the one without it;
+    // with the arrow constraining, the list is dropped and --check names the pair.
+    let fixture = |list: &str, arrow: &str| {
+        format!(
+            "{list}nodes:\n  - {{id: app, title: App, type: service}}\n  - {{id: primary, title: Primary, type: database}}\n  - {{id: replica, title: Replica, type: database}}\nedges:\n  - {{from: app, to: primary}}\n  - {{from: primary, to: replica, label: replicate{arrow}}}\n"
+        )
+    };
+    let dir = std::env::temp_dir().join(format!("rdg_cli_same_rank_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let draw = |name: &str, yaml: &str| {
+        let out = dir.join(format!("{name}.svg"));
+        let (code, report, err) = rdg(&["-o", out.to_str().unwrap(), "--format", "json"], yaml);
+        assert_eq!(code, 0, "{err}");
+        (report, std::fs::read(&out).unwrap())
+    };
+    let (report, levelled) = draw("levelled", &fixture("same_rank: [[primary, replica]]\n", ", constraint: false"));
+    assert!(report.contains("\"warnings\":[]"), "{report}");
+    let (_, unhinted) = draw("unhinted", &fixture("", ", constraint: false"));
+    assert_ne!(levelled, unhinted, "the list moves replica beside primary");
+    let (report, dropped) = draw("dropped", &fixture("same_rank: [[primary, replica]]\n", ""));
+    assert!(report.contains("\"path\":\"same_rank[0]\"") && report.contains("`primary` leads to `replica` by a chain of arrows"), "{report}");
+    assert_eq!(dropped, draw("plain", &fixture("", "")).1, "a contradicted list changes nothing");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

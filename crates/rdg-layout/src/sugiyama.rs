@@ -570,8 +570,11 @@ fn stack_strays(compiled: &CompiledGraph, layer: &mut HashMap<NodeIndex, usize>,
 /// (the edge pushes the fed member down again, to the cap: a pair once sat nine
 /// empty ranks under its parent, with a leaf sibling on the main path's line between
 /// them), so it is ignored, as the compound layout ignores it and `--check` warns.
+/// Only an arrow that pushes its target down feeds: a `constraint: false` arrow
+/// between two members leaves the list standing.
 fn apply_rank_hints(compiled: &CompiledGraph, layer: &mut HashMap<NodeIndex, usize>, order: &[NodeIndex]) {
-    let reaches = |a: NodeIndex, b: NodeIndex| petgraph::algo::has_path_connecting(&compiled.graph, a, b, None);
+    let pushing = petgraph::visit::EdgeFiltered::from_fn(&compiled.graph, |e| e.weight().constraint);
+    let reaches = |a: NodeIndex, b: NodeIndex| petgraph::algo::has_path_connecting(&pushing, a, b, None);
     let sets: Vec<Vec<NodeIndex>> = compiled
         .same_rank
         .iter()
@@ -917,6 +920,28 @@ mod tests {
         let y = |id: &str| result.positions[&compiled.node_map[id]].y;
         assert!((y("primary") - y("cache")).abs() < 1e-9, "primary at {} and cache at {}", y("primary"), y("cache"));
         assert!((centre(&result, &compiled, "primary") - centre(&result, &compiled, "app")).abs() < 0.5);
+    }
+
+    #[test]
+    fn a_same_rank_pair_joined_only_by_an_unconstrained_arrow_is_levelled() {
+        // The same four nodes, but the arrow between the pair pushes nothing down
+        // (`constraint: false`), so nothing contradicts the list: replica, which no
+        // other arrow places, comes down beside primary. With the arrow constraining
+        // (the test above) the list is dropped; with no list replica stays at the top.
+        let draw = |levelled: bool| {
+            let mut payload = flow(&["app", "cache", "primary", "replica"], &[("app", "cache", ""), ("app", "primary", ""), ("primary", "replica", "")]);
+            payload.edges[2].constraint = Some(false);
+            if levelled {
+                payload.same_rank = vec![vec!["primary".into(), "replica".into()]];
+            }
+            let compiled = build_graph(&payload).unwrap();
+            let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+            ["app", "primary", "replica"].map(|id| result.positions[&compiled.node_map[id]].y)
+        };
+        let [app, primary, replica] = draw(true);
+        assert!((primary - replica).abs() < 1e-9 && primary > app, "primary at {primary}, replica at {replica}, app at {app}");
+        let [app, primary, replica] = draw(false);
+        assert!((replica - app).abs() < 1e-9 && primary > app, "no list: replica at {replica} stays beside app at {app}");
     }
 
     #[test]

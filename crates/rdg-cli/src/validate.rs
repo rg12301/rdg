@@ -170,7 +170,10 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
 
     // --- groups: members (nodes or nested groups), nesting --------------------------
     let group_ids: Vec<&str> = payload.groups.iter().map(|g| g.id.as_str()).collect();
-    // A node reaches another when a chain of arrows leads from it to the other.
+    // A node reaches another when a chain of arrows leads from it to the other. Only
+    // an arrow that pushes its target down counts: a `constraint: false` arrow is
+    // drawn but places nothing, so the layout levels a list it joins.
+    let pushes: Vec<bool> = payload.edges.iter().map(|e| payload.effective_edge(e).constraint != Some(false)).collect();
     let reaches = |from: &str, to: &str| -> bool {
         let mut seen = std::collections::HashSet::new();
         let mut stack = vec![from];
@@ -179,7 +182,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
                 return true;
             }
             if seen.insert(u) {
-                for e in &payload.edges {
+                for (e, _) in payload.edges.iter().zip(&pushes).filter(|(_, p)| **p) {
                     if e.from.iter().any(|f| f == u) {
                         stack.extend(e.to.iter());
                     }
@@ -194,7 +197,7 @@ pub fn validate(payload: &DiagramPayload) -> Vec<Diagnostic> {
                 Level::Warning,
                 format!("same_rank[{i}]"),
                 format!("`{a}` leads to `{b}` by a chain of arrows, so they cannot share a rank; the list is ignored"),
-                Some("level only nodes no arrow path joins (a `constraint: false` arrow counts too). To stand two joined nodes side by side, drop the list and set `constraint: false` on the arrow between them".into()),
+                Some("level only nodes no chain of arrows joins. To stand two joined nodes side by side, set `constraint: false` on the arrow between them: it is still drawn, pushes nothing down, and the list then holds".into()),
             );
         }
         for (j, id) in set.iter().enumerate() {
@@ -1178,6 +1181,12 @@ mod tests {
         assert!(has("edges[0].edge_style", "write `class: event`"), "{d:#?}");
         assert!(has("edges[2].edge_style", "`line_style: dashed` only changes the line"), "{d:#?}");
         assert!(has("same_rank[0]", "set `constraint: false` on the arrow between them"), "{d:#?}");
+        // An arrow that pushes nothing down joins no chain: the list holds, by a
+        // direct arrow or a longer way round.
+        for edges in ["[{from: a, to: b, constraint: false}]", "[{from: a, to: c}, {from: c, to: b, constraint: false}]"] {
+            let d = diags(&format!("same_rank: [[a, b]]\nnodes: [{{id: a, title: A}}, {{id: b, title: B}}, {{id: c, title: C}}]\nedges: {edges}\n"));
+            assert!(d.is_empty(), "{d:#?}");
+        }
         // `auth` is the theme's own style.
         assert!(!d.iter().any(|m| m.contains("edges[1]")), "{d:#?}");
         assert_eq!(d.len(), 6, "{d:#?}");

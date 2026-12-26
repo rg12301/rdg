@@ -13,9 +13,10 @@ Hints (prefer none; fix content first)
 @example hints
 
   same_rank   Lists of ids (nodes or groups) drawn side by side on one tier. A list
-              is dropped, with a warning, when any arrow path joins two of its
-              members, `constraint: false` arrows included. The targets of one
-              fan (`to: [a, b, c]`) share a tier without it.
+              is dropped, with a warning, when a chain of arrows joins two of its
+              members. A `constraint: false` arrow is no link of such a chain, so
+              set it on the arrow between two members to keep them side by side.
+              The targets of one fan (`to: [a, b, c]`) share a tier without it.
   constraint: false   On an edge: drawn and routed as usual, but it pushes its
               target down no tier. For back references, monitoring arrows, and a
               side link between two peers: the peers then stand side by side by
