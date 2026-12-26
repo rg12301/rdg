@@ -492,8 +492,9 @@ pub fn build_graph(payload: &DiagramPayload) -> Result<CompiledGraph> {
     };
 
     // --- 3. Cycle detection & breaking (skipped for sequence diagrams) -------
-    let cycle_arrows = if !is_sequence && is_cyclic_directed(&graph) { break_cycles(&mut graph) } else { Vec::new() };
-    let had_cycles = !cycle_arrows.is_empty();
+    // (A self-loop is a cycle with nothing to reverse: `had_cycles` counts it.)
+    let had_cycles = !is_sequence && is_cyclic_directed(&graph);
+    let cycle_arrows = if had_cycles { break_cycles(&mut graph) } else { Vec::new() };
 
     let group_nodes = group_tree
         .nodes
@@ -755,6 +756,9 @@ mod tests {
         assert_eq!(reversed, vec![("test".to_string(), "flaky".to_string())]);
         // Reported as the author wrote it.
         assert_eq!(compiled.cycle_arrows, vec![("flaky".to_string(), "test".to_string(), None)]);
+        // A self-loop is a cycle, and the layout is chosen as for one, but nothing is reversed.
+        let compiled = build_graph(&DiagramPayload::from_yaml("nodes: [{id: a}, {id: b}]\nedges: [{from: a, to: b}, {from: b, to: b}]\n").unwrap()).unwrap();
+        assert!(compiled.had_cycles && compiled.cycle_arrows.is_empty());
     }
 
     #[test]
