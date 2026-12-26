@@ -456,6 +456,23 @@ pub const COMPONENT_TYPES: &[&str] = &[
     "external", "third_party",
 ];
 
+/// The diagram kinds drawn from nodes and edges: each canonical name with every name
+/// `diagram_type` takes for it. Any other name leaves the kind to the content.
+pub const GRAPH_KINDS: &[(&str, &[&str])] = &[
+    ("sequence", &["seq", "sequence", "uml_sequence"]),
+    ("er", &["er", "erd", "database", "schema", "relational"]),
+    ("class", &["class", "uml_class", "oop"]),
+    ("state", &["state", "state_machine", "fsm"]),
+    ("architecture", &["arch", "architecture", "system"]),
+    ("flowchart", &["flow", "flowchart", "process"]),
+];
+
+/// The canonical graph kind a `diagram_type` value names, if it names one.
+pub fn graph_kind(name: &str) -> Option<&'static str> {
+    let name = name.to_ascii_lowercase();
+    GRAPH_KINDS.iter().find(|(_, names)| names.contains(&name.trim())).map(|&(kind, _)| kind)
+}
+
 fn default_node_type() -> String {
     "default".to_owned()
 }
@@ -474,10 +491,12 @@ fn unknown_field_hint(msg: &str) -> Option<String> {
 }
 
 /// The candidate closest to `word` by edit distance, if it's close enough to plausibly
-/// be what was meant (at most a third of the word's length, minimum 2 edits).
+/// be what was meant: at most a third of the word's length, minimum 2 edits; one edit
+/// for a word of four letters or fewer, where two reach unrelated words (`foo`, `to`).
 pub fn closest_match<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     let w = word.to_ascii_lowercase();
-    let limit = (w.chars().count() / 3).max(2);
+    let len = w.chars().count();
+    let limit = if len <= 4 { 1 } else { (len / 3).max(2) };
     candidates
         .into_iter()
         .map(|c| (edit_distance(&w, &c.to_ascii_lowercase()), c))
@@ -543,20 +562,15 @@ impl DiagramPayload {
         if !self.sequence.is_empty() {
             return "sequence";
         }
-        match self.diagram_type.to_ascii_lowercase().trim() {
-            "seq" | "sequence" | "uml_sequence" => "sequence",
-            "er" | "erd" | "database" | "schema" | "relational" => "er",
-            "class" | "uml_class" | "oop" => "class",
-            "state" | "state_machine" | "fsm" => "state",
-            "arch" | "architecture" | "system" => "architecture",
-            "flow" | "flowchart" | "process" => "flowchart",
+        match graph_kind(&self.diagram_type) {
+            Some(kind) => kind,
             // Unspecified: a chart with flow nodes (decisions, start/end markers, states)
             // is a flowchart (boxes with the text inside) unless its components outnumber
             // them more than two to one; anything else is an architecture diagram of
             // components (docs section 118). Flowchart steps are often typed `service` or
             // `function` for their colour, so components alone do not make a diagram an
             // architecture; one decision among many components does not make a flowchart.
-            _ => {
+            None => {
                 let flow_types = [
                     "decision", "condition", "start", "start_state", "initial", "initial_state", "end", "end_state", "final", "final_state", "choice", "branch", "state",
                     "fork", "join", "sync", "synchronization", "bar", "junction", "history", "shallow_history", "history_shallow", "h", "deep_history",
@@ -2889,6 +2903,22 @@ edges: []
     fn test_closest_match_rejects_unrelated_words() {
         assert_eq!(closest_match("langauge", ["label", "language", "type"]), Some("language"));
         assert_eq!(closest_match("zzzzzz", ["label", "language", "type"]), None);
+        // A short word is one edit from its match, or it has none.
+        assert_eq!(closest_match("foo", ["from", "to"]), None);
+        assert_eq!(closest_match("frm", ["from", "to"]), Some("from"));
+    }
+
+    #[test]
+    fn test_every_graph_kind_resolves_to_itself() {
+        for &(kind, names) in GRAPH_KINDS {
+            assert!(names.contains(&kind), "{kind}");
+            for name in names {
+                assert_eq!(graph_kind(&name.to_uppercase()), Some(kind));
+                let p = DiagramPayload::from_yaml(&format!("diagram_type: {name}\nnodes: [{{id: a}}]\n")).unwrap();
+                assert_eq!(p.resolved_diagram_type(), kind);
+            }
+        }
+        assert_eq!(graph_kind("swimlane"), None);
     }
 
     #[test]
