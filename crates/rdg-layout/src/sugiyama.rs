@@ -945,6 +945,23 @@ mod tests {
     }
 
     #[test]
+    fn a_fan_that_pushes_nothing_down_still_levels_its_members() {
+        // mon's fan to a and b is `constraint: false`. a (under api) still comes down
+        // beside b (under api, db), as a fan's members do, and mon, which no other
+        // arrow places, stays on the first tier beside api.
+        let yaml = "nodes: [{id: api}, {id: db}, {id: a}, {id: b}, {id: mon}]\nedges:\n  - {from: api, to: db}\n  - {from: api, to: a}\n  - {from: db, to: b}\n";
+        let draw = |fan: &str| {
+            let compiled = build_graph(&DiagramPayload::from_yaml(&format!("{yaml}{fan}")).unwrap()).unwrap();
+            let result = compute_layout(&compiled, &LayoutConfig::default()).unwrap();
+            ["api", "a", "b", "mon"].map(|id| result.positions[&compiled.node_map[id]].y)
+        };
+        let [api, a, b, mon] = draw("  - {from: mon, to: [a, b], constraint: false}\n");
+        assert!((a - b).abs() < 1e-9 && (mon - api).abs() < 1e-9, "a at {a}, b at {b}; mon at {mon}, api at {api}");
+        let [_, a, b, _] = draw("  - {from: mon, to: a, constraint: false}\n  - {from: mon, to: b, constraint: false}\n");
+        assert!(a < b, "two single arrows level nothing: a at {a}, b at {b}");
+    }
+
+    #[test]
     fn two_branches_stand_further_apart_than_their_own_steps() {
         // d forks into two chains of two: the chains' heads are siblings but each
         // leads on, so they are set apart by one and a half rank gaps, not the node

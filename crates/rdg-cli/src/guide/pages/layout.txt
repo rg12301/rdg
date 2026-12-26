@@ -20,7 +20,9 @@ Hints (prefer none; fix content first)
   constraint: false   On an edge: drawn and routed as usual, but it pushes its
               target down no tier. For back references, monitoring arrows, and a
               side link between two peers: the peers then stand side by side by
-              their other arrows, with no `same_rank` needed.
+              their other arrows, with no `same_rank` needed. A node whose arrows
+              are all `constraint: false` stands on the first tier: `rank: n` or
+              a `same_rank` list places it.
   rank: n     On a node or group: pin it to tier n (0 the first). What it feeds
               still moves below it.
   source_port / target_port   On an edge: top | bottom | left | right.

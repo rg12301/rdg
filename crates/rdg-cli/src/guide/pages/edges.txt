@@ -36,8 +36,10 @@ Numbering  `numbered: true` badges every edge 1, 2, 3 in declaration order: for 
   3b comes 4). `step:` works without `numbered`.
 
 Hints  `constraint: false`: the edge is drawn but pushes its target down no tier
-  (rdg --guide layout). `source_port` / `target_port`: top | bottom | left | right
-  pins an end to a face; rarely needed.
+  (rdg --guide layout). On a fan it holds for every branch, and the listed nodes
+  still share a tier unless a chain of arrows joins them.
+  `source_port` / `target_port`: top | bottom | left | right pins an end to a
+  face; rarely needed.
 
 Look  color, width, line_style (solid | dashed | dotted), head, tail; label_color,
   font, font_size. A custom `color` hides the meaning and --check warns: prefer
